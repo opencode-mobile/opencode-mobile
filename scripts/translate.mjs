@@ -222,8 +222,9 @@ function splitRedo(units, redo) {
   return { unitKeys, plistKeys };
 }
 
-// Strings each language needs translated. A string one platform already has is copied to the
-// other when it passes the checks, rather than translated again.
+// Strings each language needs translated: missing, stale, or failing the checks (a plural without
+// a form the language needs). A string one platform already has is copied to the other when it
+// passes the checks, rather than translated again.
 function translateWork(units, catalog, languages, lock, { keys, redo }) {
   const stale = new Set(units.filter((u) => lock[u.key] && lock[u.key] !== u.hash).map((u) => u.key));
   for (const key of redo) stale.add(key);
@@ -238,9 +239,10 @@ function translateWork(units, catalog, languages, lock, { keys, redo }) {
       for (const text of textsOf(unit)) {
         const cur = state.current(unit, text);
         const values = [cur.android, cur.ios].filter((v) => v !== undefined);
-        if (!stale.has(unit.key) && values.every((v) => v !== null)) continue;
-        const have = values.find((v) => v !== null);
-        if (!stale.has(unit.key) && have && problemsOf(text.english, have, language, unit.plural).errors.length === 0) {
+        const passes = (v) => v !== null && problemsOf(text.english, v, language, unit.plural).errors.length === 0;
+        if (!stale.has(unit.key) && values.every(passes)) continue;
+        const have = values.find(passes);
+        if (!stale.has(unit.key) && have) {
           state.set(unit, text, have);
           copied++;
           continue;
@@ -282,8 +284,9 @@ function status(languages) {
   const units = loadUnits();
   const catalog = readCatalog();
   const lock = readLock();
-  const { work, stale } = translateWork(units, catalog, languages, lock, { keys: null, redo: new Set() });
+  const { work, stale, copied } = translateWork(units, catalog, languages, lock, { keys: null, redo: new Set() });
   const plist = infoPlistWork(languages, lock, new Set());
+  if (copied) console.log(`${copied} strings one platform has and the other lacks or has broken; tasks copies them across.`);
   const keys = new Set();
   let total = 0;
   for (const [language, list] of work) {

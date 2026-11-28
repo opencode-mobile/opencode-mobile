@@ -155,7 +155,7 @@ function checkAndroidEscaping(path, errors) {
     const name = m[0].match(/name="([^"]+)"/)?.[1] ?? "item";
     if (/(^|[^\\])['"]/.test(text) && !(text.startsWith('"') && text.endsWith('"'))) errors.push(`${name}: unescaped ' or " in ${rel(path)}`);
     if (/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(text)) errors.push(`${name}: bare & in ${rel(path)}`);
-    if (/<(?!\/)/.test(text)) errors.push(`${name}: markup inside a string in ${rel(path)}`);
+    if (/</.test(text)) errors.push(`${name}: markup inside a string in ${rel(path)}`);
   }
 }
 
@@ -168,7 +168,7 @@ function checkConfig() {
 
   const pbx = readFileSync(join(ROOT, "ios/OpenCode Mobile/OpenCode Mobile.xcodeproj/project.pbxproj"), "utf8");
   const regions = pbx.match(/knownRegions = \(([\s\S]*?)\);/)?.[1] ?? "";
-  const ios = new Set([...regions.matchAll(/"?([A-Za-z0-9-]+)"?,/g)].map((m) => m[1]).filter((c) => c !== "Base"));
+  const ios = new Set(regions.split(",").map((c) => c.trim().replace(/^"|"$/g, "")).filter((c) => c && c !== "Base"));
   const expectedIos = new Set(["en", ...LANGUAGES.map((l) => l.ios)]);
   diff("Xcode project knownRegions", ios, expectedIos);
 
