@@ -71,7 +71,7 @@
     <string name="server_error_not_found">المجلد أو الملف غير موجود</string>
     <string name="server_error_not_found_path">المجلد أو الملف غير موجود · %1$s</string>
     <string name="server_error_session_busy">الجلسة مشغولة</string>
-    <string name="server_error_with_ref">%1$s (%2$s)</string>
+    <string name="server_error_with_ref">‏%1$s (%2$s)</string>
     <string name="connection_error_auth_failed">فشلت المصادقة</string>
     <string name="connection_error_unhealthy">أبلغ الخادم بأنه لا يعمل بشكل سليم</string>
     <string name="connection_scanner_title">مسح رمز QR للاقتران</string>
@@ -187,7 +187,7 @@
     <string name="server_health_last_restart_ago">قبل %1$s</string>
     <string name="server_health_last_restart_none">لم تُرصد أي إعادة تشغيل</string>
     <string name="server_health_restarts_seen">إعادات التشغيل المرصودة</string>
-    <string name="server_health_restarts_seen_value">%1$d</string>
+    <string name="server_health_restarts_seen_value">‏%1$d</string>
     <string name="server_health_event_streams">تدفقات الأحداث</string>
     <string name="server_health_event_streams_value">%1$d من أصل %2$d مباشرة</string>
     <string name="server_health_footnote">يُقاس فقط أثناء فتح التطبيق، ويُحفظ على هذا الجهاز لمدة 7 أيام.</string>
@@ -463,7 +463,7 @@
         <item quantity="many">%1$d سطرًا</item>
         <item quantity="other">%1$d سطر</item>
     </plurals>
-    <string name="file_viewer_meta">%1$s · %2$s</string>
+    <string name="file_viewer_meta">‏%1$s · %2$s</string>
     <string name="byte_count_kilobytes">%1$s KB</string>
     <string name="byte_count_megabytes">%1$s MB</string>
     <string name="byte_count_gigabytes">%1$s GB</string>
@@ -616,7 +616,7 @@
         <item quantity="other">سيتم تخطي %1$d عنصر</item>
     </plurals>
     <string name="attachment_drop_some_skipped">سيتم تخطي بعض العناصر</string>
-    <string name="attachment_drop_skipped_detail">%1$s · %2$s</string>
+    <string name="attachment_drop_skipped_detail">‏%1$s · %2$s</string>
     <string name="session_chat_activity_review_permission">مراجعة الإذن</string>
     <string name="session_chat_activity_review_permission_request">مراجعة طلب الإذن</string>
     <string name="session_chat_activity_answer_question">الإجابة عن السؤال</string>
@@ -668,7 +668,7 @@
         <item quantity="many">%1$d سؤالًا جانبيًا قيد التنفيذ</item>
         <item quantity="other">%1$d سؤال جانبي قيد التنفيذ</item>
     </plurals>
-    <string name="session_chat_activity_status_action">%1$s. %2$s</string>
+    <string name="session_chat_activity_status_action">‏%1$s. %2$s</string>
     <string name="session_chat_activity_action_open_request">فتح الطلب</string>
     <string name="session_chat_activity_action_open_background_work">فتح العمل في الخلفية</string>
     <string name="session_chat_activity_action_show_in_chat">الإظهار في الدردشة</string>
@@ -742,7 +742,7 @@
     <string name="timeline_message_assistant">رسالة المساعد</string>
     <string name="timeline_message_actions_hint_long_press">اضغط مطولًا لإظهار إجراءات الرسالة</string>
     <string name="timeline_message_actions_hint">يُظهر إجراءات الرسالة</string>
-    <string name="timeline_fallback_message">%1$s: %2$s</string>
+    <string name="timeline_fallback_message">‏%1$s: %2$s</string>
     <string name="timeline_failure_copy">نسخ</string>
     <string name="timeline_retry_retrying_in">إعادة المحاولة خلال %1$d ث</string>
     <string name="timeline_retry_attempt_retrying_in">المحاولة %1$d، إعادة المحاولة خلال %2$d ث</string>
@@ -762,7 +762,7 @@
         <item quantity="many">%1$d عملية shell</item>
         <item quantity="other">%1$d عملية shell</item>
     </plurals>
-    <string name="timeline_background_work_subagents_and_shells">%1$s · %2$s</string>
+    <string name="timeline_background_work_subagents_and_shells">‏%1$s · %2$s</string>
     <string name="timeline_background_work_subagents_and_shells_spoken">%1$s و%2$s</string>
     <string name="timeline_background_work_running_spoken">%1$s قيد التشغيل</string>
     <string name="timeline_background_work_agent_needs_input">%1$s يحتاج إلى إدخال</string>
@@ -979,12 +979,12 @@
         <item quantity="other">%1$d مسار</item>
     </plurals>
     <plurals name="tool_count_named">
-        <item quantity="zero">%2$s ×%1$d</item>
-        <item quantity="one">%2$s ×%1$d</item>
-        <item quantity="two">%2$s ×%1$d</item>
-        <item quantity="few">%2$s ×%1$d</item>
-        <item quantity="many">%2$s ×%1$d</item>
-        <item quantity="other">%2$s ×%1$d</item>
+        <item quantity="zero">‏%2$s ×%1$d</item>
+        <item quantity="one">‏%2$s ×%1$d</item>
+        <item quantity="two">‏%2$s ×%1$d</item>
+        <item quantity="few">‏%2$s ×%1$d</item>
+        <item quantity="many">‏%2$s ×%1$d</item>
+        <item quantity="other">‏%2$s ×%1$d</item>
     </plurals>
     <string name="tool_error_malformed">لم يُنفَّذ: استدعاء أداة غير صالح</string>
     <string name="tool_error_failed">فشل</string>
@@ -1031,16 +1031,16 @@
     <string name="timeline_step_loading_skill_named">تحميل المهارة %1$s</string>
     <string name="timeline_step_skill_named">المهارة %1$s</string>
     <string name="timeline_step_thought_duration">تفكير · %1$s</string>
-    <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_step_tool_named">‏%1$s %2$s</string>
     <string name="timeline_explore_title">تم الاستكشاف — %1$s</string>
-    <string name="timeline_list_separator">%1$s · %2$s</string>
+    <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">أنت</string>
     <string name="timeline_role_assistant">المساعد</string>
     <string name="timeline_role_command">أمر</string>
     <string name="timeline_role_tool">أداة</string>
     <string name="timeline_role_notice">تنبيه</string>
     <string name="timeline_role_message">رسالة</string>
-    <string name="timeline_list_comma">%1$s، %2$s</string>
+    <string name="timeline_list_comma">‏%1$s، %2$s</string>
     <plurals name="timeline_activity_count_step">
         <item quantity="zero">لا خطوات</item>
         <item quantity="one">خطوة واحدة</item>
@@ -1078,13 +1078,13 @@
     <string name="timeline_activity_waiting_for_you">في انتظارك</string>
     <string name="timeline_notice_moved_to">نُقلت إلى</string>
     <string name="timeline_notice_agent_changed">تم تغيير الوكيل</string>
-    <string name="timeline_notice_agent_change">%1$s ← %2$s</string>
+    <string name="timeline_notice_agent_change">‏%1$s ← %2$s</string>
     <string name="timeline_notice_switched_to">تم التبديل إلى</string>
     <string name="timeline_notice_variant_switched">تم تبديل مستوى التفكير إلى</string>
     <string name="timeline_notice_variant_default">تم تبديل مستوى التفكير إلى الافتراضي</string>
     <string name="timeline_notice_instructions_updated">تم تحديث التعليمات</string>
     <string name="timeline_notice_restart">متابعة بعد إعادة التشغيل</string>
-    <string name="timeline_notice_accessibility">%1$s %2$s</string>
+    <string name="timeline_notice_accessibility">‏%1$s %2$s</string>
     <string name="timeline_compaction_title">تم إيجاز السياق</string>
     <string name="timeline_compaction_automatic">تلقائي</string>
     <string name="timeline_syncing">جارٍ المزامنة…</string>
@@ -1114,7 +1114,7 @@
     <string name="session_chat_shell_duration_minutes_seconds">%1$d د %2$d ث</string>
     <string name="session_chat_shell_duration_hours">%1$d س</string>
     <string name="session_chat_shell_duration_hours_minutes">%1$d س %2$d د</string>
-    <string name="session_chat_todos_progress">%1$d/%2$d</string>
+    <string name="session_chat_todos_progress">‏%1$d/%2$d</string>
     <string name="session_chat_sheet_copy">نسخ</string>
     <string name="session_chat_sheet_copy_output">نسخ المخرجات</string>
     <string name="session_chat_sheet_message_actions_title">رسالة</string>
@@ -1268,7 +1268,7 @@
     <string name="component_branch_pill_a11y_branch">الفرع %1$s</string>
     <string name="component_branch_pill_a11y_worktree_branch">فرع شجرة العمل %1$s</string>
     <string name="component_branch_pill_a11y_no_changes">%1$s، لا تغييرات</string>
-    <string name="component_branch_pill_a11y_detail">%1$s، %2$s</string>
+    <string name="component_branch_pill_a11y_detail">‏%1$s، %2$s</string>
     <string name="component_branch_pill_a11y_added">%1$s، أُضيف %2$d</string>
     <string name="component_branch_pill_a11y_removed">%1$s، حُذف %2$d</string>
     <string name="session_chat_archive_failed">تعذّرت أرشفة الجلسة.</string>
@@ -1415,13 +1415,13 @@
     <string name="session_context_breakdown_assistant">المساعد</string>
     <string name="session_context_breakdown_tool_calls">استدعاءات الأدوات</string>
     <string name="session_context_breakdown_other">أخرى</string>
-    <string name="session_context_breakdown_legend">%1$s %2$s</string>
+    <string name="session_context_breakdown_legend">‏%1$s %2$s</string>
     <string name="session_context_breakdown_footnote">توزيع تقريبي لرموز الإدخال. تشمل «أخرى» تعريفات الأدوات والحمل الإضافي.</string>
     <string name="settings_title">الإعدادات</string>
     <string name="settings_section_server">الخادم</string>
     <string name="settings_section_help_feedback">المساعدة والملاحظات</string>
     <string name="settings_section_appearance">المظهر</string>
-    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_appearance_subtitle">‏%1$s · %2$s</string>
     <string name="settings_section_home">الرئيسية</string>
     <string name="settings_section_session_cache">ذاكرة الجلسات المؤقتة</string>
     <string name="settings_section_privacy">الخصوصية</string>
@@ -1544,7 +1544,7 @@
     <string name="diagnostics_format_title">التنسيق</string>
     <string name="diagnostics_format_value">JSONL · الأسرار ونصوص الرسائل محجوبة</string>
     <string name="diagnostics_range_title">النطاق</string>
-    <string name="diagnostics_range_value">%1$s ← %2$s</string>
+    <string name="diagnostics_range_value">‏%1$s ← %2$s</string>
     <string name="diagnostics_areas_title">المجالات</string>
     <string name="diagnostics_clear">مسح</string>
     <string name="diagnostics_share">مشاركة</string>
@@ -1559,7 +1559,7 @@
     <string name="diagnostics_saved">تم حفظ سجل التشخيص.</string>
     <string name="appearance_title">المظهر</string>
     <string name="appearance_theme_title">السمة</string>
-    <string name="appearance_theme_subtitle">%1$s · %2$s</string>
+    <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">تلوين الشيفرة</string>
     <string name="appearance_theme_blurb_porcelain">شبه أبيض / شبه أسود</string>
     <string name="appearance_theme_blurb_linen">ورق دافئ / إسبريسو</string>
@@ -1777,7 +1777,7 @@
         <item quantity="other">غيّر الدور الأخير %1$d ملف.</item>
     </plurals>
     <string name="changes_other_source_show">عرض %1$s</string>
-    <string name="changes_empty_detail_with_hint">%1$s %2$s</string>
+    <string name="changes_empty_detail_with_hint">‏%1$s %2$s</string>
     <string name="changes_source_last_turn_empty_title">لا توجد تغييرات</string>
     <string name="changes_source_last_turn_empty_message">لم يغيّر آخر دور مكتمل أي ملفات.</string>
     <string name="changes_loading_title">جارٍ تحميل التغييرات</string>
@@ -1826,7 +1826,7 @@
     <string name="changes_file_status_added">مُضاف</string>
     <string name="changes_file_status_deleted">محذوف</string>
     <string name="changes_file_status_modified">معدَّل</string>
-    <string name="changes_accessibility_summary">%1$s، %2$s، %3$s</string>
+    <string name="changes_accessibility_summary">‏%1$s، %2$s، %3$s</string>
     <string name="changes_accessibility_file">%1$s، %2$s، الملف %3$d من %4$d، %5$s، %6$s</string>
     <plurals name="component_review_changes_pill_files">
         <item quantity="zero">لا توجد ملفات</item>
@@ -1840,7 +1840,7 @@
     <string name="component_unified_diff_summary_added">ملف مُضاف %1$s، %2$s، %3$s</string>
     <string name="component_activity_status_running">قيد التشغيل</string>
     <string name="component_subagent_state_running">قيد التشغيل</string>
-    <string name="component_todo_item_accessibility_label">%1$s، %2$s</string>
+    <string name="component_todo_item_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_todo_item_status_pending">معلّق</string>
     <string name="component_todo_item_status_in_progress">قيد التنفيذ</string>
     <string name="component_todo_item_status_completed">مكتمل</string>
@@ -1865,14 +1865,14 @@
     <string name="component_floating_pill_state_needs_attention">يحتاج إلى انتباه</string>
     <string name="component_floating_pill_state_error">خطأ</string>
     <string name="component_floating_pill_state_done">تم</string>
-    <string name="component_floating_pill_accessibility_label">%1$s، %2$s</string>
+    <string name="component_floating_pill_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_floating_pill_dismiss">إغلاق %1$s</string>
     <string name="common_expanded">موسَّع</string>
     <string name="common_collapsed">مطوي</string>
     <string name="component_tree_row_loading">جارٍ التحميل</string>
     <string name="component_timeline_notice_shows_one_line_hint">يعرض سطرًا واحدًا</string>
     <string name="component_timeline_notice_shows_full_value_hint">يعرض القيمة كاملة</string>
-    <string name="component_attachment_accessibility_label">%1$s، %2$s</string>
+    <string name="component_attachment_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_subagent_state_waiting_for_input">بانتظار الإدخال</string>
     <string name="component_subagent_state_done">تم</string>
     <string name="component_subagent_state_failed">فشل</string>
@@ -1896,7 +1896,7 @@
     <string name="dictation_action_check_again">التحقق مجددًا</string>
     <string name="component_activity_sheet_steps">الخطوات</string>
     <string name="component_list_item_show_actions">عرض الإجراءات</string>
-    <string name="dictation_status_line">%1$s · %2$s</string>
+    <string name="dictation_status_line">‏%1$s · %2$s</string>
     <string name="component_attachment_kind_image">صورة</string>
     <string name="component_composer_hide_question">إخفاء السؤال</string>
     <string name="live_updates_status_connecting">جارٍ الاتصال</string>
@@ -2044,7 +2044,7 @@
     <string name="session_list_dock_hint">يفتح تصفية المشاريع.</string>
     <string name="component_hunk_navigation_next">المقطع التالي</string>
     <string name="session_list_scope_load_failed_message">لم يُرجع الخادم جلسات هذا المشروع.</string>
-    <string name="component_drop_overlay_accessibility_label">%1$s. %2$s</string>
+    <string name="component_drop_overlay_accessibility_label">‏%1$s. %2$s</string>
     <string name="component_image_view_full_screen">عرض بملء الشاشة</string>
     <string name="component_activity_sheet_back">العودة إلى النشاط</string>
     <string name="component_file_tabs_close">إغلاق %1$s</string>
@@ -2117,7 +2117,7 @@
     <string name="live_updates_status_auth_failed">فشلت المصادقة</string>
     <string name="component_branch_pill_view_all_changes">عرض كل التغييرات</string>
     <string name="component_composer_send">إرسال</string>
-    <string name="component_session_list_skeleton_slow_label">%1$s. %2$s</string>
+    <string name="component_session_list_skeleton_slow_label">‏%1$s. %2$s</string>
     <string name="component_close">إغلاق</string>
     <string name="relative_time_now">الآن</string>
     <string name="component_composer_previous_permission">طلب الإذن السابق</string>
@@ -2167,7 +2167,7 @@
     <string name="component_composer_select_at_least">اختر %1$d على الأقل</string>
     <string name="dictation_insert_description">إدراج النص المملى</string>
     <string name="worktrees_title">أشجار العمل</string>
-    <string name="worktrees_subtitle">%1$s · %2$s</string>
+    <string name="worktrees_subtitle">‏%1$s · %2$s</string>
     <plurals name="worktrees_count">
         <item quantity="zero">لا توجد أشجار عمل</item>
         <item quantity="one">شجرة عمل واحدة</item>

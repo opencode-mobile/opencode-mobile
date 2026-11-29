@@ -71,7 +71,7 @@
     <string name="server_error_not_found">فولڈر یا فائل نہیں ملی</string>
     <string name="server_error_not_found_path">فولڈر یا فائل نہیں ملی · %1$s</string>
     <string name="server_error_session_busy">سیشن مصروف ہے</string>
-    <string name="server_error_with_ref">%1$s (%2$s)</string>
+    <string name="server_error_with_ref">‏%1$s (%2$s)</string>
     <string name="connection_error_auth_failed">تصدیق ناکام ہو گئی</string>
     <string name="connection_error_unhealthy">سرور نے خرابی کی اطلاع دی</string>
     <string name="connection_scanner_title">پیئرنگ QR اسکین کریں</string>
@@ -179,7 +179,7 @@
     <string name="server_health_last_restart_ago">%1$s پہلے</string>
     <string name="server_health_last_restart_none">کوئی نہیں دیکھا گیا</string>
     <string name="server_health_restarts_seen">دیکھے گئے ری اسٹارٹس</string>
-    <string name="server_health_restarts_seen_value">%1$d</string>
+    <string name="server_health_restarts_seen_value">‏%1$d</string>
     <string name="server_health_event_streams">ایونٹ اسٹریمز</string>
     <string name="server_health_event_streams_value">%2$d میں سے %1$d لائیو</string>
     <string name="server_health_footnote">صرف ایپ کھلی ہونے پر ناپا جاتا ہے۔ اس ڈیوائس پر 7 دن تک رکھا جاتا ہے۔</string>
@@ -415,7 +415,7 @@
         <item quantity="one">%1$d لائن</item>
         <item quantity="other">%1$d لائن</item>
     </plurals>
-    <string name="file_viewer_meta">%1$s · %2$s</string>
+    <string name="file_viewer_meta">‏%1$s · %2$s</string>
     <string name="byte_count_kilobytes">%1$s KB</string>
     <string name="byte_count_megabytes">%1$s MB</string>
     <string name="byte_count_gigabytes">%1$s GB</string>
@@ -552,7 +552,7 @@
         <item quantity="other">%1$d چھوڑ دی جائیں گی</item>
     </plurals>
     <string name="attachment_drop_some_skipped">کچھ چھوڑ دی جائیں گی</string>
-    <string name="attachment_drop_skipped_detail">%1$s · %2$s</string>
+    <string name="attachment_drop_skipped_detail">‏%1$s · %2$s</string>
     <string name="session_chat_activity_review_permission">اجازت کا جائزہ لیں</string>
     <string name="session_chat_activity_review_permission_request">اجازت کی درخواست کا جائزہ لیں</string>
     <string name="session_chat_activity_answer_question">سوال کا جواب دیں</string>
@@ -584,7 +584,7 @@
         <item quantity="one">%1$d ضمنی سوال چل رہا ہے</item>
         <item quantity="other">%1$d ضمنی سوال چل رہے ہیں</item>
     </plurals>
-    <string name="session_chat_activity_status_action">%1$s۔ %2$s</string>
+    <string name="session_chat_activity_status_action">‏%1$s۔ %2$s</string>
     <string name="session_chat_activity_action_open_request">درخواست کھولیں</string>
     <string name="session_chat_activity_action_open_background_work">پس منظر کا کام کھولیں</string>
     <string name="session_chat_activity_action_show_in_chat">چیٹ میں دکھائیں</string>
@@ -642,7 +642,7 @@
     <string name="timeline_message_assistant">اسسٹنٹ کا پیغام</string>
     <string name="timeline_message_actions_hint_long_press">پیغام کے اقدامات دیکھنے کے لیے دیر تک دبائیں</string>
     <string name="timeline_message_actions_hint">پیغام کے اقدامات دکھاتا ہے</string>
-    <string name="timeline_fallback_message">%1$s: %2$s</string>
+    <string name="timeline_fallback_message">‏%1$s: %2$s</string>
     <string name="timeline_failure_copy">کاپی کریں</string>
     <string name="timeline_retry_retrying_in">%1$d سیکنڈ میں دوبارہ کوشش</string>
     <string name="timeline_retry_attempt_retrying_in">کوشش %1$d، %2$d سیکنڈ میں دوبارہ کوشش</string>
@@ -654,7 +654,7 @@
         <item quantity="one">%1$d shell</item>
         <item quantity="other">%1$d shell</item>
     </plurals>
-    <string name="timeline_background_work_subagents_and_shells">%1$s · %2$s</string>
+    <string name="timeline_background_work_subagents_and_shells">‏%1$s · %2$s</string>
     <string name="timeline_background_work_subagents_and_shells_spoken">%1$s اور %2$s</string>
     <string name="timeline_background_work_running_spoken">%1$s جاری</string>
     <string name="timeline_background_work_agent_needs_input">%1$s کو ان پٹ درکار ہے</string>
@@ -775,8 +775,8 @@
         <item quantity="other">%1$d پاتھ</item>
     </plurals>
     <plurals name="tool_count_named">
-        <item quantity="one">%1$d %2$s</item>
-        <item quantity="other">%1$d %2$s</item>
+        <item quantity="one">‏%1$d %2$s</item>
+        <item quantity="other">‏%1$d %2$s</item>
     </plurals>
     <string name="tool_error_malformed">نہیں چلایا گیا: ٹول کال درست نہیں تھی</string>
     <string name="tool_error_failed">ناکام</string>
@@ -819,16 +819,16 @@
     <string name="timeline_step_loading_skill_named">ہنر %1$s لوڈ ہو رہا ہے</string>
     <string name="timeline_step_skill_named">ہنر %1$s</string>
     <string name="timeline_step_thought_duration">سوچ · %1$s</string>
-    <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_step_tool_named">‏%1$s %2$s</string>
     <string name="timeline_explore_title">دریافت کیا — %1$s</string>
-    <string name="timeline_list_separator">%1$s · %2$s</string>
+    <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">آپ</string>
     <string name="timeline_role_assistant">اسسٹنٹ</string>
     <string name="timeline_role_command">کمانڈ</string>
     <string name="timeline_role_tool">ٹول</string>
     <string name="timeline_role_notice">اطلاع</string>
     <string name="timeline_role_message">پیغام</string>
-    <string name="timeline_list_comma">%1$s، %2$s</string>
+    <string name="timeline_list_comma">‏%1$s، %2$s</string>
     <plurals name="timeline_activity_count_step">
         <item quantity="one">%1$d مرحلہ</item>
         <item quantity="other">%1$d مراحل</item>
@@ -850,13 +850,13 @@
     <string name="timeline_activity_waiting_for_you">آپ کا انتظار</string>
     <string name="timeline_notice_moved_to">منتقل کیا گیا</string>
     <string name="timeline_notice_agent_changed">ایجنٹ تبدیل ہوا</string>
-    <string name="timeline_notice_agent_change">%1$s ← %2$s</string>
+    <string name="timeline_notice_agent_change">‏%1$s ← %2$s</string>
     <string name="timeline_notice_switched_to">تبدیل کیا گیا</string>
     <string name="timeline_notice_variant_switched">ویریئنٹ تبدیل کیا گیا</string>
     <string name="timeline_notice_variant_default">ویریئنٹ ڈیفالٹ پر تبدیل کیا گیا</string>
     <string name="timeline_notice_instructions_updated">ہدایات اپ ڈیٹ ہو گئیں</string>
     <string name="timeline_notice_restart">ری اسٹارٹ کے بعد جاری</string>
-    <string name="timeline_notice_accessibility">%1$s %2$s</string>
+    <string name="timeline_notice_accessibility">‏%1$s %2$s</string>
     <string name="timeline_compaction_title">سیاق و سباق مختصر کیا گیا</string>
     <string name="timeline_compaction_automatic">خودکار</string>
     <string name="timeline_syncing">ہم آہنگ ہو رہا ہے…</string>
@@ -886,7 +886,7 @@
     <string name="session_chat_shell_duration_minutes_seconds">%1$d منٹ %2$d سیکنڈ</string>
     <string name="session_chat_shell_duration_hours">%1$d گھنٹہ</string>
     <string name="session_chat_shell_duration_hours_minutes">%1$d گھنٹہ %2$d منٹ</string>
-    <string name="session_chat_todos_progress">%1$d/%2$d</string>
+    <string name="session_chat_todos_progress">‏%1$d/%2$d</string>
     <string name="session_chat_sheet_copy">کاپی کریں</string>
     <string name="session_chat_sheet_copy_output">آؤٹ پٹ کاپی کریں</string>
     <string name="session_chat_sheet_message_actions_title">پیغام</string>
@@ -1020,7 +1020,7 @@
     <string name="component_branch_pill_a11y_branch">برانچ %1$s</string>
     <string name="component_branch_pill_a11y_worktree_branch">ورک ٹری برانچ %1$s</string>
     <string name="component_branch_pill_a11y_no_changes">%1$s، کوئی تبدیلی نہیں</string>
-    <string name="component_branch_pill_a11y_detail">%1$s، %2$s</string>
+    <string name="component_branch_pill_a11y_detail">‏%1$s، %2$s</string>
     <string name="component_branch_pill_a11y_added">%1$s، %2$d شامل</string>
     <string name="component_branch_pill_a11y_removed">%1$s، %2$d حذف</string>
     <string name="session_chat_archive_failed">سیشن آرکائیو نہیں ہو سکا۔</string>
@@ -1139,13 +1139,13 @@
     <string name="session_context_breakdown_assistant">اسسٹنٹ</string>
     <string name="session_context_breakdown_tool_calls">ٹول کالز</string>
     <string name="session_context_breakdown_other">دیگر</string>
-    <string name="session_context_breakdown_legend">%1$s %2$s</string>
+    <string name="session_context_breakdown_legend">‏%1$s %2$s</string>
     <string name="session_context_breakdown_footnote">ان پٹ ٹوکنز کی تخمینی تفصیل۔ ”دیگر“ میں ٹول کی تعریفیں اور اضافی بوجھ شامل ہیں۔</string>
     <string name="settings_title">ترتیبات</string>
     <string name="settings_section_server">سرور</string>
     <string name="settings_section_help_feedback">مدد اور رائے</string>
     <string name="settings_section_appearance">ظاہری شکل</string>
-    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_appearance_subtitle">‏%1$s · %2$s</string>
     <string name="settings_section_home">ہوم</string>
     <string name="settings_section_session_cache">سیشن کیش</string>
     <string name="settings_section_privacy">رازداری</string>
@@ -1244,7 +1244,7 @@
     <string name="diagnostics_format_title">فارمیٹ</string>
     <string name="diagnostics_format_value">JSONL · راز اور پیغامات کا متن پوشیدہ</string>
     <string name="diagnostics_range_title">دورانیہ</string>
-    <string name="diagnostics_range_value">%1$s ← %2$s</string>
+    <string name="diagnostics_range_value">‏%1$s ← %2$s</string>
     <string name="diagnostics_areas_title">شعبے</string>
     <string name="diagnostics_clear">صاف کریں</string>
     <string name="diagnostics_share">شیئر کریں</string>
@@ -1259,7 +1259,7 @@
     <string name="diagnostics_saved">تشخیصی لاگ محفوظ ہو گیا۔</string>
     <string name="appearance_title">ظاہری شکل</string>
     <string name="appearance_theme_title">تھیم</string>
-    <string name="appearance_theme_subtitle">%1$s · %2$s</string>
+    <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">کوڈ ہائی لائٹ</string>
     <string name="appearance_theme_blurb_porcelain">تقریباً سفید / تقریباً سیاہ</string>
     <string name="appearance_theme_blurb_linen">گرم کاغذ / ایسپریسو</string>
@@ -1433,7 +1433,7 @@
         <item quantity="other">آخری باری نے %1$d فائلیں بدلیں۔</item>
     </plurals>
     <string name="changes_other_source_show">%1$s دکھائیں</string>
-    <string name="changes_empty_detail_with_hint">%1$s %2$s</string>
+    <string name="changes_empty_detail_with_hint">‏%1$s %2$s</string>
     <string name="changes_source_last_turn_empty_title">کوئی تبدیلی نہیں</string>
     <string name="changes_source_last_turn_empty_message">آخری مکمل باری نے کوئی فائل نہیں بدلی۔</string>
     <string name="changes_loading_title">تبدیلیاں لوڈ ہو رہی ہیں</string>
@@ -1470,7 +1470,7 @@
     <string name="changes_file_status_added">شامل شدہ</string>
     <string name="changes_file_status_deleted">حذف شدہ</string>
     <string name="changes_file_status_modified">ترمیم شدہ</string>
-    <string name="changes_accessibility_summary">%1$s، %2$s، %3$s</string>
+    <string name="changes_accessibility_summary">‏%1$s، %2$s، %3$s</string>
     <string name="changes_accessibility_file">%1$s، %2$s، %4$d میں سے فائل %3$d، %5$s، %6$s</string>
     <plurals name="component_review_changes_pill_files">
         <item quantity="one">%1$d فائل</item>
@@ -1480,7 +1480,7 @@
     <string name="component_unified_diff_summary_added">شامل شدہ فائل %1$s، %2$s، %3$s</string>
     <string name="component_activity_status_running">جاری</string>
     <string name="component_subagent_state_running">جاری</string>
-    <string name="component_todo_item_accessibility_label">%1$s، %2$s</string>
+    <string name="component_todo_item_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_todo_item_status_pending">زیر التوا</string>
     <string name="component_todo_item_status_in_progress">جاری</string>
     <string name="component_todo_item_status_completed">مکمل</string>
@@ -1505,14 +1505,14 @@
     <string name="component_floating_pill_state_needs_attention">توجہ درکار</string>
     <string name="component_floating_pill_state_error">خرابی</string>
     <string name="component_floating_pill_state_done">مکمل</string>
-    <string name="component_floating_pill_accessibility_label">%1$s، %2$s</string>
+    <string name="component_floating_pill_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_floating_pill_dismiss">%1$s بند کریں</string>
     <string name="common_expanded">کھلا ہوا</string>
     <string name="common_collapsed">بند</string>
     <string name="component_tree_row_loading">لوڈ ہو رہا ہے</string>
     <string name="component_timeline_notice_shows_one_line_hint">ایک لائن دکھاتا ہے</string>
     <string name="component_timeline_notice_shows_full_value_hint">پوری ویلیو دکھاتا ہے</string>
-    <string name="component_attachment_accessibility_label">%1$s، %2$s</string>
+    <string name="component_attachment_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_subagent_state_waiting_for_input">ان پٹ کا منتظر</string>
     <string name="component_subagent_state_done">مکمل</string>
     <string name="component_subagent_state_failed">ناکام</string>
@@ -1536,7 +1536,7 @@
     <string name="dictation_action_check_again">دوبارہ چیک کریں</string>
     <string name="component_activity_sheet_steps">مراحل</string>
     <string name="component_list_item_show_actions">کارروائیاں دکھائیں</string>
-    <string name="dictation_status_line">%1$s · %2$s</string>
+    <string name="dictation_status_line">‏%1$s · %2$s</string>
     <string name="component_attachment_kind_image">تصویر</string>
     <string name="component_composer_hide_question">سوال چھپائیں</string>
     <string name="live_updates_status_connecting">منسلک ہو رہا ہے</string>
@@ -1660,7 +1660,7 @@
     <string name="session_list_dock_hint">پروجیکٹ فلٹر کھولتا ہے۔</string>
     <string name="component_hunk_navigation_next">اگلا ہنک</string>
     <string name="session_list_scope_load_failed_message">سرور نے اس پروجیکٹ کے سیشنز واپس نہیں کیے۔</string>
-    <string name="component_drop_overlay_accessibility_label">%1$s۔ %2$s</string>
+    <string name="component_drop_overlay_accessibility_label">‏%1$s۔ %2$s</string>
     <string name="component_image_view_full_screen">پوری اسکرین پر دیکھیں</string>
     <string name="component_activity_sheet_back">سرگرمی پر واپس جائیں</string>
     <string name="component_file_tabs_close">%1$s بند کریں</string>
@@ -1725,7 +1725,7 @@
     <string name="live_updates_status_auth_failed">تصدیق ناکام</string>
     <string name="component_branch_pill_view_all_changes">تمام تبدیلیاں دیکھیں</string>
     <string name="component_composer_send">بھیجیں</string>
-    <string name="component_session_list_skeleton_slow_label">%1$s۔ %2$s</string>
+    <string name="component_session_list_skeleton_slow_label">‏%1$s۔ %2$s</string>
     <string name="component_close">بند کریں</string>
     <string name="relative_time_now">ابھی</string>
     <string name="component_composer_previous_permission">پچھلی اجازت کی درخواست</string>
@@ -1771,7 +1771,7 @@
     <string name="component_composer_select_at_least">کم از کم %1$d منتخب کریں</string>
     <string name="dictation_insert_description">ٹرانسکرپٹ داخل کریں</string>
     <string name="worktrees_title">ورک ٹریز</string>
-    <string name="worktrees_subtitle">%1$s · %2$s</string>
+    <string name="worktrees_subtitle">‏%1$s · %2$s</string>
     <plurals name="worktrees_count">
         <item quantity="one">%1$d ورک ٹری</item>
         <item quantity="other">%1$d ورک ٹریز</item>

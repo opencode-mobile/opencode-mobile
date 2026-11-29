@@ -45,7 +45,7 @@ import {
   readInfoPlistCatalog,
   infoPlistHash,
 } from "./l10n/strings.mjs";
-import { problemsOf } from "./l10n/rules.mjs";
+import { problemsOf, withDirectionMark } from "./l10n/rules.mjs";
 import { usageIndex } from "./l10n/usage.mjs";
 import { englishText, formOfAddress, glossary, glossaryFor, termsFor } from "./l10n/terms.mjs";
 import { answerFor, normalizeAnswer, parseAnswerText } from "./l10n/answers.mjs";
@@ -486,7 +486,7 @@ function apply(dir) {
           }
           continue;
         }
-        const value = normalizeAnswer(got[id], language, plural);
+        const value = withDirectionMark(normalizeAnswer(got[id], language, plural), language);
         const problems = value === null ? [`expected ${plural ? "plural forms" : "text"}`] : problemsOf(task.strings[id].english, value, language, plural).errors;
         if (problems.length) {
           failures.push(`${code} ${id}: ${problems.join("; ")}`);

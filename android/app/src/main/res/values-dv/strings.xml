@@ -71,7 +71,7 @@
     <string name="server_error_not_found">ފޯލްޑަރު ނުވަތަ ފައިލް ނުފެނުނު</string>
     <string name="server_error_not_found_path">ފޯލްޑަރު ނުވަތަ ފައިލް ނުފެނުނު · %1$s</string>
     <string name="server_error_session_busy">ސެޝަން މަޝްގޫލު</string>
-    <string name="server_error_with_ref">%1$s (%2$s)</string>
+    <string name="server_error_with_ref">‏%1$s (%2$s)</string>
     <string name="connection_error_auth_failed">އޮތެންޓިކޭޝަން ފެއިލްވެއްޖެ</string>
     <string name="connection_error_unhealthy">ސަރވަރު ބުނަނީ ހާލަތު ރަނގަޅެއް ނޫންކަމަށް</string>
     <string name="connection_scanner_title">ޕެއަރިންގ QR ސްކޭންކުރޭ</string>
@@ -179,7 +179,7 @@
     <string name="server_health_last_restart_ago">%1$s ކުރިން</string>
     <string name="server_health_last_restart_none">އެއްވެސް ނުފެނޭ</string>
     <string name="server_health_restarts_seen">ފެނުނު ރީސްޓާޓްތައް</string>
-    <string name="server_health_restarts_seen_value">%1$d</string>
+    <string name="server_health_restarts_seen_value">‏%1$d</string>
     <string name="server_health_event_streams">އިވެންޓް ސްޓްރީމްތައް</string>
     <string name="server_health_event_streams_value">%2$d ގެ ތެރެއިން %1$d ލައިވް</string>
     <string name="server_health_footnote">މިންކުރެވެނީ އެޕް ހުޅުވާފައިވާއިރު އެކަނި. މި ޑިވައިސްގައި 7 ދުވަހު ރައްކާކުރެވޭ.</string>
@@ -415,7 +415,7 @@
         <item quantity="one">%1$d ލައިން</item>
         <item quantity="other">%1$d ލައިން</item>
     </plurals>
-    <string name="file_viewer_meta">%1$s · %2$s</string>
+    <string name="file_viewer_meta">‏%1$s · %2$s</string>
     <string name="byte_count_kilobytes">%1$s KB</string>
     <string name="byte_count_megabytes">%1$s MB</string>
     <string name="byte_count_gigabytes">%1$s GB</string>
@@ -552,7 +552,7 @@
         <item quantity="other">%1$d ދޫކޮށްލާނެ</item>
     </plurals>
     <string name="attachment_drop_some_skipped">ބައެއް ދޫކޮށްލާނެ</string>
-    <string name="attachment_drop_skipped_detail">%1$s · %2$s</string>
+    <string name="attachment_drop_skipped_detail">‏%1$s · %2$s</string>
     <string name="session_chat_activity_review_permission">ހުއްދަ ރިވިއުކުރޭ</string>
     <string name="session_chat_activity_review_permission_request">ހުއްދައަށް އެދުން ރިވިއުކުރޭ</string>
     <string name="session_chat_activity_answer_question">ސުވާލަށް ޖަވާބުދޭ</string>
@@ -584,7 +584,7 @@
         <item quantity="one">ކައިރި ސުވާލު %1$d ދުވަމުންދޭ</item>
         <item quantity="other">ކައިރި ސުވާލު %1$d ދުވަމުންދޭ</item>
     </plurals>
-    <string name="session_chat_activity_status_action">%1$s. %2$s</string>
+    <string name="session_chat_activity_status_action">‏%1$s. %2$s</string>
     <string name="session_chat_activity_action_open_request">ރިކުއެސްޓް ހުޅުވާ</string>
     <string name="session_chat_activity_action_open_background_work">ފަސްބިމުގެ މަސައްކަތް ހުޅުވާ</string>
     <string name="session_chat_activity_action_show_in_chat">ޗެޓުގައި ދައްކާ</string>
@@ -642,7 +642,7 @@
     <string name="timeline_message_assistant">އެސިސްޓެންޓްގެ މެސެޖު</string>
     <string name="timeline_message_actions_hint_long_press">މެސެޖުގެ އެކްޝަންތައް ދެކުމަށް ދިގުކޮށް ފިއްތާ</string>
     <string name="timeline_message_actions_hint">މެސެޖުގެ އެކްޝަންތައް ދައްކައިދޭ</string>
-    <string name="timeline_fallback_message">%1$s: %2$s</string>
+    <string name="timeline_fallback_message">‏%1$s: %2$s</string>
     <string name="timeline_failure_copy">ކޮޕީކުރޭ</string>
     <string name="timeline_retry_retrying_in">%1$d ސިކުންތުން އަލުން ޖައްސަވާނެ</string>
     <string name="timeline_retry_attempt_retrying_in">މަސައްކަތް %1$d، %2$d ސިކުންތުން އަލުން ޖައްސަވާނެ</string>
@@ -654,7 +654,7 @@
         <item quantity="one">ޝެލް %1$d</item>
         <item quantity="other">ޝެލް %1$d</item>
     </plurals>
-    <string name="timeline_background_work_subagents_and_shells">%1$s · %2$s</string>
+    <string name="timeline_background_work_subagents_and_shells">‏%1$s · %2$s</string>
     <string name="timeline_background_work_subagents_and_shells_spoken">%1$s އާއި %2$s</string>
     <string name="timeline_background_work_running_spoken">%1$s ދުވަމުންދޭ</string>
     <string name="timeline_background_work_agent_needs_input">%1$s އަށް އިންޕުޓް ބޭނުންވޭ</string>
@@ -775,8 +775,8 @@
         <item quantity="other">ޕާތު %1$d</item>
     </plurals>
     <plurals name="tool_count_named">
-        <item quantity="one">%2$s %1$d</item>
-        <item quantity="other">%2$s %1$d</item>
+        <item quantity="one">‏%2$s %1$d</item>
+        <item quantity="other">‏%2$s %1$d</item>
     </plurals>
     <string name="tool_error_malformed">ރަން ނުކުރެވުނު: ޓޫލް ކޯލް ރަނގަޅެއް ނޫން</string>
     <string name="tool_error_failed">ފެއިލްވެއްޖެ</string>
@@ -819,16 +819,16 @@
     <string name="timeline_step_loading_skill_named">%1$s ހުނަރު ލޯޑުކުރަނީ</string>
     <string name="timeline_step_skill_named">ހުނަރު %1$s</string>
     <string name="timeline_step_thought_duration">ވިސްނުން · %1$s</string>
-    <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_step_tool_named">‏%1$s %2$s</string>
     <string name="timeline_explore_title">ބަލައިފި — %1$s</string>
-    <string name="timeline_list_separator">%1$s · %2$s</string>
+    <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">ތިބާ</string>
     <string name="timeline_role_assistant">އެސިސްޓެންޓް</string>
     <string name="timeline_role_command">އަމުރު</string>
     <string name="timeline_role_tool">ޓޫލް</string>
     <string name="timeline_role_notice">ނޯޓިސް</string>
     <string name="timeline_role_message">މެސެޖު</string>
-    <string name="timeline_list_comma">%1$s، %2$s</string>
+    <string name="timeline_list_comma">‏%1$s، %2$s</string>
     <plurals name="timeline_activity_count_step">
         <item quantity="one">%1$d ފިޔަވަޅު</item>
         <item quantity="other">%1$d ފިޔަވަޅު</item>
@@ -850,13 +850,13 @@
     <string name="timeline_activity_waiting_for_you">ތިބާއަށް މަޑުކުރަނީ</string>
     <string name="timeline_notice_moved_to">ބަދަލުކުރީ</string>
     <string name="timeline_notice_agent_changed">އޭޖެންޓު ބަދަލުވެއްޖެ</string>
-    <string name="timeline_notice_agent_change">%1$s ← %2$s</string>
+    <string name="timeline_notice_agent_change">‏%1$s ← %2$s</string>
     <string name="timeline_notice_switched_to">ބަދަލުކުރީ</string>
     <string name="timeline_notice_variant_switched">ވޭރިއަންޓް ބަދަލުކުރީ</string>
     <string name="timeline_notice_variant_default">ވޭރިއަންޓް ޑިފޯލްޓަށް ބަދަލުކުރީ</string>
     <string name="timeline_notice_instructions_updated">އިރުޝާދުތައް އަޕްޑޭޓްވެއްޖެ</string>
     <string name="timeline_notice_restart">ރީސްޓާޓަށް ފަހު ކުރިއަށް</string>
-    <string name="timeline_notice_accessibility">%1$s %2$s</string>
+    <string name="timeline_notice_accessibility">‏%1$s %2$s</string>
     <string name="timeline_compaction_title">ކޮންޓެކްސްޓް ކުރުކޮށްފި</string>
     <string name="timeline_compaction_automatic">އޮޓޮމެޓިކް</string>
     <string name="timeline_syncing">ސިންކުކުރަނީ…</string>
@@ -886,7 +886,7 @@
     <string name="session_chat_shell_duration_minutes_seconds">%1$d މިނެޓް %2$d ސިކުންތު</string>
     <string name="session_chat_shell_duration_hours">%1$d ގަޑި</string>
     <string name="session_chat_shell_duration_hours_minutes">%1$d ގަޑި %2$d މިނެޓް</string>
-    <string name="session_chat_todos_progress">%1$d/%2$d</string>
+    <string name="session_chat_todos_progress">‏%1$d/%2$d</string>
     <string name="session_chat_sheet_copy">ކޮޕީކުރޭ</string>
     <string name="session_chat_sheet_copy_output">އައުޓްޕުޓް ކޮޕީކުރޭ</string>
     <string name="session_chat_sheet_message_actions_title">މެސެޖު</string>
@@ -1020,7 +1020,7 @@
     <string name="component_branch_pill_a11y_branch">ބްރާންޗް %1$s</string>
     <string name="component_branch_pill_a11y_worktree_branch">ވޯކްޓްރީ ބްރާންޗް %1$s</string>
     <string name="component_branch_pill_a11y_no_changes">%1$s، ބަދަލެއް ނެތް</string>
-    <string name="component_branch_pill_a11y_detail">%1$s، %2$s</string>
+    <string name="component_branch_pill_a11y_detail">‏%1$s، %2$s</string>
     <string name="component_branch_pill_a11y_added">%1$s، %2$d އިތުރުކޮށްފައި</string>
     <string name="component_branch_pill_a11y_removed">%1$s، %2$d ނަގާފައި</string>
     <string name="session_chat_archive_failed">ސެޝަން އާކައިވެއް ނުކުރެވުނު.</string>
@@ -1139,13 +1139,13 @@
     <string name="session_context_breakdown_assistant">އެސިސްޓެންޓް</string>
     <string name="session_context_breakdown_tool_calls">ޓޫލް ކޯލްތައް</string>
     <string name="session_context_breakdown_other">އެހެނިހެން</string>
-    <string name="session_context_breakdown_legend">%1$s %2$s</string>
+    <string name="session_context_breakdown_legend">‏%1$s %2$s</string>
     <string name="session_context_breakdown_footnote">އިންޕުޓް ޓޯކަންގެ ގާތްގަނޑަކަށް ތަފްސީލު. އެހެނިހެން ގައި ޓޫލް ޑެފިނިޝަންތަކާއި އިތުރު ބޭނުންކުރުން ހިމެނޭ.</string>
     <string name="settings_title">ސެޓިންގސް</string>
     <string name="settings_section_server">ސަރވަރ</string>
     <string name="settings_section_help_feedback">އެހީ އަދި ފީޑްބެކް</string>
     <string name="settings_section_appearance">މަލަމަތި</string>
-    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_appearance_subtitle">‏%1$s · %2$s</string>
     <string name="settings_section_home">ހޯމް</string>
     <string name="settings_section_session_cache">ސެޝަން ކޭޝް</string>
     <string name="settings_section_privacy">ޕްރައިވެސީ</string>
@@ -1244,7 +1244,7 @@
     <string name="diagnostics_format_title">ފޯމެޓް</string>
     <string name="diagnostics_format_value">JSONL · ސިއްރުތަކާއި މެސެޖުގެ ތެރޭގެ ލިޔުން ނަގާފައި</string>
     <string name="diagnostics_range_title">މުއްދަތު</string>
-    <string name="diagnostics_range_value">%1$s ← %2$s</string>
+    <string name="diagnostics_range_value">‏%1$s ← %2$s</string>
     <string name="diagnostics_areas_title">ސަރަހައްދުތައް</string>
     <string name="diagnostics_clear">ފޮހެލާ</string>
     <string name="diagnostics_share">ހިއްސާކުރޭ</string>
@@ -1259,7 +1259,7 @@
     <string name="diagnostics_saved">ޑައިގްނޮސްޓިކް ލޮގް ރައްކާކޮށްފި.</string>
     <string name="appearance_title">މަލަމަތި</string>
     <string name="appearance_theme_title">ތީމް</string>
-    <string name="appearance_theme_subtitle">%1$s · %2$s</string>
+    <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ކޯޑު ހައިލައިޓް</string>
     <string name="appearance_theme_blurb_porcelain">ހުދަށް ކައިރި / ކަޅަށް ކައިރި</string>
     <string name="appearance_theme_blurb_linen">ހޫނު ކަރުދާސް / އެސްޕްރެސޯ</string>
@@ -1433,7 +1433,7 @@
         <item quantity="other">ފަހު ބުރުގައި %1$d ފައިލް ބަދަލުކޮށްފި.</item>
     </plurals>
     <string name="changes_other_source_show">%1$s ދައްކާ</string>
-    <string name="changes_empty_detail_with_hint">%1$s %2$s</string>
+    <string name="changes_empty_detail_with_hint">‏%1$s %2$s</string>
     <string name="changes_source_last_turn_empty_title">ބަދަލެއް ނެތް</string>
     <string name="changes_source_last_turn_empty_message">ފަހުން ނިމުނު ބުރުގައި އެއްވެސް ފައިލެއް ބަދަލެއް ނުކުރޭ.</string>
     <string name="changes_loading_title">ބަދަލުތައް ލޯޑުކުރަނީ</string>
@@ -1470,7 +1470,7 @@
     <string name="changes_file_status_added">އިތުރުކޮށްފައި</string>
     <string name="changes_file_status_deleted">ފުހެލާފައި</string>
     <string name="changes_file_status_modified">ބަދަލުކޮށްފައި</string>
-    <string name="changes_accessibility_summary">%1$s، %2$s، %3$s</string>
+    <string name="changes_accessibility_summary">‏%1$s، %2$s، %3$s</string>
     <string name="changes_accessibility_file">%1$s، %2$s، %4$d ފައިލުން %3$d ވަނަ ފައިލް، %5$s، %6$s</string>
     <plurals name="component_review_changes_pill_files">
         <item quantity="one">%1$d ފައިލް</item>
@@ -1480,7 +1480,7 @@
     <string name="component_unified_diff_summary_added">އިތުރުކުރި ފައިލް %1$s، %2$s، %3$s</string>
     <string name="component_activity_status_running">ދުވަމުންދޭ</string>
     <string name="component_subagent_state_running">ދުވަމުންދޭ</string>
-    <string name="component_todo_item_accessibility_label">%1$s، %2$s</string>
+    <string name="component_todo_item_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_todo_item_status_pending">މަޑުކުރަނީ</string>
     <string name="component_todo_item_status_in_progress">ކުރިއަށް ދަނީ</string>
     <string name="component_todo_item_status_completed">ނިމިފައި</string>
@@ -1505,14 +1505,14 @@
     <string name="component_floating_pill_state_needs_attention">ސަމާލުކަން ބޭނުން</string>
     <string name="component_floating_pill_state_error">އެރަރ</string>
     <string name="component_floating_pill_state_done">ނިމިފައި</string>
-    <string name="component_floating_pill_accessibility_label">%1$s، %2$s</string>
+    <string name="component_floating_pill_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_floating_pill_dismiss">%1$s ދޫކޮށްލާ</string>
     <string name="common_expanded">ފުޅާކޮށްފައި</string>
     <string name="common_collapsed">ކުޑަކޮށްފައި</string>
     <string name="component_tree_row_loading">ލޯޑުކުރަނީ</string>
     <string name="component_timeline_notice_shows_one_line_hint">އެއް ލައިން ދައްކާ</string>
     <string name="component_timeline_notice_shows_full_value_hint">ފުރިހަމަ ވެލިއު ދައްކާ</string>
-    <string name="component_attachment_accessibility_label">%1$s، %2$s</string>
+    <string name="component_attachment_accessibility_label">‏%1$s، %2$s</string>
     <string name="component_subagent_state_waiting_for_input">އިންޕުޓަށް މަޑުކުރަނީ</string>
     <string name="component_subagent_state_done">ނިމިފައި</string>
     <string name="component_subagent_state_failed">ފެއިލްވެއްޖެ</string>
@@ -1536,7 +1536,7 @@
     <string name="dictation_action_check_again">އަލުން ޗެކްކުރޭ</string>
     <string name="component_activity_sheet_steps">ފިޔަވަޅުތައް</string>
     <string name="component_list_item_show_actions">އެކްޝަންތައް ދައްކާ</string>
-    <string name="dictation_status_line">%1$s · %2$s</string>
+    <string name="dictation_status_line">‏%1$s · %2$s</string>
     <string name="component_attachment_kind_image">ފޮޓޯ</string>
     <string name="component_composer_hide_question">ސުވާލު ފޮރުވާ</string>
     <string name="live_updates_status_connecting">ގުޅުވަނީ</string>
@@ -1660,7 +1660,7 @@
     <string name="session_list_dock_hint">ޕްރޮޖެކްޓް ފިލްޓަރު ހުޅުވޭ.</string>
     <string name="component_hunk_navigation_next">ދެން އަންނަ ހަންކް</string>
     <string name="session_list_scope_load_failed_message">މި ޕްރޮޖެކްޓުގެ ސެޝަންތައް ސަރވަރުން ނުފޮނުވި.</string>
-    <string name="component_drop_overlay_accessibility_label">%1$s. %2$s</string>
+    <string name="component_drop_overlay_accessibility_label">‏%1$s. %2$s</string>
     <string name="component_image_view_full_screen">ފުލް ސްކްރީނުން ބައްލަވާ</string>
     <string name="component_activity_sheet_back">އެކްޓިވިޓީއަށް އެނބުރި</string>
     <string name="component_file_tabs_close">%1$s ބަންދުކުރޭ</string>
@@ -1725,7 +1725,7 @@
     <string name="live_updates_status_auth_failed">އޮތެންޓިކޭޝަން ފެއިލްވެއްޖެ</string>
     <string name="component_branch_pill_view_all_changes">ހުރިހާ ބަދަލެއް ބަލާ</string>
     <string name="component_composer_send">ފޮނުވާ</string>
-    <string name="component_session_list_skeleton_slow_label">%1$s. %2$s</string>
+    <string name="component_session_list_skeleton_slow_label">‏%1$s. %2$s</string>
     <string name="component_close">ބަންދުކުރޭ</string>
     <string name="relative_time_now">މިހާރު</string>
     <string name="component_composer_previous_permission">ކުރީގެ ހުއްދައަށް އެދުން</string>
@@ -1771,7 +1771,7 @@
     <string name="component_composer_select_at_least">މަދުވެގެން %1$d ހޮވާ</string>
     <string name="dictation_insert_description">ޓްރާންސްކްރިޕްޓް ވައްދާ</string>
     <string name="worktrees_title">ވޯކްޓްރީތައް</string>
-    <string name="worktrees_subtitle">%1$s · %2$s</string>
+    <string name="worktrees_subtitle">‏%1$s · %2$s</string>
     <plurals name="worktrees_count">
         <item quantity="one">%1$d ވޯކްޓްރީ</item>
         <item quantity="other">%1$d ވޯކްޓްރީ</item>

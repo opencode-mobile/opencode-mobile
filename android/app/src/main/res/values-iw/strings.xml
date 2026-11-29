@@ -71,7 +71,7 @@
     <string name="server_error_not_found">התיקייה או הקובץ לא נמצאו</string>
     <string name="server_error_not_found_path">התיקייה או הקובץ לא נמצאו · %1$s</string>
     <string name="server_error_session_busy">ההפעלה עסוקה</string>
-    <string name="server_error_with_ref">%1$s (%2$s)</string>
+    <string name="server_error_with_ref">‏%1$s (%2$s)</string>
     <string name="connection_error_auth_failed">האימות נכשל</string>
     <string name="connection_error_unhealthy">השרת דיווח שהוא לא תקין</string>
     <string name="connection_scanner_title">סריקת QR לצימוד</string>
@@ -181,7 +181,7 @@
     <string name="server_health_last_restart_ago">לפני %1$s</string>
     <string name="server_health_last_restart_none">לא נצפה</string>
     <string name="server_health_restarts_seen">אתחולים שנצפו</string>
-    <string name="server_health_restarts_seen_value">%1$d</string>
+    <string name="server_health_restarts_seen_value">‏%1$d</string>
     <string name="server_health_event_streams">זרמי אירועים</string>
     <string name="server_health_event_streams_value">%1$d מתוך %2$d פעילים</string>
     <string name="server_health_footnote">נמדד רק כשהאפליקציה פתוחה. נשמר במכשיר הזה למשך 7 ימים.</string>
@@ -427,7 +427,7 @@
         <item quantity="two">%1$d שורות</item>
         <item quantity="other">%1$d שורות</item>
     </plurals>
-    <string name="file_viewer_meta">%1$s · %2$s</string>
+    <string name="file_viewer_meta">‏%1$s · %2$s</string>
     <string name="byte_count_kilobytes">%1$s KB</string>
     <string name="byte_count_megabytes">%1$s MB</string>
     <string name="byte_count_gigabytes">%1$s GB</string>
@@ -568,7 +568,7 @@
         <item quantity="other">%1$d פריטים ידולגו</item>
     </plurals>
     <string name="attachment_drop_some_skipped">חלק מהפריטים ידולגו</string>
-    <string name="attachment_drop_skipped_detail">%1$s · %2$s</string>
+    <string name="attachment_drop_skipped_detail">‏%1$s · %2$s</string>
     <string name="session_chat_activity_review_permission">בדוק הרשאה</string>
     <string name="session_chat_activity_review_permission_request">בדוק בקשת הרשאה</string>
     <string name="session_chat_activity_answer_question">ענה על שאלה</string>
@@ -605,7 +605,7 @@
         <item quantity="two">%1$d שאלות צד בטיפול</item>
         <item quantity="other">%1$d שאלות צד בטיפול</item>
     </plurals>
-    <string name="session_chat_activity_status_action">%1$s. %2$s</string>
+    <string name="session_chat_activity_status_action">‏%1$s. %2$s</string>
     <string name="session_chat_activity_action_open_request">פתח את הבקשה</string>
     <string name="session_chat_activity_action_open_background_work">פתח עבודה ברקע</string>
     <string name="session_chat_activity_action_show_in_chat">הצג בצ\'אט</string>
@@ -667,7 +667,7 @@
     <string name="timeline_message_assistant">הודעת העוזר</string>
     <string name="timeline_message_actions_hint_long_press">לחץ לחיצה ארוכה כדי להציג פעולות להודעה</string>
     <string name="timeline_message_actions_hint">מציג פעולות להודעה</string>
-    <string name="timeline_fallback_message">%1$s: %2$s</string>
+    <string name="timeline_fallback_message">‏%1$s: %2$s</string>
     <string name="timeline_failure_copy">העתק</string>
     <string name="timeline_retry_retrying_in">ניסיון חוזר בעוד %1$d שנ׳</string>
     <string name="timeline_retry_attempt_retrying_in">ניסיון %1$d, ניסיון חוזר בעוד %2$d שנ׳</string>
@@ -681,7 +681,7 @@
         <item quantity="two">%1$d shells</item>
         <item quantity="other">%1$d shells</item>
     </plurals>
-    <string name="timeline_background_work_subagents_and_shells">%1$s · %2$s</string>
+    <string name="timeline_background_work_subagents_and_shells">‏%1$s · %2$s</string>
     <string name="timeline_background_work_subagents_and_shells_spoken">%1$s ו-%2$s</string>
     <string name="timeline_background_work_running_spoken">פועלים כעת: %1$s</string>
     <string name="timeline_background_work_agent_needs_input">%1$s ממתין לקלט</string>
@@ -826,9 +826,9 @@
         <item quantity="other">%1$d נתיבים</item>
     </plurals>
     <plurals name="tool_count_named">
-        <item quantity="one">%1$d %2$s</item>
-        <item quantity="two">%1$d %2$s</item>
-        <item quantity="other">%1$d %2$s</item>
+        <item quantity="one">‏%1$d %2$s</item>
+        <item quantity="two">‏%1$d %2$s</item>
+        <item quantity="other">‏%1$d %2$s</item>
     </plurals>
     <string name="tool_error_malformed">לא הורץ: קריאה לכלי בפורמט שגוי</string>
     <string name="tool_error_failed">נכשל</string>
@@ -872,16 +872,16 @@
     <string name="timeline_step_loading_skill_named">טוען מיומנות %1$s</string>
     <string name="timeline_step_skill_named">מיומנות %1$s</string>
     <string name="timeline_step_thought_duration">מחשבה · %1$s</string>
-    <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_step_tool_named">‏%1$s %2$s</string>
     <string name="timeline_explore_title">סרק — %1$s</string>
-    <string name="timeline_list_separator">%1$s · %2$s</string>
+    <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">אתה</string>
     <string name="timeline_role_assistant">עוזר</string>
     <string name="timeline_role_command">פקודה</string>
     <string name="timeline_role_tool">כלי</string>
     <string name="timeline_role_notice">עדכון</string>
     <string name="timeline_role_message">הודעה</string>
-    <string name="timeline_list_comma">%1$s, %2$s</string>
+    <string name="timeline_list_comma">‏%1$s, %2$s</string>
     <plurals name="timeline_activity_count_step">
         <item quantity="one">%1$d צעד</item>
         <item quantity="two">%1$d צעדים</item>
@@ -907,13 +907,13 @@
     <string name="timeline_activity_waiting_for_you">ממתין לך</string>
     <string name="timeline_notice_moved_to">הועבר אל</string>
     <string name="timeline_notice_agent_changed">הסוכן הוחלף</string>
-    <string name="timeline_notice_agent_change">%1$s ← %2$s</string>
+    <string name="timeline_notice_agent_change">‏%1$s ← %2$s</string>
     <string name="timeline_notice_switched_to">הוחלף אל</string>
     <string name="timeline_notice_variant_switched">הווריאנט הוחלף אל</string>
     <string name="timeline_notice_variant_default">הווריאנט הוחלף לברירת המחדל</string>
     <string name="timeline_notice_instructions_updated">ההנחיות עודכנו</string>
     <string name="timeline_notice_restart">ממשיך אחרי אתחול</string>
-    <string name="timeline_notice_accessibility">%1$s %2$s</string>
+    <string name="timeline_notice_accessibility">‏%1$s %2$s</string>
     <string name="timeline_compaction_title">ההקשר צומצם</string>
     <string name="timeline_compaction_automatic">אוטומטי</string>
     <string name="timeline_syncing">מסנכרן…</string>
@@ -943,7 +943,7 @@
     <string name="session_chat_shell_duration_minutes_seconds">%1$d דק׳ %2$d שנ׳</string>
     <string name="session_chat_shell_duration_hours">%1$d ש׳</string>
     <string name="session_chat_shell_duration_hours_minutes">%1$d ש׳ %2$d דק׳</string>
-    <string name="session_chat_todos_progress">%1$d/%2$d</string>
+    <string name="session_chat_todos_progress">‏%1$d/%2$d</string>
     <string name="session_chat_sheet_copy">העתק</string>
     <string name="session_chat_sheet_copy_output">העתק פלט</string>
     <string name="session_chat_sheet_message_actions_title">הודעה</string>
@@ -1082,7 +1082,7 @@
     <string name="component_branch_pill_a11y_branch">ענף %1$s</string>
     <string name="component_branch_pill_a11y_worktree_branch">ענף worktree %1$s</string>
     <string name="component_branch_pill_a11y_no_changes">%1$s, אין שינויים</string>
-    <string name="component_branch_pill_a11y_detail">%1$s, %2$s</string>
+    <string name="component_branch_pill_a11y_detail">‏%1$s, %2$s</string>
     <string name="component_branch_pill_a11y_added">%1$s, %2$d נוספו</string>
     <string name="component_branch_pill_a11y_removed">%1$s, %2$d הוסרו</string>
     <string name="session_chat_archive_failed">לא ניתן להעביר את ההפעלה לארכיון.</string>
@@ -1208,13 +1208,13 @@
     <string name="session_context_breakdown_assistant">עוזר</string>
     <string name="session_context_breakdown_tool_calls">קריאות לכלים</string>
     <string name="session_context_breakdown_other">אחר</string>
-    <string name="session_context_breakdown_legend">%1$s %2$s</string>
+    <string name="session_context_breakdown_legend">‏%1$s %2$s</string>
     <string name="session_context_breakdown_footnote">פירוט משוער של טוקני הקלט. \"אחר\" כולל הגדרות כלים ותקורה.</string>
     <string name="settings_title">הגדרות</string>
     <string name="settings_section_server">שרת</string>
     <string name="settings_section_help_feedback">עזרה ומשוב</string>
     <string name="settings_section_appearance">מראה</string>
-    <string name="settings_appearance_subtitle">%1$s · %2$s</string>
+    <string name="settings_appearance_subtitle">‏%1$s · %2$s</string>
     <string name="settings_section_home">מסך הבית</string>
     <string name="settings_section_session_cache">מטמון הפעלות</string>
     <string name="settings_section_privacy">פרטיות</string>
@@ -1319,7 +1319,7 @@
     <string name="diagnostics_format_title">פורמט</string>
     <string name="diagnostics_format_value">JSONL · סודות ותוכן הודעות מושחרים</string>
     <string name="diagnostics_range_title">טווח</string>
-    <string name="diagnostics_range_value">%1$s ← %2$s</string>
+    <string name="diagnostics_range_value">‏%1$s ← %2$s</string>
     <string name="diagnostics_areas_title">תחומים</string>
     <string name="diagnostics_clear">נקה</string>
     <string name="diagnostics_share">שתף</string>
@@ -1334,7 +1334,7 @@
     <string name="diagnostics_saved">יומן האבחון נשמר.</string>
     <string name="appearance_title">מראה</string>
     <string name="appearance_theme_title">ערכת נושא</string>
-    <string name="appearance_theme_subtitle">%1$s · %2$s</string>
+    <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">הדגשת קוד</string>
     <string name="appearance_theme_blurb_porcelain">כמעט לבן / כמעט שחור</string>
     <string name="appearance_theme_blurb_linen">נייר חמים / אספרסו</string>
@@ -1519,7 +1519,7 @@
         <item quantity="other">הסבב האחרון שינה %1$d קבצים.</item>
     </plurals>
     <string name="changes_other_source_show">הצג %1$s</string>
-    <string name="changes_empty_detail_with_hint">%1$s %2$s</string>
+    <string name="changes_empty_detail_with_hint">‏%1$s %2$s</string>
     <string name="changes_source_last_turn_empty_title">אין שינויים</string>
     <string name="changes_source_last_turn_empty_message">הסבב האחרון שהושלם לא שינה אף קובץ.</string>
     <string name="changes_loading_title">טוען שינויים</string>
@@ -1559,7 +1559,7 @@
     <string name="changes_file_status_added">נוסף</string>
     <string name="changes_file_status_deleted">נמחק</string>
     <string name="changes_file_status_modified">שונה</string>
-    <string name="changes_accessibility_summary">%1$s, %2$s, %3$s</string>
+    <string name="changes_accessibility_summary">‏%1$s, %2$s, %3$s</string>
     <string name="changes_accessibility_file">%1$s, %2$s, קובץ %3$d מתוך %4$d, %5$s, %6$s</string>
     <plurals name="component_review_changes_pill_files">
         <item quantity="one">קובץ אחד</item>
@@ -1570,7 +1570,7 @@
     <string name="component_unified_diff_summary_added">קובץ שנוסף %1$s, %2$s, %3$s</string>
     <string name="component_activity_status_running">פועל</string>
     <string name="component_subagent_state_running">פועל</string>
-    <string name="component_todo_item_accessibility_label">%1$s, %2$s</string>
+    <string name="component_todo_item_accessibility_label">‏%1$s, %2$s</string>
     <string name="component_todo_item_status_pending">ממתינה</string>
     <string name="component_todo_item_status_in_progress">בתהליך</string>
     <string name="component_todo_item_status_completed">הושלמה</string>
@@ -1595,14 +1595,14 @@
     <string name="component_floating_pill_state_needs_attention">דורש תשומת לב</string>
     <string name="component_floating_pill_state_error">שגיאה</string>
     <string name="component_floating_pill_state_done">הושלם</string>
-    <string name="component_floating_pill_accessibility_label">%1$s, %2$s</string>
+    <string name="component_floating_pill_accessibility_label">‏%1$s, %2$s</string>
     <string name="component_floating_pill_dismiss">סגור את %1$s</string>
     <string name="common_expanded">מורחב</string>
     <string name="common_collapsed">מכווץ</string>
     <string name="component_tree_row_loading">טוען</string>
     <string name="component_timeline_notice_shows_one_line_hint">מציג שורה אחת</string>
     <string name="component_timeline_notice_shows_full_value_hint">מציג את הערך המלא</string>
-    <string name="component_attachment_accessibility_label">%1$s, %2$s</string>
+    <string name="component_attachment_accessibility_label">‏%1$s, %2$s</string>
     <string name="component_subagent_state_waiting_for_input">ממתין לקלט</string>
     <string name="component_subagent_state_done">הסתיים</string>
     <string name="component_subagent_state_failed">נכשל</string>
@@ -1626,7 +1626,7 @@
     <string name="dictation_action_check_again">בדוק שוב</string>
     <string name="component_activity_sheet_steps">צעדים</string>
     <string name="component_list_item_show_actions">הצג פעולות</string>
-    <string name="dictation_status_line">%1$s · %2$s</string>
+    <string name="dictation_status_line">‏%1$s · %2$s</string>
     <string name="component_attachment_kind_image">תמונה</string>
     <string name="component_composer_hide_question">הסתר שאלה</string>
     <string name="live_updates_status_connecting">מתחבר</string>
@@ -1756,7 +1756,7 @@
     <string name="session_list_dock_hint">פותח את סינון הפרויקטים.</string>
     <string name="component_hunk_navigation_next">המקטע הבא</string>
     <string name="session_list_scope_load_failed_message">השרת לא החזיר את ההפעלות של הפרויקט הזה.</string>
-    <string name="component_drop_overlay_accessibility_label">%1$s. %2$s</string>
+    <string name="component_drop_overlay_accessibility_label">‏%1$s. %2$s</string>
     <string name="component_image_view_full_screen">הצג במסך מלא</string>
     <string name="component_activity_sheet_back">חזרה לפעילות</string>
     <string name="component_file_tabs_close">סגור את %1$s</string>
@@ -1823,7 +1823,7 @@
     <string name="live_updates_status_auth_failed">האימות נכשל</string>
     <string name="component_branch_pill_view_all_changes">הצג את כל השינויים</string>
     <string name="component_composer_send">שלח</string>
-    <string name="component_session_list_skeleton_slow_label">%1$s. %2$s</string>
+    <string name="component_session_list_skeleton_slow_label">‏%1$s. %2$s</string>
     <string name="component_close">סגור</string>
     <string name="relative_time_now">עכשיו</string>
     <string name="component_composer_previous_permission">בקשת ההרשאה הקודמת</string>
@@ -1870,7 +1870,7 @@
     <string name="component_composer_select_at_least">בחר לפחות %1$d</string>
     <string name="dictation_insert_description">הוסף תמלול</string>
     <string name="worktrees_title">Worktrees</string>
-    <string name="worktrees_subtitle">%1$s · %2$s</string>
+    <string name="worktrees_subtitle">‏%1$s · %2$s</string>
     <plurals name="worktrees_count">
         <item quantity="one">worktree אחד</item>
         <item quantity="two">%1$d worktrees</item>

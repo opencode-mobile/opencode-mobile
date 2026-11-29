@@ -28964,7 +28964,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -29018,7 +29018,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -29054,7 +29054,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -29078,7 +29078,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -29210,7 +29210,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -29306,7 +29306,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -47245,7 +47245,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -47299,7 +47299,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -47335,7 +47335,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -47359,7 +47359,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -47491,7 +47491,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -47587,7 +47587,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -51079,7 +51079,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@، %3$@"
+            "value" : "‏%1$@، %2$@، %3$@"
           }
         },
         "az" : {
@@ -51133,7 +51133,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@، %3$@"
+            "value" : "‏%1$@، %2$@، %3$@"
           }
         },
         "dz" : {
@@ -51169,7 +51169,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@، %3$@"
+            "value" : "‏%1$@، %2$@، %3$@"
           }
         },
         "fi" : {
@@ -51193,7 +51193,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@, %3$@"
+            "value" : "‏%1$@, %2$@, %3$@"
           }
         },
         "hi" : {
@@ -51325,7 +51325,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@، %3$@"
+            "value" : "‏%1$@، %2$@، %3$@"
           }
         },
         "pl" : {
@@ -51421,7 +51421,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@، %3$@"
+            "value" : "‏%1$@، %2$@، %3$@"
           }
         },
         "uz" : {
@@ -53945,7 +53945,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "az" : {
@@ -53999,7 +53999,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "dz" : {
@@ -54035,7 +54035,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "fi" : {
@@ -54059,7 +54059,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "hi" : {
@@ -54191,7 +54191,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "pl" : {
@@ -54287,7 +54287,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "uz" : {
@@ -85146,7 +85146,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -85200,7 +85200,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -85236,7 +85236,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -85260,7 +85260,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -85392,7 +85392,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -85488,7 +85488,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -89365,7 +89365,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -89419,7 +89419,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -89455,7 +89455,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -89479,7 +89479,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -89611,7 +89611,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -89707,7 +89707,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -119145,7 +119145,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "az" : {
@@ -119199,7 +119199,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "dz" : {
@@ -119235,7 +119235,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "fi" : {
@@ -119259,7 +119259,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "hi" : {
@@ -119391,7 +119391,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "pl" : {
@@ -119487,7 +119487,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "uz" : {
@@ -120297,7 +120297,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -120351,7 +120351,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -120387,7 +120387,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -120411,7 +120411,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -120543,7 +120543,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -120639,7 +120639,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -141565,7 +141565,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "az" : {
@@ -141619,7 +141619,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "dz" : {
@@ -141655,7 +141655,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "fi" : {
@@ -141679,7 +141679,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "hi" : {
@@ -141811,7 +141811,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "pl" : {
@@ -141907,7 +141907,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "uz" : {
@@ -150475,7 +150475,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -150529,7 +150529,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -150565,7 +150565,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -150589,7 +150589,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -150721,7 +150721,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -150817,7 +150817,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -192799,7 +192799,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "az" : {
@@ -192853,7 +192853,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "dz" : {
@@ -192889,7 +192889,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "fi" : {
@@ -192913,7 +192913,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "hi" : {
@@ -193045,7 +193045,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "pl" : {
@@ -193141,7 +193141,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "uz" : {
@@ -205922,7 +205922,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -205976,7 +205976,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -206012,7 +206012,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -206036,7 +206036,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -206168,7 +206168,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -206264,7 +206264,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -238157,7 +238157,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -238211,7 +238211,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -238247,7 +238247,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -238271,7 +238271,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -238403,7 +238403,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -238499,7 +238499,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -313682,7 +313682,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "az" : {
@@ -313736,7 +313736,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "dz" : {
@@ -313772,7 +313772,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "fi" : {
@@ -313796,7 +313796,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "hi" : {
@@ -313928,7 +313928,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "pl" : {
@@ -314024,7 +314024,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ (%2$@)"
+            "value" : "‏%1$@ (%2$@)"
           }
         },
         "uz" : {
@@ -320960,7 +320960,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -321014,7 +321014,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -321050,7 +321050,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -321074,7 +321074,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -321206,7 +321206,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -321302,7 +321302,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -339528,7 +339528,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "az" : {
@@ -339582,7 +339582,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "dz" : {
@@ -339618,7 +339618,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "fi" : {
@@ -339642,7 +339642,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "hi" : {
@@ -339774,7 +339774,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "pl" : {
@@ -339870,7 +339870,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld"
+            "value" : "‏%lld"
           }
         },
         "uz" : {
@@ -365160,7 +365160,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "az" : {
@@ -365214,7 +365214,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "dz" : {
@@ -365250,7 +365250,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "fi" : {
@@ -365274,7 +365274,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. %2$@"
+            "value" : "‏%1$@. %2$@"
           }
         },
         "hi" : {
@@ -365406,7 +365406,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "pl" : {
@@ -365502,7 +365502,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@۔ %2$@"
+            "value" : "‏%1$@۔ %2$@"
           }
         },
         "uz" : {
@@ -439374,7 +439374,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "az" : {
@@ -439428,7 +439428,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "dz" : {
@@ -439464,7 +439464,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "fi" : {
@@ -439488,7 +439488,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "hi" : {
@@ -439620,7 +439620,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "pl" : {
@@ -439716,7 +439716,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld/%2$lld"
+            "value" : "‏%1$lld/%2$lld"
           }
         },
         "uz" : {
@@ -481579,7 +481579,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "az" : {
@@ -481633,7 +481633,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "dz" : {
@@ -481669,7 +481669,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "fi" : {
@@ -481693,7 +481693,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "hi" : {
@@ -481825,7 +481825,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "pl" : {
@@ -481921,7 +481921,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "uz" : {
@@ -515010,7 +515010,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -515064,7 +515064,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -515100,7 +515100,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -515124,7 +515124,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -515256,7 +515256,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -515352,7 +515352,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -566012,7 +566012,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -566066,7 +566066,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -566102,7 +566102,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -566126,7 +566126,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -566258,7 +566258,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -566354,7 +566354,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -571084,7 +571084,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "az" : {
@@ -571138,7 +571138,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "dz" : {
@@ -571174,7 +571174,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "fi" : {
@@ -571198,7 +571198,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "hi" : {
@@ -571330,7 +571330,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "pl" : {
@@ -571426,7 +571426,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "‏%1$@: %2$@"
           }
         },
         "uz" : {
@@ -571468,7 +571468,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "az" : {
@@ -571522,7 +571522,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "dz" : {
@@ -571558,7 +571558,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "fi" : {
@@ -571582,7 +571582,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@"
+            "value" : "‏%1$@, %2$@"
           }
         },
         "hi" : {
@@ -571714,7 +571714,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "pl" : {
@@ -571810,7 +571810,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@، %2$@"
+            "value" : "‏%1$@، %2$@"
           }
         },
         "uz" : {
@@ -571852,7 +571852,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -571906,7 +571906,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -571942,7 +571942,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -571966,7 +571966,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -572098,7 +572098,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -572194,7 +572194,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
@@ -573385,7 +573385,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "az" : {
@@ -573439,7 +573439,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "dz" : {
@@ -573475,7 +573475,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "fi" : {
@@ -573499,7 +573499,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "hi" : {
@@ -573631,7 +573631,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "pl" : {
@@ -573727,7 +573727,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "uz" : {
@@ -573769,7 +573769,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "az" : {
@@ -573823,7 +573823,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "dz" : {
@@ -573859,7 +573859,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "fi" : {
@@ -573883,7 +573883,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "hi" : {
@@ -574015,7 +574015,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "pl" : {
@@ -574111,7 +574111,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ ← %2$@"
+            "value" : "‏%1$@ ← %2$@"
           }
         },
         "uz" : {
@@ -590249,7 +590249,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "az" : {
@@ -590303,7 +590303,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "dz" : {
@@ -590339,7 +590339,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "fi" : {
@@ -590363,7 +590363,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "hi" : {
@@ -590495,7 +590495,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "pl" : {
@@ -590591,7 +590591,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ %2$@"
+            "value" : "‏%1$@ %2$@"
           }
         },
         "uz" : {
@@ -606689,37 +606689,37 @@
               "zero" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ ×%1$lld"
+                  "value" : "‏%2$@ ×%1$lld"
                 }
               }
             }
@@ -606899,13 +606899,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ %1$lld"
+                  "value" : "‏%2$@ %1$lld"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%2$@ %1$lld"
+                  "value" : "‏%2$@ %1$lld"
                 }
               }
             }
@@ -607085,19 +607085,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               }
             }
@@ -607475,13 +607475,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               }
             }
@@ -607835,13 +607835,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld %2$@"
+                  "value" : "‏%1$lld %2$@"
                 }
               }
             }
@@ -666076,7 +666076,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "az" : {
@@ -666130,7 +666130,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "dz" : {
@@ -666166,7 +666166,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "fi" : {
@@ -666190,7 +666190,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "hi" : {
@@ -666322,7 +666322,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "pl" : {
@@ -666418,7 +666418,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$@"
+            "value" : "‏%1$@ · %2$@"
           }
         },
         "uz" : {
