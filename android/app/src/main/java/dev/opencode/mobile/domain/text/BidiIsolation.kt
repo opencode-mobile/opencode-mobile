@@ -10,3 +10,12 @@ package dev.opencode.mobile.domain.text
  * skip them.
  */
 fun String.bidiIsolated(): String = "⁨$this⁩"
+
+/**
+ * Marks a value that always reads left to right, such as a path, with left-to-right marks
+ * (U+200E) at both ends. In a right-to-left screen "~/projects/app" would otherwise lay out as
+ * "projects/app/~"; marked, it reads as written while the label keeps its alignment. Marks, not
+ * an isolate: a single-line label cut with an ellipsis drops the closing isolate and Compose then
+ * lays the path out right to left again.
+ */
+fun String.leftToRightIsolated(): String = "\u200E$this\u200E"

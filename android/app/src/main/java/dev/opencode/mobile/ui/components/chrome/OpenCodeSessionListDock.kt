@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.text.leftToRightIsolated
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
@@ -892,7 +893,9 @@ fun SessionListWorktreesPill(
 
 private val WorktreeRowIndent = 28.dp
 
-private fun displayedScopeSubtitle(tab: SessionListFilterTab): String = if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle)
+// A path reads left to right even in a right-to-left screen.
+private fun displayedScopeSubtitle(tab: SessionListFilterTab): String =
+    if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle).leftToRightIsolated()
 
 /** Scope control title: a worktree scope shows its project. */
 private fun scopeControlTitle(tab: SessionListFilterTab): String = tab.dockTitle ?: tab.pickerTitle

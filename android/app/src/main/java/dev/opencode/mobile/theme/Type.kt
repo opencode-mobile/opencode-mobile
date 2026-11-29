@@ -7,11 +7,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 
-/**
- * Every style takes its paragraph direction from the text's first letter, not the app's layout:
- * an English session title or path in a right-to-left app keeps its punctuation at the end, and
- * an Arabic message in a left-to-right app reads right to left. iOS text does this on its own.
- */
 val Typography =
     Typography(
         displaySmall =
@@ -79,7 +74,7 @@ val Typography =
                 lineHeight = 16.sp,
                 letterSpacing = 0.sp,
             ),
-    ).withContentDirection()
+    )
 
 val CodeTextStyle =
     TextStyle(
@@ -91,24 +86,3 @@ val CodeTextStyle =
         // Code with no letters (numbers, symbols) still reads left to right.
         textDirection = TextDirection.ContentOrLtr,
     )
-
-private fun Typography.withContentDirection(): Typography {
-    fun TextStyle.byContent() = copy(textDirection = TextDirection.Content)
-    return Typography(
-        displayLarge = displayLarge.byContent(),
-        displayMedium = displayMedium.byContent(),
-        displaySmall = displaySmall.byContent(),
-        headlineLarge = headlineLarge.byContent(),
-        headlineMedium = headlineMedium.byContent(),
-        headlineSmall = headlineSmall.byContent(),
-        titleLarge = titleLarge.byContent(),
-        titleMedium = titleMedium.byContent(),
-        titleSmall = titleSmall.byContent(),
-        bodyLarge = bodyLarge.byContent(),
-        bodyMedium = bodyMedium.byContent(),
-        bodySmall = bodySmall.byContent(),
-        labelLarge = labelLarge.byContent(),
-        labelMedium = labelMedium.byContent(),
-        labelSmall = labelSmall.byContent(),
-    )
-}

@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.session.NewSessionPlace
+import dev.opencode.mobile.domain.text.leftToRightIsolated
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
@@ -206,7 +207,7 @@ fun NewSessionProjectSheet(
         rows.forEach { row ->
             OpenCodeListItem(
                 title = row.name,
-                subtitle = compactHomePath(row.path),
+                subtitle = compactHomePath(row.path).leftToRightIsolated(),
                 selected = row.selected,
                 startDecorator = StartDecorator.Letter(row.letter, row.accent),
                 onClick = { callbacks.onSelectProject(row.key) },
