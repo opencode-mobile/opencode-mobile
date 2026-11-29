@@ -1,0 +1,77 @@
+import CoreGraphics
+import SwiftUI
+import Testing
+@testable import OpenCode_Mobile
+
+struct OverflowMenuPanelGeometryTests {
+    private let panel = CGSize(width: 200, height: 100)
+    private let screenWidth: CGFloat = 402
+
+    private func panelFrame(
+        anchor: CGRect,
+        placement: OverflowMenuPlacement,
+        layoutDirection: LayoutDirection
+    ) -> CGRect {
+        let center = OverflowMenuPanelGeometry.center(
+            anchor: anchor,
+            panelSize: panel,
+            placement: placement,
+            layoutDirection: layoutDirection,
+            containerWidth: screenWidth
+        )
+        return CGRect(
+            x: center.x - panel.width / 2,
+            y: center.y - panel.height / 2,
+            width: panel.width,
+            height: panel.height
+        )
+    }
+
+    @Test func plusMenuOpensFromTheLeftEdgeOfItsAnchorLeftToRight() {
+        let plus = CGRect(x: 16, y: 600, width: 36, height: 36)
+        let frame = panelFrame(anchor: plus, placement: .aboveLeading, layoutDirection: .leftToRight)
+
+        #expect(frame.minX == plus.minX)
+        #expect(frame.maxY < plus.minY)
+    }
+
+    @Test func plusMenuOpensFromTheRightEdgeOfItsAnchorRightToLeft() {
+        let plus = CGRect(x: 350, y: 600, width: 36, height: 36)
+        let frame = panelFrame(anchor: plus, placement: .aboveLeading, layoutDirection: .rightToLeft)
+
+        #expect(frame.maxX == plus.maxX)
+        #expect(frame.minX >= 0)
+    }
+
+    @Test func belowLeadingFollowsTheLayoutDirection() {
+        let chip = CGRect(x: 250, y: 100, width: 120, height: 32)
+
+        #expect(panelFrame(anchor: chip, placement: .belowLeading, layoutDirection: .rightToLeft).maxX == chip.maxX)
+        #expect(panelFrame(anchor: chip, placement: .belowLeading, layoutDirection: .leftToRight).minX == screenWidth - panel.width)
+    }
+
+    @Test func topBarMenuOpensUnderTheTrailingEnd() {
+        let bar = CGRect(x: 0, y: 50, width: screenWidth, height: 56)
+
+        let leftToRight = panelFrame(anchor: bar, placement: .belowTrailing, layoutDirection: .leftToRight)
+        #expect(leftToRight.maxX == bar.maxX - 4)
+        let rightToLeft = panelFrame(anchor: bar, placement: .belowTrailing, layoutDirection: .rightToLeft)
+        #expect(rightToLeft.minX == bar.minX + 4)
+        #expect(rightToLeft.minY == bar.maxY + 8)
+    }
+
+    @Test func railMenuOpensTowardTheContent() {
+        let leftToRightItem = CGRect(x: 350, y: 200, width: 44, height: 44)
+        #expect(panelFrame(anchor: leftToRightItem, placement: .besideRailItem, layoutDirection: .leftToRight).maxX == leftToRightItem.minX - 8)
+
+        let rightToLeftItem = CGRect(x: 8, y: 200, width: 44, height: 44)
+        #expect(panelFrame(anchor: rightToLeftItem, placement: .besideRailItem, layoutDirection: .rightToLeft).minX == rightToLeftItem.maxX + 8)
+    }
+
+    @Test func panelThatWouldHangOffTheScreenIsMovedBack() {
+        let plus = CGRect(x: 100, y: 600, width: 36, height: 36)
+        let frame = panelFrame(anchor: plus, placement: .aboveLeading, layoutDirection: .rightToLeft)
+
+        #expect(frame.minX == 0)
+    }
+}

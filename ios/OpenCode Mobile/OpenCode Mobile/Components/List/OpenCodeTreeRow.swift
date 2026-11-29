@@ -45,8 +45,6 @@ struct OpenCodeTreeRow: View {
     let tag: String?
     let action: () -> Void
 
-    @Environment(\.layoutDirection) private var layoutDirection
-
     init(
         title: String,
         subtitle: String? = nil,
@@ -139,8 +137,9 @@ struct OpenCodeTreeRow: View {
         case let .folder(isExpanded):
             OpenCodeIconImage(icon: .chevronRight, size: OpenCodeTreeRowMetrics.disclosureSize)
                 .foregroundStyle(OpenCodeColors.iconWeakBase)
-                // chevronRight mirrors in RTL, so it turns the other way to point down.
-                .rotationEffect(.degrees(isExpanded ? (layoutDirection == .rightToLeft ? -90 : 90) : 0))
+                // SwiftUI mirrors the rotation with the chevron in right-to-left layouts,
+                // so the same angle points down in both directions.
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .animation(.easeOut(duration: 0.15), value: isExpanded)
                 .frame(width: OpenCodeTreeRowMetrics.disclosureSize)
         case .file:

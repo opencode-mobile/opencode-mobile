@@ -70,6 +70,7 @@ fun ServersScreen(
                             OpenCodeListItem(
                                 title = profile.displayName,
                                 subtitle = ConnectionProfileIdentity.hostLabel(profile.baseUrl),
+                                subtitleReadsLeftToRight = true,
                                 caption = profile.listCaption(isActive = isActive),
                                 status = profile.listStatus(isActive = isActive, activeLabel = activeLabel),
                                 style = OpenCodeListItemStyle.Card,

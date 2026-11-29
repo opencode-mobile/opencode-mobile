@@ -40,6 +40,7 @@ import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.mirroredInRightToLeft
 import kotlin.math.roundToInt
 
 private val TextSizeCardShape = RoundedCornerShape(OpenCodeRadius.medium)
@@ -153,28 +154,32 @@ fun OpenCodeTextSizeSlider(
                     val range = state.valueRange.endInclusive - state.valueRange.start
                     val fraction = if (range > 0f) (state.value - state.valueRange.start) / range else 0f
                     Canvas(modifier = Modifier.fillMaxWidth().height(TextSizeTickSize)) {
-                        val lineHeight = TextSizeTrackHeight.toPx()
-                        val centerY = size.height / 2f
-                        val corner = CornerRadius(lineHeight / 2f)
-                        drawRoundRect(
-                            color = track,
-                            topLeft = Offset(0f, centerY - lineHeight / 2f),
-                            size = Size(size.width, lineHeight),
-                            cornerRadius = corner,
-                        )
-                        drawRoundRect(
-                            color = textStrong,
-                            topLeft = Offset(0f, centerY - lineHeight / 2f),
-                            size = Size(size.width * fraction, lineHeight),
-                            cornerRadius = corner,
-                        )
-                        val tickRadius = TextSizeTickSize.toPx() / 2f
-                        for (step in 0..lastIndex) {
-                            drawCircle(
-                                color = if (step == defaultIndex) defaultTick else track,
-                                radius = tickRadius,
-                                center = Offset(size.width * step / lastIndex, centerY),
+                        // The thumb mirrors with the layout, so the fill and ticks run from the
+                        // start edge with it.
+                        mirroredInRightToLeft {
+                            val lineHeight = TextSizeTrackHeight.toPx()
+                            val centerY = size.height / 2f
+                            val corner = CornerRadius(lineHeight / 2f)
+                            drawRoundRect(
+                                color = track,
+                                topLeft = Offset(0f, centerY - lineHeight / 2f),
+                                size = Size(size.width, lineHeight),
+                                cornerRadius = corner,
                             )
+                            drawRoundRect(
+                                color = textStrong,
+                                topLeft = Offset(0f, centerY - lineHeight / 2f),
+                                size = Size(size.width * fraction, lineHeight),
+                                cornerRadius = corner,
+                            )
+                            val tickRadius = TextSizeTickSize.toPx() / 2f
+                            for (step in 0..lastIndex) {
+                                drawCircle(
+                                    color = if (step == defaultIndex) defaultTick else track,
+                                    radius = tickRadius,
+                                    center = Offset(size.width * step / lastIndex, centerY),
+                                )
+                            }
                         }
                     }
                 },

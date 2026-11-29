@@ -77,7 +77,7 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     /// right-to-left layouts. Set by `mirrors_in_rtl` in icons/manifest.yaml.
     var mirrorsInRightToLeft: Bool {
         switch self {
-        case .arrowBack, .arrowForward, .chevronRight, .sidebar, .subdirectoryArrowRight, .undo, .redo, .chevronLeft:
+        case .arrowBack, .arrowForward, .arrowWarmUp, .chevronRight, .textSelect, .description, .list, .sidebar, .subdirectoryArrowRight, .undo, .redo, .chevronLeft, .rateReview, .messageSquare:
             true
         default:
             false

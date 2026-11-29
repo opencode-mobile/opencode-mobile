@@ -272,6 +272,6 @@ struct DiagnosticLogsView: View {
     /// Timestamps are formatted by the system and stay arguments.
     static func rangeLabel(oldest: String, newest: String) -> OpenCodeText {
         guard oldest != newest else { return .verbatim(oldest) }
-        return OpenCodeText(LocalizedStringResource("diagnostics.range.value", defaultValue: "\(oldest) → \(newest)"))
+        return OpenCodeText(LocalizedStringResource("diagnostics.range.value", defaultValue: "\(oldest.bidiIsolated) → \(newest.bidiIsolated)"))
     }
 }

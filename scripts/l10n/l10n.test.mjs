@@ -82,3 +82,15 @@ test("answers are read per language, flat only for a one-language task", () => {
   assert.deepEqual(answerFor({ translations: { a: "x" } }, "translations", de, false), {});
   assert.equal(normalizeAnswer("x", ru, true), null);
 });
+
+test("right-to-left translations made only of placeholders get a direction mark", async () => {
+  const { withDirectionMark, problemsOf } = await import("./rules.mjs");
+  const arabic = { script: "Arabic", plurals: ["one", "other"], android: "ar" };
+  const german = { script: "Latin", plurals: ["one", "other"], android: "de" };
+  assert.equal(withDirectionMark("{1} · {2}", arabic), "‏{1} · {2}");
+  assert.equal(withDirectionMark("{1} · {2}", german), "{1} · {2}");
+  assert.equal(withDirectionMark("{1} ملفات", arabic), "{1} ملفات");
+  assert.equal(withDirectionMark("—", arabic), "—");
+  assert.ok(problemsOf("{1} · {2}", "{1} · {2}", arabic, false).errors.some((e) => e.includes("right-to-left mark")));
+  assert.equal(problemsOf("{1} · {2}", "‏{1} · {2}", arabic, false).errors.length, 0);
+});

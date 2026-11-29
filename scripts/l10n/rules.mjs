@@ -38,12 +38,32 @@ function usesScript(text, script) {
   return false;
 }
 
+const RIGHT_TO_LEFT_SCRIPTS = new Set(["Arabic", "Hebrew", "Thaana"]);
+const RLM = "\u200F";
+
+// A right-to-left translation made only of placeholders and punctuation ("{1} · {2}") has no
+// letter to set its direction, so it lays out left to right and its parts swap. A right-to-left
+// mark at the start sets the direction.
+function needsDirectionMark(text, language) {
+  if (!RIGHT_TO_LEFT_SCRIPTS.has(language.script) || text.startsWith(RLM) || !/\{\d+\}/.test(text)) return false;
+  return !/\p{L}/u.test(text.replace(/\{\d+\}/g, ""));
+}
+
+/** The translation with the right-to-left mark it needs, for text or plural forms. */
+export function withDirectionMark(translation, language) {
+  const mark = (t) => (typeof t === "string" && needsDirectionMark(t, language) ? RLM + t : t);
+  if (typeof translation === "string") return mark(translation);
+  if (translation && typeof translation === "object") return Object.fromEntries(Object.entries(translation).map(([k, v]) => [k, mark(v)]));
+  return translation;
+}
+
 function checkOne(english, text, language, label, errors, warnings, { tokensMustMatch = true } = {}) {
   const at = label ? ` (${label})` : "";
   if (typeof text !== "string" || !text.trim()) {
     errors.push(`empty${at}`);
     return;
   }
+  if (needsDirectionMark(text, language)) errors.push(`needs a right-to-left mark (U+200F) at the start${at}`);
   if (tokensMustMatch && !sameTokens(english, text)) {
     errors.push(`placeholders ${JSON.stringify(neutralTokens(text))} differ from the English ${JSON.stringify(neutralTokens(english))}${at}`);
   }

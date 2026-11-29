@@ -185,6 +185,8 @@ private struct OpenCodeTaskRowGlyph: View {
                     .stroke(OpenCodeColors.textStrong, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .frame(width: 14, height: 14)
+                    // Progress arcs run clockwise in every layout direction.
+                    .environment(\.layoutDirection, .leftToRight)
             } else {
                 ProgressView()
                     .controlSize(.small)

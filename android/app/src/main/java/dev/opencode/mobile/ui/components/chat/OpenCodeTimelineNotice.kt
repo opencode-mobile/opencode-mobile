@@ -119,10 +119,12 @@ fun OpenCodeTimelineNotice(
             maxLines = if (shownValue == null) Int.MAX_VALUE else 1,
         )
         if (shownValue != null) {
+            // A moved-to directory is a path, which reads left to right in every language; other
+            // values (agent, model, file names) take their own direction.
             Text(
                 text = shownValue,
                 modifier = Modifier.alignByBaseline().weight(1f, fill = false),
-                style = style,
+                style = if (variant == OpenCodeTimelineNoticeVariant.Move) style.leftToRightLiteral() else style.ownDirectionLabel(),
                 color = openCodeColor("info"),
                 maxLines = if (expanded) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,

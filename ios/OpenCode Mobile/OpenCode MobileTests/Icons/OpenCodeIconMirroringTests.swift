@@ -10,6 +10,8 @@ struct OpenCodeIconMirroringTests {
         #expect(mirrored == [
             .arrowBack, .arrowForward, .chevronLeft, .chevronRight,
             .sidebar, .subdirectoryArrowRight, .undo, .redo,
+            // Text lines, speech-bubble tails, and the forward "send" arrow follow reading order.
+            .list, .textSelect, .description, .messageSquare, .rateReview, .arrowWarmUp,
         ])
     }
 

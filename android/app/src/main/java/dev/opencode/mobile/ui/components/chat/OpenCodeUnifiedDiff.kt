@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.session.FileDiff
@@ -375,26 +378,29 @@ fun OpenCodeUnifiedDiff(
 ) {
     val shape = OpenCodeSmallShape
     val fileSummary = file.summary()
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface, shape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
-    ) {
+    // Diffs read left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(
             modifier =
-                Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .semantics { contentDescription = fileSummary },
+                modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, shape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         ) {
-            UnifiedDiffVirtualRows(
-                rows = document.visibleRows(contextMode),
-                widestRows = document.widestRows(contextMode),
-                selectedHunkId = selectedHunkId,
-                revealSelectedHunk = revealSelectedHunk,
-                onSelectedHunkOffset = onSelectedHunkOffset,
-            )
+            Column(
+                modifier =
+                    Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .semantics { contentDescription = fileSummary },
+            ) {
+                UnifiedDiffVirtualRows(
+                    rows = document.visibleRows(contextMode),
+                    widestRows = document.widestRows(contextMode),
+                    selectedHunkId = selectedHunkId,
+                    revealSelectedHunk = revealSelectedHunk,
+                    onSelectedHunkOffset = onSelectedHunkOffset,
+                )
+            }
         }
     }
 }

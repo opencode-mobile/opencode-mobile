@@ -28,7 +28,7 @@ fun PickerCardGalleryScreen(modifier: Modifier = Modifier) {
                     OpenCodePickerCardRow("Worktree", "Local", OpenCodePickerCardTile.Icon(OpenCodeIcons.Terminal), onClick = {}),
                 ),
             footnote = "/Users/example/project",
-            footnoteMonospace = true,
+            footnoteIsPath = true,
         )
         OpenCodePickerCard(
             caption = "Run session in",

@@ -1,8 +1,8 @@
 // The languages OpenCode Mobile is translated into, on both platforms.
 //
-// The list matches the left-to-right languages the OpenCode desktop app and the official
-// OpenCode Android app ship. Right-to-left languages (ar, he, fa, ur, dv) and Punjabi
-// (Shahmukhi script on desktop) wait for a right-to-left layout pass.
+// The list matches the languages the OpenCode desktop app and the official OpenCode Android
+// app ship, including the right-to-left ones (Arabic, Hebrew, Persian, Urdu, Dhivehi and
+// Punjabi in the Shahmukhi script, which is what the desktop app's `pa` is).
 //
 // Fields:
 //   android  res/values-<android> folder qualifier
@@ -19,9 +19,11 @@ const OTHER = ["other"];
 const ONE_MANY_OTHER = ["one", "many", "other"];
 const ONE_FEW_OTHER = ["one", "few", "other"];
 const ONE_FEW_MANY_OTHER = ["one", "few", "many", "other"];
+const ALL_SIX = ["zero", "one", "two", "few", "many", "other"];
 
 export const LANGUAGES = [
   { android: "am", ios: "am", desktop: "am", name: "Amharic", script: "Ethiopic", plurals: ONE_OTHER },
+  { android: "ar", ios: "ar", desktop: "ar", name: "Arabic", script: "Arabic", plurals: ALL_SIX },
   { android: "az", ios: "az", desktop: "az", name: "Azerbaijani", script: "Latin", plurals: ONE_OTHER },
   { android: "bg", ios: "bg", desktop: "bg", name: "Bulgarian", script: "Cyrillic", plurals: ONE_OTHER },
   { android: "bn", ios: "bn", desktop: "bn", name: "Bengali", script: "Bengali", plurals: ONE_OTHER },
@@ -30,10 +32,12 @@ export const LANGUAGES = [
   { android: "cs", ios: "cs", desktop: "cs", name: "Czech", script: "Latin", plurals: ONE_FEW_MANY_OTHER },
   { android: "da", ios: "da", desktop: "da", name: "Danish", script: "Latin", plurals: ONE_OTHER },
   { android: "de", ios: "de", desktop: "de", name: "German", script: "Latin", plurals: ONE_OTHER },
+  { android: "dv", ios: "dv", desktop: "dv", name: "Dhivehi", script: "Thaana", plurals: ONE_OTHER },
   { android: "dz", ios: "dz", desktop: "dz", name: "Dzongkha", script: "Tibetan", plurals: OTHER },
   { android: "el", ios: "el", desktop: "el", name: "Greek", script: "Greek", plurals: ONE_OTHER },
   { android: "es", ios: "es", desktop: "es", name: "Spanish", script: "Latin", plurals: ONE_MANY_OTHER },
   { android: "et", ios: "et", desktop: "et", name: "Estonian", script: "Latin", plurals: ONE_OTHER },
+  { android: "fa", ios: "fa", desktop: "fa", name: "Persian", script: "Arabic", plurals: ONE_OTHER },
   { android: "fi", ios: "fi", desktop: "fi", name: "Finnish", script: "Latin", plurals: ONE_OTHER },
   { android: "fo", ios: "fo", desktop: "fo", name: "Faroese", script: "Latin", plurals: ONE_OTHER },
   { android: "fr", ios: "fr", desktop: "fr", name: "French", script: "Latin", plurals: ONE_MANY_OTHER },
@@ -45,6 +49,8 @@ export const LANGUAGES = [
   { android: "in", ios: "id", desktop: "id", name: "Indonesian", script: "Latin", plurals: OTHER },
   { android: "is", ios: "is", desktop: "is", name: "Icelandic", script: "Latin", plurals: ONE_OTHER },
   { android: "it", ios: "it", desktop: "it", name: "Italian", script: "Latin", plurals: ONE_MANY_OTHER },
+  // Android folders keep the old ISO code `iw` for Hebrew.
+  { android: "iw", ios: "he", desktop: "he", name: "Hebrew", script: "Hebrew", plurals: ["one", "two", "other"] },
   { android: "ja", ios: "ja", desktop: "ja", name: "Japanese", script: "Japanese", plurals: OTHER },
   { android: "ka", ios: "ka", desktop: "ka", name: "Georgian", script: "Georgian", plurals: ONE_OTHER },
   { android: "km", ios: "km", desktop: "km", name: "Khmer", script: "Khmer", plurals: OTHER },
@@ -59,6 +65,8 @@ export const LANGUAGES = [
   { android: "nb", ios: "nb", desktop: "no", name: "Norwegian Bokmål", script: "Latin", plurals: ONE_OTHER },
   { android: "ne", ios: "ne", desktop: "ne", name: "Nepali", script: "Devanagari", plurals: ONE_OTHER },
   { android: "nl", ios: "nl", desktop: "nl", name: "Dutch", script: "Latin", plurals: ONE_OTHER },
+  // Shahmukhi (Arabic-script) Punjabi, so a device set to Gurmukhi Punjabi doesn't get it.
+  { android: "b+pa+Arab", ios: "pa-Arab", desktop: "pa", name: "Punjabi (Shahmukhi)", script: "Arabic", plurals: ONE_OTHER },
   { android: "pl", ios: "pl", desktop: "pl", name: "Polish", script: "Latin", plurals: ONE_FEW_MANY_OTHER },
   { android: "pt-rBR", ios: "pt-BR", desktop: "br", name: "Brazilian Portuguese", script: "Latin", plurals: ONE_MANY_OTHER },
   { android: "ro", ios: "ro", desktop: "ro", name: "Romanian", script: "Latin", plurals: ONE_FEW_OTHER },
@@ -74,6 +82,7 @@ export const LANGUAGES = [
   { android: "tk", ios: "tk", desktop: "tk", name: "Turkmen", script: "Latin", plurals: ONE_OTHER },
   { android: "tr", ios: "tr", desktop: "tr", name: "Turkish", script: "Latin", plurals: ONE_OTHER },
   { android: "uk", ios: "uk", desktop: "uk", name: "Ukrainian", script: "Cyrillic", plurals: ONE_FEW_MANY_OTHER },
+  { android: "ur", ios: "ur", desktop: "ur", name: "Urdu", script: "Arabic", plurals: ONE_OTHER },
   { android: "uz", ios: "uz", desktop: "uz", name: "Uzbek (Latin)", script: "Latin", plurals: ONE_OTHER },
   { android: "vi", ios: "vi", desktop: "vi", name: "Vietnamese", script: "Latin", plurals: OTHER },
   { android: "zh-rCN", ios: "zh-Hans", desktop: "zh", name: "Simplified Chinese", script: "Han", plurals: OTHER },
@@ -98,6 +107,9 @@ export const SCRIPT_RANGES = {
   Sinhala: [[0x0d80, 0x0dff]],
   Thai: [[0x0e00, 0x0e7f]],
   Han: [[0x4e00, 0x9fff]],
+  Arabic: [[0x0600, 0x06ff], [0x0750, 0x077f], [0x08a0, 0x08ff], [0xfb50, 0xfdff], [0xfe70, 0xfeff]],
+  Hebrew: [[0x0590, 0x05ff], [0xfb1d, 0xfb4f]],
+  Thaana: [[0x0780, 0x07bf]],
 };
 
 export function languageByCode(code) {

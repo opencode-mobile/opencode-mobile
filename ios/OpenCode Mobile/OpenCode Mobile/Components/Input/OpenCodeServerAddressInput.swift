@@ -95,6 +95,8 @@ struct OpenCodeServerAddressInput: View {
                     )
             }
             .frame(minHeight: minHeight, maxHeight: minHeight)
+            // The scheme and host form one URL, which reads left to right in every language.
+            .environment(\.layoutDirection, .leftToRight)
             .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: cornerRadius))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)

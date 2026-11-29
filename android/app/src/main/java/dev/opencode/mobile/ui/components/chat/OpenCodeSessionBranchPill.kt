@@ -187,11 +187,18 @@ fun OpenCodeSessionBranchPill(
     require(summary.branch.isNotEmpty()) { "Session Branch Pill requires a non-empty branch" }
     var expanded by remember { mutableStateOf(false) }
     var anchorLeftPx by remember { mutableIntStateOf(0) }
+    var anchorRightPx by remember { mutableIntStateOf(0) }
     val clipboard = LocalClipboardManager.current
     val windowWidthPx = LocalWindowInfo.current.containerSize.width
     val text = rememberUiTextLookup()
 
-    Box(modifier = modifier.onGloballyPositioned { anchorLeftPx = it.positionInWindow().x.roundToInt() }) {
+    Box(
+        modifier =
+            modifier.onGloballyPositioned {
+                anchorLeftPx = it.positionInWindow().x.roundToInt()
+                anchorRightPx = anchorLeftPx + it.size.width
+            },
+    ) {
         OpenCodeFloatingPill(
             layout = summary.pillLayout(text),
             state = OpenCodeFloatingPillState.Ready,
@@ -202,6 +209,7 @@ fun OpenCodeSessionBranchPill(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             anchorLeftPx = anchorLeftPx,
+            anchorRightPx = anchorRightPx,
             windowWidthPx = windowWidthPx,
             preferredWidth = SessionBranchPopoverWidth,
         ) {

@@ -100,6 +100,7 @@ fun ReorderableListGalleryScreen(modifier: Modifier = Modifier) {
             OpenCodeListItem(
                 title = item.title,
                 subtitle = item.path,
+                subtitleReadsLeftToRight = !item.isAll,
                 startDecorator =
                     if (item.isAll) {
                         StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)

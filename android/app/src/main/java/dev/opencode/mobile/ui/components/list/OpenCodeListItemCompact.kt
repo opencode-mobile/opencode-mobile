@@ -167,6 +167,7 @@ internal fun CompactListItemContent(
     titleHighlight: IntRange?,
     path: OpenCodeListItemPath?,
     subtitle: String?,
+    subtitleReadsLeftToRight: Boolean,
     status: OpenCodeListItemStatus?,
     caption: String?,
     startDecorator: StartDecorator,
@@ -227,7 +228,10 @@ internal fun CompactListItemContent(
                         Text(
                             text = subtitle,
                             color = if (enabled) textBase else textWeaker,
-                            style = MaterialTheme.typography.bodySmall,
+                            style =
+                                MaterialTheme.typography.bodySmall.let {
+                                    if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = lineModifier,
@@ -266,7 +270,9 @@ private fun ListItemPathText(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val style = MaterialTheme.typography.bodySmall
+    // Project and worktree names take their own direction, so a cut name ends in "…" on its
+    // trailing side, not before it.
+    val style = MaterialTheme.typography.bodySmall.ownDirectionLabel()
     val projectStyle = style.copy(fontWeight = FontWeight.Medium)
     val projectColor = if (enabled) openCodeColor("text-strong").copy(alpha = 0.8f) else openCodeColor("text-weaker")
     val removed = path.worktreeRemovedNote != null

@@ -68,7 +68,10 @@ for (const language of resolveLanguages(codes)) {
   const rows = [];
   for (const unit of units) {
     for (const text of textsOf(unit)) {
-      const value = (unit.android ? android.get(unit.android.name) : undefined) ?? (unit.ios ? readIosNeutral(catalog, unit, language)?.text : undefined);
+      // A text worded per platform (id#android, id#ios) shows that platform's translation.
+      const androidValue = text.platform !== "ios" && unit.android ? android.get(unit.android.name) : undefined;
+      const iosValue = text.platform !== "android" && unit.ios ? readIosNeutral(catalog, unit, language)?.text : undefined;
+      const value = androidValue ?? iosValue;
       if (value === undefined || value === null) continue;
       rows.push({ id: text.id, english: text.english, translation: value });
     }

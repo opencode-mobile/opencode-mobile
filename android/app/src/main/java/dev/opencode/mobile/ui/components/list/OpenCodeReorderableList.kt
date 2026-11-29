@@ -57,6 +57,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -74,6 +75,7 @@ import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.alongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -181,6 +183,9 @@ fun <T> OpenCodeReorderableList(
                 // to its own members, so `animate` is unreachable from inside it.
                 val revealState = remember { mutableFloatStateOf(0f) }
                 var revealPx by revealState
+                // graphicsLayer translation and touch positions are physical; the strip sits at
+                // the end edge, so both go through the layout direction.
+                val layoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
                 // Gates the strip out of the tree (and out of the semantics a
                 // screen reader walks) while the row is shut. Derived so the swipe
                 // only recomposes on the open/shut flip, not on every frame.
@@ -360,7 +365,9 @@ fun <T> OpenCodeReorderableList(
                                         .align(Alignment.CenterEnd)
                                         .width(revealWidthDp)
                                         .fillMaxHeight()
-                                        .graphicsLayer { translationX = revealWidthPx - revealPx }
+                                        .graphicsLayer {
+                                            translationX = layoutDirection.alongLayout(revealWidthPx - revealPx)
+                                        }
                                         .background(MaterialTheme.colorScheme.error, shape),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -377,7 +384,7 @@ fun <T> OpenCodeReorderableList(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .graphicsLayer { translationX = -revealPx }
+                                .graphicsLayer { translationX = layoutDirection.alongLayout(-revealPx) }
                                 .shadow(
                                     elevation = ReorderableRowLiftedElevation * elevation,
                                     shape = shape,
@@ -509,7 +516,7 @@ fun <T> OpenCodeReorderableList(
                                                     val finished =
                                                         horizontalDrag(down.id) { change ->
                                                             offset =
-                                                                (offset - change.positionChange().x)
+                                                                (offset - layoutDirection.alongLayout(change.positionChange().x))
                                                                     .coerceIn(0f, revealWidthPx)
                                                             revealPx = offset
                                                             change.consume()
@@ -666,6 +673,7 @@ private fun OpenCodeReorderableListPreview() {
             OpenCodeListItem(
                 title = item.title,
                 subtitle = if (item.pinned) "3 projects" else "~/Projects/${item.title}",
+                subtitleReadsLeftToRight = !item.pinned,
                 startDecorator =
                     if (item.pinned) {
                         StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)

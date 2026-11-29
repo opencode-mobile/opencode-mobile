@@ -78,6 +78,11 @@ their computer.
   many = 5–20 for Slavic languages. The count placeholder may be left out of a form only where
   the language says the number as a word.
 - A string that is already language-neutral (a symbol, a brand name alone) stays as it is.
+- Right-to-left languages (Arabic, Hebrew, Persian, Urdu, Dhivehi, Punjabi in Shahmukhi): an
+  arrow between two steps points the reading way, `←`. Put a left-to-right mark (U+200E) at
+  both ends of a literal path in the text (`‎~/Projects/…‎`) so its slashes stay in place;
+  add no other direction marks. Placeholders need nothing: the apps isolate their values, and
+  `apply` adds the right-to-left mark a translation made only of placeholders needs.
 
 Reviewing, fix a translation only when it is wrong by these rules, or reads unnatural, as a
 calque, in the wrong register, or still in English where the language would translate it.

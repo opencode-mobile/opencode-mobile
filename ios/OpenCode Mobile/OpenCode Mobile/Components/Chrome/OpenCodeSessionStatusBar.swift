@@ -47,6 +47,8 @@ private struct ContextUsageRing: View {
             }
         }
         .frame(width: 14, height: 14)
+        // Progress rings fill clockwise from the top in every layout direction.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func contextUsageColor(for fraction: Double) -> Color {

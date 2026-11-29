@@ -157,7 +157,7 @@ struct V2TimelineNoticeTests {
     }
 
     @Test func copy_agentChangedTitleCasesAndShowsPreviousOnlyWhenKnown() {
-        #expect(present(.agentChanged(agent: "plan", previous: "build")).value == "Build \u{2192} Plan")
+        #expect(present(.agentChanged(agent: "plan", previous: "build")).value == "\u{2068}Build\u{2069} \u{2192} \u{2068}Plan\u{2069}")
         #expect(present(.agentChanged(agent: "plan", previous: nil)).value == "Plan")
         #expect(present(.agentChanged(agent: "plan", previous: nil)).label == "Agent changed")
     }

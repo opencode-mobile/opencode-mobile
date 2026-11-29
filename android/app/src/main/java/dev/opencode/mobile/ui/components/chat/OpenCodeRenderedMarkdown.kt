@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.markdown.CodeSpan
 import dev.opencode.mobile.markdown.CodeTokenRole
@@ -142,6 +146,14 @@ fun OpenCodeRenderedMarkdown(
         onExpandableChange(isExpandable)
     }
 
+    // A message reads in its own direction: an English reply left to right in a right-to-left
+    // app, an Arabic one right to left in a left-to-right app.
+    val messageDirection =
+        when (document.direction) {
+            "rtl" -> LayoutDirection.Rtl
+            "ltr" -> LayoutDirection.Ltr
+            else -> LocalLayoutDirection.current
+        }
     val blocks = @Composable {
         Column(
             modifier =
@@ -152,15 +164,22 @@ fun OpenCodeRenderedMarkdown(
                     }
                 },
             verticalArrangement = Arrangement.spacedBy(blockSpacingFor(variant)),
+            // The column itself keeps the app's direction, so place narrow blocks (a heading)
+            // on the message's start side explicitly.
+            horizontalAlignment =
+                if (messageDirection == LayoutDirection.Rtl) AbsoluteAlignment.Right else AbsoluteAlignment.Left,
         ) {
-            document.blocks.forEach { block ->
-                MarkdownBlockView(
-                    block = block,
-                    variant = variant,
-                    isStreaming = isStreaming,
-                    onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
-                    tapGate = tapGate.takeIf { trackLinkTaps },
-                )
+            // Only the blocks take the message's direction; the caller's modifier keeps the app's.
+            CompositionLocalProvider(LocalLayoutDirection provides messageDirection) {
+                document.blocks.forEach { block ->
+                    MarkdownBlockView(
+                        block = block,
+                        variant = variant,
+                        isStreaming = isStreaming,
+                        onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
+                        tapGate = tapGate.takeIf { trackLinkTaps },
+                    )
+                }
             }
         }
     }
@@ -322,23 +341,26 @@ private fun CodeBlockView(
             colors = colors,
             forcePlain = forcePlainStreamingCode(isStreaming, block.code.length),
         )
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(block.code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = annotated,
-            modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-            color = colors.plain,
-            style = CodeTextStyle,
-            softWrap = false,
-        )
+    // Code reads left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(block.code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = annotated,
+                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                color = colors.plain,
+                style = CodeTextStyle,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -351,39 +373,42 @@ private fun DiffBlockView(
     val colors = codeColors()
     val annotatedLines = rememberDiffLineAnnotatedStrings(block.lines, colors)
     val code = remember(block.lines) { block.lines.joinToString("\n") { it.text } }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(vertical = 8.dp),
-    ) {
-        block.lines.forEachIndexed { index, line ->
-            val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
-            val background =
-                when (line.kind) {
-                    DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
-                    DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
-                    DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
-                    DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+    // Diffs read left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(vertical = 8.dp),
+        ) {
+            block.lines.forEachIndexed { index, line ->
+                val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
+                val background =
+                    when (line.kind) {
+                        DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
+                        DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
+                        DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
+                        DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .widthIn(min = 320.dp)
+                            .background(background)
+                            .padding(horizontal = 12.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        text = annotated,
+                        modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                        color = colors.plain,
+                        style = CodeTextStyle,
+                        softWrap = false,
+                    )
                 }
-            Box(
-                modifier =
-                    Modifier
-                        .widthIn(min = 320.dp)
-                        .background(background)
-                        .padding(horizontal = 12.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    text = annotated,
-                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                    color = colors.plain,
-                    style = CodeTextStyle,
-                    softWrap = false,
-                )
             }
         }
     }

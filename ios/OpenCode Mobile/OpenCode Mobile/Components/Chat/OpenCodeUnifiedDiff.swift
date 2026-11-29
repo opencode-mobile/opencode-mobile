@@ -394,6 +394,13 @@ struct OpenCodeUnifiedDiff: View {
     private var rowHeight: CGFloat { max(20 * textScale, measuredRowHeight) }
 
     var body: some View {
+        // Diffs read left to right regardless of the app's layout direction.
+        directionalContent
+            .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder
+    private var directionalContent: some View {
         let rows = document.visibleRows(contextMode: contextMode)
         let layout = document.layout(contextMode: contextMode)
         let rowHeight = rowHeight

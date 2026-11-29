@@ -24,6 +24,7 @@ icons:
   - name: arrow_warm_up
     lucide: arrow-up-right
     notes: Steer follow-up send
+    mirrors_in_rtl: true
   - name: arrow_downward
     lucide: arrow-down
     notes: Scroll-to-end action pill; Terminal control strip Down
@@ -45,6 +46,7 @@ icons:
   - name: text_select
     lucide: text-select
     notes: Message sheet Select text
+    mirrors_in_rtl: true
   - name: collapse_content
     lucide: minimize-2
     notes: Outgoing message expanded state
@@ -54,6 +56,7 @@ icons:
   - name: description
     lucide: file-text
     notes: Document / file affordance
+    mirrors_in_rtl: true
   - name: edit
     lucide: pencil
   - name: expand_content
@@ -72,6 +75,7 @@ icons:
     notes: Current directory row in Add project sheet
   - name: list
     lucide: list
+    mirrors_in_rtl: true
   - name: more_vert
     lucide: ellipsis-vertical
   - name: search
@@ -176,6 +180,7 @@ icons:
   - name: rate_review
     lucide: message-square-heart
     notes: Rate the app in the App Store or Google Play, Settings About
+    mirrors_in_rtl: true
   - name: at_sign
     lucide: at-sign
     notes: Follow the developer on X, Settings About
@@ -212,3 +217,4 @@ icons:
   - name: message_square
     lucide: message-square
     notes: Release note about chat messages
+    mirrors_in_rtl: true

@@ -871,6 +871,7 @@ private fun SessionListRowContent(
         title = session.title,
         titleHighlight = titleHighlight,
         subtitle = if (lines == null) compactHomePath(session.subtitle) else null,
+        subtitleReadsLeftToRight = true,
         subtitleSegments = lines?.subtitle,
         detailSegments = lines?.detail,
         status = status.takeIf { showsStatus },

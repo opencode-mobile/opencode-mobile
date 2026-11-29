@@ -170,7 +170,8 @@ fun OpenCodeAnchoredOverflowHost(
 
 /**
  * The overflow menu at a pointer position, for a secondary click: the panel's top-start corner
- * sits at [position] in the parent's coordinates. Shows while [position] is not null.
+ * sits at [position], the physical pointer position in the parent's coordinates (not mirrored in
+ * a right-to-left layout). Shows while [position] is not null.
  */
 @Composable
 fun OpenCodeContextMenu(
@@ -180,8 +181,7 @@ fun OpenCodeContextMenu(
 ) {
     if (position == null) return
     Popup(
-        alignment = Alignment.TopStart,
-        offset = position,
+        popupPositionProvider = remember(position) { ContextMenuPositionProvider(position) },
         onDismissRequest = onDismissRequest,
         properties =
             PopupProperties(
@@ -220,6 +220,21 @@ private class AnchoredOverflowMenuPositionProvider(
     }
 }
 
+/**
+ * Places the context menu at a physical pointer position. `Popup(alignment, offset)` would
+ * mirror the offset in a right-to-left layout and open the menu across from the pointer.
+ */
+private class ContextMenuPositionProvider(
+    private val pointer: IntOffset,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset = contextMenuPosition(anchorBounds, pointer, popupContentSize, windowSize, layoutDirection)
+}
+
 private class OverflowMenuPopupPositionProvider(
     private val topBarBounds: androidx.compose.ui.geometry.Rect,
     private val endInsetPx: Int,
@@ -232,7 +247,15 @@ private class OverflowMenuPopupPositionProvider(
         popupContentSize: IntSize,
     ): androidx.compose.ui.unit.IntOffset =
         androidx.compose.ui.unit.IntOffset(
-            x = topBarBounds.right.roundToInt() - popupContentSize.width - endInsetPx,
+            x =
+                topBarOverflowMenuX(
+                    barLeft = topBarBounds.left.roundToInt(),
+                    barRight = topBarBounds.right.roundToInt(),
+                    popupWidth = popupContentSize.width,
+                    endInset = endInsetPx,
+                    windowWidth = windowSize.width,
+                    layoutDirection = layoutDirection,
+                ),
             y = topBarBounds.bottom.roundToInt() + topOffsetPx,
         )
 }

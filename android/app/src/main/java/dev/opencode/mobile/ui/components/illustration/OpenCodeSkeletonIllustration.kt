@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,7 +26,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
@@ -86,12 +89,16 @@ fun OpenCodeSkeletonIllustration(
                 .clearAndSetSemantics {},
     ) {
         val scale = min(size.width / DESIGN_WIDTH, size.height / DESIGN_HEIGHT)
+        val rightToLeft = layoutDirection == LayoutDirection.Rtl
         withTransform({
             translate(
                 (size.width - DESIGN_WIDTH * scale) / 2f,
                 (size.height - DESIGN_HEIGHT * scale) / 2f,
             )
             scale(scale, scale, pivot = Offset.Zero)
+            // The art shows the app's own screens, so it mirrors with them; text is drawn
+            // through readableInRightToLeft so it doesn't read backwards.
+            if (rightToLeft) scale(-1f, 1f, pivot = Offset(DESIGN_WIDTH / 2f, 0f))
         }) {
             when (topic) {
                 OpenCodeSkeletonIllustrationTopic.Unofficial -> drawUnofficial(colors, textMeasurer, unofficialLabel)
@@ -168,18 +175,22 @@ private fun DrawScope.drawConnectForm(
     frame(colors)
     bar(colors, x = 64f, y = 32f, w = 110f, h = 10f)
     card(colors, x = 64f, y = 54f, w = 208f, h = 32f, lit = false)
-    val urlStyle =
-        TextStyle(
-            fontSize = 11f.toSp(),
-            fontWeight = FontWeight.Medium,
-            color = colors.textWeak,
+    // A server address reads left to right in every language, as the Server Address Input does.
+    readableInRightToLeft(x = 64f, w = 208f) {
+        val urlStyle =
+            TextStyle(
+                fontSize = 11f.toSp(),
+                fontWeight = FontWeight.Medium,
+                color = colors.textWeak,
+                textDirection = TextDirection.Ltr,
+            )
+        val urlLayout = textMeasurer.measure("https://", urlStyle)
+        drawText(
+            textLayoutResult = urlLayout,
+            topLeft = Offset(76f, 70f - urlLayout.size.height / 2f),
         )
-    val urlLayout = textMeasurer.measure("https://", urlStyle)
-    drawText(
-        textLayoutResult = urlLayout,
-        topLeft = Offset(76f, 70f - urlLayout.size.height / 2f),
-    )
-    bar(colors, x = 118f, y = 68f, w = 90f, h = 8f)
+        bar(colors, x = 118f, y = 68f, w = 90f, h = 8f)
+    }
     card(colors, x = 64f, y = 94f, w = 208f, h = 32f, lit = false)
     lockGlyph(colors, cx = 78f, cy = 110f)
     listOf(100f, 112f, 124f, 136f).forEach { cx ->
@@ -352,8 +363,11 @@ private fun DrawScope.diffBars(
     colors: SkeletonIllustrationColors,
     y: Float,
 ) {
-    bar(colors, x = 244f, y = y, w = 8f, h = 6f, color = colors.diffAdd)
-    bar(colors, x = 255f, y = y, w = 8f, h = 6f, color = colors.diffDelete)
+    // Additions then deletions, in that order in every language, as the Diff Stat reads.
+    readableInRightToLeft(x = 244f, w = 19f) {
+        bar(colors, x = 244f, y = y, w = 8f, h = 6f, color = colors.diffAdd)
+        bar(colors, x = 255f, y = y, w = 8f, h = 6f, color = colors.diffDelete)
+    }
 }
 
 /** Two-segment chevron stroke through [start], [corner], and [end]. */
@@ -554,14 +568,32 @@ private fun DrawScope.drawCenteredText(
     style: TextStyle,
 ) {
     val layout = textMeasurer.measure(text, style)
-    drawText(
-        textLayoutResult = layout,
-        topLeft =
-            Offset(
-                x + (w - layout.size.width) / 2f,
-                y + (h - layout.size.height) / 2f,
-            ),
-    )
+    readableInRightToLeft(x = x, w = w) {
+        drawText(
+            textLayoutResult = layout,
+            topLeft =
+                Offset(
+                    x + (w - layout.size.width) / 2f,
+                    y + (h - layout.size.height) / 2f,
+                ),
+        )
+    }
+}
+
+/**
+ * Undoes the right-to-left mirroring of the whole illustration for [block], around the middle of
+ * the box from [x] to [x] + [w], so text and address fields inside read normally where the box sits.
+ */
+private inline fun DrawScope.readableInRightToLeft(
+    x: Float,
+    w: Float,
+    block: DrawScope.() -> Unit,
+) {
+    if (layoutDirection == LayoutDirection.Rtl) {
+        scale(scaleX = -1f, scaleY = 1f, pivot = Offset(x + w / 2f, 0f), block = block)
+    } else {
+        block()
+    }
 }
 
 @Preview(showBackground = true)
