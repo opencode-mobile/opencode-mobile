@@ -120,6 +120,7 @@ import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -1423,7 +1424,12 @@ private fun PermissionPromptContent(
             }
             if (state.alwaysPatterns.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.component_composer_always_allows, state.alwaysPatterns.joinToString(", ")),
+                    // Isolated: a pattern such as "node *" would otherwise reorder in right-to-left text.
+                    text =
+                        stringResource(
+                            R.string.component_composer_always_allows,
+                            state.alwaysPatterns.joinToString(", ").bidiIsolated(),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = openCodeColor("text-weak"),
                 )
