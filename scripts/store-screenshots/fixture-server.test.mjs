@@ -65,8 +65,13 @@ test("lists sessions newest first with required fields", async () => {
   const ids = response.json.data.map((session) => session.id);
   assert.deepEqual(ids, [
     "ses_code",
+    "ses_web_login",
+    "ses_api_limits",
+    "ses_web_store",
     "ses_permission",
+    "ses_web_grid",
     "ses_git",
+    "ses_api_pg",
     "ses_proto",
     "ses_info",
     "ses_prs",
@@ -80,15 +85,49 @@ test("lists sessions newest first with required fields", async () => {
   assert.equal(first.time.updated, NOW_MS - 300_000);
 });
 
+test("parentID=null lists root sessions, as the app asks for them", async () => {
+  const response = await authorized("/api/session?parentID=null&archived=false&order=desc&limit=50");
+  assert.equal(response.status, 200);
+  assert.equal(response.json.data.length, 12);
+  assert.equal(response.json.data[0].id, "ses_code");
+});
+
+test("project= lists that project's sessions, worktrees included", async () => {
+  const response = await authorized("/api/session?project=prj_web-app&parentID=null");
+  assert.deepEqual(
+    response.json.data.map((session) => session.id),
+    ["ses_web_login", "ses_web_store", "ses_web_grid"],
+  );
+});
+
+test("vcs reports a worktree's own branch", async () => {
+  const response = await authorized("/api/vcs?directory=/Users/example/Projects/web-app-fix-login");
+  assert.equal(response.status, 200);
+  assert.equal(response.json.data.branch.current, "fix-login");
+});
+
+test("lists a project's worktrees with a strategy", async () => {
+  const response = await authorized("/api/worktree?projectID=prj_web-app");
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    response.json.map((tree) => tree.directory),
+    ["/Users/example/Projects/web-app-fix-login", "/Users/example/Projects/web-app-settings-store"],
+  );
+  assert.ok(response.json.every((tree) => tree.strategy === "git"));
+});
+
 test("lists messages for a session", async () => {
   const response = await authorized("/api/session/ses_code/message?order=asc");
   assert.equal(response.status, 200);
   assert.ok(Array.isArray(response.json.data));
-  assert.equal(response.json.data.length, 4);
+  assert.equal(response.json.data.length, 2);
   const [user, assistant] = response.json.data;
   assert.equal(user.id, "msg_code_user_1");
   assert.equal(user.type, "user");
   assert.equal(typeof user.text, "string");
+  assert.equal(user.files.length, 1);
+  assert.equal(user.files[0].mime, "image/jpeg");
+  assert.ok(user.files[0].uri.startsWith("data:image/jpeg;base64,"));
   assert.equal(assistant.type, "assistant");
   assert.equal(assistant.agent, "build");
   assert.equal(assistant.model.id, "grok-4.5");
