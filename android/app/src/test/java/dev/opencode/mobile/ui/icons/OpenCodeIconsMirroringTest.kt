@@ -17,6 +17,13 @@ class OpenCodeIconsMirroringTest {
                 OpenCodeIcons.SubdirectoryArrowRight,
                 OpenCodeIcons.Undo,
                 OpenCodeIcons.Redo,
+                // Text lines, speech-bubble tails, and the forward "send" arrow follow reading order.
+                OpenCodeIcons.List,
+                OpenCodeIcons.TextSelect,
+                OpenCodeIcons.Description,
+                OpenCodeIcons.MessageSquare,
+                OpenCodeIcons.RateReview,
+                OpenCodeIcons.ArrowWarmUp,
             )
         assertEquals(List(mirrored.size) { true }, mirrored.map { it.autoMirror })
     }

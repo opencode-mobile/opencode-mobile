@@ -219,6 +219,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M7 7h10v10").toNodes(),
@@ -417,6 +418,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M14 21h1").toNodes(),
@@ -675,6 +677,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z").toNodes(),
@@ -998,6 +1001,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M3 5h.01").toNodes(),
@@ -2334,6 +2338,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z").toNodes(),
@@ -2916,6 +2921,7 @@ private var _message_square: ImageVector? = null
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
+        autoMirror = true,
       ).apply {
     addPath(
       pathData = PathParser().parsePathString("M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z").toNodes(),
