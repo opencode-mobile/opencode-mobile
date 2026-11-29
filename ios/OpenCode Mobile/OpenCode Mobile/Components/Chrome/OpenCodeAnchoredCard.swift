@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Where an anchored card sits: under its anchor with the leading edges lined up, `gap` below
-/// it, and at least `edgeInset` from the trailing screen edge.
+/// it, and at least `edgeInset` from the trailing screen edge. Frames are physical window
+/// coordinates, so the leading edge is the anchor's right edge in a right-to-left layout.
 enum OpenCodeAnchoredCardLayout {
     /// Gap between a floating pill and its card: the same gap as between neighbouring pills.
     static let gap: CGFloat = 8
@@ -15,12 +16,19 @@ enum OpenCodeAnchoredCardLayout {
         anchor: CGRect,
         containerWidth: CGFloat,
         preferredWidth: CGFloat,
+        layoutDirection: LayoutDirection = .leftToRight,
         gap: CGFloat = gap,
         edgeInset: CGFloat = edgeInset
     ) -> CGRect {
+        let y = anchor.maxY + gap
+        if layoutDirection == .rightToLeft {
+            let maxX = min(anchor.maxX, containerWidth)
+            let width = max(min(preferredWidth, maxX - edgeInset), 0)
+            return CGRect(x: maxX - width, y: y, width: width, height: 0)
+        }
         let x = max(anchor.minX, 0)
         let width = max(min(preferredWidth, containerWidth - x - edgeInset), 0)
-        return CGRect(x: x, y: anchor.maxY + gap, width: width, height: 0)
+        return CGRect(x: x, y: y, width: width, height: 0)
     }
 }
 
@@ -34,6 +42,7 @@ struct OpenCodeAnchoredCardHost<Anchor: View, Card: View>: View {
 
     @State private var anchorFrame: CGRect = .zero
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         anchor()
@@ -50,6 +59,7 @@ struct OpenCodeAnchoredCardHost<Anchor: View, Card: View>: View {
                     anchorFrame: anchorFrame,
                     preferredWidth: preferredWidth,
                     colorScheme: colorScheme,
+                    layoutDirection: layoutDirection,
                     card: AnyView(card()),
                     onDismiss: { isPresented = false }
                 )
@@ -64,6 +74,7 @@ private struct OpenCodeAnchoredCardWindowOverlay: UIViewRepresentable {
     let anchorFrame: CGRect
     let preferredWidth: CGFloat
     let colorScheme: ColorScheme
+    let layoutDirection: LayoutDirection
     let card: AnyView
     let onDismiss: () -> Void
 
@@ -82,6 +93,7 @@ private struct OpenCodeAnchoredCardWindowOverlay: UIViewRepresentable {
                 anchorFrame: anchorFrame,
                 preferredWidth: preferredWidth,
                 colorScheme: colorScheme,
+                layoutDirection: layoutDirection,
                 card: card,
                 onDismiss: onDismiss
             ),
@@ -143,6 +155,7 @@ private struct OpenCodeAnchoredCardOverlayContent: View {
     let anchorFrame: CGRect
     let preferredWidth: CGFloat
     let colorScheme: ColorScheme
+    let layoutDirection: LayoutDirection
     let card: AnyView
     let onDismiss: () -> Void
 
@@ -151,7 +164,8 @@ private struct OpenCodeAnchoredCardOverlayContent: View {
             let frame = OpenCodeAnchoredCardLayout.frame(
                 anchor: anchorFrame,
                 containerWidth: proxy.size.width,
-                preferredWidth: preferredWidth
+                preferredWidth: preferredWidth,
+                layoutDirection: layoutDirection
             )
             ZStack(alignment: .topLeading) {
                 Color.clear
@@ -160,6 +174,7 @@ private struct OpenCodeAnchoredCardOverlayContent: View {
                     .accessibilityHidden(true)
 
                 card
+                    .environment(\.layoutDirection, layoutDirection)
                     .frame(width: frame.width, alignment: .leading)
                     .background(
                         OpenCodeColors.surfaceRaisedBase,
@@ -177,6 +192,9 @@ private struct OpenCodeAnchoredCardOverlayContent: View {
             }
         }
         .ignoresSafeArea()
+        // The anchor frame is in physical window coordinates, so place the card physically;
+        // the card itself keeps the app's direction.
+        .environment(\.layoutDirection, .leftToRight)
         .environment(\.colorScheme, colorScheme)
     }
 }

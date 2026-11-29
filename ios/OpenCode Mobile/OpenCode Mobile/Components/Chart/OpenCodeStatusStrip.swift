@@ -42,6 +42,8 @@ struct OpenCodeStatusStrip: View {
                 }
             }
         }
+        // Canvas never mirrors: flip it so time runs toward the trailing edge, like the axis labels.
+        .flipsForRightToLeftLayoutDirection(true)
         .frame(height: Self.height)
         .accessibilityHidden(true)
     }

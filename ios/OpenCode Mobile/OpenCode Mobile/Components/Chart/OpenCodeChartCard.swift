@@ -150,6 +150,8 @@ private struct OpenCodeChartLegendLabel: View {
             Canvas { context, size in
                 OpenCodeChartMetrics.drawUnobserved(in: CGRect(origin: .zero, size: size), context: &context)
             }
+            // Stripes match the mirrored plots.
+            .flipsForRightToLeftLayoutDirection(true)
             .clipShape(RoundedRectangle(cornerRadius: 2))
             .overlay(RoundedRectangle(cornerRadius: 2).stroke(OpenCodeColors.borderWeakBase, lineWidth: 0.5))
         }

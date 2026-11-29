@@ -453,6 +453,7 @@ struct OpenCodeSessionComposer: View {
     @State private var focusWasInPrompt = false
     /// ↑ / ↓ prompt recall.
     @State private var historyBrowser = OpenCodePromptHistoryBrowser()
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(
         state: OpenCodeSessionComposerState,
@@ -1353,7 +1354,9 @@ struct OpenCodeSessionComposer: View {
     private var requestPageSwipe: some Gesture {
         DragGesture(minimumDistance: 24)
             .onEnded { value in
-                let dx = value.translation.width
+                // Physical translation, measured along the layout so a swipe toward the
+                // leading edge pages forward in both directions, like the page dots.
+                let dx = layoutDirection.alongLayout(value.translation.width)
                 guard abs(dx) > 60, abs(dx) > abs(value.translation.height) * 1.5 else { return }
                 onAction(.pageRequest(delta: dx < 0 ? 1 : -1))
             }

@@ -51,6 +51,9 @@ struct OpenCodeShellRow: View {
                     .foregroundStyle(OpenCodeColors.textStrong)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    // A command reads left to right regardless of the app's layout direction.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, .leftToRight)
                 if let description, !description.isEmpty {
                     Text(description)
                         .openCodeFont(.caption)

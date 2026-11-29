@@ -58,6 +58,8 @@ struct OpenCodeBarChart: View {
             baseline.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
             context.stroke(baseline, with: .color(OpenCodeColors.borderWeakBase), lineWidth: 1)
         }
+        // Canvas never mirrors: flip it so time runs toward the trailing edge, like the axis labels.
+        .flipsForRightToLeftLayoutDirection(true)
         .overlay(alignment: .topTrailing) {
             if maximum > 0 {
                 Text(verbatim: valueLabel(maximum))

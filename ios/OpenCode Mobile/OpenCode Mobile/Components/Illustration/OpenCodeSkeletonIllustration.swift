@@ -11,6 +11,7 @@ enum OpenCodeSkeletonIllustrationTopic: String, CaseIterable, Hashable {
 
 struct OpenCodeSkeletonIllustration: View {
     let topic: OpenCodeSkeletonIllustrationTopic
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(topic: OpenCodeSkeletonIllustrationTopic) {
         self.topic = topic
@@ -18,18 +19,25 @@ struct OpenCodeSkeletonIllustration: View {
 
     var body: some View {
         let palette = SkeletonIllustrationPalette.current
+        let mirrored = layoutDirection == .rightToLeft
         Canvas { context, size in
             let scale = min(size.width / Self.designWidth, size.height / Self.designHeight)
             let offsetX = (size.width - Self.designWidth * scale) / 2
             let offsetY = (size.height - Self.designHeight * scale) / 2
             context.translateBy(x: offsetX, y: offsetY)
             context.scaleBy(x: scale, y: scale)
+            if mirrored {
+                // Canvas never mirrors: flip the drawing so it matches the right-to-left app.
+                // Text is drawn upright (see drawSkeletonText).
+                context.translateBy(x: Self.designWidth, y: 0)
+                context.scaleBy(x: -1, y: 1)
+            }
             context.drawSkeletonIllustration(topic: topic, palette: palette)
         }
         .accessibilityHidden(true)
     }
 
-    private static let designWidth: CGFloat = 336
+    fileprivate static let designWidth: CGFloat = 336
     private static let designHeight: CGFloat = 186
 }
 
@@ -264,14 +272,17 @@ private extension GraphicsContext {
         skeletonFrame(palette: palette)
         skeletonBar(x: 64, y: 32, w: 110, h: 10, palette: palette)
         skeletonCard(x: 64, y: 54, w: 208, h: 32, lit: false, palette: palette)
-        draw(
+        // A URL reads left to right in every language; the card is centred, so only its content
+        // is drawn unmirrored.
+        var urlRow = unmirrored()
+        urlRow.draw(
             Text(verbatim: "https://")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.textWeak),
             at: CGPoint(x: 76, y: 70),
             anchor: .leading
         )
-        skeletonBar(x: 118, y: 68, w: 90, h: 8, palette: palette)
+        urlRow.skeletonBar(x: 118, y: 68, w: 90, h: 8, palette: palette)
         skeletonCard(x: 64, y: 94, w: 208, h: 32, lit: false, palette: palette)
         skeletonLockGlyph(cx: 78, cy: 110, palette: palette)
         for dotX in [CGFloat(100), 112, 124, 136] {
@@ -343,8 +354,10 @@ private extension GraphicsContext {
     }
 
     mutating func skeletonDiffBars(x: CGFloat, y: CGFloat, palette: SkeletonIllustrationPalette) {
-        skeletonBar(x: x, y: y, w: 8, h: 6, color: palette.diffAdd, palette: palette)
-        skeletonBar(x: x + 11, y: y, w: 8, h: 6, color: palette.diffDelete, palette: palette)
+        // Diff stats read "+ −" left to right in every language (see OpenCodeDiffStat).
+        let mirrored = isSkeletonMirrored
+        skeletonBar(x: mirrored ? x + 11 : x, y: y, w: 8, h: 6, color: palette.diffAdd, palette: palette)
+        skeletonBar(x: mirrored ? x : x + 11, y: y, w: 8, h: 6, color: palette.diffDelete, palette: palette)
     }
 
     /// Standard timeline: tool calls as one lit group card between the agent's messages.
@@ -443,13 +456,39 @@ private extension GraphicsContext {
         weight: Font.Weight,
         color: Color
     ) {
-        draw(
+        drawSkeletonText(
             Text(string)
                 .font(.system(size: size, weight: weight))
                 .foregroundColor(color),
-            at: CGPoint(x: rect.midX, y: rect.midY),
-            anchor: .center
+            centeredAt: CGPoint(x: rect.midX, y: rect.midY)
         )
+    }
+
+    /// True when the illustration is flipped for a right-to-left layout.
+    var isSkeletonMirrored: Bool {
+        transform.a < 0
+    }
+
+    /// A copy of this context that draws in left-to-right design coordinates again.
+    func unmirrored() -> GraphicsContext {
+        var context = self
+        if isSkeletonMirrored {
+            context.translateBy(x: OpenCodeSkeletonIllustration.designWidth, y: 0)
+            context.scaleBy(x: -1, y: 1)
+        }
+        return context
+    }
+
+    /// Draws text upright and centred on `point`, even inside a mirrored illustration.
+    mutating func drawSkeletonText(_ text: Text, centeredAt point: CGPoint) {
+        guard isSkeletonMirrored else {
+            draw(text, at: point, anchor: .center)
+            return
+        }
+        var upright = self
+        upright.translateBy(x: point.x, y: point.y)
+        upright.scaleBy(x: -1, y: 1)
+        upright.draw(text, at: .zero, anchor: .center)
     }
 }
 
