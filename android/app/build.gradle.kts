@@ -102,10 +102,11 @@ ktlint {
 // scripts/l10n/languages.mjs; scripts/check-translations.mjs fails when they differ.
 val appLanguages =
     listOf(
-        "en", "am", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "dz", "el", "es", "et", "fi",
-        "fo", "fr", "hi", "hr", "hu", "hy", "in", "is", "it", "ja", "ka", "km", "ko", "lo", "lt",
-        "lv", "mk", "mn", "ms", "my", "nb", "ne", "nl", "pl", "pt-rBR", "ro", "ru", "si", "sk",
-        "sl", "sq", "sr", "sv", "tg", "th", "tk", "tr", "uk", "uz", "vi", "zh-rCN", "zh-rTW",
+        "en", "am", "ar", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "dv", "dz", "el", "es",
+        "et", "fa", "fi", "fo", "fr", "hi", "hr", "hu", "hy", "in", "is", "it", "iw", "ja", "ka",
+        "km", "ko", "lo", "lt", "lv", "mk", "mn", "ms", "my", "nb", "ne", "nl", "b+pa+Arab", "pl",
+        "pt-rBR", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sv", "tg", "th", "tk", "tr", "uk",
+        "ur", "uz", "vi", "zh-rCN", "zh-rTW",
     )
 
 android {

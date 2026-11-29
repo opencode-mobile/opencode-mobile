@@ -11,6 +11,12 @@
             "value" : "OpenCode Mobile ከኮምፒውተርዎ የOpenCode 2 መገናኛ QR ለመቃኘት ካሜራውን ይጠቀማል።"
           }
         },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم OpenCode Mobile الكاميرا لمسح رمز QR للاقتران من OpenCode 2 المعروض على حاسوبك."
+          }
+        },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59,6 +65,12 @@
             "value" : "OpenCode Mobile verwendet die Kamera, um den Kopplungs-QR-Code von OpenCode 2 auf deinem Computer zu scannen."
           }
         },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ތިބާގެ ކޮމްޕިއުޓަރުން OpenCode 2 ޕެއަރިންގ QR ސްކޭން ކުރުމަށް OpenCode Mobile އިން ކެމެރާ ބޭނުންކުރޭ."
+          }
+        },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -89,6 +101,12 @@
             "value" : "OpenCode Mobile kasutab kaamerat, et skannida sinu arvutist OpenCode 2 sidumise QR-koodi."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile از دوربین برای اسکن کد QR جفت‌سازی OpenCode 2 از رایانهٔ شما استفاده می‌کند."
+          }
+        },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -105,6 +123,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile utilise l’appareil photo pour scanner un QR d’appairage OpenCode 2 affiché sur votre ordinateur."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile משתמשת במצלמה כדי לסרוק קוד QR לצימוד של OpenCode 2 מהמחשב שלך."
           }
         },
         "hi" : {
@@ -233,6 +257,12 @@
             "value" : "OpenCode Mobile gebruikt de camera om de koppel-QR van OpenCode 2 op je computer te scannen."
           }
         },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile تہاڈے کمپیوٹر توں OpenCode 2 دا پیئرنگ QR کوڈ سکین کرن لئی کیمرا ورتدی اے۔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -323,6 +353,12 @@
             "value" : "OpenCode Mobile використовує камеру, щоб сканувати QR-код сполучення OpenCode 2 з вашого комп’ютера."
           }
         },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile آپ کے کمپیوٹر سے OpenCode 2 کا پیئرنگ QR کوڈ اسکین کرنے کے لیے کیمرا استعمال کرتی ہے۔"
+          }
+        },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -357,6 +393,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "የመተግበሪያ መቆለፊያ ሲበራ OpenCode Mobile መተግበሪያውን ለመክፈት Face ID ይጠቀማል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم OpenCode Mobile ميزة Face ID لفتح قفل التطبيق عند تفعيل «قفل التطبيق»."
           }
         },
         "az" : {
@@ -407,6 +449,12 @@
             "value" : "OpenCode Mobile verwendet Face ID, um die App zu entsperren, wenn die App-Sperre aktiviert ist."
           }
         },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "އެޕް ލޮކް އޮން ކޮށްފައިވާއިރު، އެޕް އަންލޮކް ކުރުމަށް OpenCode Mobile އިން Face ID ބޭނުންކުރޭ."
+          }
+        },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -437,6 +485,12 @@
             "value" : "OpenCode Mobile kasutab Face ID-d rakenduse avamiseks, kui rakenduselukk on sisse lülitatud."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile وقتی قفل برنامه روشن است، از Face ID برای باز کردن قفل برنامه استفاده می‌کند."
+          }
+        },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -453,6 +507,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile utilise Face ID pour déverrouiller l’app lorsque le verrouillage de l’app est activé."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile משתמשת ב-Face ID כדי לבטל את נעילת האפליקציה כשנעילת האפליקציה מופעלת."
           }
         },
         "hi" : {
@@ -581,6 +641,12 @@
             "value" : "OpenCode Mobile gebruikt Face ID om de app te ontgrendelen als Appvergrendeling aanstaat."
           }
         },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جدوں ایپ لاک چالو ہووے تاں OpenCode Mobile ایپ نوں ان لاک کرن لئی Face ID ورتدی اے۔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -671,6 +737,12 @@
             "value" : "OpenCode Mobile використовує Face ID, щоб розблокувати застосунок, коли ввімкнено блокування застосунку."
           }
         },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب ایپ لاک آن ہو تو OpenCode Mobile ایپ کو اَن لاک کرنے کے لیے Face ID استعمال کرتی ہے۔"
+          }
+        },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -705,6 +777,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile በመሣሪያ ላይ ድምፅን ወደ ጽሑፍ ቀይሮ በመጻፊያው ውስጥ ለማስገባት ማይክሮፎኑን ይጠቀማል። ድምፁ በዚህ መሣሪያ ላይ ብቻ ይቆያል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم OpenCode Mobile الميكروفون للإملاء في مربع الكتابة على الجهاز نفسه. يبقى الصوت على هذا الجهاز."
           }
         },
         "az" : {
@@ -755,6 +833,12 @@
             "value" : "OpenCode Mobile verwendet das Mikrofon für das Diktieren im Eingabefeld direkt auf dem Gerät. Das Audio bleibt auf diesem Gerät."
           }
         },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ކޮމްޕޯޒަރގައި ޑިވައިސްގައި ޑިކްޓޭޝަން ކުރުމަށް OpenCode Mobile އިން މައިކްރޯފޯން ބޭނުންކުރޭ. އަޑު މި ޑިވައިސްގައި ހުންނާނެ."
+          }
+        },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -785,6 +869,12 @@
             "value" : "OpenCode Mobile kasutab mikrofoni seadmesisese dikteerimise jaoks sõnumiredaktoris. Heli jääb sellesse seadmesse."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile از میکروفون برای دیکته روی خود دستگاه در کادر نوشتن استفاده می‌کند. صدا روی همین دستگاه می‌ماند."
+          }
+        },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -801,6 +891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile utilise le micro pour la dictée sur l’appareil dans la zone de saisie. L’audio reste sur cet appareil."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile משתמשת במיקרופון להכתבה בתיבת הכתיבה, ישירות במכשיר. האודיו נשאר במכשיר הזה."
           }
         },
         "hi" : {
@@ -929,6 +1025,12 @@
             "value" : "OpenCode Mobile gebruikt de microfoon voor dictatie in het berichtveld op het apparaat zelf. Audio blijft op dit apparaat."
           }
         },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile کمپوزر وچ ڈیوائس اُتے ای ڈکٹیشن لئی مائیکروفون ورتدی اے۔ آڈیو ایسے ڈیوائس اُتے رہندی اے۔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1019,6 +1121,12 @@
             "value" : "OpenCode Mobile використовує мікрофон для диктування в поле повідомлення безпосередньо на пристрої. Звук залишається на цьому пристрої."
           }
         },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile کمپوزر میں آلے پر ہی ڈکٹیشن کے لیے مائیکروفون استعمال کرتی ہے۔ آڈیو اسی آلے پر رہتی ہے۔"
+          }
+        },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1053,6 +1161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«ምስል አስቀምጥ»ን ሲመርጡ OpenCode Mobile ከአንድ ክፍለ ጊዜ ምስሎችን ወደ ፎቶ ቤተ-መጽሐፍትዎ ያስቀምጣል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ OpenCode Mobile الصور من الجلسة في مكتبة الصور لديك عندما تختار «حفظ الصورة»."
           }
         },
         "az" : {
@@ -1103,6 +1217,12 @@
             "value" : "OpenCode Mobile speichert Bilder aus einer Sitzung in deiner Fotomediathek, wenn du „Bild sichern“ wählst."
           }
         },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ތިބާ “ފޮޓޯ ސޭވްކުރުން” ޚިޔާރުކުރާއިރު، ސެޝަނެއްގެ ފޮޓޯތައް OpenCode Mobile އިން ތިބާގެ ފޮޓޯ ލައިބްރަރީއަށް ސޭވްކުރޭ."
+          }
+        },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1133,6 +1253,12 @@
             "value" : "OpenCode Mobile salvestab seansi pildid sinu fototeeki, kui valid Salvesta pilt."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile وقتی «ذخیرهٔ تصویر» را انتخاب می‌کنید، تصاویر یک جلسه را در کتابخانهٔ عکس‌های شما ذخیره می‌کند."
+          }
+        },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1149,6 +1275,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile enregistre les images d’une session dans votre photothèque lorsque vous choisissez Enregistrer l’image."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile שומרת תמונות מהפעלה בספריית התמונות שלך כשבוחרים ב„שמירת תמונה”."
           }
         },
         "hi" : {
@@ -1277,6 +1409,12 @@
             "value" : "OpenCode Mobile bewaart afbeeldingen uit een sessie in je fotobibliotheek wanneer je Afbeelding bewaren kiest."
           }
         },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جدوں تسیں “تصویر محفوظ کرو” چُݨدے او تاں OpenCode Mobile سیشن دیاں تصویراں تہاڈی فوٹو لائبریری وچ محفوظ کردی اے۔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1367,6 +1505,12 @@
             "value" : "OpenCode Mobile зберігає зображення із сесії у вашу фототеку, коли ви вибираєте «Зберегти зображення»."
           }
         },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب آپ “تصویر محفوظ کریں” منتخب کرتے ہیں تو OpenCode Mobile سیشن کی تصاویر آپ کی فوٹو لائبریری میں محفوظ کرتی ہے۔"
+          }
+        },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401,6 +1545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile ጽሑፍን ወደ መጻፊያው ለማስገባት በመሣሪያ ላይ ያለ የንግግር ለይቶ ማወቅን ይጠቀማል። ድምፁ በዚህ መሣሪያ ላይ ብቻ ይቆያል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم OpenCode Mobile التعرّف على الكلام على الجهاز نفسه لإدراج النص في مربع الكتابة. يبقى الصوت على هذا الجهاز."
           }
         },
         "az" : {
@@ -1451,6 +1601,12 @@
             "value" : "OpenCode Mobile verwendet die Spracherkennung auf dem Gerät, um Text in das Eingabefeld einzufügen. Das Audio bleibt auf diesem Gerät."
           }
         },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ކޮމްޕޯޒަރަށް ލިޔުން ވެއްދުމަށް OpenCode Mobile އިން ޑިވައިސްގައި ހިންގޭ ސްޕީޗް ރިކޮގްނިޝަން ބޭނުންކުރޭ. އަޑު މި ޑިވައިސްގައި ހުންނާނެ."
+          }
+        },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1481,6 +1637,12 @@
             "value" : "OpenCode Mobile kasutab seadmesisest kõnetuvastust teksti lisamiseks sõnumiredaktorisse. Heli jääb sellesse seadmesse."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile از تشخیص گفتار روی خود دستگاه برای درج متن در کادر نوشتن استفاده می‌کند. صدا روی همین دستگاه می‌ماند."
+          }
+        },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1497,6 +1659,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile utilise la reconnaissance vocale sur l’appareil pour insérer du texte dans la zone de saisie. L’audio reste sur cet appareil."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile משתמשת בזיהוי דיבור ישירות במכשיר כדי להוסיף טקסט לתיבת הכתיבה. האודיו נשאר במכשיר הזה."
           }
         },
         "hi" : {
@@ -1625,6 +1793,12 @@
             "value" : "OpenCode Mobile gebruikt spraakherkenning op het apparaat zelf om tekst in het berichtveld in te voegen. Audio blijft op dit apparaat."
           }
         },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile کمپوزر وچ لکھت پاؤݨ لئی ڈیوائس اُتے ای آواز دی پچھاݨ ورتدی اے۔ آڈیو ایسے ڈیوائس اُتے رہندی اے۔"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1713,6 +1887,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenCode Mobile використовує розпізнавання мовлення на пристрої, щоб вставляти текст у поле повідомлення. Звук залишається на цьому пристрої."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode Mobile کمپوزر میں متن داخل کرنے کے لیے آلے پر ہی آواز کی شناخت استعمال کرتی ہے۔ آڈیو اسی آلے پر رہتی ہے۔"
           }
         },
         "uz" : {
