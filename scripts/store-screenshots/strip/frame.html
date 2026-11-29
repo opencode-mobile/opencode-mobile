@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenCode Mobile store screen frame</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  /* One screen frame of the store strip. ?p=ios|android&i=1..4&raw=<folder holding <p>/<file>.png>
+     Same house style as the graphics: mono eyebrow, left sans caption, Porcelain dark field. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0E0E0F; }
+  .frame { position: relative; width: 100vw; height: 100vh; overflow: hidden; container-type: size;
+    background: radial-gradient(120% 45% at 50% 0%, #17181B 0%, #0E0E0F 70%); font-family: "Inter Tight", sans-serif; color: #EDEDED; }
+  .abs { position: absolute; }
+  .eyebrow { left: 7cqw; right: 7cqw; display: flex; justify-content: space-between; font-family: "IBM Plex Mono", monospace;
+    font-size: 2.9cqw; letter-spacing: .14em; text-transform: uppercase; color: #707070; }
+  .cap { left: 7cqw; right: 7cqw; font-size: 7.2cqw; line-height: 1.12; font-weight: 600; letter-spacing: -.028em; text-wrap: balance; }
+  .cap .dim { color: #707070; }
+  .phone { left: 50%; transform: translateX(-50%); border-radius: 9.5cqw; background: #050506; padding: 1.5cqw;
+    box-shadow: 0 0 0 .3cqw #2A2A2C, 0 6cqw 18cqw rgba(0,0,0,.6); }
+  .phone img { display: block; width: 100%; height: auto; border-radius: 8cqw; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const p = q.get("p") || "android";
+const i = Number(q.get("i") || 1);
+const raw = q.get("raw") || "raw";
+const H = p === "ios" ? 100 * 2868 / 1320 : 200;          // frame height in cqw
+const shots = {
+  1: { file: "01-home", eyebrow: ["Home", "Unofficial client"], cap: `A native opencode client <span class="dim">for iOS and Android</span>` },
+  2: { file: "02-chat-code", eyebrow: ["Session Chat", "Live"], cap: `Attach screenshots <span class="dim">and read code in the chat</span>` },
+  3: { file: "05-settings", eyebrow: ["Settings", ""], cap: `Servers, themes <span class="dim">and timeline style, in Settings</span>` },
+  4: { file: "04-changes", eyebrow: ["Changes", "Review"], cap: `Every changed file <span class="dim">with its line counts</span>` },
+}[i];
+// The screen sits below the caption and fits the remaining height.
+const screenAspect = p === "ios" ? 1320 / 2868 : 1080 / 2424;
+const phoneTop = 34;                                        // cqw from the top edge to the phone
+const bottomPad = 7;
+const maxH = H - phoneTop - bottomPad;                       // phone height budget in cqw
+const w = Math.min(78, (maxH - 3) * screenAspect + 3);  // phone width in cqw (3 = padding both sides)
+document.getElementById("frame").innerHTML = `
+  <div class="abs eyebrow" style="top:6cqw"><span>${shots.eyebrow[0]}</span><span>${shots.eyebrow[1]}</span></div>
+  <div class="abs cap" style="top:11.5cqw">${shots.cap}</div>
+  <div class="abs phone" style="top:${phoneTop}cqw;width:${w.toFixed(2)}cqw"><img src="${raw}/${p}/${shots.file}.png" alt=""></div>`;
+</script>
+</body>
+</html>
