@@ -200,7 +200,7 @@ fun OpenCodeActivityCard(
                 )
                 Text(
                     text = summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.ownDirectionLabel(),
                     color = openCodeColor("text-base"),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -314,7 +314,7 @@ private fun AgentRow(
         )
         Text(
             text = agent.action,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.ownDirectionLabel(),
             color = openCodeColor("text-base"),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -440,9 +440,10 @@ private fun RowScope.CurrentTool(
         modifier = Modifier.size(ActivityIconSize),
         tint = openCodeColor("text-base"),
     )
+    // Tool text quotes server content (`Searching "branchPill"`), so it takes its own direction.
     Text(
         text = current.title,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyMedium.ownDirectionLabel(),
         color = openCodeColor("text-strong"),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

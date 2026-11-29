@@ -118,7 +118,8 @@ fun OpenCodeAssistantMessage(
             Text(
                 text = assistantMessageDisplayText(text),
                 modifier = bubbleModifier,
-                style = MaterialTheme.typography.bodyLarge,
+                // A message reads in its own direction, as Rendered Markdown does.
+                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
                 color = openCodeColor("text-strong"),
             )
         }

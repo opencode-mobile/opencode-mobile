@@ -45,7 +45,6 @@ import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.UiTextLookup
-import dev.opencode.mobile.domain.text.leftToRightIsolated
 import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -871,7 +870,8 @@ private fun SessionListRowContent(
     OpenCodeListItem(
         title = session.title,
         titleHighlight = titleHighlight,
-        subtitle = if (lines == null) compactHomePath(session.subtitle).leftToRightIsolated() else null,
+        subtitle = if (lines == null) compactHomePath(session.subtitle) else null,
+        subtitleReadsLeftToRight = true,
         subtitleSegments = lines?.subtitle,
         detailSegments = lines?.detail,
         status = status.takeIf { showsStatus },

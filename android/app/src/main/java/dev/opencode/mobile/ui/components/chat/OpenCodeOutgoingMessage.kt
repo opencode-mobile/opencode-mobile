@@ -279,7 +279,8 @@ fun OpenCodeOutgoingMessage(
                                                             }
                                                         }
                                                     },
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                // A message reads in its own direction, as Rendered Markdown does.
+                                                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
                                                 color = bubbleTextColor,
                                                 overflow = TextOverflow.Clip,
                                                 modifier = Modifier.widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2),

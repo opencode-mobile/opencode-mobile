@@ -56,6 +56,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.physicalX
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.SessionChatChildSessionElapsed
 import kotlinx.coroutines.delay
@@ -209,13 +210,15 @@ private fun Modifier.railLine(
 ): Modifier {
     val color = openCodeColor("border-weak-base")
     return drawBehind {
-        val x = StepRailDotSize.toPx() / 2
+        // The dots sit at the start edge (mirrored by layout); drawBehind is physical.
+        val x = layoutDirection.physicalX(StepRailDotSize.toPx() / 2, size.width)
+        val branchX = layoutDirection.physicalX(StepRailBranchDotX.toPx(), size.width)
         val stroke = StepRailLineWidth.toPx()
         val center = size.height / 2
         val top = if (isFirst) center else 0f
         val bottom = if (isLast) center else size.height
         if (bottom > top) drawLine(color, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
-        if (branch) drawLine(color, Offset(x, center), Offset(StepRailBranchDotX.toPx(), center), strokeWidth = stroke)
+        if (branch) drawLine(color, Offset(x, center), Offset(branchX, center), strokeWidth = stroke)
     }
 }
 

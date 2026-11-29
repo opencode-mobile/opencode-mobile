@@ -195,6 +195,11 @@ fun OpenCodeListItem(
     title: String,
     subtitle: String? = null,
     subtitleSegments: List<OpenCodeListItemSubtitleSegment>? = null,
+    /**
+     * The plain [subtitle] is a path, URL, address or command, which reads left to right in every
+     * language (`~/Projects/app` stays whole in a right-to-left layout). Pass the plain string.
+     */
+    subtitleReadsLeftToRight: Boolean = false,
     /** Optional third line under the subtitle, such as a branch. Truncates on its own. */
     detailSegments: List<OpenCodeListItemSubtitleSegment>? = null,
     status: OpenCodeListItemStatus? = null,
@@ -371,6 +376,7 @@ fun OpenCodeListItem(
                         titleHighlight = titleHighlight,
                         path = path,
                         subtitle = subtitle,
+                        subtitleReadsLeftToRight = subtitleReadsLeftToRight,
                         status = status,
                         caption = caption,
                         startDecorator = startDecorator,
@@ -427,7 +433,10 @@ fun OpenCodeListItem(
                             } else if (subtitle != null) {
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style =
+                                        MaterialTheme.typography.labelMedium.let {
+                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                        },
                                     color = if (enabled) textBase else textWeaker,
                                     maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,

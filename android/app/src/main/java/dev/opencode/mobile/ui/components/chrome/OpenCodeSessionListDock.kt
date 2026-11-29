@@ -78,7 +78,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
-import dev.opencode.mobile.domain.text.leftToRightIsolated
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
@@ -537,7 +536,10 @@ private fun SessionListScopeIdentity(
                 Text(
                     text = subtitle,
                     color = textWeak,
-                    style = MaterialTheme.typography.bodySmall,
+                    style =
+                        MaterialTheme.typography.bodySmall.let {
+                            if (scopeControlSubtitleIsPath(tab)) it.leftToRightLiteral() else it
+                        },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -721,6 +723,7 @@ fun SessionListProjectPickerRows(
                     OpenCodeListItem(
                         title = tab.pickerTitle,
                         subtitle = displayedScopeSubtitle(tab),
+                        subtitleReadsLeftToRight = scopeSubtitleIsPath(tab),
                         startDecorator = pickerStartDecorator(tab),
                         trailing = {
                             Row(
@@ -756,6 +759,7 @@ fun SessionListProjectPickerRows(
                 OpenCodeListItem(
                     title = row.tab.pickerTitle,
                     subtitle = displayedScopeSubtitle(row.tab),
+                    subtitleReadsLeftToRight = scopeSubtitleIsPath(row.tab),
                     startDecorator = pickerStartDecorator(row.tab),
                     trailing = { SessionListScopeTrailing(tab = row.tab) },
                     // A project's worktrees sit indented directly under it.
@@ -893,9 +897,14 @@ fun SessionListWorktreesPill(
 
 private val WorktreeRowIndent = 28.dp
 
-// A path reads left to right even in a right-to-left screen.
-private fun displayedScopeSubtitle(tab: SessionListFilterTab): String =
-    if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle).leftToRightIsolated()
+private fun displayedScopeSubtitle(tab: SessionListFilterTab): String = if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle)
+
+/** A project or worktree scope's subtitle is its path, which reads left to right in every language. */
+private fun scopeSubtitleIsPath(tab: SessionListFilterTab): Boolean = !tab.isAll
+
+/** Whether [scopeControlSubtitle] shows a path rather than load progress or the All scope's count. */
+private fun scopeControlSubtitleIsPath(tab: SessionListFilterTab): Boolean =
+    tab.load == null && (tab.dockSubtitle != null || scopeSubtitleIsPath(tab))
 
 /** Scope control title: a worktree scope shows its project. */
 private fun scopeControlTitle(tab: SessionListFilterTab): String = tab.dockTitle ?: tab.pickerTitle

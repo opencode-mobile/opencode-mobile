@@ -144,6 +144,7 @@ private fun WorktreesList(
                 OpenCodeListItem(
                     title = stringResource(R.string.worktrees_main_checkout),
                     subtitle = group.mainCheckout,
+                    subtitleReadsLeftToRight = true,
                     caption = stringResource(R.string.worktrees_cannot_remove),
                     startDecorator =
                         StartDecorator.Letter(

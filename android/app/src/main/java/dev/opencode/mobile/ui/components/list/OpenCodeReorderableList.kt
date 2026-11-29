@@ -673,6 +673,7 @@ private fun OpenCodeReorderableListPreview() {
             OpenCodeListItem(
                 title = item.title,
                 subtitle = if (item.pinned) "3 projects" else "~/Projects/${item.title}",
+                subtitleReadsLeftToRight = !item.pinned,
                 startDecorator =
                     if (item.pinned) {
                         StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)

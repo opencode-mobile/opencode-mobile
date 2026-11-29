@@ -18,8 +18,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.mirroredInRightToLeft
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -65,6 +67,7 @@ internal fun openCodeBandChartMax(points: List<OpenCodeBandChartPoint>): Double 
 /**
  * Median line over a band up to an upper value (such as p95), per equal-width column, on
  * column backgrounds that mark trouble or unmeasured time. [contentDescription] summarizes it.
+ * Values run from the start edge to the end, so in a right-to-left layout the plot mirrors.
  */
 @Composable
 fun OpenCodeBandChart(
@@ -84,81 +87,83 @@ fun OpenCodeBandChart(
         if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     Box(modifier = modifier.then(semanticsModifier)) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            if (points.isEmpty()) return@Canvas
-            val slot = size.width / points.size
+            mirroredInRightToLeft {
+                if (points.isEmpty()) return@mirroredInRightToLeft
+                val slot = size.width / points.size
 
-            fun x(index: Int): Float = slot * index + slot / 2f
+                fun x(index: Int): Float = slot * index + slot / 2f
 
-            fun y(value: Double): Float = size.height - (value / yMax).toFloat().coerceIn(0f, 1f) * size.height
-            points.forEachIndexed { index, point ->
-                val left = slot * index
-                when (point.background) {
-                    OpenCodeBandChartBackground.None -> Unit
-                    OpenCodeBandChartBackground.Error ->
-                        drawRect(error.copy(alpha = BACKGROUND_ERROR_ALPHA), Offset(left, 0f), Size(slot, size.height))
-                    OpenCodeBandChartBackground.Warning ->
-                        drawRect(warning.copy(alpha = BACKGROUND_WARNING_ALPHA), Offset(left, 0f), Size(slot, size.height))
-                    OpenCodeBandChartBackground.Unobserved ->
-                        drawOpenCodeUnobserved(unobserved, Offset(left, 0f), Size(slot, size.height))
+                fun y(value: Double): Float = size.height - (value / yMax).toFloat().coerceIn(0f, 1f) * size.height
+                points.forEachIndexed { index, point ->
+                    val left = slot * index
+                    when (point.background) {
+                        OpenCodeBandChartBackground.None -> Unit
+                        OpenCodeBandChartBackground.Error ->
+                            drawRect(error.copy(alpha = BACKGROUND_ERROR_ALPHA), Offset(left, 0f), Size(slot, size.height))
+                        OpenCodeBandChartBackground.Warning ->
+                            drawRect(warning.copy(alpha = BACKGROUND_WARNING_ALPHA), Offset(left, 0f), Size(slot, size.height))
+                        OpenCodeBandChartBackground.Unobserved ->
+                            drawOpenCodeUnobserved(unobserved, Offset(left, 0f), Size(slot, size.height))
+                    }
                 }
-            }
-            drawLine(
-                color = grid,
-                start = Offset(0f, size.height / 2f),
-                end = Offset(size.width, size.height / 2f),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
-            )
-            drawLine(
-                color = grid,
-                start = Offset(0f, size.height - 0.5.dp.toPx()),
-                end = Offset(size.width, size.height - 0.5.dp.toPx()),
-                strokeWidth = 1.dp.toPx(),
-            )
-            val runs = mutableListOf<List<Int>>()
-            var run = mutableListOf<Int>()
-            points.forEachIndexed { index, point ->
-                if (point.median == null) {
-                    if (run.isNotEmpty()) runs += run
-                    run = mutableListOf()
-                } else {
-                    run += index
+                drawLine(
+                    color = grid,
+                    start = Offset(0f, size.height / 2f),
+                    end = Offset(size.width, size.height / 2f),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                )
+                drawLine(
+                    color = grid,
+                    start = Offset(0f, size.height - 0.5.dp.toPx()),
+                    end = Offset(size.width, size.height - 0.5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                val runs = mutableListOf<List<Int>>()
+                var run = mutableListOf<Int>()
+                points.forEachIndexed { index, point ->
+                    if (point.median == null) {
+                        if (run.isNotEmpty()) runs += run
+                        run = mutableListOf()
+                    } else {
+                        run += index
+                    }
                 }
-            }
-            if (run.isNotEmpty()) runs += run
-            val strokeWidth = 1.5.dp.toPx()
-            for (indices in runs) {
-                val band = Path()
-                indices.forEachIndexed { position, index ->
-                    val point = points[index]
-                    val top = y(point.upper ?: point.median!!)
-                    if (position == 0) band.moveTo(x(index), top) else band.lineTo(x(index), top)
+                if (run.isNotEmpty()) runs += run
+                val strokeWidth = 1.5.dp.toPx()
+                for (indices in runs) {
+                    val band = Path()
+                    indices.forEachIndexed { position, index ->
+                        val point = points[index]
+                        val top = y(point.upper ?: point.median!!)
+                        if (position == 0) band.moveTo(x(index), top) else band.lineTo(x(index), top)
+                    }
+                    indices.asReversed().forEach { index -> band.lineTo(x(index), y(points[index].median!!)) }
+                    band.close()
+                    drawPath(band, interactive.copy(alpha = BAND_ALPHA))
+                    if (indices.size == 1) {
+                        val index = indices.first()
+                        drawCircle(interactive, radius = strokeWidth, center = Offset(x(index), y(points[index].median!!)))
+                        continue
+                    }
+                    val line = Path()
+                    indices.forEachIndexed { position, index ->
+                        val point = Offset(x(index), y(points[index].median!!))
+                        if (position == 0) line.moveTo(point.x, point.y) else line.lineTo(point.x, point.y)
+                    }
+                    drawPath(line, interactive, style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
-                indices.asReversed().forEach { index -> band.lineTo(x(index), y(points[index].median!!)) }
-                band.close()
-                drawPath(band, interactive.copy(alpha = BAND_ALPHA))
-                if (indices.size == 1) {
-                    val index = indices.first()
-                    drawCircle(interactive, radius = strokeWidth, center = Offset(x(index), y(points[index].median!!)))
-                    continue
-                }
-                val line = Path()
-                indices.forEachIndexed { position, index ->
-                    val point = Offset(x(index), y(points[index].median!!))
-                    if (position == 0) line.moveTo(point.x, point.y) else line.lineTo(point.x, point.y)
-                }
-                drawPath(line, interactive, style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
         Text(
             text = valueLabel(yMax),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
             color = labelColor,
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
         )
         Text(
             text = valueLabel(ceil(yMax / 2.0)),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
             color = labelColor,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, bottom = 14.dp),
         )

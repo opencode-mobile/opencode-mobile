@@ -64,7 +64,7 @@ data class OpenCodePickerCardRow(
     val label: String,
     val value: String,
     val tile: OpenCodePickerCardTile,
-    /** Server content such as a branch, shown in monospace. */
+    /** Server content such as a branch, shown in monospace and left to right in every language. */
     val monospaceValue: Boolean = false,
     val enabled: Boolean = true,
     val onClick: (() -> Unit)? = null,
@@ -83,7 +83,8 @@ private val TileGap = 12.dp
 /**
  * A short stack of choices that set up what comes next (where a new session runs): an optional
  * uppercase [caption], one rounded card of two-line rows with icon tiles and inset dividers, and
- * an optional [footnote] (a path, middle-truncated). It keeps one phone width however wide the
+ * an optional [footnote] (middle-truncated; with [footnoteIsPath], a path in monospace that reads
+ * left to right in every language). It keeps one phone width however wide the
  * window is. [compact] tightens the rows and hides the caption, for when the keyboard is up.
  */
 @Composable
@@ -92,7 +93,7 @@ fun OpenCodePickerCard(
     modifier: Modifier = Modifier,
     caption: String? = null,
     footnote: String? = null,
-    footnoteMonospace: Boolean = false,
+    footnoteIsPath: Boolean = false,
     compact: Boolean = false,
 ) {
     Column(
@@ -131,8 +132,8 @@ fun OpenCodePickerCard(
         if (footnote != null) {
             Text(
                 text = footnote,
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = if (footnoteMonospace) FontFamily.Monospace else null,
+                style = MaterialTheme.typography.labelSmall.let { if (footnoteIsPath) it.leftToRightLiteral() else it },
+                fontFamily = if (footnoteIsPath) FontFamily.Monospace else null,
                 color = openCodeColor("text-weak"),
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
@@ -174,7 +175,7 @@ private fun PickerCardRow(
             )
             Text(
                 text = row.value,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.let { if (row.monospaceValue) it.leftToRightLiteral() else it },
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = if (row.monospaceValue) FontFamily.Monospace else null,
                 color = openCodeColor("text-strong"),
@@ -268,7 +269,7 @@ private fun OpenCodePickerCardPreview() {
                     ),
                 ),
             footnote = "/Users/example/project",
-            footnoteMonospace = true,
+            footnoteIsPath = true,
         )
     }
 }
