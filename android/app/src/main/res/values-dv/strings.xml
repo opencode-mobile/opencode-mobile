@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">ތިބާގެ ފޯނުން އެއަށް ވާސިލުވޭ</string>
     <string name="onboarding_setup_step3_body">ލަފާދެނީ: Tailscale — މެޝިނާއި ފޯނުގައި Tailscale އިންސްޓޯލްކޮށް، ދެން ސަރވަރ URL ގެ ގޮތުގައި މެޝިނުގެ Tailscale IP ނުވަތަ MagicDNS ނަން ބޭނުންކުރޭ.\n\nމިއީވެސް ރަނގަޅު: އެއް LAN، VPN، HTTPS، ނުވަތަ ތިބާ މެނޭޖްކުރާ އެހެން ޓަނަލެއް. އެޕުން ތިބާއަށް ރިލޭއެއް ނުހަދައިދޭ.</string>
     <string name="onboarding_setup_step4_title">އެޕުގައި ގުޅުވާ</string>
-    <string name="onboarding_setup_step4_body">ބޭސް URL + ޕާސްވޯޑް ލިޔޭ. އެޕުން GET /global/health ޗެކްކޮށް، ދެން މި ޑިވައިސްގައި ސަރވަރ ކަނެކްޝަން ރައްކާކުރާނެ.</string>
+    <string name="onboarding_setup_step4_body">ބޭސް URL + ޕާސްވޯޑް ލިޔޭ. އެޕުން GET ⁨/global/health⁩ ޗެކްކޮށް، ދެން މި ޑިވައިސްގައި ސަރވަރ ކަނެކްޝަން ރައްކާކުރާނެ.</string>
     <string name="onboarding_setup_open_docs">ސަރވަރ ޑޮކްސް ހުޅުވާ</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile ލޮކްކޮށްފައި</string>
@@ -1162,7 +1162,7 @@
     <string name="settings_send_feedback_title">ފީޑްބެކް ފޮނުވާ</string>
     <string name="settings_send_feedback_subtitle">ބަގެއް ރިޕޯޓްކުރޭ ނުވަތަ ޚިޔާލެއް ހިއްސާކުރޭ</string>
     <string name="settings_hide_user_directory_title">ޔޫޒަރ ޑިރެކްޓަރީ ފޮރުވާ</string>
-    <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… ގެ ބަދަލުގައި ~/Projects/… ދައްކާ</string>
+    <string name="settings_hide_user_directory_subtitle">⁨/Users/you/Projects/…⁩ ގެ ބަދަލުގައި ⁨~/Projects/…⁩ ދައްކާ</string>
     <string name="settings_recent_window_title">ފަހުގެ މުއްދަތު</string>
     <string name="settings_recent_window_message">ދުވަމުންދާއިރު ނުވަތަ ތައްޔާރަށް ހުންނައިރު، ނުވަތަ މި މުއްދަތުގެ ތެރޭގައި އަޕްޑޭޓްވެފައިވާނަމަ ސެޝަންތައް ފަހުގެ ގައި ހުންނާނެ.</string>
     <plurals name="settings_recent_window_hours">

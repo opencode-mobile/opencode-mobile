@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">از گوشی به آن دسترسی پیدا کنید</string>
     <string name="onboarding_setup_step3_body">پیشنهادی: Tailscale. Tailscale را روی رایانه و گوشی نصب کنید، سپس IP یا نام MagicDNS رایانه در Tailscale را به‌عنوان URL سرور به کار ببرید.\n\nاین‌ها هم مناسب‌اند: همان شبکهٔ محلی، VPN، HTTPS یا تونل دیگری که خودتان مدیریت می‌کنید. برنامه برای شما رله نمی‌سازد.</string>
     <string name="onboarding_setup_step4_title">اتصال در برنامه</string>
-    <string name="onboarding_setup_step4_body">URL پایه و رمز عبور را وارد کنید. برنامه GET /global/health را بررسی می‌کند، سپس یک اتصال ذخیره‌شده روی این دستگاه نگه می‌دارد.</string>
+    <string name="onboarding_setup_step4_body">URL پایه و رمز عبور را وارد کنید. برنامه GET ⁨/global/health⁩ را بررسی می‌کند، سپس یک اتصال ذخیره‌شده روی این دستگاه نگه می‌دارد.</string>
     <string name="onboarding_setup_open_docs">باز کردن مستندات سرور</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile قفل است</string>
@@ -1162,7 +1162,7 @@
     <string name="settings_send_feedback_title">ارسال بازخورد</string>
     <string name="settings_send_feedback_subtitle">گزارش باگ یا پیشنهاد ایده</string>
     <string name="settings_hide_user_directory_title">پنهان کردن پوشه‌ی کاربر</string>
-    <string name="settings_hide_user_directory_subtitle">نمایش ~/Projects/… به‌جای /Users/you/Projects/…</string>
+    <string name="settings_hide_user_directory_subtitle">نمایش ⁨~/Projects/…⁩ به‌جای ⁨/Users/you/Projects/…⁩</string>
     <string name="settings_recent_window_title">بازه‌ی اخیر</string>
     <string name="settings_recent_window_message">جلسات تا وقتی در حال اجرا یا آماده باشند، یا در این بازه به‌روز شده باشند، در «اخیر» می‌مانند.</string>
     <plurals name="settings_recent_window_hours">
