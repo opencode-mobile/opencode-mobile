@@ -134,9 +134,12 @@ struct OpenCodeRenderedMarkdown: View {
                 items: items
             )
         case .codeBlock(_, let code, let spans):
+            // Code and diffs read left to right regardless of the app's layout direction.
             codeBlock(code: code, spans: spans)
+                .environment(\.layoutDirection, .leftToRight)
         case .diffBlock(let lines):
             diffBlock(lines: lines)
+                .environment(\.layoutDirection, .leftToRight)
         case .table(let header, let rows):
             table(header: header, rows: rows)
         case .thematicBreak:

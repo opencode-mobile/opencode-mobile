@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.components
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextLayoutResult
 import android.content.res.Configuration
 import androidx.annotation.StringRes
@@ -111,6 +112,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -125,6 +127,7 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodePageIndicator
 import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
+import dev.opencode.mobile.ui.components.layout.alongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.ComposerReturnAction
 import dev.opencode.mobile.ui.keyboard.CustomAnswerKeyAction
@@ -596,7 +599,11 @@ private fun OpenCodeSessionComposerContent(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 12.dp)
-                            .requestPageSwipe(enabled = state.pagesRequests, onPage = onSwipePage)
+                            .requestPageSwipe(
+                                enabled = state.pagesRequests,
+                                layoutDirection = LocalLayoutDirection.current,
+                                onPage = onSwipePage,
+                            )
                             .then(
                                 if (announceBlocking) {
                                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1669,19 +1676,23 @@ private val OpenCodeSessionComposerState.pagesRequests: Boolean
             -> false
         }
 
-/** Horizontal swipe on a request panel pages between waiting requests. */
+/**
+ * Horizontal swipe on a request panel pages between waiting requests: toward the start for the
+ * next one, like turning a page in the reading direction.
+ */
 private fun Modifier.requestPageSwipe(
     enabled: Boolean,
+    layoutDirection: LayoutDirection,
     onPage: (delta: Int) -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(onPage) {
+    return pointerInput(onPage, layoutDirection) {
         var dragX = 0f
         detectHorizontalDragGestures(
             onDragStart = { dragX = 0f },
             onDragEnd = {
                 if (abs(dragX) > RequestPageSwipeThresholdPx * density) {
-                    onPage(if (dragX < 0) 1 else -1)
+                    onPage(if (layoutDirection.alongLayout(dragX) < 0) 1 else -1)
                 }
             },
             onHorizontalDrag = { _, amount -> dragX += amount },

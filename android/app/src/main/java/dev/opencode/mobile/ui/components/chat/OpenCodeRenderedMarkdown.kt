@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.markdown.CodeSpan
 import dev.opencode.mobile.markdown.CodeTokenRole
@@ -322,23 +325,26 @@ private fun CodeBlockView(
             colors = colors,
             forcePlain = forcePlainStreamingCode(isStreaming, block.code.length),
         )
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(block.code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = annotated,
-            modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-            color = colors.plain,
-            style = CodeTextStyle,
-            softWrap = false,
-        )
+    // Code reads left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(block.code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = annotated,
+                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                color = colors.plain,
+                style = CodeTextStyle,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -351,39 +357,42 @@ private fun DiffBlockView(
     val colors = codeColors()
     val annotatedLines = rememberDiffLineAnnotatedStrings(block.lines, colors)
     val code = remember(block.lines) { block.lines.joinToString("\n") { it.text } }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(vertical = 8.dp),
-    ) {
-        block.lines.forEachIndexed { index, line ->
-            val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
-            val background =
-                when (line.kind) {
-                    DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
-                    DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
-                    DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
-                    DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+    // Diffs read left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(vertical = 8.dp),
+        ) {
+            block.lines.forEachIndexed { index, line ->
+                val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
+                val background =
+                    when (line.kind) {
+                        DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
+                        DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
+                        DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
+                        DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .widthIn(min = 320.dp)
+                            .background(background)
+                            .padding(horizontal = 12.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        text = annotated,
+                        modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                        color = colors.plain,
+                        style = CodeTextStyle,
+                        softWrap = false,
+                    )
                 }
-            Box(
-                modifier =
-                    Modifier
-                        .widthIn(min = 320.dp)
-                        .background(background)
-                        .padding(horizontal = 12.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    text = annotated,
-                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                    color = colors.plain,
-                    style = CodeTextStyle,
-                    softWrap = false,
-                )
             }
         }
     }

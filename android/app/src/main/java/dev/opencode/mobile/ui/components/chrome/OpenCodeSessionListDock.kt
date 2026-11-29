@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -81,6 +82,8 @@ import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.alongLayout
+import dev.opencode.mobile.ui.components.layout.arrowAlongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -265,6 +268,8 @@ fun SessionListScopeControl(
         ) != null
     val latestCanGoPrevious by rememberUpdatedState(canGoPrevious)
     val latestCanGoNext by rememberUpdatedState(canGoNext)
+    // The identity slides with a mirrored offset; touches and arrow keys are physical.
+    val latestLayoutDirection by rememberUpdatedState(LocalLayoutDirection.current)
     val switchEasing = CubicBezierEasing(0.45f, 0.0f, 0.12f, 1.0f)
 
     fun neighborTab(direction: SessionListScopePaging.Direction): SessionListFilterTab? {
@@ -339,10 +344,11 @@ fun SessionListScopeControl(
                 .fillMaxWidth()
                 .clip(ScopeControlShape)
                 .background(dockControlFill())
-                // Keyboard: Return or Space opens the scope list; Left and Right page projects like a swipe.
+                // Keyboard: Return or Space opens the scope list; Left and Right page projects like a
+                // swipe, swapped in a right-to-left layout.
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                    when (event.key) {
+                    when (latestLayoutDirection.arrowAlongLayout(event.key)) {
                         Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter -> {
                             latestOnOpen()
                             true
@@ -389,7 +395,7 @@ fun SessionListScopeControl(
                                 change.consume()
                                 return@drag
                             }
-                            val delta = change.positionChange().x
+                            val delta = latestLayoutDirection.alongLayout(change.positionChange().x)
                             total += delta
                             if (abs(total) > slop) {
                                 dragged = true

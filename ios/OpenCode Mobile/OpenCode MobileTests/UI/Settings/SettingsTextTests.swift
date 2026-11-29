@@ -44,7 +44,7 @@ struct SettingsTextTests {
         #expect(DiagnosticLogsView.lastMinutesLabel(15).resolved == "Last 15 minutes")
         #expect(DiagnosticLogsView.lastMinutesLabel(1).resolved == "Last 1 minute")
         #expect(DiagnosticLogsView.rangeLabel(oldest: "a", newest: "a").resolved == "a")
-        #expect(DiagnosticLogsView.rangeLabel(oldest: "a", newest: "b").resolved == "a → b")
+        #expect(DiagnosticLogsView.rangeLabel(oldest: "a", newest: "b").resolved == "\u{2068}a\u{2069} → \u{2068}b\u{2069}")
     }
 
     @Test func timelineAndRowStyles_haveCatalogText() {

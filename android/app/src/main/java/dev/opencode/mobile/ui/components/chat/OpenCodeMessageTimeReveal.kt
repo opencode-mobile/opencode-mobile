@@ -41,6 +41,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.text.DateTimeStyle
 import dev.opencode.mobile.domain.time.LocalizedDateTimeFormat
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.alongLayout
 import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.platformDateTimeFormat
 import kotlinx.coroutines.launch
@@ -120,7 +121,10 @@ object OpenCodeTimeRevealDrag {
 
     enum class Direction { Reveal, Other }
 
-    /** How far the content moves left for a horizontal translation (negative is left). Right stays at 0. */
+    /**
+     * How far the content moves toward the start for a horizontal translation along the layout
+     * (negative is toward the start: left, or right in a right-to-left layout). The other way stays at 0.
+     */
     fun offset(translation: Float): Float {
         val travel = max(0f, -translation) * FOLLOW
         if (travel <= LINEAR_LIMIT) return travel
@@ -129,7 +133,7 @@ object OpenCodeTimeRevealDrag {
 
     fun opacity(offset: Float): Float = min(1f, max(0f, (offset - FADE_START) / FADE_LENGTH))
 
-    /** Null until the finger moved [DIRECTION_SLOP]; then Reveal for a mostly horizontal drag left. */
+    /** Null until the finger moved [DIRECTION_SLOP]; then Reveal for a mostly horizontal drag toward the start. */
     fun direction(
         dx: Float,
         dy: Float,
@@ -211,16 +215,17 @@ fun OpenCodeTimeReveal(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed || change.isConsumed) break
                             total += change.positionChange()
+                            val alongX = layoutDirection.alongLayout(total.x)
                             if (lockX == null) {
                                 val direction =
-                                    OpenCodeTimeRevealDrag.direction(total.x.toDp().value, total.y.toDp().value)
+                                    OpenCodeTimeRevealDrag.direction(alongX.toDp().value, total.y.toDp().value)
                                         ?: continue
                                 if (direction != OpenCodeTimeRevealDrag.Direction.Reveal) break
-                                if (abs(total.x) <= lockSlop) continue
-                                lockX = total.x
+                                if (abs(alongX) <= lockSlop) continue
+                                lockX = alongX
                             }
                             change.consume()
-                            val target = OpenCodeTimeRevealDrag.offset((total.x - lockX).toDp().value)
+                            val target = OpenCodeTimeRevealDrag.offset((alongX - lockX).toDp().value)
                             scope.launch { offsetDp.snapTo(target) }
                         }
                         if (lockX != null || offsetDp.value > 0f) {

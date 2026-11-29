@@ -70,8 +70,9 @@ nonisolated enum TimelineNoticeCopy {
             let current = TitleCaseIdentifier.displayName(for: agent)
             let value: TimelineText
             if let previous {
-                let before = TitleCaseIdentifier.displayName(for: previous)
-                value = .app("timeline.notice.agent_change", "\(before) → \(current)")
+                // Isolated so the arrow follows right-to-left text around Latin agent names.
+                let before = TitleCaseIdentifier.displayName(for: previous).bidiIsolated
+                value = .app("timeline.notice.agent_change", "\(before) → \(current.bidiIsolated)")
             } else {
                 value = .verbatim(current)
             }
