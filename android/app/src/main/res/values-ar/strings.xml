@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">صِل إليه من هاتفك</string>
     <string name="onboarding_setup_step3_body">الموصى به: Tailscale. ثبّت Tailscale على الجهاز والهاتف، ثم استخدم عنوان IP الخاص بالجهاز في Tailscale أو اسم MagicDNS بوصفه URL الخادم.\n\nومن الخيارات المناسبة أيضًا: الشبكة المحلية نفسها أو VPN أو HTTPS أو نفق آخر تديره. لا ينشئ التطبيق مرحّلًا نيابةً عنك.</string>
     <string name="onboarding_setup_step4_title">اتصل من التطبيق</string>
-    <string name="onboarding_setup_step4_body">أدخل URL الأساسي وكلمة المرور. يتحقق التطبيق من GET ⁨/global/health⁩، ثم يحفظ اتصال الخادم على هذا الجهاز.</string>
+    <string name="onboarding_setup_step4_body">أدخل URL الأساسي وكلمة المرور. يتحقق التطبيق من GET ‎/global/health‎، ثم يحفظ اتصال الخادم على هذا الجهاز.</string>
     <string name="onboarding_setup_open_docs">فتح توثيق الخادم</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile مقفل</string>
@@ -1446,7 +1446,7 @@
     <string name="settings_send_feedback_title">إرسال ملاحظات</string>
     <string name="settings_send_feedback_subtitle">الإبلاغ عن خلل أو مشاركة فكرة</string>
     <string name="settings_hide_user_directory_title">إخفاء مجلد المستخدم</string>
-    <string name="settings_hide_user_directory_subtitle">عرض ⁨~/Projects/…⁩ بدلًا من ⁨/Users/you/Projects/…⁩</string>
+    <string name="settings_hide_user_directory_subtitle">عرض ‎~/Projects/…‎ بدلًا من ‎/Users/you/Projects/…‎</string>
     <string name="settings_recent_window_title">فترة الحديثة</string>
     <string name="settings_recent_window_message">تبقى الجلسات في «الحديثة» ما دامت قيد التشغيل أو جاهزة، أو إذا حُدّثت خلال هذه الفترة.</string>
     <plurals name="settings_recent_window_hours">

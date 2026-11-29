@@ -303823,7 +303823,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أدخل URL الأساسي وكلمة المرور. يتحقق التطبيق من GET ⁨/global/health⁩، ثم يحفظ اتصال الخادم على هذا الجهاز."
+            "value" : "أدخل URL الأساسي وكلمة المرور. يتحقق التطبيق من GET ‎/global/health‎، ثم يحفظ اتصال الخادم على هذا الجهاز."
           }
         },
         "az" : {
@@ -303877,7 +303877,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ބޭސް URL + ޕާސްވޯޑް ލިޔޭ. އެޕުން GET ⁨/global/health⁩ ޗެކްކޮށް، ދެން މި ޑިވައިސްގައި ސަރވަރ ކަނެކްޝަން ރައްކާކުރާނެ."
+            "value" : "ބޭސް URL + ޕާސްވޯޑް ލިޔޭ. އެޕުން GET ‎/global/health‎ ޗެކްކޮށް، ދެން މި ޑިވައިސްގައި ސަރވަރ ކަނެކްޝަން ރައްކާކުރާނެ."
           }
         },
         "dz" : {
@@ -303913,7 +303913,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "URL پایه و رمز عبور را وارد کنید. برنامه GET ⁨/global/health⁩ را بررسی می‌کند، سپس یک اتصال ذخیره‌شده روی این دستگاه نگه می‌دارد."
+            "value" : "URL پایه و رمز عبور را وارد کنید. برنامه GET ‎/global/health‎ را بررسی می‌کند، سپس یک اتصال ذخیره‌شده روی این دستگاه نگه می‌دارد."
           }
         },
         "fi" : {
@@ -303937,7 +303937,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הזן כתובת URL בסיסית + סיסמה. האפליקציה בודקת את GET ⁨/global/health⁩, ואז שומרת את השרת כחיבור שמור במכשיר הזה."
+            "value" : "הזן כתובת URL בסיסית + סיסמה. האפליקציה בודקת את GET ‎/global/health‎, ואז שומרת את השרת כחיבור שמור במכשיר הזה."
           }
         },
         "hi" : {
@@ -304069,7 +304069,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بیس URL + پاس ورڈ لکھو۔ ایپ GET ⁨/global/health⁩ چیک کردی اے، فیر ایس ڈیوائس تے محفوظ سرور کنکشن محفوظ کردی اے۔"
+            "value" : "بیس URL + پاس ورڈ لکھو۔ ایپ GET ‎/global/health‎ چیک کردی اے، فیر ایس ڈیوائس تے محفوظ سرور کنکشن محفوظ کردی اے۔"
           }
         },
         "pl" : {
@@ -304165,7 +304165,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بیس URL + پاس ورڈ درج کریں۔ ایپ GET ⁨/global/health⁩ چیک کرتی ہے، پھر اس ڈیوائس پر محفوظ سرور کنکشن بنا لیتی ہے۔"
+            "value" : "بیس URL + پاس ورڈ درج کریں۔ ایپ GET ‎/global/health‎ چیک کرتی ہے، پھر اس ڈیوائس پر محفوظ سرور کنکشن بنا لیتی ہے۔"
           }
         },
         "uz" : {
@@ -523053,7 +523053,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عرض ⁨~/Projects/…⁩ بدلًا من ⁨/Users/you/Projects/…⁩"
+            "value" : "عرض ‎~/Projects/…‎ بدلًا من ‎/Users/you/Projects/…‎"
           }
         },
         "az" : {
@@ -523107,7 +523107,7 @@
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⁨/Users/you/Projects/…⁩ ގެ ބަދަލުގައި ⁨~/Projects/…⁩ ދައްކާ"
+            "value" : "‎/Users/you/Projects/…‎ ގެ ބަދަލުގައި ‎~/Projects/…‎ ދައްކާ"
           }
         },
         "dz" : {
@@ -523143,7 +523143,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نمایش ⁨~/Projects/…⁩ به‌جای ⁨/Users/you/Projects/…⁩"
+            "value" : "نمایش ‎~/Projects/…‎ به‌جای ‎/Users/you/Projects/…‎"
           }
         },
         "fi" : {
@@ -523167,7 +523167,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הצג ⁨~/Projects/…⁩ במקום ⁨/Users/you/Projects/…⁩"
+            "value" : "הצג ‎~/Projects/…‎ במקום ‎/Users/you/Projects/…‎"
           }
         },
         "hi" : {
@@ -523299,7 +523299,7 @@
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⁨/Users/you/Projects/…⁩ دی تھاں ⁨~/Projects/…⁩ وکھاؤ"
+            "value" : "‎/Users/you/Projects/…‎ دی تھاں ‎~/Projects/…‎ وکھاؤ"
           }
         },
         "pl" : {
@@ -523395,7 +523395,7 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⁨/Users/you/Projects/…⁩ کی بجائے ⁨~/Projects/…⁩ دکھائیں"
+            "value" : "‎/Users/you/Projects/…‎ کی بجائے ‎~/Projects/…‎ دکھائیں"
           }
         },
         "uz" : {

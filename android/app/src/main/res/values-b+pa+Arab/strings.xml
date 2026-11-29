@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">اپنے فون توں اوس تک پہنچو</string>
     <string name="onboarding_setup_step3_body">تجویز کردہ: Tailscale — مشین تے فون دوواں تے Tailscale انسٹال کرو، فیر مشین دا Tailscale IP یا MagicDNS ناں سرور URL دے طور تے ورتو۔\n\nایہہ وی ٹھیک اے: اکو LAN، VPN، HTTPS، یا کوئی ہور ٹنل جیہڑی تُسیں آپ چلاندے او۔ ایپ تہاڈے لئی ریلے نہیں بناندی۔</string>
     <string name="onboarding_setup_step4_title">ایپ وچ جوڑو</string>
-    <string name="onboarding_setup_step4_body">بیس URL + پاس ورڈ لکھو۔ ایپ GET ⁨/global/health⁩ چیک کردی اے، فیر ایس ڈیوائس تے محفوظ سرور کنکشن محفوظ کردی اے۔</string>
+    <string name="onboarding_setup_step4_body">بیس URL + پاس ورڈ لکھو۔ ایپ GET ‎/global/health‎ چیک کردی اے، فیر ایس ڈیوائس تے محفوظ سرور کنکشن محفوظ کردی اے۔</string>
     <string name="onboarding_setup_open_docs">سرور ڈاکس کھولو</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک اے</string>
@@ -1162,7 +1162,7 @@
     <string name="settings_send_feedback_title">فیڈبیک گھلو</string>
     <string name="settings_send_feedback_subtitle">بگ دی رپورٹ کرو یا کوئی خیال دسو</string>
     <string name="settings_hide_user_directory_title">یوزر ڈائریکٹری لُکاؤ</string>
-    <string name="settings_hide_user_directory_subtitle">⁨/Users/you/Projects/…⁩ دی تھاں ⁨~/Projects/…⁩ وکھاؤ</string>
+    <string name="settings_hide_user_directory_subtitle">‎/Users/you/Projects/…‎ دی تھاں ‎~/Projects/…‎ وکھاؤ</string>
     <string name="settings_recent_window_title">حالیہ دا وقفہ</string>
     <string name="settings_recent_window_message">سیشن ”حالیہ“ وچ رہندے نیں جدوں اوہ چل رہے ہون یا تیار ہون، یا ایس وقفے دے اندر اپڈیٹ ہوئے ہون۔</string>
     <plurals name="settings_recent_window_hours">

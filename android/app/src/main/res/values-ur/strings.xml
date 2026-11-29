@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">اپنے فون سے اس تک پہنچیں</string>
     <string name="onboarding_setup_step3_body">تجویز کردہ: Tailscale — مشین اور فون پر Tailscale انسٹال کریں، پھر مشین کا Tailscale IP یا MagicDNS نام سرور URL کے طور پر استعمال کریں۔\n\nیہ بھی ٹھیک ہیں: ایک ہی LAN، VPN، HTTPS یا آپ کا اپنا کوئی اور ٹنل۔ ایپ آپ کے لیے ریلے نہیں بناتی۔</string>
     <string name="onboarding_setup_step4_title">ایپ میں منسلک کریں</string>
-    <string name="onboarding_setup_step4_body">بیس URL + پاس ورڈ درج کریں۔ ایپ GET ⁨/global/health⁩ چیک کرتی ہے، پھر اس ڈیوائس پر محفوظ سرور کنکشن بنا لیتی ہے۔</string>
+    <string name="onboarding_setup_step4_body">بیس URL + پاس ورڈ درج کریں۔ ایپ GET ‎/global/health‎ چیک کرتی ہے، پھر اس ڈیوائس پر محفوظ سرور کنکشن بنا لیتی ہے۔</string>
     <string name="onboarding_setup_open_docs">سرور دستاویزات کھولیں</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک ہے</string>
@@ -1162,7 +1162,7 @@
     <string name="settings_send_feedback_title">رائے بھیجیں</string>
     <string name="settings_send_feedback_subtitle">بگ رپورٹ کریں یا کوئی خیال شیئر کریں</string>
     <string name="settings_hide_user_directory_title">صارف ڈائریکٹری چھپائیں</string>
-    <string name="settings_hide_user_directory_subtitle">⁨/Users/you/Projects/…⁩ کی بجائے ⁨~/Projects/…⁩ دکھائیں</string>
+    <string name="settings_hide_user_directory_subtitle">‎/Users/you/Projects/…‎ کی بجائے ‎~/Projects/…‎ دکھائیں</string>
     <string name="settings_recent_window_title">حالیہ مدت</string>
     <string name="settings_recent_window_message">سیشنز ”حالیہ“ میں رہتے ہیں جب تک وہ جاری یا تیار ہوں، یا اس مدت کے اندر اپ ڈیٹ ہوئے ہوں۔</string>
     <plurals name="settings_recent_window_hours">

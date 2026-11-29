@@ -110,7 +110,7 @@
     <string name="onboarding_setup_step3_title">גישה מהטלפון</string>
     <string name="onboarding_setup_step3_body">מומלץ: Tailscale — התקן את Tailscale במחשב ובטלפון, ואז השתמש בכתובת ה-IP של המחשב ב-Tailscale או בשם ה-MagicDNS שלו ככתובת ה-URL של השרת.\n\nאפשר גם: אותה רשת מקומית, VPN, HTTPS או מנהרה אחרת שאתה מנהל. האפליקציה לא יוצרת עבורך ממסר.</string>
     <string name="onboarding_setup_step4_title">התחברות באפליקציה</string>
-    <string name="onboarding_setup_step4_body">הזן כתובת URL בסיסית + סיסמה. האפליקציה בודקת את GET ⁨/global/health⁩, ואז שומרת את השרת כחיבור שמור במכשיר הזה.</string>
+    <string name="onboarding_setup_step4_body">הזן כתובת URL בסיסית + סיסמה. האפליקציה בודקת את GET ‎/global/health‎, ואז שומרת את השרת כחיבור שמור במכשיר הזה.</string>
     <string name="onboarding_setup_open_docs">פתח את תיעוד השרת</string>
     <string name="privacy_cover_title">OpenCode Mobile</string>
     <string name="privacy_cover_locked_label">OpenCode Mobile נעולה</string>
@@ -1233,7 +1233,7 @@
     <string name="settings_send_feedback_title">שלח משוב</string>
     <string name="settings_send_feedback_subtitle">דווח על באג או שתף רעיון</string>
     <string name="settings_hide_user_directory_title">הסתר את תיקיית המשתמש</string>
-    <string name="settings_hide_user_directory_subtitle">הצג ⁨~/Projects/…⁩ במקום ⁨/Users/you/Projects/…⁩</string>
+    <string name="settings_hide_user_directory_subtitle">הצג ‎~/Projects/…‎ במקום ‎/Users/you/Projects/…‎</string>
     <string name="settings_recent_window_title">חלון אחרונות</string>
     <string name="settings_recent_window_message">הפעלות נשארות ב\"אחרונות\" כשהן פועלות או מוכנות, או כשעודכנו בתוך החלון הזה.</string>
     <plurals name="settings_recent_window_hours">
