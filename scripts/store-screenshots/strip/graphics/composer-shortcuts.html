@@ -1,0 +1,178 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  .frame { background: radial-gradient(120% 45% at 50% 0%, #17181B 0%, #0E0E0F 70%); position: relative; width: 100vw; height: 100vh; overflow: hidden; container-type: size; display: none; color: #EDEDED; }
+  .frame.on { display: block; }
+  .abs { position: absolute; }
+  .label { font-family: "IBM Plex Mono", monospace; font-size: 2.5cqw; letter-spacing: 0.08em; text-transform: uppercase; color: #707070; }
+  .giant { font-family: "Inter Tight"; font-weight: 900; letter-spacing: -0.06em; white-space: nowrap; line-height: 0.8; }
+  .serif { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .cap { font: 700 6.2cqw/1.1 "Inter Tight"; letter-spacing: -0.02em; color: #EDEDED; }
+  .top { left: 7cqw; right: 7cqw; top: 4cqh; display: flex; justify-content: space-between; }
+  .foot { left: 7cqw; right: 7cqw; bottom: 4.5cqh; display: flex; justify-content: space-between; }
+  .rule { height: 0.2cqw; background: #282828; }
+  .card { background: #1A1A1A; border: 0.2cqw solid #282828; border-radius: 4cqw; }
+
+  /* 11 composer shortcuts */
+  #composer .rows { left: 7cqw; right: 7cqw; top: 15cqh; }
+  #composer .r { display: flex; align-items: center; justify-content: space-between; border-top: 0.2cqw solid #232323; height: 14.2cqh; }
+  #composer .r .g { font: 900 30cqw/1 "Inter Tight"; letter-spacing: -0.05em; color: #333336; white-space: nowrap; }
+  #composer .r .g.s { font-size: 20cqw; }
+  #composer .r .d { width: 34cqw; text-align: right; font: 400 3.2cqw/1.4 "IBM Plex Mono"; color: #707070; }
+  #composer .r.on .g { color: #EDEDED; }
+  #composer .r.on .d { color: #A0A0A0; }
+  #composer .r.on .d b { color: #8BA8FF; font-weight: 500; }
+  #composer .cap { left: 7cqw; top: 7cqh; width: 80cqw; }
+
+  /* 12 attachments */
+  #attach .any { left: 5cqw; top: 9cqh; color: #3A3A3D; font-size: 44cqw; }
+  #attach .file { left: 5cqw; top: 27cqh; color: #3A3A3D; font-size: 44cqw; }
+  #attach .even { right: 7cqw; top: 46cqh; font-size: 21cqw; line-height: 0.9; color: #EDEDED; text-align: right; }
+  #attach .list { left: 7cqw; right: 7cqw; top: 66cqh; }
+  #attach .f { display: flex; justify-content: space-between; font: 400 3.6cqw/1 "IBM Plex Mono"; color: #707070; padding: 2.1cqh 0; border-top: 0.2cqw solid #232323; }
+  #attach .f.on { color: #EDEDED; }
+  #attach .f .k { color: #505050; }
+  #attach .f.on .k { color: #8BA8FF; }
+  #attach .note { left: 7cqw; right: 7cqw; bottom: 4.5cqh; font: 400 2.9cqw/1.45 "IBM Plex Mono"; color: #707070; }
+
+  /* 13 tool call */
+  #tool .big { left: -2cqw; top: 3cqh; font-size: 36cqw; color: #333336; }
+  #tool .big2 { left: -2cqw; top: 17cqh; font-size: 36cqw; color: #333336; }
+  #tool .tc { left: 7cqw; right: 7cqw; top: 31cqh; padding: 5cqw 6cqw; }
+  #tool .tc .h { display: flex; justify-content: space-between; align-items: baseline; }
+  #tool .tc .t { font: 600 4.6cqw/1 "Inter Tight"; color: #EDEDED; }
+  #tool .sec { margin-top: 4.5cqw; }
+  #tool .pre { margin-top: 2cqw; background: #121212; border: 0.2cqw solid #232323; border-radius: 2.4cqw; padding: 3.6cqw 4cqw; font: 400 3.2cqw/1.6 "IBM Plex Mono"; color: #A0A0A0; white-space: pre; overflow: hidden; }
+  #tool .pre .c { color: #E5C07B; }
+  #tool .pre .s { color: #98C379; }
+  #tool .pre .w { color: #EDEDED; }
+  #tool .pre .d { color: #505050; }
+  #tool .ok { color: #4EC97A; }
+  #tool .cap { left: 7cqw; right: 7cqw; bottom: 5cqh; }
+  #tool .foot2 { left: 7cqw; bottom: 4.5cqh; }
+
+  /* 14 tablet keyboard */
+  #tablet .panes { left: 0; right: 0; top: 0; height: 52cqh; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; }
+  #tablet .pane { border-right: 0.2cqw solid #232323; position: relative; overflow: hidden; }
+  #tablet .pane:last-child { border-right: 0; }
+  #tablet .pane .n { position: absolute; left: 50%; bottom: 3cqh; transform-origin: left bottom; transform: rotate(-90deg) translateY(50%); font: 900 15cqw/0.8 "Inter Tight"; letter-spacing: -0.05em; color: #2E2E31; white-space: nowrap; }
+  #tablet .pane.on .n { color: #6A6A6E; }
+  #tablet .pane .lb { position: absolute; left: 2.4cqw; top: 3cqh; font: 500 2.1cqw/1 "IBM Plex Mono"; letter-spacing: 0.08em; text-transform: uppercase; color: #505050; }
+  #tablet .panebar { left: 0; right: 0; top: 52cqh; }
+  #tablet .cap { left: 7cqw; top: 57cqh; width: 80cqw; }
+  #tablet .keys { left: 7cqw; right: 7cqw; top: 70cqh; }
+  #tablet .k { display: flex; justify-content: space-between; align-items: center; font: 400 3.3cqw/1 "IBM Plex Mono"; color: #707070; padding: 1.7cqh 0; border-top: 0.2cqw solid #232323; }
+  #tablet .k .kc { font: 500 2.8cqw/1 "IBM Plex Mono"; color: #505050; border: 0.2cqw solid #282828; border-radius: 1.2cqw; padding: 1cqw 1.8cqw; }
+  #tablet .k.on { color: #EDEDED; }
+  #tablet .k.on .kc { color: #8BA8FF; border-color: #3A4A70; }
+
+  /* 15 app lock */
+  #lock .w1 { left: -3cqw; top: 3cqh; font-size: 46cqw; color: #2E2E31; }
+  #lock .w2 { left: -3cqw; top: 20cqh; font-size: 46cqw; color: #2E2E31; }
+  #lock .cover { left: 22cqw; right: 7cqw; top: 39cqh; height: 28cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(26,26,26,0.92); }
+  #lock .ico { width: 9cqw; height: 9cqw; border: 0.6cqw solid #A0A0A0; border-radius: 2cqw; position: relative; margin-top: 5cqw; }
+  #lock .ico::before { content: ""; position: absolute; left: 1.6cqw; right: 1.6cqw; top: -5.2cqw; height: 5.4cqw; border: 0.6cqw solid #A0A0A0; border-bottom: 0; border-radius: 3cqw 3cqw 0 0; }
+  #lock .lt { margin-top: 4cqh; font: 600 4.2cqw/1.2 "Inter Tight"; color: #EDEDED; text-align: center; width: 50cqw; }
+  #lock .btn { margin-top: 3.5cqh; background: #8BA8FF; color: #0E0E0F; font: 600 3.6cqw/1 "Inter Tight"; padding: 2.6cqw 9cqw; border-radius: 10cqw; }
+  #lock .cap { left: 7cqw; right: 7cqw; top: 72cqh; }
+  #lock .sub { left: 7cqw; right: 14cqw; top: 84.5cqh; font: 400 3.3cqw/1.5 "IBM Plex Mono"; color: #707070; }
+  #lock .sub b { color: #A0A0A0; font-weight: 500; }
+
+  /* 16 rate limits */
+  #rate .num { right: -4cqw; top: 13cqh; font-size: 92cqw; letter-spacing: -0.075em; color: #2E2E31; }
+  #rate .unit { right: 8cqw; top: 54cqh; font-size: 18cqw; color: #6A6A6E; }
+  #rate .status { left: 7cqw; top: 66cqh; right: 7cqw; }
+  #rate .pill { display: inline-flex; align-items: center; gap: 2cqw; font: 500 3.2cqw/1 "IBM Plex Mono"; color: #E0B04A; border: 0.2cqw solid #4A3E22; border-radius: 10cqw; padding: 1.8cqw 3.4cqw; }
+  #rate .pill i { width: 1.8cqw; height: 1.8cqw; border-radius: 50%; background: #E0B04A; display: inline-block; }
+  #rate .line { margin-top: 3cqh; font: 700 8cqw/1.05 "Inter Tight"; letter-spacing: -0.03em; color: #EDEDED; }
+  #rate .steps { left: 7cqw; right: 7cqw; top: 82cqh; font: 400 3.2cqw/1.55 "IBM Plex Mono"; color: #707070; }
+  #rate .steps b { color: #A0A0A0; font-weight: 500; }
+
+  /* 17 draft */
+  #draft .s1 { left: 7cqw; top: 13cqh; font-size: 27cqw; color: #EDEDED; }
+  #draft .s2 { left: 7cqw; top: 31cqh; font-size: 27cqw; color: #3A3A3D; }
+  #draft .s3 { left: 7cqw; top: 49cqh; font-size: 27cqw; color: #2A2A2C; }
+  #draft .n { font: 500 2.6cqw/1 "IBM Plex Mono"; color: #505050; letter-spacing: 0.06em; }
+  #draft .n1 { left: 7cqw; top: 10cqh; color: #8BA8FF; }
+  #draft .n2 { left: 7cqw; top: 28cqh; }
+  #draft .n3 { left: 7cqw; top: 46cqh; }
+  #draft .then { right: 7cqw; top: 40.5cqh; font-size: 8.5cqw; color: #A0A0A0; text-align: right; line-height: 1; }
+  #draft .sub { left: 7cqw; right: 7cqw; top: 68cqh; }
+  #draft .sub .t { font: 600 5.6cqw/1.15 "Inter Tight"; letter-spacing: -0.01em; color: #EDEDED; }
+  #draft .sub .s { margin-top: 1.6cqh; font: 400 3.4cqw/1.4 "IBM Plex Mono"; color: #8BA8FF; }
+  #draft .pick { left: 7cqw; right: 7cqw; top: 80cqh; font: 400 3.2cqw/1.6 "IBM Plex Mono"; color: #707070; }
+
+  /* 18 search */
+  #search .q { left: 5cqw; top: 13cqh; font-size: 30cqw; color: #EDEDED; }
+  #search .q .rest { color: #2E2E31; }
+  #search .caret { display: inline-block; width: 1.2cqw; height: 22cqw; background: #8BA8FF; vertical-align: -0.04em; margin-left: 1cqw; }
+  #search .ql { left: 7cqw; top: 9.5cqh; }
+  #search .res { left: 7cqw; right: 7cqw; top: 36cqh; }
+  #search .hd { display: flex; justify-content: space-between; padding: 0 0 1.6cqh; }
+  #search .it { border-top: 0.2cqw solid #232323; padding: 2.4cqh 0; display: flex; justify-content: space-between; align-items: center; }
+  #search .it .tt { font: 600 4.2cqw/1.15 "Inter Tight"; color: #6A6A6E; }
+  #search .it .pp { margin-top: 0.8cqh; font: 400 2.8cqw/1 "IBM Plex Mono"; color: #505050; }
+  #search .it .tt mark { background: none; color: #A0A0A0; }
+  #search .it.on .tt { color: #EDEDED; }
+  #search .it.on .tt mark { color: #EDEDED; text-decoration: underline; text-decoration-color: #505050; text-underline-offset: 0.6cqw; }
+  #search .it .act { font: 500 3cqw/1 "IBM Plex Mono"; color: #8BA8FF; border: 0.2cqw solid #3A4A70; border-radius: 10cqw; padding: 1.6cqw 3cqw; white-space: nowrap; }
+  #search .toggle { display: flex; justify-content: space-between; align-items: center; border-top: 0.2cqw solid #232323; padding-top: 2cqh; margin-top: 1cqh; font: 400 3.2cqw/1 "IBM Plex Mono"; color: #A0A0A0; }
+  #search .sw { width: 9cqw; height: 5cqw; border-radius: 5cqw; background: #8BA8FF; position: relative; }
+  #search .sw::after { content: ""; position: absolute; right: 0.6cqw; top: 0.6cqw; width: 3.8cqw; height: 3.8cqw; border-radius: 50%; background: #0E0E0F; }
+  #search .cap { left: 7cqw; right: 7cqw; bottom: 9cqh; }
+
+  /* 19 themes */
+  #themes .stack { left: 5.4cqw; right: 7cqw; top: 9cqh; }
+  #themes .row { display: flex; justify-content: space-between; align-items: baseline; font: 800 15cqw/0.92 "Inter Tight"; letter-spacing: -0.045em; color: #2E2E31; white-space: nowrap; }
+  #themes .row .b { font: 400 2.6cqw/1 "IBM Plex Mono"; letter-spacing: 0.02em; color: #505050; text-align: right; }
+  #themes .row.on { color: #EDEDED; }
+  #themes .row.on .b { color: #8BA8FF; }
+  #themes .mid { left: 7cqw; right: 7cqw; top: 47.5cqh; }
+  #themes .and { font-size: 7.4cqw; color: #A0A0A0; white-space: nowrap; }
+  #themes .codes { left: 7cqw; right: 7cqw; top: 55cqh; }
+  #themes .c { display: flex; justify-content: space-between; align-items: baseline; border-top: 0.2cqw solid #232323; padding: 1.9cqh 0; font: 400 4.4cqw/1 "IBM Plex Mono"; color: #505050; }
+  #themes .c .f { font-size: 2.6cqw; color: #505050; }
+  #themes .c.on { color: #EDEDED; }
+  #themes .foot .x { color: #A0A0A0; }
+
+  /* 20 unofficial */
+  #unoff .q { left: -4cqw; top: -10cqh; font: italic 400 150cqw/1 "Instrument Serif"; color: #26262A; }
+  #unoff .also { left: 7cqw; right: 7cqw; top: 70cqh; }
+  #unoff .also .l { border-top: 0.2cqw solid #232323; padding: 2.2cqh 0; display: flex; justify-content: space-between; align-items: baseline; font: 500 4.4cqw/1 "Inter Tight"; color: #A0A0A0; }
+  #unoff .also .l span:last-child { font: 400 2.6cqw/1 "IBM Plex Mono"; color: #505050; letter-spacing: 0.06em; text-transform: uppercase; }
+  #unoff .badge { left: 7cqw; top: 30cqh; font: 500 2.6cqw/1 "IBM Plex Mono"; letter-spacing: 0.08em; text-transform: uppercase; color: #8BA8FF; border: 0.2cqw solid #3A4A70; border-radius: 10cqw; padding: 1.6cqw 3cqw; }
+  #unoff .t1 { left: 7cqw; top: 36cqh; white-space: nowrap; font: 900 13cqw/0.86 "Inter Tight"; letter-spacing: -0.05em; color: #EDEDED; }
+  #unoff .t2 { left: 7cqw; top: 43.5cqh; font: 900 13cqw/0.86 "Inter Tight"; letter-spacing: -0.05em; color: #48484B; white-space: nowrap; }
+  #unoff .t3 { left: 7cqw; top: 54.5cqh; font: 900 17cqw/0.86 "Inter Tight"; letter-spacing: -0.05em; color: #48484B; }
+  #unoff .body { left: 7cqw; right: 20cqw; top: 55cqh; font: 400 3.5cqw/1.5 "IBM Plex Mono"; color: #A0A0A0; }
+  #unoff .where { left: 7cqw; right: 7cqw; top: 82cqh; }
+</style>
+</head>
+<body>
+
+<!-- 11 -->
+<section class="frame" id="composer">
+  <div class="abs top label"><span>Composer</span><span>Session Chat</span></div>
+  <div class="abs cap">Shortcuts the composer understands</div>
+  <div class="abs rows">
+    <div class="r"><span class="g">!</span><span class="d">Runs a shell command</span></div>
+    <div class="r"><span class="g">@</span><span class="d">Mentions a file</span></div>
+    <div class="r on"><span class="g s">/btw</span><span class="d"><b>Ask a side question</b><br>It stays out of the chat</span></div>
+    <div class="r"><span class="g s">/goal</span><span class="d">Sets the session goal</span></div>
+    <div class="r"><span class="g s">skills</span><span class="d">Several in one prompt</span></div>
+  </div>
+</section>
+
+<script>
+  const f = new URLSearchParams(location.search).get('f') || 'composer';
+  document.getElementById(f).classList.add('on');
+</script>
+</body>
+</html>

@@ -1140,13 +1140,16 @@ internal fun SessionChatMessageItem.fullMessageTarget(): SessionChatMessageActio
         isFullMessage = true,
     )
 
-private fun SessionChatMessageItem.outgoingContent(
+internal fun SessionChatMessageItem.outgoingContent(
     onShowFullMessage: ((SessionChatMessageActionsTarget) -> Unit)?,
 ): List<OpenCodeOutgoingMessageContent> {
     val textBlockCount = blocks.count { it is SessionChatTimelineBlock.Text }
-    // A gallery of sent images sits above the text it came with.
-    val (galleries, rest) = blocks.partition { it is SessionChatTimelineBlock.ImageGallery }
-    val ordered = galleries + rest
+    // Sent attachments and image galleries sit above the text they came with, as on iOS.
+    val (media, rest) =
+        blocks.partition {
+            it is SessionChatTimelineBlock.ImageGallery || it is SessionChatTimelineBlock.Attachment
+        }
+    val ordered = media + rest
     return ordered.mapNotNull { block ->
         when (block) {
             is SessionChatTimelineBlock.Text ->

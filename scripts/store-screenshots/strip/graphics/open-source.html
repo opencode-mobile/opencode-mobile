@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  .tbl4 .r { display: grid !important; grid-template-columns: 22cqw 22cqw 1fr; white-space: nowrap; }
+  .tbl4 .r b { font-weight: 400; color: #A0A0A0; margin-right: 1.4cqw; }
+  .tbl4 .hd { font-size: 2.4cqw; letter-spacing: 0.08em; text-transform: uppercase; padding: 1.4cqh 0 !important; }
+  .rows.tight .r { padding: 1.75cqh 0; white-space: nowrap; }
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0E0E0F; }
+  .frame { position: relative; width: 100vw; height: 100vh; overflow: hidden; container-type: size; display: none;
+    background: radial-gradient(120% 45% at 50% 0%, #17181B 0%, #0E0E0F 70%); color: #EDEDED; font-family: "Inter Tight", sans-serif; }
+  .frame.on { display: block; }
+  .abs { position: absolute; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .eyebrow { left: 7cqw; right: 7cqw; top: 5cqh; display: flex; justify-content: space-between;
+    font: 400 2.5cqw "IBM Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #707070; }
+  .cap { left: 7cqw; width: 84cqw; top: 8.6cqh; font: 600 6.2cqw/1.1 "Inter Tight"; letter-spacing: -0.02em; color: #EDEDED; }
+  .huge { font-weight: 900; letter-spacing: -0.06em; white-space: nowrap; line-height: 0.8; }
+  .g1 { color: #26262A; } .g2 { color: #3A3A3D; } .g3 { color: #48484B; } .g4 { color: #707070; } .g5 { color: #A0A0A0; } .w { color: #EDEDED; }
+  .blue { color: #8BA8FF; } .green { color: #4EC97A; }
+  .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; vertical-align: 0.08em; margin-right: 0.45em; }
+  .dot.green { background: #4EC97A; box-shadow: 0 0 1.6cqw rgba(78,201,122,0.45); }
+  .rows { left: 7cqw; right: 7cqw; font: 400 3.6cqw/1.25 "IBM Plex Mono", monospace; color: #707070; }
+  .rows .r { display: flex; justify-content: space-between; gap: 4cqw; padding: 2.1cqh 0; border-top: 0.2cqw solid #282828; }
+  .rows .r:last-child { border-bottom: 0.2cqw solid #282828; }
+  .rows .r > :last-child { text-align: right; }
+  .rows .lit { color: #EDEDED; }
+  .label { font: 400 2.5cqw "IBM Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #707070; }
+  .foot { left: 7cqw; right: 7cqw; bottom: 5cqh; font: 400 3cqw/1.5 "IBM Plex Mono", monospace; color: #707070; }
+</style>
+</head>
+<body>
+
+<!-- 22a Open source: repo path hero + rows -->
+<section class="frame" id="o22a">
+  <div class="abs eyebrow"><span>About</span><span>Source Code</span></div>
+  <div class="abs cap">Open source under GPL-3.0, linked from the app’s About screen</div>
+  <div class="abs mono" style="left:6cqw; top:24cqh; font-size:10.4cqw; font-weight:600; line-height:1.1; letter-spacing:-0.07em; white-space:nowrap">
+    <div class="g3">github.com/</div>
+    <div class="g3">opencode-mobile/</div>
+    <div class="w">opencode-mobile</div>
+  </div>
+  <div class="abs rows" style="top:52cqh">
+    <div class="r lit"><span>License</span><span class="blue">GPL-3.0</span></div>
+        <div class="r"><span>In the app</span><span>About › Source Code</span></div>
+    <div class="r"><span>Apps</span><span>iOS and Android</span></div>
+    <div class="r"><span>Status</span><span>An unofficial opencode client</span></div>
+  </div>
+</section>
+
+<script>
+  const f = new URLSearchParams(location.search).get('f') || 'o22a';
+  document.getElementById(f).classList.add('on');
+</script>
+</body>
+</html>
