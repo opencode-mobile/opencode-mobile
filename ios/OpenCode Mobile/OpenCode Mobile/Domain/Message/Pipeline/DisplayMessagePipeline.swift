@@ -1030,7 +1030,8 @@ extension NativeMarkdownDocument {
             renderTreeVersion: renderTreeVersion,
             sourceHash: sourceHash,
             blocks: updated,
-            diagnostics: diagnostics
+            diagnostics: diagnostics,
+            direction: direction
         )
     }
 

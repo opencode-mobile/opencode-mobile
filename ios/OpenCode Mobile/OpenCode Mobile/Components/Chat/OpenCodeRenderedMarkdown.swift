@@ -62,6 +62,7 @@ struct OpenCodeRenderedMarkdown: View {
     @State private var measuredHeight: CGFloat
     /// Session Chat text scale (#1044); 1 outside a scaled region.
     @Environment(\.openCodeTextScale) private var textScale
+    @Environment(\.layoutDirection) private var appLayoutDirection
 
     init(
         document: NativeMarkdownDocument,
@@ -82,6 +83,15 @@ struct OpenCodeRenderedMarkdown: View {
         _measuredHeight = State(initialValue: max(1, initialHeight))
     }
 
+    /// The layout direction the message's own text asks for, else the app's.
+    private var messageLayoutDirection: LayoutDirection {
+        switch document.direction {
+        case "rtl": .rightToLeft
+        case "ltr": .leftToRight
+        default: appLayoutDirection
+        }
+    }
+
     var body: some View {
         let entries = document.blocksWithStableIdentities
         VStack(alignment: .leading, spacing: blockSpacing) {
@@ -90,6 +100,9 @@ struct OpenCodeRenderedMarkdown: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // A message reads in its own direction: an English reply left to right in a
+        // right-to-left app, an Arabic one right to left in a left-to-right app.
+        .environment(\.layoutDirection, messageLayoutDirection)
         .modifier(RenderedMarkdownHeightReporter(isEnabled: measuresHeight) { size in
             let nextHeight = max(1, size.height)
             guard abs(measuredHeight - nextHeight) > 1 else { return }

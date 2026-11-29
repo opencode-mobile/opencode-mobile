@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -145,6 +146,14 @@ fun OpenCodeRenderedMarkdown(
         onExpandableChange(isExpandable)
     }
 
+    // A message reads in its own direction: an English reply left to right in a right-to-left
+    // app, an Arabic one right to left in a left-to-right app.
+    val messageDirection =
+        when (document.direction) {
+            "rtl" -> LayoutDirection.Rtl
+            "ltr" -> LayoutDirection.Ltr
+            else -> LocalLayoutDirection.current
+        }
     val blocks = @Composable {
         Column(
             modifier =
@@ -155,15 +164,22 @@ fun OpenCodeRenderedMarkdown(
                     }
                 },
             verticalArrangement = Arrangement.spacedBy(blockSpacingFor(variant)),
+            // The column itself keeps the app's direction, so place narrow blocks (a heading)
+            // on the message's start side explicitly.
+            horizontalAlignment =
+                if (messageDirection == LayoutDirection.Rtl) AbsoluteAlignment.Right else AbsoluteAlignment.Left,
         ) {
-            document.blocks.forEach { block ->
-                MarkdownBlockView(
-                    block = block,
-                    variant = variant,
-                    isStreaming = isStreaming,
-                    onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
-                    tapGate = tapGate.takeIf { trackLinkTaps },
-                )
+            // Only the blocks take the message's direction; the caller's modifier keeps the app's.
+            CompositionLocalProvider(LocalLayoutDirection provides messageDirection) {
+                document.blocks.forEach { block ->
+                    MarkdownBlockView(
+                        block = block,
+                        variant = variant,
+                        isStreaming = isStreaming,
+                        onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
+                        tapGate = tapGate.takeIf { trackLinkTaps },
+                    )
+                }
             }
         }
     }
