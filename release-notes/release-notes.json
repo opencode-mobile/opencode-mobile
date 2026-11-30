@@ -2,12 +2,101 @@
   "releases": [
     {
       "android": {
-        "version": "1.5.2",
+        "version": "1.5.3",
         "released": null
       },
       "ios": {
-        "version": "1.4.2",
+        "version": "1.4.3",
         "released": null
+      },
+      "items": [
+        {
+          "kind": "new",
+          "icon": "sparkle",
+          "title": "62 languages",
+          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Dates and numbers follow your region.",
+          "prs": [
+            1138,
+            1140,
+            1129
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "sheet",
+          "title": "Watch the model think",
+          "body": "While the model thinks, the turn pill reads Thinking. Tap it to read the thought as it streams.",
+          "prs": [
+            1127
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "send",
+          "title": "Follow what you send",
+          "body": "Sending a message scrolls to the end, even if you had scrolled up, so you see the reply come in.",
+          "prs": [
+            1131
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Copy a whole reply",
+          "body": "In Step Rail and Activity Card, Copy message and Select text include every step of a reply, not just the first.",
+          "prs": [
+            1126
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "agent",
+          "title": "No repeated agent switches",
+          "body": "On opencode v2 servers, each prompt no longer adds an agent switch to the session history.",
+          "prs": [
+            1137
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Steering and Stop",
+          "body": "On opencode v2 servers, steering a running step no longer flickers the status, and Stop sends any steer you queued.",
+          "prs": [
+            1135
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "server",
+          "title": "Lighter on your server",
+          "body": "Home looks up branches a few worktrees at a time, so opening the app no longer floods a server that has many worktrees.",
+          "prs": [
+            1125
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "image",
+          "title": "Image viewer",
+          "body": "The image viewer no longer crashes when a refresh removes an image from the gallery.",
+          "platforms": [
+            "android"
+          ],
+          "prs": [
+            1152
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.2",
+        "released": "2026-11-24"
+      },
+      "ios": {
+        "version": "1.4.2",
+        "released": "2026-11-24"
       },
       "items": [
         {
