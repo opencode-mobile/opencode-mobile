@@ -14,6 +14,8 @@ import dev.opencode.mobile.domain.terminal.TerminalSocketListener
 import dev.opencode.mobile.network.ActiveConnectionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -223,6 +225,66 @@ class TerminalViewModelTest {
             assertEquals(TerminalUiState.Exited, viewModel.uiState.value)
         }
 
+    @Test
+    fun reconnect_resumesAfterLiveOutputInsteadOfReplayingIt() =
+        runTest(testDispatcher) {
+            val socket = FakeTerminalSocketClient()
+            val repository =
+                FakeTerminalRepository(
+                    ensureResults = ArrayDeque(listOf(Result.success(runningSession()))),
+                    getResults = ArrayDeque(listOf(Result.success(runningSession()))),
+                )
+            val viewModel = viewModel(repository = repository, socket = socket)
+
+            viewModel.appear("/repo")
+            advanceUntilIdle()
+            // Replay, then the cursor frame, then live output, as the server sends them.
+            socket.text("old")
+            socket.cursorFrame(100)
+            socket.text("https://example.com\r\n")
+            socket.text("é✓")
+            socket.abnormalClose()
+            advanceUntilIdle()
+
+            assertEquals(listOf("0", "123"), repository.connectCursors)
+        }
+
+    @Test
+    fun outputBeforeTheEmulatorCollects_isKeptForIt() =
+        runTest(testDispatcher) {
+            val socket = FakeTerminalSocketClient()
+            val viewModel = viewModel(socket = socket)
+
+            viewModel.appear("/repo")
+            advanceUntilIdle()
+            // The replay lands before the live pane composes and starts collecting.
+            socket.text("replayed ")
+            socket.text("history")
+
+            assertEquals(listOf("replayed ", "history"), viewModel.output.take(2).toList())
+        }
+
+    @Test
+    fun cursorFrame_replacesCountedReplay() =
+        runTest(testDispatcher) {
+            val socket = FakeTerminalSocketClient()
+            val repository =
+                FakeTerminalRepository(
+                    ensureResults = ArrayDeque(listOf(Result.success(runningSession()))),
+                    getResults = ArrayDeque(listOf(Result.success(runningSession()))),
+                )
+            val viewModel = viewModel(repository = repository, socket = socket)
+
+            viewModel.appear("/repo")
+            advanceUntilIdle()
+            socket.text("replayed after the buffer was trimmed")
+            socket.cursorFrame(5_000)
+            socket.abnormalClose()
+            advanceUntilIdle()
+
+            assertEquals(listOf("0", "5000"), repository.connectCursors)
+        }
+
     private suspend fun viewModel(
         repository: FakeTerminalRepository =
             FakeTerminalRepository(
@@ -281,6 +343,14 @@ private class FakeTerminalSocketClient(
     fun abnormalClose(code: Int = 1006) {
         listener?.onClosed(code)
     }
+
+    fun text(text: String) {
+        listener?.onText(text)
+    }
+
+    fun cursorFrame(cursor: Long) {
+        listener?.onBinary(byteArrayOf(0) + """{"cursor":$cursor}""".toByteArray())
+    }
 }
 
 private class FakeTerminalRepository(
@@ -289,6 +359,7 @@ private class FakeTerminalRepository(
 ) : TerminalRepository {
     var ensureRunningCalls = 0
     val getCalls = mutableListOf<Pair<String, String>>()
+    val connectCursors = mutableListOf<String>()
 
     override suspend fun list(directory: String): List<TerminalSession> = error("unused")
 
@@ -333,7 +404,10 @@ private class FakeTerminalRepository(
         ticket: String?,
         username: String,
         password: String,
-    ): TerminalConnectRequest = TerminalConnectRequest("ws://example.test/pty/$id/connect")
+    ): TerminalConnectRequest {
+        connectCursors += cursor
+        return TerminalConnectRequest("ws://example.test/pty/$id/connect")
+    }
 }
 
 private class FakeProfileStore : ConnectionProfileStore {

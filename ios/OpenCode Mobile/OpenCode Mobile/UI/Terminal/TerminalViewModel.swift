@@ -20,7 +20,11 @@ final class TerminalViewModel: TerminalSocketListener {
     private let activeConnectionManager: ActiveConnectionManager
     private let socketClient: any TerminalSocketClient
     private var session: TerminalSession?
-    private var cursor: String = "0"
+    /// Absolute output position already written to the emulator. The server sends it once after the
+    /// replay and then only streams output, advancing its own cursor by each chunk's UTF-16 length;
+    /// we do the same so a reconnect replays just what we missed instead of everything since the
+    /// previous connect.
+    private var cursor = 0
     private var connectTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
     private var resizeTask: Task<Void, Never>?
@@ -60,7 +64,7 @@ final class TerminalViewModel: TerminalSocketListener {
     func retry() async {
         leaving = false
         if case .exited = state {
-            cursor = "0"
+            cursor = 0
             session = nil
             ptyId = nil
             socketOpenedOnce = false
@@ -153,7 +157,7 @@ final class TerminalViewModel: TerminalSocketListener {
             directory: worktree,
             serverProtocol: connection.serverProtocol ?? .v1,
             baseURL: connection.baseURL.absoluteString,
-            cursor: cursor,
+            cursor: String(cursor),
             ticket: nil,
             username: connection.username,
             password: connection.password ?? ""
@@ -170,13 +174,14 @@ final class TerminalViewModel: TerminalSocketListener {
 
     func didReceiveText(_ text: String) {
         if case let .output(output) = TerminalWsFrameParser.parseText(text) {
+            cursor += output.utf16.count
             deliverOutput(output)
         }
     }
 
     func didReceiveBinary(_ data: Data) {
-        if case let .cursor(value) = TerminalWsFrameParser.parseBinary(data) {
-            cursor = value
+        if case let .cursor(value) = TerminalWsFrameParser.parseBinary(data), let position = Int(value) {
+            cursor = position
         }
     }
 

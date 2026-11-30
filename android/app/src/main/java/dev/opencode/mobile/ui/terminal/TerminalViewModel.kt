@@ -16,13 +16,13 @@ import dev.opencode.mobile.network.ActiveConnectionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -53,17 +53,31 @@ class TerminalViewModel
         private val _uiState = MutableStateFlow<TerminalUiState>(TerminalUiState.Connecting)
         val uiState: StateFlow<TerminalUiState> = _uiState.asStateFlow()
 
-        private val _output =
-            MutableSharedFlow<String>(
-                extraBufferCapacity = 1024,
+        /**
+         * Output waiting for the emulator. A channel, not a shared flow: the replay arrives as soon
+         * as the socket opens, before the emulator has composed and started collecting, and a
+         * shared flow drops whatever is emitted while nobody collects. Each chunk goes to one
+         * collector, once.
+         */
+        private val outputChannel =
+            Channel<String>(
+                capacity = OUTPUT_BUFFER_CHUNKS,
                 onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
-        val output: SharedFlow<String> = _output.asSharedFlow()
+        val output: Flow<String> = outputChannel.receiveAsFlow()
 
         private var worktree: String? = null
         private var requestedPtyId: String? = null
         private var session: TerminalSession? = null
-        private var cursor: String = "0"
+
+        /**
+         * Absolute output position already written to the emulator. The server sends it once after
+         * the replay and then only streams output, advancing its own cursor by each chunk's UTF-16
+         * length; we do the same so a reconnect replays just what we missed instead of everything
+         * since the previous connect.
+         */
+        @Volatile
+        private var cursor: Long = 0
         private var connectJob: Job? = null
         private var reconnectJob: Job? = null
         private var resizeJob: Job? = null
@@ -80,14 +94,15 @@ class TerminalViewModel
                 override fun onText(text: String) {
                     val frame = TerminalWsFrameParser.parseText(text)
                     if (frame is TerminalWsFrame.Output) {
-                        _output.tryEmit(frame.text)
+                        cursor += frame.text.length
+                        outputChannel.trySend(frame.text)
                     }
                 }
 
                 override fun onBinary(bytes: ByteArray) {
                     val frame = TerminalWsFrameParser.parseBinary(bytes)
                     if (frame is TerminalWsFrame.Cursor) {
-                        cursor = frame.value
+                        frame.value.toLongOrNull()?.let { cursor = it }
                     }
                 }
 
@@ -111,7 +126,7 @@ class TerminalViewModel
         fun retry() {
             leaving = false
             if (_uiState.value is TerminalUiState.Exited) {
-                cursor = "0"
+                cursor = 0
                 session = null
                 requestedPtyId = null
                 socketOpenedOnce = false
@@ -200,7 +215,7 @@ class TerminalViewModel
                     directory = directory,
                     protocol = protocol,
                     baseUrl = connection.baseUrl,
-                    cursor = cursor,
+                    cursor = cursor.toString(),
                     ticket = null,
                     username = connection.username,
                     password = connection.password.orEmpty(),
@@ -265,5 +280,8 @@ class TerminalViewModel
         companion object {
             private const val NORMAL_CLOSE_CODE = 1000
             private const val RESIZE_DEBOUNCE_MS = 100L
+
+            /** Chunks held for the emulator; a full replay is at most 32 chunks of 64K characters. */
+            private const val OUTPUT_BUFFER_CHUNKS = 1024
         }
     }

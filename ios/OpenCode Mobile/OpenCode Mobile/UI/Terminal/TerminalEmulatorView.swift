@@ -2,12 +2,37 @@ import SwiftUI
 import UIKit
 import WebKit
 
+/// Reads from the terminal page the `TerminalEmulatorView` it is passed to has loaded.
+@MainActor
+final class TerminalEmulatorController {
+    fileprivate weak var webView: WKWebView?
+
+    /// Everything in the terminal, scrollback included; empty before the page has loaded.
+    func readText() async -> String {
+        guard let webView else { return "" }
+        let result = try? await webView.evaluateJavaScript("window.terminalText ? window.terminalText() : \"\"")
+        return result as? String ?? ""
+    }
+}
+
+/// `url` when it is an absolute http(s) URL with a host, the only links the terminal opens.
+func terminalLinkURL(_ url: String) -> URL? {
+    guard let components = URLComponents(string: url.trimmingCharacters(in: .whitespaces)),
+          let scheme = components.scheme?.lowercased(),
+          scheme == "http" || scheme == "https",
+          let host = components.host, !host.isEmpty
+    else { return nil }
+    return components.url
+}
+
 struct TerminalEmulatorView: UIViewRepresentable {
     let viewModel: TerminalViewModel
     let backgroundHex: String
     let foregroundHex: String
+    var controller: TerminalEmulatorController? = nil
     let onData: (String) -> Void
     let onResize: (Int, Int) -> Void
+    var onOpenLink: (URL) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(viewModel: viewModel, backgroundHex: backgroundHex, foregroundHex: foregroundHex)
@@ -31,6 +56,8 @@ struct TerminalEmulatorView: UIViewRepresentable {
         context.coordinator.webView = webView
         context.coordinator.onData = onData
         context.coordinator.onResize = onResize
+        context.coordinator.onOpenLink = onOpenLink
+        controller?.webView = webView
         viewModel.attachOutput { [weak coordinator = context.coordinator] text in
             coordinator?.write(text)
         }
@@ -45,6 +72,8 @@ struct TerminalEmulatorView: UIViewRepresentable {
         context.coordinator.foregroundHex = foregroundHex
         context.coordinator.onData = onData
         context.coordinator.onResize = onResize
+        context.coordinator.onOpenLink = onOpenLink
+        controller?.webView = uiView
         context.coordinator.fontSize = Self.baseFontSize * context.environment.openCodeTextScale
         uiView.backgroundColor = UIColor(Color(hex: backgroundHex))
         uiView.scrollView.backgroundColor = UIColor(Color(hex: backgroundHex))
@@ -69,6 +98,7 @@ struct TerminalEmulatorView: UIViewRepresentable {
         var foregroundHex: String
         var onData: (String) -> Void = { _ in }
         var onResize: (Int, Int) -> Void = { _, _ in }
+        var onOpenLink: (URL) -> Void = { _ in }
         weak var webView: WKWebView?
         var pageReady = false
         /// Code text size (#1044) in CSS px.
@@ -143,6 +173,10 @@ struct TerminalEmulatorView: UIViewRepresentable {
                 }
             case "resize":
                 onResize(intValue(body["cols"]), intValue(body["rows"]))
+            case "link":
+                if let raw = body["url"] as? String, let url = terminalLinkURL(raw) {
+                    onOpenLink(url)
+                }
             default:
                 break
             }

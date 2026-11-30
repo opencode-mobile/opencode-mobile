@@ -127,6 +127,43 @@ struct TerminalViewModelTests {
         #expect(viewModel.state == .exited)
     }
 
+    @Test func reconnect_resumesAfterLiveOutputInsteadOfReplayingIt() async {
+        let socket = FakeTerminalSocketClient()
+        let repository = FakeTerminalRepository(
+            results: [.success(runningSession())],
+            getResults: [.success(runningSession())]
+        )
+        let viewModel = makeViewModel(repository: repository, socket: socket)
+
+        await viewModel.appear()
+        // Replay, then the cursor frame, then live output, as the server sends them.
+        socket.text("old")
+        socket.cursorFrame(100)
+        socket.text("https://example.com\r\n")
+        socket.text("é✓")
+        socket.abnormalClose()
+        await waitForReconnect(repository)
+
+        #expect(repository.connectCursors == ["0", "123"])
+    }
+
+    @Test func cursorFrame_replacesCountedReplay() async {
+        let socket = FakeTerminalSocketClient()
+        let repository = FakeTerminalRepository(
+            results: [.success(runningSession())],
+            getResults: [.success(runningSession())]
+        )
+        let viewModel = makeViewModel(repository: repository, socket: socket)
+
+        await viewModel.appear()
+        socket.text("replayed after the buffer was trimmed")
+        socket.cursorFrame(5000)
+        socket.abnormalClose()
+        await waitForReconnect(repository)
+
+        #expect(repository.connectCursors == ["0", "5000"])
+    }
+
     private func makeViewModel(
         repository: FakeTerminalRepository? = nil,
         socket: FakeTerminalSocketClient? = nil,
@@ -148,6 +185,14 @@ struct TerminalViewModelTests {
             activeConnectionManager: manager,
             socketClient: socket ?? FakeTerminalSocketClient()
         )
+    }
+
+    /// The reconnect opens the socket after a 250 ms backoff, so this waits on the second connect
+    /// request rather than a fixed number of yields.
+    private func waitForReconnect(_ repository: FakeTerminalRepository) async {
+        for _ in 0..<300 where repository.connectCursors.count < 2 {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
     }
 
     private func waitUntil(_ condition: () -> Bool) async {
@@ -191,6 +236,14 @@ private final class FakeTerminalSocketClient: TerminalSocketClient {
     func abnormalClose(code: Int = 1006) {
         listener?.didClose(code: code)
     }
+
+    func text(_ text: String) {
+        listener?.didReceiveText(text)
+    }
+
+    func cursorFrame(_ cursor: Int) {
+        listener?.didReceiveBinary(Data([0]) + Data(#"{"cursor":\#(cursor)}"#.utf8))
+    }
 }
 
 private final class FakeTerminalRepository: TerminalRepository, @unchecked Sendable {
@@ -198,6 +251,7 @@ private final class FakeTerminalRepository: TerminalRepository, @unchecked Senda
     private var getResults: [Result<TerminalSession, Error>]
     var ensureRunningCalls = 0
     var getCalls: [(String, String)] = []
+    var connectCursors: [String] = []
 
     init(
         results: [Result<TerminalSession, Error>],
@@ -247,6 +301,7 @@ private final class FakeTerminalRepository: TerminalRepository, @unchecked Senda
         username: String,
         password: String
     ) -> TerminalConnectRequest {
-        TerminalConnectRequest(url: "ws://example.test/pty/\(id)/connect")
+        connectCursors.append(cursor)
+        return TerminalConnectRequest(url: "ws://example.test/pty/\(id)/connect")
     }
 }

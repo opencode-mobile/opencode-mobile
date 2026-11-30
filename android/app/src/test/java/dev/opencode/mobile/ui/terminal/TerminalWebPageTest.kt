@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.terminal
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -20,6 +21,32 @@ class TerminalWebPageTest {
     fun parseTerminalBackgroundColorReadsRgbHex() {
         assertEquals(0xFF1A1A1A.toInt(), parseTerminalBackgroundColor("#1A1A1A"))
         assertEquals(0xFF000000.toInt(), parseTerminalBackgroundColor("not-a-color"))
+    }
+
+    @Test
+    fun terminalLinkOpensOnlyHttpUrlsWithAHost() {
+        assertEquals("https://example.com/login?code=1", terminalLinkOrNull("https://example.com/login?code=1"))
+        assertEquals("http://192.0.2.1:4096/", terminalLinkOrNull("http://192.0.2.1:4096/"))
+        assertNull(terminalLinkOrNull("javascript:alert(1)"))
+        assertNull(terminalLinkOrNull("file:///etc/passwd"))
+        assertNull(terminalLinkOrNull("intent://example.com#Intent;end"))
+        assertNull(terminalLinkOrNull("https://"))
+        assertNull(terminalLinkOrNull("not a url"))
+    }
+
+    @Test
+    fun jsStringResultDecodesQuotedText() {
+        assertEquals("line 1\nline \"2\"", decodeJsStringResult("\"line 1\\nline \\\"2\\\"\""))
+        assertEquals("", decodeJsStringResult("null"))
+        assertEquals("", decodeJsStringResult(null))
+    }
+
+    @Test
+    fun pageTurnsTapsOnUrlsIntoLinkMessages() {
+        val html = terminalWebIndexHtml()
+        assertTrue(html.contains("<script src=\"terminal-links.js\"></script>"))
+        assertTrue(html.contains("post({ type: \"link\", url: url })"))
+        assertTrue(html.contains("window.terminalText = function"))
     }
 
     private fun terminalWebIndexHtml(): String {

@@ -452,6 +452,7 @@
     <string name="terminal_key_down">پایین</string>
     <string name="terminal_key_left">چپ</string>
     <string name="terminal_key_right">راست</string>
+    <string name="terminal_select_text">انتخاب متن</string>
     <string name="session_chat_loading">در حال بارگیری جلسه</string>
     <string name="session_chat_more_options">گزینه‌های بیشتر</string>
     <string name="session_chat_menu_rename">تغییر نام جلسه</string>
