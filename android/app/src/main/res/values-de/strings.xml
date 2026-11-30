@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Diagnoseprotokoll konnte nicht gespeichert werden.</string>
     <string name="diagnostics_saved">Diagnoseprotokoll gespeichert.</string>
     <string name="appearance_title">Erscheinungsbild</string>
+    <string name="language_title">Sprache</string>
+    <string name="language_device_summary">Gerätesprache · %1$s</string>
+    <string name="language_use_device_title">Gerätesprache verwenden</string>
+    <string name="language_use_device_subtitle">Gerät: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ist noch nicht verfügbar, daher nutzt die App Englisch</string>
+    <string name="language_section_languages">Sprachen</string>
+    <string name="language_note">Ändert nur die Texte der App. Nachrichten, Code und Serverausgaben werden nicht übersetzt.</string>
     <string name="appearance_theme_title">Theme</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Code-Hervorhebung</string>

@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">ডায়াগনস্টিক লগ সেভ করা যায়নি।</string>
     <string name="diagnostics_saved">ডায়াগনস্টিক লগ সেভ হয়েছে।</string>
     <string name="appearance_title">চেহারা</string>
+    <string name="language_title">ভাষা</string>
+    <string name="language_device_summary">ডিভাইসের ভাষা · %1$s</string>
+    <string name="language_use_device_title">ডিভাইসের ভাষা ব্যবহার করুন</string>
+    <string name="language_use_device_subtitle">ডিভাইস: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s এখনও উপলভ্য নয়, তাই অ্যাপটি ইংরেজি ব্যবহার করছে</string>
+    <string name="language_section_languages">ভাষাসমূহ</string>
+    <string name="language_note">শুধু অ্যাপের নিজের লেখা বদলায়। মেসেজ, কোড আর সার্ভারের আউটপুট অনুবাদ হয় না।</string>
     <string name="appearance_theme_title">থিম</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">কোড হাইলাইট</string>

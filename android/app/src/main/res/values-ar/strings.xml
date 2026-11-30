@@ -1560,6 +1560,13 @@
     <string name="diagnostics_error_save">تعذّر حفظ سجل التشخيص.</string>
     <string name="diagnostics_saved">تم حفظ سجل التشخيص.</string>
     <string name="appearance_title">المظهر</string>
+    <string name="language_title">اللغة</string>
+    <string name="language_device_summary">لغة الجهاز · %1$s</string>
+    <string name="language_use_device_title">استخدام لغة الجهاز</string>
+    <string name="language_use_device_subtitle">الجهاز: %1$s</string>
+    <string name="language_use_device_unavailable">اللغة %1$s غير متاحة بعد، لذا يستخدم التطبيق الإنجليزية</string>
+    <string name="language_section_languages">اللغات</string>
+    <string name="language_note">يغيّر نصوص التطبيق فقط. لا تُترجم الرسائل والشيفرة ومخرجات الخادم.</string>
     <string name="appearance_theme_title">السمة</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">تلوين الشيفرة</string>

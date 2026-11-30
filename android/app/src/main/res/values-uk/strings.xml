@@ -1410,6 +1410,13 @@
     <string name="diagnostics_error_save">Не вдалося зберегти журнал діагностики.</string>
     <string name="diagnostics_saved">Журнал діагностики збережено.</string>
     <string name="appearance_title">Зовнішній вигляд</string>
+    <string name="language_title">Мова</string>
+    <string name="language_device_summary">Мова пристрою · %1$s</string>
+    <string name="language_use_device_title">Використовувати мову пристрою</string>
+    <string name="language_use_device_subtitle">Пристрій: %1$s</string>
+    <string name="language_use_device_unavailable">Мова %1$s ще недоступна, тому застосунок використовує англійську</string>
+    <string name="language_section_languages">Мови</string>
+    <string name="language_note">Змінюється лише текст застосунку. Повідомлення, код і вивід сервера не перекладаються.</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Підсвітка коду</string>

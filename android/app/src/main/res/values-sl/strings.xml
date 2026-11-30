@@ -1410,6 +1410,13 @@
     <string name="diagnostics_error_save">Diagnostičnega dnevnika ni bilo mogoče shraniti.</string>
     <string name="diagnostics_saved">Diagnostični dnevnik shranjen.</string>
     <string name="appearance_title">Videz</string>
+    <string name="language_title">Jezik</string>
+    <string name="language_device_summary">Jezik naprave · %1$s</string>
+    <string name="language_use_device_title">Uporabi jezik naprave</string>
+    <string name="language_use_device_subtitle">Naprava: %1$s</string>
+    <string name="language_use_device_unavailable">Jezik %1$s še ni na voljo, zato aplikacija uporablja angleščino</string>
+    <string name="language_section_languages">Jeziki</string>
+    <string name="language_note">Spremeni se samo besedilo aplikacije. Sporočila, koda in izhod strežnika se ne prevajajo.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Barvanje kode</string>

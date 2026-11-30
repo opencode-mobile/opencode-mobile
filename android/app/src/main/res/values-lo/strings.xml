@@ -1185,6 +1185,13 @@
     <string name="diagnostics_error_save">ເກັບບັນທຶກການວິນິດໄສບໍ່ໄດ້.</string>
     <string name="diagnostics_saved">ເກັບບັນທຶກການວິນິດໄສແລ້ວ.</string>
     <string name="appearance_title">ຮູບລັກສະນະ</string>
+    <string name="language_title">ພາສາ</string>
+    <string name="language_device_summary">ພາສາຂອງອຸປະກອນ · %1$s</string>
+    <string name="language_use_device_title">ໃຊ້ພາສາຂອງອຸປະກອນ</string>
+    <string name="language_use_device_subtitle">ອຸປະກອນ: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ຍັງບໍ່ມີໃຫ້ໃຊ້ ແອັບຈຶ່ງໃຊ້ພາສາອັງກິດ</string>
+    <string name="language_section_languages">ພາສາ</string>
+    <string name="language_note">ປ່ຽນສະເພາະຕົວໜັງສືໃນແອັບ. ຂໍ້ຄວາມ, ໂຄດ ແລະ ຜົນລັບຈາກເຊີບເວີ ບໍ່ຖືກແປ.</string>
     <string name="appearance_theme_title">ຊຸດຕົກແຕ່ງ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ໄຮໄລ້ໂຄດ</string>

@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">تشخیصی لاگ محفوظ نہیں ہو سکیا۔</string>
     <string name="diagnostics_saved">تشخیصی لاگ محفوظ ہو گیا۔</string>
     <string name="appearance_title">دِکھ</string>
+    <string name="language_title">بولی</string>
+    <string name="language_device_summary">ڈیوائس دی بولی · %1$s</string>
+    <string name="language_use_device_title">ڈیوائس دی بولی ورتو</string>
+    <string name="language_use_device_subtitle">ڈیوائس: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s حالے موجود نہیں، ایس لئی ایپ انگریزی ورتدی اے</string>
+    <string name="language_section_languages">بولیاں</string>
+    <string name="language_note">صرف ایپ دی اپنی لکھت بدلدی اے۔ سنیہے، کوڈ تے سرور دا آؤٹ پٹ ترجمہ نہیں ہوندے۔</string>
     <string name="appearance_theme_title">تھیم</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">کوڈ ہائی لائٹ</string>

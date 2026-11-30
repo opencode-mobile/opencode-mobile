@@ -1185,6 +1185,13 @@
     <string name="diagnostics_error_save">无法保存诊断日志。</string>
     <string name="diagnostics_saved">诊断日志已保存。</string>
     <string name="appearance_title">外观</string>
+    <string name="language_title">语言</string>
+    <string name="language_device_summary">设备语言 · %1$s</string>
+    <string name="language_use_device_title">使用设备语言</string>
+    <string name="language_use_device_subtitle">设备：%1$s</string>
+    <string name="language_use_device_unavailable">%1$s 暂不可用，因此应用使用英语</string>
+    <string name="language_section_languages">语言</string>
+    <string name="language_note">仅更改应用自身的文字。消息、代码和服务器输出不会被翻译。</string>
     <string name="appearance_theme_title">主题</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">代码高亮</string>

@@ -1335,6 +1335,13 @@
     <string name="diagnostics_error_save">Jurnalul de diagnosticare nu a putut fi salvat.</string>
     <string name="diagnostics_saved">Jurnal de diagnosticare salvat.</string>
     <string name="appearance_title">Aspect</string>
+    <string name="language_title">Limbă</string>
+    <string name="language_device_summary">Limba dispozitivului · %1$s</string>
+    <string name="language_use_device_title">Folosește limba dispozitivului</string>
+    <string name="language_use_device_subtitle">Dispozitiv: %1$s</string>
+    <string name="language_use_device_unavailable">Limba %1$s nu este încă disponibilă, așa că aplicația folosește engleza</string>
+    <string name="language_section_languages">Limbi</string>
+    <string name="language_note">Schimbă doar textul aplicației. Mesajele, codul și ieșirea serverului nu se traduc.</string>
     <string name="appearance_theme_title">Temă</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Evidențiere cod</string>

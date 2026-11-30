@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">ذخیره‌ی لاگ عیب‌یابی ممکن نشد.</string>
     <string name="diagnostics_saved">لاگ عیب‌یابی ذخیره شد.</string>
     <string name="appearance_title">ظاهر</string>
+    <string name="language_title">زبان</string>
+    <string name="language_device_summary">زبان دستگاه · %1$s</string>
+    <string name="language_use_device_title">استفاده از زبان دستگاه</string>
+    <string name="language_use_device_subtitle">دستگاه: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s هنوز در دسترس نیست، بنابراین برنامه از انگلیسی استفاده می‌کند</string>
+    <string name="language_section_languages">زبان‌ها</string>
+    <string name="language_note">فقط متن خود برنامه تغییر می‌کند. پیام‌ها، کد و خروجی سرور ترجمه نمی‌شوند.</string>
     <string name="appearance_theme_title">پوسته</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">رنگ‌بندی کد</string>

@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Логи ташхисиро захира кардан нашуд.</string>
     <string name="diagnostics_saved">Логи ташхисӣ захира шуд.</string>
     <string name="appearance_title">Намуди зоҳирӣ</string>
+    <string name="language_title">Забон</string>
+    <string name="language_device_summary">Забони дастгоҳ · %1$s</string>
+    <string name="language_use_device_title">Истифодаи забони дастгоҳ</string>
+    <string name="language_use_device_subtitle">Дастгоҳ: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ҳоло дастрас нест, бинобар ин барнома забони англисиро истифода мебарад</string>
+    <string name="language_section_languages">Забонҳо</string>
+    <string name="language_note">Танҳо матни худи барнома иваз мешавад. Паёмҳо, код ва хуруҷи сервер тарҷума намешаванд.</string>
     <string name="appearance_theme_title">Мавзӯъ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Ранги код</string>

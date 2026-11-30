@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Diagnostika jurnalini saqlab bo‘lmadi.</string>
     <string name="diagnostics_saved">Diagnostika jurnali saqlandi.</string>
     <string name="appearance_title">Tashqi ko‘rinish</string>
+    <string name="language_title">Til</string>
+    <string name="language_device_summary">Qurilma tili · %1$s</string>
+    <string name="language_use_device_title">Qurilma tilidan foydalanish</string>
+    <string name="language_use_device_subtitle">Qurilma: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s hozircha mavjud emas, shuning uchun ilova ingliz tilidan foydalanadi</string>
+    <string name="language_section_languages">Tillar</string>
+    <string name="language_note">Faqat ilovaning o‘z matni o‘zgaradi. Xabarlar, kod va server chiqishi tarjima qilinmaydi.</string>
     <string name="appearance_theme_title">Mavzu</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodni ajratib ko‘rsatish</string>

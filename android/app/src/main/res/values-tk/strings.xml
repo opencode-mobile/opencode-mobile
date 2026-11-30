@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Diagnostika žurnalyny saklap bolmady.</string>
     <string name="diagnostics_saved">Diagnostika žurnaly saklandy.</string>
     <string name="appearance_title">Daş görnüşi</string>
+    <string name="language_title">Dil</string>
+    <string name="language_device_summary">Enjamyň dili · %1$s</string>
+    <string name="language_use_device_title">Enjamyň dilini ulanmak</string>
+    <string name="language_use_device_subtitle">Enjam: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s entek elýeterli däl, şonuň üçin programma iňlis dilini ulanýar</string>
+    <string name="language_section_languages">Diller</string>
+    <string name="language_note">Diňe programmanyň öz teksti üýtgeýär. Habarlar, kod we serweriň çykyşy terjime edilmeýär.</string>
     <string name="appearance_theme_title">Mowzuk</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kod bellemesi</string>

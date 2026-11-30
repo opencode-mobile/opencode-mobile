@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Оношилгооны логийг хадгалж чадсангүй.</string>
     <string name="diagnostics_saved">Оношилгооны лог хадгалагдлаа.</string>
     <string name="appearance_title">Гадаад төрх</string>
+    <string name="language_title">Хэл</string>
+    <string name="language_device_summary">Төхөөрөмжийн хэл · %1$s</string>
+    <string name="language_use_device_title">Төхөөрөмжийн хэлийг ашиглах</string>
+    <string name="language_use_device_subtitle">Төхөөрөмж: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s хэл одоогоор байхгүй тул апп англи хэлийг ашиглаж байна</string>
+    <string name="language_section_languages">Хэлнүүд</string>
+    <string name="language_note">Зөвхөн аппын текст өөрчлөгдөнө. Мессеж, код болон серверийн гаралт орчуулагдахгүй.</string>
     <string name="appearance_theme_title">Сэдэв</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Кодын өнгөлөлт</string>

@@ -1335,6 +1335,13 @@
     <string name="diagnostics_error_save">Neizdevās saglabāt diagnostikas žurnālu.</string>
     <string name="diagnostics_saved">Diagnostikas žurnāls saglabāts.</string>
     <string name="appearance_title">Izskats</string>
+    <string name="language_title">Valoda</string>
+    <string name="language_device_summary">Ierīces valoda · %1$s</string>
+    <string name="language_use_device_title">Izmantot ierīces valodu</string>
+    <string name="language_use_device_subtitle">Ierīce: %1$s</string>
+    <string name="language_use_device_unavailable">Valoda %1$s vēl nav pieejama, tāpēc lietotne izmanto angļu valodu</string>
+    <string name="language_section_languages">Valodas</string>
+    <string name="language_note">Mainās tikai lietotnes teksts. Ziņojumi, kods un servera izvade netiek tulkoti.</string>
     <string name="appearance_theme_title">Tēma</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Koda izcelšana</string>

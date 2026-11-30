@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">ޑައިގްނޮސްޓިކް ލޮގް ރައްކާއެއް ނުކުރެވުނު.</string>
     <string name="diagnostics_saved">ޑައިގްނޮސްޓިކް ލޮގް ރައްކާކޮށްފި.</string>
     <string name="appearance_title">މަލަމަތި</string>
+    <string name="language_title">ބަސް</string>
+    <string name="language_device_summary">ޑިވައިސްގެ ބަސް · %1$s</string>
+    <string name="language_use_device_title">ޑިވައިސްގެ ބަސް ބޭނުންކުރޭ</string>
+    <string name="language_use_device_subtitle">ޑިވައިސް: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s އަދި ނުލިބޭތީ، އެޕުން އިނގިރޭސި ބަސް ބޭނުންކުރަނީ</string>
+    <string name="language_section_languages">ބަސްތައް</string>
+    <string name="language_note">ބަދަލުވާނީ އެޕްގެ ލިޔުންތައް އެކަނި. މެސެޖުތަކާއި، ކޯޑާއި، ސަރވަރުގެ އައުޓްޕުޓް ތަރުޖަމާއެއް ނުކުރެވޭ.</string>
     <string name="appearance_theme_title">ތީމް</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ކޯޑު ހައިލައިޓް</string>

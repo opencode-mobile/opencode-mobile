@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Tað eydnaðist ikki at goyma greiningarloggin.</string>
     <string name="diagnostics_saved">Greiningarloggin er goymd.</string>
     <string name="appearance_title">Útsjónd</string>
+    <string name="language_title">Mál</string>
+    <string name="language_device_summary">Mál á eindini · %1$s</string>
+    <string name="language_use_device_title">Brúka málið á eindini</string>
+    <string name="language_use_device_subtitle">Eind: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s er ikki tøkt enn, so appin brúkar enskt</string>
+    <string name="language_section_languages">Mál</string>
+    <string name="language_note">Broytir bert tekstin í appini. Boð, kotur og úttak frá ambætaranum verða ikki týdd.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodufrámerking</string>

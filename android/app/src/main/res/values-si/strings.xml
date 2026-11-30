@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">රෝග විනිශ්චය ලොගය සුරැකිය නොහැකි විය.</string>
     <string name="diagnostics_saved">රෝග විනිශ්චය ලොගය සුරැකිණි.</string>
     <string name="appearance_title">පෙනුම</string>
+    <string name="language_title">භාෂාව</string>
+    <string name="language_device_summary">උපාංග භාෂාව · %1$s</string>
+    <string name="language_use_device_title">උපාංග භාෂාව භාවිතා කරන්න</string>
+    <string name="language_use_device_subtitle">උපාංගය: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s තවම ලබා ගත නොහැකි බැවින් යෙදුම ඉංග්‍රීසි භාවිතා කරයි</string>
+    <string name="language_section_languages">භාෂා</string>
+    <string name="language_note">යෙදුමේ පෙළ පමණක් වෙනස් වේ. පණිවිඩ, කේතය සහ සේවාදායක ප්‍රතිදානය පරිවර්තනය නොවේ.</string>
     <string name="appearance_theme_title">තේමාව</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">කේත උද්දීපනය</string>

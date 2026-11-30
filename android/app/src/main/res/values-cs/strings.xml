@@ -1410,6 +1410,13 @@
     <string name="diagnostics_error_save">Diagnostický log se nepodařilo uložit.</string>
     <string name="diagnostics_saved">Diagnostický log byl uložen.</string>
     <string name="appearance_title">Vzhled</string>
+    <string name="language_title">Jazyk</string>
+    <string name="language_device_summary">Jazyk zařízení · %1$s</string>
+    <string name="language_use_device_title">Používat jazyk zařízení</string>
+    <string name="language_use_device_subtitle">Zařízení: %1$s</string>
+    <string name="language_use_device_unavailable">Jazyk %1$s zatím není k dispozici, proto aplikace používá angličtinu</string>
+    <string name="language_section_languages">Jazyky</string>
+    <string name="language_note">Mění se jen text aplikace. Zprávy, kód a výstup serveru se nepřekládají.</string>
     <string name="appearance_theme_title">Téma</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Zvýraznění kódu</string>

@@ -174,6 +174,8 @@ import dev.opencode.mobile.ui.settings.DeveloperToolsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsViewModel
 import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
+import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
+import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
 import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
@@ -183,6 +185,7 @@ import dev.opencode.mobile.ui.settings.SettingsViewModel
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
 import dev.opencode.mobile.ui.terminal.TerminalsCatalogScreen
+import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.whatsnew.WhatsNewHistoryViewModel
 import dev.opencode.mobile.ui.whatsnew.WhatsNewScreen
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheet
@@ -324,6 +327,31 @@ fun MainNavigation(appCovered: Boolean = false) {
                                 backStack.add(SyntaxPickerHome)
                             }
                         },
+                    )
+                }
+                SettingsDetail.Language -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_LANGUAGE,
+                        presentation =
+                            if (detailControl != null) {
+                                ProductAnalytics.Presentation.EMBEDDED
+                            } else {
+                                ProductAnalytics.Presentation.ROUTE
+                            },
+                    )
+                    val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                    val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                    // Also runs after the language-change recreation and after the system screen.
+                    LifecycleResumeEffect(languageViewModel) {
+                        languageViewModel.refresh()
+                        onPauseOrDispose {}
+                    }
+                    LanguageSettingsScreen(
+                        state = languageState,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        onFollowsDeviceChange = languageViewModel::setFollowsDevice,
+                        onSelect = languageViewModel::select,
                     )
                 }
                 SettingsDetail.DiagnosticLogs -> {
@@ -569,6 +597,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     backStack.add(detail.route)
                                                 }
                                             }
+                                            // The Language row's subtitle. In the split pane this is the
+                                            // same Screen Model the Language detail uses.
+                                            val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                                            val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                                            LifecycleResumeEffect(languageViewModel) {
+                                                languageViewModel.refresh()
+                                                onPauseOrDispose {}
+                                            }
+                                            val languageSummary = languageState.summary.resolve()
                                             val feedbackSheet = rememberFeedbackSheetState()
                                             FeedbackSheet(
                                                 sheetState = feedbackSheet,
@@ -591,6 +628,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     },
                                                     onAppearanceClick = {
                                                         openSettingsDetail(SettingsDetail.Appearance)
+                                                    },
+                                                    languageSummary = languageSummary,
+                                                    onLanguageClick = {
+                                                        openSettingsDetail(SettingsDetail.Language)
                                                     },
                                                     onWhatsNewClick = {
                                                         openSettingsDetail(SettingsDetail.WhatsNew)
@@ -660,6 +701,13 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     entry<AppearanceHome> {
                                         RouteSurface {
                                             settingsDetailContent(SettingsDetail.Appearance, null) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<LanguageHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Language, null) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -1041,6 +1089,7 @@ private val SettingsDetail.route: NavKey
         when (this) {
             SettingsDetail.Servers -> ServersHome
             SettingsDetail.Appearance -> AppearanceHome
+            SettingsDetail.Language -> LanguageHome
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome
             SettingsDetail.DeveloperTools -> DeveloperToolsHome
             SettingsDetail.WhatsNew -> WhatsNewHome

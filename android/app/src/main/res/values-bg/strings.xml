@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Диагностичният журнал не можа да се запази.</string>
     <string name="diagnostics_saved">Диагностичният журнал е запазен.</string>
     <string name="appearance_title">Външен вид</string>
+    <string name="language_title">Език</string>
+    <string name="language_device_summary">Език на устройството · %1$s</string>
+    <string name="language_use_device_title">Използване на езика на устройството</string>
+    <string name="language_use_device_subtitle">Устройство: %1$s</string>
+    <string name="language_use_device_unavailable">Езикът %1$s още не е наличен, затова приложението използва английски</string>
+    <string name="language_section_languages">Езици</string>
+    <string name="language_note">Променя се само текстът на приложението. Съобщенията, кодът и изходът на сървъра не се превеждат.</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Оцветяване на кода</string>

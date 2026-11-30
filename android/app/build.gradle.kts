@@ -109,6 +109,19 @@ val appLanguages =
         "ur", "uz", "vi", "zh-rCN", "zh-rTW",
     )
 
+/** A res/values-<qualifier> locale ("pt-rBR", "b+pa+Arab", "in") as a BCP-47 tag ("pt-BR", "pa-Arab", "id"). */
+fun resourceQualifierToLanguageTag(qualifier: String): String {
+    val tag =
+        if (qualifier.startsWith("b+")) {
+            qualifier.removePrefix("b+").replace('+', '-')
+        } else {
+            qualifier.replace("-r", "-")
+        }
+    val legacyLanguageCodes = mapOf("in" to "id", "iw" to "he", "ji" to "yi")
+    val language = tag.substringBefore('-')
+    return legacyLanguageCodes[language]?.let { it + tag.removePrefix(language) } ?: tag
+}
+
 android {
     namespace = "dev.opencode.mobile"
     // Compose 1.13 (BOM 2026.11) requires compile SDK 37.1; hilt-navigation-compose 1.4 needs 37.
@@ -124,6 +137,12 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode ?: 1
         versionName = releaseVersionName ?: defaultVersionName
+        // The in-app Language setting (#1162) lists exactly the languages above, as BCP-47 tags.
+        buildConfigField(
+            "String[]",
+            "APP_LANGUAGE_TAGS",
+            appLanguages.joinToString(prefix = "new String[]{", postfix = "}") { "\"${resourceQualifierToLanguageTag(it)}\"" },
+        )
     }
 
     lint {

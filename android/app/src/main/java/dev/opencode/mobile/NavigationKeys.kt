@@ -20,6 +20,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object AppearanceHome : NavKey
 
+@Serializable data object LanguageHome : NavKey
+
 @Serializable data object ThemePickerHome : NavKey
 
 @Serializable data object SyntaxPickerHome : NavKey

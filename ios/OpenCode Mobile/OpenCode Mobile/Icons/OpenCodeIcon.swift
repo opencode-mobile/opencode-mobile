@@ -68,6 +68,7 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case target = "lucide_target"
     case gitFork = "lucide_git_fork"
     case wrench = "lucide_wrench"
+    case language = "lucide_language"
     case smartphone = "lucide_smartphone"
     case messageSquare = "lucide_message_square"
 

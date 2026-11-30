@@ -1185,6 +1185,13 @@
     <string name="diagnostics_error_save">ཞིབ་དཔྱད་ཟིན་ཐོ་ཉར་ཚགས་འབད་མ་ཚུགས།</string>
     <string name="diagnostics_saved">ཞིབ་དཔྱད་ཟིན་ཐོ་ཉར་ཚགས་འབད་ཡོད།</string>
     <string name="appearance_title">བཟོ་དབྱིབས</string>
+    <string name="language_title">སྐད༌ཡིག</string>
+    <string name="language_device_summary">ཐབས་འཕྲུལ་གྱི་སྐད་ཡིག · %1$s</string>
+    <string name="language_use_device_title">ཐབས་འཕྲུལ་གྱི་སྐད་ཡིག་ལག་ལེན་འཐབ</string>
+    <string name="language_use_device_subtitle">ཐབས་འཕྲུལ: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ད་ལྟོ་ཚུན་ཐོབ་མ་ཚུགས་ལས་ གློག་རིམ་གྱིས་ཨིང་ལིཤ་ཁ་ལག་ལེན་འཐབ་དོ།</string>
+    <string name="language_section_languages">སྐད་ཡིག་ཚུ</string>
+    <string name="language_note">གློག་རིམ་རང་གི་ཡིག་འབྲུ་རྐྱངམ་ཅིག་སོར་འོང་། འཕྲིན་དོན་ ཀོཌ་ དང་ སར་བར་གྱི་ཐོན་འབྲས་ཚུ་ སྐད་བསྒྱུར་མི་འབད།</string>
     <string name="appearance_theme_title">ཁ་དོག་བཀོད་སྒྲིག</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ཀོཌ་གཙོ་བོར་སྟོན་ནི</string>

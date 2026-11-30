@@ -1185,6 +1185,13 @@
     <string name="diagnostics_error_save">មិនអាចរក្សាទុកកំណត់ហេតុវិនិច្ឆ័យបានទេ។</string>
     <string name="diagnostics_saved">បានរក្សាទុកកំណត់ហេតុវិនិច្ឆ័យ។</string>
     <string name="appearance_title">រូបរាង</string>
+    <string name="language_title">ភាសា</string>
+    <string name="language_device_summary">ភាសាឧបករណ៍ · %1$s</string>
+    <string name="language_use_device_title">ប្រើភាសាឧបករណ៍</string>
+    <string name="language_use_device_subtitle">ឧបករណ៍៖ %1$s</string>
+    <string name="language_use_device_unavailable">%1$s មិនទាន់មាននៅឡើយទេ ដូច្នេះកម្មវិធីប្រើភាសាអង់គ្លេស</string>
+    <string name="language_section_languages">ភាសា</string>
+    <string name="language_note">ផ្លាស់ប្ដូរតែអត្ថបទរបស់កម្មវិធីប៉ុណ្ណោះ។ សារ កូដ និងលទ្ធផលម៉ាស៊ីនមេមិនត្រូវបានបកប្រែទេ។</string>
     <string name="appearance_theme_title">ប្រធានបទ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ការបន្លិចកូដ</string>

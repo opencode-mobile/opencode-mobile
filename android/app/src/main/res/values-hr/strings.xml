@@ -1335,6 +1335,13 @@
     <string name="diagnostics_error_save">Spremanje dijagnostičkog zapisa nije uspjelo.</string>
     <string name="diagnostics_saved">Dijagnostički zapis je spremljen.</string>
     <string name="appearance_title">Izgled</string>
+    <string name="language_title">Jezik</string>
+    <string name="language_device_summary">Jezik uređaja · %1$s</string>
+    <string name="language_use_device_title">Koristi jezik uređaja</string>
+    <string name="language_use_device_subtitle">Uređaj: %1$s</string>
+    <string name="language_use_device_unavailable">Jezik %1$s još nije dostupan pa aplikacija koristi engleski</string>
+    <string name="language_section_languages">Jezici</string>
+    <string name="language_note">Mijenja se samo tekst aplikacije. Poruke, kod i izlaz poslužitelja ne prevode se.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Isticanje koda</string>

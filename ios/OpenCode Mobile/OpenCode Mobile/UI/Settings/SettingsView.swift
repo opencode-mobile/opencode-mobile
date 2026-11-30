@@ -6,6 +6,7 @@ import UIKit
 enum SettingsDetail: Hashable {
     case servers
     case appearance
+    case language
     case diagnosticLogs
     case developerTools
     case whatsNew
@@ -28,6 +29,8 @@ struct SettingsView: View {
     @State private var showClearSessionCacheConfirmation = false
     @State private var sessionCacheSizeLabel = String(localized: "settings.session_cache.empty", defaultValue: "Empty")
     @State private var showAppearance = false
+    @State private var showLanguage = false
+    @State private var languagePreferences = AppLanguagePreferences.shared
     @State private var showWhatsNew = false
     @State private var whatsNewStore = WhatsNewStore.shared
     @State private var showRecentWindowPicker = false
@@ -80,6 +83,9 @@ struct SettingsView: View {
         }
         .navigationDestination(isPresented: $showAppearance) {
             AppearanceSettingsView()
+        }
+        .navigationDestination(isPresented: $showLanguage) {
+            LanguageSettingsView()
         }
         .navigationDestination(isPresented: $showWhatsNew) {
             WhatsNewHistoryView()
@@ -318,6 +324,21 @@ struct SettingsView: View {
                 }
             )
             .padding(.horizontal, 16)
+
+            OpenCodeListItem(
+                title: "language.title",
+                subtitle: languagePreferences.summary,
+                selected: isDetailSelected(.language),
+                style: .card,
+                startDecorator: .icon(.language, accessibilityLabel: "language.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenLanguage)
+                    open(.language)
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsLanguage")
 
             OpenCodeListItem(
                 title: "settings.hide_user_directory.title",
@@ -724,6 +745,7 @@ struct SettingsView: View {
         switch detail {
         case .servers: showServers = true
         case .appearance: showAppearance = true
+        case .language: showLanguage = true
         case .diagnosticLogs: showDiagnosticLogs = true
         case .developerTools: showDeveloperTools = true
         case .whatsNew: showWhatsNew = true
@@ -753,6 +775,8 @@ struct SettingsView: View {
             )
         case .appearance:
             AppearanceSettingsView(detailControl: control)
+        case .language:
+            LanguageSettingsView(detailControl: control)
         case .diagnosticLogs:
             DiagnosticLogsView(detailControl: control)
         case .developerTools:

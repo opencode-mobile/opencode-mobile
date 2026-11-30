@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Diagnostiikkalokin tallennus epäonnistui.</string>
     <string name="diagnostics_saved">Diagnostiikkaloki tallennettu.</string>
     <string name="appearance_title">Ulkonäkö</string>
+    <string name="language_title">Kieli</string>
+    <string name="language_device_summary">Laitteen kieli · %1$s</string>
+    <string name="language_use_device_title">Käytä laitteen kieltä</string>
+    <string name="language_use_device_subtitle">Laite: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ei ole vielä saatavilla, joten sovellus käyttää englantia</string>
+    <string name="language_section_languages">Kielet</string>
+    <string name="language_note">Vaihtaa vain sovelluksen omat tekstit. Viestejä, koodia ja palvelimen tulostetta ei käännetä.</string>
     <string name="appearance_theme_title">Teema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Koodin korostus</string>

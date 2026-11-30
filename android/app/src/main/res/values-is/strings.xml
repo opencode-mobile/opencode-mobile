@@ -1260,6 +1260,13 @@
     <string name="diagnostics_error_save">Ekki tókst að vista greiningarannál.</string>
     <string name="diagnostics_saved">Greiningarannáll vistaður.</string>
     <string name="appearance_title">Útlit</string>
+    <string name="language_title">Tungumál</string>
+    <string name="language_device_summary">Tungumál tækis · %1$s</string>
+    <string name="language_use_device_title">Nota tungumál tækisins</string>
+    <string name="language_use_device_subtitle">Tæki: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s er ekki enn í boði, svo appið notar ensku</string>
+    <string name="language_section_languages">Tungumál</string>
+    <string name="language_note">Breytir aðeins texta appsins. Skilaboð, kóði og úttak netþjóns eru ekki þýdd.</string>
     <string name="appearance_theme_title">Þema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Litun kóða</string>
