@@ -452,6 +452,7 @@
     <string name="terminal_key_down">تھلے</string>
     <string name="terminal_key_left">کھبے</string>
     <string name="terminal_key_right">سجے</string>
+    <string name="terminal_select_text">لکھت چُنو</string>
     <string name="session_chat_loading">سیشن لوڈ ہو رہیا اے</string>
     <string name="session_chat_more_options">ہور آپشن</string>
     <string name="session_chat_menu_rename">سیشن دا ناں بدلو</string>

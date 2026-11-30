@@ -452,6 +452,7 @@
     <string name="terminal_key_down">ތިރިއަށް</string>
     <string name="terminal_key_left">ވާތަށް</string>
     <string name="terminal_key_right">ކަނާތަށް</string>
+    <string name="terminal_select_text">ޓެކްސްޓް ހޮވާ</string>
     <string name="session_chat_loading">ސެޝަން ލޯޑުކުރަނީ</string>
     <string name="session_chat_more_options">އިތުރު އޮޕްޝަންތައް</string>
     <string name="session_chat_menu_rename">ސެޝަންގެ ނަން ބަދަލުކުރޭ</string>

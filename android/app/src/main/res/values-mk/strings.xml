@@ -452,6 +452,7 @@
     <string name="terminal_key_down">Долу</string>
     <string name="terminal_key_left">Лево</string>
     <string name="terminal_key_right">Десно</string>
+    <string name="terminal_select_text">Изберете текст</string>
     <string name="session_chat_loading">Се вчитува сесијата</string>
     <string name="session_chat_more_options">Повеќе опции</string>
     <string name="session_chat_menu_rename">Преименувај сесија</string>

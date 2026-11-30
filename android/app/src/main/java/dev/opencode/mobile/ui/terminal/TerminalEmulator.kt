@@ -21,8 +21,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import org.json.JSONObject
+import java.net.URI
 
 sealed interface TerminalEmulatorEvent {
     data object Ready : TerminalEmulatorEvent
@@ -35,18 +38,53 @@ sealed interface TerminalEmulatorEvent {
         val cols: Int,
         val rows: Int,
     ) : TerminalEmulatorEvent
+
+    /** A tap landed on an http(s) URL in the output. */
+    data class OpenLink(
+        val url: String,
+    ) : TerminalEmulatorEvent
+}
+
+/** Reads from the terminal page the [TerminalEmulator] it is passed to has loaded. */
+class TerminalEmulatorController {
+    internal var webView: WebView? = null
+
+    /** Everything in the terminal, scrollback included; empty before the page has loaded. */
+    fun readText(onText: (String) -> Unit) {
+        val target = webView ?: return onText("")
+        target.evaluateJavascript("window.terminalText ? window.terminalText() : \"\"") { raw ->
+            onText(decodeJsStringResult(raw))
+        }
+    }
+}
+
+/** `evaluateJavascript` hands back the result as JSON: a string arrives quoted and escaped. */
+internal fun decodeJsStringResult(raw: String?): String {
+    if (raw.isNullOrEmpty()) return ""
+    val value = runCatching { Json.parseToJsonElement(raw) as? JsonPrimitive }.getOrNull()
+    return value?.takeIf { it.isString }?.content.orEmpty()
+}
+
+/** [url] when it is an absolute http(s) URL with a host, the only links the terminal opens. */
+internal fun terminalLinkOrNull(url: String): String? {
+    val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    if (scheme != "http" && scheme != "https") return null
+    if (uri.host.isNullOrEmpty()) return null
+    return url.trim()
 }
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun TerminalEmulator(
-    output: SharedFlow<String>,
+    output: Flow<String>,
     backgroundHex: String,
     foregroundHex: String,
     onEvent: (TerminalEmulatorEvent) -> Unit,
     modifier: Modifier = Modifier,
     /** xterm font size in CSS px (dp); follows the Code text size (#1044). */
     fontSizePx: Float = TERMINAL_BASE_FONT_SIZE_PX,
+    controller: TerminalEmulatorController? = null,
 ) {
     val onEventState by rememberUpdatedState(onEvent)
     val fontSizeState by rememberUpdatedState(fontSizePx)
@@ -140,6 +178,7 @@ fun TerminalEmulator(
                 }
                 loadUrl("file:///android_asset/terminal/index.html")
                 webView = this
+                controller?.webView = this
             }
         },
         update = { target ->
@@ -152,6 +191,7 @@ fun TerminalEmulator(
             target.removeJavascriptInterface("AndroidTerminal")
             target.destroy()
             webView = null
+            if (controller?.webView === target) controller.webView = null
         },
     )
 }
@@ -178,6 +218,7 @@ private fun parseEmulatorMessage(message: String): TerminalEmulatorEvent? {
                 cols = obj.optInt("cols"),
                 rows = obj.optInt("rows"),
             )
+        "link" -> terminalLinkOrNull(obj.optString("url"))?.let(TerminalEmulatorEvent::OpenLink)
         else -> null
     }
 }

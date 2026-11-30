@@ -28,6 +28,7 @@
     "graphics:editor": "node scripts/launch-graphics/editor.mjs",
     "graphics:render": "node scripts/launch-graphics/render.mjs",
     "graphics:test": "node --test scripts/launch-graphics/*.test.mjs",
+    "terminal-web:test": "node --test scripts/terminal-web/*.test.mjs",
     "themes:generate-syntax": "node scripts/generate-syntax-presets.mjs"
   },
   "devDependencies": {
