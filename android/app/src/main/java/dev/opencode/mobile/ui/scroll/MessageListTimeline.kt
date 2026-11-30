@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.scroll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -245,6 +246,7 @@ internal fun <T> MessageListReversedTimelineColumn(
         ) -> Unit,
 ) {
     val bottomAnchorHeight = MessageListTimelineDefaults.bottomAnchorHeight
+    val arrivals = rememberMessageListArrivals()
 
     LazyColumn(
         state = timeline.listState,
@@ -257,11 +259,15 @@ internal fun <T> MessageListReversedTimelineColumn(
         }
         if (statusIndicatorKey != null && statusIndicatorContent != null) {
             item(key = statusIndicatorKey) {
-                statusIndicatorContent()
+                Box(messageListRowMotion(arriving = arrivals.isArrival(statusIndicatorKey))) {
+                    statusIndicatorContent()
+                }
             }
         } else if (workingIndicatorKey != null && workingIndicatorContent != null) {
             item(key = workingIndicatorKey) {
-                workingIndicatorContent()
+                Box(messageListRowMotion(arriving = arrivals.isArrival(workingIndicatorKey))) {
+                    workingIndicatorContent()
+                }
             }
         }
         itemsIndexed(
@@ -276,11 +282,16 @@ internal fun <T> MessageListReversedTimelineColumn(
                 reversedIndex == 0 &&
                     !statusTakesSpace &&
                     workingIndicatorContent == null
-            itemContent(
-                item,
-                isNewestMessage,
-                if (isNewestMessage) timeline.onLastMessageContentSizeSettled else null,
-            )
+            val itemKey = key(item)
+            // Only the newest edge plays the enter animation; older pages load in place.
+            val arriving = remember(itemKey) { arrivals.isArrival(itemKey) && reversedIndex <= 1 }
+            Box(messageListRowMotion(arriving = arriving)) {
+                itemContent(
+                    item,
+                    isNewestMessage,
+                    if (isNewestMessage) timeline.onLastMessageContentSizeSettled else null,
+                )
+            }
         }
     }
 }
