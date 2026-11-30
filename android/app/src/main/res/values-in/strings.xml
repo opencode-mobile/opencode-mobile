@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Masukkan kode pemasangan</string>
     <string name="connection_error_pairing_link_expired">Tautan pemasangan ini kedaluwarsa atau sudah dipakai</string>
     <string name="connection_error_duplicate_profile">Server dengan host dan nama pengguna ini sudah tersimpan</string>
+    <string name="connection_save_conflict_title">Perbarui server tersimpan?</string>
+    <string name="connection_save_conflict_message">“%1$s” sudah menggunakan alamat dan nama pengguna ini. Perbarui dengan login baru? Sesinya tetap ada.</string>
+    <string name="connection_save_conflict_update">Perbarui</string>
     <string name="connection_error_qr_scan_failed">QR tidak tersambung. API pemasangan OpenCode 2 masih berubah, jadi pemindaian bisa gagal padahal aplikasi ini berfungsi. Masukkan host lalu hubungkan. Kata sandi bersifat opsional. Kode pemasangan juga bisa dipakai.</string>
     <string name="connection_error_unreachable">Tidak dapat menjangkau server</string>
     <string name="server_error_pairing_expired">Pemasangan kedaluwarsa, pasangkan ulang</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">Sedang dipakai</string>
     <string name="home_servers_sheet_switch_to">Beralih ke</string>
     <string name="home_servers_sheet_manage">Kelola di Pengaturan</string>
+    <string name="home_servers_sheet_sign_in_failed">Login gagal</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server menolak login yang tersimpan.</string>
+    <string name="home_servers_sheet_repair">Pasangkan ulang</string>
     <string name="home_more_options">Opsi lainnya</string>
     <string name="home_filter_sheet_title">Filter berdasarkan proyek</string>
     <string name="home_empty_title">Belum ada proyek</string>

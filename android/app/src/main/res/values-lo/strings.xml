@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">ໃສ່ລະຫັດຈັບຄູ່</string>
     <string name="connection_error_pairing_link_expired">ລິ້ງຈັບຄູ່ນີ້ໝົດອາຍຸ ຫຼື ຖືກໃຊ້ແລ້ວ</string>
     <string name="connection_error_duplicate_profile">ມີເຊີບເວີທີ່ໃຊ້ໂຮສ ແລະ ຊື່ຜູ້ໃຊ້ນີ້ບັນທຶກໄວ້ແລ້ວ</string>
+    <string name="connection_save_conflict_title">ອັບເດດເຊີບເວີທີ່ບັນທຶກໄວ້ບໍ?</string>
+    <string name="connection_save_conflict_message">“%1$s” ໃຊ້ທີ່ຢູ່ ແລະ ຊື່ຜູ້ໃຊ້ນີ້ແລ້ວ. ອັບເດດດ້ວຍການເຂົ້າສູ່ລະບົບໃໝ່ບໍ? ເຊດຊັນຂອງມັນຍັງຢູ່.</string>
+    <string name="connection_save_conflict_update">ອັບເດດ</string>
     <string name="connection_error_qr_scan_failed">QR ເຊື່ອມຕໍ່ບໍ່ໄດ້. API ຈັບຄູ່ຂອງ OpenCode 2 ຍັງປ່ຽນແປງຢູ່, ການສະແກນຈຶ່ງອາດລົ້ມເຫຼວທັງທີ່ແອັບເຮັດວຽກປົກກະຕິ. ໃຫ້ໃສ່ໂຮສ ແລ້ວເຊື່ອມຕໍ່. ລະຫັດຜ່ານເປັນທາງເລືອກ. ໃຊ້ລະຫັດຈັບຄູ່ກໍໄດ້.</string>
     <string name="connection_error_unreachable">ເຂົ້າເຖິງເຊີບເວີບໍ່ໄດ້</string>
     <string name="server_error_pairing_expired">ການຈັບຄູ່ໝົດອາຍຸ, ຈັບຄູ່ໃໝ່</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">ກຳລັງໃຊ້</string>
     <string name="home_servers_sheet_switch_to">ສະຫຼັບໄປຫາ</string>
     <string name="home_servers_sheet_manage">ຈັດການໃນການຕັ້ງຄ່າ</string>
+    <string name="home_servers_sheet_sign_in_failed">ເຂົ້າສູ່ລະບົບບໍ່ສຳເລັດ</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">ເຊີບເວີປະຕິເສດການເຂົ້າສູ່ລະບົບທີ່ບັນທຶກໄວ້.</string>
+    <string name="home_servers_sheet_repair">ຈັບຄູ່ໃໝ່</string>
     <string name="home_more_options">ຕົວເລືອກເພີ່ມເຕີມ</string>
     <string name="home_filter_sheet_title">ກັ່ນຕອງຕາມໂຄງການ</string>
     <string name="home_empty_title">ຍັງບໍ່ມີໂຄງການ</string>

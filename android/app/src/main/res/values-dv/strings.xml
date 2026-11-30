@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">ޕެއަރިންގ ކޯޑެއް ލިޔޭ</string>
     <string name="connection_error_pairing_link_expired">މި ޕެއަރިންގ ލިންކުގެ މުއްދަތު ހަމަވެއްޖެ ނުވަތަ ކުރިން ބޭނުންކޮށްފައި</string>
     <string name="connection_error_duplicate_profile">މި ހޯސްޓާއި ޔޫޒަރނޭމާއެކު ސަރވަރެއް ކުރިންވެސް ރައްކާކޮށްފައި ހުރި</string>
+    <string name="connection_save_conflict_title">ރައްކާކުރެވިފައިވާ ސަރވަރު އަޕްޑޭޓްކުރަންތަ؟</string>
+    <string name="connection_save_conflict_message">“%1$s” މި އެޑްރެހާއި ޔޫޒަރނޭމް ކުރިންވެސް ބޭނުންކުރޭ. އައު ސައިން-އިން އިން އެ އަޕްޑޭޓްކުރަންތަ؟ އޭގެ ސެޝަންތައް ބާކީ ހުންނާނެ.</string>
+    <string name="connection_save_conflict_update">އަޕްޑޭޓްކުރޭ</string>
     <string name="connection_error_qr_scan_failed">QR އިން ނުގުޅުނު. OpenCode 2 ގެ ޕެއަރިންގ API އަދިވެސް ބަދަލުވަމުންދާތީ، މި އެޕް ރަނގަޅަށް މަސައްކަތްކުރިޔަސް ސްކޭނެއް ފެއިލްވެދާނެ. ހޯސްޓް ލިޔެ ގުޅުވާ. ޕާސްވޯޑް އިޚްތިޔާރީ. ޕެއަރިންގ ކޯޑަކުންވެސް ކެނޭނެ.</string>
     <string name="connection_error_unreachable">ސަރވަރަށް ވާސިލެއް ނުވެވުނު</string>
     <string name="server_error_pairing_expired">ޕެއަރިންގ ހަމަވެއްޖެ، އަލުން ޕެއަރކުރޭ</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">މިހާރު ބޭނުންކުރަނީ</string>
     <string name="home_servers_sheet_switch_to">ބަދަލުވާ</string>
     <string name="home_servers_sheet_manage">ސެޓިންގސްގައި މެނޭޖްކުރޭ</string>
+    <string name="home_servers_sheet_sign_in_failed">ސައިން-އިން ނުވި</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">ސަރވަރު، ރައްކާކުރެވިފައިވާ ސައިން-އިން ގަބޫލެއް ނުކުރި.</string>
+    <string name="home_servers_sheet_repair">އަލުން ޕެއަރކުރޭ</string>
     <string name="home_more_options">އިތުރު އޮޕްޝަންތައް</string>
     <string name="home_filter_sheet_title">ޕްރޮޖެކްޓުން ފިލްޓަރކުރޭ</string>
     <string name="home_empty_title">އަދި ޕްރޮޖެކްޓެއް ނެތް</string>

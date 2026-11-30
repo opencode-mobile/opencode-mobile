@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Wpisz kod parowania</string>
     <string name="connection_error_pairing_link_expired">Ten link parowania wygasł lub został już użyty</string>
     <string name="connection_error_duplicate_profile">Serwer z tym hostem i nazwą użytkownika jest już zapisany</string>
+    <string name="connection_save_conflict_title">Zaktualizować zapisany serwer?</string>
+    <string name="connection_save_conflict_message">„%1$s” już używa tego adresu i nazwy użytkownika. Zaktualizować go nowymi danymi logowania? Jego sesje zostaną.</string>
+    <string name="connection_save_conflict_update">Aktualizuj</string>
     <string name="connection_error_qr_scan_failed">Nie udało się połączyć przez kod QR. API parowania OpenCode 2 wciąż się zmienia, więc skanowanie może się nie udać, mimo że aplikacja działa. Wpisz host i połącz. Hasło jest opcjonalne. Kod parowania też działa.</string>
     <string name="connection_error_unreachable">Nie można połączyć się z serwerem</string>
     <string name="server_error_pairing_expired">Parowanie wygasło, sparuj ponownie</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">W użyciu</string>
     <string name="home_servers_sheet_switch_to">Przełącz na</string>
     <string name="home_servers_sheet_manage">Zarządzaj w Ustawieniach</string>
+    <string name="home_servers_sheet_sign_in_failed">Błąd logowania</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serwer odrzucił zapisane dane logowania.</string>
+    <string name="home_servers_sheet_repair">Sparuj ponownie</string>
     <string name="home_more_options">Więcej opcji</string>
     <string name="home_filter_sheet_title">Filtruj według projektu</string>
     <string name="home_empty_title">Brak projektów</string>

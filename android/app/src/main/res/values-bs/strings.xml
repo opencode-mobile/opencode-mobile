@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Unesi kod za uparivanje</string>
     <string name="connection_error_pairing_link_expired">Ovaj link za uparivanje je istekao ili je već iskorišten</string>
     <string name="connection_error_duplicate_profile">Server s ovim hostom i korisničkim imenom je već sačuvan</string>
+    <string name="connection_save_conflict_title">Ažurirati sačuvani server?</string>
+    <string name="connection_save_conflict_message">„%1$s“ već koristi ovu adresu i korisničko ime. Ažurirati ga novom prijavom? Njegove sesije ostaju.</string>
+    <string name="connection_save_conflict_update">Ažuriraj</string>
     <string name="connection_error_qr_scan_failed">QR nije uspostavio vezu. API za uparivanje u OpenCode 2 se još mijenja, pa skeniranje može propasti iako aplikacija radi. Unesi host i poveži se. Lozinka je opcionalna. Kod za uparivanje također radi.</string>
     <string name="connection_error_unreachable">Server nije dostupan</string>
     <string name="server_error_pairing_expired">Uparivanje je isteklo, upari ponovo</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">Trenutno u upotrebi</string>
     <string name="home_servers_sheet_switch_to">Prebaci na</string>
     <string name="home_servers_sheet_manage">Upravljaj u Postavkama</string>
+    <string name="home_servers_sheet_sign_in_failed">Prijava nije uspjela</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server je odbio sačuvanu prijavu.</string>
+    <string name="home_servers_sheet_repair">Upari ponovo</string>
     <string name="home_more_options">Više opcija</string>
     <string name="home_filter_sheet_title">Filtriraj po projektu</string>
     <string name="home_empty_title">Još nema projekata</string>

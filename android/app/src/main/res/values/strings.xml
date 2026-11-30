@@ -75,6 +75,10 @@
     <string name="connection_error_enter_pairing_code">Enter a pairing code</string>
     <string name="connection_error_pairing_link_expired">This pairing link expired or was already used</string>
     <string name="connection_error_duplicate_profile">A server with this host and username is already saved</string>
+    <string name="connection_save_conflict_title">Update saved server?</string>
+    <!-- %1$s is the saved server's name. -->
+    <string name="connection_save_conflict_message">“%1$s” already uses this address and username. Update it with the new sign-in? Its sessions stay.</string>
+    <string name="connection_save_conflict_update">Update</string>
     <string name="connection_error_qr_scan_failed">QR didn\'t connect. OpenCode 2\'s pairing API is still changing, so a scan can fail while this app is working. Enter the host and connect. Password is optional. A pairing code works too.</string>
     <string name="connection_error_unreachable">Unable to reach the server</string>
     <!-- The app's own words for server errors it recognises; other server errors show the server's text. -->
@@ -242,6 +246,9 @@
     <string name="home_servers_sheet_using_now">Using now</string>
     <string name="home_servers_sheet_switch_to">Switch to</string>
     <string name="home_servers_sheet_manage">Manage in Settings</string>
+    <string name="home_servers_sheet_sign_in_failed">Sign-in failed</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">The server rejected the saved sign-in.</string>
+    <string name="home_servers_sheet_repair">Re-pair</string>
     <string name="home_more_options">More options</string>
     <string name="home_filter_sheet_title">Filter by project</string>
     <string name="home_empty_title">No projects yet</string>

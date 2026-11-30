@@ -164,6 +164,24 @@ struct ConnectionSetupView: View {
                 viewModel.dismissCleartextWarning()
             }
         )
+        .openCodeDialog(
+            isPresented: Binding(
+                get: { viewModel.saveConflict != nil },
+                set: { shown in if !shown { viewModel.dismissSaveConflict() } }
+            ),
+            title: "connection.save_conflict.title",
+            subtitle: viewModel.saveConflictMessage,
+            primaryOption: OpenCodeDialogOption(title: "connection.save_conflict.update") {
+                Task {
+                    if await viewModel.confirmSaveConflict() {
+                        close()
+                    }
+                }
+            },
+            secondaryOption: OpenCodeDialogOption(title: "common.cancel") {
+                viewModel.dismissSaveConflict()
+            }
+        )
         .fullScreenCover(isPresented: $showPairingScanner) {
             PairingQRScannerView(
                 onScanned: { raw in

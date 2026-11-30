@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">የማጣመሪያ ኮድ ያስገቡ</string>
     <string name="connection_error_pairing_link_expired">ይህ የማጣመሪያ አገናኝ ጊዜው አልፎበታል ወይም ቀድሞ ጥቅም ላይ ውሏል</string>
     <string name="connection_error_duplicate_profile">ይህ አስተናጋጅ እና የተጠቃሚ ስም ያለው አገልጋይ አስቀድሞ ተቀምጧል</string>
+    <string name="connection_save_conflict_title">የተቀመጠውን አገልጋይ ያዘምኑ?</string>
+    <string name="connection_save_conflict_message">«%1$s» ይህን አድራሻ እና የተጠቃሚ ስም አስቀድሞ ይጠቀማል። በአዲሱ መግቢያ ይዘምን? ክፍለ ጊዜዎቹ ይቆያሉ።</string>
+    <string name="connection_save_conflict_update">ያዘምኑ</string>
     <string name="connection_error_qr_scan_failed">QR አልተገናኘም። የOpenCode 2 የማጣመሪያ API አሁንም እየተቀየረ ነው፣ ስለዚህ መተግበሪያው በትክክል እየሰራ ሳለ መቃኘት ሊከሽፍ ይችላል። አስተናጋጁን ያስገቡና ያገናኙ። የይለፍ ቃል አማራጭ ነው። የማጣመሪያ ኮድም ይሰራል።</string>
     <string name="connection_error_unreachable">አገልጋዩን ማግኘት አልተቻለም</string>
     <string name="server_error_pairing_expired">ማጣመሩ ጊዜው አልፎበታል፣ እንደገና ያጣምሩ</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">አሁን በመጠቀም ላይ</string>
     <string name="home_servers_sheet_switch_to">ወደ ሌላ ቀይር</string>
     <string name="home_servers_sheet_manage">በቅንጅቶች ውስጥ ያስተዳድሩ</string>
+    <string name="home_servers_sheet_sign_in_failed">መግባት አልተሳካም</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">አገልጋዩ የተቀመጠውን መግቢያ ውድቅ አደረገው።</string>
+    <string name="home_servers_sheet_repair">እንደገና ያጣምሩ</string>
     <string name="home_more_options">ተጨማሪ አማራጮች</string>
     <string name="home_filter_sheet_title">በፕሮጀክት ያጣሩ</string>
     <string name="home_empty_title">እስካሁን ፕሮጀክት የለም</string>

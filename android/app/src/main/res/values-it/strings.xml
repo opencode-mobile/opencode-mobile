@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Inserisci un codice di abbinamento</string>
     <string name="connection_error_pairing_link_expired">Questo link di abbinamento è scaduto o è già stato usato</string>
     <string name="connection_error_duplicate_profile">Esiste già un server salvato con questo host e nome utente</string>
+    <string name="connection_save_conflict_title">Aggiornare il server salvato?</string>
+    <string name="connection_save_conflict_message">«%1$s» usa già questo indirizzo e questo nome utente. Aggiornarlo con il nuovo accesso? Le sue sessioni restano.</string>
+    <string name="connection_save_conflict_update">Aggiorna</string>
     <string name="connection_error_qr_scan_failed">Connessione con il QR non riuscita. L\'API di abbinamento di OpenCode 2 è ancora in evoluzione, quindi una scansione può fallire anche se l\'app funziona. Inserisci l\'host e connettiti. La password è facoltativa. Funziona anche un codice di abbinamento.</string>
     <string name="connection_error_unreachable">Impossibile raggiungere il server</string>
     <string name="server_error_pairing_expired">Abbinamento scaduto, abbina di nuovo</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">In uso</string>
     <string name="home_servers_sheet_switch_to">Passa a</string>
     <string name="home_servers_sheet_manage">Gestisci in Impostazioni</string>
+    <string name="home_servers_sheet_sign_in_failed">Accesso non riuscito</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Il server ha rifiutato l\'accesso salvato.</string>
+    <string name="home_servers_sheet_repair">Abbina di nuovo</string>
     <string name="home_more_options">Altre opzioni</string>
     <string name="home_filter_sheet_title">Filtra per progetto</string>
     <string name="home_empty_title">Ancora nessun progetto</string>

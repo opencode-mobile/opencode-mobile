@@ -9,6 +9,12 @@ struct ConnectionProfileListMetaTests {
         #expect(ConnectionProfileListMeta.status(profile, isActive: true)?.text.resolved == "Active")
     }
 
+    @Test func activeWhoseSignInFailed_errorPill() {
+        let status = ConnectionProfileListMeta.status(profile(api: .v2), isActive: true, signInFailed: true)
+        #expect(status?.text.resolved == "Sign-in failed")
+        #expect(status?.tone == .error)
+    }
+
     @Test func otherWithProtocol_compactInfoPill() {
         let profile = profile(api: .v1)
         #expect(ConnectionProfileListMeta.caption(profile, isActive: false) == nil)

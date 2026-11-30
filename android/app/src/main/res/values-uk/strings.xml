@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Введіть код сполучення</string>
     <string name="connection_error_pairing_link_expired">Це посилання для сполучення прострочене або вже використане</string>
     <string name="connection_error_duplicate_profile">Сервер із таким хостом та іменем користувача вже збережено</string>
+    <string name="connection_save_conflict_title">Оновити збережений сервер?</string>
+    <string name="connection_save_conflict_message">«%1$s» вже використовує цю адресу й ім’я користувача. Оновити його з новими даними входу? Його сесії збережуться.</string>
+    <string name="connection_save_conflict_update">Оновити</string>
     <string name="connection_error_qr_scan_failed">Не вдалося підключитися через QR. API сполучення OpenCode 2 ще змінюється, тож сканування може не вдатися, хоча застосунок працює. Введіть хост і підключіться. Пароль необов\'язковий. Код сполучення теж підійде.</string>
     <string name="connection_error_unreachable">Не вдається з\'єднатися із сервером</string>
     <string name="server_error_pairing_expired">Сполучення прострочено, повторіть його</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">Використовується</string>
     <string name="home_servers_sheet_switch_to">Перемкнутися на</string>
     <string name="home_servers_sheet_manage">Керувати в налаштуваннях</string>
+    <string name="home_servers_sheet_sign_in_failed">Помилка входу</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Сервер відхилив збережені дані входу.</string>
+    <string name="home_servers_sheet_repair">Повторити сполучення</string>
     <string name="home_more_options">Інші дії</string>
     <string name="home_filter_sheet_title">Фільтр за проєктом</string>
     <string name="home_empty_title">Проєктів ще немає</string>

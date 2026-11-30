@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Մուտքագրեք զուգակցման կոդը</string>
     <string name="connection_error_pairing_link_expired">Զուգակցման այս հղումը ժամկետանց է կամ արդեն օգտագործվել է</string>
     <string name="connection_error_duplicate_profile">Այս հասցեով և օգտանունով սերվեր արդեն պահպանված է</string>
+    <string name="connection_save_conflict_title">Թարմացնե՞լ պահված սերվերը</string>
+    <string name="connection_save_conflict_message">«%1$s» սերվերն արդեն օգտագործում է այս հասցեն և օգտանունը։ Թարմացնե՞լ այն նոր մուտքի տվյալներով։ Նրա նիստերը կպահպանվեն։</string>
+    <string name="connection_save_conflict_update">Թարմացնել</string>
     <string name="connection_error_qr_scan_failed">QR-ով միանալ չհաջողվեց։ OpenCode 2-ի զուգակցման API-ն դեռ փոփոխվում է, ուստի սկանավորումը կարող է ձախողվել, նույնիսկ երբ հավելվածը նորմալ է աշխատում։ Մուտքագրեք հասցեն և միացեք։ Գաղտնաբառը պարտադիր չէ։ Կարող եք օգտագործել նաև զուգակցման կոդ։</string>
     <string name="connection_error_unreachable">Չհաջողվեց կապ հաստատել սերվերի հետ</string>
     <string name="server_error_pairing_expired">Զուգակցման ժամկետը լրացել է, կրկին զուգակցեք</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Այժմ օգտագործվում է</string>
     <string name="home_servers_sheet_switch_to">Անցնել</string>
     <string name="home_servers_sheet_manage">Կառավարել կարգավորումներում</string>
+    <string name="home_servers_sheet_sign_in_failed">Մուտքը ձախողվեց</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Սերվերը մերժեց պահված մուտքի տվյալները։</string>
+    <string name="home_servers_sheet_repair">Կրկին զուգակցել</string>
     <string name="home_more_options">Այլ ընտրանքներ</string>
     <string name="home_filter_sheet_title">Զտել ըստ նախագծի</string>
     <string name="home_empty_title">Դեռ նախագծեր չկան</string>

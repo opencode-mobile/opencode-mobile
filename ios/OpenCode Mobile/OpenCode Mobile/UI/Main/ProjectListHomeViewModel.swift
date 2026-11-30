@@ -115,6 +115,10 @@ struct HomeUiState: Equatable {
     var content: ProjectListHomeState = .probing
     var servers = HomeServersChrome()
     var liveConnectionStatus: SessionConnectionStatus = .offline
+    /// The active server rejected the saved sign-in; the Servers sheet offers Re-pair.
+    var activeServerSignInFailed: Bool {
+        servers.active != nil && liveConnectionStatus == .authFailed
+    }
     /// Soft pull-to-refresh indicator; content stays on Loaded/Empty.
     var isRefreshing = false
     /// Shared home snackbar: project removal plus archive / delete failures.

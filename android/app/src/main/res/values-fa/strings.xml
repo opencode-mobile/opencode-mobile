@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">کد جفت‌سازی را وارد کنید</string>
     <string name="connection_error_pairing_link_expired">این پیوند جفت‌سازی منقضی شده یا قبلاً استفاده شده است</string>
     <string name="connection_error_duplicate_profile">سروری با این میزبان و نام کاربری قبلاً ذخیره شده است</string>
+    <string name="connection_save_conflict_title">سرور ذخیره‌شده به‌روزرسانی شود؟</string>
+    <string name="connection_save_conflict_message">«%1$s» از قبل از همین نشانی و نام کاربری استفاده می‌کند. با ورود جدید به‌روزرسانی شود؟ جلسات آن حفظ می‌شوند.</string>
+    <string name="connection_save_conflict_update">به‌روزرسانی</string>
     <string name="connection_error_qr_scan_failed">اتصال با QR انجام نشد. API جفت‌سازی OpenCode 2 هنوز در حال تغییر است، پس ممکن است اسکن ناموفق باشد در حالی که این برنامه درست کار می‌کند. میزبان را وارد کنید و متصل شوید. رمز عبور اختیاری است. کد جفت‌سازی هم کار می‌کند.</string>
     <string name="connection_error_unreachable">دسترسی به سرور ممکن نیست</string>
     <string name="server_error_pairing_expired">جفت‌سازی منقضی شد، دوباره جفت کنید</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">در حال استفاده</string>
     <string name="home_servers_sheet_switch_to">تغییر به</string>
     <string name="home_servers_sheet_manage">مدیریت در تنظیمات</string>
+    <string name="home_servers_sheet_sign_in_failed">ورود ناموفق بود</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">سرور ورود ذخیره‌شده را نپذیرفت.</string>
+    <string name="home_servers_sheet_repair">جفت‌سازی دوباره</string>
     <string name="home_more_options">گزینه‌های بیشتر</string>
     <string name="home_filter_sheet_title">فیلتر بر اساس پروژه</string>
     <string name="home_empty_title">هنوز پروژه‌ای نیست</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Zadejte párovací kód</string>
     <string name="connection_error_pairing_link_expired">Tento párovací odkaz vypršel nebo už byl použit</string>
     <string name="connection_error_duplicate_profile">Server s tímto hostitelem a uživatelským jménem už je uložen</string>
+    <string name="connection_save_conflict_title">Aktualizovat uložený server?</string>
+    <string name="connection_save_conflict_message">„%1$s“ už používá tuto adresu a uživatelské jméno. Aktualizovat ho novým přihlášením? Jeho relace zůstanou.</string>
+    <string name="connection_save_conflict_update">Aktualizovat</string>
     <string name="connection_error_qr_scan_failed">Připojení přes QR se nezdařilo. API pro párování v OpenCode 2 se stále mění, takže skenování může selhat, i když aplikace funguje. Zadejte hostitele a připojte se. Heslo je volitelné. Funguje také párovací kód.</string>
     <string name="connection_error_unreachable">Server není dostupný</string>
     <string name="server_error_pairing_expired">Párování vypršelo, spárujte znovu</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">Právě používáno</string>
     <string name="home_servers_sheet_switch_to">Přepnout na</string>
     <string name="home_servers_sheet_manage">Spravovat v Nastavení</string>
+    <string name="home_servers_sheet_sign_in_failed">Přihlášení selhalo</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server odmítl uložené přihlášení.</string>
+    <string name="home_servers_sheet_repair">Znovu spárovat</string>
     <string name="home_more_options">Další možnosti</string>
     <string name="home_filter_sheet_title">Filtrovat podle projektu</string>
     <string name="home_empty_title">Zatím žádné projekty</string>

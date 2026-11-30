@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Bir eşleştirme kodu gir</string>
     <string name="connection_error_pairing_link_expired">Bu eşleştirme bağlantısının süresi doldu veya zaten kullanıldı</string>
     <string name="connection_error_duplicate_profile">Bu ana makine ve kullanıcı adına sahip bir sunucu zaten kayıtlı</string>
+    <string name="connection_save_conflict_title">Kayıtlı sunucu güncellensin mi?</string>
+    <string name="connection_save_conflict_message">“%1$s” bu adresi ve kullanıcı adını zaten kullanıyor. Yeni girişle güncellensin mi? Oturumları korunur.</string>
+    <string name="connection_save_conflict_update">Güncelle</string>
     <string name="connection_error_qr_scan_failed">QR bağlanmadı. OpenCode 2\'nin eşleştirme API\'si hâlâ değişiyor, bu yüzden uygulama çalışırken de tarama başarısız olabilir. Ana makineyi girip bağlan. Parola isteğe bağlıdır. Eşleştirme kodu da işe yarar.</string>
     <string name="connection_error_unreachable">Sunucuya ulaşılamıyor</string>
     <string name="server_error_pairing_expired">Eşleştirmenin süresi doldu, yeniden eşleştir</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Şu an kullanılıyor</string>
     <string name="home_servers_sheet_switch_to">Şuna geç</string>
     <string name="home_servers_sheet_manage">Ayarlar\'dan yönet</string>
+    <string name="home_servers_sheet_sign_in_failed">Giriş başarısız</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Sunucu kayıtlı girişi reddetti.</string>
+    <string name="home_servers_sheet_repair">Yeniden eşleştir</string>
     <string name="home_more_options">Diğer seçenekler</string>
     <string name="home_filter_sheet_title">Projeye göre filtrele</string>
     <string name="home_empty_title">Henüz proje yok</string>

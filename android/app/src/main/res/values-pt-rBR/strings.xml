@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Insira um código de pareamento</string>
     <string name="connection_error_pairing_link_expired">Este link de pareamento expirou ou já foi usado</string>
     <string name="connection_error_duplicate_profile">Já existe um servidor salvo com este host e usuário</string>
+    <string name="connection_save_conflict_title">Atualizar servidor salvo?</string>
+    <string name="connection_save_conflict_message">“%1$s” já usa este endereço e nome de usuário. Atualizar com o novo login? As sessões dele continuam.</string>
+    <string name="connection_save_conflict_update">Atualizar</string>
     <string name="connection_error_qr_scan_failed">O QR não conectou. A API de pareamento do OpenCode 2 ainda está mudando, então a leitura pode falhar mesmo com o app funcionando. Informe o host e conecte. A senha é opcional. Um código de pareamento também funciona.</string>
     <string name="connection_error_unreachable">Não foi possível acessar o servidor</string>
     <string name="server_error_pairing_expired">Pareamento expirado, pareie novamente</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">Em uso</string>
     <string name="home_servers_sheet_switch_to">Alternar para</string>
     <string name="home_servers_sheet_manage">Gerenciar em Configurações</string>
+    <string name="home_servers_sheet_sign_in_failed">Falha no login</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">O servidor rejeitou o login salvo.</string>
+    <string name="home_servers_sheet_repair">Parear novamente</string>
     <string name="home_more_options">Mais opções</string>
     <string name="home_filter_sheet_title">Filtrar por projeto</string>
     <string name="home_empty_title">Ainda sem projetos</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Adj meg egy párosítási kódot</string>
     <string name="connection_error_pairing_link_expired">Ez a párosítási hivatkozás lejárt, vagy már felhasználták</string>
     <string name="connection_error_duplicate_profile">Ilyen gazdagéppel és felhasználónévvel már van mentett kiszolgáló</string>
+    <string name="connection_save_conflict_title">Frissíted a mentett kiszolgálót?</string>
+    <string name="connection_save_conflict_message">A(z) „%1$s” már ezt a címet és felhasználónevet használja. Frissíted az új bejelentkezéssel? A munkamenetei megmaradnak.</string>
+    <string name="connection_save_conflict_update">Frissítés</string>
     <string name="connection_error_qr_scan_failed">A QR nem csatlakozott. Az OpenCode 2 párosítási API-ja még változik, ezért a beolvasás akkor is hibázhat, ha az app működik. Add meg a gazdagépet, és csatlakozz. A jelszó nem kötelező. Párosítási kóddal is megy.</string>
     <string name="connection_error_unreachable">A kiszolgáló nem érhető el</string>
     <string name="server_error_pairing_expired">A párosítás lejárt, párosíts újra</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Jelenleg használt</string>
     <string name="home_servers_sheet_switch_to">Váltás erre</string>
     <string name="home_servers_sheet_manage">Kezelés a Beállításokban</string>
+    <string name="home_servers_sheet_sign_in_failed">Sikertelen bejelentkezés</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">A kiszolgáló elutasította a mentett bejelentkezést.</string>
+    <string name="home_servers_sheet_repair">Újrapárosítás</string>
     <string name="home_more_options">További lehetőségek</string>
     <string name="home_filter_sheet_title">Szűrés projekt szerint</string>
     <string name="home_empty_title">Még nincs projekt</string>

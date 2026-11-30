@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">යුගල කිරීමේ කේතයක් ඇතුළත් කරන්න</string>
     <string name="connection_error_pairing_link_expired">මෙම යුගල කිරීමේ සබැඳියේ කල් ඉකුත් වී ඇත, නැතහොත් දැනටමත් භාවිතා කර ඇත</string>
     <string name="connection_error_duplicate_profile">මෙම සත්කාරකය සහ පරිශීලක නාමය සහිත සේවාදායකයක් දැනටමත් සුරැකී ඇත</string>
+    <string name="connection_save_conflict_title">සුරැකි සේවාදායකය යාවත්කාලීන කරන්නද?</string>
+    <string name="connection_save_conflict_message">“%1$s” දැනටමත් මෙම ලිපිනය සහ පරිශීලක නාමය භාවිත කරයි. නව පිවිසුමෙන් එය යාවත්කාලීන කරන්නද? එහි සැසි රැඳී පවතී.</string>
+    <string name="connection_save_conflict_update">යාවත්කාලීන කරන්න</string>
     <string name="connection_error_qr_scan_failed">QR එක සම්බන්ධ වුණේ නැත. OpenCode 2 හි යුගල කිරීමේ API තවමත් වෙනස් වෙමින් පවතින බැවින්, යෙදුම හොඳින් ක්‍රියා කරද්දීත් ස්කෑන් කිරීම අසාර්ථක විය හැක. සත්කාරකය ඇතුළත් කර සම්බන්ධ කරන්න. මුරපදය විකල්පයකි. යුගල කිරීමේ කේතයකින්ද හැක.</string>
     <string name="connection_error_unreachable">සේවාදායකයට ළඟා විය නොහැක</string>
     <string name="server_error_pairing_expired">යුගල කිරීමේ කාලය ඉකුත් විය, නැවත යුගල කරන්න</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">දැන් භාවිතයේ</string>
     <string name="home_servers_sheet_switch_to">මාරු වන්න</string>
     <string name="home_servers_sheet_manage">සැකසීම්වල කළමනාකරණය කරන්න</string>
+    <string name="home_servers_sheet_sign_in_failed">පිවිසීම අසාර්ථකයි</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">සේවාදායකය සුරැකි පිවිසුම ප්‍රතික්ෂේප කළේය.</string>
+    <string name="home_servers_sheet_repair">නැවත යුගල කරන්න</string>
     <string name="home_more_options">තවත් විකල්ප</string>
     <string name="home_filter_sheet_title">ව්‍යාපෘතිය අනුව පෙරන්න</string>
     <string name="home_empty_title">තවම ව්‍යාපෘති නැත</string>

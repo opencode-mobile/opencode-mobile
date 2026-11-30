@@ -739,6 +739,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onShowScanInstructions = setupViewModel::showScanInstructions,
                                                 onConfirmCleartext = setupViewModel::confirmCleartextWarning,
                                                 onDismissCleartext = setupViewModel::dismissCleartextWarning,
+                                                onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
+                                                onDismissSaveConflict = setupViewModel::dismissSaveConflict,
                                                 onRemove = {
                                                     setupViewModel.removeConnection {
                                                         serversViewModel.refresh()

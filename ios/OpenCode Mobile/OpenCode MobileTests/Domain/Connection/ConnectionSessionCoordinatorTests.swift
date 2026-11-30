@@ -663,7 +663,8 @@ private final class InMemorySessionModelSelectionStore: SessionModelSelectionSto
     }
 }
 
-private final class CatalogConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
+/// Saves through the real catalog, so duplicates throw as they do in the app.
+final class CatalogConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
     private var catalog = ConnectionProfileCatalog()
 
     func activeProfile() async -> ConnectionProfile? { catalog.activeProfile() }

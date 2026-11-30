@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Cütləşdirmə kodunu daxil edin</string>
     <string name="connection_error_pairing_link_expired">Bu cütləşdirmə linkinin vaxtı bitib və ya artıq istifadə olunub</string>
     <string name="connection_error_duplicate_profile">Bu host və istifadəçi adı ilə server artıq saxlanılıb</string>
+    <string name="connection_save_conflict_title">Saxlanılan server yenilənsin?</string>
+    <string name="connection_save_conflict_message">“%1$s” artıq bu ünvan və istifadəçi adından istifadə edir. Yeni girişlə yenilənsin? Onun sessiyaları qalır.</string>
+    <string name="connection_save_conflict_update">Yenilə</string>
     <string name="connection_error_qr_scan_failed">QR qoşulmadı. OpenCode 2-nin cütləşdirmə API-si hələ dəyişir, ona görə tətbiq işləyərkən də skan uğursuz ola bilər. Host daxil edib qoşulun. Şifrə istəyə bağlıdır. Cütləşdirmə kodu da işləyir.</string>
     <string name="connection_error_unreachable">Serverə qoşulmaq mümkün olmadı</string>
     <string name="server_error_pairing_expired">Cütləşdirmənin vaxtı bitib, yenidən cütləşdirin</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">İndi istifadədə</string>
     <string name="home_servers_sheet_switch_to">Keçid et</string>
     <string name="home_servers_sheet_manage">Tənzimləmələrdə idarə et</string>
+    <string name="home_servers_sheet_sign_in_failed">Giriş alınmadı</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server saxlanılan girişi rədd etdi.</string>
+    <string name="home_servers_sheet_repair">Yenidən cütləşdir</string>
     <string name="home_more_options">Daha çox seçim</string>
     <string name="home_filter_sheet_title">Layihəyə görə süz</string>
     <string name="home_empty_title">Hələ layihə yoxdur</string>

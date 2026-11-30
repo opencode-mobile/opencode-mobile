@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Introdueix un codi d\'aparellament</string>
     <string name="connection_error_pairing_link_expired">Aquest enllaç d\'aparellament ha caducat o ja s\'ha utilitzat</string>
     <string name="connection_error_duplicate_profile">Ja hi ha un servidor desat amb aquest amfitrió i nom d\'usuari</string>
+    <string name="connection_save_conflict_title">Vols actualitzar el servidor desat?</string>
+    <string name="connection_save_conflict_message">«%1$s» ja fa servir aquesta adreça i aquest nom d\'usuari. Vols actualitzar-lo amb el nou inici de sessió? Les seves sessions es mantenen.</string>
+    <string name="connection_save_conflict_update">Actualitza</string>
     <string name="connection_error_qr_scan_failed">El QR no s\'ha connectat. L\'API d\'aparellament d\'OpenCode 2 encara canvia, així que l\'escaneig pot fallar encara que l\'aplicació funcioni. Introdueix l\'amfitrió i connecta\'t. La contrasenya és opcional. Un codi d\'aparellament també funciona.</string>
     <string name="connection_error_unreachable">No s\'ha pogut accedir al servidor</string>
     <string name="server_error_pairing_expired">L\'aparellament ha caducat, torna a aparellar</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">En ús ara</string>
     <string name="home_servers_sheet_switch_to">Canvia a</string>
     <string name="home_servers_sheet_manage">Gestiona a Configuració</string>
+    <string name="home_servers_sheet_sign_in_failed">Error d\'inici de sessió</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">El servidor ha rebutjat l\'inici de sessió desat.</string>
+    <string name="home_servers_sheet_repair">Torna a aparellar</string>
     <string name="home_more_options">Més opcions</string>
     <string name="home_filter_sheet_title">Filtra per projecte</string>
     <string name="home_empty_title">Encara no hi ha projectes</string>

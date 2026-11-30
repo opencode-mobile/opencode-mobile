@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Въведете код за сдвояване</string>
     <string name="connection_error_pairing_link_expired">Тази връзка за сдвояване е изтекла или вече е използвана</string>
     <string name="connection_error_duplicate_profile">Сървър с този хост и потребителско име вече е запазен</string>
+    <string name="connection_save_conflict_title">Обновяване на запазения сървър?</string>
+    <string name="connection_save_conflict_message">„%1$s“ вече използва този адрес и потребителско име. Да се обнови ли с новия вход? Сесиите му остават.</string>
+    <string name="connection_save_conflict_update">Обнови</string>
     <string name="connection_error_qr_scan_failed">QR кодът не успя да се свърже. API-то за сдвояване на OpenCode 2 все още се променя, така че сканирането може да се провали, въпреки че приложението работи. Въведете хоста и се свържете. Паролата не е задължителна. Работи и с код за сдвояване.</string>
     <string name="connection_error_unreachable">Сървърът не може да бъде достигнат</string>
     <string name="server_error_pairing_expired">Сдвояването е изтекло, сдвоете отново</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">В момента се използва</string>
     <string name="home_servers_sheet_switch_to">Превключване към</string>
     <string name="home_servers_sheet_manage">Управление в Настройки</string>
+    <string name="home_servers_sheet_sign_in_failed">Неуспешен вход</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Сървърът отхвърли запазения вход.</string>
+    <string name="home_servers_sheet_repair">Повторно сдвояване</string>
     <string name="home_more_options">Още опции</string>
     <string name="home_filter_sheet_title">Филтриране по проект</string>
     <string name="home_empty_title">Още няма проекти</string>

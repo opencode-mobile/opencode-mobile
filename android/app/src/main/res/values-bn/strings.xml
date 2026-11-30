@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">একটি পেয়ারিং কোড লিখুন</string>
     <string name="connection_error_pairing_link_expired">এই পেয়ারিং লিংকের মেয়াদ শেষ হয়ে গেছে বা আগেই ব্যবহার করা হয়েছে</string>
     <string name="connection_error_duplicate_profile">এই হোস্ট ও ইউজারনেম দিয়ে একটি সার্ভার আগে থেকেই সংরক্ষিত আছে</string>
+    <string name="connection_save_conflict_title">সংরক্ষিত সার্ভার আপডেট করবেন?</string>
+    <string name="connection_save_conflict_message">“%1$s” আগে থেকেই এই ঠিকানা ও ইউজারনেম ব্যবহার করছে। নতুন সাইন-ইন দিয়ে এটি আপডেট করবেন? এর সেশনগুলো থেকে যাবে।</string>
+    <string name="connection_save_conflict_update">আপডেট করুন</string>
     <string name="connection_error_qr_scan_failed">QR দিয়ে সংযোগ হয়নি। OpenCode 2-এর পেয়ারিং API এখনও বদলাচ্ছে, তাই অ্যাপ ঠিক থাকলেও স্ক্যান ব্যর্থ হতে পারে। হোস্ট লিখে সংযোগ করুন। পাসওয়ার্ড ঐচ্ছিক। পেয়ারিং কোডও কাজ করবে।</string>
     <string name="connection_error_unreachable">সার্ভারে পৌঁছানো যাচ্ছে না</string>
     <string name="server_error_pairing_expired">পেয়ারিংয়ের মেয়াদ শেষ, আবার পেয়ার করুন</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">এখন ব্যবহার হচ্ছে</string>
     <string name="home_servers_sheet_switch_to">পরিবর্তন করুন</string>
     <string name="home_servers_sheet_manage">সেটিংসে পরিচালনা করুন</string>
+    <string name="home_servers_sheet_sign_in_failed">সাইন-ইন ব্যর্থ</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">সার্ভার সংরক্ষিত সাইন-ইন গ্রহণ করেনি।</string>
+    <string name="home_servers_sheet_repair">আবার পেয়ার করুন</string>
     <string name="home_more_options">আরও বিকল্প</string>
     <string name="home_filter_sheet_title">প্রকল্প অনুযায়ী ফিল্টার</string>
     <string name="home_empty_title">এখনও কোনো প্রকল্প নেই</string>

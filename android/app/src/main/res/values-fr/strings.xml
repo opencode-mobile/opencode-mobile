@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Saisissez un code d\'association</string>
     <string name="connection_error_pairing_link_expired">Ce lien d\'association a expiré ou a déjà été utilisé</string>
     <string name="connection_error_duplicate_profile">Un serveur avec cet hôte et ce nom d’utilisateur est déjà enregistré</string>
+    <string name="connection_save_conflict_title">Mettre à jour le serveur enregistré ?</string>
+    <string name="connection_save_conflict_message">« %1$s » utilise déjà cette adresse et ce nom d’utilisateur. Le mettre à jour avec les nouveaux identifiants ? Ses sessions sont conservées.</string>
+    <string name="connection_save_conflict_update">Mettre à jour</string>
     <string name="connection_error_qr_scan_failed">Le QR n\'a pas permis de se connecter. L\'API d\'association d\'OpenCode 2 évolue encore, un scan peut donc échouer alors que l\'app fonctionne. Saisissez l\'hôte et connectez-vous. Le mot de passe est optionnel. Un code d\'association fonctionne aussi.</string>
     <string name="connection_error_unreachable">Serveur inaccessible</string>
     <string name="server_error_pairing_expired">Association expirée, associez à nouveau</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">Utilisé actuellement</string>
     <string name="home_servers_sheet_switch_to">Basculer vers</string>
     <string name="home_servers_sheet_manage">Gérer dans les paramètres</string>
+    <string name="home_servers_sheet_sign_in_failed">Échec de connexion</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Le serveur a rejeté les identifiants enregistrés.</string>
+    <string name="home_servers_sheet_repair">Réassocier</string>
     <string name="home_more_options">Plus d’options</string>
     <string name="home_filter_sheet_title">Filtrer par projet</string>
     <string name="home_empty_title">Aucun projet pour l’instant</string>

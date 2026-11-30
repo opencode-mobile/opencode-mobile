@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">ป้อนรหัสจับคู่</string>
     <string name="connection_error_pairing_link_expired">ลิงก์จับคู่นี้หมดอายุหรือถูกใช้ไปแล้ว</string>
     <string name="connection_error_duplicate_profile">มีเซิร์ฟเวอร์ที่ใช้โฮสต์และชื่อผู้ใช้นี้บันทึกไว้แล้ว</string>
+    <string name="connection_save_conflict_title">อัปเดตเซิร์ฟเวอร์ที่บันทึกไว้ไหม</string>
+    <string name="connection_save_conflict_message">“%1$s” ใช้ที่อยู่และชื่อผู้ใช้นี้อยู่แล้ว อัปเดตด้วยการลงชื่อเข้าใช้ใหม่ไหม เซสชันของเซิร์ฟเวอร์นี้ยังอยู่</string>
+    <string name="connection_save_conflict_update">อัปเดต</string>
     <string name="connection_error_qr_scan_failed">QR เชื่อมต่อไม่สำเร็จ API จับคู่ของ OpenCode 2 ยังเปลี่ยนแปลงอยู่ การสแกนจึงอาจล้มเหลวทั้งที่แอปทำงานปกติ ให้ป้อนโฮสต์แล้วเชื่อมต่อ รหัสผ่านไม่บังคับ หรือใช้รหัสจับคู่ก็ได้</string>
     <string name="connection_error_unreachable">เข้าถึงเซิร์ฟเวอร์ไม่ได้</string>
     <string name="server_error_pairing_expired">การจับคู่หมดอายุ จับคู่อีกครั้ง</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">กำลังใช้</string>
     <string name="home_servers_sheet_switch_to">สลับไปที่</string>
     <string name="home_servers_sheet_manage">จัดการในการตั้งค่า</string>
+    <string name="home_servers_sheet_sign_in_failed">ลงชื่อเข้าใช้ไม่สำเร็จ</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">เซิร์ฟเวอร์ปฏิเสธการลงชื่อเข้าใช้ที่บันทึกไว้</string>
+    <string name="home_servers_sheet_repair">จับคู่อีกครั้ง</string>
     <string name="home_more_options">ตัวเลือกเพิ่มเติม</string>
     <string name="home_filter_sheet_title">กรองตามโปรเจกต์</string>
     <string name="home_empty_title">ยังไม่มีโปรเจกต์</string>

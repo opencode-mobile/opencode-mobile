@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">पेयरिंग कोड दर्ज करें</string>
     <string name="connection_error_pairing_link_expired">यह पेयरिंग लिंक एक्सपायर हो गया है या पहले ही इस्तेमाल हो चुका है</string>
     <string name="connection_error_duplicate_profile">इस होस्ट और उपयोगकर्ता नाम वाला सर्वर पहले से सहेजा हुआ है</string>
+    <string name="connection_save_conflict_title">सहेजा गया सर्वर अपडेट करें?</string>
+    <string name="connection_save_conflict_message">“%1$s” पहले से यही पता और यूज़रनेम इस्तेमाल करता है। इसे नए साइन-इन से अपडेट करें? इसके सेशन बने रहेंगे।</string>
+    <string name="connection_save_conflict_update">अपडेट करें</string>
     <string name="connection_error_qr_scan_failed">QR से कनेक्ट नहीं हुआ। OpenCode 2 का पेयरिंग API अभी बदल रहा है, इसलिए ऐप ठीक होने पर भी स्कैन विफल हो सकता है। होस्ट दर्ज करके कनेक्ट करें। पासवर्ड वैकल्पिक है। पेयरिंग कोड भी काम करता है।</string>
     <string name="connection_error_unreachable">सर्वर तक पहुँच नहीं हो पाई</string>
     <string name="server_error_pairing_expired">पेयरिंग की समय-सीमा खत्म हो गई, दोबारा पेयर करें</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">अभी उपयोग में</string>
     <string name="home_servers_sheet_switch_to">इस पर स्विच करें</string>
     <string name="home_servers_sheet_manage">सेटिंग्स में प्रबंधित करें</string>
+    <string name="home_servers_sheet_sign_in_failed">साइन-इन विफल</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">सर्वर ने सहेजा गया साइन-इन अस्वीकार कर दिया।</string>
+    <string name="home_servers_sheet_repair">फिर से पेयर करें</string>
     <string name="home_more_options">और विकल्प</string>
     <string name="home_filter_sheet_title">प्रोजेक्ट के अनुसार फ़िल्टर करें</string>
     <string name="home_empty_title">अभी कोई प्रोजेक्ट नहीं</string>

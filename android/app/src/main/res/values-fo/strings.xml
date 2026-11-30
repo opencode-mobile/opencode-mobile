@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Skriva eina parringarkodu</string>
     <string name="connection_error_pairing_link_expired">Henda parringarleinkjan er útgingin ella longu brúkt</string>
     <string name="connection_error_duplicate_profile">Ein ambætari við hesum verti og brúkaranavni er longu goymdur</string>
+    <string name="connection_save_conflict_title">Dagfør goymdan ambætara?</string>
+    <string name="connection_save_conflict_message">„%1$s“ brúkar longu hesa adressuna og hetta brúkaranavnið. Dagfør hann við nýggju innritanini? Setur hansara verða verandi.</string>
+    <string name="connection_save_conflict_update">Dagfør</string>
     <string name="connection_error_qr_scan_failed">QR fekk ikki samband. Parrings-API hjá OpenCode 2 broytist enn, so ein skanning kann misharmast, meðan appin virkar. Skriva vertin og fá samband. Loyniorð er valfrítt. Ein parringarkoda riggar eisini.</string>
     <string name="connection_error_unreachable">Kann ikki røkka ambætaranum</string>
     <string name="server_error_pairing_expired">Parringin er útgingin, para av nýggjum</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Brúkt nú</string>
     <string name="home_servers_sheet_switch_to">Skifta til</string>
     <string name="home_servers_sheet_manage">Stýr í Innstillingum</string>
+    <string name="home_servers_sheet_sign_in_failed">Innritan miseydnaðist</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Ambætarin noktaði goymdu innritanina.</string>
+    <string name="home_servers_sheet_repair">Para av nýggjum</string>
     <string name="home_more_options">Fleiri møguleikar</string>
     <string name="home_filter_sheet_title">Sía eftir verkætlan</string>
     <string name="home_empty_title">Ongar verkætlanir enn</string>

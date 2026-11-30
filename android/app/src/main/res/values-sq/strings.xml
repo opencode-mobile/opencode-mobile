@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Fut një kod çiftimi</string>
     <string name="connection_error_pairing_link_expired">Kjo lidhje çiftimi ka skaduar ose është përdorur tashmë</string>
     <string name="connection_error_duplicate_profile">Një server me këtë host dhe përdorues është ruajtur tashmë</string>
+    <string name="connection_save_conflict_title">Të përditësohet serveri i ruajtur?</string>
+    <string name="connection_save_conflict_message">“%1$s” e përdor tashmë këtë adresë dhe emër përdoruesi. Ta përditësosh me hyrjen e re? Sesionet e tij mbeten.</string>
+    <string name="connection_save_conflict_update">Përditëso</string>
     <string name="connection_error_qr_scan_failed">QR nuk u lidh. API-ja e çiftimit të OpenCode 2 ende po ndryshon, kështu që skanimi mund të dështojë ndërsa aplikacioni funksionon. Fut hostin dhe lidhu. Fjalëkalimi është opsional. Funksionon edhe një kod çiftimi.</string>
     <string name="connection_error_unreachable">Serveri nuk arrihet</string>
     <string name="server_error_pairing_expired">Çiftimi skadoi, çifto sërish</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Në përdorim</string>
     <string name="home_servers_sheet_switch_to">Kalo te</string>
     <string name="home_servers_sheet_manage">Menaxho te Cilësimet</string>
+    <string name="home_servers_sheet_sign_in_failed">Hyrja dështoi</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serveri e refuzoi hyrjen e ruajtur.</string>
+    <string name="home_servers_sheet_repair">Çifto sërish</string>
     <string name="home_more_options">Më shumë opsione</string>
     <string name="home_filter_sheet_title">Filtro sipas projektit</string>
     <string name="home_empty_title">Ende pa projekte</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Ievadi pārošanas kodu</string>
     <string name="connection_error_pairing_link_expired">Šīs pārošanas saites derīgums ir beidzies, vai tā jau ir izmantota</string>
     <string name="connection_error_duplicate_profile">Serveris ar šo hostu un lietotājvārdu jau ir saglabāts</string>
+    <string name="connection_save_conflict_title">Atjaunināt saglabāto serveri?</string>
+    <string name="connection_save_conflict_message">„%1$s” jau izmanto šo adresi un lietotājvārdu. Atjaunināt to ar jauno pieteikšanos? Tā sesijas paliek.</string>
+    <string name="connection_save_conflict_update">Atjaunināt</string>
     <string name="connection_error_qr_scan_failed">QR neizdevās pievienot. OpenCode 2 pārošanas API vēl mainās, tāpēc skenēšana var neizdoties, lai gan lietotne darbojas pareizi. Ievadi hostu un pievienojies. Parole nav obligāta. Der arī pārošanas kods.</string>
     <string name="connection_error_unreachable">Serveris nav sasniedzams</string>
     <string name="server_error_pairing_expired">Pārošanas derīgums beidzies, savieno pārī vēlreiz</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">Tiek izmantots</string>
     <string name="home_servers_sheet_switch_to">Pārslēgties uz</string>
     <string name="home_servers_sheet_manage">Pārvaldīt iestatījumos</string>
+    <string name="home_servers_sheet_sign_in_failed">Pieteikšanās neizdevās</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serveris noraidīja saglabāto pieteikšanos.</string>
+    <string name="home_servers_sheet_repair">Savienot pārī vēlreiz</string>
     <string name="home_more_options">Vairāk iespēju</string>
     <string name="home_filter_sheet_title">Filtrēt pēc projekta</string>
     <string name="home_empty_title">Projektu vēl nav</string>

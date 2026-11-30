@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Εισαγάγετε έναν κωδικό σύζευξης</string>
     <string name="connection_error_pairing_link_expired">Αυτός ο σύνδεσμος σύζευξης έχει λήξει ή έχει ήδη χρησιμοποιηθεί</string>
     <string name="connection_error_duplicate_profile">Υπάρχει ήδη αποθηκευμένη σύνδεση διακομιστή με αυτόν τον κεντρικό υπολογιστή και όνομα χρήστη</string>
+    <string name="connection_save_conflict_title">Ενημέρωση αποθηκευμένου διακομιστή;</string>
+    <string name="connection_save_conflict_message">Ο «%1$s» χρησιμοποιεί ήδη αυτή τη διεύθυνση και το όνομα χρήστη. Να ενημερωθεί με τα νέα στοιχεία σύνδεσης; Οι συνεδρίες του παραμένουν.</string>
+    <string name="connection_save_conflict_update">Ενημέρωση</string>
     <string name="connection_error_qr_scan_failed">Το QR δεν συνδέθηκε. Το API σύζευξης του OpenCode 2 αλλάζει ακόμη, οπότε η σάρωση μπορεί να αποτύχει ενώ η εφαρμογή λειτουργεί. Εισαγάγετε τον κεντρικό υπολογιστή και συνδεθείτε. Ο κωδικός πρόσβασης είναι προαιρετικός. Λειτουργεί και ένας κωδικός σύζευξης.</string>
     <string name="connection_error_unreachable">Δεν είναι δυνατή η σύνδεση με τον διακομιστή</string>
     <string name="server_error_pairing_expired">Η σύζευξη έχει λήξει, κάντε ξανά σύζευξη</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Σε χρήση</string>
     <string name="home_servers_sheet_switch_to">Εναλλαγή σε</string>
     <string name="home_servers_sheet_manage">Διαχείριση στις Ρυθμίσεις</string>
+    <string name="home_servers_sheet_sign_in_failed">Αποτυχία σύνδεσης</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Ο διακομιστής απέρριψε τα αποθηκευμένα στοιχεία σύνδεσης.</string>
+    <string name="home_servers_sheet_repair">Νέα σύζευξη</string>
     <string name="home_more_options">Περισσότερες επιλογές</string>
     <string name="home_filter_sheet_title">Φίλτρο ανά έργο</string>
     <string name="home_empty_title">Δεν υπάρχουν έργα ακόμα</string>

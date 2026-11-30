@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.connection
 import dev.opencode.mobile.domain.composer.InMemoryComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ConnectionProfileCatalog
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.connection.PairingCodeRedeemException
@@ -1297,8 +1298,137 @@ class ConnectionSetupViewModelTest {
             ServerProtocol.V2
         }
 
+    @Test
+    fun add_matchingSavedServer_asksToUpdateIt_andUpdateKeepsItsIdAndName() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.onPasswordChanged("new-password")
+
+            var saved = 0
+            viewModel.submit { saved += 1 }
+            advanceUntilIdle()
+
+            assertEquals(0, saved)
+            assertNull(viewModel.uiState.value.snackbar)
+            assertEquals(ConnectionSaveConflict("mini-id", "Mini", "Mini"), viewModel.uiState.value.saveConflict)
+            assertEquals(
+                "“Mini” already uses this address and username. Update it with the new sign-in? Its sessions stay.",
+                viewModel.uiState.value.saveConflictMessage.english(),
+            )
+
+            viewModel.confirmSaveConflict()
+            advanceUntilIdle()
+
+            assertEquals(1, saved)
+            assertNull(viewModel.uiState.value.saveConflict)
+            assertEquals(ConnectionSetupState.Idle, viewModel.uiState.value.state)
+            val profiles = store.listProfiles()
+            assertEquals(1, profiles.size)
+            assertEquals("mini-id", profiles.single().id)
+            assertEquals("Mini", profiles.single().name)
+            assertEquals("new-password", profiles.single().password)
+            assertEquals("mini-id", store.activeProfile()?.id)
+        }
+
+    @Test
+    fun add_matchingSavedServer_cancelLeavesItUntouched() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.onPasswordChanged("new-password")
+            var saved = false
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+
+            viewModel.dismissSaveConflict()
+            advanceUntilIdle()
+
+            assertFalse(saved)
+            assertNull(viewModel.uiState.value.saveConflict)
+            assertEquals("http://192.168.1.2:4096/", viewModel.uiState.value.baseUrl)
+            assertEquals("old-password", store.listProfiles().single().password)
+        }
+
+    @Test
+    fun add_matchingSavedServer_typedNameReplacesTheSavedName() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.onNameChanged("Studio")
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.onPasswordChanged("new-password")
+            viewModel.submit { }
+            advanceUntilIdle()
+
+            viewModel.confirmSaveConflict()
+            advanceUntilIdle()
+
+            assertEquals("Studio", store.listProfiles().single().name)
+        }
+
+    @Test
+    fun add_matchingInactiveSavedServer_updateSwitchesToIt() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            store.saveProfile(
+                ConnectionProfile(baseUrl = "http://192.168.1.3:4096/", username = "opencode", password = "other", id = "other-id"),
+            )
+            assertEquals("other-id", store.activeProfile()?.id)
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.onPasswordChanged("new-password")
+            viewModel.submit { }
+            advanceUntilIdle()
+
+            viewModel.confirmSaveConflict()
+            advanceUntilIdle()
+
+            assertEquals("mini-id", store.activeProfile()?.id)
+            assertEquals("new-password", store.activeProfile()?.password)
+        }
+
+    @Test
+    fun edit_matchingAnotherSavedServer_staysAnError() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            val other = ConnectionProfile(baseUrl = "http://192.168.1.3:4096/", username = "opencode", password = "other", id = "other-id", name = "Other")
+            store.saveProfile(other)
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = other, mode = ConnectionSetupMode.Edit)
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.saveConflict)
+            assertEquals(
+                "A server with this host and username is already saved",
+                viewModel.uiState.value.snackbar?.text?.english(),
+            )
+        }
+
+    private val savedMini =
+        ConnectionProfile(
+            baseUrl = "http://192.168.1.2:4096/",
+            username = "opencode",
+            password = "old-password",
+            id = "mini-id",
+            name = "Mini",
+        )
+
     private fun viewModel(
-        store: RecordingConnectionProfileStore = RecordingConnectionProfileStore(),
+        store: ConnectionProfileStore = RecordingConnectionProfileStore(),
         probe: ConnectionProbing,
         redeem: PairingCodeRedeeming = PairingCodeRedeeming { _, _ -> error("redeem should not run") },
     ): ConnectionSetupViewModel =
@@ -1353,6 +1483,44 @@ private class RecordingConnectionProfileStore : ConnectionProfileStore {
 
     override suspend fun clearAll() {
         saved.clear()
+    }
+}
+
+/** Saves through the real catalog, so duplicates throw as they do in the app. */
+private class CatalogConnectionProfileStore : ConnectionProfileStore {
+    private var catalog = ConnectionProfileCatalog()
+
+    override suspend fun activeProfile(): ConnectionProfile? = catalog.activeProfile()
+
+    override suspend fun listProfiles(): List<ConnectionProfile> = catalog.profiles
+
+    override suspend fun saveProfile(profile: ConnectionProfile) {
+        catalog = catalog.save(profile)
+    }
+
+    override suspend fun applyProfile(id: String) {
+        catalog = catalog.apply(id)
+    }
+
+    override suspend fun addedWorktrees(serverBaseUrl: String): List<String> = emptyList()
+
+    override suspend fun addWorktree(
+        serverBaseUrl: String,
+        worktree: String,
+    ) = Unit
+
+    override suspend fun removeWorktree(
+        serverBaseUrl: String,
+        worktree: String,
+    ) = Unit
+
+    override suspend fun setAddedWorktrees(
+        serverBaseUrl: String,
+        worktrees: List<String>,
+    ) = Unit
+
+    override suspend fun clearAll() {
+        catalog = ConnectionProfileCatalog()
     }
 }
 

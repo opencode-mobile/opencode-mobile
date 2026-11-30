@@ -828,6 +828,14 @@ final class ConnectionSessionCoordinator: @unchecked Sendable {
         await resolution?.value
     }
 
+    /// Saves over a saved profile and makes it the active server, switching to it when
+    /// another server was active.
+    func saveProfileAndActivate(_ profile: ConnectionProfile, serverProtocol: ServerProtocol? = nil) async throws {
+        try await saveProfile(profile, serverProtocol: serverProtocol)
+        guard await connectionProfileStore.activeProfile()?.id != profile.id else { return }
+        await switchProfile(id: profile.id)
+    }
+
     func switchProfile(id: String) async {
         notifySwitching(id)
         do {

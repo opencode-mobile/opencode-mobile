@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Anna laiteparikoodi</string>
     <string name="connection_error_pairing_link_expired">Tämä laiteparilinkki on vanhentunut tai jo käytetty</string>
     <string name="connection_error_duplicate_profile">Palvelin, jolla on sama osoite ja käyttäjänimi, on jo tallennettu</string>
+    <string name="connection_save_conflict_title">Päivitetäänkö tallennettu palvelin?</string>
+    <string name="connection_save_conflict_message">”%1$s” käyttää jo tätä osoitetta ja käyttäjänimeä. Päivitetäänkö se uusilla kirjautumistiedoilla? Sen istunnot säilyvät.</string>
+    <string name="connection_save_conflict_update">Päivitä</string>
     <string name="connection_error_qr_scan_failed">QR-yhteys ei onnistunut. OpenCode 2:n laiteparirajapinta muuttuu vielä, joten skannaus voi epäonnistua, vaikka sovellus toimii. Anna osoite ja yhdistä. Salasana on valinnainen. Myös laiteparikoodi käy.</string>
     <string name="connection_error_unreachable">Palvelimeen ei saada yhteyttä</string>
     <string name="server_error_pairing_expired">Laitepari vanhentui, muodosta se uudelleen</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Käytössä nyt</string>
     <string name="home_servers_sheet_switch_to">Vaihda palvelimeen</string>
     <string name="home_servers_sheet_manage">Hallitse asetuksissa</string>
+    <string name="home_servers_sheet_sign_in_failed">Kirjautuminen epäonnistui</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Palvelin hylkäsi tallennetun kirjautumisen.</string>
+    <string name="home_servers_sheet_repair">Muodosta pari uudelleen</string>
     <string name="home_more_options">Lisää vaihtoehtoja</string>
     <string name="home_filter_sheet_title">Suodata projektin mukaan</string>
     <string name="home_empty_title">Ei vielä projekteja</string>

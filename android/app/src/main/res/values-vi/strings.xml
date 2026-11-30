@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Nhập mã ghép nối</string>
     <string name="connection_error_pairing_link_expired">Liên kết ghép nối này đã hết hạn hoặc đã được dùng</string>
     <string name="connection_error_duplicate_profile">Đã lưu một máy chủ có cùng host và tên người dùng này</string>
+    <string name="connection_save_conflict_title">Cập nhật máy chủ đã lưu?</string>
+    <string name="connection_save_conflict_message">“%1$s” đã dùng địa chỉ và tên người dùng này. Cập nhật máy chủ này bằng thông tin đăng nhập mới? Các phiên của nó vẫn được giữ.</string>
+    <string name="connection_save_conflict_update">Cập nhật</string>
     <string name="connection_error_qr_scan_failed">Mã QR không kết nối được. API ghép nối của OpenCode 2 vẫn đang thay đổi nên việc quét có thể thất bại dù ứng dụng hoạt động bình thường. Hãy nhập host rồi kết nối. Mật khẩu là tùy chọn. Bạn cũng có thể dùng mã ghép nối.</string>
     <string name="connection_error_unreachable">Không thể truy cập máy chủ</string>
     <string name="server_error_pairing_expired">Ghép nối đã hết hạn, hãy ghép nối lại</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">Đang dùng</string>
     <string name="home_servers_sheet_switch_to">Chuyển sang</string>
     <string name="home_servers_sheet_manage">Quản lý trong Cài đặt</string>
+    <string name="home_servers_sheet_sign_in_failed">Đăng nhập thất bại</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Máy chủ đã từ chối thông tin đăng nhập đã lưu.</string>
+    <string name="home_servers_sheet_repair">Ghép nối lại</string>
     <string name="home_more_options">Thêm tùy chọn</string>
     <string name="home_filter_sheet_title">Lọc theo dự án</string>
     <string name="home_empty_title">Chưa có dự án</string>

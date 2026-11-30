@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Įveskite susiejimo kodą</string>
     <string name="connection_error_pairing_link_expired">Ši susiejimo nuoroda nebegalioja arba jau panaudota</string>
     <string name="connection_error_duplicate_profile">Serveris su šiuo adresu ir naudotojo vardu jau išsaugotas</string>
+    <string name="connection_save_conflict_title">Atnaujinti išsaugotą serverį?</string>
+    <string name="connection_save_conflict_message">„%1$s“ jau naudoja šį adresą ir naudotojo vardą. Atnaujinti jį naujais prisijungimo duomenimis? Jo sesijos išliks.</string>
+    <string name="connection_save_conflict_update">Atnaujinti</string>
     <string name="connection_error_qr_scan_failed">QR nepavyko prisijungti. OpenCode 2 susiejimo API dar keičiasi, todėl skenavimas gali nepavykti, nors programėlė veikia. Įveskite adresą ir prisijunkite. Slaptažodis neprivalomas. Tinka ir susiejimo kodas.</string>
     <string name="connection_error_unreachable">Nepavyksta pasiekti serverio</string>
     <string name="server_error_pairing_expired">Susiejimas nebegalioja, susiekite iš naujo</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">Naudojamas dabar</string>
     <string name="home_servers_sheet_switch_to">Perjungti į</string>
     <string name="home_servers_sheet_manage">Tvarkyti nustatymuose</string>
+    <string name="home_servers_sheet_sign_in_failed">Nepavyko prisijungti</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serveris atmetė išsaugotą prisijungimą.</string>
+    <string name="home_servers_sheet_repair">Susieti iš naujo</string>
     <string name="home_more_options">Daugiau parinkčių</string>
     <string name="home_filter_sheet_title">Filtruoti pagal projektą</string>
     <string name="home_empty_title">Projektų dar nėra</string>
