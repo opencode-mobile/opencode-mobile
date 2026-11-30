@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Tack för idén.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
     <string name="feedback_sent_posting">Publicerar på GitHub…</string>
+    <string name="feedback_sent_getting_link">Hämtar länken…</string>
     <string name="feedback_sent_github_title">Tack – det finns på GitHub</string>
     <string name="feedback_sent_github_message">Följ det för svar och åtgärder. Dina loggar och din skärmbild förblev privata.</string>
     <string name="feedback_sent_issue">Ärende #%1$s</string>

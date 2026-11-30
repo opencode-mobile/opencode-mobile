@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">תודה על הרעיון.</string>
     <string name="feedback_sent_reference">אסמכתה %1$s</string>
     <string name="feedback_sent_posting">מפרסם ב-GitHub…</string>
+    <string name="feedback_sent_getting_link">מקבל את הקישור…</string>
     <string name="feedback_sent_github_title">תודה — זה ב-GitHub</string>
     <string name="feedback_sent_github_message">עקוב אחריו כדי לקבל תשובות ותיקונים. היומנים וצילום המסך שלך נשארו פרטיים.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

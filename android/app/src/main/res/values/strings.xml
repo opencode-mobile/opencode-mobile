@@ -1480,6 +1480,8 @@
     <string name="feedback_sent_reference">Ref %1$s</string>
     <!-- Progress line after a report is sent, while the app waits for it to appear as a GitHub issue. -->
     <string name="feedback_sent_posting">Posting it on GitHub…</string>
+    <!-- Disabled button shown after sending while the app waits for the report's GitHub issue link. -->
+    <string name="feedback_sent_getting_link">Getting your link…</string>
     <!-- Sent page title once the report is a public GitHub issue. -->
     <string name="feedback_sent_github_title">Thanks — it\'s on GitHub</string>
     <!-- Sent page message once the report is a public GitHub issue; logs and screenshot were not made public. -->

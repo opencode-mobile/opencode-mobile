@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">विचारका लागि धन्यवाद।</string>
     <string name="feedback_sent_reference">सन्दर्भ %1$s</string>
     <string name="feedback_sent_posting">GitHub मा पोस्ट गर्दै…</string>
+    <string name="feedback_sent_getting_link">लिंक ल्याउँदै…</string>
     <string name="feedback_sent_github_title">धन्यवाद — यो GitHub मा छ</string>
     <string name="feedback_sent_github_message">जवाफ र समाधानका लागि यसलाई फलो गर्नुहोस्। तपाईंका लगहरू र स्क्रिनसट निजी रहे।</string>
     <string name="feedback_sent_issue">इस्यु #%1$s</string>

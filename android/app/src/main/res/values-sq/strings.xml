@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Faleminderit për idenë.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Po publikohet në GitHub…</string>
+    <string name="feedback_sent_getting_link">Po merret lidhja…</string>
     <string name="feedback_sent_github_title">Faleminderit — është në GitHub</string>
     <string name="feedback_sent_github_message">Ndiqe për përgjigje dhe rregullime. Regjistrat dhe pamja e ekranit mbetën private.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Շնորհակալություն գաղափարի համար։</string>
     <string name="feedback_sent_reference">Հղում %1$s</string>
     <string name="feedback_sent_posting">Հրապարակվում է GitHub-ում…</string>
+    <string name="feedback_sent_getting_link">Հղումը ստացվում է…</string>
     <string name="feedback_sent_github_title">Շնորհակալություն — այն GitHub-ում է</string>
     <string name="feedback_sent_github_message">Հետևեք դրան՝ պատասխաններն ու ուղղումները տեսնելու համար։ Ձեր մատյաններն ու սքրինշոթը մնացին գաղտնի։</string>
     <string name="feedback_sent_issue">Խնդիր #%1$s</string>

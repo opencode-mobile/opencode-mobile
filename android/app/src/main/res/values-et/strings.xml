@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Aitäh idee eest.</string>
     <string name="feedback_sent_reference">Viide %1$s</string>
     <string name="feedback_sent_posting">Postitamine GitHubi…</string>
+    <string name="feedback_sent_getting_link">Lingi hankimine…</string>
     <string name="feedback_sent_github_title">Aitäh — see on GitHubis</string>
     <string name="feedback_sent_github_message">Jälgi seda, et näha vastuseid ja parandusi. Sinu logid ja ekraanipilt jäid privaatseks.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

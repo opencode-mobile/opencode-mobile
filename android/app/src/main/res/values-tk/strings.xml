@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Pikir üçin sag boluň.</string>
     <string name="feedback_sent_reference">Salgylanma %1$s</string>
     <string name="feedback_sent_posting">GitHub-da ýerleşdirilýär…</string>
+    <string name="feedback_sent_getting_link">Baglanyşyk alynýar…</string>
     <string name="feedback_sent_github_title">Sag boluň — GitHub-da</string>
     <string name="feedback_sent_github_message">Jogaplary we düzedişleri görmek üçin ony yzarlaň. Žurnallaryňyz we ekran suratyňyz gizlin galdy.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

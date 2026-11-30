@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Bedankt voor het idee.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Wordt op GitHub geplaatst…</string>
+    <string name="feedback_sent_getting_link">Link ophalen…</string>
     <string name="feedback_sent_github_title">Bedankt, hij staat op GitHub</string>
     <string name="feedback_sent_github_message">Volg hem voor reacties en oplossingen. Je logs en schermafbeelding zijn privé gebleven.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

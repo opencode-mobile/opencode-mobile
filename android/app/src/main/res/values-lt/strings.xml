@@ -1545,6 +1545,7 @@
     <string name="feedback_sent_idea">Ačiū už idėją.</string>
     <string name="feedback_sent_reference">Nr. %1$s</string>
     <string name="feedback_sent_posting">Skelbiama GitHub…</string>
+    <string name="feedback_sent_getting_link">Gaunama nuoroda…</string>
     <string name="feedback_sent_github_title">Ačiū — pranešimas jau GitHub</string>
     <string name="feedback_sent_github_message">Stebėkite ją, kad matytumėte atsakymus ir pataisymus. Jūsų žurnalai ir ekrano nuotrauka liko privatūs.</string>
     <string name="feedback_sent_issue">Problema #%1$s</string>

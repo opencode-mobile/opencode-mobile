@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Köszönjük az ötletet.</string>
     <string name="feedback_sent_reference">Hivatkozás: %1$s</string>
     <string name="feedback_sent_posting">Közzététel a GitHubon…</string>
+    <string name="feedback_sent_getting_link">Link lekérése…</string>
     <string name="feedback_sent_github_title">Köszönjük – már a GitHubon van</string>
     <string name="feedback_sent_github_message">Kövesd a válaszokért és a javításokért. A naplóid és a képernyőképed privát maradt.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

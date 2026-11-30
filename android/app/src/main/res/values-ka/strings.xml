@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">მადლობა იდეისთვის.</string>
     <string name="feedback_sent_reference">ნომერი %1$s</string>
     <string name="feedback_sent_posting">ქვეყნდება GitHub-ზე…</string>
+    <string name="feedback_sent_getting_link">ბმული მზადდება…</string>
     <string name="feedback_sent_github_title">მადლობა — უკვე GitHub-ზეა</string>
     <string name="feedback_sent_github_message">თვალი ადევნეთ პასუხებისა და გასწორებებისთვის. თქვენი ლოგები და ეკრანის ანაბეჭდი პირადი დარჩა.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

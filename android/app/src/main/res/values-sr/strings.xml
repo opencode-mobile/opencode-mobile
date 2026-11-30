@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Хвала на идеји.</string>
     <string name="feedback_sent_reference">Реф. %1$s</string>
     <string name="feedback_sent_posting">Објављује се на GitHub-у…</string>
+    <string name="feedback_sent_getting_link">Преузимање везе…</string>
     <string name="feedback_sent_github_title">Хвала — на GitHub-у је</string>
     <string name="feedback_sent_github_message">Пратите га ради одговора и исправки. Ваши дневници и снимак екрана остали су приватни.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

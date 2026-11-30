@@ -1545,6 +1545,7 @@
     <string name="feedback_sent_idea">Дякуємо за ідею.</string>
     <string name="feedback_sent_reference">№ %1$s</string>
     <string name="feedback_sent_posting">Публікуємо на GitHub…</string>
+    <string name="feedback_sent_getting_link">Отримуємо посилання…</string>
     <string name="feedback_sent_github_title">Дякуємо — звіт на GitHub</string>
     <string name="feedback_sent_github_message">Стежте за ним, щоб бачити відповіді й виправлення. Ваші журнали та знімок екрана залишилися приватними.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

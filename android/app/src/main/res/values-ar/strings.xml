@@ -1711,6 +1711,7 @@
     <string name="feedback_sent_idea">شكرًا على الفكرة.</string>
     <string name="feedback_sent_reference">المرجع %1$s</string>
     <string name="feedback_sent_posting">جارٍ النشر على GitHub…</string>
+    <string name="feedback_sent_getting_link">جارٍ جلب الرابط…</string>
     <string name="feedback_sent_github_title">شكرًا — أصبح على GitHub</string>
     <string name="feedback_sent_github_message">تابعه لترى الردود والإصلاحات. بقيت سجلاتك ولقطة الشاشة خاصة.</string>
     <string name="feedback_sent_issue">البلاغ #%1$s</string>

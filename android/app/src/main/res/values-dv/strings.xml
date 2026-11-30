@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">ޚިޔާލަށް ޝުކުރިއްޔާ.</string>
     <string name="feedback_sent_reference">ރެފް %1$s</string>
     <string name="feedback_sent_posting">GitHub ގައި ޕޯސްޓްކުރަނީ…</string>
+    <string name="feedback_sent_getting_link">ލިންކް ހޯދަނީ…</string>
     <string name="feedback_sent_github_title">ޝުކުރިއްޔާ — އެއީ މިހާރު GitHub ގައި</string>
     <string name="feedback_sent_github_message">ޖަވާބުތަކާއި ހައްލުތައް ބެލުމަށް އެ ފޮލޯކުރޭ. ތިބާގެ ލޮގްތަކާއި ސްކްރީންޝޮޓް ސިއްރުކޮށް ބެހެއްޓުނު.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

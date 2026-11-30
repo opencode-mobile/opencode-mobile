@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">ስለ ሃሳቡ እናመሰግናለን።</string>
     <string name="feedback_sent_reference">ማጣቀሻ %1$s</string>
     <string name="feedback_sent_posting">በGitHub ላይ በመለጠፍ ላይ…</string>
+    <string name="feedback_sent_getting_link">ሊንኩን በማግኘት ላይ…</string>
     <string name="feedback_sent_github_title">እናመሰግናለን — በGitHub ላይ ነው</string>
     <string name="feedback_sent_github_message">ምላሾችን እና ጥገናዎችን ለማየት ይከታተሉት። መዝገቦችዎ እና ቅጽበታዊ ገጽ እይታዎ የግል ሆነው ቆይተዋል።</string>
     <string name="feedback_sent_issue">ጉዳይ #%1$s</string>

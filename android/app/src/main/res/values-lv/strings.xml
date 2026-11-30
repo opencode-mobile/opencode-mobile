@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Paldies par ideju.</string>
     <string name="feedback_sent_reference">Atsauce %1$s</string>
     <string name="feedback_sent_posting">Publicē GitHub…</string>
+    <string name="feedback_sent_getting_link">Iegūst saiti…</string>
     <string name="feedback_sent_github_title">Paldies — tas ir GitHub</string>
     <string name="feedback_sent_github_message">Seko tam, lai redzētu atbildes un labojumus. Tavi žurnāli un ekrānuzņēmums palika privāti.</string>
     <string name="feedback_sent_issue">Pieteikums #%1$s</string>

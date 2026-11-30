@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">အကြံဉာဏ်အတွက် ကျေးဇူးတင်ပါသည်။</string>
     <string name="feedback_sent_reference">ကိုးကား %1$s</string>
     <string name="feedback_sent_posting">GitHub တွင် တင်နေသည်…</string>
+    <string name="feedback_sent_getting_link">လင့်ခ် ရယူနေသည်…</string>
     <string name="feedback_sent_github_title">ကျေးဇူးတင်ပါသည် — GitHub ပေါ်တွင် ရှိပါပြီ</string>
     <string name="feedback_sent_github_message">အကြောင်းပြန်ချက်များနှင့် ပြင်ဆင်မှုများအတွက် လိုက်ကြည့်ပါ။ သင့်မှတ်တမ်းများနှင့် ဖန်သားပြင်ဓာတ်ပုံသည် သီးသန့်အဖြစ် ကျန်ရှိပါသည်။</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

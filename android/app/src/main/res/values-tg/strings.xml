@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Барои ғоя ташаккур.</string>
     <string name="feedback_sent_reference">Рақами пайгирӣ %1$s</string>
     <string name="feedback_sent_posting">Дар GitHub нашр шуда истодааст…</string>
+    <string name="feedback_sent_getting_link">Гирифтани пайванд…</string>
     <string name="feedback_sent_github_title">Ташаккур — он дар GitHub аст</string>
     <string name="feedback_sent_github_message">Барои ҷавобҳо ва ислоҳҳо онро пайгирӣ кунед. Логҳо ва скриншоти шумо махфӣ монданд.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

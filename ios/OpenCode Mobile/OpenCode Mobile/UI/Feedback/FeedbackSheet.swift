@@ -479,14 +479,18 @@ private struct FeedbackSheetBody: View {
                     icon: .check,
                     fillsAvailableSpace: false
                 )
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("feedback.sent.posting")
-                        .font(OpenCodeTypography.caption)
-                        .foregroundStyle(OpenCodeColors.textBase)
-                }
-                .accessibilityElement(children: .combine)
+                // The row the issue link fills in, so waiting has something to show for it.
+                OpenCodeListItem(
+                    title: "feedback.sent.posting",
+                    subtitle: .verbatim(FeedbackGitHubLinks.repositoryLabel),
+                    style: .card,
+                    startDecorator: .icon(.messageSquare),
+                    trailing: {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 44, height: 44)
+                    }
+                )
                 .accessibilityIdentifier("feedbackIssuePosting")
             }
             // The reference is the server's report id and stays an argument.
@@ -530,10 +534,22 @@ private struct FeedbackSheetPinnedBottom: View {
         }
     }
 
-    /// Done alone while the issue is posting; Done and Open once there is a link.
+    /// While the issue is posting the main button waits and Close stays available but quiet;
+    /// Done and Open once there is a link.
     @ViewBuilder
     private var sentActions: some View {
-        if let issue = model.uiState.issue, let link = issue.link {
+        if model.uiState.issue == .posting {
+            VStack(spacing: 4) {
+                OpenCodeButton(
+                    variant: .fullWidthText(title: "feedback.sent.getting_link"),
+                    enabled: false,
+                    action: {}
+                )
+                .accessibilityIdentifier("feedbackGettingLink")
+                OpenCodeButton(variant: .link(title: "bottom_sheet.close"), action: onDone)
+                    .accessibilityIdentifier("feedbackCloseWhilePosting")
+            }
+        } else if let issue = model.uiState.issue, let link = issue.link {
             HStack(spacing: 8) {
                 OpenCodeButton(variant: .fullWidthText(title: "feedback.done"), contrast: .low, action: onDone)
                 OpenCodeButton(

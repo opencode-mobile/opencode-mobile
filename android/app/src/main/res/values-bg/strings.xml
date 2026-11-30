@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Благодарим за идеята.</string>
     <string name="feedback_sent_reference">Реф. %1$s</string>
     <string name="feedback_sent_posting">Публикува се в GitHub…</string>
+    <string name="feedback_sent_getting_link">Получаване на връзката…</string>
     <string name="feedback_sent_github_title">Благодарим — вече е в GitHub</string>
     <string name="feedback_sent_github_message">Следете го за отговори и поправки. Журналите и екранната снимка останаха поверителни.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

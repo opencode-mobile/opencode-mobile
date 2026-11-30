@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">İdeya üçün təşəkkürlər.</string>
     <string name="feedback_sent_reference">İstinad %1$s</string>
     <string name="feedback_sent_posting">GitHub-da paylaşılır…</string>
+    <string name="feedback_sent_getting_link">Link alınır…</string>
     <string name="feedback_sent_github_title">Təşəkkürlər — artıq GitHub-dadır</string>
     <string name="feedback_sent_github_message">Cavablar və düzəlişlər üçün onu izləyin. Jurnallarınız və ekran görüntünüz məxfi qaldı.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

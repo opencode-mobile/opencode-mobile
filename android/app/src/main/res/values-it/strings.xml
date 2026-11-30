@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Grazie per l\'idea.</string>
     <string name="feedback_sent_reference">Rif. %1$s</string>
     <string name="feedback_sent_posting">Pubblicazione su GitHub…</string>
+    <string name="feedback_sent_getting_link">Recupero del link…</string>
     <string name="feedback_sent_github_title">Grazie, è su GitHub</string>
     <string name="feedback_sent_github_message">Seguila per risposte e correzioni. I tuoi log e lo screenshot sono rimasti privati.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

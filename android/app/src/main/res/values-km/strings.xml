@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">អរគុណសម្រាប់គំនិតនេះ។</string>
     <string name="feedback_sent_reference">លេខយោង %1$s</string>
     <string name="feedback_sent_posting">កំពុងបង្ហោះនៅលើ GitHub…</string>
+    <string name="feedback_sent_getting_link">កំពុងយកតំណ…</string>
     <string name="feedback_sent_github_title">សូមអរគុណ — វានៅលើ GitHub ហើយ</string>
     <string name="feedback_sent_github_message">សូមតាមដានវា ដើម្បីទទួលការឆ្លើយតប និងការជួសជុល។ កំណត់ហេតុ និងរូបថតអេក្រង់របស់អ្នកនៅតែឯកជន។</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Ευχαριστούμε για την ιδέα.</string>
     <string name="feedback_sent_reference">Αναφ. %1$s</string>
     <string name="feedback_sent_posting">Δημοσίευση στο GitHub…</string>
+    <string name="feedback_sent_getting_link">Λήψη συνδέσμου…</string>
     <string name="feedback_sent_github_title">Ευχαριστούμε — είναι στο GitHub</string>
     <string name="feedback_sent_github_message">Παρακολουθήστε το για απαντήσεις και διορθώσεις. Τα αρχεία καταγραφής και το στιγμιότυπο οθόνης σας έμειναν ιδιωτικά.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

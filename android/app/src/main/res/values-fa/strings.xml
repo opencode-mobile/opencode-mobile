@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">از ایده‌تان ممنونیم.</string>
     <string name="feedback_sent_reference">شناسه %1$s</string>
     <string name="feedback_sent_posting">در حال انتشار در GitHub…</string>
+    <string name="feedback_sent_getting_link">در حال دریافت پیوند…</string>
     <string name="feedback_sent_github_title">ممنون — در GitHub منتشر شد</string>
     <string name="feedback_sent_github_message">برای دیدن پاسخ‌ها و رفع مشکل‌ها آن را دنبال کنید. لاگ‌ها و اسکرین‌شات شما خصوصی ماندند.</string>
     <string name="feedback_sent_issue">ایشوی #%1$s</string>

@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">感谢你的想法。</string>
     <string name="feedback_sent_reference">编号 %1$s</string>
     <string name="feedback_sent_posting">正在发布到 GitHub…</string>
+    <string name="feedback_sent_getting_link">正在获取链接…</string>
     <string name="feedback_sent_github_title">谢谢，已发布到 GitHub</string>
     <string name="feedback_sent_github_message">关注它即可查看回复和修复进展。你的日志和截图仍是私密的。</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

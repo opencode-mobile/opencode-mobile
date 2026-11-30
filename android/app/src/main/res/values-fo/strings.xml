@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Takk fyri hugskotið.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
     <string name="feedback_sent_posting">Leggur út á GitHub…</string>
+    <string name="feedback_sent_getting_link">Fært leinkið…</string>
     <string name="feedback_sent_github_title">Takk — tað er á GitHub</string>
     <string name="feedback_sent_github_message">Fylg við fyri at fáa svar og rættingar. Loggarnir og skermmyndin hjá tær vórðu ikki almannakunngjørd.</string>
     <string name="feedback_sent_issue">Mál #%1$s</string>

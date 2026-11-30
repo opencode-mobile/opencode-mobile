@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">ขอบคุณสำหรับไอเดีย</string>
     <string name="feedback_sent_reference">อ้างอิง %1$s</string>
     <string name="feedback_sent_posting">กำลังโพสต์บน GitHub…</string>
+    <string name="feedback_sent_getting_link">กำลังรับลิงก์…</string>
     <string name="feedback_sent_github_title">ขอบคุณ — โพสต์บน GitHub แล้ว</string>
     <string name="feedback_sent_github_message">ติดตามเพื่อดูคำตอบและการแก้ไข บันทึกและภาพหน้าจอของคุณยังเป็นส่วนตัว</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

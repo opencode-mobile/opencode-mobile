@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">Cảm ơn ý tưởng của bạn.</string>
     <string name="feedback_sent_reference">Mã %1$s</string>
     <string name="feedback_sent_posting">Đang đăng lên GitHub…</string>
+    <string name="feedback_sent_getting_link">Đang lấy liên kết…</string>
     <string name="feedback_sent_github_title">Cảm ơn — đã có trên GitHub</string>
     <string name="feedback_sent_github_message">Hãy theo dõi để nhận phản hồi và bản sửa lỗi. Nhật ký và ảnh chụp màn hình của bạn vẫn được giữ riêng tư.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

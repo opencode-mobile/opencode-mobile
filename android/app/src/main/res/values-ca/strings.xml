@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Gràcies per la idea.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">S\'està publicant a GitHub…</string>
+    <string name="feedback_sent_getting_link">S\'està obtenint l\'enllaç…</string>
     <string name="feedback_sent_github_title">Gràcies, ja és a GitHub</string>
     <string name="feedback_sent_github_message">Segueix-la per veure\'n les respostes i les correccions. Els teus registres i la captura de pantalla s\'han mantingut privats.</string>
     <string name="feedback_sent_issue">Incidència #%1$s</string>

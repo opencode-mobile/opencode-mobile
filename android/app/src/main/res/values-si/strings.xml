@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">අදහසට ස්තූතියි.</string>
     <string name="feedback_sent_reference">යොමුව %1$s</string>
     <string name="feedback_sent_posting">GitHub හි පළ කරමින්…</string>
+    <string name="feedback_sent_getting_link">සබැඳිය ලබා ගනිමින්…</string>
     <string name="feedback_sent_github_title">ස්තූතියි — එය GitHub හි ඇත</string>
     <string name="feedback_sent_github_message">පිළිතුරු සහ නිවැරදි කිරීම් සඳහා එය අනුගමනය කරන්න. ඔබේ ලොග් සහ තිර රූපය පෞද්ගලිකව පැවතුණි.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

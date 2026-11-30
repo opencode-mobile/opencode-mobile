@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Kiitos ideasta.</string>
     <string name="feedback_sent_reference">Viite %1$s</string>
     <string name="feedback_sent_posting">Julkaistaan GitHubiin…</string>
+    <string name="feedback_sent_getting_link">Haetaan linkkiä…</string>
     <string name="feedback_sent_github_title">Kiitos – se on GitHubissa</string>
     <string name="feedback_sent_github_message">Seuraa sitä nähdäksesi vastaukset ja korjaukset. Lokisi ja kuvakaappauksesi pysyivät yksityisinä.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

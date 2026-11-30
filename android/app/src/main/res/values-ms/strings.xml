@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">Terima kasih atas idea itu.</string>
     <string name="feedback_sent_reference">Rujukan %1$s</string>
     <string name="feedback_sent_posting">Menyiarkan di GitHub…</string>
+    <string name="feedback_sent_getting_link">Mendapatkan pautan…</string>
     <string name="feedback_sent_github_title">Terima kasih — sudah di GitHub</string>
     <string name="feedback_sent_github_message">Ikuti untuk balasan dan pembetulan. Log dan tangkapan skrin anda kekal peribadi.</string>
     <string name="feedback_sent_issue">Isu #%1$s</string>

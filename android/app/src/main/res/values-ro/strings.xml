@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Mulțumim pentru idee.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Se publică pe GitHub…</string>
+    <string name="feedback_sent_getting_link">Se obține linkul…</string>
     <string name="feedback_sent_github_title">Mulțumim — e pe GitHub</string>
     <string name="feedback_sent_github_message">Urmărește-l pentru răspunsuri și remedieri. Jurnalele și captura de ecran au rămas private.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">Danke für die Idee.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Wird auf GitHub veröffentlicht…</string>
+    <string name="feedback_sent_getting_link">Link wird abgerufen…</string>
     <string name="feedback_sent_github_title">Danke – es ist auf GitHub</string>
     <string name="feedback_sent_github_message">Folge dem Issue für Antworten und Fixes. Deine Protokolle und dein Screenshot sind privat geblieben.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

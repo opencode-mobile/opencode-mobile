@@ -1545,6 +1545,7 @@
     <string name="feedback_sent_idea">Dzięki za pomysł.</string>
     <string name="feedback_sent_reference">Nr %1$s</string>
     <string name="feedback_sent_posting">Publikowanie na GitHubie…</string>
+    <string name="feedback_sent_getting_link">Pobieranie linku…</string>
     <string name="feedback_sent_github_title">Dzięki — jest już na GitHubie</string>
     <string name="feedback_sent_github_message">Obserwuj je, aby śledzić odpowiedzi i poprawki. Twoje logi i zrzut ekranu pozostały prywatne.</string>
     <string name="feedback_sent_issue">Zgłoszenie #%1$s</string>

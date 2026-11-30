@@ -1545,6 +1545,7 @@
     <string name="feedback_sent_idea">Děkujeme za nápad.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Zveřejňování na GitHubu…</string>
+    <string name="feedback_sent_getting_link">Získávání odkazu…</string>
     <string name="feedback_sent_github_title">Díky — je to na GitHubu</string>
     <string name="feedback_sent_github_message">Sledujte ho kvůli odpovědím a opravám. Vaše logy a snímek obrazovky zůstaly soukromé.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">བསམ་འཆར་གྱི་ཐད་ཐུགས་རྗེ་ཆེ།</string>
     <string name="feedback_sent_reference">གཞི་བསྟུན %1$s</string>
     <string name="feedback_sent_posting">GitHub ནང་བཙུགས་དོ…</string>
+    <string name="feedback_sent_getting_link">འབྲེལ་མཐུད་ལེན་དོ…</string>
     <string name="feedback_sent_github_title">བཀྲིན་ཆེ — GitHub ནང་ཡོདཔ་ཨིན།</string>
     <string name="feedback_sent_github_message">ལན་དང་བཅོ་ཁ་ཚུ་གི་དོན་ལུ་ རྗེས་འདེད་འབད། ཁྱོད་ཀྱི་ཟིན་ཐོ་དང་བརྙན་ཁྱབ་འདྲ་པར་ སྒེར་སྦེ་ལུས་ཡོདཔ་ཨིན།</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

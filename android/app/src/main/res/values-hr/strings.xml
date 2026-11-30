@@ -1462,6 +1462,7 @@
     <string name="feedback_sent_idea">Hvala na ideji.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Objavljivanje na GitHubu…</string>
+    <string name="feedback_sent_getting_link">Dohvaćanje poveznice…</string>
     <string name="feedback_sent_github_title">Hvala — na GitHubu je</string>
     <string name="feedback_sent_github_message">Prati ga za odgovore i ispravke. Tvoji zapisi i snimka zaslona ostali su privatni.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

@@ -8,13 +8,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -90,19 +90,22 @@ internal fun FeedbackSentBody(
     }
 }
 
-/** Done alone while posting; Done and the link button once there is a link. */
+/**
+ * While posting: a disabled "Getting your link…" button and a quiet Close, so waiting reads as the
+ * expected path. Once there is a link: Done and the link button.
+ */
 @Composable
 internal fun FeedbackSentActions(
     issue: FeedbackIssueState,
     onDone: () -> Unit,
     onOpenLink: (String) -> Unit,
 ) {
-    val done = stringResource(R.string.feedback_done)
     val link = issue.linkUrl
     if (link == null) {
-        OpenCodeButton(variant = OpenCodeButtonVariant.FullWidthText(done), onClick = onDone)
+        PostingActions(onClose = onDone)
         return
     }
+    val done = stringResource(R.string.feedback_done)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OpenCodeButton(
             variant = OpenCodeButtonVariant.FullWidthText(done),
@@ -135,21 +138,39 @@ private fun FeedbackIssueState.messageRes(kind: FeedbackKind): Int =
     }
 
 @Composable
-private fun PostingRow() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun PostingActions(onClose: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
-            color = openCodeColor("icon-weak-base"),
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.feedback_sent_getting_link)),
+            enabled = false,
+            onClick = {},
         )
-        Text(
-            text = stringResource(R.string.feedback_sent_posting),
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-weak"),
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.Link(stringResource(R.string.bottom_sheet_close)),
+            onClick = onClose,
         )
+    }
+}
+
+/** The issue row's placeholder: same place and shape, filled in when the link arrives. Not tappable. */
+@Composable
+private fun PostingRow() {
+    SentIssueRow(
+        title = stringResource(R.string.feedback_sent_posting),
+        icon = OpenCodeIcons.MessageSquare,
+        onClick = null,
+    ) {
+        Box(modifier = Modifier.size(PostingTrailingSize), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(PostingSpinnerSize),
+                strokeWidth = 2.dp,
+                color = openCodeColor("icon-strong-base"),
+            )
+        }
     }
 }
 
@@ -160,23 +181,37 @@ private fun IssueLinkRow(
     onOpen: () -> Unit,
     onCopy: () -> Unit,
 ) {
+    SentIssueRow(title = title, icon = icon, onClick = onOpen) {
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ContentCopy, stringResource(R.string.feedback_sent_copy_link)),
+            contrast = OpenCodeButtonContrast.Low,
+            onClick = onCopy,
+        )
+    }
+}
+
+@Composable
+private fun SentIssueRow(
+    title: String,
+    icon: ImageVector,
+    onClick: (() -> Unit)?,
+    trailing: @Composable () -> Unit,
+) {
     OpenCodeListItem(
         title = title,
         subtitle = FeedbackGitHubLinks.REPOSITORY_LABEL,
         subtitleReadsLeftToRight = true,
         style = OpenCodeListItemStyle.Card,
         startDecorator = StartDecorator.Icon(icon, null),
-        onClick = onOpen,
+        onClick = onClick,
         modifier = Modifier.padding(horizontal = 16.dp),
-        trailing = {
-            OpenCodeButton(
-                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ContentCopy, stringResource(R.string.feedback_sent_copy_link)),
-                contrast = OpenCodeButtonContrast.Low,
-                onClick = onCopy,
-            )
-        },
+        trailing = trailing,
     )
 }
+
+/** The copy button's 40 dp footprint and 18 dp glyph, so the row keeps its size when the link arrives. */
+private val PostingTrailingSize = 40.dp
+private val PostingSpinnerSize = 18.dp
 
 /** Opens [url] in the browser. Without a browser there is nothing to open; the copy button still works. */
 internal fun openFeedbackLink(

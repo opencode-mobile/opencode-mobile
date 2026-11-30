@@ -1379,6 +1379,7 @@
     <string name="feedback_sent_idea">G‘oyangiz uchun rahmat.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
     <string name="feedback_sent_posting">GitHub’ga joylanmoqda…</string>
+    <string name="feedback_sent_getting_link">Havola olinmoqda…</string>
     <string name="feedback_sent_github_title">Rahmat — u GitHub’da</string>
     <string name="feedback_sent_github_message">Javoblar va tuzatishlar uchun uni kuzatib boring. Jurnallaringiz va skrinshotingiz maxfiy qoldi.</string>
     <string name="feedback_sent_issue">Issue #%1$s</string>

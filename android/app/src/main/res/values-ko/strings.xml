@@ -1296,6 +1296,7 @@
     <string name="feedback_sent_idea">아이디어 고마워요.</string>
     <string name="feedback_sent_reference">참조 %1$s</string>
     <string name="feedback_sent_posting">GitHub에 게시하는 중…</string>
+    <string name="feedback_sent_getting_link">링크 가져오는 중…</string>
     <string name="feedback_sent_github_title">감사해요 — GitHub에 올라갔어요</string>
     <string name="feedback_sent_github_message">답변과 수정 사항을 받으려면 팔로우하세요. 로그와 스크린샷은 비공개로 유지됐어요.</string>
     <string name="feedback_sent_issue">이슈 #%1$s</string>

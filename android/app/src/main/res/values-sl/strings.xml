@@ -1545,6 +1545,7 @@
     <string name="feedback_sent_idea">Hvala za idejo.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
     <string name="feedback_sent_posting">Objavljanje na GitHubu…</string>
+    <string name="feedback_sent_getting_link">Pridobivanje povezave…</string>
     <string name="feedback_sent_github_title">Hvala — je na GitHubu</string>
     <string name="feedback_sent_github_message">Sledite ji za odgovore in popravke. Vaši dnevniki in posnetek zaslona so ostali zasebni.</string>
     <string name="feedback_sent_issue">Zadeva #%1$s</string>
