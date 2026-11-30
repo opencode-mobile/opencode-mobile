@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Внесете код за спарување</string>
     <string name="connection_error_pairing_link_expired">Врската за спарување истече или веќе е искористена</string>
     <string name="connection_error_duplicate_profile">Сервер со овој хост и корисничко име е веќе зачуван</string>
+    <string name="connection_save_conflict_title">Да се ажурира зачуваниот сервер?</string>
+    <string name="connection_save_conflict_message">„%1$s“ веќе ја користи оваа адреса и корисничко име. Да се ажурира со новата најава? Неговите сесии остануваат.</string>
+    <string name="connection_save_conflict_update">Ажурирај</string>
     <string name="connection_error_qr_scan_failed">QR не се поврза. API-то за спарување на OpenCode 2 сè уште се менува, па скенирањето може да не успее иако апликацијата работи. Внесете го хостот и поврзете се. Лозинката е изборна. Работи и код за спарување.</string>
     <string name="connection_error_unreachable">Серверот не е достапен</string>
     <string name="server_error_pairing_expired">Спарувањето истече, спарете повторно</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Во употреба</string>
     <string name="home_servers_sheet_switch_to">Префрли на</string>
     <string name="home_servers_sheet_manage">Управувај во Поставки</string>
+    <string name="home_servers_sheet_sign_in_failed">Најавата не успеа</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Серверот ја отфрли зачуваната најава.</string>
+    <string name="home_servers_sheet_repair">Спари повторно</string>
     <string name="home_more_options">Повеќе опции</string>
     <string name="home_filter_sheet_title">Филтрирај по проект</string>
     <string name="home_empty_title">Сè уште нема проекти</string>

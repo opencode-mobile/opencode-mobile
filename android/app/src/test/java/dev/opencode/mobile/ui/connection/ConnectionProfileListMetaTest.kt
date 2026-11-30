@@ -18,6 +18,13 @@ class ConnectionProfileListMetaTest {
     }
 
     @Test
+    fun activeWhoseSignInFailed_errorPill() {
+        val status = profile(ServerProtocol.V2).listStatus(isActive = true, activeLabel = ACTIVE, signInFailedLabel = FAILED)
+        assertEquals(FAILED, status?.text)
+        assertEquals(OpenCodeListItemStatusTone.Error, status?.tone)
+    }
+
+    @Test
     fun otherWithProtocol_compactInfoPill() {
         val profile = profile(ServerProtocol.V1)
         assertNull(profile.listCaption(isActive = false))
@@ -46,5 +53,6 @@ class ConnectionProfileListMetaTest {
 
     private companion object {
         const val ACTIVE = "Active"
+        const val FAILED = "Sign-in failed"
     }
 }

@@ -285,14 +285,19 @@ struct ProjectListHomeView: View {
                         OpenCodeListItem(
                             title: .verbatim(active.displayName),
                             subtitle: .verbatim(active.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-                            status: ConnectionProfileListMeta.status(active, isActive: true),
+                            status: ConnectionProfileListMeta.status(
+                                active,
+                                isActive: true,
+                                signInFailed: viewModel.uiState.activeServerSignInFailed
+                            ),
                             caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
                             style: .card,
                             startDecorator: .letter(
                                 letterCharacter(for: active.displayName),
                                 letterAccent(for: active.id.isEmpty ? active.displayName : active.id)
                             ),
-                            action: { viewModel.dismissServersSheet() }
+                            action: { viewModel.dismissServersSheet() },
+                            footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
                         )
                     }
                     if !viewModel.uiState.servers.others.isEmpty {
@@ -1218,7 +1223,21 @@ struct ProjectListHomeView: View {
         )
     }
 
-    @ViewBuilder
+    /// Under the active server when its sign-in failed: Re-pair opens setup for that server.
+    private var serversSheetRepairFooter: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("home.servers_sheet.sign_in_failed_hint")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textBase)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            OpenCodeButton(variant: .compactText(title: "home.servers_sheet.repair")) {
+                viewModel.dismissServersSheet()
+                presentConnectionSetup(mode: .edit)
+            }
+            .accessibilityIdentifier("homeServersRepair")
+        }
+    }
 
     private func presentConnectionSetup(mode: ConnectionSetupMode = .first) {
         switch mode {

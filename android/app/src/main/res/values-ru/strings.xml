@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Введите код сопряжения</string>
     <string name="connection_error_pairing_link_expired">Ссылка для сопряжения устарела или уже использована</string>
     <string name="connection_error_duplicate_profile">Сервер с таким хостом и именем пользователя уже сохранён</string>
+    <string name="connection_save_conflict_title">Обновить сохранённый сервер?</string>
+    <string name="connection_save_conflict_message">«%1$s» уже использует этот адрес и имя пользователя. Обновить его с новыми данными входа? Его сессии сохранятся.</string>
+    <string name="connection_save_conflict_update">Обновить</string>
     <string name="connection_error_qr_scan_failed">Не удалось подключиться по QR. API сопряжения OpenCode 2 ещё меняется, поэтому сканирование может не сработать, даже если приложение исправно. Введите хост и подключитесь. Пароль необязателен. Подойдёт и код сопряжения.</string>
     <string name="connection_error_unreachable">Не удаётся связаться с сервером</string>
     <string name="server_error_pairing_expired">Срок сопряжения истёк, выполните его заново</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">Используется</string>
     <string name="home_servers_sheet_switch_to">Переключиться на</string>
     <string name="home_servers_sheet_manage">Управление в настройках</string>
+    <string name="home_servers_sheet_sign_in_failed">Ошибка входа</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Сервер отклонил сохранённые данные входа.</string>
+    <string name="home_servers_sheet_repair">Повторить сопряжение</string>
     <string name="home_more_options">Ещё</string>
     <string name="home_filter_sheet_title">Фильтр по проекту</string>
     <string name="home_empty_title">Проектов пока нет</string>

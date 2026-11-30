@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Indtast en parringskode</string>
     <string name="connection_error_pairing_link_expired">Dette parringslink er udløbet eller allerede brugt</string>
     <string name="connection_error_duplicate_profile">En server med denne vært og dette brugernavn er allerede gemt</string>
+    <string name="connection_save_conflict_title">Opdater gemt server?</string>
+    <string name="connection_save_conflict_message">“%1$s” bruger allerede denne adresse og dette brugernavn. Vil du opdatere den med det nye login? Dens sessioner bevares.</string>
+    <string name="connection_save_conflict_update">Opdater</string>
     <string name="connection_error_qr_scan_failed">QR-koden kunne ikke forbinde. OpenCode 2\'s parrings-API ændrer sig stadig, så en scanning kan fejle, selvom appen virker. Indtast værten, og forbind. Adgangskode er valgfri. En parringskode virker også.</string>
     <string name="connection_error_unreachable">Kan ikke nå serveren</string>
     <string name="server_error_pairing_expired">Parringen er udløbet. Par igen</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Bruges nu</string>
     <string name="home_servers_sheet_switch_to">Skift til</string>
     <string name="home_servers_sheet_manage">Administrer i Indstillinger</string>
+    <string name="home_servers_sheet_sign_in_failed">Login mislykkedes</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serveren afviste det gemte login.</string>
+    <string name="home_servers_sheet_repair">Par igen</string>
     <string name="home_more_options">Flere muligheder</string>
     <string name="home_filter_sheet_title">Filtrér efter projekt</string>
     <string name="home_empty_title">Ingen projekter endnu</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">ཆ་སྒྲིག་ཨང་རྟགས་ཅིག་བཙུགས།</string>
     <string name="connection_error_pairing_link_expired">ཆ་སྒྲིག་འབྲེལ་ཐག་འདི་ཆོག་ཡུན་རྫོགས་ཚར་ཡི་ཡང་ན་ཧེ་མ་ལས་ལག་ལེན་འཐབ་ཚར་ཡི།</string>
     <string name="connection_error_duplicate_profile">ཧོསཊ་དང་ལག་ལེན་པའི་མིང་འདི་ཅན་གྱི་སར་བར་ཅིག་ཧེ་མ་ལས་ཉར་ཚགས་འབད་ཡོདཔ་ཨིན།</string>
+    <string name="connection_save_conflict_title">ཉར་ཚགས་འབད་མི་སར་བར་དུས་མཐུན་བཟོ་ནི་ཨིན་ན?</string>
+    <string name="connection_save_conflict_message">“%1$s” གིས་ ཁ་བྱང་དང་ ལག་ལེན་པའི་མིང་འདི་ ཧེ་མ་ལས་ར་ ལག་ལེན་འཐབ་དོ། ནང་འཛུལ་གསརཔ་གིས་ དུས་མཐུན་བཟོ་ནི་ཨིན་ན? དེའི་ལཱ་ཡུན་ཚུ་ ལུས་འོང་།</string>
+    <string name="connection_save_conflict_update">དུས་མཐུན་བཟོ།</string>
     <string name="connection_error_qr_scan_failed">QR གིས་འབྲེལ་མཐུད་མ་འབད་ཚུགས། OpenCode 2 གི་ཆ་སྒྲིག་ API འདི་ད་ལྟོ་ཡང་འགྱུར་བ་འབྱུངམ་ཨིནམ་ལས་ ཨེཔ་འདི་ལཱ་འབད་བའི་སྐབས་ཀྱང་ཞིབ་བཤེར་འདི་ཕམ་འགྱོ་ཚུགས། ཧོསཊ་བཙུགས་ཏེ་འབྲེལ་མཐུད་འབད། ཆོག་ཡིག་འདི་གདམ་ཁ་ཅན་ཨིན། ཆ་སྒྲིག་ཨང་རྟགས་གིས་ཀྱང་འགྲིག་ངེས།</string>
     <string name="connection_error_unreachable">སར་བར་ལུ་འཛུལ་མ་ཐུབ།</string>
     <string name="server_error_pairing_expired">ཆ་སྒྲིག་ཆོག་ཡུན་རྫོགས་ཚར་ཡི། ཆ་སྒྲིག་ཚར་ཅིག་འབད།</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">ད་ལྟོ་ལག་ལེན་འཐབ་དོ།</string>
     <string name="home_servers_sheet_switch_to">ལུ་བརྗེ།</string>
     <string name="home_servers_sheet_manage">སྒྲིག་སྟངས་ཚུ་ནང་འཛིན་སྐྱོང་འབད།</string>
+    <string name="home_servers_sheet_sign_in_failed">ནང་འཛུལ་མ་ཚུགས།</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">སར་བར་གིས་ཉར་ཚགས་འབད་མི་ནང་འཛུལ་འདི་ངོས་ལེན་མ་འབད།</string>
+    <string name="home_servers_sheet_repair">ཆ་སྒྲིག་ཚར་ཅིག་འབད།</string>
     <string name="home_more_options">གདམ་ཁ་ཁ་སྣོན།</string>
     <string name="home_filter_sheet_title">ལས་གཞི་གིས་ཚགས་མ་འབད།</string>
     <string name="home_empty_title">ད་ལྟོ་ཚུན་ལས་གཞི་མེད།</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">တွဲချိတ်ကုဒ် ထည့်ပါ</string>
     <string name="connection_error_pairing_link_expired">ဤတွဲချိတ်လင့်ခ်သည် သက်တမ်းကုန်သွားပြီ သို့မဟုတ် အသုံးပြုပြီးဖြစ်သည်</string>
     <string name="connection_error_duplicate_profile">ဤဟို့စ်နှင့် အသုံးပြုသူအမည်ပါ ဆာဗာကို သိမ်းထားပြီးဖြစ်သည်</string>
+    <string name="connection_save_conflict_title">သိမ်းထားသော ဆာဗာကို အပ်ဒိတ်လုပ်မလား။</string>
+    <string name="connection_save_conflict_message">“%1$s” သည် ဤလိပ်စာနှင့် အသုံးပြုသူအမည်ကို အသုံးပြုနေပြီးဖြစ်သည်။ လက်မှတ်ထိုးဝင်မှုအသစ်ဖြင့် အပ်ဒိတ်လုပ်မလား။ ၎င်း၏ ဆက်ရှင်များ ဆက်ရှိနေမည်။</string>
+    <string name="connection_save_conflict_update">အပ်ဒိတ်လုပ်ရန်</string>
     <string name="connection_error_qr_scan_failed">QR ဖြင့် မချိတ်ဆက်နိုင်ပါ။ OpenCode 2 ၏ တွဲချိတ် API သည် ပြောင်းလဲနေဆဲဖြစ်၍ အက်ပ်က ပုံမှန်အလုပ်လုပ်နေသော်လည်း စကင်ဖတ်ခြင်း မအောင်မြင်နိုင်ပါ။ ဟို့စ်ကို ထည့်၍ ချိတ်ဆက်ပါ။ စကားဝှက် ချန်လှပ်ထားနိုင်သည်။ တွဲချိတ်ကုဒ်ဖြင့်လည်း ရသည်။</string>
     <string name="connection_error_unreachable">ဆာဗာကို ချိတ်ဆက်၍ မရပါ</string>
     <string name="server_error_pairing_expired">တွဲချိတ်မှု သက်တမ်းကုန်ပြီ၊ ထပ်မံ တွဲချိတ်ပါ</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">ယခု သုံးနေသည်</string>
     <string name="home_servers_sheet_switch_to">ပြောင်းရန်</string>
     <string name="home_servers_sheet_manage">ဆက်တင်များတွင် စီမံရန်</string>
+    <string name="home_servers_sheet_sign_in_failed">လက်မှတ်ထိုးဝင်ခြင်း မအောင်မြင်ပါ</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">ဆာဗာက သိမ်းထားသော လက်မှတ်ထိုးဝင်မှုကို ပယ်ချလိုက်သည်။</string>
+    <string name="home_servers_sheet_repair">ထပ်မံ တွဲချိတ်ရန်</string>
     <string name="home_more_options">နောက်ထပ် ရွေးစရာများ</string>
     <string name="home_filter_sheet_title">ပရောဂျက်ဖြင့် စစ်ထုတ်ရန်</string>
     <string name="home_empty_title">ပရောဂျက် မရှိသေးပါ</string>

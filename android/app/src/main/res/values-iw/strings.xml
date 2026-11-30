@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">הזן קוד צימוד</string>
     <string name="connection_error_pairing_link_expired">תוקף קישור הצימוד פג או שכבר נעשה בו שימוש</string>
     <string name="connection_error_duplicate_profile">שרת עם המארח ושם המשתמש האלה כבר שמור</string>
+    <string name="connection_save_conflict_title">לעדכן את השרת השמור?</string>
+    <string name="connection_save_conflict_message">״%1$s״ כבר משתמש בכתובת ובשם המשתמש האלה. לעדכן אותו עם פרטי הכניסה החדשים? ההפעלות שלו יישארו.</string>
+    <string name="connection_save_conflict_update">עדכן</string>
     <string name="connection_error_qr_scan_failed">החיבור דרך ה-QR נכשל. ה-API לצימוד של OpenCode 2 עדיין משתנה, כך שסריקה עלולה להיכשל גם כשהאפליקציה תקינה. הזן את המארח והתחבר. הסיסמה אופציונלית. אפשר גם להשתמש בקוד צימוד.</string>
     <string name="connection_error_unreachable">לא ניתן להגיע לשרת</string>
     <string name="server_error_pairing_expired">תוקף הצימוד פג, בצע צימוד מחדש</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">בשימוש כעת</string>
     <string name="home_servers_sheet_switch_to">מעבר אל</string>
     <string name="home_servers_sheet_manage">ניהול בהגדרות</string>
+    <string name="home_servers_sheet_sign_in_failed">הכניסה נכשלה</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">השרת דחה את פרטי הכניסה השמורים.</string>
+    <string name="home_servers_sheet_repair">צימוד מחדש</string>
     <string name="home_more_options">אפשרויות נוספות</string>
     <string name="home_filter_sheet_title">סינון לפי פרויקט</string>
     <string name="home_empty_title">אין עדיין פרויקטים</string>

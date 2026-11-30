@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Jübütleme koduny giriziň</string>
     <string name="connection_error_pairing_link_expired">Bu jübütleme salgysynyň möhleti gutardy ýa-da ol eýýäm ulanyldy</string>
     <string name="connection_error_duplicate_profile">Bu host we ulanyjy adyna eýe serwer eýýäm saklanyp goýuldy</string>
+    <string name="connection_save_conflict_title">Saklanan serwer täzelensinmi?</string>
+    <string name="connection_save_conflict_message">“%1$s” eýýäm bu salgyny we ulanyjy adyny ulanýar. Ony täze giriş bilen täzelemelimi? Onuň sessiýalary galýar.</string>
+    <string name="connection_save_conflict_update">Täzeläň</string>
     <string name="connection_error_qr_scan_failed">QR birikmedi. OpenCode 2-niň jübütleme API-si henizem üýtgeýär, şonuň üçin programma işläp dursa-da, skanerleme şowsuz bolup biler. Hosty giriziň we birikdiriň. Parol islege görä. Jübütleme kody hem işleýär.</string>
     <string name="connection_error_unreachable">Serwere ýetip bolmady</string>
     <string name="server_error_pairing_expired">Jübütlemäniň möhleti gutardy, ýene jübütläň</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Häzir ulanylýar</string>
     <string name="home_servers_sheet_switch_to">Geçmek</string>
     <string name="home_servers_sheet_manage">Sazlamalarda dolandyr</string>
+    <string name="home_servers_sheet_sign_in_failed">Giriş başartmady</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serwer saklanan girişi ret etdi.</string>
+    <string name="home_servers_sheet_repair">Ýene jübütläň</string>
     <string name="home_more_options">Başga opsiýalar</string>
     <string name="home_filter_sheet_title">Taslama boýunça süz</string>
     <string name="home_empty_title">Heniz taslama ýok</string>

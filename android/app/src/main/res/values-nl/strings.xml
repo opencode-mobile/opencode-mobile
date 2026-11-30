@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Voer een koppelcode in</string>
     <string name="connection_error_pairing_link_expired">Deze koppellink is verlopen of al gebruikt</string>
     <string name="connection_error_duplicate_profile">Een server met deze host en gebruikersnaam is al opgeslagen</string>
+    <string name="connection_save_conflict_title">Opgeslagen server bijwerken?</string>
+    <string name="connection_save_conflict_message">‘%1$s’ gebruikt dit adres en deze gebruikersnaam al. Bijwerken met de nieuwe aanmelding? De sessies blijven behouden.</string>
+    <string name="connection_save_conflict_update">Bijwerken</string>
     <string name="connection_error_qr_scan_failed">Verbinden via QR is mislukt. De koppel-API van OpenCode 2 verandert nog, dus een scan kan mislukken terwijl deze app werkt. Voer de host in en verbind. Wachtwoord is optioneel. Een koppelcode werkt ook.</string>
     <string name="connection_error_unreachable">Kan de server niet bereiken</string>
     <string name="server_error_pairing_expired">Koppeling verlopen, koppel opnieuw</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">In gebruik</string>
     <string name="home_servers_sheet_switch_to">Overschakelen naar</string>
     <string name="home_servers_sheet_manage">Beheren in Instellingen</string>
+    <string name="home_servers_sheet_sign_in_failed">Aanmelden mislukt</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">De server heeft de opgeslagen aanmelding geweigerd.</string>
+    <string name="home_servers_sheet_repair">Opnieuw koppelen</string>
     <string name="home_more_options">Meer opties</string>
     <string name="home_filter_sheet_title">Filteren op project</string>
     <string name="home_empty_title">Nog geen projecten</string>

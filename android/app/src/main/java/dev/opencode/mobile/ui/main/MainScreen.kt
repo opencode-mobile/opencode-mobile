@@ -251,6 +251,10 @@ fun MainScreen(
             viewModel.dismissServersSheet()
             onManageServersClick()
         },
+        onRepairServerClick = {
+            viewModel.dismissServersSheet()
+            viewModel.requestRepairServer(onEditConnectionClick)
+        },
         modifier = modifier,
         selectedSessionId = selectedSessionId,
         sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
@@ -319,6 +323,7 @@ internal fun MainScreen(
     onSwitchProfile: (String) -> Unit = {},
     onAddServerClick: () -> Unit = {},
     onManageServersClick: () -> Unit = {},
+    onRepairServerClick: () -> Unit = {},
     selectedSessionId: String? = null,
     sessionKeyboardNavigationEnabled: Boolean = false,
     search: HomeSessionSearch = HomeSessionSearch(),
@@ -693,13 +698,25 @@ internal fun MainScreen(
         },
     ) {
         val active = serversChrome.active
+        val signInFailed = activeServerSignInFailed(active, liveUpdatesConnectionStatus)
+        val repairFooter: (@Composable () -> Unit)? =
+            if (signInFailed) {
+                { ServersSheetRepairFooter(onRepairClick = onRepairServerClick) }
+            } else {
+                null
+            }
         if (active != null) {
             OpenCodeSectionHeader(title = stringResource(R.string.home_servers_sheet_using_now))
             OpenCodeListItem(
                 title = active.displayName,
                 subtitle = active.baseUrl.trimEnd('/'),
                 caption = active.listCaption(isActive = true),
-                status = active.listStatus(isActive = true, activeLabel = stringResource(R.string.servers_status_active)),
+                status =
+                    active.listStatus(
+                        isActive = true,
+                        activeLabel = stringResource(R.string.servers_status_active),
+                        signInFailedLabel = stringResource(R.string.home_servers_sheet_sign_in_failed).takeIf { signInFailed },
+                    ),
                 style = OpenCodeListItemStyle.Card,
                 startDecorator =
                     StartDecorator.Letter(
@@ -708,6 +725,7 @@ internal fun MainScreen(
                     ),
                 onClick = onDismissServersSheet,
                 modifier = Modifier.padding(horizontal = 16.dp),
+                footer = repairFooter,
             )
         }
         if (serversChrome.others.isNotEmpty()) {

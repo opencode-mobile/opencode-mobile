@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">ペアリングコードを入力してください</string>
     <string name="connection_error_pairing_link_expired">このペアリングリンクは期限切れか、すでに使用されています</string>
     <string name="connection_error_duplicate_profile">このホストとユーザー名のサーバーはすでに保存されています</string>
+    <string name="connection_save_conflict_title">保存済みのサーバーを更新しますか？</string>
+    <string name="connection_save_conflict_message">「%1$s」はすでにこのアドレスとユーザー名を使用しています。新しい認証情報で更新しますか？セッションはそのまま残ります。</string>
+    <string name="connection_save_conflict_update">更新</string>
     <string name="connection_error_qr_scan_failed">QRで接続できませんでした。OpenCode 2のペアリングAPIはまだ変更中のため、アプリが正常でもスキャンに失敗することがあります。ホストを入力して接続してください。パスワードは任意です。ペアリングコードも使えます。</string>
     <string name="connection_error_unreachable">サーバーに到達できません</string>
     <string name="server_error_pairing_expired">ペアリングの期限が切れました。もう一度ペアリングしてください</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">使用中</string>
     <string name="home_servers_sheet_switch_to">切り替え先</string>
     <string name="home_servers_sheet_manage">設定で管理</string>
+    <string name="home_servers_sheet_sign_in_failed">サインイン失敗</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">サーバーが保存済みの認証情報を拒否しました。</string>
+    <string name="home_servers_sheet_repair">再ペアリング</string>
     <string name="home_more_options">その他のオプション</string>
     <string name="home_filter_sheet_title">プロジェクトで絞り込み</string>
     <string name="home_empty_title">まだプロジェクトがありません</string>

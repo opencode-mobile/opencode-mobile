@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">შეიყვანეთ დაწყვილების კოდი</string>
     <string name="connection_error_pairing_link_expired">ამ დაწყვილების ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია</string>
     <string name="connection_error_duplicate_profile">სერვერი ამ ჰოსტითა და მომხმარებლის სახელით უკვე შენახულია</string>
+    <string name="connection_save_conflict_title">განახლდეს შენახული სერვერი?</string>
+    <string name="connection_save_conflict_message">„%1$s“ უკვე იყენებს ამ მისამართს და მომხმარებლის სახელს. განახლდეს ახალი შესვლის მონაცემებით? მისი სესიები შენარჩუნდება.</string>
+    <string name="connection_save_conflict_update">განახლება</string>
     <string name="connection_error_qr_scan_failed">QR-ით დაკავშირება ვერ მოხერხდა. OpenCode 2-ის დაწყვილების API ჯერ იცვლება, ამიტომ სკანირება შეიძლება ჩავარდეს, მაშინაც კი, როცა აპი სწორად მუშაობს. შეიყვანეთ ჰოსტი და დაუკავშირდით. პაროლი არასავალდებულოა. დაწყვილების კოდიც გამოდგება.</string>
     <string name="connection_error_unreachable">სერვერთან დაკავშირება ვერ მოხერხდა</string>
     <string name="server_error_pairing_expired">დაწყვილებას ვადა გაუვიდა, დააწყვილეთ თავიდან</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">გამოიყენება ახლა</string>
     <string name="home_servers_sheet_switch_to">გადართვა</string>
     <string name="home_servers_sheet_manage">მართვა პარამეტრებში</string>
+    <string name="home_servers_sheet_sign_in_failed">შესვლა ვერ მოხერხდა</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">სერვერმა შენახული შესვლა უარყო.</string>
+    <string name="home_servers_sheet_repair">თავიდან დაწყვილება</string>
     <string name="home_more_options">მეტი ვარიანტი</string>
     <string name="home_filter_sheet_title">პროექტით გაფილტვრა</string>
     <string name="home_empty_title">პროექტები ჯერ არ არის</string>

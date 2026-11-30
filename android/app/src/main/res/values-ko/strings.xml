@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">페어링 코드를 입력하세요</string>
     <string name="connection_error_pairing_link_expired">이 페어링 링크가 만료되었거나 이미 사용되었어요</string>
     <string name="connection_error_duplicate_profile">이 호스트와 사용자 이름의 서버가 이미 저장되어 있어요</string>
+    <string name="connection_save_conflict_title">저장된 서버를 업데이트할까요?</string>
+    <string name="connection_save_conflict_message">‘%1$s’ 서버가 이미 이 주소와 사용자 이름을 사용하고 있어요. 새 로그인 정보로 업데이트할까요? 세션은 그대로 유지돼요.</string>
+    <string name="connection_save_conflict_update">업데이트</string>
     <string name="connection_error_qr_scan_failed">QR로 연결되지 않았어요. OpenCode 2의 페어링 API가 아직 바뀌는 중이라 앱이 정상이어도 스캔이 실패할 수 있어요. 호스트를 입력해 연결하세요. 비밀번호는 선택 사항이에요. 페어링 코드도 사용할 수 있어요.</string>
     <string name="connection_error_unreachable">서버에 연결할 수 없어요</string>
     <string name="server_error_pairing_expired">페어링이 만료되었어요. 다시 페어링하세요</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">사용 중</string>
     <string name="home_servers_sheet_switch_to">다음으로 전환</string>
     <string name="home_servers_sheet_manage">설정에서 관리</string>
+    <string name="home_servers_sheet_sign_in_failed">로그인 실패</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">서버가 저장된 로그인 정보를 거부했어요.</string>
+    <string name="home_servers_sheet_repair">다시 페어링</string>
     <string name="home_more_options">더보기</string>
     <string name="home_filter_sheet_title">프로젝트별 필터</string>
     <string name="home_empty_title">아직 프로젝트가 없어요</string>

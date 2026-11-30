@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Juftlash kodini kiriting</string>
     <string name="connection_error_pairing_link_expired">Bu juftlash havolasi eskirgan yoki allaqachon ishlatilgan</string>
     <string name="connection_error_duplicate_profile">Bu host va foydalanuvchi nomi bilan server allaqachon saqlangan</string>
+    <string name="connection_save_conflict_title">Saqlangan server yangilansinmi?</string>
+    <string name="connection_save_conflict_message">“%1$s” allaqachon shu manzil va foydalanuvchi nomidan foydalanmoqda. Yangi kirish ma’lumotlari bilan yangilansinmi? Uning seanslari saqlanib qoladi.</string>
+    <string name="connection_save_conflict_update">Yangilash</string>
     <string name="connection_error_qr_scan_failed">QR orqali ulanib bo‘lmadi. OpenCode 2 juftlash API’si hali o‘zgarmoqda, shuning uchun ilova ishlayotgan bo‘lsa ham skanerlash xato berishi mumkin. Hostni kiriting va ulaning. Parol ixtiyoriy. Juftlash kodi ham ishlaydi.</string>
     <string name="connection_error_unreachable">Serverga erishib bo‘lmadi</string>
     <string name="server_error_pairing_expired">Juftlash eskirdi, qayta juftlang</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Hozir ishlatilmoqda</string>
     <string name="home_servers_sheet_switch_to">Boshqasiga o‘tish</string>
     <string name="home_servers_sheet_manage">Sozlamalarda boshqarish</string>
+    <string name="home_servers_sheet_sign_in_failed">Kirish muvaffaqiyatsiz</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server saqlangan kirish ma’lumotlarini rad etdi.</string>
+    <string name="home_servers_sheet_repair">Qayta juftlash</string>
     <string name="home_more_options">Boshqa amallar</string>
     <string name="home_filter_sheet_title">Loyiha bo‘yicha filtrlash</string>
     <string name="home_empty_title">Hali loyihalar yo‘q</string>

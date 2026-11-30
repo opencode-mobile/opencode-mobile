@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">請輸入配對碼</string>
     <string name="connection_error_pairing_link_expired">此配對連結已過期或已被使用</string>
     <string name="connection_error_duplicate_profile">已儲存相同主機與使用者名稱的伺服器</string>
+    <string name="connection_save_conflict_title">更新已儲存的伺服器？</string>
+    <string name="connection_save_conflict_message">「%1$s」已在使用此位址和使用者名稱。要用新的登入資訊更新它嗎？它的工作階段會保留。</string>
+    <string name="connection_save_conflict_update">更新</string>
     <string name="connection_error_qr_scan_failed">QR 未能連線。OpenCode 2 的配對 API 仍在變動，即使本 App 運作正常，掃描也可能失敗。請輸入主機後連線，密碼為選填，也可以使用配對碼。</string>
     <string name="connection_error_unreachable">無法連線到伺服器</string>
     <string name="server_error_pairing_expired">配對已過期，請重新配對</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">使用中</string>
     <string name="home_servers_sheet_switch_to">切換至</string>
     <string name="home_servers_sheet_manage">在設定中管理</string>
+    <string name="home_servers_sheet_sign_in_failed">登入失敗</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">伺服器拒絕了已儲存的登入資訊。</string>
+    <string name="home_servers_sheet_repair">重新配對</string>
     <string name="home_more_options">更多選項</string>
     <string name="home_filter_sheet_title">依專案篩選</string>
     <string name="home_empty_title">尚無專案</string>

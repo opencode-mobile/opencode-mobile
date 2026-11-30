@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">पेयरिङ कोड राख्नुहोस्</string>
     <string name="connection_error_pairing_link_expired">यो पेयरिङ लिङ्कको म्याद सकियो वा पहिले नै प्रयोग भइसकेको छ</string>
     <string name="connection_error_duplicate_profile">यही होस्ट र प्रयोगकर्ता नाम भएको सर्भर पहिले नै सुरक्षित छ</string>
+    <string name="connection_save_conflict_title">सुरक्षित गरिएको सर्भर अपडेट गर्ने?</string>
+    <string name="connection_save_conflict_message">“%1$s” ले पहिले नै यही ठेगाना र प्रयोगकर्ता नाम प्रयोग गर्छ। नयाँ साइन-इनले यसलाई अपडेट गर्ने? यसका सत्रहरू रहिरहन्छन्।</string>
+    <string name="connection_save_conflict_update">अपडेट गर्नुहोस्</string>
     <string name="connection_error_qr_scan_failed">QR ले जडान गरेन। OpenCode 2 को पेयरिङ API अझै परिवर्तन हुँदैछ, त्यसैले एप ठिक भए पनि स्क्यान असफल हुन सक्छ। होस्ट राखेर जडान गर्नुहोस्। पासवर्ड वैकल्पिक छ। पेयरिङ कोडले पनि काम गर्छ।</string>
     <string name="connection_error_unreachable">सर्भरमा पुग्न सकिएन</string>
     <string name="server_error_pairing_expired">पेयरिङको म्याद सकियो, फेरि पेयर गर्नुहोस्</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">अहिले प्रयोगमा</string>
     <string name="home_servers_sheet_switch_to">यसमा बदल्नुहोस्</string>
     <string name="home_servers_sheet_manage">सेटिङहरूमा व्यवस्थापन गर्नुहोस्</string>
+    <string name="home_servers_sheet_sign_in_failed">साइन-इन असफल</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">सर्भरले सुरक्षित गरिएको साइन-इन अस्वीकार गर्‍यो।</string>
+    <string name="home_servers_sheet_repair">फेरि पेयर गर्नुहोस्</string>
     <string name="home_more_options">थप विकल्पहरू</string>
     <string name="home_filter_sheet_title">परियोजना अनुसार फिल्टर</string>
     <string name="home_empty_title">अहिलेसम्म कुनै परियोजना छैन</string>

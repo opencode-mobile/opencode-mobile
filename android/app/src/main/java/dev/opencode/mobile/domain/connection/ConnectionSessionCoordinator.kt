@@ -177,6 +177,19 @@ class ConnectionSessionCoordinator
             if (generation != null) retargetReachableAddress(generation)
         }
 
+        /**
+         * Saves over a saved profile and makes it the active server, switching to it when another
+         * server was active.
+         */
+        suspend fun saveProfileAndActivate(
+            profile: ConnectionProfile,
+            serverProtocol: ServerProtocol? = null,
+        ) {
+            saveProfile(profile, serverProtocol)
+            if (connectionProfileStore.activeProfile()?.id == profile.id) return
+            switchProfile(profile.id)
+        }
+
         suspend fun switchProfile(id: String) {
             // Tell the UI before any stop, probe, or list fetch. The sheet and home move now;
             // this function keeps going in the background.

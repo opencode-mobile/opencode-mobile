@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Хослуулах код оруулна уу</string>
     <string name="connection_error_pairing_link_expired">Энэ хослуулах холбоосын хугацаа дууссан эсвэл ашиглагдсан байна</string>
     <string name="connection_error_duplicate_profile">Энэ хост болон хэрэглэгчийн нэртэй сервер аль хэдийн хадгалагдсан байна</string>
+    <string name="connection_save_conflict_title">Хадгалсан серверийг шинэчлэх үү?</string>
+    <string name="connection_save_conflict_message">«%1$s» энэ хаяг, хэрэглэгчийн нэрийг аль хэдийн ашиглаж байна. Шинэ нэвтрэлтээр шинэчлэх үү? Түүний сессүүд хэвээр үлдэнэ.</string>
+    <string name="connection_save_conflict_update">Шинэчлэх</string>
     <string name="connection_error_qr_scan_failed">QR холбогдсонгүй. OpenCode 2-ын хослуулах API одоо ч өөрчлөгдөж байгаа тул апп хэвийн ажиллаж байсан ч уншуулалт амжилтгүй болж болно. Хостоо оруулаад холбогдоно уу. Нууц үг заавал биш. Хослуулах кодоор ч болно.</string>
     <string name="connection_error_unreachable">Сервертэй холбогдож чадсангүй</string>
     <string name="server_error_pairing_expired">Хослуулалтын хугацаа дууссан, дахин хослуулна уу</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Одоо ашиглаж байна</string>
     <string name="home_servers_sheet_switch_to">Шилжих</string>
     <string name="home_servers_sheet_manage">Тохиргооноос удирдах</string>
+    <string name="home_servers_sheet_sign_in_failed">Нэвтрэлт амжилтгүй</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Сервер хадгалсан нэвтрэлтээс татгалзлаа.</string>
+    <string name="home_servers_sheet_repair">Дахин хослуулах</string>
     <string name="home_more_options">Бусад сонголт</string>
     <string name="home_filter_sheet_title">Төслөөр шүүх</string>
     <string name="home_empty_title">Төсөл хараахан алга</string>

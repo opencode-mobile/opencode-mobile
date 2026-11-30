@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Skriv inn en paringskode</string>
     <string name="connection_error_pairing_link_expired">Paringslenken er utløpt eller allerede brukt</string>
     <string name="connection_error_duplicate_profile">En server med denne verten og dette brukernavnet er allerede lagret</string>
+    <string name="connection_save_conflict_title">Oppdatere lagret server?</string>
+    <string name="connection_save_conflict_message">«%1$s» bruker allerede denne adressen og dette brukernavnet. Vil du oppdatere den med den nye påloggingen? Sesjonene beholdes.</string>
+    <string name="connection_save_conflict_update">Oppdater</string>
     <string name="connection_error_qr_scan_failed">QR-koden koblet ikke til. API-et for paring i OpenCode 2 er fortsatt i endring, så en skanning kan mislykkes selv om appen fungerer. Skriv inn verten og koble til. Passord er valgfritt. En paringskode fungerer også.</string>
     <string name="connection_error_unreachable">Får ikke kontakt med serveren</string>
     <string name="server_error_pairing_expired">Paringen er utløpt, par på nytt</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Brukes nå</string>
     <string name="home_servers_sheet_switch_to">Bytt til</string>
     <string name="home_servers_sheet_manage">Administrer i Innstillinger</string>
+    <string name="home_servers_sheet_sign_in_failed">Pålogging mislyktes</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serveren avviste den lagrede påloggingen.</string>
+    <string name="home_servers_sheet_repair">Par på nytt</string>
     <string name="home_more_options">Flere valg</string>
     <string name="home_filter_sheet_title">Filtrer etter prosjekt</string>
     <string name="home_empty_title">Ingen prosjekter ennå</string>

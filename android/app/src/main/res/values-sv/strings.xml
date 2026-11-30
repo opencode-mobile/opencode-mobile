@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Ange en parkopplingskod</string>
     <string name="connection_error_pairing_link_expired">Parkopplingslänken har gått ut eller redan använts</string>
     <string name="connection_error_duplicate_profile">En server med den här värden och det här användarnamnet är redan sparad</string>
+    <string name="connection_save_conflict_title">Uppdatera sparad server?</string>
+    <string name="connection_save_conflict_message">”%1$s” använder redan den här adressen och användarnamnet. Vill du uppdatera den med den nya inloggningen? Dess sessioner finns kvar.</string>
+    <string name="connection_save_conflict_update">Uppdatera</string>
     <string name="connection_error_qr_scan_failed">QR-koden anslöt inte. Parkopplings-API:et i OpenCode 2 ändras fortfarande, så en skanning kan misslyckas fast appen fungerar. Ange värden och anslut. Lösenord är valfritt. En parkopplingskod fungerar också.</string>
     <string name="connection_error_unreachable">Det går inte att nå servern</string>
     <string name="server_error_pairing_expired">Parkopplingen har gått ut, parkoppla igen</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Används nu</string>
     <string name="home_servers_sheet_switch_to">Byt till</string>
     <string name="home_servers_sheet_manage">Hantera i Inställningar</string>
+    <string name="home_servers_sheet_sign_in_failed">Inloggningen misslyckades</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Servern avvisade den sparade inloggningen.</string>
+    <string name="home_servers_sheet_repair">Parkoppla igen</string>
     <string name="home_more_options">Fler alternativ</string>
     <string name="home_filter_sheet_title">Filtrera efter projekt</string>
     <string name="home_empty_title">Inga projekt än</string>

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Masukkan kod gandingan</string>
     <string name="connection_error_pairing_link_expired">Pautan gandingan ini telah tamat tempoh atau sudah digunakan</string>
     <string name="connection_error_duplicate_profile">Pelayan dengan hos dan nama pengguna ini sudah disimpan</string>
+    <string name="connection_save_conflict_title">Kemas kini pelayan yang disimpan?</string>
+    <string name="connection_save_conflict_message">“%1$s” sudah menggunakan alamat dan nama pengguna ini. Kemas kini dengan log masuk baharu? Sesinya kekal.</string>
+    <string name="connection_save_conflict_update">Kemas kini</string>
     <string name="connection_error_qr_scan_failed">QR tidak tersambung. API gandingan OpenCode 2 masih berubah, jadi imbasan boleh gagal walaupun aplikasi ini berfungsi. Masukkan hos dan sambung. Kata laluan adalah pilihan. Kod gandingan juga boleh digunakan.</string>
     <string name="connection_error_unreachable">Tidak dapat mencapai pelayan</string>
     <string name="server_error_pairing_expired">Gandingan tamat tempoh, gandingkan semula</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">Sedang digunakan</string>
     <string name="home_servers_sheet_switch_to">Tukar ke</string>
     <string name="home_servers_sheet_manage">Urus dalam Tetapan</string>
+    <string name="home_servers_sheet_sign_in_failed">Log masuk gagal</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Pelayan menolak log masuk yang disimpan.</string>
+    <string name="home_servers_sheet_repair">Gandingkan semula</string>
     <string name="home_more_options">Pilihan lain</string>
     <string name="home_filter_sheet_title">Tapis mengikut projek</string>
     <string name="home_empty_title">Belum ada projek</string>

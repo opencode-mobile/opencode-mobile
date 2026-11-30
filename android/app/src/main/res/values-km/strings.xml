@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">បញ្ចូលកូដផ្គូផ្គង</string>
     <string name="connection_error_pairing_link_expired">តំណផ្គូផ្គងនេះបានផុតកំណត់ ឬត្រូវបានប្រើរួចហើយ</string>
     <string name="connection_error_duplicate_profile">ម៉ាស៊ីនមេដែលមានហូស្ត និងឈ្មោះអ្នកប្រើនេះ ត្រូវបានរក្សាទុករួចហើយ</string>
+    <string name="connection_save_conflict_title">ធ្វើបច្ចុប្បន្នភាពម៉ាស៊ីនមេដែលបានរក្សាទុក?</string>
+    <string name="connection_save_conflict_message">“%1$s” កំពុងប្រើអាសយដ្ឋាន និងឈ្មោះអ្នកប្រើនេះរួចហើយ។ ធ្វើបច្ចុប្បន្នភាពវាដោយប្រើការចូលថ្មី? សម័យរបស់វានៅដដែល។</string>
+    <string name="connection_save_conflict_update">ធ្វើបច្ចុប្បន្នភាព</string>
     <string name="connection_error_qr_scan_failed">QR មិនបានភ្ជាប់ទេ។ API ផ្គូផ្គងរបស់ OpenCode 2 នៅតែកំពុងផ្លាស់ប្តូរ ដូច្នេះការស្កេនអាចបរាជ័យ ទោះកម្មវិធីនេះដំណើរការល្អក៏ដោយ។ សូមបញ្ចូលហូស្ត រួចភ្ជាប់។ ពាក្យសម្ងាត់ជាជម្រើស។ កូដផ្គូផ្គងក៏ប្រើបានដែរ។</string>
     <string name="connection_error_unreachable">មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ</string>
     <string name="server_error_pairing_expired">ការផ្គូផ្គងផុតកំណត់ សូមផ្គូផ្គងម្តងទៀត</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">កំពុងប្រើ</string>
     <string name="home_servers_sheet_switch_to">ប្តូរទៅ</string>
     <string name="home_servers_sheet_manage">គ្រប់គ្រងក្នុងការកំណត់</string>
+    <string name="home_servers_sheet_sign_in_failed">ការចូលបានបរាជ័យ</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">ម៉ាស៊ីនមេបានបដិសេធការចូលដែលបានរក្សាទុក។</string>
+    <string name="home_servers_sheet_repair">ផ្គូផ្គងម្តងទៀត</string>
     <string name="home_more_options">ជម្រើសបន្ថែម</string>
     <string name="home_filter_sheet_title">ត្រងតាមគម្រោង</string>
     <string name="home_empty_title">មិនទាន់មានគម្រោងទេ</string>

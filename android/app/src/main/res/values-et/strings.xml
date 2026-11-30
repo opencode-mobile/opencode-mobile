@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Sisesta sidumiskood</string>
     <string name="connection_error_pairing_link_expired">See sidumislink on aegunud või juba kasutatud</string>
     <string name="connection_error_duplicate_profile">Server selle hosti ja kasutajanimega on juba salvestatud</string>
+    <string name="connection_save_conflict_title">Kas uuendada salvestatud serverit?</string>
+    <string name="connection_save_conflict_message">„%1$s“ kasutab juba seda aadressi ja kasutajanime. Kas uuendada seda uue sisselogimisega? Selle seansid jäävad alles.</string>
+    <string name="connection_save_conflict_update">Uuenda</string>
     <string name="connection_error_qr_scan_failed">QR-iga ei õnnestunud ühendada. OpenCode 2 sidumise API muutub veel, seega skannimine võib ebaõnnestuda, kuigi rakendus töötab. Sisesta host ja ühenda. Parool on valikuline. Sidumiskood sobib samuti.</string>
     <string name="connection_error_unreachable">Serveriga ei õnnestu ühendust luua</string>
     <string name="server_error_pairing_expired">Sidumine aegus, seo uuesti</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Praegu kasutusel</string>
     <string name="home_servers_sheet_switch_to">Vaheta serverile</string>
     <string name="home_servers_sheet_manage">Halda seadetes</string>
+    <string name="home_servers_sheet_sign_in_failed">Sisselogimine nurjus</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Server lükkas salvestatud sisselogimise tagasi.</string>
+    <string name="home_servers_sheet_repair">Seo uuesti</string>
     <string name="home_more_options">Rohkem valikuid</string>
     <string name="home_filter_sheet_title">Filtreeri projekti järgi</string>
     <string name="home_empty_title">Projekte pole veel</string>

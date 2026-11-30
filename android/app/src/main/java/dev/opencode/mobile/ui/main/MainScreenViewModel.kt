@@ -391,6 +391,15 @@ class MainScreenViewModel
                 ProductAnalytics.Screen.HOME_PROBE_FAILED,
                 ProductAnalytics.Action.HOME_EDIT_CONNECTION,
             )
+            resolveActiveProfile(onProfileReady)
+        }
+
+        /** Servers sheet Re-pair: opens setup for the active server whose sign-in failed. */
+        fun requestRepairServer(onProfileReady: (ConnectionProfile?) -> Unit) {
+            resolveActiveProfile(onProfileReady)
+        }
+
+        private fun resolveActiveProfile(onProfileReady: (ConnectionProfile?) -> Unit) {
             activeConnectionManager.currentProfile()?.let { profile ->
                 onProfileReady(profile)
                 return

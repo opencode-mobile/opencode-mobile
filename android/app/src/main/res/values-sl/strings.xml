@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Vnesite kodo za seznanitev</string>
     <string name="connection_error_pairing_link_expired">Ta povezava za seznanitev je potekla ali je bila že uporabljena</string>
     <string name="connection_error_duplicate_profile">Strežnik s tem gostiteljem in uporabniškim imenom je že shranjen</string>
+    <string name="connection_save_conflict_title">Želite posodobiti shranjeni strežnik?</string>
+    <string name="connection_save_conflict_message">„%1$s“ že uporablja ta naslov in uporabniško ime. Ga želite posodobiti z novo prijavo? Njegove seje ostanejo.</string>
+    <string name="connection_save_conflict_update">Posodobi</string>
     <string name="connection_error_qr_scan_failed">Povezava s kodo QR ni uspela. API za seznanitev v OpenCode 2 se še spreminja, zato skeniranje lahko spodleti, čeprav aplikacija deluje. Vnesite gostitelja in se povežite. Geslo je neobvezno. Deluje tudi koda za seznanitev.</string>
     <string name="connection_error_unreachable">Strežnika ni mogoče doseči</string>
     <string name="server_error_pairing_expired">Seznanitev je potekla, seznanite znova</string>
@@ -226,6 +229,9 @@
     <string name="home_servers_sheet_using_now">Trenutno v uporabi</string>
     <string name="home_servers_sheet_switch_to">Preklopi na</string>
     <string name="home_servers_sheet_manage">Upravljaj v nastavitvah</string>
+    <string name="home_servers_sheet_sign_in_failed">Prijava ni uspela</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Strežnik je zavrnil shranjeno prijavo.</string>
+    <string name="home_servers_sheet_repair">Znova seznani</string>
     <string name="home_more_options">Več možnosti</string>
     <string name="home_filter_sheet_title">Filtriraj po projektu</string>
     <string name="home_empty_title">Še ni projektov</string>

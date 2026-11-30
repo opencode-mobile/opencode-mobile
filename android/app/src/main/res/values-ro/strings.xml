@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Introdu un cod de asociere</string>
     <string name="connection_error_pairing_link_expired">Linkul de asociere a expirat sau a fost deja folosit</string>
     <string name="connection_error_duplicate_profile">Un server cu această gazdă și acest nume de utilizator este deja salvat</string>
+    <string name="connection_save_conflict_title">Actualizezi serverul salvat?</string>
+    <string name="connection_save_conflict_message">„%1$s” folosește deja această adresă și acest nume de utilizator. Îl actualizezi cu noua autentificare? Sesiunile lui rămân.</string>
+    <string name="connection_save_conflict_update">Actualizează</string>
     <string name="connection_error_qr_scan_failed">QR-ul nu s-a conectat. API-ul de asociere din OpenCode 2 încă se schimbă, deci o scanare poate eșua chiar dacă aplicația funcționează. Introdu gazda și conectează-te. Parola este opțională. Merge și un cod de asociere.</string>
     <string name="connection_error_unreachable">Serverul nu poate fi accesat</string>
     <string name="server_error_pairing_expired">Asocierea a expirat, asociază din nou</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">În uz</string>
     <string name="home_servers_sheet_switch_to">Comută la</string>
     <string name="home_servers_sheet_manage">Gestionează în Setări</string>
+    <string name="home_servers_sheet_sign_in_failed">Autentificare eșuată</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Serverul a respins autentificarea salvată.</string>
+    <string name="home_servers_sheet_repair">Asociază din nou</string>
     <string name="home_more_options">Mai multe opțiuni</string>
     <string name="home_filter_sheet_title">Filtrează după proiect</string>
     <string name="home_empty_title">Încă nu există proiecte</string>

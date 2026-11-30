@@ -64,6 +64,8 @@ fun ConnectionSetupScreen(
     onShowScanInstructions: () -> Unit = {},
     onConfirmCleartext: () -> Unit = {},
     onDismissCleartext: () -> Unit = {},
+    onConfirmSaveConflict: () -> Unit = {},
+    onDismissSaveConflict: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -246,6 +248,19 @@ fun ConnectionSetupScreen(
             ),
         secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissCleartext),
         onDismissRequest = onDismissCleartext,
+    )
+
+    OpenCodeDialog(
+        visible = uiState.saveConflict != null,
+        title = stringResource(R.string.connection_save_conflict_title),
+        subtitle = uiState.saveConflictMessage.resolve(),
+        primaryOption =
+            OpenCodeDialogOption(
+                title = stringResource(R.string.connection_save_conflict_update),
+                onClick = onConfirmSaveConflict,
+            ),
+        secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissSaveConflict),
+        onDismissRequest = onDismissSaveConflict,
     )
 }
 

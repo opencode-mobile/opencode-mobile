@@ -106,6 +106,14 @@ private enum class ConnectFailureOrigin {
     ScannedQr,
 }
 
+/** A new server that matches one already saved. Saving can update the saved one instead. */
+data class ConnectionSaveConflict(
+    val profileId: String,
+    val displayName: String,
+    /** The saved name, kept when the form's name is blank. */
+    val savedName: String,
+)
+
 data class ConnectionSetupUiState(
     val name: String = "",
     val baseUrl: String = "",
@@ -130,9 +138,18 @@ data class ConnectionSetupUiState(
     val entry: ConnectionSetupEntry = ConnectionSetupEntry.Instructions,
     /** Untrusted `http` hosts waiting for the user's "Connect anyway". `null` when no warning shows. */
     val cleartextWarningHosts: List<String>? = null,
+    /** Adding a server that is already saved; the "Update saved server?" dialog shows. */
+    val saveConflict: ConnectionSaveConflict? = null,
 ) {
     val cleartextWarningMessage: UiText
         get() = cleartextWarningMessage(cleartextWarningHosts.orEmpty())
+
+    val saveConflictMessage: UiText
+        get() =
+            UiText.resource(
+                R.string.connection_save_conflict_message,
+                UiText.verbatim(saveConflict?.displayName.orEmpty()),
+            )
 
     val usesQrLayout: Boolean
         get() = serverUrls.isNotEmpty()
@@ -217,6 +234,7 @@ class ConnectionSetupViewModel
         private var pastedConnectLinkText: String? = null
         private val acknowledgedCleartextHosts = mutableSetOf<String>()
         private var pendingCleartextResume: (() -> Unit)? = null
+        private var pendingConflictSaved: (() -> Unit)? = null
 
         fun configure(
             initialProfile: ConnectionProfile?,
@@ -229,6 +247,7 @@ class ConnectionSetupViewModel
             pastedConnectLinkText = null
             acknowledgedCleartextHosts.clear()
             pendingCleartextResume = null
+            pendingConflictSaved = null
             addressProbeGeneration += 1
             isEditingExistingProfile = initialProfile != null && mode == ConnectionSetupMode.Edit
             detectedProtocol = initialProfile?.serverProtocol
@@ -991,15 +1010,7 @@ class ConnectionSetupViewModel
             )
             viewModelScope.launch {
                 _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Saving, snackbar = null)
-                try {
-                    connectionSessionCoordinator.saveProfile(draftProfile(), detectedProtocol)
-                    _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
-                    onSaved()
-                } catch (_: DuplicateConnectionProfileException) {
-                    showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
-                } catch (_: SecureCredentialStoreException) {
-                    showSaveFailure(credentialStoreFailure)
-                }
+                saveDraft(onSaved)
             }
         }
 
@@ -1018,15 +1029,70 @@ class ConnectionSetupViewModel
                 parameters = mapOf(ProductAnalytics.Param.IS_EDIT to isEditingExistingProfile.toString()),
             )
             _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Saving)
+            saveDraft(onSaved)
+        }
+
+        private suspend fun saveDraft(onSaved: () -> Unit) {
             try {
                 connectionSessionCoordinator.saveProfile(draftProfile(), detectedProtocol)
                 _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
                 onSaved()
-            } catch (_: DuplicateConnectionProfileException) {
-                showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
+            } catch (duplicate: DuplicateConnectionProfileException) {
+                val conflict = saveConflictFor(duplicate)
+                if (conflict == null) {
+                    showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
+                    return
+                }
+                // Adding a server that is already saved: offer to update the saved one.
+                pendingConflictSaved = onSaved
+                _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle, saveConflict = conflict)
             } catch (_: SecureCredentialStoreException) {
                 showSaveFailure(credentialStoreFailure)
             }
+        }
+
+        /** Only a new server can turn into an update. Editing one saved server so it matches another stays an error. */
+        private suspend fun saveConflictFor(duplicate: DuplicateConnectionProfileException): ConnectionSaveConflict? {
+            if (_uiState.value.profileId.isNotBlank()) return null
+            val existing =
+                connectionSessionCoordinator.listProfiles().firstOrNull { it.id == duplicate.conflictingId }
+                    ?: return null
+            return ConnectionSaveConflict(
+                profileId = existing.id,
+                displayName = existing.displayName,
+                savedName = existing.name,
+            )
+        }
+
+        /** "Update": writes the new sign-in and addresses into the saved server and makes it active. */
+        fun confirmSaveConflict() {
+            val conflict = _uiState.value.saveConflict ?: return
+            val onSaved = pendingConflictSaved
+            pendingConflictSaved = null
+            val draft = draftProfile()
+            val profile =
+                draft.copy(
+                    id = conflict.profileId,
+                    name = draft.name.takeIf { it.isNotBlank() } ?: conflict.savedName,
+                )
+            _uiState.value = _uiState.value.copy(saveConflict = null, state = ConnectionSetupState.Saving)
+            viewModelScope.launch {
+                try {
+                    connectionSessionCoordinator.saveProfileAndActivate(profile, detectedProtocol)
+                    _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
+                    onSaved?.invoke()
+                } catch (_: DuplicateConnectionProfileException) {
+                    showSaveFailure(UiText.resource(R.string.connection_error_duplicate_profile))
+                } catch (_: SecureCredentialStoreException) {
+                    showSaveFailure(credentialStoreFailure)
+                }
+            }
+        }
+
+        /** "Cancel": the saved server stays as it was; the form keeps what was entered. */
+        fun dismissSaveConflict() {
+            pendingConflictSaved = null
+            _uiState.value = _uiState.value.copy(saveConflict = null)
         }
 
         private fun showError(text: UiText) {

@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">أدخل رمز اقتران</string>
     <string name="connection_error_pairing_link_expired">انتهت صلاحية رابط الاقتران هذا أو سبق استخدامه</string>
     <string name="connection_error_duplicate_profile">يوجد خادم محفوظ بهذا المضيف واسم المستخدم بالفعل</string>
+    <string name="connection_save_conflict_title">تحديث الخادم المحفوظ؟</string>
+    <string name="connection_save_conflict_message">«%1$s» يستخدم هذا العنوان واسم المستخدم بالفعل. هل تريد تحديثه ببيانات تسجيل الدخول الجديدة؟ ستبقى جلساته.</string>
+    <string name="connection_save_conflict_update">تحديث</string>
     <string name="connection_error_qr_scan_failed">لم يتم الاتصال عبر رمز QR. لا تزال API الاقتران في OpenCode 2 تتغير، لذا قد يفشل المسح رغم أن هذا التطبيق يعمل. أدخل المضيف واتصل. كلمة المرور اختيارية. ويعمل رمز الاقتران أيضًا.</string>
     <string name="connection_error_unreachable">يتعذر الوصول إلى الخادم</string>
     <string name="server_error_pairing_expired">انتهت صلاحية الاقتران، أعد الاقتران</string>
@@ -232,6 +235,9 @@
     <string name="home_servers_sheet_using_now">قيد الاستخدام الآن</string>
     <string name="home_servers_sheet_switch_to">التبديل إلى</string>
     <string name="home_servers_sheet_manage">الإدارة من الإعدادات</string>
+    <string name="home_servers_sheet_sign_in_failed">فشل تسجيل الدخول</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">رفض الخادم بيانات تسجيل الدخول المحفوظة.</string>
+    <string name="home_servers_sheet_repair">إعادة الاقتران</string>
     <string name="home_more_options">خيارات إضافية</string>
     <string name="home_filter_sheet_title">التصفية حسب المشروع</string>
     <string name="home_empty_title">لا توجد مشاريع بعد</string>

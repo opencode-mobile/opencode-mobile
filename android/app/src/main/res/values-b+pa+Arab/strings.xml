@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">پیئرنگ کوڈ لکھو</string>
     <string name="connection_error_pairing_link_expired">ایہہ پیئرنگ لنک ختم ہو گیا اے یا پہلاں ای ورتیا جا چکا اے</string>
     <string name="connection_error_duplicate_profile">ایس ہوسٹ تے یوزر ناں والا سرور پہلاں توں محفوظ اے</string>
+    <string name="connection_save_conflict_title">محفوظ سرور اپڈیٹ کرو؟</string>
+    <string name="connection_save_conflict_message">“%1$s” پہلاں ای ایہ پتہ تے یوزرنیم ورت رہیا اے۔ ایہنوں نویں سائن اِن نال اپڈیٹ کرو؟ ایہدے سیشن رہن گے۔</string>
+    <string name="connection_save_conflict_update">اپڈیٹ کرو</string>
     <string name="connection_error_qr_scan_failed">QR نال کنکشن نہیں بنیا۔ OpenCode 2 دی پیئرنگ API حالے بدل رہی اے، ایس لئی ایپ ٹھیک ہوندیاں وی سکین ناکام ہو سکدا اے۔ ہوسٹ لکھو تے جوڑو۔ پاس ورڈ اختیاری اے۔ پیئرنگ کوڈ وی کم کردا اے۔</string>
     <string name="connection_error_unreachable">سرور تک نہیں پہنچ سکے</string>
     <string name="server_error_pairing_expired">پیئرنگ ختم ہو گئی، دوبارہ پیئر کرو</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">ہُݨ ورتیا جا رہیا اے</string>
     <string name="home_servers_sheet_switch_to">ایس تے جاؤ</string>
     <string name="home_servers_sheet_manage">ترتیبات وچ سنبھالو</string>
+    <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن رد کر دتا۔</string>
+    <string name="home_servers_sheet_repair">دوبارہ پیئر کرو</string>
     <string name="home_more_options">ہور آپشن</string>
     <string name="home_filter_sheet_title">پروجیکٹ نال فلٹر کرو</string>
     <string name="home_empty_title">حالے کوئی پروجیکٹ نہیں</string>

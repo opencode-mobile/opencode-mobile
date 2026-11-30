@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">请输入配对码</string>
     <string name="connection_error_pairing_link_expired">此配对链接已过期或已被使用</string>
     <string name="connection_error_duplicate_profile">已保存相同主机和用户名的服务器</string>
+    <string name="connection_save_conflict_title">更新已保存的服务器？</string>
+    <string name="connection_save_conflict_message">“%1$s”已在使用此地址和用户名。要用新的登录信息更新它吗？它的会话会保留。</string>
+    <string name="connection_save_conflict_update">更新</string>
     <string name="connection_error_qr_scan_failed">二维码未能连接。OpenCode 2 的配对 API 仍在变动，因此即使本应用正常，扫描也可能失败。请输入主机并连接，密码为可选项，也可以使用配对码。</string>
     <string name="connection_error_unreachable">无法访问服务器</string>
     <string name="server_error_pairing_expired">配对已过期，请重新配对</string>
@@ -217,6 +220,9 @@
     <string name="home_servers_sheet_using_now">使用中</string>
     <string name="home_servers_sheet_switch_to">切换到</string>
     <string name="home_servers_sheet_manage">在设置中管理</string>
+    <string name="home_servers_sheet_sign_in_failed">登录失败</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">服务器拒绝了已保存的登录信息。</string>
+    <string name="home_servers_sheet_repair">重新配对</string>
     <string name="home_more_options">更多选项</string>
     <string name="home_filter_sheet_title">按项目筛选</string>
     <string name="home_empty_title">还没有项目</string>

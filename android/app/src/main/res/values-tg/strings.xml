@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Рамзи ҷуфтсозиро ворид кунед</string>
     <string name="connection_error_pairing_link_expired">Мӯҳлати ин истиноди ҷуфтсозӣ гузаштааст ё аллакай истифода шудааст</string>
     <string name="connection_error_duplicate_profile">Сервер бо ин хост ва номи корбар аллакай нигоҳ дошта шудааст</string>
+    <string name="connection_save_conflict_title">Сервери нигоҳдошташуда навсозӣ шавад?</string>
+    <string name="connection_save_conflict_message">«%1$s» аллакай ин суроға ва номи корбарро истифода мебарад. Онро бо воридшавии нав навсозӣ кунед? Сессияҳояш боқӣ мемонанд.</string>
+    <string name="connection_save_conflict_update">Навсозӣ кардан</string>
     <string name="connection_error_qr_scan_failed">QR пайваст нашуд. API-и ҷуфтсозии OpenCode 2 ҳоло тағйир меёбад, барои ҳамин скан метавонад ноком шавад, ҳарчанд барнома дуруст кор мекунад. Хостро ворид карда, пайваст кунед. Рамз ихтиёрӣ аст. Рамзи ҷуфтсозӣ низ кор мекунад.</string>
     <string name="connection_error_unreachable">Ба сервер расида нашуд</string>
     <string name="server_error_pairing_expired">Мӯҳлати ҷуфтсозӣ гузашт, дубора ҷуфт кунед</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Ҳоло истифода мешавад</string>
     <string name="home_servers_sheet_switch_to">Гузариш ба</string>
     <string name="home_servers_sheet_manage">Идора дар Танзимотҳо</string>
+    <string name="home_servers_sheet_sign_in_failed">Воридшавӣ ноком шуд</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Сервер воридшавии нигоҳдошташударо рад кард.</string>
+    <string name="home_servers_sheet_repair">Дубора ҷуфт кардан</string>
     <string name="home_more_options">Имконоти бештар</string>
     <string name="home_filter_sheet_title">Филтр аз рӯи лоиҳа</string>
     <string name="home_empty_title">Ҳоло лоиҳа нест</string>

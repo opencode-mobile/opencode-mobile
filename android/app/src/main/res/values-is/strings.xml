@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Sláðu inn pörunarkóða</string>
     <string name="connection_error_pairing_link_expired">Þessi pörunartengill er útrunninn eða hefur þegar verið notaður</string>
     <string name="connection_error_duplicate_profile">Netþjónn með þessum hýsli og notandanafni er þegar vistaður</string>
+    <string name="connection_save_conflict_title">Uppfæra vistaðan netþjón?</string>
+    <string name="connection_save_conflict_message">„%1$s“ notar nú þegar þetta vistfang og notandanafn. Uppfæra hann með nýju innskráningunni? Lotur hans haldast.</string>
+    <string name="connection_save_conflict_update">Uppfæra</string>
     <string name="connection_error_qr_scan_failed">QR tengdist ekki. Pörunar-API OpenCode 2 er enn að breytast, svo skönnun getur mistekist þótt appið virki. Sláðu inn hýsilinn og tengdu. Lykilorð er valfrjálst. Pörunarkóði virkar líka.</string>
     <string name="connection_error_unreachable">Næ ekki sambandi við netþjóninn</string>
     <string name="server_error_pairing_expired">Pörun rann út, paraðu aftur</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Í notkun</string>
     <string name="home_servers_sheet_switch_to">Skipta yfir í</string>
     <string name="home_servers_sheet_manage">Stjórna í stillingum</string>
+    <string name="home_servers_sheet_sign_in_failed">Innskráning mistókst</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Netþjónninn hafnaði vistaðri innskráningu.</string>
+    <string name="home_servers_sheet_repair">Para aftur</string>
     <string name="home_more_options">Fleiri valkostir</string>
     <string name="home_filter_sheet_title">Sía eftir verkefni</string>
     <string name="home_empty_title">Engin verkefni ennþá</string>

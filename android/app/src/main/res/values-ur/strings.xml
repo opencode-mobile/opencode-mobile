@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">پیئرنگ کوڈ درج کریں</string>
     <string name="connection_error_pairing_link_expired">یہ پیئرنگ لنک ختم ہو چکا ہے یا پہلے ہی استعمال ہو چکا ہے</string>
     <string name="connection_error_duplicate_profile">اس ہوسٹ اور صارف نام والا سرور پہلے سے محفوظ ہے</string>
+    <string name="connection_save_conflict_title">محفوظ سرور اپ ڈیٹ کریں؟</string>
+    <string name="connection_save_conflict_message">“%1$s” پہلے ہی یہ پتہ اور یوزرنیم استعمال کر رہا ہے۔ اسے نئے سائن اِن کے ساتھ اپ ڈیٹ کریں؟ اس کے سیشنز برقرار رہیں گے۔</string>
+    <string name="connection_save_conflict_update">اپ ڈیٹ کریں</string>
     <string name="connection_error_qr_scan_failed">QR سے کنکشن نہیں ہوا۔ OpenCode 2 کا پیئرنگ API ابھی بدل رہا ہے، اس لیے ایپ ٹھیک کام کرتے ہوئے بھی اسکین ناکام ہو سکتا ہے۔ ہوسٹ درج کریں اور منسلک کریں۔ پاس ورڈ اختیاری ہے۔ پیئرنگ کوڈ بھی کام کرتا ہے۔</string>
     <string name="connection_error_unreachable">سرور تک رسائی نہیں ہو سکی</string>
     <string name="server_error_pairing_expired">پیئرنگ ختم ہو گئی، دوبارہ pair کریں</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">ابھی زیرِ استعمال</string>
     <string name="home_servers_sheet_switch_to">اس پر جائیں</string>
     <string name="home_servers_sheet_manage">ترتیبات میں منظم کریں</string>
+    <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن مسترد کر دیا۔</string>
+    <string name="home_servers_sheet_repair">دوبارہ pair کریں</string>
     <string name="home_more_options">مزید اختیارات</string>
     <string name="home_filter_sheet_title">پروجیکٹ کے لحاظ سے فلٹر کریں</string>
     <string name="home_empty_title">ابھی کوئی پروجیکٹ نہیں</string>

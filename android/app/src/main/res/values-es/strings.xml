@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Introduce un código de emparejamiento</string>
     <string name="connection_error_pairing_link_expired">Este enlace de emparejamiento caducó o ya se usó</string>
     <string name="connection_error_duplicate_profile">Ya hay un servidor guardado con este host y nombre de usuario</string>
+    <string name="connection_save_conflict_title">¿Actualizar el servidor guardado?</string>
+    <string name="connection_save_conflict_message">«%1$s» ya usa esta dirección y este nombre de usuario. ¿Actualizarlo con las nuevas credenciales? Sus sesiones se conservan.</string>
+    <string name="connection_save_conflict_update">Actualizar</string>
     <string name="connection_error_qr_scan_failed">El QR no se conectó. La API de emparejamiento de OpenCode 2 sigue cambiando, así que el escaneo puede fallar aunque la app funcione. Introduce el host y conecta. La contraseña es opcional. También sirve un código de emparejamiento.</string>
     <string name="connection_error_unreachable">No se puede acceder al servidor</string>
     <string name="server_error_pairing_expired">El emparejamiento caducó, vuelve a emparejar</string>
@@ -223,6 +226,9 @@
     <string name="home_servers_sheet_using_now">En uso</string>
     <string name="home_servers_sheet_switch_to">Cambiar a</string>
     <string name="home_servers_sheet_manage">Administrar en Ajustes</string>
+    <string name="home_servers_sheet_sign_in_failed">Error de inicio de sesión</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">El servidor rechazó las credenciales guardadas.</string>
+    <string name="home_servers_sheet_repair">Volver a emparejar</string>
     <string name="home_more_options">Más opciones</string>
     <string name="home_filter_sheet_title">Filtrar por proyecto</string>
     <string name="home_empty_title">Aún no hay proyectos</string>

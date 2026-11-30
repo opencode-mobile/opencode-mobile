@@ -65,6 +65,9 @@
     <string name="connection_error_enter_pairing_code">Kopplungscode eingeben</string>
     <string name="connection_error_pairing_link_expired">Dieser Kopplungslink ist abgelaufen oder wurde bereits verwendet</string>
     <string name="connection_error_duplicate_profile">Ein Server mit diesem Host und Benutzernamen ist bereits gespeichert</string>
+    <string name="connection_save_conflict_title">Gespeicherten Server aktualisieren?</string>
+    <string name="connection_save_conflict_message">„%1$s“ nutzt diese Adresse und diesen Benutzernamen bereits. Mit der neuen Anmeldung aktualisieren? Seine Sitzungen bleiben erhalten.</string>
+    <string name="connection_save_conflict_update">Aktualisieren</string>
     <string name="connection_error_qr_scan_failed">Verbindung per QR-Code fehlgeschlagen. Die Kopplungs-API von OpenCode 2 ändert sich noch, daher kann ein Scan fehlschlagen, obwohl die App funktioniert. Gib den Host ein und verbinde dich. Das Passwort ist optional. Ein Kopplungscode funktioniert ebenfalls.</string>
     <string name="connection_error_unreachable">Server nicht erreichbar</string>
     <string name="server_error_pairing_expired">Kopplung abgelaufen. Koppele erneut.</string>
@@ -220,6 +223,9 @@
     <string name="home_servers_sheet_using_now">Aktuell in Verwendung</string>
     <string name="home_servers_sheet_switch_to">Wechseln zu</string>
     <string name="home_servers_sheet_manage">In den Einstellungen verwalten</string>
+    <string name="home_servers_sheet_sign_in_failed">Anmeldung fehlgeschlagen</string>
+    <string name="home_servers_sheet_sign_in_failed_hint">Der Server hat die gespeicherte Anmeldung abgelehnt.</string>
+    <string name="home_servers_sheet_repair">Neu koppeln</string>
     <string name="home_more_options">Weitere Optionen</string>
     <string name="home_filter_sheet_title">Nach Projekt filtern</string>
     <string name="home_empty_title">Noch keine Projekte</string>
