@@ -64,5 +64,6 @@ lucide/clock/clock:lucide_clock
 lucide/target/target:lucide_target
 lucide/git-fork/git_fork:lucide_git_fork
 lucide/wrench/wrench:lucide_wrench
+lucide/languages/language:lucide_language
 lucide/smartphone/smartphone:lucide_smartphone
 lucide/message-square/message_square:lucide_message_square:mirrors-in-rtl

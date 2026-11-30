@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Det gick inte att spara diagnostikloggen.</string>
     <string name="diagnostics_saved">Diagnostikloggen sparades.</string>
     <string name="appearance_title">Utseende</string>
+    <string name="language_title">Språk</string>
+    <string name="language_device_summary">Enhetens språk · %1$s</string>
+    <string name="language_use_device_title">Använd enhetens språk</string>
+    <string name="language_use_device_subtitle">Enhet: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s är inte tillgängligt än, så appen använder engelska</string>
+    <string name="language_section_languages">Språk</string>
+    <string name="language_note">Ändrar bara appens egen text. Meddelanden, kod och serverutdata översätts inte.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodmarkering</string>

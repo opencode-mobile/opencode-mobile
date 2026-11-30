@@ -72,6 +72,9 @@ fun SettingsScreen(
     whatsNewBadgePending: Boolean = false,
     onServersClick: () -> Unit,
     onAppearanceClick: () -> Unit,
+    /** The Language row's subtitle (#1162): the device language or the chosen one. */
+    languageSummary: String = "",
+    onLanguageClick: () -> Unit = {},
     onSendFeedbackClick: () -> Unit = {},
     onClearData: () -> Unit,
     onClearSessionCache: () -> Unit,
@@ -214,6 +217,21 @@ fun SettingsScreen(
                         onAppearanceClick()
                     },
                     modifier = Modifier.padding(horizontal = 16.dp),
+                )
+
+                val languageTitle = stringResource(R.string.language_title)
+                OpenCodeListItem(
+                    title = languageTitle,
+                    selected = selectedDetail == SettingsDetail.Language,
+                    subtitle = languageSummary.ifEmpty { null },
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Language, languageTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
+                    onClick = {
+                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_LANGUAGE)
+                        onLanguageClick()
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsOpenLanguage"),
                 )
 
                 val hideUserDirectoryTitle = stringResource(R.string.settings_hide_user_directory_title)

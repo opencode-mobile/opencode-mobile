@@ -53,7 +53,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -232,6 +235,11 @@ fun OpenCodeListItem(
      * click does not cover it.
      */
     footer: (@Composable () -> Unit)? = null,
+    /**
+     * The row is one option of a single-choice list: accessibility reads it as a radio button,
+     * selected when true. Null for ordinary rows. Visual only via the caller's trailing indicator.
+     */
+    choiceSelected: Boolean? = null,
 ) {
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
@@ -353,7 +361,18 @@ fun OpenCodeListItem(
                         .then(if (interactionModifier === Modifier) Modifier else Modifier.openCodeControl(enabled))
                         // A secondary click opens the same actions as a long-press.
                         .openCodeSecondaryClick(enabled = enabled && onLongPress != null) { onLongPress?.invoke() }
-                        .then(interactionModifier),
+                        .then(interactionModifier)
+                        .then(
+                            if (choiceSelected == null) {
+                                Modifier
+                            } else {
+                                Modifier.semantics {
+                                    role = Role.RadioButton
+                                    // `this.`: the row's own `selected` parameter shadows the property.
+                                    this.selected = choiceSelected
+                                }
+                            },
+                        ),
             ) {
                 if (isPlain) {
                     Box(

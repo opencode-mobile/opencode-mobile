@@ -1417,6 +1417,13 @@
     <string name="diagnostics_error_save">Nepavyko išsaugoti diagnostikos žurnalo.</string>
     <string name="diagnostics_saved">Diagnostikos žurnalas išsaugotas.</string>
     <string name="appearance_title">Išvaizda</string>
+    <string name="language_title">Kalba</string>
+    <string name="language_device_summary">Įrenginio kalba · %1$s</string>
+    <string name="language_use_device_title">Naudoti įrenginio kalbą</string>
+    <string name="language_use_device_subtitle">Įrenginys: %1$s</string>
+    <string name="language_use_device_unavailable">Kalba %1$s dar neprieinama, todėl programėlė naudoja anglų kalbą</string>
+    <string name="language_section_languages">Kalbos</string>
+    <string name="language_note">Keičiamas tik programėlės tekstas. Žinutės, kodas ir serverio išvestis neverčiami.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodo paryškinimas</string>

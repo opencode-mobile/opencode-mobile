@@ -1417,6 +1417,13 @@
     <string name="diagnostics_error_save">Nie udało się zapisać logu diagnostycznego.</string>
     <string name="diagnostics_saved">Zapisano log diagnostyczny.</string>
     <string name="appearance_title">Wygląd</string>
+    <string name="language_title">Język</string>
+    <string name="language_device_summary">Język urządzenia · %1$s</string>
+    <string name="language_use_device_title">Używaj języka urządzenia</string>
+    <string name="language_use_device_subtitle">Urządzenie: %1$s</string>
+    <string name="language_use_device_unavailable">Język %1$s nie jest jeszcze dostępny, więc aplikacja używa angielskiego</string>
+    <string name="language_section_languages">Języki</string>
+    <string name="language_note">Zmienia tylko tekst aplikacji. Wiadomości, kod i dane wyjściowe serwera nie są tłumaczone.</string>
     <string name="appearance_theme_title">Motyw</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Podświetlanie kodu</string>

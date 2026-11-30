@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">የምርመራ መዝገቡን ማስቀመጥ አልተቻለም።</string>
     <string name="diagnostics_saved">የምርመራ መዝገቡ ተቀምጧል።</string>
     <string name="appearance_title">መልክ</string>
+    <string name="language_title">ቋንቋ</string>
+    <string name="language_device_summary">የመሣሪያ ቋንቋ · %1$s</string>
+    <string name="language_use_device_title">የመሣሪያውን ቋንቋ ይጠቀሙ</string>
+    <string name="language_use_device_subtitle">መሣሪያ፦ %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ገና አይገኝም፣ ስለዚህ መተግበሪያው እንግሊዝኛን ይጠቀማል</string>
+    <string name="language_section_languages">ቋንቋዎች</string>
+    <string name="language_note">የሚለወጠው የመተግበሪያው ጽሑፍ ብቻ ነው። መልዕክቶች፣ ኮድ እና የአገልጋይ ውጤት አይተረጎሙም።</string>
     <string name="appearance_theme_title">ገጽታ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">የኮድ ማድመቂያ</string>

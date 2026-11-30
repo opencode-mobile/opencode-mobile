@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Diagnostikalogi salvestamine ebaõnnestus.</string>
     <string name="diagnostics_saved">Diagnostikalogi salvestatud.</string>
     <string name="appearance_title">Välimus</string>
+    <string name="language_title">Keel</string>
+    <string name="language_device_summary">Seadme keel · %1$s</string>
+    <string name="language_use_device_title">Kasuta seadme keelt</string>
+    <string name="language_use_device_subtitle">Seade: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s pole veel saadaval, seega kasutab rakendus inglise keelt</string>
+    <string name="language_section_languages">Keeled</string>
+    <string name="language_note">Muudab ainult rakenduse enda teksti. Sõnumeid, koodi ja serveri väljundit ei tõlgita.</string>
     <string name="appearance_theme_title">Teema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Koodi esiletõstmine</string>

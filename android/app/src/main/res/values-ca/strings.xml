@@ -1342,6 +1342,13 @@
     <string name="diagnostics_error_save">No s\'ha pogut desar el registre de diagnòstic.</string>
     <string name="diagnostics_saved">S\'ha desat el registre de diagnòstic.</string>
     <string name="appearance_title">Aparença</string>
+    <string name="language_title">Llengua</string>
+    <string name="language_device_summary">Llengua del dispositiu · %1$s</string>
+    <string name="language_use_device_title">Utilitza la llengua del dispositiu</string>
+    <string name="language_use_device_subtitle">Dispositiu: %1$s</string>
+    <string name="language_use_device_unavailable">La llengua %1$s encara no està disponible, així que l\'aplicació fa servir l\'anglès</string>
+    <string name="language_section_languages">Llengües</string>
+    <string name="language_note">Només canvia el text de l\'aplicació. Els missatges, el codi i la sortida del servidor no es tradueixen.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Ressaltat del codi</string>

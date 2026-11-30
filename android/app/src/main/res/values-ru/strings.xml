@@ -1417,6 +1417,13 @@
     <string name="diagnostics_error_save">Не удалось сохранить журнал диагностики.</string>
     <string name="diagnostics_saved">Журнал диагностики сохранён.</string>
     <string name="appearance_title">Внешний вид</string>
+    <string name="language_title">Язык</string>
+    <string name="language_device_summary">Язык устройства · %1$s</string>
+    <string name="language_use_device_title">Использовать язык устройства</string>
+    <string name="language_use_device_subtitle">Устройство: %1$s</string>
+    <string name="language_use_device_unavailable">Язык %1$s пока недоступен, поэтому приложение использует английский</string>
+    <string name="language_section_languages">Языки</string>
+    <string name="language_note">Меняется только текст приложения. Сообщения, код и вывод сервера не переводятся.</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Подсветка кода</string>

@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Het diagnostische log kon niet worden opgeslagen.</string>
     <string name="diagnostics_saved">Diagnostisch log opgeslagen.</string>
     <string name="appearance_title">Uiterlijk</string>
+    <string name="language_title">Taal</string>
+    <string name="language_device_summary">Apparaattaal · %1$s</string>
+    <string name="language_use_device_title">Apparaattaal gebruiken</string>
+    <string name="language_use_device_subtitle">Apparaat: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s is nog niet beschikbaar, dus de app gebruikt Engels</string>
+    <string name="language_section_languages">Talen</string>
+    <string name="language_note">Wijzigt alleen de tekst van de app. Berichten, code en serveruitvoer worden niet vertaald.</string>
     <string name="appearance_theme_title">Thema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Syntaxiskleuring</string>

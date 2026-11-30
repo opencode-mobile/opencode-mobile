@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">تشخیصی لاگ محفوظ نہیں ہو سکا۔</string>
     <string name="diagnostics_saved">تشخیصی لاگ محفوظ ہو گیا۔</string>
     <string name="appearance_title">ظاہری شکل</string>
+    <string name="language_title">زبان</string>
+    <string name="language_device_summary">ڈیوائس کی زبان · %1$s</string>
+    <string name="language_use_device_title">ڈیوائس کی زبان استعمال کریں</string>
+    <string name="language_use_device_subtitle">ڈیوائس: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ابھی دستیاب نہیں، اس لیے ایپ انگریزی استعمال کرتی ہے</string>
+    <string name="language_section_languages">زبانیں</string>
+    <string name="language_note">صرف ایپ کا اپنا متن بدلتا ہے۔ پیغامات، کوڈ اور سرور آؤٹ پٹ کا ترجمہ نہیں ہوتا۔</string>
     <string name="appearance_theme_title">تھیم</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">کوڈ ہائی لائٹ</string>

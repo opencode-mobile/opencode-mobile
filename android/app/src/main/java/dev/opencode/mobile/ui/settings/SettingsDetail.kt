@@ -4,6 +4,7 @@ package dev.opencode.mobile.ui.settings
 enum class SettingsDetail {
     Servers,
     Appearance,
+    Language,
     DiagnosticLogs,
     DeveloperTools,
     WhatsNew,

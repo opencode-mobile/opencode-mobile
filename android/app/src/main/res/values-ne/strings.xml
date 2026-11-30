@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">डायग्नोस्टिक लग सुरक्षित गर्न सकिएन।</string>
     <string name="diagnostics_saved">डायग्नोस्टिक लग सुरक्षित गरियो।</string>
     <string name="appearance_title">स्वरूप</string>
+    <string name="language_title">भाषा</string>
+    <string name="language_device_summary">डिभाइसको भाषा · %1$s</string>
+    <string name="language_use_device_title">डिभाइसको भाषा प्रयोग गर्नुहोस्</string>
+    <string name="language_use_device_subtitle">डिभाइस: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s अहिले उपलब्ध छैन, त्यसैले एपले अङ्ग्रेजी प्रयोग गर्छ</string>
+    <string name="language_section_languages">भाषाहरू</string>
+    <string name="language_note">एपको आफ्नै पाठ मात्र बदलिन्छ। सन्देश, कोड र सर्भर आउटपुट अनुवाद हुँदैनन्।</string>
     <string name="appearance_theme_title">विषयवस्तु</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">कोड हाइलाइट</string>

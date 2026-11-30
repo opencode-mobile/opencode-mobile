@@ -1342,6 +1342,13 @@
     <string name="diagnostics_error_save">No se pudo guardar el registro de diagnóstico.</string>
     <string name="diagnostics_saved">Registro de diagnóstico guardado.</string>
     <string name="appearance_title">Apariencia</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_device_summary">Idioma del dispositivo · %1$s</string>
+    <string name="language_use_device_title">Usar idioma del dispositivo</string>
+    <string name="language_use_device_subtitle">Dispositivo: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s aún no está disponible, así que la app usa inglés</string>
+    <string name="language_section_languages">Idiomas</string>
+    <string name="language_note">Solo cambia el texto de la app. Los mensajes, el código y la salida del servidor no se traducen.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Resaltado de código</string>

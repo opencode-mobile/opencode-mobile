@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Regjistri i diagnostikimit nuk u ruajt.</string>
     <string name="diagnostics_saved">Regjistri i diagnostikimit u ruajt.</string>
     <string name="appearance_title">Pamja e jashtme</string>
+    <string name="language_title">Gjuha</string>
+    <string name="language_device_summary">Gjuha e pajisjes · %1$s</string>
+    <string name="language_use_device_title">Përdor gjuhën e pajisjes</string>
+    <string name="language_use_device_subtitle">Pajisja: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s nuk ofrohet ende, prandaj aplikacioni përdor anglishten</string>
+    <string name="language_section_languages">Gjuhët</string>
+    <string name="language_note">Ndryshon vetëm tekstin e aplikacionit. Mesazhet, kodi dhe dalja e serverit nuk përkthehen.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Theksimi i kodit</string>

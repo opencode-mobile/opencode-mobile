@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Δεν ήταν δυνατή η αποθήκευση του αρχείου καταγραφής διαγνωστικών.</string>
     <string name="diagnostics_saved">Το αρχείο καταγραφής διαγνωστικών αποθηκεύτηκε.</string>
     <string name="appearance_title">Εμφάνιση</string>
+    <string name="language_title">Γλώσσα</string>
+    <string name="language_device_summary">Γλώσσα συσκευής · %1$s</string>
+    <string name="language_use_device_title">Χρήση γλώσσας συσκευής</string>
+    <string name="language_use_device_subtitle">Συσκευή: %1$s</string>
+    <string name="language_use_device_unavailable">Η γλώσσα %1$s δεν είναι ακόμη διαθέσιμη, οπότε η εφαρμογή χρησιμοποιεί Αγγλικά</string>
+    <string name="language_section_languages">Γλώσσες</string>
+    <string name="language_note">Αλλάζει μόνο το κείμενο της εφαρμογής. Τα μηνύματα, ο κώδικας και η έξοδος του διακομιστή δεν μεταφράζονται.</string>
     <string name="appearance_theme_title">Θέμα</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Επισήμανση κώδικα</string>

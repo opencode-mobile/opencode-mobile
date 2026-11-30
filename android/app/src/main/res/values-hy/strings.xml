@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Չհաջողվեց պահել ախտորոշման մատյանը։</string>
     <string name="diagnostics_saved">Ախտորոշման մատյանը պահվեց։</string>
     <string name="appearance_title">Արտաքին տեսք</string>
+    <string name="language_title">Լեզու</string>
+    <string name="language_device_summary">Սարքի լեզու · %1$s</string>
+    <string name="language_use_device_title">Օգտագործել սարքի լեզուն</string>
+    <string name="language_use_device_subtitle">Սարք՝ %1$s</string>
+    <string name="language_use_device_unavailable">%1$s-ը դեռ հասանելի չէ, ուստի հավելվածն օգտագործում է անգլերենը</string>
+    <string name="language_section_languages">Լեզուներ</string>
+    <string name="language_note">Փոխվում է միայն հավելվածի տեքստը։ Հաղորդագրությունները, կոդը և սերվերի ելքը չեն թարգմանվում։</string>
     <string name="appearance_theme_title">Թեմա</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Կոդի ընդգծում</string>

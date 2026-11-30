@@ -1192,6 +1192,13 @@
     <string name="diagnostics_error_save">Không thể lưu nhật ký chẩn đoán.</string>
     <string name="diagnostics_saved">Đã lưu nhật ký chẩn đoán.</string>
     <string name="appearance_title">Giao diện</string>
+    <string name="language_title">Ngôn ngữ</string>
+    <string name="language_device_summary">Ngôn ngữ thiết bị · %1$s</string>
+    <string name="language_use_device_title">Dùng ngôn ngữ thiết bị</string>
+    <string name="language_use_device_subtitle">Thiết bị: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s chưa được hỗ trợ nên ứng dụng dùng tiếng Anh</string>
+    <string name="language_section_languages">Ngôn ngữ</string>
+    <string name="language_note">Chỉ thay đổi văn bản của ứng dụng. Tin nhắn, mã và đầu ra của máy chủ không được dịch.</string>
     <string name="appearance_theme_title">Chủ đề</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Tô sáng mã</string>

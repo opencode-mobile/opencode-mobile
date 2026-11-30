@@ -211,6 +211,9 @@ icons:
   - name: wrench
     lucide: wrench
     notes: Release note fixes
+  - name: language
+    lucide: languages
+    notes: Settings Language row
   - name: smartphone
     lucide: smartphone
     notes: Release note about device support

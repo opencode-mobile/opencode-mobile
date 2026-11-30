@@ -1192,6 +1192,13 @@
     <string name="diagnostics_error_save">บันทึกไฟล์บันทึกการวินิจฉัยไม่ได้</string>
     <string name="diagnostics_saved">บันทึกไฟล์บันทึกการวินิจฉัยแล้ว</string>
     <string name="appearance_title">รูปลักษณ์</string>
+    <string name="language_title">ภาษา</string>
+    <string name="language_device_summary">ภาษาของอุปกรณ์ · %1$s</string>
+    <string name="language_use_device_title">ใช้ภาษาของอุปกรณ์</string>
+    <string name="language_use_device_subtitle">อุปกรณ์: %1$s</string>
+    <string name="language_use_device_unavailable">ยังไม่รองรับ %1$s แอปจึงใช้ภาษาอังกฤษ</string>
+    <string name="language_section_languages">ภาษา</string>
+    <string name="language_note">เปลี่ยนเฉพาะข้อความในแอป ส่วนข้อความแชท โค้ด และเอาต์พุตจากเซิร์ฟเวอร์จะไม่ถูกแปล</string>
     <string name="appearance_theme_title">ธีม</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">การไฮไลต์โค้ด</string>

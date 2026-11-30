@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">დიაგნოსტიკური ლოგის შენახვა ვერ მოხერხდა.</string>
     <string name="diagnostics_saved">დიაგნოსტიკური ლოგი შენახულია.</string>
     <string name="appearance_title">გარეგნობა</string>
+    <string name="language_title">ენა</string>
+    <string name="language_device_summary">მოწყობილობის ენა · %1$s</string>
+    <string name="language_use_device_title">მოწყობილობის ენის გამოყენება</string>
+    <string name="language_use_device_subtitle">მოწყობილობა: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s ჯერ მიუწვდომელია, ამიტომ აპი ინგლისურს იყენებს</string>
+    <string name="language_section_languages">ენები</string>
+    <string name="language_note">იცვლება მხოლოდ აპის ტექსტი. შეტყობინებები, კოდი და სერვერის გამონატანი არ ითარგმნება.</string>
     <string name="appearance_theme_title">თემა</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">კოდის გამოკვეთა</string>

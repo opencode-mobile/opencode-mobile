@@ -1342,6 +1342,13 @@
     <string name="diagnostics_error_save">Impossible d’enregistrer le journal de diagnostic.</string>
     <string name="diagnostics_saved">Journal de diagnostic enregistré.</string>
     <string name="appearance_title">Apparence</string>
+    <string name="language_title">Langue</string>
+    <string name="language_device_summary">Langue de l’appareil · %1$s</string>
+    <string name="language_use_device_title">Utiliser la langue de l’appareil</string>
+    <string name="language_use_device_subtitle">Appareil : %1$s</string>
+    <string name="language_use_device_unavailable">%1$s n’est pas encore disponible, l’app utilise donc l’anglais</string>
+    <string name="language_section_languages">Langues</string>
+    <string name="language_note">Ne modifie que le texte de l’app. Les messages, le code et la sortie du serveur ne sont pas traduits.</string>
     <string name="appearance_theme_title">Thème</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Coloration du code</string>

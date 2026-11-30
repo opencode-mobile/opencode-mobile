@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Kunne ikke lagre diagnoseloggen.</string>
     <string name="diagnostics_saved">Diagnoseloggen er lagret.</string>
     <string name="appearance_title">Utseende</string>
+    <string name="language_title">Språk</string>
+    <string name="language_device_summary">Enhetsspråk · %1$s</string>
+    <string name="language_use_device_title">Bruk enhetens språk</string>
+    <string name="language_use_device_subtitle">Enhet: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s er ikke tilgjengelig ennå, så appen bruker engelsk</string>
+    <string name="language_section_languages">Språk</string>
+    <string name="language_note">Endrer bare teksten i appen. Meldinger, kode og serverutdata oversettes ikke.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodefremheving</string>

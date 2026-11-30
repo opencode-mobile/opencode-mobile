@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Diaqnostika jurnalını saxlamaq alınmadı.</string>
     <string name="diagnostics_saved">Diaqnostika jurnalı saxlanıldı.</string>
     <string name="appearance_title">Görünüş</string>
+    <string name="language_title">Dil</string>
+    <string name="language_device_summary">Cihaz dili · %1$s</string>
+    <string name="language_use_device_title">Cihaz dilindən istifadə et</string>
+    <string name="language_use_device_subtitle">Cihaz: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s hələ mövcud deyil, ona görə tətbiq ingilis dilindən istifadə edir</string>
+    <string name="language_section_languages">Dillər</string>
+    <string name="language_note">Yalnız tətbiqin öz mətni dəyişir. Mesajlar, kod və server çıxışı tərcümə olunmur.</string>
     <string name="appearance_theme_title">Mövzu</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kod vurğulama</string>

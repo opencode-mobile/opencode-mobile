@@ -71,6 +71,7 @@ const IOS_ONLY = new Set([
   "session_chat.send_stalled", // iOS-only stalled-upload snackbar with Retry (#1002); Android has no stall watch yet
   "session_chat.send_failed_offline", // iOS refuses a send while the connection is not live; Android times the send out instead
   "session_chat.server_changed", // iOS pins a send to its server; Android has no pinned-connection check
+  "language.relaunch_notice", // iOS applies an app's language at launch; Android switches the running app
 ]);
 
 const ANDROID_PLACEHOLDER = /%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGc]/g;

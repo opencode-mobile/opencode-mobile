@@ -1342,6 +1342,13 @@
     <string name="diagnostics_error_save">Impossibile salvare il log diagnostico.</string>
     <string name="diagnostics_saved">Log diagnostico salvato.</string>
     <string name="appearance_title">Aspetto</string>
+    <string name="language_title">Lingua</string>
+    <string name="language_device_summary">Lingua del dispositivo · %1$s</string>
+    <string name="language_use_device_title">Usa la lingua del dispositivo</string>
+    <string name="language_use_device_subtitle">Dispositivo: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s non è ancora disponibile, quindi l\'app usa l\'inglese</string>
+    <string name="language_section_languages">Lingue</string>
+    <string name="language_note">Cambia solo il testo dell\'app. Messaggi, codice e output del server non vengono tradotti.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Evidenziazione del codice</string>

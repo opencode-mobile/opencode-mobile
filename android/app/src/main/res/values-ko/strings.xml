@@ -1192,6 +1192,13 @@
     <string name="diagnostics_error_save">진단 로그를 저장하지 못했어요.</string>
     <string name="diagnostics_saved">진단 로그를 저장했어요.</string>
     <string name="appearance_title">모양</string>
+    <string name="language_title">언어</string>
+    <string name="language_device_summary">기기 언어 · %1$s</string>
+    <string name="language_use_device_title">기기 언어 사용</string>
+    <string name="language_use_device_subtitle">기기: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s은(는) 아직 지원되지 않아 앱이 영어를 사용해요</string>
+    <string name="language_section_languages">언어</string>
+    <string name="language_note">앱 자체의 텍스트만 바뀌어요. 메시지, 코드, 서버 출력은 번역되지 않아요.</string>
     <string name="appearance_theme_title">테마</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">코드 강조</string>

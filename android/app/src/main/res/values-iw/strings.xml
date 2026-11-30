@@ -1342,6 +1342,13 @@
     <string name="diagnostics_error_save">לא ניתן לשמור את יומן האבחון.</string>
     <string name="diagnostics_saved">יומן האבחון נשמר.</string>
     <string name="appearance_title">מראה</string>
+    <string name="language_title">שפה</string>
+    <string name="language_device_summary">שפת המכשיר · %1$s</string>
+    <string name="language_use_device_title">שימוש בשפת המכשיר</string>
+    <string name="language_use_device_subtitle">מכשיר: %1$s</string>
+    <string name="language_use_device_unavailable">השפה %1$s עדיין לא זמינה, ולכן האפליקציה משתמשת באנגלית</string>
+    <string name="language_section_languages">שפות</string>
+    <string name="language_note">משנה רק את הטקסט של האפליקציה. הודעות, קוד ופלט השרת לא מתורגמים.</string>
     <string name="appearance_theme_title">ערכת נושא</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">הדגשת קוד</string>

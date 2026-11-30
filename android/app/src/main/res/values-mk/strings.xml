@@ -1267,6 +1267,13 @@
     <string name="diagnostics_error_save">Дневникот за дијагностика не можеше да се зачува.</string>
     <string name="diagnostics_saved">Дневникот за дијагностика е зачуван.</string>
     <string name="appearance_title">Изглед</string>
+    <string name="language_title">Јазик</string>
+    <string name="language_device_summary">Јазик на уредот · %1$s</string>
+    <string name="language_use_device_title">Користи го јазикот на уредот</string>
+    <string name="language_use_device_subtitle">Уред: %1$s</string>
+    <string name="language_use_device_unavailable">Јазикот %1$s сè уште не е достапен, па апликацијата користи англиски</string>
+    <string name="language_section_languages">Јазици</string>
+    <string name="language_note">Се менува само текстот на апликацијата. Пораките, кодот и излезот од серверот не се преведуваат.</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Истакнување на код</string>

@@ -1192,6 +1192,13 @@
     <string name="diagnostics_error_save">Tidak dapat menyimpan log diagnostik.</string>
     <string name="diagnostics_saved">Log diagnostik disimpan.</string>
     <string name="appearance_title">Penampilan</string>
+    <string name="language_title">Bahasa</string>
+    <string name="language_device_summary">Bahasa peranti · %1$s</string>
+    <string name="language_use_device_title">Gunakan bahasa peranti</string>
+    <string name="language_use_device_subtitle">Peranti: %1$s</string>
+    <string name="language_use_device_unavailable">%1$s belum tersedia, jadi aplikasi menggunakan bahasa Inggeris</string>
+    <string name="language_section_languages">Bahasa</string>
+    <string name="language_note">Hanya mengubah teks aplikasi. Mesej, kod dan output pelayan tidak diterjemahkan.</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Serlahan kod</string>
