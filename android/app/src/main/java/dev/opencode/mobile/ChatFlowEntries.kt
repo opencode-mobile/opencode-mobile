@@ -213,7 +213,10 @@ internal fun EntryProviderScope<NavKey>.chatFlowEntries(
     entry<SessionToolGroup> { key ->
         RouteSurface {
             val viewModel: SessionToolGroupViewModel = hiltViewModel(key = "tool-group-${key.sessionId}")
-            // Bound during composition so the first frame already shows the members the store holds.
+            // Bound during composition so the first frame already shows the members the store holds;
+            // an effect would bind after that frame. bind is idempotent per route, so the Unit result
+            // is all remember needs.
+            @Suppress("RememberReturnType")
             remember(key) { viewModel.bind(key) }
             val membersState by viewModel.members.collectAsStateWithLifecycle()
             if (membersState == SessionToolGroupMembersState.Gone) {

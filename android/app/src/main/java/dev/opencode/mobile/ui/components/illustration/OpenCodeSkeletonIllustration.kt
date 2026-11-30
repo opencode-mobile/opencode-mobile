@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
-import java.util.Locale
+import dev.opencode.mobile.ui.text.currentLocale
 import kotlin.math.min
 
 private const val DESIGN_WIDTH = 336f
@@ -78,7 +78,7 @@ fun OpenCodeSkeletonIllustration(
             diffDelete = openCodeColor("diff-delete"),
         )
     val textMeasurer = rememberTextMeasurer()
-    val unofficialLabel = stringResource(R.string.component_skeleton_illustration_unofficial).uppercase(Locale.getDefault())
+    val unofficialLabel = stringResource(R.string.component_skeleton_illustration_unofficial).uppercase(currentLocale())
     val connectLabel = stringResource(R.string.component_skeleton_illustration_connect)
     val runningLabel = stringResource(R.string.session_list_status_running)
 

@@ -855,7 +855,7 @@
     <string name="tool_result_file">Fichier</string>
     <string name="tool_result_lines_range">lignes %1$d–%2$d</string>
     <plurals name="tool_result_first_lines">
-        <item quantity="one">première ligne</item>
+        <item quantity="one">%1$d première ligne</item>
         <item quantity="many">%1$d premières lignes</item>
         <item quantity="other">%1$d premières lignes</item>
     </plurals>
@@ -1313,7 +1313,7 @@
     <string name="diagnostics_entries_empty">Aucune entrée dans la fenêtre conservée pour l’instant</string>
     <string name="diagnostics_kept_title">Conservé</string>
     <plurals name="diagnostics_last_minutes">
-        <item quantity="one">Dernière minute</item>
+        <item quantity="one">Dernière %1$d minute</item>
         <item quantity="many">Dernières %1$d minutes</item>
         <item quantity="other">Dernières %1$d minutes</item>
     </plurals>
@@ -1460,14 +1460,14 @@
         <item quantity="other">Capture d’écran, %1$d zones masquées</item>
     </plurals>
     <plurals name="feedback_log_preview_summary">
-        <item quantity="one">Dernière minute · compressé en gzip à l’envoi. Expurgé sur ce téléphone.</item>
+        <item quantity="one">Dernière %1$d minute · compressé en gzip à l’envoi. Expurgé sur ce téléphone.</item>
         <item quantity="many">Dernières %1$d minutes · compressé en gzip à l’envoi. Expurgé sur ce téléphone.</item>
         <item quantity="other">Dernières %1$d minutes · compressé en gzip à l’envoi. Expurgé sur ce téléphone.</item>
     </plurals>
     <string name="feedback_log_preview_loading">Chargement…</string>
     <string name="feedback_log_preview_empty_title">Aucune ligne de journal</string>
     <plurals name="feedback_log_preview_empty_message">
-        <item quantity="one">Rien n’a été consigné au cours de la dernière minute.</item>
+        <item quantity="one">Rien n’a été consigné depuis %1$d minute.</item>
         <item quantity="many">Rien n’a été consigné au cours des %1$d dernières minutes.</item>
         <item quantity="other">Rien n’a été consigné au cours des %1$d dernières minutes.</item>
     </plurals>

@@ -9,4 +9,4 @@ package dev.opencode.mobile.domain.text
  * own direction and the arrow follows the sentence. The marks are invisible and screen readers
  * skip them.
  */
-fun String.bidiIsolated(): String = "⁨$this⁩"
+fun String.bidiIsolated(): String = "\u2068$this\u2069"

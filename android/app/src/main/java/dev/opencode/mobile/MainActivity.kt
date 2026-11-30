@@ -1,5 +1,6 @@
 package dev.opencode.mobile
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -242,6 +243,10 @@ class MainActivity : FragmentActivity() {
     }
 
     // Runs before the view hierarchy, so Compose focus traversal cannot take Ctrl+Tab first.
+    // RestrictedApi: Lint resolves super.dispatchKeyEvent to androidx.core's restricted
+    // ComponentActivity overload, but the call is the public Activity method.
+    // GestureBackNavigation: Back is passed on to super unchanged, not intercepted.
+    @SuppressLint("RestrictedApi", "GestureBackNavigation")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (privacyCover.value.locked) {
             // Nothing under the lock cover may receive keys (Tab would move focus into it).

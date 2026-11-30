@@ -137,9 +137,9 @@ import dev.opencode.mobile.ui.keyboard.KeyboardPromptKind
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.PromptRecallDirection
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.abs
 
 /** A line under the composer field; [isError] tints it, e.g. a draft over the server's limit. */
@@ -1140,7 +1140,7 @@ private class MentionVisualTransformation(
 private fun PendingRevertChip(onCancel: () -> Unit) {
     val chipShape = RoundedCornerShape(OpenCodeRadius.small)
     val revertingTitle = stringResource(R.string.component_composer_reverting_title)
-    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(Locale.getDefault())
+    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(currentLocale())
     Row(
         modifier =
             Modifier

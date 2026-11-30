@@ -415,8 +415,10 @@ private fun AfterFirstRun(
     // A new sample (or Off) is a new home: the session starts again from opening. Each visit to the playground starts
     // it afresh; today's own home is kept meanwhile, and comes back as it was.
     val homeKey = if (playground) "playground-${services.playgroundVisit}" else sample?.label ?: "live"
+    // Forget and a switch to another computer start home afresh.
+    val setupGeneration by services.setupGeneration.collectAsStateWithLifecycle()
     val homeModel =
-        viewModel(key = "home-$homeKey-${services.setupGeneration.value}") {
+        viewModel(key = "home-$homeKey-$setupGeneration") {
             HomeViewModel(
                 if (clips) {
                     ClipDictation(

@@ -52,4 +52,4 @@ internal fun textDirection(text: String): String? {
 // Hebrew, Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic and the Arabic extensions and
 // presentation forms.
 private fun isRightToLeft(ch: Char): Boolean =
-    ch in '֐'..'ࣿ' || ch in 'יִ'..'﷿' || ch in 'ﹰ'..'﻿'
+    ch in '\u0590'..'\u08FF' || ch in '\uFB1D'..'\uFDFF' || ch in '\uFE70'..'\uFEFF'
