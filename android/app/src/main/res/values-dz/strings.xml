@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">བསམ་འཆར་གཏང་།</string>
     <string name="settings_send_feedback_subtitle">སྐྱོན་སྙན་ཞུ་འབད་ཡང་ན་བསམ་ཚུལ་བརྗེ་སོར་འབད།</string>
+    <string name="settings_github_issue_title">GitHub ནང་ issue ཁ་ཕྱེ།</string>
+    <string name="settings_github_issue_subtitle">ཁྱོད་རའི་ GitHub རྩིས་ཐོ་ལས་ ཁྱོད་རང་གིས་བཙུགས།</string>
     <string name="settings_hide_user_directory_title">ལག་ལེན་པའི་སྣོད་ཐོ་སྦ།</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… གི་ཚབ་ལུ་ ~/Projects/… སྟོན།</string>
     <string name="settings_recent_window_title">ཉེ་ཆར་གྱི་དུས་ཡུན།</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">བསམ་འཆར།</string>
     <string name="feedback_placeholder_bug">ཅི་བྱུང་ཡི་ག? ཁྱོད་ཀྱིས་ཅི་རེ་འབདཝ་ཨིན་ན?</string>
     <string name="feedback_placeholder_idea">ཁྱོད་ལུ་ OpenCode ལེགས་ཤོམ་བཟོ་ནིའི་ཐབས་ཅི་ཡོད་ན?</string>
-    <string name="feedback_privacy_note">OpenCode Mobile སྡེ་ཚན་ལུ་རྐྱངམ་ཅིག་འགྱོཝ་ཨིན། ཁྱོད་ཀྱི་སར་བར་གི་ཁ་བྱང་དང་ལག་ལེན་པའི་མིང་ ཡང་ན་ ཆོག་ཡིག་ནམ་ཡང་མི་ཡོདཔ་མས། ཟིན་ཐོ་ཚུ་ཁ་པར་འདི་ནང་ལུ་སྦ་བཞག་ཡོདཔ་ཨིན།</string>
+    <string name="feedback_privacy_note">ཁྱོད་ཀྱིས་རྗེས་འདེད་འབད་ཚུགས་པའི་ མི་མང་ GitHub issue སྦེ་བཙུགས་འོང་། ཟིན་ཐོ་དང་བརྙན་ཁྱབ་འདྲ་པར་ཚུ་ OpenCode Mobile སྡེ་ཚན་ལུ་རྐྱངམ་ཅིག་འགྱོཝ་ཨིནམ་དང་ ཁ་པར་འདི་ནང་ལུ་སྦ་བཞག་ཡོདཔ་ཨིན། ཁྱོད་ཀྱི་སར་བར་གི་ཁ་བྱང་དང་ལག་ལེན་པའི་མིང་ ཡང་ན་ ཆོག་ཡིག་ནམ་ཡང་མི་ཡོདཔ་མས།</string>
+    <string name="feedback_github_prompt">ཁྱོད་རའི་ GitHub རྩིས་ཐོ་ལས་ ཁྱོད་རང་གིས་བཙུགས་ནི་ཨིན་ན?</string>
+    <string name="feedback_github_open">GitHub ཁ་ཕྱེ།</string>
     <string name="feedback_error_offline">ཁྱོད་སྦྲེལ་མཐུད་མེདཔ་ཨིན། ཁྱོད་ཀྱི་སྙན་ཞུ་འདི་ཁ་ཐོག་ལུ་ཉར་ཚགས་འབད་ཡོདཔ་ཨིན། སྦྲེལ་མཐུད་འབད་ཞིནམ་ལས་ལོག་ཚོད་ལྟ་འབད།</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">ཁྱོད་ཀྱིས་ད་རུང་སྙན་ཞུ་ཅིག་བཏང་ཡི། སྐར་ཆ་ %1$d ཤུལ་ལས་ལོག་ཚོད་ལྟ་འབད།</item>
@@ -1291,6 +1295,16 @@
     <string name="feedback_sent_bug">སྡེ་ཚན་གྱིས་བརྟག་དཔྱད་འབད་འོང་།</string>
     <string name="feedback_sent_idea">བསམ་འཆར་གྱི་ཐད་ཐུགས་རྗེ་ཆེ།</string>
     <string name="feedback_sent_reference">གཞི་བསྟུན %1$s</string>
+    <string name="feedback_sent_posting">GitHub ནང་བཙུགས་དོ…</string>
+    <string name="feedback_sent_getting_link">འབྲེལ་མཐུད་ལེན་དོ…</string>
+    <string name="feedback_sent_github_title">བཀྲིན་ཆེ — GitHub ནང་ཡོདཔ་ཨིན།</string>
+    <string name="feedback_sent_github_message">ལན་དང་བཅོ་ཁ་ཚུ་གི་དོན་ལུ་ རྗེས་འདེད་འབད། ཁྱོད་ཀྱི་ཟིན་ཐོ་དང་བརྙན་ཁྱབ་འདྲ་པར་ སྒེར་སྦེ་ལུས་ཡོདཔ་ཨིན།</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">དེ་ GitHub ནང་ཉིན་མ་འགོར་བར་ཡོདཔ་འོང་། ལན་ཚུ་རྗེས་འདེད་འབད་ནིའི་དོན་ལུ་ དེ་ནང་ཁྱོད་ཀྱི་སྙན་ཞུ་འཚོལ།</string>
+    <string name="feedback_sent_find">GitHub ནང་འཚོལ།</string>
+    <string name="feedback_sent_open_issue">Issue ཁ་ཕྱེ།</string>
+    <string name="feedback_sent_open_search">འཚོལ་ཞིབ་ཁ་ཕྱེ།</string>
+    <string name="feedback_sent_copy_link">འབྲེལ་མཐུད་འདྲ་བཤུས་རྐྱབ།</string>
     <string name="feedback_share_chooser_title">སྙན་ཞུ་བརྒྱུད་སྐུར་འབད།</string>
     <string name="feedback_dictation_microphone_off">མའིག་རོ་ཕོན་ལག་ལེན་སྒོ་བསྡམས་ཡོདཔ།</string>
     <string name="feedback_dictation_listening">ཉན་དོ · %1$s</string>

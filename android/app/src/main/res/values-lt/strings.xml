@@ -1303,6 +1303,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Siųsti atsiliepimą</string>
     <string name="settings_send_feedback_subtitle">Pranešti apie klaidą arba pasidalyti idėja</string>
+    <string name="settings_github_issue_title">Sukurti GitHub problemą</string>
+    <string name="settings_github_issue_subtitle">Paskelbkite patys savo GitHub paskyra</string>
     <string name="settings_hide_user_directory_title">Slėpti naudotojo katalogą</string>
     <string name="settings_hide_user_directory_subtitle">Rodyti ~/Projects/… vietoje /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Naujausių laikotarpis</string>
@@ -1469,7 +1471,9 @@
     <string name="feedback_kind_idea">Idėja</string>
     <string name="feedback_placeholder_bug">Kas įvyko? Ko tikėjotės?</string>
     <string name="feedback_placeholder_idea">Kas padarytų OpenCode geresnį jums?</string>
-    <string name="feedback_privacy_note">Siunčiama tik OpenCode Mobile komandai. Niekada neįtraukiamas jūsų serverio adresas, naudotojo vardas ar slaptažodis. Žurnalai užtemdomi šiame telefone.</string>
+    <string name="feedback_privacy_note">Skelbiama kaip vieša GitHub problema, kurią galite stebėti. Žurnalai ir ekrano nuotrauka siunčiami tik OpenCode Mobile komandai ir užtemdomi šiame telefone. Niekada neįtraukiamas jūsų serverio adresas, naudotojo vardas ar slaptažodis.</string>
+    <string name="feedback_github_prompt">Norite paskelbti patys savo GitHub paskyra?</string>
+    <string name="feedback_github_open">Atidaryti GitHub</string>
     <string name="feedback_error_offline">Esate neprisijungę. Jūsų pranešimas saugomas čia — bandykite dar kartą, kai prisijungsite.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Ką tik išsiuntėte pranešimą. Bandykite dar kartą po %1$d s.</item>
@@ -1540,6 +1544,16 @@
     <string name="feedback_sent_bug">Komanda tuo pasidomės.</string>
     <string name="feedback_sent_idea">Ačiū už idėją.</string>
     <string name="feedback_sent_reference">Nr. %1$s</string>
+    <string name="feedback_sent_posting">Skelbiama GitHub…</string>
+    <string name="feedback_sent_getting_link">Gaunama nuoroda…</string>
+    <string name="feedback_sent_github_title">Ačiū — pranešimas jau GitHub</string>
+    <string name="feedback_sent_github_message">Stebėkite ją, kad matytumėte atsakymus ir pataisymus. Jūsų žurnalai ir ekrano nuotrauka liko privatūs.</string>
+    <string name="feedback_sent_issue">Problema #%1$s</string>
+    <string name="feedback_sent_later_message">Netrukus ji atsiras GitHub. Ieškokite ten savo pranešimo, kad stebėtumėte atsakymus.</string>
+    <string name="feedback_sent_find">Rasti GitHub</string>
+    <string name="feedback_sent_open_issue">Atidaryti problemą</string>
+    <string name="feedback_sent_open_search">Atidaryti paiešką</string>
+    <string name="feedback_sent_copy_link">Kopijuoti nuorodą</string>
     <string name="feedback_share_chooser_title">Bendrinti pranešimą</string>
     <string name="feedback_dictation_microphone_off">Mikrofono prieiga išjungta</string>
     <string name="feedback_dictation_listening">Klausoma · %1$s</string>

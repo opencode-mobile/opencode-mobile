@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Send feedback</string>
     <string name="settings_send_feedback_subtitle">Rapportér en fejl eller del en idé</string>
+    <string name="settings_github_issue_title">Opret et GitHub-issue</string>
+    <string name="settings_github_issue_subtitle">Slå det selv op med din GitHub-konto</string>
     <string name="settings_hide_user_directory_title">Skjul brugermappe</string>
     <string name="settings_hide_user_directory_subtitle">Vis ~/Projects/… i stedet for /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Vindue for seneste</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Idé</string>
     <string name="feedback_placeholder_bug">Hvad skete der? Hvad forventede du?</string>
     <string name="feedback_placeholder_idea">Hvad ville gøre OpenCode bedre for dig?</string>
-    <string name="feedback_privacy_note">Går kun til OpenCode Mobile-teamet. Indeholder aldrig din serveradresse, dit brugernavn eller din adgangskode. Logs anonymiseres på denne telefon.</string>
+    <string name="feedback_privacy_note">Slås op som et offentligt GitHub-issue, du kan følge. Logs og skærmbilledet går kun til OpenCode Mobile-teamet og anonymiseres på denne telefon. Indeholder aldrig din serveradresse, dit brugernavn eller din adgangskode.</string>
+    <string name="feedback_github_prompt">Vil du hellere selv slå det op med din GitHub-konto?</string>
+    <string name="feedback_github_open">Åbn GitHub</string>
     <string name="feedback_error_offline">Du er offline. Din rapport gemmes her – prøv igen, når du har forbindelse.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Du har lige sendt en rapport. Prøv igen om %1$d s.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Teamet vil se nærmere på det.</string>
     <string name="feedback_sent_idea">Tak for idéen.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">Slår det op på GitHub…</string>
+    <string name="feedback_sent_getting_link">Henter dit link…</string>
+    <string name="feedback_sent_github_title">Tak – det er på GitHub</string>
+    <string name="feedback_sent_github_message">Følg det for svar og rettelser. Dine logs og dit skærmbillede forblev private.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Det er på GitHub om lidt. Søg efter din rapport der for at følge svarene.</string>
+    <string name="feedback_sent_find">Find det på GitHub</string>
+    <string name="feedback_sent_open_issue">Åbn issue</string>
+    <string name="feedback_sent_open_search">Åbn søgning</string>
+    <string name="feedback_sent_copy_link">Kopiér link</string>
     <string name="feedback_share_chooser_title">Del rapport</string>
     <string name="feedback_dictation_microphone_off">Mikrofonadgang er slået fra</string>
     <string name="feedback_dictation_listening">Lytter · %1$s</string>

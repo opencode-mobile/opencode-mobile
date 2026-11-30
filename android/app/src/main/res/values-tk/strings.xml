@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Seslenme iber</string>
     <string name="settings_send_feedback_subtitle">Säwlik habar beriň ýa-da pikir paýlaşyň</string>
+    <string name="settings_github_issue_title">GitHub-da issue açyň</string>
+    <string name="settings_github_issue_subtitle">Öz GitHub hasabyňyzdan özüňiz ýerleşdiriň</string>
     <string name="settings_hide_user_directory_title">Ulanyjy bukjasyny gizle</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… ýerine ~/Projects/… görkeziň</string>
     <string name="settings_recent_window_title">Soňky wagt aralygy</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Pikir</string>
     <string name="feedback_placeholder_bug">Näme boldy? Nämäni garaşdyňyz?</string>
     <string name="feedback_placeholder_idea">OpenCode-y siziň üçin näme has gowy ederdi?</string>
-    <string name="feedback_privacy_note">Diňe OpenCode Mobile toparyna barýar. Serwer salgyňyzy, ulanyjy adyňyzy ýa-da parolyňyzy hiç haçan öz içine almaýar. Žurnallar şu telefonda gizlenýär.</string>
+    <string name="feedback_privacy_note">Yzarlap biljek açyk GitHub issue hökmünde ýerleşdirilýär. Žurnallar we ekran suraty diňe OpenCode Mobile toparyna barýar we şu telefonda gizlenýär. Serwer salgyňyzy, ulanyjy adyňyzy ýa-da parolyňyzy hiç haçan öz içine almaýar.</string>
+    <string name="feedback_github_prompt">Öz GitHub hasabyňyzdan özüňiz ýerleşdirmegi isleýärsiňizmi?</string>
+    <string name="feedback_github_open">GitHub-y açyň</string>
     <string name="feedback_error_offline">Siz oflaýn. Hasabatyňyz şu ýerde saklanýar — birikenden soň täzeden synanyşyň.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Siz häzirjik hasabat iberdiňiz. %1$d sek soň täzeden synanyşyň.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Topar muňa seretjek.</string>
     <string name="feedback_sent_idea">Pikir üçin sag boluň.</string>
     <string name="feedback_sent_reference">Salgylanma %1$s</string>
+    <string name="feedback_sent_posting">GitHub-da ýerleşdirilýär…</string>
+    <string name="feedback_sent_getting_link">Baglanyşyk alynýar…</string>
+    <string name="feedback_sent_github_title">Sag boluň — GitHub-da</string>
+    <string name="feedback_sent_github_message">Jogaplary we düzedişleri görmek üçin ony yzarlaň. Žurnallaryňyz we ekran suratyňyz gizlin galdy.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Ol ýakyn wagtda GitHub-da peýda bolar. Jogaplary yzarlamak üçin hasabatyňyzy şol ýerde gözläň.</string>
+    <string name="feedback_sent_find">GitHub-da tapyň</string>
+    <string name="feedback_sent_open_issue">Issue-ni açyň</string>
+    <string name="feedback_sent_open_search">Gözlegi açyň</string>
+    <string name="feedback_sent_copy_link">Baglanyşygy göçüriň</string>
     <string name="feedback_share_chooser_title">Hasabaty paýlaş</string>
     <string name="feedback_dictation_microphone_off">Mikrofon girişi öçük</string>
     <string name="feedback_dictation_listening">Diňlenýär · %1$s</string>

@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">უკუკავშირის გაგზავნა</string>
     <string name="settings_send_feedback_subtitle">შეგვატყობინეთ შეცდომა ან გაგვიზიარეთ იდეა</string>
+    <string name="settings_github_issue_title">GitHub-ზე issue-ს გახსნა</string>
+    <string name="settings_github_issue_subtitle">გამოაქვეყნეთ თავად თქვენი GitHub ანგარიშით</string>
     <string name="settings_hide_user_directory_title">მომხმარებლის საქაღალდის დამალვა</string>
     <string name="settings_hide_user_directory_subtitle">აჩვენებს ~/Projects/… და არა /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">„უახლესის“ პერიოდი</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">იდეა</string>
     <string name="feedback_placeholder_bug">რა მოხდა? რას ელოდით?</string>
     <string name="feedback_placeholder_idea">რა გახდიდა OpenCode-ს თქვენთვის უკეთესს?</string>
-    <string name="feedback_privacy_note">მხოლოდ OpenCode Mobile-ის გუნდს ეგზავნება. არასდროს შეიცავს თქვენი სერვერის მისამართს, მომხმარებლის სახელს ან პაროლს. ლოგები ამ ტელეფონზე იწმინდება.</string>
+    <string name="feedback_privacy_note">ქვეყნდება როგორც საჯარო GitHub issue, რომელსაც შეგიძლიათ თვალი ადევნოთ. ლოგები და ეკრანის ანაბეჭდი მხოლოდ OpenCode Mobile-ის გუნდს ეგზავნება და ამ ტელეფონზე იწმინდება. არასდროს შეიცავს თქვენი სერვერის მისამართს, მომხმარებლის სახელს ან პაროლს.</string>
+    <string name="feedback_github_prompt">გირჩევნიათ თავად გამოაქვეყნოთ თქვენი GitHub ანგარიშით?</string>
+    <string name="feedback_github_open">GitHub-ის გახსნა</string>
     <string name="feedback_error_offline">ხაზგარეშე ხართ. თქვენი ანგარიში აქ ინახება — სცადეთ ხელახლა, როცა ინტერნეტთან დაკავშირდებით.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">ახლახან გაგზავნეთ ანგარიში. სცადეთ ხელახლა %1$d წმ-ში.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">გუნდი შეისწავლის.</string>
     <string name="feedback_sent_idea">მადლობა იდეისთვის.</string>
     <string name="feedback_sent_reference">ნომერი %1$s</string>
+    <string name="feedback_sent_posting">ქვეყნდება GitHub-ზე…</string>
+    <string name="feedback_sent_getting_link">ბმული მზადდება…</string>
+    <string name="feedback_sent_github_title">მადლობა — უკვე GitHub-ზეა</string>
+    <string name="feedback_sent_github_message">თვალი ადევნეთ პასუხებისა და გასწორებებისთვის. თქვენი ლოგები და ეკრანის ანაბეჭდი პირადი დარჩა.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">მალე GitHub-ზე გამოჩნდება. პასუხების სანახავად მოძებნეთ იქ თქვენი შეტყობინება.</string>
+    <string name="feedback_sent_find">GitHub-ზე პოვნა</string>
+    <string name="feedback_sent_open_issue">Issue-ს გახსნა</string>
+    <string name="feedback_sent_open_search">ძებნის გახსნა</string>
+    <string name="feedback_sent_copy_link">ბმულის კოპირება</string>
     <string name="feedback_share_chooser_title">ანგარიშის გაზიარება</string>
     <string name="feedback_dictation_microphone_off">მიკროფონზე წვდომა გამორთულია</string>
     <string name="feedback_dictation_listening">ისმენს · %1$s</string>

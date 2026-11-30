@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">피드백 보내기</string>
     <string name="settings_send_feedback_subtitle">버그를 신고하거나 아이디어를 공유하세요</string>
+    <string name="settings_github_issue_title">GitHub 이슈 열기</string>
+    <string name="settings_github_issue_subtitle">내 GitHub 계정으로 직접 올리기</string>
     <string name="settings_hide_user_directory_title">사용자 디렉터리 숨기기</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… 대신 ~/Projects/… 표시</string>
     <string name="settings_recent_window_title">최근 기간</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">아이디어</string>
     <string name="feedback_placeholder_bug">무슨 일이 있었나요? 어떤 결과를 기대했나요?</string>
     <string name="feedback_placeholder_idea">OpenCode가 어떻게 달라지면 더 좋을까요?</string>
-    <string name="feedback_privacy_note">OpenCode Mobile 팀에만 전달돼요. 서버 주소, 사용자 이름, 비밀번호는 절대 포함되지 않아요. 로그는 이 휴대폰에서 민감 정보를 가려요.</string>
+    <string name="feedback_privacy_note">팔로우할 수 있는 공개 GitHub 이슈로 게시돼요. 로그와 스크린샷은 OpenCode Mobile 팀에만 전달되고 이 휴대폰에서 민감 정보를 가려요. 서버 주소, 사용자 이름, 비밀번호는 절대 포함되지 않아요.</string>
+    <string name="feedback_github_prompt">내 GitHub 계정으로 직접 올리고 싶으세요?</string>
+    <string name="feedback_github_open">GitHub 열기</string>
     <string name="feedback_error_offline">오프라인 상태예요. 신고 내용은 여기에 보관돼요. 연결되면 다시 시도해 주세요.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">방금 신고를 보냈어요. %1$d초 후에 다시 시도해 주세요.</item>
@@ -1291,6 +1295,16 @@
     <string name="feedback_sent_bug">팀에서 살펴볼게요.</string>
     <string name="feedback_sent_idea">아이디어 고마워요.</string>
     <string name="feedback_sent_reference">참조 %1$s</string>
+    <string name="feedback_sent_posting">GitHub에 게시하는 중…</string>
+    <string name="feedback_sent_getting_link">링크 가져오는 중…</string>
+    <string name="feedback_sent_github_title">감사해요 — GitHub에 올라갔어요</string>
+    <string name="feedback_sent_github_message">답변과 수정 사항을 받으려면 팔로우하세요. 로그와 스크린샷은 비공개로 유지됐어요.</string>
+    <string name="feedback_sent_issue">이슈 #%1$s</string>
+    <string name="feedback_sent_later_message">곧 GitHub에 올라와요. 답변을 확인하려면 GitHub에서 보고서를 검색하세요.</string>
+    <string name="feedback_sent_find">GitHub에서 찾기</string>
+    <string name="feedback_sent_open_issue">이슈 열기</string>
+    <string name="feedback_sent_open_search">검색 열기</string>
+    <string name="feedback_sent_copy_link">링크 복사</string>
     <string name="feedback_share_chooser_title">보고서 공유</string>
     <string name="feedback_dictation_microphone_off">마이크 접근 권한이 꺼져 있어요</string>
     <string name="feedback_dictation_listening">듣는 중 · %1$s</string>

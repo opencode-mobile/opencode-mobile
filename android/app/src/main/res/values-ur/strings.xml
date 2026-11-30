@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">رائے بھیجیں</string>
     <string name="settings_send_feedback_subtitle">بگ رپورٹ کریں یا کوئی خیال شیئر کریں</string>
+    <string name="settings_github_issue_title">GitHub ایشو کھولیں</string>
+    <string name="settings_github_issue_subtitle">اپنے GitHub اکاؤنٹ سے خود پوسٹ کریں</string>
     <string name="settings_hide_user_directory_title">صارف ڈائریکٹری چھپائیں</string>
     <string name="settings_hide_user_directory_subtitle">‎/Users/you/Projects/…‎ کی بجائے ‎~/Projects/…‎ دکھائیں</string>
     <string name="settings_recent_window_title">حالیہ مدت</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">تجویز</string>
     <string name="feedback_placeholder_bug">کیا ہوا؟ آپ کو کیا توقع تھی؟</string>
     <string name="feedback_placeholder_idea">OpenCode کو آپ کے لیے کیا بہتر بنا سکتا ہے؟</string>
-    <string name="feedback_privacy_note">صرف OpenCode Mobile ٹیم کو جاتا ہے۔ اس میں کبھی آپ کے سرور کا پتہ، صارف نام یا پاس ورڈ شامل نہیں ہوتا۔ لاگز اسی فون پر پوشیدہ کیے جاتے ہیں۔</string>
+    <string name="feedback_privacy_note">یہ GitHub پر ایک عوامی ایشو کے طور پر پوسٹ ہوتا ہے جسے آپ فالو کر سکتے ہیں۔ لاگز اور اسکرین شاٹ صرف OpenCode Mobile ٹیم کو جاتے ہیں اور اسی فون پر پوشیدہ کیے جاتے ہیں۔ اس میں کبھی آپ کے سرور کا پتہ، صارف نام یا پاس ورڈ شامل نہیں ہوتا۔</string>
+    <string name="feedback_github_prompt">کیا آپ اپنے GitHub اکاؤنٹ سے خود پوسٹ کرنا پسند کریں گے؟</string>
+    <string name="feedback_github_open">GitHub کھولیں</string>
     <string name="feedback_error_offline">آپ آف لائن ہیں۔ آپ کی رپورٹ یہیں محفوظ ہے — منسلک ہونے پر دوبارہ کوشش کریں۔</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">آپ نے ابھی رپورٹ بھیجی ہے۔ %1$d سیکنڈ میں دوبارہ کوشش کریں۔</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">ٹیم اس کا جائزہ لے گی۔</string>
     <string name="feedback_sent_idea">تجویز کا شکریہ۔</string>
     <string name="feedback_sent_reference">حوالہ %1$s</string>
+    <string name="feedback_sent_posting">GitHub پر پوسٹ ہو رہا ہے…</string>
+    <string name="feedback_sent_getting_link">لنک حاصل ہو رہا ہے…</string>
+    <string name="feedback_sent_github_title">شکریہ — یہ GitHub پر ہے</string>
+    <string name="feedback_sent_github_message">جوابات اور اصلاحات کے لیے اسے فالو کریں۔ آپ کے لاگز اور اسکرین شاٹ نجی رہے۔</string>
+    <string name="feedback_sent_issue">ایشو #%1$s</string>
+    <string name="feedback_sent_later_message">یہ جلد GitHub پر آ جائے گا۔ جوابات دیکھنے کے لیے وہاں اپنی رپورٹ تلاش کریں۔</string>
+    <string name="feedback_sent_find">GitHub پر تلاش کریں</string>
+    <string name="feedback_sent_open_issue">ایشو کھولیں</string>
+    <string name="feedback_sent_open_search">تلاش کھولیں</string>
+    <string name="feedback_sent_copy_link">لنک کاپی کریں</string>
     <string name="feedback_share_chooser_title">رپورٹ شیئر کریں</string>
     <string name="feedback_dictation_microphone_off">مائیکروفون تک رسائی بند ہے</string>
     <string name="feedback_dictation_listening">سن رہا ہے · %1$s</string>

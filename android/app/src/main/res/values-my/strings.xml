@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">အကြံပြုချက် ပို့ရန်</string>
     <string name="settings_send_feedback_subtitle">ချို့ယွင်းချက် သတင်းပို့ရန် သို့မဟုတ် အကြံဉာဏ် မျှဝေရန်</string>
+    <string name="settings_github_issue_title">GitHub တွင် issue ဖွင့်ရန်</string>
+    <string name="settings_github_issue_subtitle">သင့် GitHub အကောင့်ဖြင့် ကိုယ်တိုင် တင်ရန်</string>
     <string name="settings_hide_user_directory_title">အသုံးပြုသူဖိုလ်ဒါကို ဝှက်ရန်</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… အစား ~/Projects/… ကို ပြမည်</string>
     <string name="settings_recent_window_title">မကြာသေးမီ ကာလ</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">အကြံဉာဏ်</string>
     <string name="feedback_placeholder_bug">ဘာဖြစ်ခဲ့သလဲ။ ဘာဖြစ်မည်ဟု မျှော်လင့်ခဲ့သလဲ။</string>
     <string name="feedback_placeholder_idea">OpenCode ကို သင့်အတွက် ပိုကောင်းစေမည့်အရာ ဘာလဲ။</string>
-    <string name="feedback_privacy_note">OpenCode Mobile အဖွဲ့ထံသာ ရောက်ပါမည်။ သင့်ဆာဗာလိပ်စာ၊ အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက်ကို ဘယ်အခါမှ မထည့်သွင်းပါ။ မှတ်တမ်းများကို ဤဖုန်းပေါ်တွင် ဖုံးကွယ်ထားသည်။</string>
+    <string name="feedback_privacy_note">သင် လိုက်ကြည့်နိုင်သော အများမြင် GitHub issue အဖြစ် တင်ပါမည်။ မှတ်တမ်းများနှင့် ဖန်သားပြင်ဓာတ်ပုံကို OpenCode Mobile အဖွဲ့ထံသာ ပို့ပြီး ဤဖုန်းပေါ်တွင် ဖုံးကွယ်ထားသည်။ သင့်ဆာဗာလိပ်စာ၊ အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက်ကို ဘယ်အခါမှ မထည့်သွင်းပါ။</string>
+    <string name="feedback_github_prompt">သင့် GitHub အကောင့်ဖြင့် ကိုယ်တိုင် တင်လိုပါသလား။</string>
+    <string name="feedback_github_open">GitHub ဖွင့်ရန်</string>
     <string name="feedback_error_offline">သင် အော့ဖ်လိုင်း ဖြစ်နေသည်။ သင့်အစီရင်ခံစာကို ဤနေရာတွင် သိမ်းထားသည် — ချိတ်ဆက်မိသည့်အခါ ထပ်ကြိုးစားပါ။</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">အစီရင်ခံစာ ယခုပင် ပို့ပြီးပြီ။ %1$d စက္ကန့်အတွင်း ထပ်ကြိုးစားပါ။</item>
@@ -1291,6 +1295,16 @@
     <string name="feedback_sent_bug">အဖွဲ့က စစ်ဆေးပါမည်။</string>
     <string name="feedback_sent_idea">အကြံဉာဏ်အတွက် ကျေးဇူးတင်ပါသည်။</string>
     <string name="feedback_sent_reference">ကိုးကား %1$s</string>
+    <string name="feedback_sent_posting">GitHub တွင် တင်နေသည်…</string>
+    <string name="feedback_sent_getting_link">လင့်ခ် ရယူနေသည်…</string>
+    <string name="feedback_sent_github_title">ကျေးဇူးတင်ပါသည် — GitHub ပေါ်တွင် ရှိပါပြီ</string>
+    <string name="feedback_sent_github_message">အကြောင်းပြန်ချက်များနှင့် ပြင်ဆင်မှုများအတွက် လိုက်ကြည့်ပါ။ သင့်မှတ်တမ်းများနှင့် ဖန်သားပြင်ဓာတ်ပုံသည် သီးသန့်အဖြစ် ကျန်ရှိပါသည်။</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">မကြာမီ GitHub တွင် ပေါ်လာပါမည်။ အကြောင်းပြန်ချက်များကို လိုက်ကြည့်ရန် ထိုနေရာတွင် သင့်အစီရင်ခံစာကို ရှာပါ။</string>
+    <string name="feedback_sent_find">GitHub တွင် ရှာရန်</string>
+    <string name="feedback_sent_open_issue">Issue ဖွင့်ရန်</string>
+    <string name="feedback_sent_open_search">ရှာဖွေမှု ဖွင့်ရန်</string>
+    <string name="feedback_sent_copy_link">လင့်ခ် ကူးရန်</string>
     <string name="feedback_share_chooser_title">အစီရင်ခံစာ မျှဝေရန်</string>
     <string name="feedback_dictation_microphone_off">မိုက်ခရိုဖုန်း ခွင့်ပြုချက် ပိတ်ထားသည်</string>
     <string name="feedback_dictation_listening">နားထောင်နေသည် · %1$s</string>

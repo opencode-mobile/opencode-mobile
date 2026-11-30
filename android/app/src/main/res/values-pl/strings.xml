@@ -1303,6 +1303,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Wyślij opinię</string>
     <string name="settings_send_feedback_subtitle">Zgłoś błąd lub podziel się pomysłem</string>
+    <string name="settings_github_issue_title">Utwórz zgłoszenie na GitHubie</string>
+    <string name="settings_github_issue_subtitle">Opublikuj je samodzielnie ze swojego konta GitHub</string>
     <string name="settings_hide_user_directory_title">Ukryj folder użytkownika</string>
     <string name="settings_hide_user_directory_subtitle">Pokaż ~/Projects/… zamiast /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Okno ostatnich</string>
@@ -1469,7 +1471,9 @@
     <string name="feedback_kind_idea">Pomysł</string>
     <string name="feedback_placeholder_bug">Co się stało? Co miało się stać?</string>
     <string name="feedback_placeholder_idea">Co sprawiłoby, że OpenCode byłby dla Ciebie lepszy?</string>
-    <string name="feedback_privacy_note">Trafia tylko do zespołu OpenCode Mobile. Nigdy nie zawiera adresu serwera, nazwy użytkownika ani hasła. Logi są maskowane na tym telefonie.</string>
+    <string name="feedback_privacy_note">Publikowane jako publiczne zgłoszenie na GitHubie, które możesz obserwować. Logi i zrzut ekranu trafiają tylko do zespołu OpenCode Mobile i są maskowane na tym telefonie. Nigdy nie zawiera adresu serwera, nazwy użytkownika ani hasła.</string>
+    <string name="feedback_github_prompt">Wolisz opublikować je samodzielnie ze swojego konta GitHub?</string>
+    <string name="feedback_github_open">Otwórz GitHub</string>
     <string name="feedback_error_offline">Jesteś offline. Twoje zgłoszenie zostaje tutaj — spróbuj ponownie po połączeniu.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Właśnie wysłano zgłoszenie. Spróbuj ponownie za %1$d s.</item>
@@ -1540,6 +1544,16 @@
     <string name="feedback_sent_bug">Zespół się tym zajmie.</string>
     <string name="feedback_sent_idea">Dzięki za pomysł.</string>
     <string name="feedback_sent_reference">Nr %1$s</string>
+    <string name="feedback_sent_posting">Publikowanie na GitHubie…</string>
+    <string name="feedback_sent_getting_link">Pobieranie linku…</string>
+    <string name="feedback_sent_github_title">Dzięki — jest już na GitHubie</string>
+    <string name="feedback_sent_github_message">Obserwuj je, aby śledzić odpowiedzi i poprawki. Twoje logi i zrzut ekranu pozostały prywatne.</string>
+    <string name="feedback_sent_issue">Zgłoszenie #%1$s</string>
+    <string name="feedback_sent_later_message">Wkrótce pojawi się na GitHubie. Wyszukaj tam swoje zgłoszenie, aby śledzić odpowiedzi.</string>
+    <string name="feedback_sent_find">Znajdź na GitHubie</string>
+    <string name="feedback_sent_open_issue">Otwórz zgłoszenie</string>
+    <string name="feedback_sent_open_search">Otwórz wyszukiwanie</string>
+    <string name="feedback_sent_copy_link">Kopiuj link</string>
     <string name="feedback_share_chooser_title">Udostępnij zgłoszenie</string>
     <string name="feedback_dictation_microphone_off">Dostęp do mikrofonu jest wyłączony</string>
     <string name="feedback_dictation_listening">Słucham · %1$s</string>

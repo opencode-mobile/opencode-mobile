@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Αποστολή σχολίων</string>
     <string name="settings_send_feedback_subtitle">Αναφέρετε ένα σφάλμα ή μοιραστείτε μια ιδέα</string>
+    <string name="settings_github_issue_title">Άνοιγμα issue στο GitHub</string>
+    <string name="settings_github_issue_subtitle">Δημοσιεύστε το μόνοι σας με τον λογαριασμό σας στο GitHub</string>
     <string name="settings_hide_user_directory_title">Απόκρυψη καταλόγου χρήστη</string>
     <string name="settings_hide_user_directory_subtitle">Εμφάνιση ~/Projects/… αντί για /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Παράθυρο πρόσφατων</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Ιδέα</string>
     <string name="feedback_placeholder_bug">Τι συνέβη; Τι περιμένατε να συμβεί;</string>
     <string name="feedback_placeholder_idea">Τι θα έκανε το OpenCode καλύτερο για εσάς;</string>
-    <string name="feedback_privacy_note">Αποστέλλεται μόνο στην ομάδα του OpenCode Mobile. Δεν περιλαμβάνει ποτέ τη διεύθυνση του διακομιστή, το όνομα χρήστη ή τον κωδικό πρόσβασης. Τα αρχεία καταγραφής αποκρύπτουν ευαίσθητα στοιχεία σε αυτό το τηλέφωνο.</string>
+    <string name="feedback_privacy_note">Δημοσιεύεται ως δημόσιο issue στο GitHub που μπορείτε να παρακολουθείτε. Τα αρχεία καταγραφής και το στιγμιότυπο οθόνης στέλνονται μόνο στην ομάδα του OpenCode Mobile και τα ευαίσθητα στοιχεία τους αποκρύπτονται σε αυτό το τηλέφωνο. Δεν περιλαμβάνει ποτέ τη διεύθυνση του διακομιστή, το όνομα χρήστη ή τον κωδικό πρόσβασης.</string>
+    <string name="feedback_github_prompt">Προτιμάτε να το δημοσιεύσετε μόνοι σας με τον λογαριασμό σας στο GitHub;</string>
+    <string name="feedback_github_open">Άνοιγμα GitHub</string>
     <string name="feedback_error_offline">Είστε εκτός σύνδεσης. Η αναφορά σας διατηρείται εδώ· δοκιμάστε ξανά όταν συνδεθείτε.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Μόλις στείλατε μια αναφορά. Δοκιμάστε ξανά σε %1$d δευτ.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Η ομάδα θα το διερευνήσει.</string>
     <string name="feedback_sent_idea">Ευχαριστούμε για την ιδέα.</string>
     <string name="feedback_sent_reference">Αναφ. %1$s</string>
+    <string name="feedback_sent_posting">Δημοσίευση στο GitHub…</string>
+    <string name="feedback_sent_getting_link">Λήψη συνδέσμου…</string>
+    <string name="feedback_sent_github_title">Ευχαριστούμε — είναι στο GitHub</string>
+    <string name="feedback_sent_github_message">Παρακολουθήστε το για απαντήσεις και διορθώσεις. Τα αρχεία καταγραφής και το στιγμιότυπο οθόνης σας έμειναν ιδιωτικά.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Θα εμφανιστεί σύντομα στο GitHub. Αναζητήστε εκεί την αναφορά σας για να παρακολουθείτε τις απαντήσεις.</string>
+    <string name="feedback_sent_find">Εύρεση στο GitHub</string>
+    <string name="feedback_sent_open_issue">Άνοιγμα issue</string>
+    <string name="feedback_sent_open_search">Άνοιγμα αναζήτησης</string>
+    <string name="feedback_sent_copy_link">Αντιγραφή συνδέσμου</string>
     <string name="feedback_share_chooser_title">Κοινοποίηση αναφοράς</string>
     <string name="feedback_dictation_microphone_off">Η πρόσβαση στο μικρόφωνο είναι απενεργοποιημένη</string>
     <string name="feedback_dictation_listening">Ακρόαση · %1$s</string>

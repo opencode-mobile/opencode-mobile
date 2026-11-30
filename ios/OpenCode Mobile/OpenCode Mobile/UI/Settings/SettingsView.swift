@@ -287,6 +287,16 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsSendFeedback")
+
+            OpenCodeListItem(
+                title: "settings.github_issue.title",
+                subtitle: "settings.github_issue.subtitle",
+                style: .card,
+                startDecorator: .icon(.gitFork, accessibilityLabel: "settings.github_issue.title"),
+                action: { openURL(FeedbackGitHubLinks.chooser) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsOpenGitHubIssue")
         }
         .typeErased()
     }

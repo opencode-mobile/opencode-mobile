@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Gửi phản hồi</string>
     <string name="settings_send_feedback_subtitle">Báo lỗi hoặc chia sẻ ý tưởng</string>
+    <string name="settings_github_issue_title">Mở issue trên GitHub</string>
+    <string name="settings_github_issue_subtitle">Tự đăng bằng tài khoản GitHub của bạn</string>
     <string name="settings_hide_user_directory_title">Ẩn thư mục người dùng</string>
     <string name="settings_hide_user_directory_subtitle">Hiển thị ~/Projects/… thay vì /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Khoảng thời gian gần đây</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">Ý tưởng</string>
     <string name="feedback_placeholder_bug">Chuyện gì đã xảy ra? Bạn mong đợi điều gì?</string>
     <string name="feedback_placeholder_idea">Điều gì sẽ giúp OpenCode tốt hơn với bạn?</string>
-    <string name="feedback_privacy_note">Chỉ gửi đến nhóm OpenCode Mobile. Không bao giờ gồm địa chỉ máy chủ, tên người dùng hay mật khẩu của bạn. Nhật ký được ẩn thông tin nhạy cảm ngay trên điện thoại.</string>
+    <string name="feedback_privacy_note">Được đăng dưới dạng issue công khai trên GitHub mà bạn có thể theo dõi. Nhật ký và ảnh chụp màn hình chỉ gửi đến nhóm OpenCode Mobile và được ẩn thông tin nhạy cảm ngay trên điện thoại. Không bao giờ gồm địa chỉ máy chủ, tên người dùng hay mật khẩu của bạn.</string>
+    <string name="feedback_github_prompt">Bạn muốn tự đăng bằng tài khoản GitHub của mình?</string>
+    <string name="feedback_github_open">Mở GitHub</string>
     <string name="feedback_error_offline">Bạn đang ngoại tuyến. Báo cáo được giữ lại ở đây — hãy thử lại khi có kết nối.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">Bạn vừa gửi một báo cáo. Hãy thử lại sau %1$d giây.</item>
@@ -1291,6 +1295,16 @@
     <string name="feedback_sent_bug">Nhóm sẽ xem xét.</string>
     <string name="feedback_sent_idea">Cảm ơn ý tưởng của bạn.</string>
     <string name="feedback_sent_reference">Mã %1$s</string>
+    <string name="feedback_sent_posting">Đang đăng lên GitHub…</string>
+    <string name="feedback_sent_getting_link">Đang lấy liên kết…</string>
+    <string name="feedback_sent_github_title">Cảm ơn — đã có trên GitHub</string>
+    <string name="feedback_sent_github_message">Hãy theo dõi để nhận phản hồi và bản sửa lỗi. Nhật ký và ảnh chụp màn hình của bạn vẫn được giữ riêng tư.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Báo cáo sẽ sớm có trên GitHub. Hãy tìm báo cáo của bạn ở đó để theo dõi phản hồi.</string>
+    <string name="feedback_sent_find">Tìm trên GitHub</string>
+    <string name="feedback_sent_open_issue">Mở issue</string>
+    <string name="feedback_sent_open_search">Mở tìm kiếm</string>
+    <string name="feedback_sent_copy_link">Sao chép liên kết</string>
     <string name="feedback_share_chooser_title">Chia sẻ báo cáo</string>
     <string name="feedback_dictation_microphone_off">Quyền truy cập micrô đang tắt</string>
     <string name="feedback_dictation_listening">Đang nghe · %1$s</string>

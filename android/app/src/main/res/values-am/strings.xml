@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">አስተያየት ይላኩ</string>
     <string name="settings_send_feedback_subtitle">ስህተት ያሳውቁ ወይም ሐሳብ ያጋሩ</string>
+    <string name="settings_github_issue_title">የGitHub ጉዳይ ይክፈቱ</string>
+    <string name="settings_github_issue_subtitle">በራስዎ GitHub መለያ ራስዎ ይለጥፉት</string>
     <string name="settings_hide_user_directory_title">የተጠቃሚ አቃፊን መደበቅ</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… ፋንታ ~/Projects/… ያሳያል</string>
     <string name="settings_recent_window_title">የቅርብ ጊዜ ክልል</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">ሃሳብ</string>
     <string name="feedback_placeholder_bug">ምን ተፈጠረ? ምን ይጠብቁ ነበር?</string>
     <string name="feedback_placeholder_idea">OpenCode ለእርስዎ የተሻለ እንዲሆን ምን ይረዳል?</string>
-    <string name="feedback_privacy_note">ለOpenCode Mobile ቡድን ብቻ ነው የሚደርሰው። የአገልጋይዎን አድራሻ፣ የተጠቃሚ ስም ወይም የይለፍ ቃል በጭራሽ አያካትትም። መዝገቦች በዚህ ስልክ ላይ ሚስጥራዊ መረጃ ይወገድባቸዋል።</string>
+    <string name="feedback_privacy_note">እርስዎ ሊከታተሉት የሚችሉት ይፋዊ የGitHub ጉዳይ ሆኖ ይለጠፋል። መዝገቦች እና ቅጽበታዊ ገጽ እይታው ለOpenCode Mobile ቡድን ብቻ ይደርሳሉ፤ ሚስጥራዊ መረጃም በዚህ ስልክ ላይ ይወገድባቸዋል። የአገልጋይዎን አድራሻ፣ የተጠቃሚ ስም ወይም የይለፍ ቃል በጭራሽ አያካትትም።</string>
+    <string name="feedback_github_prompt">በራስዎ GitHub መለያ ራስዎ መለጠፍ ይመርጣሉ?</string>
+    <string name="feedback_github_open">GitHub ይክፈቱ</string>
     <string name="feedback_error_offline">ከመስመር ውጭ ነዎት። ሪፖርትዎ እዚህ ተቀምጧል — ሲገናኙ እንደገና ይሞክሩ።</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">አሁን ሪፖርት ልከዋል። በ%1$d ሰከንድ ውስጥ እንደገና ይሞክሩ።</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">ቡድኑ ይመለከተዋል።</string>
     <string name="feedback_sent_idea">ስለ ሃሳቡ እናመሰግናለን።</string>
     <string name="feedback_sent_reference">ማጣቀሻ %1$s</string>
+    <string name="feedback_sent_posting">በGitHub ላይ በመለጠፍ ላይ…</string>
+    <string name="feedback_sent_getting_link">ሊንኩን በማግኘት ላይ…</string>
+    <string name="feedback_sent_github_title">እናመሰግናለን — በGitHub ላይ ነው</string>
+    <string name="feedback_sent_github_message">ምላሾችን እና ጥገናዎችን ለማየት ይከታተሉት። መዝገቦችዎ እና ቅጽበታዊ ገጽ እይታዎ የግል ሆነው ቆይተዋል።</string>
+    <string name="feedback_sent_issue">ጉዳይ #%1$s</string>
+    <string name="feedback_sent_later_message">በቅርቡ በGitHub ላይ ይታያል። ምላሾችን ለመከታተል ሪፖርትዎን እዚያ ይፈልጉ።</string>
+    <string name="feedback_sent_find">በGitHub ላይ ያግኙት</string>
+    <string name="feedback_sent_open_issue">ጉዳዩን ይክፈቱ</string>
+    <string name="feedback_sent_open_search">ፍለጋን ይክፈቱ</string>
+    <string name="feedback_sent_copy_link">ሊንኩን ኮፒ ያድርጉ</string>
     <string name="feedback_share_chooser_title">ሪፖርት ያጋሩ</string>
     <string name="feedback_dictation_microphone_off">የማይክሮፎን መዳረሻ ጠፍቷል</string>
     <string name="feedback_dictation_listening">በማዳመጥ ላይ · %1$s</string>

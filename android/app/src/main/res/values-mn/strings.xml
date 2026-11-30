@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Санал хүсэлт илгээх</string>
     <string name="settings_send_feedback_subtitle">Алдааг мэдэгдэх эсвэл санаа хуваалцах</string>
+    <string name="settings_github_issue_title">GitHub дээр issue нээх</string>
+    <string name="settings_github_issue_subtitle">Өөрийн GitHub бүртгэлээр өөрөө нийтлэх</string>
     <string name="settings_hide_user_directory_title">Хэрэглэгчийн хавтсыг нуух</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… оронд ~/Projects/… гэж харуулна</string>
     <string name="settings_recent_window_title">Сүүлийн үеийн хугацаа</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Санаа</string>
     <string name="feedback_placeholder_bug">Юу болсон бэ? Та юу хүлээж байсан бэ?</string>
     <string name="feedback_placeholder_idea">OpenCode танд юугаараа илүү сайн болох вэ?</string>
-    <string name="feedback_privacy_note">Зөвхөн OpenCode Mobile багт очино. Таны серверийн хаяг, хэрэглэгчийн нэр, нууц үгийг хэзээ ч оруулахгүй. Логийн нууц мэдээллийг энэ утсан дээр хасна.</string>
+    <string name="feedback_privacy_note">Таны дагаж болох нийтийн GitHub issue болж нийтлэгдэнэ. Лог болон дэлгэцийн зураг зөвхөн OpenCode Mobile багт очих бөгөөд нууц мэдээллийг нь энэ утсан дээр хасна. Таны серверийн хаяг, хэрэглэгчийн нэр, нууц үгийг хэзээ ч оруулахгүй.</string>
+    <string name="feedback_github_prompt">Өөрийн GitHub бүртгэлээр өөрөө нийтлэхийг илүүд үзэх үү?</string>
+    <string name="feedback_github_open">GitHub нээх</string>
     <string name="feedback_error_offline">Та офлайн байна. Таны тайлан энд хадгалагдсан — холбогдсон үедээ дахин оролдоно уу.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Та саяхан тайлан илгээсэн. %1$d секундын дараа дахин оролдоно уу.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Баг үүнийг судлах болно.</string>
     <string name="feedback_sent_idea">Санаа өгсөнд баярлалаа.</string>
     <string name="feedback_sent_reference">Лавлагаа %1$s</string>
+    <string name="feedback_sent_posting">GitHub дээр нийтэлж байна…</string>
+    <string name="feedback_sent_getting_link">Холбоосыг авч байна…</string>
+    <string name="feedback_sent_github_title">Баярлалаа — GitHub дээр гарлаа</string>
+    <string name="feedback_sent_github_message">Хариу, засварыг харахын тулд дагана уу. Таны лог болон дэлгэцийн зураг нууц хэвээр үлдлээ.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Удахгүй GitHub дээр гарна. Хариуг дагахын тулд тэндээс тайлангаа хайна уу.</string>
+    <string name="feedback_sent_find">GitHub дээрээс олох</string>
+    <string name="feedback_sent_open_issue">Issue нээх</string>
+    <string name="feedback_sent_open_search">Хайлт нээх</string>
+    <string name="feedback_sent_copy_link">Холбоос хуулах</string>
     <string name="feedback_share_chooser_title">Тайлан хуваалцах</string>
     <string name="feedback_dictation_microphone_off">Микрофоны хандалт идэвхгүй байна</string>
     <string name="feedback_dictation_listening">Сонсож байна · %1$s</string>

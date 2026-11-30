@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Ուղարկել հետադարձ կապ</string>
     <string name="settings_send_feedback_subtitle">Հաղորդեք սխալի մասին կամ կիսվեք գաղափարով</string>
+    <string name="settings_github_issue_title">Բացել խնդիր GitHub-ում</string>
+    <string name="settings_github_issue_subtitle">Հրապարակեք ինքներդ ձեր GitHub հաշվով</string>
     <string name="settings_hide_user_directory_title">Թաքցնել օգտատիրոջ պանակը</string>
     <string name="settings_hide_user_directory_subtitle">Ցույց տալ ~/Projects/…՝ /Users/you/Projects/…-ի փոխարեն</string>
     <string name="settings_recent_window_title">Վերջինների ժամանակահատված</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Գաղափար</string>
     <string name="feedback_placeholder_bug">Ի՞նչ տեղի ունեցավ։ Ի՞նչ էիք սպասում։</string>
     <string name="feedback_placeholder_idea">Ի՞նչը կդարձնի OpenCode-ն ձեզ համար ավելի լավը։</string>
-    <string name="feedback_privacy_note">Ուղարկվում է միայն OpenCode Mobile-ի թիմին։ Երբեք չի ներառում ձեր սերվերի հասցեն, օգտանունը կամ գաղտնաբառը։ Մատյանները քողարկվում են այս հեռախոսում։</string>
+    <string name="feedback_privacy_note">Հրապարակվում է որպես հանրային խնդիր GitHub-ում, որին կարող եք հետևել։ Մատյաններն ու սքրինշոթը ուղարկվում են միայն OpenCode Mobile-ի թիմին և քողարկվում են այս հեռախոսում։ Երբեք չի ներառում ձեր սերվերի հասցեն, օգտանունը կամ գաղտնաբառը։</string>
+    <string name="feedback_github_prompt">Կնախընտրե՞ք ինքներդ հրապարակել ձեր GitHub հաշվով։</string>
+    <string name="feedback_github_open">Բացել GitHub-ը</string>
     <string name="feedback_error_offline">Դուք օֆլայն եք։ Հաղորդումը պահված է այստեղ․ կրկին փորձեք, երբ կապ լինի։</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Դուք նոր հաղորդում եք ուղարկել։ Կրկին փորձեք %1$d վայրկյան հետո։</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Թիմը կուսումնասիրի այն։</string>
     <string name="feedback_sent_idea">Շնորհակալություն գաղափարի համար։</string>
     <string name="feedback_sent_reference">Հղում %1$s</string>
+    <string name="feedback_sent_posting">Հրապարակվում է GitHub-ում…</string>
+    <string name="feedback_sent_getting_link">Հղումը ստացվում է…</string>
+    <string name="feedback_sent_github_title">Շնորհակալություն — այն GitHub-ում է</string>
+    <string name="feedback_sent_github_message">Հետևեք դրան՝ պատասխաններն ու ուղղումները տեսնելու համար։ Ձեր մատյաններն ու սքրինշոթը մնացին գաղտնի։</string>
+    <string name="feedback_sent_issue">Խնդիր #%1$s</string>
+    <string name="feedback_sent_later_message">Այն շուտով կհայտնվի GitHub-ում։ Որոնեք ձեր հաղորդումն այնտեղ՝ պատասխաններին հետևելու համար։</string>
+    <string name="feedback_sent_find">Գտնել GitHub-ում</string>
+    <string name="feedback_sent_open_issue">Բացել խնդիրը</string>
+    <string name="feedback_sent_open_search">Բացել որոնումը</string>
+    <string name="feedback_sent_copy_link">Պատճենել հղումը</string>
     <string name="feedback_share_chooser_title">Կիսվել հաղորդմամբ</string>
     <string name="feedback_dictation_microphone_off">Խոսափողի հասանելիությունն անջատված է</string>
     <string name="feedback_dictation_listening">Լսում եմ · %1$s</string>

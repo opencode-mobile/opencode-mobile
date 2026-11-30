@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ප්‍රතිපෝෂණ යවන්න</string>
     <string name="settings_send_feedback_subtitle">දෝෂයක් වාර්තා කරන්න හෝ අදහසක් බෙදා ගන්න</string>
+    <string name="settings_github_issue_title">GitHub issue එකක් විවෘත කරන්න</string>
+    <string name="settings_github_issue_subtitle">ඔබේ GitHub ගිණුමෙන් ඔබම පළ කරන්න</string>
     <string name="settings_hide_user_directory_title">පරිශීලක ෆෝල්ඩරය සඟවන්න</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… වෙනුවට ~/Projects/… පෙන්වන්න</string>
     <string name="settings_recent_window_title">මෑත කාල පරාසය</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">අදහස</string>
     <string name="feedback_placeholder_bug">සිදු වුණේ කුමක්ද? ඔබ බලාපොරොත්තු වුණේ කුමක්ද?</string>
     <string name="feedback_placeholder_idea">කුමක් කළොත් OpenCode ඔබට වඩා හොඳ වේද?</string>
-    <string name="feedback_privacy_note">OpenCode Mobile කණ්ඩායමට පමණක් යයි. ඔබේ සේවාදායක ලිපිනය, පරිශීලක නාමය හෝ මුරපදය කිසිවිටක ඇතුළත් නොවේ. ලොග්වලින් සංවේදී තොරතුරු මෙම දුරකථනයේදීම ඉවත් කෙරේ.</string>
+    <string name="feedback_privacy_note">ඔබට අනුගමනය කළ හැකි පොදු GitHub issue එකක් ලෙස පළ කෙරේ. ලොග් සහ තිර රූපය OpenCode Mobile කණ්ඩායමට පමණක් යන අතර, ඒවායින් සංවේදී තොරතුරු මෙම දුරකථනයේදීම ඉවත් කෙරේ. ඔබේ සේවාදායක ලිපිනය, පරිශීලක නාමය හෝ මුරපදය කිසිවිටක ඇතුළත් නොවේ.</string>
+    <string name="feedback_github_prompt">ඔබේ GitHub ගිණුමෙන් ඔබම පළ කිරීමට කැමතිද?</string>
+    <string name="feedback_github_open">GitHub විවෘත කරන්න</string>
     <string name="feedback_error_offline">ඔබ අන්තර්ජාලයට සම්බන්ධ නැත. ඔබේ වාර්තාව මෙහි තබා ඇත — සම්බන්ධ වූ විට නැවත උත්සාහ කරන්න.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">ඔබ දැන් තමයි වාර්තාවක් යැවුවේ. තත්පර %1$dකින් නැවත උත්සාහ කරන්න.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">කණ්ඩායම මෙය විමසා බලනු ඇත.</string>
     <string name="feedback_sent_idea">අදහසට ස්තූතියි.</string>
     <string name="feedback_sent_reference">යොමුව %1$s</string>
+    <string name="feedback_sent_posting">GitHub හි පළ කරමින්…</string>
+    <string name="feedback_sent_getting_link">සබැඳිය ලබා ගනිමින්…</string>
+    <string name="feedback_sent_github_title">ස්තූතියි — එය GitHub හි ඇත</string>
+    <string name="feedback_sent_github_message">පිළිතුරු සහ නිවැරදි කිරීම් සඳහා එය අනුගමනය කරන්න. ඔබේ ලොග් සහ තිර රූපය පෞද්ගලිකව පැවතුණි.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">එය ඉක්මනින් GitHub හි දිස්වේ. පිළිතුරු අනුගමනය කිරීමට එහි ඔබේ වාර්තාව සොයන්න.</string>
+    <string name="feedback_sent_find">GitHub හි සොයන්න</string>
+    <string name="feedback_sent_open_issue">Issue විවෘත කරන්න</string>
+    <string name="feedback_sent_open_search">සෙවුම විවෘත කරන්න</string>
+    <string name="feedback_sent_copy_link">සබැඳිය පිටපත් කරන්න</string>
     <string name="feedback_share_chooser_title">වාර්තාව බෙදා ගන්න</string>
     <string name="feedback_dictation_microphone_off">මයික්‍රොෆෝන ප්‍රවේශය අක්‍රියයි</string>
     <string name="feedback_dictation_listening">සවන් දෙමින් · %1$s</string>

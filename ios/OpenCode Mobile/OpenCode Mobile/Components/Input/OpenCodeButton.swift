@@ -16,6 +16,9 @@ enum OpenCodeButtonContrast {
     /// Soft ink well with no hairline, for controls on floating glass chrome
     /// (composer, docks). Matches `openCodeSubtleControlChrome`.
     case subtle
+    /// Text only: no fill and no hairline, secondary ink, the same height as other
+    /// buttons. The quiet way out next to a primary action (Close while waiting).
+    case text
     case accent
     case destructive
 }
@@ -359,10 +362,11 @@ private struct OpenCodeButtonStyle: ButtonStyle {
 
     private var foregroundColor: Color {
         if !enabled {
-            return contrast == .accent ? OpenCodeColors.textWeak : OpenCodeColors.textBase
+            return contrast == .accent || contrast == .text ? OpenCodeColors.textWeak : OpenCodeColors.textBase
         }
         switch contrast {
         case .low, .subtle: return OpenCodeColors.textStrong
+        case .text: return OpenCodeColors.textBase
         case .accent: return OpenCodeColors.textOnBrandBase
         case .destructive: return OpenCodeColors.surfaceBase
         case .high: return OpenCodeColors.surfaceBase
@@ -370,6 +374,8 @@ private struct OpenCodeButtonStyle: ButtonStyle {
     }
 
     private func backgroundColor(isPressed: Bool) -> Color {
+        // Pressed state comes from the press wash overlay.
+        if contrast == .text { return .clear }
         if contrast == .subtle {
             // Pressed state comes from the press wash overlay.
             return OpenCodeColors.textStrong.opacity(
@@ -380,7 +386,7 @@ private struct OpenCodeButtonStyle: ButtonStyle {
             return OpenCodeColors.surfaceRaisedBase
         }
         switch contrast {
-        case .low, .subtle:
+        case .low, .subtle, .text:
             // Hover emphasis only — a solid textBase flash is too high-contrast.
             return isPressed ? OpenCodeColors.surfaceRaisedBaseHover : OpenCodeColors.surfaceRaisedBase
         case .accent:
@@ -393,14 +399,14 @@ private struct OpenCodeButtonStyle: ButtonStyle {
     }
 
     private func borderColor(isPressed: Bool) -> Color {
-        if contrast == .subtle { return .clear }
+        if contrast == .subtle || contrast == .text { return .clear }
         if !enabled {
             return contrast == .accent
                 ? OpenCodeColors.interactive.opacity(0.10)
                 : OpenCodeColors.borderWeakerBase
         }
         switch contrast {
-        case .low, .subtle:
+        case .low, .subtle, .text:
             return isPressed ? OpenCodeColors.borderWeakBase : OpenCodeColors.borderWeakerBase
         case .accent:
             return OpenCodeColors.interactive
@@ -413,8 +419,8 @@ private struct OpenCodeButtonStyle: ButtonStyle {
 }
 
 private extension OpenCodeButtonContrast {
-    /// Low and subtle buttons press with an ink wash instead of a fade.
-    var isQuiet: Bool { self == .low || self == .subtle }
+    /// Low, subtle and text buttons press with an ink wash instead of a fade.
+    var isQuiet: Bool { self == .low || self == .subtle || self == .text }
 }
 
 private extension OpenCodeButtonVariant {

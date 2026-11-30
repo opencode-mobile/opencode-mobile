@@ -1232,6 +1232,8 @@
     </plurals>
     <string name="settings_send_feedback_title">שלח משוב</string>
     <string name="settings_send_feedback_subtitle">דווח על באג או שתף רעיון</string>
+    <string name="settings_github_issue_title">פתיחת issue ב-GitHub</string>
+    <string name="settings_github_issue_subtitle">פרסם אותו בעצמך מחשבון ה-GitHub שלך</string>
     <string name="settings_hide_user_directory_title">הסתר את תיקיית המשתמש</string>
     <string name="settings_hide_user_directory_subtitle">הצג ‎~/Projects/…‎ במקום ‎/Users/you/Projects/…‎</string>
     <string name="settings_recent_window_title">חלון אחרונות</string>
@@ -1394,7 +1396,9 @@
     <string name="feedback_kind_idea">רעיון</string>
     <string name="feedback_placeholder_bug">מה קרה? למה ציפית?</string>
     <string name="feedback_placeholder_idea">מה יהפוך את OpenCode לטוב יותר בשבילך?</string>
-    <string name="feedback_privacy_note">נשלח לצוות OpenCode Mobile בלבד. לעולם לא כולל את כתובת השרת, שם המשתמש או הסיסמה שלך. היומנים מושחרים בטלפון הזה.</string>
+    <string name="feedback_privacy_note">מתפרסם כ-issue ציבורי ב-GitHub שאפשר לעקוב אחריו. היומנים וצילום המסך נשלחים לצוות OpenCode Mobile בלבד ומושחרים בטלפון הזה. לעולם לא כולל את כתובת השרת, שם המשתמש או הסיסמה שלך.</string>
+    <string name="feedback_github_prompt">מעדיף לפרסם אותו בעצמך מחשבון ה-GitHub שלך?</string>
+    <string name="feedback_github_open">פתיחת GitHub</string>
     <string name="feedback_error_offline">אין חיבור לאינטרנט. הדיווח נשמר כאן — נסה שוב כשתהיה מחובר.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">שלחת דיווח זה עתה. נסה שוב בעוד %1$d שנ׳.</item>
@@ -1457,6 +1461,16 @@
     <string name="feedback_sent_bug">הצוות יבדוק את זה.</string>
     <string name="feedback_sent_idea">תודה על הרעיון.</string>
     <string name="feedback_sent_reference">אסמכתה %1$s</string>
+    <string name="feedback_sent_posting">מפרסם ב-GitHub…</string>
+    <string name="feedback_sent_getting_link">מקבל את הקישור…</string>
+    <string name="feedback_sent_github_title">תודה — זה ב-GitHub</string>
+    <string name="feedback_sent_github_message">עקוב אחריו כדי לקבל תשובות ותיקונים. היומנים וצילום המסך שלך נשארו פרטיים.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">זה יופיע ב-GitHub בקרוב. חפש שם את הדיווח שלך כדי לעקוב אחרי התשובות.</string>
+    <string name="feedback_sent_find">חיפוש ב-GitHub</string>
+    <string name="feedback_sent_open_issue">פתיחת ה-issue</string>
+    <string name="feedback_sent_open_search">פתיחת החיפוש</string>
+    <string name="feedback_sent_copy_link">העתק קישור</string>
     <string name="feedback_share_chooser_title">שתף דיווח</string>
     <string name="feedback_dictation_microphone_off">הגישה למיקרופון כבויה</string>
     <string name="feedback_dictation_listening">מקשיב · %1$s</string>

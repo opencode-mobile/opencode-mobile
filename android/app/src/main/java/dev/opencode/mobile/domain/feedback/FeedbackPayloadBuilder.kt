@@ -55,8 +55,12 @@ object FeedbackPayloadBuilder {
                     )
                 }
             }
+            put("visibility", VISIBILITY_PUBLIC)
         }
     }
+
+    /** The backend files a report with this visibility as a public GitHub issue (#1151). */
+    const val VISIBILITY_PUBLIC = "public"
 
     private fun String.capped(): String = take(MAX_FIELD_LENGTH)
 }

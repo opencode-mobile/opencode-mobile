@@ -1445,6 +1445,8 @@
     </plurals>
     <string name="settings_send_feedback_title">إرسال ملاحظات</string>
     <string name="settings_send_feedback_subtitle">الإبلاغ عن خلل أو مشاركة فكرة</string>
+    <string name="settings_github_issue_title">فتح بلاغ على GitHub</string>
+    <string name="settings_github_issue_subtitle">انشره بنفسك من حسابك على GitHub</string>
     <string name="settings_hide_user_directory_title">إخفاء مجلد المستخدم</string>
     <string name="settings_hide_user_directory_subtitle">عرض ‎~/Projects/…‎ بدلًا من ‎/Users/you/Projects/…‎</string>
     <string name="settings_recent_window_title">فترة الحديثة</string>
@@ -1619,7 +1621,9 @@
     <string name="feedback_kind_idea">فكرة</string>
     <string name="feedback_placeholder_bug">ماذا حدث؟ وما الذي كنت تتوقعه؟</string>
     <string name="feedback_placeholder_idea">ما الذي سيجعل OpenCode أفضل بالنسبة إليك؟</string>
-    <string name="feedback_privacy_note">يصل إلى فريق OpenCode Mobile فقط. لا يتضمن أبدًا عنوان الخادم أو اسم المستخدم أو كلمة المرور. تُحجب البيانات الحساسة في السجلات على هذا الهاتف.</string>
+    <string name="feedback_privacy_note">يُنشر كبلاغ عام على GitHub يمكنك متابعته. تصل السجلات ولقطة الشاشة إلى فريق OpenCode Mobile فقط، وتُحجب البيانات الحساسة فيها على هذا الهاتف. لا يتضمن أبدًا عنوان الخادم أو اسم المستخدم أو كلمة المرور.</string>
+    <string name="feedback_github_prompt">هل تفضّل نشره بنفسك من حسابك على GitHub؟</string>
+    <string name="feedback_github_open">فتح GitHub</string>
     <string name="feedback_error_offline">أنت غير متصل. يبقى بلاغك محفوظًا هنا — أعد المحاولة عند الاتصال.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="zero">لقد أرسلت بلاغًا للتو. أعد المحاولة بعد %1$d ث.</item>
@@ -1706,6 +1710,16 @@
     <string name="feedback_sent_bug">سيتحقق الفريق من الأمر.</string>
     <string name="feedback_sent_idea">شكرًا على الفكرة.</string>
     <string name="feedback_sent_reference">المرجع %1$s</string>
+    <string name="feedback_sent_posting">جارٍ النشر على GitHub…</string>
+    <string name="feedback_sent_getting_link">جارٍ جلب الرابط…</string>
+    <string name="feedback_sent_github_title">شكرًا — أصبح على GitHub</string>
+    <string name="feedback_sent_github_message">تابعه لترى الردود والإصلاحات. بقيت سجلاتك ولقطة الشاشة خاصة.</string>
+    <string name="feedback_sent_issue">البلاغ #%1$s</string>
+    <string name="feedback_sent_later_message">سيظهر على GitHub قريبًا. ابحث عن بلاغك هناك لمتابعة الردود.</string>
+    <string name="feedback_sent_find">العثور عليه على GitHub</string>
+    <string name="feedback_sent_open_issue">فتح البلاغ</string>
+    <string name="feedback_sent_open_search">فتح البحث</string>
+    <string name="feedback_sent_copy_link">نسخ الرابط</string>
     <string name="feedback_share_chooser_title">مشاركة البلاغ</string>
     <string name="feedback_dictation_microphone_off">الوصول إلى الميكروفون معطّل</string>
     <string name="feedback_dictation_listening">جارٍ الاستماع · %1$s</string>

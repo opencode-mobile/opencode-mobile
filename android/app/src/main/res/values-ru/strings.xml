@@ -1303,6 +1303,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Отправить отзыв</string>
     <string name="settings_send_feedback_subtitle">Сообщить об ошибке или поделиться идеей</string>
+    <string name="settings_github_issue_title">Создать issue на GitHub</string>
+    <string name="settings_github_issue_subtitle">Опубликуйте сами от своего аккаунта GitHub</string>
     <string name="settings_hide_user_directory_title">Скрывать домашнюю папку</string>
     <string name="settings_hide_user_directory_subtitle">Показывать ~/Projects/… вместо /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Период «Недавних»</string>
@@ -1469,7 +1471,9 @@
     <string name="feedback_kind_idea">Идея</string>
     <string name="feedback_placeholder_bug">Что произошло? Чего вы ожидали?</string>
     <string name="feedback_placeholder_idea">Что сделало бы OpenCode удобнее для вас?</string>
-    <string name="feedback_privacy_note">Отправляется только команде OpenCode Mobile. Адрес сервера, имя пользователя и пароль никогда не передаются. Журналы обезличиваются прямо на этом телефоне.</string>
+    <string name="feedback_privacy_note">Публикуется как открытый issue на GitHub, за которым можно следить. Журналы и скриншот получает только команда OpenCode Mobile, и они обезличиваются прямо на этом телефоне. Адрес сервера, имя пользователя и пароль никогда не передаются.</string>
+    <string name="feedback_github_prompt">Хотите опубликовать сами от своего аккаунта GitHub?</string>
+    <string name="feedback_github_open">Открыть GitHub</string>
     <string name="feedback_error_offline">Нет сети. Отчёт сохранён здесь — повторите, когда появится подключение.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Вы только что отправили отчёт. Повторите через %1$d с.</item>
@@ -1540,6 +1544,16 @@
     <string name="feedback_sent_bug">Команда разберётся.</string>
     <string name="feedback_sent_idea">Спасибо за идею.</string>
     <string name="feedback_sent_reference">Номер %1$s</string>
+    <string name="feedback_sent_posting">Публикуем на GitHub…</string>
+    <string name="feedback_sent_getting_link">Получаем ссылку…</string>
+    <string name="feedback_sent_github_title">Спасибо — отчёт на GitHub</string>
+    <string name="feedback_sent_github_message">Следите за ним, чтобы видеть ответы и исправления. Журналы и скриншот остались закрытыми.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Скоро он появится на GitHub. Найдите там свой отчёт, чтобы следить за ответами.</string>
+    <string name="feedback_sent_find">Найти на GitHub</string>
+    <string name="feedback_sent_open_issue">Открыть issue</string>
+    <string name="feedback_sent_open_search">Открыть поиск</string>
+    <string name="feedback_sent_copy_link">Копировать ссылку</string>
     <string name="feedback_share_chooser_title">Поделиться отчётом</string>
     <string name="feedback_dictation_microphone_off">Доступ к микрофону выключен</string>
     <string name="feedback_dictation_listening">Слушаю · %1$s</string>

@@ -32,9 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +61,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -278,9 +275,10 @@ fun FeedbackSheet(
                             }
                         FeedbackPage.LogPreview -> Unit
                         null ->
-                            OpenCodeButton(
-                                variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.feedback_done)),
-                                onClick = ::dismiss,
+                            FeedbackSentActions(
+                                issue = (state.status as? FeedbackSendStatus.Sent)?.issue ?: FeedbackIssueState.Posting,
+                                onDone = ::dismiss,
+                                onOpenLink = { openFeedbackLink(context, it) },
                             )
                     }
                 }
@@ -310,10 +308,23 @@ fun FeedbackSheet(
                 )
             } else {
                 when (page) {
-                    FeedbackPage.Compose -> ComposeBody(state, viewModel)
+                    FeedbackPage.Compose ->
+                        ComposeBody(
+                            state = state,
+                            viewModel = viewModel,
+                            onOpenGitHub = { openFeedbackLink(context, viewModel.gitHubIssueFormUrl()) },
+                        )
                     FeedbackPage.HideParts -> HidePartsBody(state, viewModel)
                     FeedbackPage.LogPreview -> LogPreviewBody(state)
-                    null -> SentBody(state)
+                    null ->
+                        (state.status as? FeedbackSendStatus.Sent)?.let { sent ->
+                            FeedbackSentBody(
+                                kind = state.kind,
+                                status = sent,
+                                onOpenLink = { openFeedbackLink(context, it) },
+                                onCopyLink = { copyFeedbackLink(context, it) },
+                            )
+                        }
                 }
             }
         }
@@ -362,6 +373,7 @@ private fun LogWindowSwitch(
 private fun ComposeBody(
     state: FeedbackUiState,
     viewModel: FeedbackViewModel,
+    onOpenGitHub: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -377,6 +389,15 @@ private fun ComposeBody(
         }
         // While sending, the draft is frozen: what's on screen is what gets uploaded.
         val editable = state.status != FeedbackSendStatus.Sending
+        // First in the body: the sheet opens at half height, where a banner under the
+        // privacy note would sit below the fold.
+        if (editable) {
+            OpenCodeInlineNotice(
+                message = stringResource(R.string.feedback_github_prompt),
+                variant = OpenCodeInlineNoticeVariant.Banner,
+                action = OpenCodeInlineNoticeAction(stringResource(R.string.feedback_github_open), onOpenGitHub),
+            )
+        }
         if (state.screenshot != null || state.includeLogs) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.screenshot?.let { shot ->
@@ -648,51 +669,6 @@ private fun LogPreviewBody(state: FeedbackUiState) {
                     .clip(OpenCodeSmallShape)
                     .background(openCodeColor("surface-raised-base"))
                     .padding(12.dp),
-        )
-    }
-}
-
-@Composable
-private fun SentBody(state: FeedbackUiState) {
-    val reference = (state.status as? FeedbackSendStatus.Sent)?.reference.orEmpty()
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(56.dp).clip(CircleShape).background(openCodeColor("surface-raised-base")),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(OpenCodeIcons.Check, contentDescription = null, tint = openCodeColor("icon-strong-base"))
-        }
-        Text(
-            text = stringResource(R.string.feedback_sent_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = openCodeColor("text-strong"),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text =
-                stringResource(
-                    when (state.kind) {
-                        FeedbackKind.Bug -> R.string.feedback_sent_bug
-                        FeedbackKind.Feedback -> R.string.feedback_sent_idea
-                    },
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = openCodeColor("text-base"),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.feedback_sent_reference, reference),
-            style = CodeTextStyle,
-            color = openCodeColor("text-strong"),
-            modifier =
-                Modifier
-                    .clip(OpenCodeSmallShape)
-                    .background(openCodeColor("surface-raised-base"))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }

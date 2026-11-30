@@ -30,5 +30,6 @@
       "size": 41207
     }
   ],
-  "contactEmail": "someone@example.com"
+  "contactEmail": "someone@example.com",
+  "visibility": "public"
 }

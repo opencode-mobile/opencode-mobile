@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">फ़ीडबैक भेजें</string>
     <string name="settings_send_feedback_subtitle">बग की रिपोर्ट करें या कोई सुझाव दें</string>
+    <string name="settings_github_issue_title">GitHub इश्यू खोलें</string>
+    <string name="settings_github_issue_subtitle">अपने GitHub अकाउंट से खुद पोस्ट करें</string>
     <string name="settings_hide_user_directory_title">उपयोगकर्ता डायरेक्टरी छिपाएँ</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… की जगह ~/Projects/… दिखाएँ</string>
     <string name="settings_recent_window_title">हाल की अवधि</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">सुझाव</string>
     <string name="feedback_placeholder_bug">क्या हुआ? आपको क्या उम्मीद थी?</string>
     <string name="feedback_placeholder_idea">OpenCode आपके लिए और बेहतर कैसे बन सकता है?</string>
-    <string name="feedback_privacy_note">यह सिर्फ़ OpenCode Mobile टीम को जाता है। इसमें आपका सर्वर का पता, उपयोगकर्ता नाम या पासवर्ड कभी शामिल नहीं होता। लॉग की संवेदनशील जानकारी इस फ़ोन पर ही छिपा दी जाती है।</string>
+    <string name="feedback_privacy_note">यह एक सार्वजनिक GitHub इश्यू के रूप में पोस्ट होता है, जिसे आप फ़ॉलो कर सकते हैं। लॉग और स्क्रीनशॉट सिर्फ़ OpenCode Mobile टीम को जाते हैं और उनकी संवेदनशील जानकारी इस फ़ोन पर ही छिपा दी जाती है। इसमें आपका सर्वर का पता, उपयोगकर्ता नाम या पासवर्ड कभी शामिल नहीं होता।</string>
+    <string name="feedback_github_prompt">क्या आप अपने GitHub अकाउंट से खुद पोस्ट करना चाहेंगे?</string>
+    <string name="feedback_github_open">GitHub खोलें</string>
     <string name="feedback_error_offline">आप ऑफ़लाइन हैं। आपकी रिपोर्ट यहीं सुरक्षित है — कनेक्ट होने पर फिर कोशिश करें।</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">आपने अभी रिपोर्ट भेजी है। %1$d सेकंड बाद फिर कोशिश करें।</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">टीम इसे देखेगी।</string>
     <string name="feedback_sent_idea">सुझाव के लिए धन्यवाद।</string>
     <string name="feedback_sent_reference">संदर्भ %1$s</string>
+    <string name="feedback_sent_posting">GitHub पर पोस्ट किया जा रहा है…</string>
+    <string name="feedback_sent_getting_link">लिंक लाया जा रहा है…</string>
+    <string name="feedback_sent_github_title">धन्यवाद — यह GitHub पर है</string>
+    <string name="feedback_sent_github_message">जवाब और सुधार देखने के लिए इसे फ़ॉलो करें। आपके लॉग और स्क्रीनशॉट निजी रहे।</string>
+    <string name="feedback_sent_issue">इश्यू #%1$s</string>
+    <string name="feedback_sent_later_message">यह जल्द ही GitHub पर दिखेगा। जवाब फ़ॉलो करने के लिए वहाँ अपनी रिपोर्ट खोजें।</string>
+    <string name="feedback_sent_find">GitHub पर खोजें</string>
+    <string name="feedback_sent_open_issue">इश्यू खोलें</string>
+    <string name="feedback_sent_open_search">खोज खोलें</string>
+    <string name="feedback_sent_copy_link">लिंक कॉपी करें</string>
     <string name="feedback_share_chooser_title">रिपोर्ट साझा करें</string>
     <string name="feedback_dictation_microphone_off">माइक्रोफ़ोन की अनुमति बंद है</string>
     <string name="feedback_dictation_listening">सुन रहा है · %1$s</string>

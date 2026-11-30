@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Fikr-mulohaza yuborish</string>
     <string name="settings_send_feedback_subtitle">Xato haqida xabar bering yoki g‘oyangizni ulashing</string>
+    <string name="settings_github_issue_title">GitHub’da issue ochish</string>
+    <string name="settings_github_issue_subtitle">O‘z GitHub hisobingizdan o‘zingiz joylang</string>
     <string name="settings_hide_user_directory_title">Foydalanuvchi papkasini yashirish</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… o‘rniga ~/Projects/… ko‘rsatiladi</string>
     <string name="settings_recent_window_title">So‘nggilar oynasi</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">G‘oya</string>
     <string name="feedback_placeholder_bug">Nima bo‘ldi? Nimani kutgandingiz?</string>
     <string name="feedback_placeholder_idea">OpenCode’ni siz uchun nima yaxshiroq qilardi?</string>
-    <string name="feedback_privacy_note">Faqat OpenCode Mobile jamoasiga boradi. Server manzilingiz, foydalanuvchi nomingiz yoki parolingiz hech qachon kiritilmaydi. Jurnallardagi maxfiy ma’lumotlar shu telefonda yashiriladi.</string>
+    <string name="feedback_privacy_note">Siz kuzatib boradigan ommaviy GitHub issue sifatida joylanadi. Jurnallar va skrinshot faqat OpenCode Mobile jamoasiga boradi va ulardagi maxfiy ma’lumotlar shu telefonda yashiriladi. Server manzilingiz, foydalanuvchi nomingiz yoki parolingiz hech qachon kiritilmaydi.</string>
+    <string name="feedback_github_prompt">O‘z GitHub hisobingizdan o‘zingiz joylashni afzal ko‘rasizmi?</string>
+    <string name="feedback_github_open">GitHub’ni ochish</string>
     <string name="feedback_error_offline">Internetga ulanmagansiz. Hisobotingiz shu yerda saqlanadi — ulanganingizda qayta urining.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Hozirgina hisobot yubordingiz. %1$d soniyadan keyin qayta urining.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Jamoa buni ko‘rib chiqadi.</string>
     <string name="feedback_sent_idea">G‘oyangiz uchun rahmat.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <string name="feedback_sent_posting">GitHub’ga joylanmoqda…</string>
+    <string name="feedback_sent_getting_link">Havola olinmoqda…</string>
+    <string name="feedback_sent_github_title">Rahmat — u GitHub’da</string>
+    <string name="feedback_sent_github_message">Javoblar va tuzatishlar uchun uni kuzatib boring. Jurnallaringiz va skrinshotingiz maxfiy qoldi.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Tez orada GitHub’da paydo bo‘ladi. Javoblarni kuzatish uchun hisobotingizni u yerdan qidiring.</string>
+    <string name="feedback_sent_find">GitHub’dan topish</string>
+    <string name="feedback_sent_open_issue">Issue’ni ochish</string>
+    <string name="feedback_sent_open_search">Qidiruvni ochish</string>
+    <string name="feedback_sent_copy_link">Havolani nusxalash</string>
     <string name="feedback_share_chooser_title">Hisobotni ulashish</string>
     <string name="feedback_dictation_microphone_off">Mikrofonga ruxsat o‘chiq</string>
     <string name="feedback_dictation_listening">Tinglanmoqda · %1$s</string>

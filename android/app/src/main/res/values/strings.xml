@@ -1249,6 +1249,10 @@
     </plurals>
     <string name="settings_send_feedback_title">Send Feedback</string>
     <string name="settings_send_feedback_subtitle">Report a bug or share an idea</string>
+    <!-- Settings row in Help & feedback: opens GitHub's new-issue page for this app in the browser. -->
+    <string name="settings_github_issue_title">Open a GitHub Issue</string>
+    <!-- Subtitle of the "Open a GitHub Issue" settings row. -->
+    <string name="settings_github_issue_subtitle">Post it yourself under your GitHub account</string>
     <string name="settings_hide_user_directory_title">Hide User Directory</string>
     <string name="settings_hide_user_directory_subtitle">Show ~/Projects/… instead of /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Recent Window</string>
@@ -1414,7 +1418,12 @@
     <string name="feedback_kind_idea">Idea</string>
     <string name="feedback_placeholder_bug">What happened? What did you expect?</string>
     <string name="feedback_placeholder_idea">What would make OpenCode better for you?</string>
-    <string name="feedback_privacy_note">Goes to the OpenCode Mobile team only. Never includes your server address, username or password. Logs are redacted on this phone.</string>
+    <!-- Note under the report message: the report text becomes a public GitHub issue; logs and screenshot stay private. -->
+    <string name="feedback_privacy_note">Posted as a public GitHub issue you can follow. Logs and the screenshot go only to the OpenCode Mobile team and are redacted on this phone. Never includes your server address, username or password.</string>
+    <!-- Banner on the report form offering to file the report on GitHub under the user's own account instead. -->
+    <string name="feedback_github_prompt">Prefer to post it yourself under your GitHub account?</string>
+    <!-- Banner button: opens a pre-filled GitHub issue form in the browser. "GitHub" is a product name. -->
+    <string name="feedback_github_open">Open GitHub</string>
     <string name="feedback_error_offline">You\'re offline. Your report is kept here — try again when you\'re connected.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">You just sent a report. Try again in %1$d s.</item>
@@ -1469,6 +1478,26 @@
     <string name="feedback_sent_bug">The team will look into it.</string>
     <string name="feedback_sent_idea">Thanks for the idea.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <!-- Progress line after a report is sent, while the app waits for it to appear as a GitHub issue. -->
+    <string name="feedback_sent_posting">Posting it on GitHub…</string>
+    <!-- Disabled button shown after sending while the app waits for the report's GitHub issue link. -->
+    <string name="feedback_sent_getting_link">Getting your link…</string>
+    <!-- Sent page title once the report is a public GitHub issue. -->
+    <string name="feedback_sent_github_title">Thanks — it\'s on GitHub</string>
+    <!-- Sent page message once the report is a public GitHub issue; logs and screenshot were not made public. -->
+    <string name="feedback_sent_github_message">Follow it for replies and fixes. Your logs and screenshot stayed private.</string>
+    <!-- Row title for the GitHub issue created from the report. %1$s is the GitHub issue number, e.g. 1142. -->
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <!-- Sent page message when the GitHub issue is not available yet; the user can search GitHub for the report. -->
+    <string name="feedback_sent_later_message">It will be on GitHub shortly. Search for your report there to follow replies.</string>
+    <!-- Row title that opens a GitHub search for the sent report. -->
+    <string name="feedback_sent_find">Find it on GitHub</string>
+    <!-- Button: opens the report's GitHub issue in the browser. -->
+    <string name="feedback_sent_open_issue">Open issue</string>
+    <!-- Button: opens the GitHub search for the report in the browser. -->
+    <string name="feedback_sent_open_search">Open search</string>
+    <!-- Accessibility label of the button that copies the GitHub link to the clipboard. -->
+    <string name="feedback_sent_copy_link">Copy link</string>
     <string name="feedback_share_chooser_title">Share report</string>
     <string name="feedback_dictation_microphone_off">Microphone access is off</string>
     <string name="feedback_dictation_listening">Listening · %1$s</string>

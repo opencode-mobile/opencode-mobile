@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Senda ábendingu</string>
     <string name="settings_send_feedback_subtitle">Tilkynntu villu eða deildu hugmynd</string>
+    <string name="settings_github_issue_title">Stofna GitHub-mál</string>
+    <string name="settings_github_issue_subtitle">Birtu það með eigin GitHub-aðgangi</string>
     <string name="settings_hide_user_directory_title">Fela notendamöppu</string>
     <string name="settings_hide_user_directory_subtitle">Sýna ~/Projects/… í stað /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Tímabil nýlegra</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Hugmynd</string>
     <string name="feedback_placeholder_bug">Hvað gerðist? Hverju bjóstu við?</string>
     <string name="feedback_placeholder_idea">Hvað myndi gera OpenCode betra fyrir þig?</string>
-    <string name="feedback_privacy_note">Fer aðeins til OpenCode Mobile teymisins. Inniheldur aldrei netþjónsslóð, notandanafn eða lykilorð. Annálar eru hreinsaðir í þessum síma.</string>
+    <string name="feedback_privacy_note">Birt sem opinbert GitHub-mál sem þú getur fylgst með. Annálar og skjámyndin fara aðeins til OpenCode Mobile teymisins og eru hreinsuð í þessum síma. Inniheldur aldrei netþjónsslóð, notandanafn eða lykilorð.</string>
+    <string name="feedback_github_prompt">Viltu frekar birta það með eigin GitHub-aðgangi?</string>
+    <string name="feedback_github_open">Opna GitHub</string>
     <string name="feedback_error_offline">Þú ert án nettengingar. Skýrslan þín er geymd hér — reyndu aftur þegar tenging er komin á.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Þú varst að senda skýrslu. Reyndu aftur eftir %1$d s.</item>
@@ -1374,6 +1378,16 @@
     <string name="feedback_sent_bug">Teymið mun skoða málið.</string>
     <string name="feedback_sent_idea">Takk fyrir hugmyndina.</string>
     <string name="feedback_sent_reference">Tilv. %1$s</string>
+    <string name="feedback_sent_posting">Birtir á GitHub…</string>
+    <string name="feedback_sent_getting_link">Sæki tengil…</string>
+    <string name="feedback_sent_github_title">Takk — það er komið á GitHub</string>
+    <string name="feedback_sent_github_message">Fylgstu með því til að sjá svör og lagfæringar. Annálarnir þínir og skjámyndin voru ekki birt.</string>
+    <string name="feedback_sent_issue">Mál #%1$s</string>
+    <string name="feedback_sent_later_message">Það birtist á GitHub innan skamms. Leitaðu að tilkynningunni þinni þar til að fylgjast með svörum.</string>
+    <string name="feedback_sent_find">Finna á GitHub</string>
+    <string name="feedback_sent_open_issue">Opna mál</string>
+    <string name="feedback_sent_open_search">Opna leit</string>
+    <string name="feedback_sent_copy_link">Afrita tengil</string>
     <string name="feedback_share_chooser_title">Deila skýrslu</string>
     <string name="feedback_dictation_microphone_off">Slökkt er á aðgangi að hljóðnema</string>
     <string name="feedback_dictation_listening">Hlustar · %1$s</string>

@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ផ្ញើមតិកែលម្អ</string>
     <string name="settings_send_feedback_subtitle">រាយការណ៍បញ្ហា ឬចែករំលែកគំនិត</string>
+    <string name="settings_github_issue_title">បើក issue នៅលើ GitHub</string>
+    <string name="settings_github_issue_subtitle">បង្ហោះដោយខ្លួនឯងតាមគណនី GitHub របស់អ្នក</string>
     <string name="settings_hide_user_directory_title">លាក់ថតអ្នកប្រើ</string>
     <string name="settings_hide_user_directory_subtitle">បង្ហាញ ~/Projects/… ជំនួសឱ្យ /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">រយៈពេលថ្មីៗ</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">គំនិត</string>
     <string name="feedback_placeholder_bug">មានអ្វីកើតឡើង? តើអ្នករំពឹងអ្វី?</string>
     <string name="feedback_placeholder_idea">តើអ្វីនឹងធ្វើឱ្យ OpenCode ប្រសើរជាងមុនសម្រាប់អ្នក?</string>
-    <string name="feedback_privacy_note">ទៅកាន់ក្រុម OpenCode Mobile តែប៉ុណ្ណោះ។ មិនដែលរួមបញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេ ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់របស់អ្នកទេ។ កំណត់ហេតុត្រូវបានលុបទិន្នន័យរសើបនៅលើទូរសព្ទនេះ។</string>
+    <string name="feedback_privacy_note">បង្ហោះជា issue សាធារណៈនៅលើ GitHub ដែលអ្នកអាចតាមដានបាន។ កំណត់ហេតុ និងរូបថតអេក្រង់ទៅកាន់ក្រុម OpenCode Mobile តែប៉ុណ្ណោះ ហើយត្រូវបានលុបទិន្នន័យរសើបនៅលើទូរសព្ទនេះ។ មិនដែលរួមបញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេ ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់របស់អ្នកទេ។</string>
+    <string name="feedback_github_prompt">ចង់បង្ហោះដោយខ្លួនឯងតាមគណនី GitHub របស់អ្នកឬ?</string>
+    <string name="feedback_github_open">បើក GitHub</string>
     <string name="feedback_error_offline">អ្នកគ្មានអ៊ីនធឺណិត។ របាយការណ៍របស់អ្នកត្រូវបានរក្សាទុកនៅទីនេះ — សូមព្យាយាមម្តងទៀតពេលអ្នកភ្ជាប់។</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">អ្នកទើបតែផ្ញើរបាយការណ៍។ សូមព្យាយាមម្តងទៀតក្នុង %1$d វិ។</item>
@@ -1291,6 +1295,16 @@
     <string name="feedback_sent_bug">ក្រុមនឹងពិនិត្យមើល។</string>
     <string name="feedback_sent_idea">អរគុណសម្រាប់គំនិតនេះ។</string>
     <string name="feedback_sent_reference">លេខយោង %1$s</string>
+    <string name="feedback_sent_posting">កំពុងបង្ហោះនៅលើ GitHub…</string>
+    <string name="feedback_sent_getting_link">កំពុងយកតំណ…</string>
+    <string name="feedback_sent_github_title">សូមអរគុណ — វានៅលើ GitHub ហើយ</string>
+    <string name="feedback_sent_github_message">សូមតាមដានវា ដើម្បីទទួលការឆ្លើយតប និងការជួសជុល។ កំណត់ហេតុ និងរូបថតអេក្រង់របស់អ្នកនៅតែឯកជន។</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">វានឹងមាននៅលើ GitHub ក្នុងពេលឆាប់ៗ។ សូមស្វែងរករបាយការណ៍របស់អ្នកនៅទីនោះ ដើម្បីតាមដានការឆ្លើយតប។</string>
+    <string name="feedback_sent_find">ស្វែងរកនៅលើ GitHub</string>
+    <string name="feedback_sent_open_issue">បើក issue</string>
+    <string name="feedback_sent_open_search">បើកការស្វែងរក</string>
+    <string name="feedback_sent_copy_link">ចម្លងតំណ</string>
     <string name="feedback_share_chooser_title">ចែករំលែករបាយការណ៍</string>
     <string name="feedback_dictation_microphone_off">ការចូលប្រើមីក្រូហ្វូនត្រូវបានបិទ</string>
     <string name="feedback_dictation_listening">កំពុងស្តាប់ · %1$s</string>
