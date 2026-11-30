@@ -825,13 +825,16 @@ struct SessionChatView: View {
                 onOpenLink: { SessionChatView.openServerLink($0) }
             )
             // The thought opened from the Thinking pill. The Screen Model owns it, so the text
-            // keeps streaming in and settles in place (#1118).
+            // keeps streaming in and settles in place (#1118). It rests at half height from the
+            // first frame, so streaming grows the body inside it and never moves the sheet or its footer.
             .sessionChatToolDetailSheet(
                 target: Binding(
                     get: { viewModel.uiState.presentedThought?.detailTarget },
                     set: { if $0 == nil { viewModel.closeThought() } }
                 ),
-                onOpenLink: { SessionChatView.openServerLink($0) }
+                onOpenLink: { SessionChatView.openServerLink($0) },
+                height: .half,
+                followsBottom: viewModel.uiState.presentedThought?.isStreaming == true
             )
             // Waits for any view-owned sheet to close so the picker never stacks on one.
             .sessionChatTimelineStylePicker(
