@@ -8,7 +8,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -86,6 +88,12 @@ enum class OpenCodeButtonContrast {
     Low,
     Accent,
     Destructive,
+
+    /**
+     * Text only: no fill and no hairline, secondary ink, the same height as other buttons. The
+     * quiet way out next to a primary action (Close while waiting).
+     */
+    Text,
 }
 
 enum class OpenCodeButtonSize {
@@ -297,6 +305,14 @@ internal fun openCodeButtonColors(
     contrast: OpenCodeButtonContrast,
     enabled: Boolean,
 ): OpenCodeButtonColors {
+    if (contrast == OpenCodeButtonContrast.Text) {
+        // No fill or hairline in any state; press feedback is the clickable's ripple, as for Low.
+        return OpenCodeButtonColors(
+            container = Color.Transparent,
+            border = Color.Transparent,
+            content = openCodeColor(if (enabled) "text-base" else "text-weak"),
+        )
+    }
     val disabledAccent = lerp(openCodeColor("surface-raised-base"), openCodeColor("interactive"), 0.10f)
     return OpenCodeButtonColors(
         container =
@@ -393,6 +409,26 @@ private fun OpenCodeButtonLowContrastPreview() {
             contrast = OpenCodeButtonContrast.Low,
             onClick = {},
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OpenCodeButtonTextContrastPreview() {
+    OpenCodeTheme(darkTheme = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.FullWidthText("Close"),
+                contrast = OpenCodeButtonContrast.Text,
+                onClick = {},
+            )
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.FullWidthText("Close"),
+                contrast = OpenCodeButtonContrast.Text,
+                enabled = false,
+                onClick = {},
+            )
+        }
     }
 }
 

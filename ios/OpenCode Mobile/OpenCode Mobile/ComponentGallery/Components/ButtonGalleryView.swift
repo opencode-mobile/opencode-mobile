@@ -89,6 +89,14 @@ struct ButtonGalleryView: View {
                     selected: contrast == .subtle,
                     action: { contrast = .subtle }
                 )
+            }
+
+            HStack(spacing: 8) {
+                OpenCodeChoiceBadge(
+                    label: "Text",
+                    selected: contrast == .text,
+                    action: { contrast = .text }
+                )
                 OpenCodeChoiceBadge(
                     label: "Accent",
                     selected: contrast == .accent,

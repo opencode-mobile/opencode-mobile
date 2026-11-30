@@ -141,7 +141,6 @@ private fun FeedbackIssueState.messageRes(kind: FeedbackKind): Int =
 private fun PostingActions(onClose: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OpenCodeButton(
@@ -150,7 +149,8 @@ private fun PostingActions(onClose: () -> Unit) {
             onClick = {},
         )
         OpenCodeButton(
-            variant = OpenCodeButtonVariant.Link(stringResource(R.string.bottom_sheet_close)),
+            variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.bottom_sheet_close)),
+            contrast = OpenCodeButtonContrast.Text,
             onClick = onClose,
         )
     }

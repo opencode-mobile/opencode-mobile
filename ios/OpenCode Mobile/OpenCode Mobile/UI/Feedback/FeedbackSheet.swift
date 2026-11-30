@@ -539,15 +539,19 @@ private struct FeedbackSheetPinnedBottom: View {
     @ViewBuilder
     private var sentActions: some View {
         if model.uiState.issue == .posting {
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 OpenCodeButton(
                     variant: .fullWidthText(title: "feedback.sent.getting_link"),
                     enabled: false,
                     action: {}
                 )
                 .accessibilityIdentifier("feedbackGettingLink")
-                OpenCodeButton(variant: .link(title: "bottom_sheet.close"), action: onDone)
-                    .accessibilityIdentifier("feedbackCloseWhilePosting")
+                OpenCodeButton(
+                    variant: .fullWidthText(title: "bottom_sheet.close"),
+                    contrast: .text,
+                    action: onDone
+                )
+                .accessibilityIdentifier("feedbackCloseWhilePosting")
             }
         } else if let issue = model.uiState.issue, let link = issue.link {
             HStack(spacing: 8) {
