@@ -137,7 +137,7 @@ fun OpenCodeImageGalleryViewer(
                 state = pagerState,
                 userScrollEnabled = !pageZoomed,
                 beyondViewportPageCount = 1,
-                key = { page -> images[page].id },
+                key = { page -> openCodeGalleryPageKey(images, page) },
                 modifier =
                     Modifier
                         .fillMaxSize()
@@ -159,10 +159,13 @@ fun OpenCodeImageGalleryViewer(
                             }
                         },
             ) { page ->
+                // The pager can still ask for a page of the previous, longer list for one frame
+                // after the images shrink; such a page draws nothing.
+                val image = images.getOrNull(page) ?: return@HorizontalPager
                 ZoomableImagePage(
-                    image = images[page],
-                    label = openCodeGalleryImageLabel(page, count, images[page].name),
-                    status = pageStatus?.invoke(images[page].id),
+                    image = image,
+                    label = openCodeGalleryImageLabel(page, count, image.name),
+                    status = pageStatus?.invoke(image.id),
                     onZoomChange = { zoomed -> if (page == pagerState.currentPage) pageZoomed = zoomed },
                 )
             }
@@ -373,6 +376,17 @@ private fun FullImageFailure(
         }
     }
 }
+
+/**
+ * The pager key for [page]: the image id, or the page index when [page] is past the end of
+ * [images]. Compose builds the pager's key map from the previous page count, so after the open
+ * gallery shrinks it can ask for a page that no longer exists. An index key (an [Int]) never
+ * collides with an image id (a [String]).
+ */
+internal fun openCodeGalleryPageKey(
+    images: List<OpenCodeGalleryImage>,
+    page: Int,
+): Any = images.getOrNull(page)?.id ?: page
 
 // Sits on pictures, not on theme surfaces, so it stays dark in both themes.
 private val ViewerPillScrim = Color.Black.copy(alpha = 0.6f)
