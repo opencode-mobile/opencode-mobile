@@ -28,7 +28,9 @@ kotlin {
 
 android {
     namespace = "dev.opencode.mobile.highlight.core"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 24

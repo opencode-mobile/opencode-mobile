@@ -9,7 +9,9 @@ plugins {
 android {
     // Same namespace as :app so shared sources resolve dev.opencode.mobile.R.
     namespace = "dev.opencode.mobile"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         minSdk = 24
     }

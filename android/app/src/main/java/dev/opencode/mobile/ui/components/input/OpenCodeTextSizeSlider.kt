@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -124,14 +125,23 @@ fun OpenCodeTextSizeSlider(
                 color = textBase,
                 modifier = Modifier.clearAndSetSemantics {},
             )
+            // Material3 1.5 keeps custom thumb and track only on the SliderState overload.
+            // The caller owns the selected index, so the state mirrors it each composition.
+            val sliderState =
+                remember(lastIndex) {
+                    SliderState(
+                        value = index.toFloat(),
+                        steps = lastIndex - 1,
+                        trackRange = 0f..lastIndex.toFloat(),
+                    )
+                }
+            sliderState.value = index.toFloat()
             Slider(
-                value = index.toFloat(),
+                state = sliderState,
                 onValueChange = { value ->
                     val next = value.roundToInt().coerceIn(0, lastIndex)
                     if (next != index) onSelectedIndexChange(next)
                 },
-                valueRange = 0f..lastIndex.toFloat(),
-                steps = lastIndex - 1,
                 enabled = enabled,
                 modifier =
                     Modifier
@@ -151,8 +161,8 @@ fun OpenCodeTextSizeSlider(
                     )
                 },
                 track = { state ->
-                    val range = state.valueRange.endInclusive - state.valueRange.start
-                    val fraction = if (range > 0f) (state.value - state.valueRange.start) / range else 0f
+                    val range = state.trackRange.endInclusive - state.trackRange.start
+                    val fraction = if (range > 0f) (state.value - state.trackRange.start) / range else 0f
                     Canvas(modifier = Modifier.fillMaxWidth().height(TextSizeTickSize)) {
                         // The thumb mirrors with the layout, so the fill and ticks run from the
                         // start edge with it.
