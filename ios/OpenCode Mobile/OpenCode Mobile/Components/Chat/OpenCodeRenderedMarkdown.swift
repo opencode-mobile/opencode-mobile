@@ -248,11 +248,14 @@ struct OpenCodeRenderedMarkdown: View {
     ) -> some View {
         let allRows = [header] + rows
         let columnCount = allRows.map(\.count).max() ?? 0
-        let preferredWidths = Self.tableColumnWidths(rows: allRows, columnCount: columnCount, scale: textScale)
-        return MarkdownTableLayout(preferredWidths: preferredWidths) { availableWidths in
-            tableRow(header, columnWidths: availableWidths, isHeader: true)
+        let bounds = Self.tableColumnBounds(rows: allRows, columnCount: columnCount, scale: textScale)
+        return MarkdownTableLayout(bounds: bounds) { columnWidths in
+            tableRow(header, columnWidths: columnWidths, isHeader: true)
             ForEach(rows.indices, id: \.self) { index in
-                tableRow(rows[index], columnWidths: availableWidths, isHeader: false)
+                Rectangle()
+                    .fill(OpenCodeColors.borderWeakerBase)
+                    .frame(width: columnWidths.reduce(0, +), height: 1)
+                tableRow(rows[index], columnWidths: columnWidths, isHeader: false)
             }
         }
     }
@@ -262,42 +265,88 @@ struct OpenCodeRenderedMarkdown: View {
         columnWidths: [CGFloat],
         isHeader: Bool
     ) -> some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             ForEach(columnWidths.indices, id: \.self) { index in
                 let inlines = index < row.count ? row[index] : []
                 inlineText(
                     inlines,
                     font: isHeader ? scaled(.bodySecondary).weight(.medium) : scaled(.bodySecondary),
-                    color: OpenCodeColors.textStrong
+                    color: isHeader ? OpenCodeColors.textWeak : OpenCodeColors.textStrong,
+                    lineSpacing: 3
                 )
-                .padding(.horizontal, Self.tableCellHorizontalPadding)
-                .padding(.vertical, 8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, Self.tableCellHalfGutter + (index == 0 ? Self.tableEdgeInset : 0))
+                .padding(.trailing, Self.tableCellHalfGutter + (index == columnWidths.count - 1 ? Self.tableEdgeInset : 0))
+                .padding(.vertical, Self.tableCellVerticalPadding)
                 .frame(width: columnWidths[index], alignment: .topLeading)
-                .frame(maxHeight: .infinity, alignment: .topLeading)
-                .background(isHeader ? OpenCodeColors.surfaceRaisedBase : OpenCodeColors.surfaceBase)
-                .border(OpenCodeColors.borderWeakerBase, width: 0.5)
             }
         }
     }
 
-    private static let tableCellMinWidth: CGFloat = 112
-    private static let tableCellHorizontalPadding: CGFloat = 10
+    private static let tableCellHalfGutter = CGFloat(MarkdownTableColumnLayout.shared.CELL_GUTTER / 2)
+    private static let tableEdgeInset = CGFloat(MarkdownTableColumnLayout.shared.EDGE_INSET)
+    private static let tableCellVerticalPadding: CGFloat = 10
 
-    private static func tableColumnWidths(
+    /// Each column's widest word and widest one-line cell, padding included; the shared
+    /// `MarkdownTableColumnLayout` turns them into column widths, as on Android.
+    private static func tableColumnBounds(
         rows: [[[NativeMarkdownInline]]],
         columnCount: Int,
         scale: CGFloat
-    ) -> [CGFloat] {
-        let font = OpenCodeTypography.Style.bodySecondary.uiFont(scale: scale)
-        return (0..<columnCount).map { column in
-            let contentWidth =
-                rows.map { row -> CGFloat in
-                    guard column < row.count else { return 0 }
-                    let plain = NativeMarkdownAttributedString.plainText(from: row[column])
-                    return (plain as NSString).size(withAttributes: [.font: font]).width
-                }
-                .max() ?? 0
-            return max(tableCellMinWidth, contentWidth + tableCellHorizontalPadding * 2)
+    ) -> MarkdownTableColumnBounds {
+        let bodyFont = OpenCodeTypography.Style.bodySecondary.uiFont(scale: scale)
+        let headerFont = OpenCodeTypography.Style.bodySecondary.uiFont(scale: scale, weight: .medium)
+        let codeFont = OpenCodeTypography.Style.code.uiFont(scale: scale, weight: .medium)
+        var minWidths = [CGFloat](repeating: 0, count: columnCount)
+        var maxWidths = [CGFloat](repeating: 0, count: columnCount)
+        for (rowIndex, row) in rows.enumerated() {
+            let font = rowIndex == 0 ? headerFont : bodyFont
+            for (column, cell) in row.prefix(columnCount).enumerated() {
+                var widths = TableCellWidths()
+                measureTableCell(cell, font: font, codeFont: codeFont, into: &widths)
+                maxWidths[column] = max(maxWidths[column], ceil(widths.line) + tableCellHalfGutter * 2)
+                minWidths[column] = max(minWidths[column], ceil(widths.word) + tableCellHalfGutter * 2)
+            }
+        }
+        return MarkdownTableColumnBounds(minWidths: minWidths, maxWidths: maxWidths)
+    }
+
+    /// A cell's one-line width and its widest unbreakable run. Inline code counts as one
+    /// unbreakable run in the code font, padded with the thin spaces the renderer adds.
+    private struct TableCellWidths {
+        var line: CGFloat = 0
+        var word: CGFloat = 0
+    }
+
+    private static func measureTableCell(
+        _ inlines: [NativeMarkdownInline],
+        font: UIFont,
+        codeFont: UIFont,
+        into widths: inout TableCellWidths
+    ) {
+        func width(_ text: String, _ font: UIFont) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: font]).width
+        }
+        func measureText(_ text: String) {
+            widths.line += width(text, font)
+            let word = MarkdownTableColumnLayout.shared.longestWord(text: text)
+            widths.word = max(widths.word, width(word, font))
+        }
+        for inline in inlines {
+            switch inline {
+            case .text(let value):
+                measureText(value)
+            case .imageAlt(let alt):
+                measureText("[image: \(alt)]")
+            case .code(let value):
+                let codeWidth = width("\u{2009}\(value)\u{2009}", codeFont)
+                widths.line += codeWidth
+                widths.word = max(widths.word, codeWidth)
+            case .emphasis(let children), .strong(let children), .link(_, let children):
+                measureTableCell(children, font: font, codeFont: codeFont, into: &widths)
+            case .softBreak, .hardBreak:
+                widths.line += width(" ", font)
+            }
         }
     }
 
@@ -669,32 +718,47 @@ struct NativeCodeColorPalette: Sendable {
     }
 }
 
+/// Each column's widest word and widest one-line cell, padding included.
+private struct MarkdownTableColumnBounds: Equatable {
+    let minWidths: [CGFloat]
+    let maxWidths: [CGFloat]
+}
+
+/// Fits a table to the width it is given the way a browser does: long cells wrap before the
+/// table scrolls sideways. Column widths come from the shared `MarkdownTableColumnLayout`.
 private struct MarkdownTableLayout<Content: View>: View {
-    let preferredWidths: [CGFloat]
+    let bounds: MarkdownTableColumnBounds
     @ViewBuilder let content: ([CGFloat]) -> Content
 
     @State private var containerWidth: CGFloat = 0
 
-    private var columnWidths: [CGFloat] {
-        Self.expandedWidths(preferred: preferredWidths, available: containerWidth)
-    }
+    private static var cornerRadius: CGFloat { 8 }
 
-    private var needsHorizontalScroll: Bool {
-        guard containerWidth > 0, !preferredWidths.isEmpty else { return false }
-        return preferredWidths.reduce(0, +) > containerWidth + 1
+    private var columnWidths: [CGFloat] {
+        MarkdownTableColumnLayout.shared.columnWidths(
+            minWidths: bounds.minWidths.map { KotlinDouble(value: Double($0)) },
+            maxWidths: bounds.maxWidths.map { KotlinDouble(value: Double($0)) },
+            available: Double(containerWidth)
+        )
+        .map { CGFloat($0.doubleValue) }
     }
 
     var body: some View {
+        let widths = columnWidths
+        let needsHorizontalScroll = containerWidth > 0 && widths.reduce(0, +) > containerWidth + 1
         ScrollView(.horizontal, showsIndicators: needsHorizontalScroll) {
             VStack(alignment: .leading, spacing: 0) {
-                content(columnWidths)
+                content(widths)
             }
             .frame(minWidth: containerWidth > 0 ? containerWidth : nil, alignment: .leading)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(OpenCodeColors.borderWeakerBase, lineWidth: 1)
-            )
         }
+        .scrollDisabled(!needsHorizontalScroll)
+        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
+        .overlay(
+            // The outer border reads stronger than the row dividers inside it.
+            RoundedRectangle(cornerRadius: Self.cornerRadius)
+                .stroke(OpenCodeColors.borderWeakBase, lineWidth: 1)
+        )
         .background {
             GeometryReader { geo in
                 Color.clear
@@ -704,14 +768,6 @@ private struct MarkdownTableLayout<Content: View>: View {
                     }
             }
         }
-    }
-
-    private static func expandedWidths(preferred: [CGFloat], available: CGFloat) -> [CGFloat] {
-        guard !preferred.isEmpty, available > 0 else { return preferred }
-        let total = preferred.reduce(0, +)
-        guard total < available else { return preferred }
-        let share = (available - total) / CGFloat(preferred.count)
-        return preferred.map { $0 + share }
     }
 }
 

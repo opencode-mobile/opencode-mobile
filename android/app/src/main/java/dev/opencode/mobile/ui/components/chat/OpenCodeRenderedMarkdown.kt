@@ -73,6 +73,7 @@ import dev.opencode.mobile.markdown.DiffLineKind
 import dev.opencode.mobile.markdown.MarkdownBlock
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.MarkdownInline
+import dev.opencode.mobile.markdown.MarkdownTableColumnLayout
 import dev.opencode.mobile.markdown.MarkdownTableRow
 import dev.opencode.mobile.markdown.OpenCodeMarkdownDetector
 import dev.opencode.mobile.markdown.isLikelyExpandable
@@ -414,8 +415,28 @@ private fun DiffBlockView(
     }
 }
 
-private val TableCellMinWidth = 112.dp
-private val TableCellHorizontalPadding = 10.dp
+private val TableCellHalfGutter = (MarkdownTableColumnLayout.CELL_GUTTER / 2).toFloat().dp
+private val TableEdgeInset = MarkdownTableColumnLayout.EDGE_INSET.toFloat().dp
+private val TableCellVerticalPadding = 10.dp
+private val TableShape = RoundedCornerShape(8.dp)
+
+/** Inline code spans anywhere in a cell, each measured as one unbreakable run. */
+private fun tableCellCodeSpans(inlines: List<MarkdownInline>): List<MarkdownInline.Code> =
+    inlines.flatMap { inline ->
+        when (inline) {
+            is MarkdownInline.Code -> listOf(inline)
+            is MarkdownInline.Emphasis -> tableCellCodeSpans(inline.children)
+            is MarkdownInline.Strong -> tableCellCodeSpans(inline.children)
+            is MarkdownInline.Link -> tableCellCodeSpans(inline.children)
+            else -> emptyList()
+        }
+    }
+
+/** One column's width bounds in dp, padding included: widest word and widest one-line cell. */
+private class TableColumnBounds(
+    val minWidths: List<Double>,
+    val maxWidths: List<Double>,
+)
 
 @Composable
 private fun TableView(
@@ -424,57 +445,85 @@ private fun TableView(
 ) {
     val allRows = remember(block) { listOf(block.header) + block.rows }
     val columnCount = remember(allRows) { allRows.maxOfOrNull { it.cells.size } ?: 0 }
-    val style = MaterialTheme.typography.bodyMedium
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+    val headerStyle = bodyStyle.copy(fontWeight = FontWeight.Medium)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val preferredWidths =
-        remember(allRows, columnCount, style, density) {
-            if (columnCount == 0) {
-                emptyList()
-            } else {
-                val horizontalPaddingPx = with(density) { (TableCellHorizontalPadding * 2).roundToPx() }
-                val minPx = with(density) { TableCellMinWidth.roundToPx() }
-                List(columnCount) { column ->
-                    val contentPx =
-                        allRows.maxOf { row ->
-                            val inlines =
-                                row.cells
-                                    .getOrNull(column)
-                                    ?.inlines
-                                    .orEmpty()
-                            val plain = plainTextFromMarkdownInlines(inlines)
-                            textMeasurer.measure(text = AnnotatedString(plain), style = style).size.width
-                        }
-                    with(density) {
-                        maxOf(minPx, contentPx + horizontalPaddingPx).toDp()
-                    }
+    val colors = markdownTextColors()
+    val bounds =
+        remember(allRows, columnCount, bodyStyle, density, colors) {
+            // One dp of slack so px-to-dp rounding never breaks a word that measured as fitting.
+            val paddingDp = MarkdownTableColumnLayout.CELL_GUTTER + 1.0
+            val mins = MutableList(columnCount) { 0.0 }
+            val maxes = MutableList(columnCount) { 0.0 }
+
+            fun widthDp(
+                text: AnnotatedString,
+                style: TextStyle,
+            ): Double =
+                with(density) {
+                    textMeasurer
+                        .measure(text, style = style, softWrap = false)
+                        .size.width
+                        .toDp()
+                        .value
+                        .toDouble()
+                }
+            allRows.forEachIndexed { rowIndex, row ->
+                val style = if (rowIndex == 0) headerStyle else bodyStyle
+                row.cells.take(columnCount).forEachIndexed { column, cell ->
+                    if (cell.inlines.isEmpty()) return@forEachIndexed
+                    // The cell as rendered on one line, inline code in its own font.
+                    val line = widthDp(buildMarkdownAnnotatedString(cell.inlines, colors, null), style)
+                    // Widest unbreakable run: the longest word, or a whole inline code span.
+                    val word = MarkdownTableColumnLayout.longestWord(plainTextFromMarkdownInlines(cell.inlines))
+                    val codeWidth =
+                        tableCellCodeSpans(cell.inlines).maxOfOrNull { code ->
+                            widthDp(buildMarkdownAnnotatedString(listOf(code), colors, null), style)
+                        } ?: 0.0
+                    val wordWidth = maxOf(widthDp(AnnotatedString(word), style), codeWidth)
+                    maxes[column] = maxOf(maxes[column], line + paddingDp)
+                    mins[column] = maxOf(mins[column], wordWidth + paddingDp)
                 }
             }
+            TableColumnBounds(mins, maxes)
         }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val available = maxWidth
-        val preferredTotal = preferredWidths.fold(0.dp) { acc, width -> acc + width }
         val columnWidths =
-            if (preferredWidths.isEmpty() || preferredTotal >= available) {
-                preferredWidths
-            } else {
-                val share = (available - preferredTotal) / preferredWidths.size
-                preferredWidths.map { it + share }
+            remember(bounds, available) {
+                MarkdownTableColumnLayout
+                    .columnWidths(bounds.minWidths, bounds.maxWidths, available.value.toDouble())
+                    .map { it.toFloat().dp }
             }
-        val needsScroll = preferredTotal > available
+        val needsScroll = columnWidths.fold(0.dp) { acc, width -> acc + width } > available + 0.5.dp
         val scrollState = rememberScrollState()
+        // The outer border reads stronger than the row dividers inside it.
+        val border = openCodeColor("border-weak-base")
+        val divider = openCodeColor("border-weaker-base")
         // Avoid IntrinsicSize here: nested intrinsic measurement inside LazyList is
         // far more expensive than a one-row equal-height Layout during streaming.
-        Column(
+        Box(
             modifier =
                 Modifier
-                    .then(if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier)
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
+                    .clip(TableShape)
+                    .border(1.dp, border, TableShape),
         ) {
-            TableRowView(block.header, columnWidths = columnWidths, isHeader = true, onLinkTap = onLinkTap)
-            block.rows.forEach { row ->
-                TableRowView(row, columnWidths = columnWidths, isHeader = false, onLinkTap = onLinkTap)
+            Column(
+                modifier = if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier.fillMaxWidth(),
+            ) {
+                TableRowView(block.header, columnWidths = columnWidths, isHeader = true, onLinkTap = onLinkTap)
+                block.rows.forEach { row ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(columnWidths.fold(0.dp) { acc, width -> acc + width })
+                                .height(1.dp)
+                                .background(divider),
+                    )
+                    TableRowView(row, columnWidths = columnWidths, isHeader = false, onLinkTap = onLinkTap)
+                }
             }
         }
     }
@@ -487,6 +536,9 @@ private fun TableRowView(
     isHeader: Boolean,
     onLinkTap: ((String) -> Unit)?,
 ) {
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+    val style = if (isHeader) bodyStyle.copy(fontWeight = FontWeight.Medium) else bodyStyle
+    val color = if (isHeader) openCodeColor("text-weak") else MaterialTheme.colorScheme.onSurface
     EqualHeightRow {
         columnWidths.forEachIndexed { index, width ->
             val inlines =
@@ -498,25 +550,17 @@ private fun TableRowView(
                 modifier =
                     Modifier
                         .width(width)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-                        .background(
-                            if (isHeader) {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ).padding(horizontal = TableCellHorizontalPadding, vertical = 8.dp),
+                        .padding(
+                            start = TableCellHalfGutter + if (index == 0) TableEdgeInset else 0.dp,
+                            end = TableCellHalfGutter + if (index == columnWidths.lastIndex) TableEdgeInset else 0.dp,
+                            top = TableCellVerticalPadding,
+                            bottom = TableCellVerticalPadding,
+                        ),
             ) {
                 MarkdownInlineText(
                     inlines = inlines,
-                    style =
-                        if (isHeader) {
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                            )
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
+                    style = style,
+                    color = color,
                     onLinkTap = onLinkTap,
                 )
             }
