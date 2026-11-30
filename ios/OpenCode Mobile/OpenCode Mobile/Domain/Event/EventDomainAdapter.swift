@@ -842,8 +842,10 @@ nonisolated struct EventDomainAdapter: Sendable {
             notice = ["type": "location-switched", "location": ["directory": directory]]
         case .agent:
             guard let agent = string(in: properties, key: "agent") else { return [] }
+            let previous = string(in: properties, key: "previous")
+            if MessageDomainAdapter.keepsSameAgent(agent: agent, previous: previous) { return [] }
             notice = ["type": "agent-switched", "agent": agent]
-            if let previous = string(in: properties, key: "previous") { notice["previous"] = previous }
+            if let previous { notice["previous"] = previous }
         case .model:
             guard let model = properties["model"] as? [String: Any] else { return [] }
             notice = ["type": "model-switched", "model": model]

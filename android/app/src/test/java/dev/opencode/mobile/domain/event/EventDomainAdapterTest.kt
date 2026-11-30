@@ -1969,6 +1969,17 @@ class EventDomainAdapterTest {
     }
 
     @Test
+    fun parseEvents_v2AgentSwitchToTheSameAgentKeepsContextWithoutANotice() {
+        val events =
+            adapter.parseEvents(
+                """{"id":"evt_a2","created":12,"type":"session.agent.selected",""" +
+                    """"data":{"sessionID":"ses-1","agent":"build","previous":"build"}}""",
+            )
+
+        assertEquals(listOf("session.updated", EventDomainAdapter.MESSAGE_CONTEXT_EVENT), events.map { it.type })
+    }
+
+    @Test
     fun parseEvents_v2InstructionsUpdateIsANoticeOnlyWithModelText() {
         val (info, part) =
             noticeEvents(
