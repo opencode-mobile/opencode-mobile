@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Geri Bildirim Gönder</string>
     <string name="settings_send_feedback_subtitle">Hata bildir veya fikir paylaş</string>
+    <string name="settings_github_issue_title">GitHub\'da issue aç</string>
+    <string name="settings_github_issue_subtitle">Kendi GitHub hesabınla kendin paylaş</string>
     <string name="settings_hide_user_directory_title">Kullanıcı Dizinini Gizle</string>
     <string name="settings_hide_user_directory_subtitle">/Users/sen/Projects/… yerine ~/Projects/… göster</string>
     <string name="settings_recent_window_title">Son Aralığı</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Fikir</string>
     <string name="feedback_placeholder_bug">Ne oldu? Ne bekliyordun?</string>
     <string name="feedback_placeholder_idea">OpenCode\'u senin için daha iyi hale getirecek ne olurdu?</string>
-    <string name="feedback_privacy_note">Yalnızca OpenCode Mobile ekibine gider. Sunucu adresini, kullanıcı adını veya parolanı asla içermez. Günlüklerdeki gizli bilgiler bu telefonda maskelenir.</string>
+    <string name="feedback_privacy_note">Takip edebileceğin herkese açık bir GitHub issue\'su olarak paylaşılır. Günlükler ve ekran görüntüsü yalnızca OpenCode Mobile ekibine gider ve içlerindeki gizli bilgiler bu telefonda maskelenir. Sunucu adresini, kullanıcı adını veya parolanı asla içermez.</string>
+    <string name="feedback_github_prompt">Kendi GitHub hesabınla kendin paylaşmayı mı tercih edersin?</string>
+    <string name="feedback_github_open">GitHub\'ı aç</string>
     <string name="feedback_error_offline">Çevrimdışısınız. Raporunuz burada saklanıyor — bağlandığınızda tekrar deneyin.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Az önce bir rapor gönderdiniz. %1$d sn sonra tekrar deneyin.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Ekip konuyu inceleyecek.</string>
     <string name="feedback_sent_idea">Fikir için teşekkürler.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <string name="feedback_sent_posting">GitHub\'da paylaşılıyor…</string>
+    <string name="feedback_sent_github_title">Teşekkürler — GitHub\'da</string>
+    <string name="feedback_sent_github_message">Yanıtlar ve düzeltmeler için takip et. Günlüklerin ve ekran görüntün gizli kaldı.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Kısa süre içinde GitHub\'da olacak. Yanıtları takip etmek için orada raporunu ara.</string>
+    <string name="feedback_sent_find">GitHub\'da bul</string>
+    <string name="feedback_sent_open_issue">Issue\'yu aç</string>
+    <string name="feedback_sent_open_search">Aramayı aç</string>
+    <string name="feedback_sent_copy_link">Bağlantıyı kopyala</string>
     <string name="feedback_share_chooser_title">Raporu paylaş</string>
     <string name="feedback_dictation_microphone_off">Mikrofon erişimi kapalı</string>
     <string name="feedback_dictation_listening">Dinleniyor · %1$s</string>

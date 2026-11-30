@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">发送反馈</string>
     <string name="settings_send_feedback_subtitle">报告问题或分享想法</string>
+    <string name="settings_github_issue_title">在 GitHub 上提交 Issue</string>
+    <string name="settings_github_issue_subtitle">用你自己的 GitHub 账号发布</string>
     <string name="settings_hide_user_directory_title">隐藏用户目录</string>
     <string name="settings_hide_user_directory_subtitle">显示 ~/Projects/… 而不是 /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">“最近”时间范围</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">想法</string>
     <string name="feedback_placeholder_bug">发生了什么？你期望的是什么？</string>
     <string name="feedback_placeholder_idea">怎样能让 OpenCode 对你更好用？</string>
-    <string name="feedback_privacy_note">仅发送给 OpenCode Mobile 团队。绝不包含你的服务器地址、用户名或密码。日志已在此手机上脱敏。</string>
+    <string name="feedback_privacy_note">将作为公开的 GitHub Issue 发布，你可以关注进展。日志和截图仅发送给 OpenCode Mobile 团队，并已在此手机上脱敏。绝不包含你的服务器地址、用户名或密码。</string>
+    <string name="feedback_github_prompt">想用自己的 GitHub 账号发布吗？</string>
+    <string name="feedback_github_open">打开 GitHub</string>
     <string name="feedback_error_offline">你已离线。报告已保存在本机，连接网络后请重试。</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">你刚刚发送过报告。请在 %1$d 秒后重试。</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">团队会着手调查。</string>
     <string name="feedback_sent_idea">感谢你的想法。</string>
     <string name="feedback_sent_reference">编号 %1$s</string>
+    <string name="feedback_sent_posting">正在发布到 GitHub…</string>
+    <string name="feedback_sent_github_title">谢谢，已发布到 GitHub</string>
+    <string name="feedback_sent_github_message">关注它即可查看回复和修复进展。你的日志和截图仍是私密的。</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">稍后就会出现在 GitHub 上。在那里搜索你的报告即可关注回复。</string>
+    <string name="feedback_sent_find">在 GitHub 上查找</string>
+    <string name="feedback_sent_open_issue">打开 Issue</string>
+    <string name="feedback_sent_open_search">打开搜索</string>
+    <string name="feedback_sent_copy_link">复制链接</string>
     <string name="feedback_share_chooser_title">分享报告</string>
     <string name="feedback_dictation_microphone_off">麦克风权限已关闭</string>
     <string name="feedback_dictation_listening">正在聆听 · %1$s</string>

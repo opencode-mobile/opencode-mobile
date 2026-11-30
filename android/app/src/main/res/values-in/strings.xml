@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Kirim Masukan</string>
     <string name="settings_send_feedback_subtitle">Laporkan bug atau bagikan ide</string>
+    <string name="settings_github_issue_title">Buat issue di GitHub</string>
+    <string name="settings_github_issue_subtitle">Posting sendiri dengan akun GitHub Anda</string>
     <string name="settings_hide_user_directory_title">Sembunyikan Direktori Pengguna</string>
     <string name="settings_hide_user_directory_subtitle">Tampilkan ~/Projects/… alih-alih /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Rentang Terbaru</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">Ide</string>
     <string name="feedback_placeholder_bug">Apa yang terjadi? Apa yang Anda harapkan?</string>
     <string name="feedback_placeholder_idea">Apa yang dapat membuat OpenCode lebih baik untuk Anda?</string>
-    <string name="feedback_privacy_note">Hanya dikirim ke tim OpenCode Mobile. Tidak pernah menyertakan alamat server, nama pengguna, atau kata sandi Anda. Log disamarkan di ponsel ini.</string>
+    <string name="feedback_privacy_note">Diposting sebagai issue GitHub publik yang dapat Anda ikuti. Log dan tangkapan layar hanya dikirim ke tim OpenCode Mobile dan disamarkan di ponsel ini. Tidak pernah menyertakan alamat server, nama pengguna, atau kata sandi Anda.</string>
+    <string name="feedback_github_prompt">Lebih suka memposting sendiri dengan akun GitHub Anda?</string>
+    <string name="feedback_github_open">Buka GitHub</string>
     <string name="feedback_error_offline">Anda sedang offline. Laporan Anda disimpan di sini — coba lagi saat sudah terhubung.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">Anda baru saja mengirim laporan. Coba lagi dalam %1$d dtk.</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">Tim akan memeriksanya.</string>
     <string name="feedback_sent_idea">Terima kasih atas idenya.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <string name="feedback_sent_posting">Memposting ke GitHub…</string>
+    <string name="feedback_sent_github_title">Terima kasih — sudah ada di GitHub</string>
+    <string name="feedback_sent_github_message">Ikuti untuk melihat balasan dan perbaikan. Log dan tangkapan layar Anda tetap privat.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Laporan akan segera muncul di GitHub. Cari laporan Anda di sana untuk mengikuti balasan.</string>
+    <string name="feedback_sent_find">Temukan di GitHub</string>
+    <string name="feedback_sent_open_issue">Buka issue</string>
+    <string name="feedback_sent_open_search">Buka pencarian</string>
+    <string name="feedback_sent_copy_link">Salin tautan</string>
     <string name="feedback_share_chooser_title">Bagikan laporan</string>
     <string name="feedback_dictation_microphone_off">Akses mikrofon nonaktif</string>
     <string name="feedback_dictation_listening">Mendengarkan · %1$s</string>

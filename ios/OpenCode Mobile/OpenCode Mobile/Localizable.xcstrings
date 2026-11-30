@@ -220450,6 +220450,774 @@
         }
       }
     },
+    "feedback.github.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ይክፈቱ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح GitHub"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-ı açın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отваряне на GitHub"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub খুলুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori GitHub"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre GitHub"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít GitHub"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn GitHub"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub öffnen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ހުޅުވާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ཁ་ཕྱེ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα GitHub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open GitHub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir GitHub"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ava GitHub"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "باز کردن GitHub"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa GitHub"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lat GitHub upp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir GitHub"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחת GitHub"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub खोलें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori GitHub"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub megnyitása"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Բացել GitHub-ը"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka GitHub"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opna GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubを開く"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-ის გახსნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើក GitHub"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 열기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເປີດ GitHub"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atidaryti GitHub"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atvērt GitHub"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори GitHub"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub нээх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka GitHub"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ဖွင့်ရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åpne GitHub"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub खोल्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub openen"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub کھولو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir GitHub"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть GitHub"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub විවෘත කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvoriť GitHub"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpri GitHub"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hap GitHub"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори GitHub"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna GitHub"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кушодани GitHub"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด GitHub"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-y açyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub'ı aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити GitHub"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub کھولیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’ni ochish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 GitHub"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 GitHub"
+          }
+        }
+      },
+      "comment" : "Button on the banner: opens a pre-filled new GitHub issue in the browser."
+    },
+    "feedback.github.prompt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በራስዎ GitHub መለያ ራስዎ መለጠፍ ይመርጣሉ?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تفضّل نشره بنفسك من حسابك على GitHub؟"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öz GitHub hesabınızla özünüz paylaşmağı üstün tutursunuz?"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предпочитате да го публикувате сами от профила си в GitHub?"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিজের GitHub অ্যাকাউন্ট থেকে নিজেই পোস্ট করতে চান?"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želiš li ga sam objaviti sa svog GitHub računa?"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefereixes publicar-la tu mateix amb el teu compte de GitHub?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chcete ho raději zveřejnit sami pod svým účtem GitHub?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du hellere selv slå det op med din GitHub-konto?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lieber selbst mit deinem GitHub-Konto veröffentlichen?"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ތިބާގެ GitHub އެކައުންޓުން އަމިއްލައަށް ޕޯސްޓްކުރަން ބޭނުންތަ؟"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཁྱོད་རའི་ GitHub རྩིས་ཐོ་ལས་ ཁྱོད་རང་གིས་བཙུགས་ནི་ཨིན་ན?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προτιμάτε να το δημοσιεύσετε μόνοι σας με τον λογαριασμό σας στο GitHub;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefer to post it yourself under your GitHub account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Prefieres publicarla tú mismo con tu cuenta de GitHub?"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kas eelistad selle ise oma GitHubi kontoga postitada?"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترجیح می‌دهید خودتان آن را با حساب GitHub خود منتشر کنید؟"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haluatko mieluummin julkaista sen itse omalla GitHub-tililläsi?"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vilt tú heldur leggja tað út við tínari egnu GitHub-kontu?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous préférez la publier vous-même avec votre compte GitHub ?"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מעדיף לפרסם אותו בעצמך מחשבון ה-GitHub שלך?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या आप अपने GitHub अकाउंट से खुद पोस्ट करना चाहेंगे?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želiš li ga sam objaviti sa svojeg GitHub računa?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inkább te magad tennéd közzé a saját GitHub-fiókodból?"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Կնախընտրե՞ք ինքներդ հրապարակել ձեր GitHub հաշվով։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebih suka memposting sendiri dengan akun GitHub Anda?"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viltu frekar birta það með eigin GitHub-aðgangi?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferisci pubblicarla tu con il tuo account GitHub?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のGitHubアカウントで投稿しますか？"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "გირჩევნიათ თავად გამოაქვეყნოთ თქვენი GitHub ანგარიშით?"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចង់បង្ហោះដោយខ្លួនឯងតាមគណនី GitHub របស់អ្នកឬ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 GitHub 계정으로 직접 올리고 싶으세요?"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຕ້ອງການໂພສດ້ວຍຕົນເອງຜ່ານບັນຊີ GitHub ຂອງທ່ານບໍ?"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Norite paskelbti patys savo GitHub paskyra?"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vēlies to publicēt pats ar savu GitHub kontu?"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сакате сами да го објавите преку својата GitHub сметка?"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Өөрийн GitHub бүртгэлээр өөрөө нийтлэхийг илүүд үзэх үү?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebih suka menyiarkannya sendiri dengan akaun GitHub anda?"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "သင့် GitHub အကောင့်ဖြင့် ကိုယ်တိုင် တင်လိုပါသလား။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du heller publisere det selv med GitHub-kontoen din?"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आफ्नै GitHub खाताबाट आफैं पोस्ट गर्न चाहनुहुन्छ?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liever zelf plaatsen met je GitHub-account?"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیہ تسیں اپنے GitHub کھاتے نال آپ پوسٹ کرنا چاہندے او؟"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wolisz opublikować je samodzielnie ze swojego konta GitHub?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefere publicar você mesmo com sua conta do GitHub?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferi să-l publici chiar tu din contul tău GitHub?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хотите опубликовать сами от своего аккаунта GitHub?"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබේ GitHub ගිණුමෙන් ඔබම පළ කිරීමට කැමතිද?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chcete ho radšej zverejniť sami pod svojím účtom GitHub?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bi jo raje objavili sami s svojim računom GitHub?"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parapëlqen ta publikosh vetë me llogarinë tënde GitHub?"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Желите ли да га сами објавите преко свог GitHub налога?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vill du hellre publicera det själv med ditt GitHub-konto?"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мехоҳед онро худатон бо ҳисоби GitHub-и худ нашр кунед?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อยากโพสต์เองด้วยบัญชี GitHub ของคุณไหม"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öz GitHub hasabyňyzdan özüňiz ýerleşdirmegi isleýärsiňizmi?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi GitHub hesabınla kendin paylaşmayı mı tercih edersin?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бажаєте опублікувати самі від свого облікового запису GitHub?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیا آپ اپنے GitHub اکاؤنٹ سے خود پوسٹ کرنا پسند کریں گے؟"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O‘z GitHub hisobingizdan o‘zingiz joylashni afzal ko‘rasizmi?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn muốn tự đăng bằng tài khoản GitHub của mình?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想用自己的 GitHub 账号发布吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想用自己的 GitHub 帳號發布嗎？"
+          }
+        }
+      },
+      "comment" : "Banner in the report sheet offering to write the GitHub issue yourself instead."
+    },
     "feedback.hide_parts.image_hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -228101,382 +228869,383 @@
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ለOpenCode Mobile ቡድን ብቻ ነው የሚደርሰው። የአገልጋይዎን አድራሻ፣ የተጠቃሚ ስም ወይም የይለፍ ቃል በጭራሽ አያካትትም። መዝገቦች በዚህ ስልክ ላይ ሚስጥራዊ መረጃ ይወገድባቸዋል።"
+            "value" : "እርስዎ ሊከታተሉት የሚችሉት ይፋዊ የGitHub ጉዳይ ሆኖ ይለጠፋል። መዝገቦች እና ቅጽበታዊ ገጽ እይታው ለOpenCode Mobile ቡድን ብቻ ይደርሳሉ፤ ሚስጥራዊ መረጃም በዚህ ስልክ ላይ ይወገድባቸዋል። የአገልጋይዎን አድራሻ፣ የተጠቃሚ ስም ወይም የይለፍ ቃል በጭራሽ አያካትትም።"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يصل إلى فريق OpenCode Mobile فقط. لا يتضمن أبدًا عنوان الخادم أو اسم المستخدم أو كلمة المرور. تُحجب البيانات الحساسة في السجلات على هذا الهاتف."
+            "value" : "يُنشر كبلاغ عام على GitHub يمكنك متابعته. تصل السجلات ولقطة الشاشة إلى فريق OpenCode Mobile فقط، وتُحجب البيانات الحساسة فيها على هذا الهاتف. لا يتضمن أبدًا عنوان الخادم أو اسم المستخدم أو كلمة المرور."
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnız OpenCode Mobile komandasına göndərilir. Server ünvanınız, istifadəçi adınız və ya şifrəniz heç vaxt daxil edilmir. Jurnallarda məxfi məlumatlar bu telefonda gizlədilir."
+            "value" : "İzləyə biləcəyiniz açıq GitHub issue kimi paylaşılır. Jurnallar və ekran görüntüsü yalnız OpenCode Mobile komandasına göndərilir və onlardakı məxfi məlumatlar bu telefonda gizlədilir. Server ünvanınız, istifadəçi adınız və ya şifrəniz heç vaxt daxil edilmir."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стига само до екипа на OpenCode Mobile. Никога не включва адреса на сървъра, потребителското име или паролата ви. Журналите се прикриват на този телефон."
+            "value" : "Публикува се като публичен issue в GitHub, който можете да следите. Журналите и екранната снимка стигат само до екипа на OpenCode Mobile и се прикриват на този телефон. Никога не включва адреса на сървъра, потребителското име или паролата ви."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধু OpenCode Mobile টিমের কাছে যায়। আপনার সার্ভারের ঠিকানা, ইউজারনেম বা পাসওয়ার্ড কখনো পাঠানো হয় না। লগ থেকে গোপনীয় তথ্য এই ফোনেই সরিয়ে ফেলা হয়।"
+            "value" : "এটি একটি পাবলিক GitHub ইস্যু হিসেবে পোস্ট হয়, যা আপনি ফলো করতে পারবেন। লগ ও স্ক্রিনশট শুধু OpenCode Mobile টিমের কাছে যায় এবং এই ফোনেই সেগুলো থেকে গোপনীয় তথ্য সরিয়ে ফেলা হয়। আপনার সার্ভারের ঠিকানা, ইউজারনেম বা পাসওয়ার্ড কখনো পাঠানো হয় না।"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Šalje se samo timu OpenCode Mobile. Nikad ne sadrži adresu servera, korisničko ime ni lozinku. Zapisi se prikrivaju na ovom telefonu."
+            "value" : "Objavljuje se kao javni issue na GitHubu koji možeš pratiti. Zapisi i snimak ekrana idu samo timu OpenCode Mobile i prikrivaju se na ovom telefonu. Nikad ne sadrži adresu servera, korisničko ime ni lozinku."
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Només arriba a l'equip d'OpenCode Mobile. Mai inclou l'adreça del servidor, el nom d'usuari ni la contrasenya. Les dades sensibles dels registres s'oculten en aquest telèfon."
+            "value" : "Es publica com una incidència pública a GitHub que pots seguir. Els registres i la captura de pantalla només arriben a l'equip d'OpenCode Mobile i les dades sensibles s'hi oculten en aquest telèfon. Mai inclou l'adreça del servidor, el nom d'usuari ni la contrasenya."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odešle se jen týmu OpenCode Mobile. Nikdy neobsahuje adresu serveru, uživatelské jméno ani heslo. Logy se anonymizují na tomto telefonu."
+            "value" : "Zveřejní se jako veřejné issue na GitHubu, které můžete sledovat. Logy a snímek obrazovky dostane jen tým OpenCode Mobile a anonymizují se na tomto telefonu. Nikdy neobsahuje adresu serveru, uživatelské jméno ani heslo."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Går kun til OpenCode Mobile-teamet. Indeholder aldrig din serveradresse, dit brugernavn eller din adgangskode. Logs anonymiseres på denne telefon."
+            "value" : "Slås op som et offentligt GitHub-issue, du kan følge. Logs og skærmbilledet går kun til OpenCode Mobile-teamet og anonymiseres på denne telefon. Indeholder aldrig din serveradresse, dit brugernavn eller din adgangskode."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geht nur an das OpenCode-Mobile-Team. Enthält nie deine Serveradresse, deinen Benutzernamen oder dein Passwort. Protokolle werden auf diesem Smartphone bereinigt."
+            "value" : "Wird als öffentliches GitHub-Issue veröffentlicht, dem du folgen kannst. Protokolle und der Screenshot gehen nur an das OpenCode-Mobile-Team und werden auf diesem Smartphone bereinigt. Enthält nie deine Serveradresse, deinen Benutzernamen oder dein Passwort."
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ފޮނުވެނީ OpenCode Mobile ޓީމަށް އެކަނި. ތިބާގެ ސަރވަރ އެޑްރެސް، ޔޫޒަރނޭމް ނުވަތަ ޕާސްވޯޑް ދުވަހަކުވެސް ނުހިމެނޭ. ލޮގްތަކުން ހާއްސަ މަޢުލޫމާތު ފޮރުވެނީ މި ފޯނުގައި."
+            "value" : "ތިބާއަށް ފޮލޯކުރެވޭނެ އާންމު GitHub issue އެއްގެ ގޮތުގައި ޕޯސްޓްކުރެވޭނެ. ލޮގްތަކާއި ސްކްރީންޝޮޓް ފޮނުވެނީ OpenCode Mobile ޓީމަށް އެކަނި، އަދި އެތަކެތިން ހާއްސަ މަޢުލޫމާތު ފޮރުވެނީ މި ފޯނުގައި. ތިބާގެ ސަރވަރ އެޑްރެސް، ޔޫޒަރނޭމް ނުވަތަ ޕާސްވޯޑް ދުވަހަކުވެސް ނުހިމެނޭ."
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile སྡེ་ཚན་ལུ་རྐྱངམ་ཅིག་འགྱོཝ་ཨིན། ཁྱོད་ཀྱི་སར་བར་གི་ཁ་བྱང་དང་ལག་ལེན་པའི་མིང་ ཡང་ན་ ཆོག་ཡིག་ནམ་ཡང་མི་ཡོདཔ་མས། ཟིན་ཐོ་ཚུ་ཁ་པར་འདི་ནང་ལུ་སྦ་བཞག་ཡོདཔ་ཨིན།"
+            "value" : "ཁྱོད་ཀྱིས་རྗེས་འདེད་འབད་ཚུགས་པའི་ མི་མང་ GitHub issue སྦེ་བཙུགས་འོང་། ཟིན་ཐོ་དང་བརྙན་ཁྱབ་འདྲ་པར་ཚུ་ OpenCode Mobile སྡེ་ཚན་ལུ་རྐྱངམ་ཅིག་འགྱོཝ་ཨིནམ་དང་ ཁ་པར་འདི་ནང་ལུ་སྦ་བཞག་ཡོདཔ་ཨིན། ཁྱོད་ཀྱི་སར་བར་གི་ཁ་བྱང་དང་ལག་ལེན་པའི་མིང་ ཡང་ན་ ཆོག་ཡིག་ནམ་ཡང་མི་ཡོདཔ་མས།"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Αποστέλλεται μόνο στην ομάδα του OpenCode Mobile. Δεν περιλαμβάνει ποτέ τη διεύθυνση του διακομιστή, το όνομα χρήστη ή τον κωδικό πρόσβασης. Τα αρχεία καταγραφής αποκρύπτουν ευαίσθητα στοιχεία σε αυτό το τηλέφωνο."
+            "value" : "Δημοσιεύεται ως δημόσιο issue στο GitHub που μπορείτε να παρακολουθείτε. Τα αρχεία καταγραφής και το στιγμιότυπο οθόνης στέλνονται μόνο στην ομάδα του OpenCode Mobile και τα ευαίσθητα στοιχεία τους αποκρύπτονται σε αυτό το τηλέφωνο. Δεν περιλαμβάνει ποτέ τη διεύθυνση του διακομιστή, το όνομα χρήστη ή τον κωδικό πρόσβασης."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goes to the OpenCode Mobile team only. Never includes your server address, username or password. Logs are redacted on this phone."
+            "value" : "Posted as a public GitHub issue you can follow. Logs and the screenshot go only to the OpenCode Mobile team and are redacted on this phone. Never includes your server address, username or password."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo llega al equipo de OpenCode Mobile. Nunca incluye la dirección de tu servidor, tu nombre de usuario ni tu contraseña. Los registros se censuran en este teléfono."
+            "value" : "Se publica como una incidencia pública en GitHub que puedes seguir. Los registros y la captura de pantalla solo llegan al equipo de OpenCode Mobile y se censuran en este teléfono. Nunca incluye la dirección de tu servidor, tu nombre de usuario ni tu contraseña."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Läheb ainult OpenCode Mobile'i meeskonnale. Ei sisalda kunagi sinu serveri aadressi, kasutajanime ega parooli. Logidest eemaldatakse sellel telefonil tundlikud andmed."
+            "value" : "Postitatakse avaliku GitHubi issue'na, mida saad jälgida. Logid ja ekraanipilt lähevad ainult OpenCode Mobile'i meeskonnale ning neist eemaldatakse sellel telefonil tundlikud andmed. Ei sisalda kunagi sinu serveri aadressi, kasutajanime ega parooli."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فقط برای تیم OpenCode Mobile ارسال می‌شود. هرگز نشانی سرور، نام کاربری یا رمز عبور شما را شامل نمی‌شود. اطلاعات حساس لاگ‌ها روی همین گوشی پنهان می‌شود."
+            "value" : "به‌صورت یک ایشوی عمومی در GitHub منتشر می‌شود که می‌توانید آن را دنبال کنید. لاگ‌ها و اسکرین‌شات فقط برای تیم OpenCode Mobile ارسال می‌شوند و اطلاعات حساس آن‌ها روی همین گوشی پنهان می‌شود. هرگز نشانی سرور، نام کاربری یا رمز عبور شما را شامل نمی‌شود."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menee vain OpenCode Mobile -tiimille. Ei sisällä palvelimesi osoitetta, käyttäjätunnustasi tai salasanaasi. Lokit sensuroidaan tässä puhelimessa."
+            "value" : "Julkaistaan julkisena GitHub-issuena, jota voit seurata. Lokit ja kuvakaappaus menevät vain OpenCode Mobile -tiimille, ja ne sensuroidaan tässä puhelimessa. Ei sisällä palvelimesi osoitetta, käyttäjätunnustasi tai salasanaasi."
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fer einans til OpenCode Mobile toymið. Inniheldur ongantíð ambætaraadressuna, brúkaranavnið ella loyniorðið hjá tær. Viðkvæmar upplýsingar í loggum verða fjaldar á hesum telefonini."
+            "value" : "Verður lagt út sum eitt alment GitHub-mál, sum tú kanst fylgja. Loggar og skermmyndin fara einans til OpenCode Mobile toymið, og viðkvæmar upplýsingar í teimum verða fjaldar á hesi telefonini. Inniheldur ongantíð ambætaraadressuna, brúkaranavnið ella loyniorðið hjá tær."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoyé uniquement à l’équipe d’OpenCode Mobile. N’inclut jamais l’adresse de votre serveur, votre nom d’utilisateur ni votre mot de passe. Les journaux sont expurgés sur ce téléphone."
+            "value" : "Publié sous forme d’issue GitHub publique que vous pouvez suivre. Les journaux et la capture d’écran sont envoyés uniquement à l’équipe d’OpenCode Mobile et sont expurgés sur ce téléphone. N’inclut jamais l’adresse de votre serveur, votre nom d’utilisateur ni votre mot de passe."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נשלח לצוות OpenCode Mobile בלבד. לעולם לא כולל את כתובת השרת, שם המשתמש או הסיסמה שלך. היומנים מושחרים בטלפון הזה."
+            "value" : "מתפרסם כ-issue ציבורי ב-GitHub שאפשר לעקוב אחריו. היומנים וצילום המסך נשלחים לצוות OpenCode Mobile בלבד ומושחרים בטלפון הזה. לעולם לא כולל את כתובת השרת, שם המשתמש או הסיסמה שלך."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यह सिर्फ़ OpenCode Mobile टीम को जाता है। इसमें आपका सर्वर का पता, उपयोगकर्ता नाम या पासवर्ड कभी शामिल नहीं होता। लॉग की संवेदनशील जानकारी इस फ़ोन पर ही छिपा दी जाती है।"
+            "value" : "यह एक सार्वजनिक GitHub इश्यू के रूप में पोस्ट होता है, जिसे आप फ़ॉलो कर सकते हैं। लॉग और स्क्रीनशॉट सिर्फ़ OpenCode Mobile टीम को जाते हैं और उनकी संवेदनशील जानकारी इस फ़ोन पर ही छिपा दी जाती है। इसमें आपका सर्वर का पता, उपयोगकर्ता नाम या पासवर्ड कभी शामिल नहीं होता।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ide samo timu OpenCode Mobile. Nikad ne uključuje adresu poslužitelja, korisničko ime ni lozinku. Zapisi se redigiraju na ovom telefonu."
+            "value" : "Objavljuje se kao javni issue na GitHubu koji možeš pratiti. Zapisi i snimka zaslona idu samo timu OpenCode Mobile i redigiraju se na ovom telefonu. Nikad ne uključuje adresu poslužitelja, korisničko ime ni lozinku."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Csak az OpenCode Mobile csapatához kerül. Soha nem tartalmazza a kiszolgáló címét, a felhasználónevet vagy a jelszót. A naplókat ezen a telefonon tisztítjuk meg."
+            "value" : "Nyilvános GitHub-issue-ként jelenik meg, amelyet követhetsz. A naplók és a képernyőkép csak az OpenCode Mobile csapatához kerülnek, és ezen a telefonon megtisztítjuk őket. Soha nem tartalmazza a kiszolgáló címét, a felhasználónevet vagy a jelszót."
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ուղարկվում է միայն OpenCode Mobile-ի թիմին։ Երբեք չի ներառում ձեր սերվերի հասցեն, օգտանունը կամ գաղտնաբառը։ Մատյանները քողարկվում են այս հեռախոսում։"
+            "value" : "Հրապարակվում է որպես հանրային խնդիր GitHub-ում, որին կարող եք հետևել։ Մատյաններն ու սքրինշոթը ուղարկվում են միայն OpenCode Mobile-ի թիմին և քողարկվում են այս հեռախոսում։ Երբեք չի ներառում ձեր սերվերի հասցեն, օգտանունը կամ գաղտնաբառը։"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hanya dikirim ke tim OpenCode Mobile. Tidak pernah menyertakan alamat server, nama pengguna, atau kata sandi Anda. Log disamarkan di ponsel ini."
+            "value" : "Diposting sebagai issue GitHub publik yang dapat Anda ikuti. Log dan tangkapan layar hanya dikirim ke tim OpenCode Mobile dan disamarkan di ponsel ini. Tidak pernah menyertakan alamat server, nama pengguna, atau kata sandi Anda."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fer aðeins til OpenCode Mobile teymisins. Inniheldur aldrei netþjónsslóð, notandanafn eða lykilorð. Annálar eru hreinsaðir í þessum síma."
+            "value" : "Birt sem opinbert GitHub-mál sem þú getur fylgst með. Annálar og skjámyndin fara aðeins til OpenCode Mobile teymisins og eru hreinsuð í þessum síma. Inniheldur aldrei netþjónsslóð, notandanafn eða lykilorð."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Va solo al team di OpenCode Mobile. Non include mai l'indirizzo del server, il nome utente o la password. I log vengono oscurati su questo telefono."
+            "value" : "Pubblicata come issue pubblica su GitHub che puoi seguire. I log e lo screenshot vanno solo al team di OpenCode Mobile e vengono oscurati su questo telefono. Non include mai l'indirizzo del server, il nome utente o la password."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobileのチームだけに送信されます。サーバーのアドレス、ユーザー名、パスワードは含まれません。ログはこの端末で伏せ字処理されます。"
+            "value" : "フォローできる公開のGitHub Issueとして投稿されます。ログとスクリーンショットはOpenCode Mobileのチームだけに送信され、この端末で伏せ字処理されます。サーバーのアドレス、ユーザー名、パスワードは含まれません。"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "მხოლოდ OpenCode Mobile-ის გუნდს ეგზავნება. არასდროს შეიცავს თქვენი სერვერის მისამართს, მომხმარებლის სახელს ან პაროლს. ლოგები ამ ტელეფონზე იწმინდება."
+            "value" : "ქვეყნდება როგორც საჯარო GitHub issue, რომელსაც შეგიძლიათ თვალი ადევნოთ. ლოგები და ეკრანის ანაბეჭდი მხოლოდ OpenCode Mobile-ის გუნდს ეგზავნება და ამ ტელეფონზე იწმინდება. არასდროს შეიცავს თქვენი სერვერის მისამართს, მომხმარებლის სახელს ან პაროლს."
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ទៅកាន់ក្រុម OpenCode Mobile តែប៉ុណ្ណោះ។ មិនដែលរួមបញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេ ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់របស់អ្នកទេ។ កំណត់ហេតុត្រូវបានលុបទិន្នន័យរសើបនៅលើទូរសព្ទនេះ។"
+            "value" : "បង្ហោះជា issue សាធារណៈនៅលើ GitHub ដែលអ្នកអាចតាមដានបាន។ កំណត់ហេតុ និងរូបថតអេក្រង់ទៅកាន់ក្រុម OpenCode Mobile តែប៉ុណ្ណោះ ហើយត្រូវបានលុបទិន្នន័យរសើបនៅលើទូរសព្ទនេះ។ មិនដែលរួមបញ្ចូលអាសយដ្ឋានម៉ាស៊ីនមេ ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់របស់អ្នកទេ។"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile 팀에만 전달돼요. 서버 주소, 사용자 이름, 비밀번호는 절대 포함되지 않아요. 로그는 이 휴대폰에서 민감 정보를 가려요."
+            "value" : "팔로우할 수 있는 공개 GitHub 이슈로 게시돼요. 로그와 스크린샷은 OpenCode Mobile 팀에만 전달되고 이 휴대폰에서 민감 정보를 가려요. 서버 주소, 사용자 이름, 비밀번호는 절대 포함되지 않아요."
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ສົ່ງໃຫ້ທີມ OpenCode Mobile ເທົ່ານັ້ນ. ບໍ່ລວມທີ່ຢູ່ເຊີບເວີ, ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານຂອງທ່ານ. ບັນທຶກຖືກປິດບັງໃນໂທລະສັບນີ້."
+            "value" : "ໂພສເປັນ issue ສາທາລະນະໃນ GitHub ທີ່ທ່ານຕິດຕາມໄດ້. ບັນທຶກ ແລະ ພາບໜ້າຈໍຈະສົ່ງໃຫ້ທີມ OpenCode Mobile ເທົ່ານັ້ນ ແລະ ຖືກປິດບັງໃນໂທລະສັບນີ້. ບໍ່ລວມທີ່ຢູ່ເຊີບເວີ, ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານຂອງທ່ານ."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siunčiama tik OpenCode Mobile komandai. Niekada neįtraukiamas jūsų serverio adresas, naudotojo vardas ar slaptažodis. Žurnalai užtemdomi šiame telefone."
+            "value" : "Skelbiama kaip vieša GitHub problema, kurią galite stebėti. Žurnalai ir ekrano nuotrauka siunčiami tik OpenCode Mobile komandai ir užtemdomi šiame telefone. Niekada neįtraukiamas jūsų serverio adresas, naudotojo vardas ar slaptažodis."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiek nosūtīts tikai OpenCode Mobile komandai. Nekad neietver tava servera adresi, lietotājvārdu vai paroli. Slepenie dati žurnālos tiek noslēpti šajā tālrunī."
+            "value" : "Tiek publicēts kā publisks GitHub pieteikums, kam vari sekot. Žurnāli un ekrānuzņēmums tiek nosūtīti tikai OpenCode Mobile komandai, un slepenie dati tajos tiek noslēpti šajā tālrunī. Nekad neietver tava servera adresi, lietotājvārdu vai paroli."
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Се испраќа само до тимот на OpenCode Mobile. Никогаш не ја вклучува адресата на серверот, корисничкото име или лозинката. Чувствителните податоци во дневниците се прикриваат на овој телефон."
+            "value" : "Се објавува како јавен issue на GitHub што можете да го следите. Дневниците и сликата од екранот одат само до тимот на OpenCode Mobile и чувствителните податоци во нив се прикриваат на овој телефон. Никогаш не ја вклучува адресата на серверот, корисничкото име или лозинката."
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зөвхөн OpenCode Mobile багт очино. Таны серверийн хаяг, хэрэглэгчийн нэр, нууц үгийг хэзээ ч оруулахгүй. Логийн нууц мэдээллийг энэ утсан дээр хасна."
+            "value" : "Таны дагаж болох нийтийн GitHub issue болж нийтлэгдэнэ. Лог болон дэлгэцийн зураг зөвхөн OpenCode Mobile багт очих бөгөөд нууц мэдээллийг нь энэ утсан дээр хасна. Таны серверийн хаяг, хэрэглэгчийн нэр, нууц үгийг хэзээ ч оруулахгүй."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dihantar kepada pasukan OpenCode Mobile sahaja. Tidak pernah menyertakan alamat pelayan, nama pengguna atau kata laluan anda. Log disunting pada telefon ini."
+            "value" : "Disiarkan sebagai isu GitHub awam yang boleh anda ikuti. Log dan tangkapan skrin dihantar kepada pasukan OpenCode Mobile sahaja dan disunting pada telefon ini. Tidak pernah menyertakan alamat pelayan, nama pengguna atau kata laluan anda."
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile အဖွဲ့ထံသာ ရောက်ပါမည်။ သင့်ဆာဗာလိပ်စာ၊ အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက်ကို ဘယ်အခါမှ မထည့်သွင်းပါ။ မှတ်တမ်းများကို ဤဖုန်းပေါ်တွင် ဖုံးကွယ်ထားသည်။"
+            "value" : "သင် လိုက်ကြည့်နိုင်သော အများမြင် GitHub issue အဖြစ် တင်ပါမည်။ မှတ်တမ်းများနှင့် ဖန်သားပြင်ဓာတ်ပုံကို OpenCode Mobile အဖွဲ့ထံသာ ပို့ပြီး ဤဖုန်းပေါ်တွင် ဖုံးကွယ်ထားသည်။ သင့်ဆာဗာလိပ်စာ၊ အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက်ကို ဘယ်အခါမှ မထည့်သွင်းပါ။"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendes bare til OpenCode Mobile-teamet. Inneholder aldri serveradressen, brukernavnet eller passordet ditt. Logger sladdes på denne telefonen."
+            "value" : "Publiseres som et offentlig GitHub-issue du kan følge. Logger og skjermbildet sendes bare til OpenCode Mobile-teamet og sladdes på denne telefonen. Inneholder aldri serveradressen, brukernavnet eller passordet ditt."
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile टोलीमा मात्र जान्छ। तपाईंको सर्भर ठेगाना, प्रयोगकर्ता नाम वा पासवर्ड कहिल्यै समावेश हुँदैन। लगहरूबाट संवेदनशील जानकारी यही फोनमा हटाइन्छ।"
+            "value" : "यो तपाईंले फलो गर्न सक्ने सार्वजनिक GitHub इस्युका रूपमा पोस्ट हुन्छ। लगहरू र स्क्रिनसट OpenCode Mobile टोलीमा मात्र जान्छन् र तिनबाट संवेदनशील जानकारी यही फोनमा हटाइन्छ। तपाईंको सर्भर ठेगाना, प्रयोगकर्ता नाम वा पासवर्ड कहिल्यै समावेश हुँदैन।"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gaat alleen naar het OpenCode Mobile-team. Bevat nooit je serveradres, gebruikersnaam of wachtwoord. Gevoelige gegevens worden op deze telefoon uit logs verwijderd."
+            "value" : "Wordt geplaatst als openbare GitHub-issue die je kunt volgen. Logs en de schermafbeelding gaan alleen naar het OpenCode Mobile-team en gevoelige gegevens worden er op deze telefoon uit verwijderd. Bevat nooit je serveradres, gebruikersnaam of wachtwoord."
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف OpenCode Mobile ٹیم کول جاندا اے۔ ایہدے وچ تہاڈا سرور پتہ، یوزر ناں یا پاس ورڈ کدی شامل نہیں ہوندا۔ لاگ ایسے فون تے لُکائے جاندے نیں۔"
+            "value" : "ایہہ GitHub تے اک عوامی ایشو بن کے پوسٹ ہوندا اے جنہوں تسیں فالو کر سکدے او۔ لاگ تے سکرین شاٹ صرف OpenCode Mobile ٹیم کول جاندے نیں تے ایسے فون تے لُکائے جاندے نیں۔ ایہدے وچ تہاڈا سرور پتہ، یوزر ناں یا پاس ورڈ کدی شامل نہیں ہوندا۔"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trafia tylko do zespołu OpenCode Mobile. Nigdy nie zawiera adresu serwera, nazwy użytkownika ani hasła. Logi są maskowane na tym telefonie."
+            "value" : "Publikowane jako publiczne zgłoszenie na GitHubie, które możesz obserwować. Logi i zrzut ekranu trafiają tylko do zespołu OpenCode Mobile i są maskowane na tym telefonie. Nigdy nie zawiera adresu serwera, nazwy użytkownika ani hasła."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vai apenas para a equipe do OpenCode Mobile. Nunca inclui o endereço do servidor, o usuário ou a senha. Os logs são ocultados neste celular."
+            "value" : "Publicado como uma issue pública no GitHub que você pode acompanhar. Os logs e a captura de tela vão apenas para a equipe do OpenCode Mobile e são ocultados neste celular. Nunca inclui o endereço do servidor, o usuário ou a senha."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajunge doar la echipa OpenCode Mobile. Nu include niciodată adresa serverului, numele de utilizator sau parola. Datele sensibile din jurnale sunt eliminate pe acest telefon."
+            "value" : "Publicat ca issue public pe GitHub, pe care îl poți urmări. Jurnalele și captura de ecran ajung doar la echipa OpenCode Mobile, iar datele sensibile din ele sunt eliminate pe acest telefon. Nu include niciodată adresa serverului, numele de utilizator sau parola."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляется только команде OpenCode Mobile. Адрес сервера, имя пользователя и пароль никогда не передаются. Журналы обезличиваются прямо на этом телефоне."
+            "value" : "Публикуется как открытый issue на GitHub, за которым можно следить. Журналы и скриншот получает только команда OpenCode Mobile, и они обезличиваются прямо на этом телефоне. Адрес сервера, имя пользователя и пароль никогда не передаются."
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile කණ්ඩායමට පමණක් යයි. ඔබේ සේවාදායක ලිපිනය, පරිශීලක නාමය හෝ මුරපදය කිසිවිටක ඇතුළත් නොවේ. ලොග්වලින් සංවේදී තොරතුරු මෙම දුරකථනයේදීම ඉවත් කෙරේ."
+            "value" : "ඔබට අනුගමනය කළ හැකි පොදු GitHub issue එකක් ලෙස පළ කෙරේ. ලොග් සහ තිර රූපය OpenCode Mobile කණ්ඩායමට පමණක් යන අතර, ඒවායින් සංවේදී තොරතුරු මෙම දුරකථනයේදීම ඉවත් කෙරේ. ඔබේ සේවාදායක ලිපිනය, පරිශීලක නාමය හෝ මුරපදය කිසිවිටක ඇතුළත් නොවේ."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odošle sa iba tímu OpenCode Mobile. Nikdy neobsahuje adresu servera, používateľské meno ani heslo. Logy sa upravujú na tomto telefóne."
+            "value" : "Zverejní sa ako verejné issue na GitHube, ktoré môžete sledovať. Logy a snímku obrazovky dostane iba tím OpenCode Mobile a upravujú sa na tomto telefóne. Nikdy neobsahuje adresu servera, používateľské meno ani heslo."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gre samo ekipi OpenCode Mobile. Nikoli ne vključuje naslova strežnika, uporabniškega imena ali gesla. Dnevniki so na tem telefonu očiščeni občutljivih podatkov."
+            "value" : "Objavljeno kot javna zadeva na GitHubu, ki ji lahko sledite. Dnevniki in posnetek zaslona gredo samo ekipi OpenCode Mobile in so na tem telefonu očiščeni občutljivih podatkov. Nikoli ne vključuje naslova strežnika, uporabniškega imena ali gesla."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shkon vetëm te ekipi i OpenCode Mobile. Nuk përfshin kurrë adresën, emrin e përdoruesit ose fjalëkalimin e serverit. Regjistrat maskohen në këtë telefon."
+            "value" : "Publikohet si issue publike në GitHub që mund ta ndjekësh. Regjistrat dhe pamja e ekranit shkojnë vetëm te ekipi i OpenCode Mobile dhe maskohen në këtë telefon. Nuk përfshin kurrë adresën e serverit, emrin e përdoruesit ose fjalëkalimin."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Иде само тиму OpenCode Mobile. Никада не укључује адресу сервера, корисничко име или лозинку. Осетљиви подаци се из дневника уклањају на овом телефону."
+            "value" : "Објављује се као јавни issue на GitHub-у који можете да пратите. Дневници и снимак екрана иду само тиму OpenCode Mobile и осетљиви подаци се из њих уклањају на овом телефону. Никада не укључује адресу сервера, корисничко име или лозинку."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Går bara till OpenCode Mobile-teamet. Innehåller aldrig din serveradress, ditt användarnamn eller lösenord. Loggar maskeras på den här telefonen."
+            "value" : "Publiceras som ett offentligt GitHub-ärende som du kan följa. Loggar och skärmbilden går bara till OpenCode Mobile-teamet och maskeras på den här telefonen. Innehåller aldrig din serveradress, ditt användarnamn eller lösenord."
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Танҳо ба ҷамоаи OpenCode Mobile мерасад. Суроға, номи корбар ё рамзи сервери шумо ҳеҷ гоҳ дохил намешавад. Логҳо дар худи ин телефон пинҳон карда мешаванд."
+            "value" : "Ҳамчун issue-и оммавӣ дар GitHub нашр мешавад, ки шумо онро пайгирӣ карда метавонед. Логҳо ва скриншот танҳо ба ҷамоаи OpenCode Mobile мерасанд ва дар худи ин телефон пинҳон карда мешаванд. Суроға, номи корбар ё рамзи сервери шумо ҳеҷ гоҳ дохил намешавад."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งถึงทีม OpenCode Mobile เท่านั้น ไม่รวมที่อยู่เซิร์ฟเวอร์ ชื่อผู้ใช้ หรือรหัสผ่านของคุณ บันทึกจะถูกปกปิดข้อมูลบนโทรศัพท์เครื่องนี้"
+            "value" : "โพสต์เป็น Issue สาธารณะบน GitHub ที่คุณติดตามได้ บันทึกและภาพหน้าจอจะส่งถึงทีม OpenCode Mobile เท่านั้นและถูกปกปิดข้อมูลบนโทรศัพท์เครื่องนี้ ไม่รวมที่อยู่เซิร์ฟเวอร์ ชื่อผู้ใช้ หรือรหัสผ่านของคุณ"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diňe OpenCode Mobile toparyna barýar. Serwer salgyňyzy, ulanyjy adyňyzy ýa-da parolyňyzy hiç haçan öz içine almaýar. Žurnallar şu telefonda gizlenýär."
+            "value" : "Yzarlap biljek açyk GitHub issue hökmünde ýerleşdirilýär. Žurnallar we ekran suraty diňe OpenCode Mobile toparyna barýar we şu telefonda gizlenýär. Serwer salgyňyzy, ulanyjy adyňyzy ýa-da parolyňyzy hiç haçan öz içine almaýar."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca OpenCode Mobile ekibine gider. Sunucu adresini, kullanıcı adını veya parolanı asla içermez. Günlüklerdeki gizli bilgiler bu telefonda maskelenir."
+            "value" : "Takip edebileceğin herkese açık bir GitHub issue'su olarak paylaşılır. Günlükler ve ekran görüntüsü yalnızca OpenCode Mobile ekibine gider ve içlerindeki gizli bilgiler bu telefonda maskelenir. Sunucu adresini, kullanıcı adını veya parolanı asla içermez."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надсилається лише команді OpenCode Mobile. Ніколи не містить адреси сервера, імені користувача чи пароля. Журнали очищуються на цьому телефоні."
+            "value" : "Публікується як відкритий issue на GitHub, за яким можна стежити. Журнали та знімок екрана отримує лише команда OpenCode Mobile, і вони очищуються на цьому телефоні. Ніколи не містить адреси сервера, імені користувача чи пароля."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف OpenCode Mobile ٹیم کو جاتا ہے۔ اس میں کبھی آپ کے سرور کا پتہ، صارف نام یا پاس ورڈ شامل نہیں ہوتا۔ لاگز اسی فون پر پوشیدہ کیے جاتے ہیں۔"
+            "value" : "یہ GitHub پر ایک عوامی ایشو کے طور پر پوسٹ ہوتا ہے جسے آپ فالو کر سکتے ہیں۔ لاگز اور اسکرین شاٹ صرف OpenCode Mobile ٹیم کو جاتے ہیں اور اسی فون پر پوشیدہ کیے جاتے ہیں۔ اس میں کبھی آپ کے سرور کا پتہ، صارف نام یا پاس ورڈ شامل نہیں ہوتا۔"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faqat OpenCode Mobile jamoasiga boradi. Server manzilingiz, foydalanuvchi nomingiz yoki parolingiz hech qachon kiritilmaydi. Jurnallardagi maxfiy ma’lumotlar shu telefonda yashiriladi."
+            "value" : "Siz kuzatib boradigan ommaviy GitHub issue sifatida joylanadi. Jurnallar va skrinshot faqat OpenCode Mobile jamoasiga boradi va ulardagi maxfiy ma’lumotlar shu telefonda yashiriladi. Server manzilingiz, foydalanuvchi nomingiz yoki parolingiz hech qachon kiritilmaydi."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chỉ gửi đến nhóm OpenCode Mobile. Không bao giờ gồm địa chỉ máy chủ, tên người dùng hay mật khẩu của bạn. Nhật ký được ẩn thông tin nhạy cảm ngay trên điện thoại."
+            "value" : "Được đăng dưới dạng issue công khai trên GitHub mà bạn có thể theo dõi. Nhật ký và ảnh chụp màn hình chỉ gửi đến nhóm OpenCode Mobile và được ẩn thông tin nhạy cảm ngay trên điện thoại. Không bao giờ gồm địa chỉ máy chủ, tên người dùng hay mật khẩu của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅发送给 OpenCode Mobile 团队。绝不包含你的服务器地址、用户名或密码。日志已在此手机上脱敏。"
+            "value" : "将作为公开的 GitHub Issue 发布，你可以关注进展。日志和截图仅发送给 OpenCode Mobile 团队，并已在此手机上脱敏。绝不包含你的服务器地址、用户名或密码。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只會傳送給 OpenCode Mobile 團隊。絕不包含你的伺服器位址、使用者名稱或密碼。記錄會在這支手機上先行遮蔽。"
+            "value" : "會以公開的 GitHub Issue 發布，你可以追蹤進度。記錄和螢幕截圖只會傳送給 OpenCode Mobile 團隊，並在這支手機上先行遮蔽。絕不包含你的伺服器位址、使用者名稱或密碼。"
           }
         }
-      }
+      },
+      "comment" : "Note under the report message: the report becomes a public GitHub issue; logs and the screenshot stay private."
     },
     "feedback.send" : {
       "extractionState" : "manual",
@@ -229627,6 +230396,1542 @@
         }
       }
     },
+    "feedback.sent.copy_link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ሊንኩን ኮፒ ያድርጉ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخ الرابط"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki kopyalayın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копиране на връзката"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "লিংক কপি করুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiraj link"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia l'enllaç"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopírovat odkaz"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiér link"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link kopieren"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ލިންކް ކޮޕީކުރޭ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "འབྲེལ་མཐུད་འདྲ་བཤུས་རྐྱབ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αντιγραφή συνδέσμου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy link"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar enlace"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopeeri link"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کپی پیوند"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopioi linkki"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avrita leinki"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le lien"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "העתק קישור"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लिंक कॉपी करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiraj poveznicu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link másolása"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Պատճենել հղումը"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin tautan"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afrita tengil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクをコピー"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ბმულის კოპირება"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចម្លងតំណ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 복사"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ສຳເນົາລິ້ງ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopijuoti nuorodą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopēt saiti"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копирај линк"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Холбоос хуулах"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin pautan"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "လင့်ခ် ကူးရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopier lenke"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लिंक प्रतिलिपि गर्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link kopiëren"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنک کاپی کرو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiuj link"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar link"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiază linkul"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копировать ссылку"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සබැඳිය පිටපත් කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopírovať odkaz"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiraj povezavo"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopjo lidhjen"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копирај везу"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiera länk"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нусха бардоштани пайванд"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอกลิงก์"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baglanyşygy göçüriň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantıyı kopyala"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіювати посилання"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنک کاپی کریں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Havolani nusxalash"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép liên kết"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製連結"
+          }
+        }
+      },
+      "comment" : "Accessibility label of the button that copies the GitHub link."
+    },
+    "feedback.sent.find" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በGitHub ላይ ያግኙት"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العثور عليه على GitHub"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da tapın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Намиране в GitHub"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-এ খুঁজুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronađi na GitHubu"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troba-la a GitHub"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najít na GitHubu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find det på GitHub"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub finden"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ގައި ހޯދާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ནང་འཚོལ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εύρεση στο GitHub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find it on GitHub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar en GitHub"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leia GitHubist"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یافتن در GitHub"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etsi GitHubista"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finn tað á GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver sur GitHub"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חיפוש ב-GitHub"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub पर खोजें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronađi na GitHubu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés a GitHubon"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Գտնել GitHub-ում"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temukan di GitHub"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finna á GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovala su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubで探す"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-ზე პოვნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ស្វែងរកនៅលើ GitHub"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에서 찾기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຊອກຫາໃນ GitHub"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rasti GitHub"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atrast GitHub"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Најди на GitHub"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub дээрээс олох"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari di GitHub"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub တွင် ရှာရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finn det på GitHub"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub मा खोज्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoeken op GitHub"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub تے لبھو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź na GitHubie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrar no GitHub"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Găsește-l pe GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти на GitHub"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub හි සොයන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nájsť na GitHube"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poišči na GitHubu"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjeje në GitHub"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пронађи на GitHub-у"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitta det på GitHub"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ёфтан дар GitHub"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาบน GitHub"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da tapyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub'da bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знайти на GitHub"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub پر تلاش کریں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’dan topish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm trên GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上查找"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上尋找"
+          }
+        }
+      },
+      "comment" : "Row that opens a GitHub search for the report's issue."
+    },
+    "feedback.sent.github_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ምላሾችን እና ጥገናዎችን ለማየት ይከታተሉት። መዝገቦችዎ እና ቅጽበታዊ ገጽ እይታዎ የግል ሆነው ቆይተዋል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تابعه لترى الردود والإصلاحات. بقيت سجلاتك ولقطة الشاشة خاصة."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cavablar və düzəlişlər üçün onu izləyin. Jurnallarınız və ekran görüntünüz məxfi qaldı."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следете го за отговори и поправки. Журналите и екранната снимка останаха поверителни."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর ও সমাধান পেতে এটি ফলো করুন। আপনার লগ ও স্ক্রিনশট গোপন রয়েছে।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prati ga za odgovore i ispravke. Tvoji zapisi i snimak ekrana ostali su privatni."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segueix-la per veure'n les respostes i les correccions. Els teus registres i la captura de pantalla s'han mantingut privats."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sledujte ho kvůli odpovědím a opravám. Vaše logy a snímek obrazovky zůstaly soukromé."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Følg det for svar og rettelser. Dine logs og dit skærmbillede forblev private."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folge dem Issue für Antworten und Fixes. Deine Protokolle und dein Screenshot sind privat geblieben."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ޖަވާބުތަކާއި ހައްލުތައް ބެލުމަށް އެ ފޮލޯކުރޭ. ތިބާގެ ލޮގްތަކާއި ސްކްރީންޝޮޓް ސިއްރުކޮށް ބެހެއްޓުނު."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ལན་དང་བཅོ་ཁ་ཚུ་གི་དོན་ལུ་ རྗེས་འདེད་འབད། ཁྱོད་ཀྱི་ཟིན་ཐོ་དང་བརྙན་ཁྱབ་འདྲ་པར་ སྒེར་སྦེ་ལུས་ཡོདཔ་ཨིན།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Παρακολουθήστε το για απαντήσεις και διορθώσεις. Τα αρχεία καταγραφής και το στιγμιότυπο οθόνης σας έμειναν ιδιωτικά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow it for replies and fixes. Your logs and screenshot stayed private."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Síguela para ver respuestas y correcciones. Tus registros y tu captura de pantalla siguen siendo privados."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jälgi seda, et näha vastuseid ja parandusi. Sinu logid ja ekraanipilt jäid privaatseks."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای دیدن پاسخ‌ها و رفع مشکل‌ها آن را دنبال کنید. لاگ‌ها و اسکرین‌شات شما خصوصی ماندند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuraa sitä nähdäksesi vastaukset ja korjaukset. Lokisi ja kuvakaappauksesi pysyivät yksityisinä."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fylg við fyri at fáa svar og rættingar. Loggarnir og skermmyndin hjá tær vórðu ikki almannakunngjørd."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez-la pour voir les réponses et les correctifs. Vos journaux et votre capture d’écran sont restés privés."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עקוב אחריו כדי לקבל תשובות ותיקונים. היומנים וצילום המסך שלך נשארו פרטיים."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जवाब और सुधार देखने के लिए इसे फ़ॉलो करें। आपके लॉग और स्क्रीनशॉट निजी रहे।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prati ga za odgovore i ispravke. Tvoji zapisi i snimka zaslona ostali su privatni."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kövesd a válaszokért és a javításokért. A naplóid és a képernyőképed privát maradt."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Հետևեք դրան՝ պատասխաններն ու ուղղումները տեսնելու համար։ Ձեր մատյաններն ու սքրինշոթը մնացին գաղտնի։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikuti untuk melihat balasan dan perbaikan. Log dan tangkapan layar Anda tetap privat."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fylgstu með því til að sjá svör og lagfæringar. Annálarnir þínir og skjámyndin voru ekki birt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguila per risposte e correzioni. I tuoi log e lo screenshot sono rimasti privati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信や修正はIssueをフォローして確認できます。ログとスクリーンショットは非公開のままです。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "თვალი ადევნეთ პასუხებისა და გასწორებებისთვის. თქვენი ლოგები და ეკრანის ანაბეჭდი პირადი დარჩა."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សូមតាមដានវា ដើម្បីទទួលការឆ្លើយតប និងការជួសជុល។ កំណត់ហេតុ និងរូបថតអេក្រង់របស់អ្នកនៅតែឯកជន។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변과 수정 사항을 받으려면 팔로우하세요. 로그와 스크린샷은 비공개로 유지됐어요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຕິດຕາມເພື່ອເບິ່ງຄຳຕອບ ແລະ ການແກ້ໄຂ. ບັນທຶກ ແລະ ພາບໜ້າຈໍຂອງທ່ານຍັງເປັນສ່ວນຕົວ."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stebėkite ją, kad matytumėte atsakymus ir pataisymus. Jūsų žurnalai ir ekrano nuotrauka liko privatūs."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seko tam, lai redzētu atbildes un labojumus. Tavi žurnāli un ekrānuzņēmums palika privāti."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следете го за одговори и поправки. Вашите дневници и слика од екранот останаа приватни."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хариу, засварыг харахын тулд дагана уу. Таны лог болон дэлгэцийн зураг нууц хэвээр үлдлээ."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikuti untuk balasan dan pembetulan. Log dan tangkapan skrin anda kekal peribadi."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "အကြောင်းပြန်ချက်များနှင့် ပြင်ဆင်မှုများအတွက် လိုက်ကြည့်ပါ။ သင့်မှတ်တမ်းများနှင့် ဖန်သားပြင်ဓာတ်ပုံသည် သီးသန့်အဖြစ် ကျန်ရှိပါသည်။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Følg det for svar og rettelser. Loggene og skjermbildet ditt forble private."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जवाफ र समाधानका लागि यसलाई फलो गर्नुहोस्। तपाईंका लगहरू र स्क्रिनसट निजी रहे।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volg hem voor reacties en oplossingen. Je logs en schermafbeelding zijn privé gebleven."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جواب تے فکس ویکھن لئی ایہنوں فالو کرو۔ تہاڈے لاگ تے سکرین شاٹ نجی رہے۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obserwuj je, aby śledzić odpowiedzi i poprawki. Twoje logi i zrzut ekranu pozostały prywatne."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe para ver respostas e correções. Seus logs e a captura de tela continuaram privados."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urmărește-l pentru răspunsuri și remedieri. Jurnalele și captura de ecran au rămas private."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следите за ним, чтобы видеть ответы и исправления. Журналы и скриншот остались закрытыми."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පිළිතුරු සහ නිවැරදි කිරීම් සඳහා එය අනුගමනය කරන්න. ඔබේ ලොග් සහ තිර රූපය පෞද්ගලිකව පැවතුණි."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sledujte ho kvôli odpovediam a opravám. Vaše logy a snímka obrazovky zostali súkromné."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sledite ji za odgovore in popravke. Vaši dnevniki in posnetek zaslona so ostali zasebni."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndiqe për përgjigje dhe rregullime. Regjistrat dhe pamja e ekranit mbetën private."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пратите га ради одговора и исправки. Ваши дневници и снимак екрана остали су приватни."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Följ det för svar och åtgärder. Dina loggar och din skärmbild förblev privata."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Барои ҷавобҳо ва ислоҳҳо онро пайгирӣ кунед. Логҳо ва скриншоти шумо махфӣ монданд."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดตามเพื่อดูคำตอบและการแก้ไข บันทึกและภาพหน้าจอของคุณยังเป็นส่วนตัว"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jogaplary we düzedişleri görmek üçin ony yzarlaň. Žurnallaryňyz we ekran suratyňyz gizlin galdy."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtlar ve düzeltmeler için takip et. Günlüklerin ve ekran görüntün gizli kaldı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стежте за ним, щоб бачити відповіді й виправлення. Ваші журнали та знімок екрана залишилися приватними."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جوابات اور اصلاحات کے لیے اسے فالو کریں۔ آپ کے لاگز اور اسکرین شاٹ نجی رہے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Javoblar va tuzatishlar uchun uni kuzatib boring. Jurnallaringiz va skrinshotingiz maxfiy qoldi."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy theo dõi để nhận phản hồi và bản sửa lỗi. Nhật ký và ảnh chụp màn hình của bạn vẫn được giữ riêng tư."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关注它即可查看回复和修复进展。你的日志和截图仍是私密的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追蹤它即可查看回覆和修正進度。你的記錄和螢幕截圖仍保持私密。"
+          }
+        }
+      },
+      "comment" : "Message under the title once the report is a public GitHub issue."
+    },
+    "feedback.sent.github_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "እናመሰግናለን — በGitHub ላይ ነው"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شكرًا — أصبح على GitHub"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Təşəkkürlər — artıq GitHub-dadır"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Благодарим — вече е в GitHub"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ধন্যবাদ — এটি এখন GitHub-এ"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvala — na GitHubu je"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gràcies, ja és a GitHub"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Díky — je to na GitHubu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tak – det er på GitHub"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke – es ist auf GitHub"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ޝުކުރިއްޔާ — އެއީ މިހާރު GitHub ގައި"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "བཀྲིན་ཆེ — GitHub ནང་ཡོདཔ་ཨིན།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ευχαριστούμε — είναι στο GitHub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks — it's on GitHub"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gracias, ya está en GitHub"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aitäh — see on GitHubis"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ممنون — در GitHub منتشر شد"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiitos – se on GitHubissa"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takk — tað er á GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci, c’est sur GitHub"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תודה — זה ב-GitHub"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धन्यवाद — यह GitHub पर है"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvala — na GitHubu je"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Köszönjük – már a GitHubon van"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Շնորհակալություն — այն GitHub-ում է"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terima kasih — sudah ada di GitHub"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takk — það er komið á GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grazie, è su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ありがとうございます。GitHubに投稿されました"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "მადლობა — უკვე GitHub-ზეა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សូមអរគុណ — វានៅលើ GitHub ហើយ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "감사해요 — GitHub에 올라갔어요"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຂອບໃຈ — ຢູ່ໃນ GitHub ແລ້ວ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ačiū — pranešimas jau GitHub"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paldies — tas ir GitHub"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви благодариме — на GitHub е"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Баярлалаа — GitHub дээр гарлаа"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terima kasih — sudah di GitHub"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ကျေးဇူးတင်ပါသည် — GitHub ပေါ်တွင် ရှိပါပြီ"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takk – det er på GitHub"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "धन्यवाद — यो GitHub मा छ"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedankt, hij staat op GitHub"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شکریہ — ایہہ GitHub تے اے"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dzięki — jest już na GitHubie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigado — já está no GitHub"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulțumim — e pe GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо — отчёт на GitHub"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ස්තූතියි — එය GitHub හි ඇත"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ďakujeme — je to na GitHube"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvala — je na GitHubu"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faleminderit — është në GitHub"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хвала — на GitHub-у је"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tack – det finns på GitHub"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ташаккур — он дар GitHub аст"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอบคุณ — โพสต์บน GitHub แล้ว"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag boluň — GitHub-da"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teşekkürler — GitHub'da"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дякуємо — звіт на GitHub"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شکریہ — یہ GitHub پر ہے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahmat — u GitHub’da"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảm ơn — đã có trên GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谢谢，已发布到 GitHub"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "謝謝，已發布到 GitHub"
+          }
+        }
+      },
+      "comment" : "Title after sending, once the report is a public GitHub issue."
+    },
     "feedback.sent.idea" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -230009,6 +232314,1926 @@
           }
         }
       }
+    },
+    "feedback.sent.issue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ጉዳይ #%@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البلاغ #%@"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইস্যু #%@"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incidència #%@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incidencia #%@"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشوی #%@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mál #%@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इश्यू #%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Խնդիր #%@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mál #%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이슈 #%@"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problema #%@"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pieteikums #%@"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isu #%@"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस्यु #%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو #%@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgłoszenie #%@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadeva #%@"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ärende #%@"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو #%@"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@"
+          }
+        }
+      },
+      "comment" : "Row linking to the report's GitHub issue. %@ is the issue number."
+    },
+    "feedback.sent.later_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በቅርቡ በGitHub ላይ ይታያል። ምላሾችን ለመከታተል ሪፖርትዎን እዚያ ይፈልጉ።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيظهر على GitHub قريبًا. ابحث عن بلاغك هناك لمتابعة الردود."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tezliklə GitHub-da olacaq. Cavabları izləmək üçün hesabatınızı orada axtarın."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро ще се появи в GitHub. Потърсете доклада си там, за да следите отговорите."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শিগগিরই এটি GitHub-এ আসবে। উত্তর দেখতে সেখানে আপনার রিপোর্টটি খুঁজুন।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uskoro će biti na GitHubu. Potraži tamo svoju prijavu da pratiš odgovore."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviat serà a GitHub. Cerca-hi el teu informe per seguir les respostes."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na GitHubu se brzy objeví. Vyhledejte tam své hlášení a sledujte odpovědi."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det er på GitHub om lidt. Søg efter din rapport der for at følge svarene."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es erscheint gleich auf GitHub. Suche dort nach deinem Bericht, um Antworten zu verfolgen."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "އަވަހަށް GitHub ގައި ފެންނާނެ. ޖަވާބުތައް ފޮލޯކުރުމަށް އެތަނުން ތިބާގެ ރިޕޯޓް ހޯދާ."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "དེ་ GitHub ནང་ཉིན་མ་འགོར་བར་ཡོདཔ་འོང་། ལན་ཚུ་རྗེས་འདེད་འབད་ནིའི་དོན་ལུ་ དེ་ནང་ཁྱོད་ཀྱི་སྙན་ཞུ་འཚོལ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Θα εμφανιστεί σύντομα στο GitHub. Αναζητήστε εκεί την αναφορά σας για να παρακολουθείτε τις απαντήσεις."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will be on GitHub shortly. Search for your report there to follow replies."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparecerá en GitHub en breve. Busca allí tu informe para seguir las respuestas."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See ilmub peagi GitHubi. Otsi sealt oma raportit, et vastuseid jälgida."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "به‌زودی در GitHub قرار می‌گیرد. برای دنبال کردن پاسخ‌ها، گزارش خود را آنجا جستجو کنید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se näkyy pian GitHubissa. Etsi raporttisi sieltä seurataksesi vastauksia."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tað kemur á GitHub um eina løtu. Leita eftir fráboðanini har fyri at fylgja svarunum."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle sera bientôt sur GitHub. Recherchez-y votre rapport pour suivre les réponses."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "זה יופיע ב-GitHub בקרוב. חפש שם את הדיווח שלך כדי לעקוב אחרי התשובות."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह जल्द ही GitHub पर दिखेगा। जवाब फ़ॉलो करने के लिए वहाँ अपनी रिपोर्ट खोजें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uskoro će biti na GitHubu. Potraži ondje svoju prijavu da pratiš odgovore."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hamarosan megjelenik a GitHubon. Keress rá ott a jelentésedre, hogy követhesd a válaszokat."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Այն շուտով կհայտնվի GitHub-ում։ Որոնեք ձեր հաղորդումն այնտեղ՝ պատասխաններին հետևելու համար։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laporan akan segera muncul di GitHub. Cari laporan Anda di sana untuk mengikuti balasan."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Það birtist á GitHub innan skamms. Leitaðu að tilkynningunni þinni þar til að fylgjast með svörum."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarà su GitHub a breve. Cerca lì la tua segnalazione per seguire le risposte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まもなくGitHubに表示されます。返信を確認するには、GitHubでレポートを検索してください。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "მალე GitHub-ზე გამოჩნდება. პასუხების სანახავად მოძებნეთ იქ თქვენი შეტყობინება."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វានឹងមាននៅលើ GitHub ក្នុងពេលឆាប់ៗ។ សូមស្វែងរករបាយការណ៍របស់អ្នកនៅទីនោះ ដើម្បីតាមដានការឆ្លើយតប។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곧 GitHub에 올라와요. 답변을 확인하려면 GitHub에서 보고서를 검색하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຈະຂຶ້ນໃນ GitHub ໃນໄວໆນີ້. ຊອກຫາລາຍງານຂອງທ່ານຢູ່ທີ່ນັ້ນເພື່ອຕິດຕາມຄຳຕອບ."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netrukus ji atsiras GitHub. Ieškokite ten savo pranešimo, kad stebėtumėte atsakymus."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drīz tas būs GitHub. Meklē tur savu ziņojumu, lai sekotu atbildēm."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наскоро ќе биде на GitHub. Пребарајте го вашиот извештај таму за да ги следите одговорите."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удахгүй GitHub дээр гарна. Хариуг дагахын тулд тэндээс тайлангаа хайна уу."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laporan akan muncul di GitHub tidak lama lagi. Cari laporan anda di sana untuk mengikuti balasan."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "မကြာမီ GitHub တွင် ပေါ်လာပါမည်။ အကြောင်းပြန်ချက်များကို လိုက်ကြည့်ရန် ထိုနေရာတွင် သင့်အစီရင်ခံစာကို ရှာပါ။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det dukker snart opp på GitHub. Søk etter rapporten din der for å følge svarene."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यो छिट्टै GitHub मा आउनेछ। जवाफहरू फलो गर्न त्यहाँ आफ्नो रिपोर्ट खोज्नुहोस्।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij staat binnenkort op GitHub. Zoek daar je melding om reacties te volgen."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایہہ چھیتی GitHub تے آ جاوے گا۔ جواب ویکھن لئی اوتھے اپنی رپورٹ لبھو۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wkrótce pojawi się na GitHubie. Wyszukaj tam swoje zgłoszenie, aby śledzić odpowiedzi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo estará no GitHub. Procure seu relatório lá para acompanhar as respostas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va apărea în curând pe GitHub. Caută-ți raportul acolo ca să urmărești răspunsurile."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скоро он появится на GitHub. Найдите там свой отчёт, чтобы следить за ответами."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "එය ඉක්මනින් GitHub හි දිස්වේ. පිළිතුරු අනුගමනය කිරීමට එහි ඔබේ වාර්තාව සොයන්න."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na GitHube sa čoskoro objaví. Vyhľadajte tam svoje hlásenie a sledujte odpovede."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kmalu bo na GitHubu. Tam poiščite svoje poročilo, da boste spremljali odgovore."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do të jetë në GitHub së shpejti. Kërko atje raportin tënd për të ndjekur përgjigjet."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ускоро ће бити на GitHub-у. Потражите тамо свој извештај да бисте пратили одговоре."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det dyker snart upp på GitHub. Sök efter din rapport där för att följa svaren."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он ба наздикӣ дар GitHub пайдо мешавад. Барои пайгирии ҷавобҳо гузориши худро дар он ҷо ҷустуҷӯ кунед."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะขึ้นบน GitHub ในไม่ช้า ค้นหารายงานของคุณที่นั่นเพื่อติดตามคำตอบ"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ol ýakyn wagtda GitHub-da peýda bolar. Jogaplary yzarlamak üçin hasabatyňyzy şol ýerde gözläň."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısa süre içinde GitHub'da olacak. Yanıtları takip etmek için orada raporunu ara."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Незабаром він з’явиться на GitHub. Знайдіть там свій звіт, щоб стежити за відповідями."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ جلد GitHub پر آ جائے گا۔ جوابات دیکھنے کے لیے وہاں اپنی رپورٹ تلاش کریں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tez orada GitHub’da paydo bo‘ladi. Javoblarni kuzatish uchun hisobotingizni u yerdan qidiring."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Báo cáo sẽ sớm có trên GitHub. Hãy tìm báo cáo của bạn ở đó để theo dõi phản hồi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后就会出现在 GitHub 上。在那里搜索你的报告即可关注回复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍後就會出現在 GitHub 上。在那裡搜尋你的回報即可追蹤回覆。"
+          }
+        }
+      },
+      "comment" : "Message after sending when the GitHub issue isn't there yet."
+    },
+    "feedback.sent.open_issue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ጉዳዩን ይክፈቱ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح البلاغ"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue-nu açın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отваряне на issue"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ইস্যু খুলুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori issue"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre la incidència"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít issue"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn issue"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue öffnen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue ހުޅުވާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue ཁ་ཕྱེ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα issue"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open issue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir incidencia"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ava issue"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "باز کردن ایشو"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa issue"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lat málið upp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l’issue"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחת ה-issue"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इश्यू खोलें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori issue"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue megnyitása"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Բացել խնդիրը"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka issue"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opna mál"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri issue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issueを開く"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue-ს გახსნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើក issue"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이슈 열기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເປີດ issue"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atidaryti problemą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atvērt pieteikumu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори issue"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue нээх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka isu"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue ဖွင့်ရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åpne issue"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस्यु खोल्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue openen"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو کھولو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz zgłoszenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir issue"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide issue-ul"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть issue"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue විවෘත කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvoriť issue"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpri zadevo"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hap issue-n"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори issue"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna ärende"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кушодани issue"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด Issue"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue-ni açyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue'yu aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити issue"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایشو کھولیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue’ni ochish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở issue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Issue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Issue"
+          }
+        }
+      },
+      "comment" : "Button: opens the report's GitHub issue in the browser."
+    },
+    "feedback.sent.open_search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ፍለጋን ይክፈቱ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح البحث"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Axtarışı açın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отваряне на търсенето"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুসন্ধান খুলুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori pretragu"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre la cerca"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít hledání"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn søgning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche öffnen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ހޯދުން ހުޅުވާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "འཚོལ་ཞིབ་ཁ་ཕྱེ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα αναζήτησης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir búsqueda"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ava otsing"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "باز کردن جستجو"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa haku"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lat leiting upp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la recherche"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחת החיפוש"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज खोलें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori pretraživanje"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keresés megnyitása"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Բացել որոնումը"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka pencarian"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opna leit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ricerca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索を開く"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ძებნის გახსნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើកការស្វែងរក"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 열기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເປີດການຊອກຫາ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atidaryti paiešką"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atvērt meklēšanu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори пребарување"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хайлт нээх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka carian"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ရှာဖွေမှု ဖွင့်ရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åpne søk"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज खोल्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoekopdracht openen"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلاش کھولو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz wyszukiwanie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir busca"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide căutarea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть поиск"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සෙවුම විවෘත කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvoriť vyhľadávanie"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpri iskanje"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hap kërkimin"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори претрагу"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna sökning"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кушодани ҷустуҷӯ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการค้นหา"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gözlegi açyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити пошук"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلاش کھولیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qidiruvni ochish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở tìm kiếm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟搜尋"
+          }
+        }
+      },
+      "comment" : "Button: opens the GitHub search for the report's issue in the browser."
+    },
+    "feedback.sent.posting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በGitHub ላይ በመለጠፍ ላይ…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ النشر على GitHub…"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da paylaşılır…"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публикува се в GitHub…"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-এ পোস্ট করা হচ্ছে…"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavljuje se na GitHubu…"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'està publicant a GitHub…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zveřejňování na GitHubu…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slår det op på GitHub…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird auf GitHub veröffentlicht…"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ގައި ޕޯސްޓްކުރަނީ…"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ནང་བཙུགས་དོ…"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημοσίευση στο GitHub…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posting it on GitHub…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicando en GitHub…"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postitamine GitHubi…"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "در حال انتشار در GitHub…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Julkaistaan GitHubiin…"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggur út á GitHub…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publication sur GitHub…"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מפרסם ב-GitHub…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub पर पोस्ट किया जा रहा है…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavljivanje na GitHubu…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Közzététel a GitHubon…"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Հրապարակվում է GitHub-ում…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memposting ke GitHub…"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birtir á GitHub…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblicazione su GitHub…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubに投稿しています…"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ქვეყნდება GitHub-ზე…"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងបង្ហោះនៅលើ GitHub…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에 게시하는 중…"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ກຳລັງໂພສໃນ GitHub…"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skelbiama GitHub…"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicē GitHub…"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Се објавува на GitHub…"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub дээр нийтэлж байна…"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyiarkan di GitHub…"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub တွင် တင်နေသည်…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiserer på GitHub…"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub मा पोस्ट गर्दै…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wordt op GitHub geplaatst…"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub تے پوسٹ ہو رہیا اے…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publikowanie na GitHubie…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicando no GitHub…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se publică pe GitHub…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публикуем на GitHub…"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub හි පළ කරමින්…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zverejňuje sa na GitHube…"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavljanje na GitHubu…"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po publikohet në GitHub…"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Објављује се на GitHub-у…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicerar på GitHub…"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дар GitHub нашр шуда истодааст…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังโพสต์บน GitHub…"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da ýerleşdirilýär…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub'da paylaşılıyor…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публікуємо на GitHub…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub پر پوسٹ ہو رہا ہے…"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’ga joylanmoqda…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang đăng lên GitHub…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发布到 GitHub…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在發布到 GitHub…"
+          }
+        }
+      },
+      "comment" : "Shown with a spinner after sending while the report becomes a public GitHub issue."
     },
     "feedback.sent.reference" : {
       "extractionState" : "manual",
@@ -523040,6 +527265,774 @@
           }
         }
       }
+    },
+    "settings.github_issue.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በራስዎ GitHub መለያ ራስዎ ይለጥፉት"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انشره بنفسك من حسابك على GitHub"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öz GitHub hesabınızla özünüz paylaşın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Публикувайте го сами от профила си в GitHub"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিজের GitHub অ্যাকাউন্ট থেকে নিজেই পোস্ট করুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavi ga sam sa svog GitHub računa"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publica-la tu mateix amb el teu compte de GitHub"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zveřejněte ho sami pod svým účtem GitHub"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå det selv op med din GitHub-konto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selbst mit deinem GitHub-Konto veröffentlichen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ތިބާގެ GitHub އެކައުންޓުން ތިބާ އަމިއްލައަށް ޕޯސްޓްކުރޭ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཁྱོད་རའི་ GitHub རྩིས་ཐོ་ལས་ ཁྱོད་རང་གིས་བཙུགས།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημοσιεύστε το μόνοι σας με τον λογαριασμό σας στο GitHub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post it yourself under your GitHub account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publícala tú mismo con tu cuenta de GitHub"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postita see ise oma GitHubi kontoga"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خودتان آن را با حساب GitHub خود منتشر کنید"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Julkaise se itse omalla GitHub-tililläsi"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg tað út við tínari egnu GitHub-kontu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiez-la vous-même avec votre compte GitHub"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פרסם אותו בעצמך מחשבון ה-GitHub שלך"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने GitHub अकाउंट से खुद पोस्ट करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavi ga sam sa svojeg GitHub računa"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tedd közzé te magad a saját GitHub-fiókodból"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Հրապարակեք ինքներդ ձեր GitHub հաշվով"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posting sendiri dengan akun GitHub Anda"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birtu það með eigin GitHub-aðgangi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblicala tu con il tuo account GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のGitHubアカウントで投稿"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "გამოაქვეყნეთ თავად თქვენი GitHub ანგარიშით"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បង្ហោះដោយខ្លួនឯងតាមគណនី GitHub របស់អ្នក"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 GitHub 계정으로 직접 올리기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ໂພສດ້ວຍຕົນເອງຜ່ານບັນຊີ GitHub ຂອງທ່ານ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paskelbkite patys savo GitHub paskyra"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicē to pats ar savu GitHub kontu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Објавете го сами преку својата GitHub сметка"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Өөрийн GitHub бүртгэлээр өөрөө нийтлэх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siarkan sendiri dengan akaun GitHub anda"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "သင့် GitHub အကောင့်ဖြင့် ကိုယ်တိုင် တင်ရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publiser det selv med GitHub-kontoen din"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आफ्नै GitHub खाताबाट आफैं पोस्ट गर्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plaats het zelf met je GitHub-account"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپنے GitHub کھاتے نال آپ پوسٹ کرو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opublikuj je samodzielnie ze swojego konta GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publique você mesmo com sua conta do GitHub"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publică-l chiar tu din contul tău GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опубликуйте сами от своего аккаунта GitHub"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබේ GitHub ගිණුමෙන් ඔබම පළ කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zverejnite ho sami pod svojím účtom GitHub"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objavite jo sami s svojim računom GitHub"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publikoje vetë me llogarinë tënde GitHub"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Објавите га сами преко свог GitHub налога"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicera det själv med ditt GitHub-konto"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Онро худатон бо ҳисоби GitHub-и худ нашр кунед"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โพสต์เองด้วยบัญชี GitHub ของคุณ"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öz GitHub hasabyňyzdan özüňiz ýerleşdiriň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi GitHub hesabınla kendin paylaş"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опублікуйте самі від свого облікового запису GitHub"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپنے GitHub اکاؤنٹ سے خود پوسٹ کریں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O‘z GitHub hisobingizdan o‘zingiz joylang"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự đăng bằng tài khoản GitHub của bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用你自己的 GitHub 账号发布"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用你自己的 GitHub 帳號發布"
+          }
+        }
+      },
+      "comment" : "Subtitle of the Settings row that opens a new GitHub issue."
+    },
+    "settings.github_issue.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "የGitHub ጉዳይ ይክፈቱ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح بلاغ على GitHub"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da issue açın"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Създаване на issue в GitHub"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ইস্যু খুলুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori issue na GitHubu"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre una incidència a GitHub"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Založit issue na GitHubu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret et GitHub-issue"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-Issue erstellen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ގައި issue އެއް ހުޅުވާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ནང་ issue ཁ་ཕྱེ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Άνοιγμα issue στο GitHub"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a GitHub Issue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir una incidencia en GitHub"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ava GitHubi issue"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایجاد ایشو در GitHub"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaa GitHub-issue"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stovna eitt GitHub-mál"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir une issue GitHub"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פתיחת issue ב-GitHub"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub इश्यू खोलें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvori issue na GitHubu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-issue nyitása"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Բացել խնդիր GitHub-ում"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat issue di GitHub"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stofna GitHub-mál"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri una issue su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubでIssueを作成"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-ზე issue-ს გახსნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើក issue នៅលើ GitHub"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 이슈 열기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເປີດ issue ໃນ GitHub"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sukurti GitHub problemą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izveidot GitHub pieteikumu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори issue на GitHub"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub дээр issue нээх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka isu GitHub"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub တွင် issue ဖွင့်ရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opprett et GitHub-issue"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub इस्यु खोल्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een GitHub-issue openen"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub تے ایشو کھولو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz zgłoszenie na GitHubie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir uma issue no GitHub"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide un issue pe GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать issue на GitHub"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub issue එකක් විවෘත කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvoriť issue na GitHube"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpri zadevo na GitHubu"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hap një issue në GitHub"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори GitHub issue"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa ett GitHub-ärende"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кушодани issue дар GitHub"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด Issue บน GitHub"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-da issue açyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub'da issue aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити issue на GitHub"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ایشو کھولیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’da issue ochish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở issue trên GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上提交 Issue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上建立 Issue"
+          }
+        }
+      },
+      "comment" : "Settings row in Help & feedback: write a GitHub issue yourself in the browser."
     },
     "settings.hide_user_directory.subtitle" : {
       "extractionState" : "manual",

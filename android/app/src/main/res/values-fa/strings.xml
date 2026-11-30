@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ارسال بازخورد</string>
     <string name="settings_send_feedback_subtitle">گزارش باگ یا پیشنهاد ایده</string>
+    <string name="settings_github_issue_title">ایجاد ایشو در GitHub</string>
+    <string name="settings_github_issue_subtitle">خودتان آن را با حساب GitHub خود منتشر کنید</string>
     <string name="settings_hide_user_directory_title">پنهان کردن پوشه‌ی کاربر</string>
     <string name="settings_hide_user_directory_subtitle">نمایش ‎~/Projects/…‎ به‌جای ‎/Users/you/Projects/…‎</string>
     <string name="settings_recent_window_title">بازه‌ی اخیر</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">ایده</string>
     <string name="feedback_placeholder_bug">چه اتفاقی افتاد؟ انتظار چه چیزی را داشتید؟</string>
     <string name="feedback_placeholder_idea">چه چیزی OpenCode را برای شما بهتر می‌کند؟</string>
-    <string name="feedback_privacy_note">فقط برای تیم OpenCode Mobile ارسال می‌شود. هرگز نشانی سرور، نام کاربری یا رمز عبور شما را شامل نمی‌شود. اطلاعات حساس لاگ‌ها روی همین گوشی پنهان می‌شود.</string>
+    <string name="feedback_privacy_note">به‌صورت یک ایشوی عمومی در GitHub منتشر می‌شود که می‌توانید آن را دنبال کنید. لاگ‌ها و اسکرین‌شات فقط برای تیم OpenCode Mobile ارسال می‌شوند و اطلاعات حساس آن‌ها روی همین گوشی پنهان می‌شود. هرگز نشانی سرور، نام کاربری یا رمز عبور شما را شامل نمی‌شود.</string>
+    <string name="feedback_github_prompt">ترجیح می‌دهید خودتان آن را با حساب GitHub خود منتشر کنید؟</string>
+    <string name="feedback_github_open">باز کردن GitHub</string>
     <string name="feedback_error_offline">آفلاین هستید. گزارش شما اینجا نگه داشته می‌شود — وقتی متصل شدید دوباره تلاش کنید.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">همین الان گزارشی فرستادید. %1$d ثانیه دیگر دوباره تلاش کنید.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">تیم آن را بررسی خواهد کرد.</string>
     <string name="feedback_sent_idea">از ایده‌تان ممنونیم.</string>
     <string name="feedback_sent_reference">شناسه %1$s</string>
+    <string name="feedback_sent_posting">در حال انتشار در GitHub…</string>
+    <string name="feedback_sent_github_title">ممنون — در GitHub منتشر شد</string>
+    <string name="feedback_sent_github_message">برای دیدن پاسخ‌ها و رفع مشکل‌ها آن را دنبال کنید. لاگ‌ها و اسکرین‌شات شما خصوصی ماندند.</string>
+    <string name="feedback_sent_issue">ایشوی #%1$s</string>
+    <string name="feedback_sent_later_message">به‌زودی در GitHub قرار می‌گیرد. برای دنبال کردن پاسخ‌ها، گزارش خود را آنجا جستجو کنید.</string>
+    <string name="feedback_sent_find">یافتن در GitHub</string>
+    <string name="feedback_sent_open_issue">باز کردن ایشو</string>
+    <string name="feedback_sent_open_search">باز کردن جستجو</string>
+    <string name="feedback_sent_copy_link">کپی پیوند</string>
     <string name="feedback_share_chooser_title">اشتراک‌گذاری گزارش</string>
     <string name="feedback_dictation_microphone_off">دسترسی به میکروفون خاموش است</string>
     <string name="feedback_dictation_listening">در حال شنیدن · %1$s</string>

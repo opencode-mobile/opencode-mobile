@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ފީޑްބެކް ފޮނުވާ</string>
     <string name="settings_send_feedback_subtitle">ބަގެއް ރިޕޯޓްކުރޭ ނުވަތަ ޚިޔާލެއް ހިއްސާކުރޭ</string>
+    <string name="settings_github_issue_title">GitHub ގައި issue އެއް ހުޅުވާ</string>
+    <string name="settings_github_issue_subtitle">ތިބާގެ GitHub އެކައުންޓުން ތިބާ އަމިއްލައަށް ޕޯސްޓްކުރޭ</string>
     <string name="settings_hide_user_directory_title">ޔޫޒަރ ޑިރެކްޓަރީ ފޮރުވާ</string>
     <string name="settings_hide_user_directory_subtitle">‎/Users/you/Projects/…‎ ގެ ބަދަލުގައި ‎~/Projects/…‎ ދައްކާ</string>
     <string name="settings_recent_window_title">ފަހުގެ މުއްދަތު</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">ޚިޔާލު</string>
     <string name="feedback_placeholder_bug">ހިނގީ ކީކޭ؟ ތިބާ ހީކުރީ ކީކޭ؟</string>
     <string name="feedback_placeholder_idea">ކޮންކަމަކުން OpenCode ތިބާއަށް އިތުރަށް ރަނގަޅުވާނެ؟</string>
-    <string name="feedback_privacy_note">ފޮނުވެނީ OpenCode Mobile ޓީމަށް އެކަނި. ތިބާގެ ސަރވަރ އެޑްރެސް، ޔޫޒަރނޭމް ނުވަތަ ޕާސްވޯޑް ދުވަހަކުވެސް ނުހިމެނޭ. ލޮގްތަކުން ހާއްސަ މަޢުލޫމާތު ފޮރުވެނީ މި ފޯނުގައި.</string>
+    <string name="feedback_privacy_note">ތިބާއަށް ފޮލޯކުރެވޭނެ އާންމު GitHub issue އެއްގެ ގޮތުގައި ޕޯސްޓްކުރެވޭނެ. ލޮގްތަކާއި ސްކްރީންޝޮޓް ފޮނުވެނީ OpenCode Mobile ޓީމަށް އެކަނި، އަދި އެތަކެތިން ހާއްސަ މަޢުލޫމާތު ފޮރުވެނީ މި ފޯނުގައި. ތިބާގެ ސަރވަރ އެޑްރެސް، ޔޫޒަރނޭމް ނުވަތަ ޕާސްވޯޑް ދުވަހަކުވެސް ނުހިމެނޭ.</string>
+    <string name="feedback_github_prompt">ތިބާގެ GitHub އެކައުންޓުން އަމިއްލައަށް ޕޯސްޓްކުރަން ބޭނުންތަ؟</string>
+    <string name="feedback_github_open">GitHub ހުޅުވާ</string>
     <string name="feedback_error_offline">ތިބާ އޮފްލައިން. ރިޕޯޓު މިތާ ރައްކާކޮށްފައި — ގުޅިފައިވާއިރު އަލުން ޖައްސަވާ.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">ތިބާ ހަމަ މިހާރު ރިޕޯޓެއް ފޮނުވީ. %1$d ސިކުންތުން އަލުން ޖައްސަވާ.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">ޓީމުން މިކަން ބަލާނެ.</string>
     <string name="feedback_sent_idea">ޚިޔާލަށް ޝުކުރިއްޔާ.</string>
     <string name="feedback_sent_reference">ރެފް %1$s</string>
+    <string name="feedback_sent_posting">GitHub ގައި ޕޯސްޓްކުރަނީ…</string>
+    <string name="feedback_sent_github_title">ޝުކުރިއްޔާ — އެއީ މިހާރު GitHub ގައި</string>
+    <string name="feedback_sent_github_message">ޖަވާބުތަކާއި ހައްލުތައް ބެލުމަށް އެ ފޮލޯކުރޭ. ތިބާގެ ލޮގްތަކާއި ސްކްރީންޝޮޓް ސިއްރުކޮށް ބެހެއްޓުނު.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">އަވަހަށް GitHub ގައި ފެންނާނެ. ޖަވާބުތައް ފޮލޯކުރުމަށް އެތަނުން ތިބާގެ ރިޕޯޓް ހޯދާ.</string>
+    <string name="feedback_sent_find">GitHub ގައި ހޯދާ</string>
+    <string name="feedback_sent_open_issue">Issue ހުޅުވާ</string>
+    <string name="feedback_sent_open_search">ހޯދުން ހުޅުވާ</string>
+    <string name="feedback_sent_copy_link">ލިންކް ކޮޕީކުރޭ</string>
     <string name="feedback_share_chooser_title">ރިޕޯޓު ހިއްސާކުރޭ</string>
     <string name="feedback_dictation_microphone_off">މައިކްރޯފޯނަށް އެކްސެސް އޮފްކޮށްފައި</string>
     <string name="feedback_dictation_listening">އަޑުއަހަނީ · %1$s</string>

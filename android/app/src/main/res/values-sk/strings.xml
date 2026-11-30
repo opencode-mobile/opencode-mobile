@@ -1303,6 +1303,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Odoslať spätnú väzbu</string>
     <string name="settings_send_feedback_subtitle">Nahláste chybu alebo sa podeľte o nápad</string>
+    <string name="settings_github_issue_title">Vytvoriť issue na GitHube</string>
+    <string name="settings_github_issue_subtitle">Zverejnite ho sami pod svojím účtom GitHub</string>
     <string name="settings_hide_user_directory_title">Skryť používateľský priečinok</string>
     <string name="settings_hide_user_directory_subtitle">Zobraziť ~/Projects/… namiesto /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Okno nedávnych</string>
@@ -1469,7 +1471,9 @@
     <string name="feedback_kind_idea">Nápad</string>
     <string name="feedback_placeholder_bug">Čo sa stalo? Čo ste očakávali?</string>
     <string name="feedback_placeholder_idea">Čo by pre vás zlepšilo OpenCode?</string>
-    <string name="feedback_privacy_note">Odošle sa iba tímu OpenCode Mobile. Nikdy neobsahuje adresu servera, používateľské meno ani heslo. Logy sa upravujú na tomto telefóne.</string>
+    <string name="feedback_privacy_note">Zverejní sa ako verejné issue na GitHube, ktoré môžete sledovať. Logy a snímku obrazovky dostane iba tím OpenCode Mobile a upravujú sa na tomto telefóne. Nikdy neobsahuje adresu servera, používateľské meno ani heslo.</string>
+    <string name="feedback_github_prompt">Chcete ho radšej zverejniť sami pod svojím účtom GitHub?</string>
+    <string name="feedback_github_open">Otvoriť GitHub</string>
     <string name="feedback_error_offline">Ste offline. Vaše hlásenie zostáva tu — skúste to znova, keď budete pripojení.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Práve ste odoslali hlásenie. Skúste to znova o %1$d s.</item>
@@ -1540,6 +1544,15 @@
     <string name="feedback_sent_bug">Tím sa na to pozrie.</string>
     <string name="feedback_sent_idea">Ďakujeme za nápad.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">Zverejňuje sa na GitHube…</string>
+    <string name="feedback_sent_github_title">Ďakujeme — je to na GitHube</string>
+    <string name="feedback_sent_github_message">Sledujte ho kvôli odpovediam a opravám. Vaše logy a snímka obrazovky zostali súkromné.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Na GitHube sa čoskoro objaví. Vyhľadajte tam svoje hlásenie a sledujte odpovede.</string>
+    <string name="feedback_sent_find">Nájsť na GitHube</string>
+    <string name="feedback_sent_open_issue">Otvoriť issue</string>
+    <string name="feedback_sent_open_search">Otvoriť vyhľadávanie</string>
+    <string name="feedback_sent_copy_link">Kopírovať odkaz</string>
     <string name="feedback_share_chooser_title">Zdieľať hlásenie</string>
     <string name="feedback_dictation_microphone_off">Prístup k mikrofónu je vypnutý</string>
     <string name="feedback_dictation_listening">Počúva sa · %1$s</string>

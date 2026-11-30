@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Feedback sturen</string>
     <string name="settings_send_feedback_subtitle">Meld een bug of deel een idee</string>
+    <string name="settings_github_issue_title">Een GitHub-issue openen</string>
+    <string name="settings_github_issue_subtitle">Plaats het zelf met je GitHub-account</string>
     <string name="settings_hide_user_directory_title">Gebruikersmap verbergen</string>
     <string name="settings_hide_user_directory_subtitle">Toon ~/Projects/… in plaats van /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Recent-periode</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Idee</string>
     <string name="feedback_placeholder_bug">Wat gebeurde er? Wat had je verwacht?</string>
     <string name="feedback_placeholder_idea">Wat zou OpenCode beter voor je maken?</string>
-    <string name="feedback_privacy_note">Gaat alleen naar het OpenCode Mobile-team. Bevat nooit je serveradres, gebruikersnaam of wachtwoord. Gevoelige gegevens worden op deze telefoon uit logs verwijderd.</string>
+    <string name="feedback_privacy_note">Wordt geplaatst als openbare GitHub-issue die je kunt volgen. Logs en de schermafbeelding gaan alleen naar het OpenCode Mobile-team en gevoelige gegevens worden er op deze telefoon uit verwijderd. Bevat nooit je serveradres, gebruikersnaam of wachtwoord.</string>
+    <string name="feedback_github_prompt">Liever zelf plaatsen met je GitHub-account?</string>
+    <string name="feedback_github_open">GitHub openen</string>
     <string name="feedback_error_offline">Je bent offline. Je melding blijft hier bewaard — probeer het opnieuw zodra je verbonden bent.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Je hebt zojuist een melding verstuurd. Probeer het opnieuw over %1$d s.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Het team gaat ernaar kijken.</string>
     <string name="feedback_sent_idea">Bedankt voor het idee.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">Wordt op GitHub geplaatst…</string>
+    <string name="feedback_sent_github_title">Bedankt, hij staat op GitHub</string>
+    <string name="feedback_sent_github_message">Volg hem voor reacties en oplossingen. Je logs en schermafbeelding zijn privé gebleven.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Hij staat binnenkort op GitHub. Zoek daar je melding om reacties te volgen.</string>
+    <string name="feedback_sent_find">Zoeken op GitHub</string>
+    <string name="feedback_sent_open_issue">Issue openen</string>
+    <string name="feedback_sent_open_search">Zoekopdracht openen</string>
+    <string name="feedback_sent_copy_link">Link kopiëren</string>
     <string name="feedback_share_chooser_title">Melding delen</string>
     <string name="feedback_dictation_microphone_off">Microfoontoegang staat uit</string>
     <string name="feedback_dictation_listening">Luisteren · %1$s</string>

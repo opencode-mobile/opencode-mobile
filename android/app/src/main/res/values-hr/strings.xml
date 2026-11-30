@@ -1232,6 +1232,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Pošalji povratnu informaciju</string>
     <string name="settings_send_feedback_subtitle">Prijavi grešku ili podijeli ideju</string>
+    <string name="settings_github_issue_title">Otvori issue na GitHubu</string>
+    <string name="settings_github_issue_subtitle">Objavi ga sam sa svojeg GitHub računa</string>
     <string name="settings_hide_user_directory_title">Sakrij korisničku mapu</string>
     <string name="settings_hide_user_directory_subtitle">Prikaži ~/Projects/… umjesto /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Razdoblje nedavnih</string>
@@ -1394,7 +1396,9 @@
     <string name="feedback_kind_idea">Ideja</string>
     <string name="feedback_placeholder_bug">Što se dogodilo? Što se trebalo dogoditi?</string>
     <string name="feedback_placeholder_idea">Što bi OpenCode učinilo boljim za tebe?</string>
-    <string name="feedback_privacy_note">Ide samo timu OpenCode Mobile. Nikad ne uključuje adresu poslužitelja, korisničko ime ni lozinku. Zapisi se redigiraju na ovom telefonu.</string>
+    <string name="feedback_privacy_note">Objavljuje se kao javni issue na GitHubu koji možeš pratiti. Zapisi i snimka zaslona idu samo timu OpenCode Mobile i redigiraju se na ovom telefonu. Nikad ne uključuje adresu poslužitelja, korisničko ime ni lozinku.</string>
+    <string name="feedback_github_prompt">Želiš li ga sam objaviti sa svojeg GitHub računa?</string>
+    <string name="feedback_github_open">Otvori GitHub</string>
     <string name="feedback_error_offline">Nisi na mreži. Prijava je spremljena ovdje – pokušaj ponovno kad se povežeš.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Prijava je upravo poslana. Pokušaj ponovno za %1$d s.</item>
@@ -1457,6 +1461,15 @@
     <string name="feedback_sent_bug">Tim će se pozabaviti time.</string>
     <string name="feedback_sent_idea">Hvala na ideji.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">Objavljivanje na GitHubu…</string>
+    <string name="feedback_sent_github_title">Hvala — na GitHubu je</string>
+    <string name="feedback_sent_github_message">Prati ga za odgovore i ispravke. Tvoji zapisi i snimka zaslona ostali su privatni.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Uskoro će biti na GitHubu. Potraži ondje svoju prijavu da pratiš odgovore.</string>
+    <string name="feedback_sent_find">Pronađi na GitHubu</string>
+    <string name="feedback_sent_open_issue">Otvori issue</string>
+    <string name="feedback_sent_open_search">Otvori pretraživanje</string>
+    <string name="feedback_sent_copy_link">Kopiraj poveznicu</string>
     <string name="feedback_share_chooser_title">Podijeli prijavu</string>
     <string name="feedback_dictation_microphone_off">Pristup mikrofonu je isključen</string>
     <string name="feedback_dictation_listening">Slušanje · %1$s</string>

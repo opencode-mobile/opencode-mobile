@@ -288,6 +288,114 @@ struct FeedbackViewModelTests {
         #expect(FeedbackSendError.rateLimited(seconds: 1).message.resolved == "You just sent a report. Try again in 1 s.")
     }
 
+    // MARK: - GitHub issue (#1151)
+
+    static let reportID = "1f0de9c2-7a41-4b8e-9d3f-0c5e6a7b8c9d"
+    static let issue = FeedbackPublicIssue(
+        number: 1142,
+        url: URL(string: "https://github.com/opencode-mobile/opencode-mobile/issues/1142")!
+    )
+
+    @Test func send_pollsUntilTheIssueIsPostedThenStops() async {
+        let submitter = RecordingSubmitter(
+            result: .sent(reference: "1F0DE9"),
+            statuses: [.pending, .pending, .posted(Self.issue), .pending]
+        )
+        let model = makeModel(submitter: submitter)
+        model.updateMessage("Crash", cursor: 5)
+
+        await model.send()
+        #expect(model.uiState.issue != nil)
+        await settleIssue(model)
+
+        #expect(model.uiState.issue == .posted(Self.issue))
+        #expect(model.uiState.issue?.link == Self.issue.url)
+        #expect(submitter.statusRequests == Array(repeating: Self.reportID, count: 3))
+    }
+
+    @Test func send_fallsBackToTheSearchAfterTenPendingReads() async {
+        let submitter = RecordingSubmitter(result: .sent(reference: "1F0DE9"))
+        let model = makeModel(submitter: submitter)
+        model.updateMessage("Crash", cursor: 5)
+
+        await model.send()
+        await settleIssue(model)
+
+        let search = FeedbackGitHubLinks.search(reportID: Self.reportID)
+        #expect(model.uiState.issue == .notYet(search: search))
+        #expect(model.uiState.issue?.link == search)
+        #expect(submitter.statusRequests.count == 10)
+    }
+
+    @Test func send_fallsBackAtOnceWhenThereIsNoPublicIssue() async {
+        let submitter = RecordingSubmitter(result: .sent(reference: "1F0DE9"), statuses: [.unavailable])
+        let model = makeModel(submitter: submitter)
+        model.updateMessage("Crash", cursor: 5)
+
+        await model.send()
+        await settleIssue(model)
+
+        #expect(model.uiState.issue == .notYet(search: FeedbackGitHubLinks.search(reportID: Self.reportID)))
+        #expect(submitter.statusRequests.count == 1)
+    }
+
+    @Test func stopIssuePolling_cancelsTheWait() async {
+        let submitter = RecordingSubmitter(result: .sent(reference: "1F0DE9"))
+        let model = makeModel(submitter: submitter, sleep: { _ in try await Task.sleep(for: .seconds(3_600)) })
+        model.updateMessage("Crash", cursor: 5)
+
+        await model.send()
+        for _ in 0 ..< 10 {
+            await Task.yield()
+        }
+        model.stopIssuePolling()
+        for _ in 0 ..< 100 {
+            await Task.yield()
+        }
+
+        // Each read waits first, so the cancelled wait means no read at all.
+        #expect(model.uiState.issue == FeedbackIssueState.posting)
+        #expect(submitter.statusRequests.isEmpty)
+    }
+
+    @Test func sendFinishingAfterTheSheetClosed_doesNotPoll() async {
+        let submitter = RecordingSubmitter(result: .sent(reference: "1F0DE9"))
+        let model = makeModel(submitter: submitter)
+        model.updateMessage("Crash", cursor: 5)
+        model.stopIssuePolling()
+
+        await model.send()
+        for _ in 0 ..< 100 {
+            await Task.yield()
+        }
+
+        #expect(model.uiState.phase == .sent(reference: "1F0DE9"))
+        #expect(submitter.statusRequests.isEmpty)
+    }
+
+    @Test func failedSend_doesNotPoll() async {
+        let submitter = RecordingSubmitter(result: .offline)
+        let model = makeModel(submitter: submitter)
+        model.updateMessage("Crash", cursor: 5)
+
+        await model.send()
+
+        #expect(model.uiState.issue == nil)
+        #expect(submitter.statusRequests.isEmpty)
+    }
+
+    @Test func githubDraftURL_followsTheKindAndMessage() throws {
+        let model = makeModel()
+        model.updateMessage("Approval card missing", cursor: 21)
+        let bug = try #require(URLComponents(url: model.githubDraftURL, resolvingAgainstBaseURL: false))
+        #expect(bug.queryItems?.first { $0.name == "template" }?.value == "bug_report.yml")
+        #expect(bug.queryItems?.first { $0.name == "title" }?.value == "Approval card missing")
+
+        model.selectKind(.feedback)
+        let idea = try #require(URLComponents(url: model.githubDraftURL, resolvingAgainstBaseURL: false))
+        #expect(idea.queryItems?.first { $0.name == "template" }?.value == "feature_request.yml")
+    }
+
     // MARK: - Helpers
 
     static let screenshotData: Data = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 80)).image { context in
@@ -302,7 +410,8 @@ struct FeedbackViewModelTests {
         cooldown: MemoryCooldownStore = MemoryCooldownStore(),
         logBuffer: DiagnosticLogBuffer? = nil,
         clock: TestClock = TestClock(),
-        reportIDs: [String] = ["1f0de9c2-7a41-4b8e-9d3f-0c5e6a7b8c9d"]
+        reportIDs: [String] = ["1f0de9c2-7a41-4b8e-9d3f-0c5e6a7b8c9d"],
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }
     ) -> FeedbackViewModel {
         let buffer = logBuffer ?? {
             let buffer = DiagnosticLogBuffer(persistDelayMilliseconds: nil)
@@ -318,8 +427,17 @@ struct FeedbackViewModelTests {
             cooldownStore: cooldown,
             logBuffer: buffer,
             now: { clock.now },
-            makeReportID: { ids.isEmpty ? UUID().uuidString.lowercased() : ids.removeFirst() }
+            makeReportID: { ids.isEmpty ? UUID().uuidString.lowercased() : ids.removeFirst() },
+            sleep: sleep
         )
+    }
+
+    /// Lets the polling task run until the issue state leaves `.posting`. Sleeps are instant in
+    /// these tests, so this only waits for task hops.
+    private func settleIssue(_ model: FeedbackViewModel) async {
+        for _ in 0 ..< 1_000 where model.uiState.issue == FeedbackIssueState.posting {
+            await Task.yield()
+        }
     }
 }
 
@@ -339,9 +457,24 @@ private final class RecordingSubmitter: FeedbackSubmitter, @unchecked Sendable {
     private let lock = NSLock()
     private var _result: FeedbackSubmitResult
     private var _submissions: [FeedbackSubmission] = []
+    /// Answers to `issueStatus`, in order; `.pending` once they run out.
+    private var _statuses: [FeedbackIssueStatus]
+    private var _statusRequests: [String] = []
 
-    init(result: FeedbackSubmitResult) {
+    init(result: FeedbackSubmitResult, statuses: [FeedbackIssueStatus] = []) {
         _result = result
+        _statuses = statuses
+    }
+
+    var statusRequests: [String] {
+        lock.withLock { _statusRequests }
+    }
+
+    func issueStatus(reportID: String) async -> FeedbackIssueStatus {
+        lock.withLock {
+            _statusRequests.append(reportID)
+            return _statuses.isEmpty ? .pending : _statuses.removeFirst()
+        }
     }
 
     var result: FeedbackSubmitResult {

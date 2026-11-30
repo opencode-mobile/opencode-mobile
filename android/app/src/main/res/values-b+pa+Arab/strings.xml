@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">فیڈبیک گھلو</string>
     <string name="settings_send_feedback_subtitle">بگ دی رپورٹ کرو یا کوئی خیال دسو</string>
+    <string name="settings_github_issue_title">GitHub تے ایشو کھولو</string>
+    <string name="settings_github_issue_subtitle">اپنے GitHub کھاتے نال آپ پوسٹ کرو</string>
     <string name="settings_hide_user_directory_title">یوزر ڈائریکٹری لُکاؤ</string>
     <string name="settings_hide_user_directory_subtitle">‎/Users/you/Projects/…‎ دی تھاں ‎~/Projects/…‎ وکھاؤ</string>
     <string name="settings_recent_window_title">حالیہ دا وقفہ</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">خیال</string>
     <string name="feedback_placeholder_bug">کیہ ہویا؟ تُسیں کیہ توقع کیتی سی؟</string>
     <string name="feedback_placeholder_idea">OpenCode تہاڈے لئی کیویں ہور چنگا ہو سکدا اے؟</string>
-    <string name="feedback_privacy_note">صرف OpenCode Mobile ٹیم کول جاندا اے۔ ایہدے وچ تہاڈا سرور پتہ، یوزر ناں یا پاس ورڈ کدی شامل نہیں ہوندا۔ لاگ ایسے فون تے لُکائے جاندے نیں۔</string>
+    <string name="feedback_privacy_note">ایہہ GitHub تے اک عوامی ایشو بن کے پوسٹ ہوندا اے جنہوں تسیں فالو کر سکدے او۔ لاگ تے سکرین شاٹ صرف OpenCode Mobile ٹیم کول جاندے نیں تے ایسے فون تے لُکائے جاندے نیں۔ ایہدے وچ تہاڈا سرور پتہ، یوزر ناں یا پاس ورڈ کدی شامل نہیں ہوندا۔</string>
+    <string name="feedback_github_prompt">کیہ تسیں اپنے GitHub کھاتے نال آپ پوسٹ کرنا چاہندے او؟</string>
+    <string name="feedback_github_open">GitHub کھولو</string>
     <string name="feedback_error_offline">تسیں آف لائن او۔ تہاڈی رپورٹ ایتھے رکھی ہوئی اے — جُڑن تے فیر کوشش کرو۔</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">تسیں ہُݨے رپورٹ گھلی اے۔ %1$d سیکنڈ بعد فیر کوشش کرو۔</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">ٹیم ایہنوں ویکھے گی۔</string>
     <string name="feedback_sent_idea">خیال لئی شکریہ۔</string>
     <string name="feedback_sent_reference">حوالہ %1$s</string>
+    <string name="feedback_sent_posting">GitHub تے پوسٹ ہو رہیا اے…</string>
+    <string name="feedback_sent_github_title">شکریہ — ایہہ GitHub تے اے</string>
+    <string name="feedback_sent_github_message">جواب تے فکس ویکھن لئی ایہنوں فالو کرو۔ تہاڈے لاگ تے سکرین شاٹ نجی رہے۔</string>
+    <string name="feedback_sent_issue">ایشو #%1$s</string>
+    <string name="feedback_sent_later_message">ایہہ چھیتی GitHub تے آ جاوے گا۔ جواب ویکھن لئی اوتھے اپنی رپورٹ لبھو۔</string>
+    <string name="feedback_sent_find">GitHub تے لبھو</string>
+    <string name="feedback_sent_open_issue">ایشو کھولو</string>
+    <string name="feedback_sent_open_search">تلاش کھولو</string>
+    <string name="feedback_sent_copy_link">لنک کاپی کرو</string>
     <string name="feedback_share_chooser_title">رپورٹ شیئر کرو</string>
     <string name="feedback_dictation_microphone_off">مائیکروفون دی اجازت بند اے</string>
     <string name="feedback_dictation_listening">سن رہیا اے · %1$s</string>

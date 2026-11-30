@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Изпращане на обратна връзка</string>
     <string name="settings_send_feedback_subtitle">Докладвайте грешка или споделете идея</string>
+    <string name="settings_github_issue_title">Създаване на issue в GitHub</string>
+    <string name="settings_github_issue_subtitle">Публикувайте го сами от профила си в GitHub</string>
     <string name="settings_hide_user_directory_title">Скриване на потребителската папка</string>
     <string name="settings_hide_user_directory_subtitle">Показва ~/Projects/… вместо /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Период за скорошни</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Идея</string>
     <string name="feedback_placeholder_bug">Какво се случи? Какво очаквахте?</string>
     <string name="feedback_placeholder_idea">Какво би направило OpenCode по-добър за вас?</string>
-    <string name="feedback_privacy_note">Стига само до екипа на OpenCode Mobile. Никога не включва адреса на сървъра, потребителското име или паролата ви. Журналите се прикриват на този телефон.</string>
+    <string name="feedback_privacy_note">Публикува се като публичен issue в GitHub, който можете да следите. Журналите и екранната снимка стигат само до екипа на OpenCode Mobile и се прикриват на този телефон. Никога не включва адреса на сървъра, потребителското име или паролата ви.</string>
+    <string name="feedback_github_prompt">Предпочитате да го публикувате сами от профила си в GitHub?</string>
+    <string name="feedback_github_open">Отваряне на GitHub</string>
     <string name="feedback_error_offline">Нямате връзка. Докладът ви е запазен тук — опитайте отново, когато се свържете.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Току-що изпратихте доклад. Опитайте пак след %1$d с.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Екипът ще го проучи.</string>
     <string name="feedback_sent_idea">Благодарим за идеята.</string>
     <string name="feedback_sent_reference">Реф. %1$s</string>
+    <string name="feedback_sent_posting">Публикува се в GitHub…</string>
+    <string name="feedback_sent_github_title">Благодарим — вече е в GitHub</string>
+    <string name="feedback_sent_github_message">Следете го за отговори и поправки. Журналите и екранната снимка останаха поверителни.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Скоро ще се появи в GitHub. Потърсете доклада си там, за да следите отговорите.</string>
+    <string name="feedback_sent_find">Намиране в GitHub</string>
+    <string name="feedback_sent_open_issue">Отваряне на issue</string>
+    <string name="feedback_sent_open_search">Отваряне на търсенето</string>
+    <string name="feedback_sent_copy_link">Копиране на връзката</string>
     <string name="feedback_share_chooser_title">Споделяне на доклада</string>
     <string name="feedback_dictation_microphone_off">Достъпът до микрофона е изключен</string>
     <string name="feedback_dictation_listening">Слушане · %1$s</string>

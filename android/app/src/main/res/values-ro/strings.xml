@@ -1232,6 +1232,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Trimite feedback</string>
     <string name="settings_send_feedback_subtitle">Raportează o eroare sau împărtășește o idee</string>
+    <string name="settings_github_issue_title">Deschide un issue pe GitHub</string>
+    <string name="settings_github_issue_subtitle">Publică-l chiar tu din contul tău GitHub</string>
     <string name="settings_hide_user_directory_title">Ascunde directorul utilizatorului</string>
     <string name="settings_hide_user_directory_subtitle">Afișează ~/Projects/… în loc de /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Fereastra Recente</string>
@@ -1394,7 +1396,9 @@
     <string name="feedback_kind_idea">Idee</string>
     <string name="feedback_placeholder_bug">Ce s-a întâmplat? Ce te așteptai să se întâmple?</string>
     <string name="feedback_placeholder_idea">Ce ar îmbunătăți OpenCode pentru tine?</string>
-    <string name="feedback_privacy_note">Ajunge doar la echipa OpenCode Mobile. Nu include niciodată adresa serverului, numele de utilizator sau parola. Datele sensibile din jurnale sunt eliminate pe acest telefon.</string>
+    <string name="feedback_privacy_note">Publicat ca issue public pe GitHub, pe care îl poți urmări. Jurnalele și captura de ecran ajung doar la echipa OpenCode Mobile, iar datele sensibile din ele sunt eliminate pe acest telefon. Nu include niciodată adresa serverului, numele de utilizator sau parola.</string>
+    <string name="feedback_github_prompt">Preferi să-l publici chiar tu din contul tău GitHub?</string>
+    <string name="feedback_github_open">Deschide GitHub</string>
     <string name="feedback_error_offline">Ești offline. Raportul este păstrat aici — încearcă din nou când ești conectat.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Tocmai ai trimis un raport. Încearcă din nou peste %1$d s.</item>
@@ -1457,6 +1461,15 @@
     <string name="feedback_sent_bug">Echipa va analiza problema.</string>
     <string name="feedback_sent_idea">Mulțumim pentru idee.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">Se publică pe GitHub…</string>
+    <string name="feedback_sent_github_title">Mulțumim — e pe GitHub</string>
+    <string name="feedback_sent_github_message">Urmărește-l pentru răspunsuri și remedieri. Jurnalele și captura de ecran au rămas private.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Va apărea în curând pe GitHub. Caută-ți raportul acolo ca să urmărești răspunsurile.</string>
+    <string name="feedback_sent_find">Găsește-l pe GitHub</string>
+    <string name="feedback_sent_open_issue">Deschide issue-ul</string>
+    <string name="feedback_sent_open_search">Deschide căutarea</string>
+    <string name="feedback_sent_copy_link">Copiază linkul</string>
     <string name="feedback_share_chooser_title">Partajează raportul</string>
     <string name="feedback_dictation_microphone_off">Accesul la microfon este dezactivat</string>
     <string name="feedback_dictation_listening">Se ascultă · %1$s</string>

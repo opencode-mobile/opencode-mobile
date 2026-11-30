@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Visszajelzés küldése</string>
     <string name="settings_send_feedback_subtitle">Jelents hibát, vagy oszd meg az ötletedet</string>
+    <string name="settings_github_issue_title">GitHub-issue nyitása</string>
+    <string name="settings_github_issue_subtitle">Tedd közzé te magad a saját GitHub-fiókodból</string>
     <string name="settings_hide_user_directory_title">Felhasználói könyvtár elrejtése</string>
     <string name="settings_hide_user_directory_subtitle">~/Projects/… jelenjen meg a /Users/you/Projects/… helyett</string>
     <string name="settings_recent_window_title">Legutóbbi időablak</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Ötlet</string>
     <string name="feedback_placeholder_bug">Mi történt? Mire számítottál?</string>
     <string name="feedback_placeholder_idea">Mitől lenne jobb neked az OpenCode?</string>
-    <string name="feedback_privacy_note">Csak az OpenCode Mobile csapatához kerül. Soha nem tartalmazza a kiszolgáló címét, a felhasználónevet vagy a jelszót. A naplókat ezen a telefonon tisztítjuk meg.</string>
+    <string name="feedback_privacy_note">Nyilvános GitHub-issue-ként jelenik meg, amelyet követhetsz. A naplók és a képernyőkép csak az OpenCode Mobile csapatához kerülnek, és ezen a telefonon megtisztítjuk őket. Soha nem tartalmazza a kiszolgáló címét, a felhasználónevet vagy a jelszót.</string>
+    <string name="feedback_github_prompt">Inkább te magad tennéd közzé a saját GitHub-fiókodból?</string>
+    <string name="feedback_github_open">GitHub megnyitása</string>
     <string name="feedback_error_offline">Nincs internetkapcsolat. A jelentés itt marad – próbáld újra, ha újra kapcsolódsz.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Épp most küldtél jelentést. Próbáld újra %1$d mp múlva.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">A csapat utánanéz.</string>
     <string name="feedback_sent_idea">Köszönjük az ötletet.</string>
     <string name="feedback_sent_reference">Hivatkozás: %1$s</string>
+    <string name="feedback_sent_posting">Közzététel a GitHubon…</string>
+    <string name="feedback_sent_github_title">Köszönjük – már a GitHubon van</string>
+    <string name="feedback_sent_github_message">Kövesd a válaszokért és a javításokért. A naplóid és a képernyőképed privát maradt.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Hamarosan megjelenik a GitHubon. Keress rá ott a jelentésedre, hogy követhesd a válaszokat.</string>
+    <string name="feedback_sent_find">Keresés a GitHubon</string>
+    <string name="feedback_sent_open_issue">Issue megnyitása</string>
+    <string name="feedback_sent_open_search">Keresés megnyitása</string>
+    <string name="feedback_sent_copy_link">Link másolása</string>
     <string name="feedback_share_chooser_title">Jelentés megosztása</string>
     <string name="feedback_dictation_microphone_off">A mikrofonhozzáférés ki van kapcsolva</string>
     <string name="feedback_dictation_listening">Hallgatom · %1$s</string>

@@ -125,6 +125,7 @@ private struct FeedbackSheetModifier: ViewModifier {
             set: { visible in
                 if !visible {
                     dictationSession.stop()
+                    model?.stopIssuePolling()
                     model = nil
                 }
             }
@@ -315,6 +316,7 @@ private struct FeedbackSheetPinnedTop: View {
 /// Error banner, attachments, message and privacy note, or the sent confirmation.
 private struct FeedbackSheetBody: View {
     let model: FeedbackViewModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -338,6 +340,18 @@ private struct FeedbackSheetBody: View {
                         }
                     )
                     .accessibilityIdentifier("feedbackErrorBanner")
+                }
+                // First in the form: the half-height sheet hides anything under the message.
+                // Posting it yourself keeps the draft; the sheet stays open behind the browser.
+                if !isSending {
+                    OpenCodeInlineNotice(
+                        message: "feedback.github.prompt",
+                        variant: .banner,
+                        action: OpenCodeInlineNoticeAction(title: "feedback.github.open") {
+                            openURL(model.githubDraftURL)
+                        }
+                    )
+                    .accessibilityIdentifier("feedbackOpenGitHub")
                 }
                 attachments
                 OpenCodeTextInput(
@@ -400,6 +414,24 @@ private struct FeedbackSheetBody: View {
         }
     }
 
+    /// The issue or search row: tap opens it, the trailing button copies the link.
+    private func issueRow(title: OpenCodeText, icon: OpenCodeIcon, url: URL) -> some View {
+        OpenCodeListItem(
+            title: title,
+            subtitle: .verbatim(FeedbackGitHubLinks.repositoryLabel),
+            style: .card,
+            startDecorator: .icon(icon),
+            action: { openURL(url) },
+            trailing: {
+                OpenCodeButton(
+                    variant: .iconCircle(.contentCopy, accessibilityLabel: "feedback.sent.copy_link"),
+                    contrast: .low,
+                    action: { UIPasteboard.general.url = url }
+                )
+            }
+        )
+    }
+
     private static func screenshotDetail(hiddenAreaCount: Int) -> String {
         guard hiddenAreaCount > 0 else {
             return String(localized: "feedback.attachment.tap_to_hide", defaultValue: "Tap to hide parts")
@@ -414,12 +446,49 @@ private struct FeedbackSheetBody: View {
 
     private func sent(reference: String) -> some View {
         VStack(spacing: 12) {
-            OpenCodeEmptyState(
-                title: "feedback.sent.title",
-                message: model.uiState.kind.sentMessage,
-                icon: .check,
-                fillsAvailableSpace: false
-            )
+            switch model.uiState.issue {
+            case let .posted(issue):
+                OpenCodeEmptyState(
+                    title: "feedback.sent.github_title",
+                    message: "feedback.sent.github_message",
+                    icon: .check,
+                    fillsAvailableSpace: false
+                )
+                issueRow(
+                    title: OpenCodeText(LocalizedStringResource(
+                        "feedback.sent.issue",
+                        defaultValue: "Issue #\(String(issue.number))"
+                    )),
+                    icon: .messageSquare,
+                    url: issue.url
+                )
+                .accessibilityIdentifier("feedbackIssueLink")
+            case let .notYet(search):
+                OpenCodeEmptyState(
+                    title: "feedback.sent.title",
+                    message: "feedback.sent.later_message",
+                    icon: .check,
+                    fillsAvailableSpace: false
+                )
+                issueRow(title: "feedback.sent.find", icon: .search, url: search)
+                    .accessibilityIdentifier("feedbackIssueSearch")
+            case .posting, nil:
+                OpenCodeEmptyState(
+                    title: "feedback.sent.title",
+                    message: model.uiState.kind.sentMessage,
+                    icon: .check,
+                    fillsAvailableSpace: false
+                )
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("feedback.sent.posting")
+                        .font(OpenCodeTypography.caption)
+                        .foregroundStyle(OpenCodeColors.textBase)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("feedbackIssuePosting")
+            }
             // The reference is the server's report id and stays an argument.
             Text(LocalizedStringResource("feedback.sent.reference", defaultValue: "Ref \(reference)"))
                 .font(OpenCodeTypography.code)
@@ -449,15 +518,38 @@ private struct FeedbackSheetPinnedBottom: View {
     let showsMic: Bool
     let onDictationAction: (FeedbackDictationAction) -> Void
     let onDone: () -> Void
+    @Environment(\.openURL) private var openURL
 
     @State private var addMenuOpen = false
 
     var body: some View {
         if case .sent = model.uiState.phase {
-            OpenCodeButton(variant: .fullWidthText(title: "feedback.done"), action: onDone)
+            sentActions
         } else {
             actions
         }
+    }
+
+    /// Done alone while the issue is posting; Done and Open once there is a link.
+    @ViewBuilder
+    private var sentActions: some View {
+        if let issue = model.uiState.issue, let link = issue.link {
+            HStack(spacing: 8) {
+                OpenCodeButton(variant: .fullWidthText(title: "feedback.done"), contrast: .low, action: onDone)
+                OpenCodeButton(
+                    variant: .fullWidthText(title: openTitle(issue)),
+                    action: { openURL(link) }
+                )
+                .accessibilityIdentifier("feedbackOpenIssue")
+            }
+        } else {
+            OpenCodeButton(variant: .fullWidthText(title: "feedback.done"), action: onDone)
+        }
+    }
+
+    private func openTitle(_ issue: FeedbackIssueState) -> OpenCodeText {
+        if case .posted = issue { return "feedback.sent.open_issue" }
+        return "feedback.sent.open_search"
     }
 
     private var isSending: Bool { model.uiState.phase == .sending }

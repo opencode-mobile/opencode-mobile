@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Lähetä palautetta</string>
     <string name="settings_send_feedback_subtitle">Ilmoita virheestä tai jaa idea</string>
+    <string name="settings_github_issue_title">Avaa GitHub-issue</string>
+    <string name="settings_github_issue_subtitle">Julkaise se itse omalla GitHub-tililläsi</string>
     <string name="settings_hide_user_directory_title">Piilota käyttäjäkansio</string>
     <string name="settings_hide_user_directory_subtitle">Näytä ~/Projects/… polun /Users/you/Projects/… sijaan</string>
     <string name="settings_recent_window_title">Viimeaikaisten aikaikkuna</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Idea</string>
     <string name="feedback_placeholder_bug">Mitä tapahtui? Mitä odotit tapahtuvan?</string>
     <string name="feedback_placeholder_idea">Mikä tekisi OpenCodesta paremman sinulle?</string>
-    <string name="feedback_privacy_note">Menee vain OpenCode Mobile -tiimille. Ei sisällä palvelimesi osoitetta, käyttäjätunnustasi tai salasanaasi. Lokit sensuroidaan tässä puhelimessa.</string>
+    <string name="feedback_privacy_note">Julkaistaan julkisena GitHub-issuena, jota voit seurata. Lokit ja kuvakaappaus menevät vain OpenCode Mobile -tiimille, ja ne sensuroidaan tässä puhelimessa. Ei sisällä palvelimesi osoitetta, käyttäjätunnustasi tai salasanaasi.</string>
+    <string name="feedback_github_prompt">Haluatko mieluummin julkaista sen itse omalla GitHub-tililläsi?</string>
+    <string name="feedback_github_open">Avaa GitHub</string>
     <string name="feedback_error_offline">Olet offline-tilassa. Ilmoitus säilyy täällä – yritä uudelleen, kun yhteys on käytössä.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Lähetit juuri ilmoituksen. Yritä uudelleen %1$d s kuluttua.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Tiimi selvittää asian.</string>
     <string name="feedback_sent_idea">Kiitos ideasta.</string>
     <string name="feedback_sent_reference">Viite %1$s</string>
+    <string name="feedback_sent_posting">Julkaistaan GitHubiin…</string>
+    <string name="feedback_sent_github_title">Kiitos – se on GitHubissa</string>
+    <string name="feedback_sent_github_message">Seuraa sitä nähdäksesi vastaukset ja korjaukset. Lokisi ja kuvakaappauksesi pysyivät yksityisinä.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Se näkyy pian GitHubissa. Etsi raporttisi sieltä seurataksesi vastauksia.</string>
+    <string name="feedback_sent_find">Etsi GitHubista</string>
+    <string name="feedback_sent_open_issue">Avaa issue</string>
+    <string name="feedback_sent_open_search">Avaa haku</string>
+    <string name="feedback_sent_copy_link">Kopioi linkki</string>
     <string name="feedback_share_chooser_title">Jaa ilmoitus</string>
     <string name="feedback_dictation_microphone_off">Mikrofonin käyttö on pois päältä</string>
     <string name="feedback_dictation_listening">Kuunnellaan · %1$s</string>

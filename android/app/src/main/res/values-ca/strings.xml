@@ -1232,6 +1232,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Envia comentaris</string>
     <string name="settings_send_feedback_subtitle">Informa d\'un error o comparteix una idea</string>
+    <string name="settings_github_issue_title">Obre una incidència a GitHub</string>
+    <string name="settings_github_issue_subtitle">Publica-la tu mateix amb el teu compte de GitHub</string>
     <string name="settings_hide_user_directory_title">Amaga la carpeta d\'usuari</string>
     <string name="settings_hide_user_directory_subtitle">Mostra ~/Projects/… en lloc de /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Finestra de recents</string>
@@ -1394,7 +1396,9 @@
     <string name="feedback_kind_idea">Idea</string>
     <string name="feedback_placeholder_bug">Què ha passat? Què t\'esperaves?</string>
     <string name="feedback_placeholder_idea">Què faria millor OpenCode per a tu?</string>
-    <string name="feedback_privacy_note">Només arriba a l\'equip d\'OpenCode Mobile. Mai inclou l\'adreça del servidor, el nom d\'usuari ni la contrasenya. Les dades sensibles dels registres s\'oculten en aquest telèfon.</string>
+    <string name="feedback_privacy_note">Es publica com una incidència pública a GitHub que pots seguir. Els registres i la captura de pantalla només arriben a l\'equip d\'OpenCode Mobile i les dades sensibles s\'hi oculten en aquest telèfon. Mai inclou l\'adreça del servidor, el nom d\'usuari ni la contrasenya.</string>
+    <string name="feedback_github_prompt">Prefereixes publicar-la tu mateix amb el teu compte de GitHub?</string>
+    <string name="feedback_github_open">Obre GitHub</string>
     <string name="feedback_error_offline">No tens connexió. L\'informe es conserva aquí; torna-ho a provar quan estiguis connectat.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Acabes d\'enviar un informe. Torna-ho a provar d\'aquí a %1$d s.</item>
@@ -1457,6 +1461,15 @@
     <string name="feedback_sent_bug">L\'equip ho revisarà.</string>
     <string name="feedback_sent_idea">Gràcies per la idea.</string>
     <string name="feedback_sent_reference">Ref. %1$s</string>
+    <string name="feedback_sent_posting">S\'està publicant a GitHub…</string>
+    <string name="feedback_sent_github_title">Gràcies, ja és a GitHub</string>
+    <string name="feedback_sent_github_message">Segueix-la per veure\'n les respostes i les correccions. Els teus registres i la captura de pantalla s\'han mantingut privats.</string>
+    <string name="feedback_sent_issue">Incidència #%1$s</string>
+    <string name="feedback_sent_later_message">Aviat serà a GitHub. Cerca-hi el teu informe per seguir les respostes.</string>
+    <string name="feedback_sent_find">Troba-la a GitHub</string>
+    <string name="feedback_sent_open_issue">Obre la incidència</string>
+    <string name="feedback_sent_open_search">Obre la cerca</string>
+    <string name="feedback_sent_copy_link">Copia l\'enllaç</string>
     <string name="feedback_share_chooser_title">Comparteix l\'informe</string>
     <string name="feedback_dictation_microphone_off">L\'accés al micròfon està desactivat</string>
     <string name="feedback_dictation_listening">Escoltant · %1$s</string>

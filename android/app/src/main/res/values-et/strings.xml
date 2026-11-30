@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Saada tagasisidet</string>
     <string name="settings_send_feedback_subtitle">Anna teada veast või jaga ideed</string>
+    <string name="settings_github_issue_title">Ava GitHubi issue</string>
+    <string name="settings_github_issue_subtitle">Postita see ise oma GitHubi kontoga</string>
     <string name="settings_hide_user_directory_title">Peida kasutajakaust</string>
     <string name="settings_hide_user_directory_subtitle">Näita ~/Projects/… asemel /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Hiljutiste ajavahemik</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Idee</string>
     <string name="feedback_placeholder_bug">Mis juhtus? Mida ootasid?</string>
     <string name="feedback_placeholder_idea">Mis muudaks OpenCode\'i sinu jaoks paremaks?</string>
-    <string name="feedback_privacy_note">Läheb ainult OpenCode Mobile\'i meeskonnale. Ei sisalda kunagi sinu serveri aadressi, kasutajanime ega parooli. Logidest eemaldatakse sellel telefonil tundlikud andmed.</string>
+    <string name="feedback_privacy_note">Postitatakse avaliku GitHubi issue\'na, mida saad jälgida. Logid ja ekraanipilt lähevad ainult OpenCode Mobile\'i meeskonnale ning neist eemaldatakse sellel telefonil tundlikud andmed. Ei sisalda kunagi sinu serveri aadressi, kasutajanime ega parooli.</string>
+    <string name="feedback_github_prompt">Kas eelistad selle ise oma GitHubi kontoga postitada?</string>
+    <string name="feedback_github_open">Ava GitHub</string>
     <string name="feedback_error_offline">Oled võrguühenduseta. Sinu aruanne jääb siia – proovi uuesti, kui oled ühenduses.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Saatsid just aruande. Proovi uuesti %1$d s pärast.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Meeskond uurib seda.</string>
     <string name="feedback_sent_idea">Aitäh idee eest.</string>
     <string name="feedback_sent_reference">Viide %1$s</string>
+    <string name="feedback_sent_posting">Postitamine GitHubi…</string>
+    <string name="feedback_sent_github_title">Aitäh — see on GitHubis</string>
+    <string name="feedback_sent_github_message">Jälgi seda, et näha vastuseid ja parandusi. Sinu logid ja ekraanipilt jäid privaatseks.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">See ilmub peagi GitHubi. Otsi sealt oma raportit, et vastuseid jälgida.</string>
+    <string name="feedback_sent_find">Leia GitHubist</string>
+    <string name="feedback_sent_open_issue">Ava issue</string>
+    <string name="feedback_sent_open_search">Ava otsing</string>
+    <string name="feedback_sent_copy_link">Kopeeri link</string>
     <string name="feedback_share_chooser_title">Jaga aruannet</string>
     <string name="feedback_dictation_microphone_off">Mikrofoni juurdepääs on välja lülitatud</string>
     <string name="feedback_dictation_listening">Kuulan · %1$s</string>

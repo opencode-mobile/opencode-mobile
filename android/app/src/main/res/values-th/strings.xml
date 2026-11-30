@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ส่งความคิดเห็น</string>
     <string name="settings_send_feedback_subtitle">รายงานข้อบกพร่องหรือแชร์ไอเดีย</string>
+    <string name="settings_github_issue_title">เปิด Issue บน GitHub</string>
+    <string name="settings_github_issue_subtitle">โพสต์เองด้วยบัญชี GitHub ของคุณ</string>
     <string name="settings_hide_user_directory_title">ซ่อนโฟลเดอร์ผู้ใช้</string>
     <string name="settings_hide_user_directory_subtitle">แสดง ~/Projects/… แทน /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">ช่วงเวลาล่าสุด</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">ไอเดีย</string>
     <string name="feedback_placeholder_bug">เกิดอะไรขึ้น? คุณคาดหวังอะไร?</string>
     <string name="feedback_placeholder_idea">อะไรจะทำให้ OpenCode ดีขึ้นสำหรับคุณ?</string>
-    <string name="feedback_privacy_note">ส่งถึงทีม OpenCode Mobile เท่านั้น ไม่รวมที่อยู่เซิร์ฟเวอร์ ชื่อผู้ใช้ หรือรหัสผ่านของคุณ บันทึกจะถูกปกปิดข้อมูลบนโทรศัพท์เครื่องนี้</string>
+    <string name="feedback_privacy_note">โพสต์เป็น Issue สาธารณะบน GitHub ที่คุณติดตามได้ บันทึกและภาพหน้าจอจะส่งถึงทีม OpenCode Mobile เท่านั้นและถูกปกปิดข้อมูลบนโทรศัพท์เครื่องนี้ ไม่รวมที่อยู่เซิร์ฟเวอร์ ชื่อผู้ใช้ หรือรหัสผ่านของคุณ</string>
+    <string name="feedback_github_prompt">อยากโพสต์เองด้วยบัญชี GitHub ของคุณไหม</string>
+    <string name="feedback_github_open">เปิด GitHub</string>
     <string name="feedback_error_offline">คุณออฟไลน์อยู่ รายงานของคุณถูกเก็บไว้ที่นี่ — ลองอีกครั้งเมื่อเชื่อมต่อแล้ว</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">คุณเพิ่งส่งรายงานไป ลองอีกครั้งใน %1$d วินาที</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">ทีมจะตรวจสอบเรื่องนี้</string>
     <string name="feedback_sent_idea">ขอบคุณสำหรับไอเดีย</string>
     <string name="feedback_sent_reference">อ้างอิง %1$s</string>
+    <string name="feedback_sent_posting">กำลังโพสต์บน GitHub…</string>
+    <string name="feedback_sent_github_title">ขอบคุณ — โพสต์บน GitHub แล้ว</string>
+    <string name="feedback_sent_github_message">ติดตามเพื่อดูคำตอบและการแก้ไข บันทึกและภาพหน้าจอของคุณยังเป็นส่วนตัว</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">จะขึ้นบน GitHub ในไม่ช้า ค้นหารายงานของคุณที่นั่นเพื่อติดตามคำตอบ</string>
+    <string name="feedback_sent_find">ค้นหาบน GitHub</string>
+    <string name="feedback_sent_open_issue">เปิด Issue</string>
+    <string name="feedback_sent_open_search">เปิดการค้นหา</string>
+    <string name="feedback_sent_copy_link">คัดลอกลิงก์</string>
     <string name="feedback_share_chooser_title">แชร์รายงาน</string>
     <string name="feedback_dictation_microphone_off">การเข้าถึงไมโครโฟนปิดอยู่</string>
     <string name="feedback_dictation_listening">กำลังฟัง · %1$s</string>

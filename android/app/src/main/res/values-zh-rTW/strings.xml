@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">傳送意見回饋</string>
     <string name="settings_send_feedback_subtitle">回報錯誤或分享想法</string>
+    <string name="settings_github_issue_title">在 GitHub 上建立 Issue</string>
+    <string name="settings_github_issue_subtitle">用你自己的 GitHub 帳號發布</string>
     <string name="settings_hide_user_directory_title">隱藏使用者目錄</string>
     <string name="settings_hide_user_directory_subtitle">顯示 ~/Projects/…，而非 /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">最近時間範圍</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">想法</string>
     <string name="feedback_placeholder_bug">發生了什麼事？你原本預期會怎樣？</string>
     <string name="feedback_placeholder_idea">怎樣能讓 OpenCode 更符合你的需求？</string>
-    <string name="feedback_privacy_note">只會傳送給 OpenCode Mobile 團隊。絕不包含你的伺服器位址、使用者名稱或密碼。記錄會在這支手機上先行遮蔽。</string>
+    <string name="feedback_privacy_note">會以公開的 GitHub Issue 發布，你可以追蹤進度。記錄和螢幕截圖只會傳送給 OpenCode Mobile 團隊，並在這支手機上先行遮蔽。絕不包含你的伺服器位址、使用者名稱或密碼。</string>
+    <string name="feedback_github_prompt">想用自己的 GitHub 帳號發布嗎？</string>
+    <string name="feedback_github_open">開啟 GitHub</string>
     <string name="feedback_error_offline">你目前離線。報告會保留在這裡，連線後請再試一次。</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">你剛送出過報告。請於 %1$d 秒後再試。</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">團隊會著手調查。</string>
     <string name="feedback_sent_idea">謝謝你的想法。</string>
     <string name="feedback_sent_reference">參考編號 %1$s</string>
+    <string name="feedback_sent_posting">正在發布到 GitHub…</string>
+    <string name="feedback_sent_github_title">謝謝，已發布到 GitHub</string>
+    <string name="feedback_sent_github_message">追蹤它即可查看回覆和修正進度。你的記錄和螢幕截圖仍保持私密。</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">稍後就會出現在 GitHub 上。在那裡搜尋你的回報即可追蹤回覆。</string>
+    <string name="feedback_sent_find">在 GitHub 上尋找</string>
+    <string name="feedback_sent_open_issue">開啟 Issue</string>
+    <string name="feedback_sent_open_search">開啟搜尋</string>
+    <string name="feedback_sent_copy_link">複製連結</string>
     <string name="feedback_share_chooser_title">分享報告</string>
     <string name="feedback_dictation_microphone_off">麥克風存取已關閉</string>
     <string name="feedback_dictation_listening">聆聽中 · %1$s</string>

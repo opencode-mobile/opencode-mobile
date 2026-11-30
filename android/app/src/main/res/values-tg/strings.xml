@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Фиристодани фикру мулоҳиза</string>
     <string name="settings_send_feedback_subtitle">Дар бораи хато хабар диҳед ё ғоя мубодила кунед</string>
+    <string name="settings_github_issue_title">Кушодани issue дар GitHub</string>
+    <string name="settings_github_issue_subtitle">Онро худатон бо ҳисоби GitHub-и худ нашр кунед</string>
     <string name="settings_hide_user_directory_title">Пинҳон кардани ҷузвадони корбар</string>
     <string name="settings_hide_user_directory_subtitle">~/Projects/… ба ҷои /Users/you/Projects/… нишон дода мешавад</string>
     <string name="settings_recent_window_title">Фосилаи охирин</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Ғоя</string>
     <string name="feedback_placeholder_bug">Чӣ шуд? Чӣ интизор будед?</string>
     <string name="feedback_placeholder_idea">Кадом чиз OpenCode-ро барои шумо беҳтар мекунад?</string>
-    <string name="feedback_privacy_note">Танҳо ба ҷамоаи OpenCode Mobile мерасад. Суроға, номи корбар ё рамзи сервери шумо ҳеҷ гоҳ дохил намешавад. Логҳо дар худи ин телефон пинҳон карда мешаванд.</string>
+    <string name="feedback_privacy_note">Ҳамчун issue-и оммавӣ дар GitHub нашр мешавад, ки шумо онро пайгирӣ карда метавонед. Логҳо ва скриншот танҳо ба ҷамоаи OpenCode Mobile мерасанд ва дар худи ин телефон пинҳон карда мешаванд. Суроға, номи корбар ё рамзи сервери шумо ҳеҷ гоҳ дохил намешавад.</string>
+    <string name="feedback_github_prompt">Мехоҳед онро худатон бо ҳисоби GitHub-и худ нашр кунед?</string>
+    <string name="feedback_github_open">Кушодани GitHub</string>
     <string name="feedback_error_offline">Шумо оффлайн ҳастед. Ҳисоботи шумо дар ин ҷо нигоҳ дошта мешавад — вақте пайваст шудед, аз нав кӯшиш кунед.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Шумо навакак ҳисобот фиристодед. Баъд аз %1$d сония аз нав кӯшиш кунед.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Ҷамоа онро баррасӣ мекунад.</string>
     <string name="feedback_sent_idea">Барои ғоя ташаккур.</string>
     <string name="feedback_sent_reference">Рақами пайгирӣ %1$s</string>
+    <string name="feedback_sent_posting">Дар GitHub нашр шуда истодааст…</string>
+    <string name="feedback_sent_github_title">Ташаккур — он дар GitHub аст</string>
+    <string name="feedback_sent_github_message">Барои ҷавобҳо ва ислоҳҳо онро пайгирӣ кунед. Логҳо ва скриншоти шумо махфӣ монданд.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">Он ба наздикӣ дар GitHub пайдо мешавад. Барои пайгирии ҷавобҳо гузориши худро дар он ҷо ҷустуҷӯ кунед.</string>
+    <string name="feedback_sent_find">Ёфтан дар GitHub</string>
+    <string name="feedback_sent_open_issue">Кушодани issue</string>
+    <string name="feedback_sent_open_search">Кушодани ҷустуҷӯ</string>
+    <string name="feedback_sent_copy_link">Нусха бардоштани пайванд</string>
     <string name="feedback_share_chooser_title">Мубодилаи ҳисобот</string>
     <string name="feedback_dictation_microphone_off">Дастрасӣ ба микрофон хомӯш аст</string>
     <string name="feedback_dictation_listening">Гӯш мекунад · %1$s</string>

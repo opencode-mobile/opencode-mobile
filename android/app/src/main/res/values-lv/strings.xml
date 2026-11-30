@@ -1232,6 +1232,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Sūtīt atsauksmi</string>
     <string name="settings_send_feedback_subtitle">Ziņo par kļūdu vai dalies ar ideju</string>
+    <string name="settings_github_issue_title">Izveidot GitHub pieteikumu</string>
+    <string name="settings_github_issue_subtitle">Publicē to pats ar savu GitHub kontu</string>
     <string name="settings_hide_user_directory_title">Slēpt lietotāja direktoriju</string>
     <string name="settings_hide_user_directory_subtitle">Rādīt ~/Projects/… nevis /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Nesenības periods</string>
@@ -1394,7 +1396,9 @@
     <string name="feedback_kind_idea">Ideja</string>
     <string name="feedback_placeholder_bug">Kas notika? Ko tu gaidīji?</string>
     <string name="feedback_placeholder_idea">Kas padarītu OpenCode labāku tev?</string>
-    <string name="feedback_privacy_note">Tiek nosūtīts tikai OpenCode Mobile komandai. Nekad neietver tava servera adresi, lietotājvārdu vai paroli. Slepenie dati žurnālos tiek noslēpti šajā tālrunī.</string>
+    <string name="feedback_privacy_note">Tiek publicēts kā publisks GitHub pieteikums, kam vari sekot. Žurnāli un ekrānuzņēmums tiek nosūtīti tikai OpenCode Mobile komandai, un slepenie dati tajos tiek noslēpti šajā tālrunī. Nekad neietver tava servera adresi, lietotājvārdu vai paroli.</string>
+    <string name="feedback_github_prompt">Vēlies to publicēt pats ar savu GitHub kontu?</string>
+    <string name="feedback_github_open">Atvērt GitHub</string>
     <string name="feedback_error_offline">Jūs esat bezsaistē. Jūsu ziņojums tiek glabāts šeit — mēģiniet vēlreiz, kad būsiet tiešsaistē.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="zero">Jūs tikko nosūtījāt ziņojumu. Mēģiniet vēlreiz pēc %1$d s.</item>
@@ -1457,6 +1461,15 @@
     <string name="feedback_sent_bug">Komanda to izskatīs.</string>
     <string name="feedback_sent_idea">Paldies par ideju.</string>
     <string name="feedback_sent_reference">Atsauce %1$s</string>
+    <string name="feedback_sent_posting">Publicē GitHub…</string>
+    <string name="feedback_sent_github_title">Paldies — tas ir GitHub</string>
+    <string name="feedback_sent_github_message">Seko tam, lai redzētu atbildes un labojumus. Tavi žurnāli un ekrānuzņēmums palika privāti.</string>
+    <string name="feedback_sent_issue">Pieteikums #%1$s</string>
+    <string name="feedback_sent_later_message">Drīz tas būs GitHub. Meklē tur savu ziņojumu, lai sekotu atbildēm.</string>
+    <string name="feedback_sent_find">Atrast GitHub</string>
+    <string name="feedback_sent_open_issue">Atvērt pieteikumu</string>
+    <string name="feedback_sent_open_search">Atvērt meklēšanu</string>
+    <string name="feedback_sent_copy_link">Kopēt saiti</string>
     <string name="feedback_share_chooser_title">Kopīgot ziņojumu</string>
     <string name="feedback_dictation_microphone_off">Piekļuve mikrofonam ir izslēgta</string>
     <string name="feedback_dictation_listening">Klausās · %1$s</string>

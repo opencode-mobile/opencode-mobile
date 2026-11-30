@@ -1161,6 +1161,8 @@
     </plurals>
     <string name="settings_send_feedback_title">Send afturmelding</string>
     <string name="settings_send_feedback_subtitle">Boða frá feili ella deil eitt hugskot</string>
+    <string name="settings_github_issue_title">Stovna eitt GitHub-mál</string>
+    <string name="settings_github_issue_subtitle">Legg tað út við tínari egnu GitHub-kontu</string>
     <string name="settings_hide_user_directory_title">Fjal brúkaramappu</string>
     <string name="settings_hide_user_directory_subtitle">Vís ~/Projects/… í staðin fyri /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">Nýligt tíðarskeið</string>
@@ -1319,7 +1321,9 @@
     <string name="feedback_kind_idea">Hugskot</string>
     <string name="feedback_placeholder_bug">Hvat hendi? Hvat væntaði tú?</string>
     <string name="feedback_placeholder_idea">Hvat kundi gjørt OpenCode betri fyri teg?</string>
-    <string name="feedback_privacy_note">Fer einans til OpenCode Mobile toymið. Inniheldur ongantíð ambætaraadressuna, brúkaranavnið ella loyniorðið hjá tær. Viðkvæmar upplýsingar í loggum verða fjaldar á hesum telefonini.</string>
+    <string name="feedback_privacy_note">Verður lagt út sum eitt alment GitHub-mál, sum tú kanst fylgja. Loggar og skermmyndin fara einans til OpenCode Mobile toymið, og viðkvæmar upplýsingar í teimum verða fjaldar á hesi telefonini. Inniheldur ongantíð ambætaraadressuna, brúkaranavnið ella loyniorðið hjá tær.</string>
+    <string name="feedback_github_prompt">Vilt tú heldur leggja tað út við tínari egnu GitHub-kontu?</string>
+    <string name="feedback_github_open">Lat GitHub upp</string>
     <string name="feedback_error_offline">Tú ert ikki á netinum. Fráboðanin verður goymd her – royn aftur, tá tú ert sambondur.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="one">Tú sendi júst eina fráboðan. Royn aftur um %1$d s.</item>
@@ -1374,6 +1378,15 @@
     <string name="feedback_sent_bug">Toymið kannar hetta.</string>
     <string name="feedback_sent_idea">Takk fyri hugskotið.</string>
     <string name="feedback_sent_reference">Ref %1$s</string>
+    <string name="feedback_sent_posting">Leggur út á GitHub…</string>
+    <string name="feedback_sent_github_title">Takk — tað er á GitHub</string>
+    <string name="feedback_sent_github_message">Fylg við fyri at fáa svar og rættingar. Loggarnir og skermmyndin hjá tær vórðu ikki almannakunngjørd.</string>
+    <string name="feedback_sent_issue">Mál #%1$s</string>
+    <string name="feedback_sent_later_message">Tað kemur á GitHub um eina løtu. Leita eftir fráboðanini har fyri at fylgja svarunum.</string>
+    <string name="feedback_sent_find">Finn tað á GitHub</string>
+    <string name="feedback_sent_open_issue">Lat málið upp</string>
+    <string name="feedback_sent_open_search">Lat leiting upp</string>
+    <string name="feedback_sent_copy_link">Avrita leinki</string>
     <string name="feedback_share_chooser_title">Deil fráboðan</string>
     <string name="feedback_dictation_microphone_off">Atgongd til mikrofon er sløkt</string>
     <string name="feedback_dictation_listening">Lurtar · %1$s</string>

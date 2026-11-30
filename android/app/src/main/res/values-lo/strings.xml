@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">ສົ່ງຄຳຕິຊົມ</string>
     <string name="settings_send_feedback_subtitle">ລາຍງານບັກ ຫຼື ແບ່ງປັນແນວຄິດ</string>
+    <string name="settings_github_issue_title">ເປີດ issue ໃນ GitHub</string>
+    <string name="settings_github_issue_subtitle">ໂພສດ້ວຍຕົນເອງຜ່ານບັນຊີ GitHub ຂອງທ່ານ</string>
     <string name="settings_hide_user_directory_title">ເຊື່ອງໂຟນເດີຜູ້ໃຊ້</string>
     <string name="settings_hide_user_directory_subtitle">ສະແດງ ~/Projects/… ແທນ /Users/you/Projects/…</string>
     <string name="settings_recent_window_title">ຊ່ວງເວລາຫຼ້າສຸດ</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">ແນວຄິດ</string>
     <string name="feedback_placeholder_bug">ເກີດຫຍັງຂຶ້ນ? ທ່ານຄາດຫວັງຫຍັງ?</string>
     <string name="feedback_placeholder_idea">ສິ່ງໃດຈະເຮັດໃຫ້ OpenCode ດີຂຶ້ນສຳລັບທ່ານ?</string>
-    <string name="feedback_privacy_note">ສົ່ງໃຫ້ທີມ OpenCode Mobile ເທົ່ານັ້ນ. ບໍ່ລວມທີ່ຢູ່ເຊີບເວີ, ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານຂອງທ່ານ. ບັນທຶກຖືກປິດບັງໃນໂທລະສັບນີ້.</string>
+    <string name="feedback_privacy_note">ໂພສເປັນ issue ສາທາລະນະໃນ GitHub ທີ່ທ່ານຕິດຕາມໄດ້. ບັນທຶກ ແລະ ພາບໜ້າຈໍຈະສົ່ງໃຫ້ທີມ OpenCode Mobile ເທົ່ານັ້ນ ແລະ ຖືກປິດບັງໃນໂທລະສັບນີ້. ບໍ່ລວມທີ່ຢູ່ເຊີບເວີ, ຊື່ຜູ້ໃຊ້ ຫຼື ລະຫັດຜ່ານຂອງທ່ານ.</string>
+    <string name="feedback_github_prompt">ຕ້ອງການໂພສດ້ວຍຕົນເອງຜ່ານບັນຊີ GitHub ຂອງທ່ານບໍ?</string>
+    <string name="feedback_github_open">ເປີດ GitHub</string>
     <string name="feedback_error_offline">ທ່ານອອບໄລນ໌. ລາຍງານຂອງທ່ານຖືກເກັບໄວ້ທີ່ນີ້ — ລອງໃໝ່ເມື່ອເຊື່ອມຕໍ່ແລ້ວ.</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">ທ່ານຫາກໍສົ່ງລາຍງານ. ລອງໃໝ່ໃນ %1$d ວິ.</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">ທີມງານຈະກວດສອບ.</string>
     <string name="feedback_sent_idea">ຂອບໃຈສຳລັບແນວຄິດ.</string>
     <string name="feedback_sent_reference">ອ້າງອີງ %1$s</string>
+    <string name="feedback_sent_posting">ກຳລັງໂພສໃນ GitHub…</string>
+    <string name="feedback_sent_github_title">ຂອບໃຈ — ຢູ່ໃນ GitHub ແລ້ວ</string>
+    <string name="feedback_sent_github_message">ຕິດຕາມເພື່ອເບິ່ງຄຳຕອບ ແລະ ການແກ້ໄຂ. ບັນທຶກ ແລະ ພາບໜ້າຈໍຂອງທ່ານຍັງເປັນສ່ວນຕົວ.</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">ຈະຂຶ້ນໃນ GitHub ໃນໄວໆນີ້. ຊອກຫາລາຍງານຂອງທ່ານຢູ່ທີ່ນັ້ນເພື່ອຕິດຕາມຄຳຕອບ.</string>
+    <string name="feedback_sent_find">ຊອກຫາໃນ GitHub</string>
+    <string name="feedback_sent_open_issue">ເປີດ issue</string>
+    <string name="feedback_sent_open_search">ເປີດການຊອກຫາ</string>
+    <string name="feedback_sent_copy_link">ສຳເນົາລິ້ງ</string>
     <string name="feedback_share_chooser_title">ແບ່ງປັນລາຍງານ</string>
     <string name="feedback_dictation_microphone_off">ການເຂົ້າເຖິງໄມໂຄຣໂຟນປິດຢູ່</string>
     <string name="feedback_dictation_listening">ກຳລັງຟັງ · %1$s</string>

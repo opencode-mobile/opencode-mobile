@@ -31,6 +31,7 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
 import dev.opencode.mobile.SupportLinks
+import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
 import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
@@ -185,6 +186,16 @@ fun SettingsScreen(
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.Edit, sendFeedbackTitle),
                     onClick = onSendFeedbackClick,
                     modifier = Modifier.padding(horizontal = 16.dp),
+                )
+
+                val gitHubIssueTitle = stringResource(R.string.settings_github_issue_title)
+                OpenCodeListItem(
+                    title = gitHubIssueTitle,
+                    subtitle = stringResource(R.string.settings_github_issue_subtitle),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.GitFork, gitHubIssueTitle),
+                    onClick = { openExternalLink(context, FeedbackGitHubLinks.CHOOSER_URL) },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsOpenGitHubIssue"),
                 )
 
                 OpenCodeSectionHeader(title = stringResource(R.string.settings_section_appearance))
@@ -775,6 +786,18 @@ private fun openPlayStoreListing(context: Context) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreMarket(packageName))))
     } catch (_: ActivityNotFoundException) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreWeb(packageName))))
+    }
+}
+
+/** Opens [url] in the browser; does nothing when no app handles https links. */
+private fun openExternalLink(
+    context: Context,
+    url: String,
+) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        // No browser on this device: nothing to open.
     }
 }
 

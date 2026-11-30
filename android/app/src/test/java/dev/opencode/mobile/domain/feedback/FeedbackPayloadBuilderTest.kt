@@ -77,6 +77,15 @@ class FeedbackPayloadBuilderTest {
     }
 
     @Test
+    fun document_isFiledAsAPublicIssue() {
+        val document = FeedbackPayloadBuilder.document(report, uid = "anon-uid")
+
+        assertEquals("public", document.string("visibility"))
+        assertEquals(example.string("visibility"), document.string("visibility"))
+        assertEquals("visibility", example.keys.last())
+    }
+
+    @Test
     fun document_carriesAndroidMetadata() {
         val document = FeedbackPayloadBuilder.document(report, uid = "anon-uid")
         val app = document.getValue("app").jsonObject

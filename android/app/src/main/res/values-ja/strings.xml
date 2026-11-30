@@ -1090,6 +1090,8 @@
     </plurals>
     <string name="settings_send_feedback_title">フィードバックを送信</string>
     <string name="settings_send_feedback_subtitle">不具合の報告やアイデアの共有</string>
+    <string name="settings_github_issue_title">GitHubでIssueを作成</string>
+    <string name="settings_github_issue_subtitle">自分のGitHubアカウントで投稿</string>
     <string name="settings_hide_user_directory_title">ユーザーディレクトリを隠す</string>
     <string name="settings_hide_user_directory_subtitle">/Users/you/Projects/… の代わりに ~/Projects/… を表示</string>
     <string name="settings_recent_window_title">最近の期間</string>
@@ -1244,7 +1246,9 @@
     <string name="feedback_kind_idea">アイデア</string>
     <string name="feedback_placeholder_bug">何が起きましたか？ どうなると思っていましたか？</string>
     <string name="feedback_placeholder_idea">OpenCodeがもっと便利になるには、何があるとよいですか？</string>
-    <string name="feedback_privacy_note">OpenCode Mobileのチームだけに送信されます。サーバーのアドレス、ユーザー名、パスワードは含まれません。ログはこの端末で伏せ字処理されます。</string>
+    <string name="feedback_privacy_note">フォローできる公開のGitHub Issueとして投稿されます。ログとスクリーンショットはOpenCode Mobileのチームだけに送信され、この端末で伏せ字処理されます。サーバーのアドレス、ユーザー名、パスワードは含まれません。</string>
+    <string name="feedback_github_prompt">自分のGitHubアカウントで投稿しますか？</string>
+    <string name="feedback_github_open">GitHubを開く</string>
     <string name="feedback_error_offline">オフラインです。レポートはここに保存されています。接続したらもう一度お試しください。</string>
     <plurals name="feedback_error_rate_limited">
         <item quantity="other">レポートを送信したばかりです。%1$d秒後にもう一度お試しください。</item>
@@ -1291,6 +1295,15 @@
     <string name="feedback_sent_bug">チームが確認します。</string>
     <string name="feedback_sent_idea">アイデアをありがとうございます。</string>
     <string name="feedback_sent_reference">参照番号 %1$s</string>
+    <string name="feedback_sent_posting">GitHubに投稿しています…</string>
+    <string name="feedback_sent_github_title">ありがとうございます。GitHubに投稿されました</string>
+    <string name="feedback_sent_github_message">返信や修正はIssueをフォローして確認できます。ログとスクリーンショットは非公開のままです。</string>
+    <string name="feedback_sent_issue">Issue #%1$s</string>
+    <string name="feedback_sent_later_message">まもなくGitHubに表示されます。返信を確認するには、GitHubでレポートを検索してください。</string>
+    <string name="feedback_sent_find">GitHubで探す</string>
+    <string name="feedback_sent_open_issue">Issueを開く</string>
+    <string name="feedback_sent_open_search">検索を開く</string>
+    <string name="feedback_sent_copy_link">リンクをコピー</string>
     <string name="feedback_share_chooser_title">レポートを共有</string>
     <string name="feedback_dictation_microphone_off">マイクへのアクセスがオフです</string>
     <string name="feedback_dictation_listening">聞き取り中 · %1$s</string>
