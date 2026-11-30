@@ -85,12 +85,15 @@ jobs:
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
 
-      - name: Run ktlint and Android Lint
+      # Pre-existing style debt; keep visible but do not block PR merge yet.
+      - name: Run ktlint
         continue-on-error: true
-        run: >-
-          ./gradlew --stacktrace
-          :hexcode:ktlintCheck :hexcode:lintDebug
-          :voice-engine:ktlintCheck :voice-engine:lintDebug
+        run: ./gradlew :hexcode:ktlintCheck :voice-engine:ktlintCheck --continue --stacktrace
+
+      # Lint errors fail the job; warnings only report. A separate step, so a
+      # ktlint failure above cannot stop Gradle before lint runs.
+      - name: Run Android Lint
+        run: ./gradlew :hexcode:lintDebug :voice-engine:lintDebug --continue --stacktrace
 
       - name: Run unit tests
         run: ./gradlew :hexcode:testDebugUnitTest :voice-engine:testDebugUnitTest --stacktrace

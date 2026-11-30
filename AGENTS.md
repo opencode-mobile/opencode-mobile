@@ -290,9 +290,9 @@ are symlinks; restore them with `./scripts/sync-agent-links.sh` if missing.
   macOS + Xcode; use the macOS GitHub Actions workflows.
 - No KVM, so no emulator, `./run-android.sh`, or `connectedDebugAndroidTest`.
   Validate with `./gradlew :app:assembleDebug` plus the JVM unit-test suites.
-- `ktlintCheck` and `lintDebug` currently report violations; Android Checks
-  soft-fails those steps and hard-fails on unit tests. That is not an
-  environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
+- `ktlintCheck` currently reports violations; Android Checks soft-fails that
+  step. Android Lint (`lintDebug`) and unit tests hard-fail: a lint error
+  fails the check, warnings do not. That is not an environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
   `ConnectionProfileStoreTest`) are flaky; re-run or run the class alone.
 - `shared/markdown-core` is a separate Gradle module rooted at
   `/workspace/shared/markdown-core`, not under `android/`.

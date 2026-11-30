@@ -64,8 +64,9 @@ launch argument `-HexCodeGallery YES`.
 
 ## Checks
 
-- `.github/workflows/hexcode-android-checks.yml`: ktlint and Android Lint
-  (soft-fail) and unit tests for `:hexcode` and `:voice-engine`.
+- `.github/workflows/hexcode-android-checks.yml`: ktlint (soft-fail),
+  Android Lint (errors fail), and unit tests for `:hexcode` and
+  `:voice-engine`.
 - `.github/workflows/hexcode-ios-checks.yml`: builds the `Hex Code` scheme
   and runs its unit tests.
 - Each one runs only when a pull request touches its app's paths; its
