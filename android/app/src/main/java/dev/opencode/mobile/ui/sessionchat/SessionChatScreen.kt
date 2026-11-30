@@ -106,6 +106,7 @@ import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeComposerPastedContent
 import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionItem
@@ -1810,12 +1811,15 @@ private fun SessionChatScreenBody(
             onOpenLink = { openSessionExternalLink(sheetContext, it) },
         )
         // The thought opened from the Thinking pill. The Screen Model owns it, so the text keeps
-        // streaming in and settles in place (#1118).
+        // streaming in and settles in place (#1118). It rests at half height from the first
+        // frame, so streaming grows the body inside it and never moves the sheet or its footer.
         val thinkingLabel = stringResource(R.string.component_thinking_ellipsis)
         SessionChatToolDetailSheet(
             target = uiState.presentedThought?.detailTarget(thinkingLabel, rememberUiTextLookup()),
             onDismiss = viewModel::closeThought,
             onOpenLink = { openSessionExternalLink(sheetContext, it) },
+            height = OpenCodeBottomSheetHeight.Half,
+            followsBottom = uiState.presentedThought?.isStreaming == true,
         )
 
         // Waits for any screen-local sheet to close so the Timeline Style picker never
