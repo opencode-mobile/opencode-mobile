@@ -9,7 +9,9 @@ plugins {
 // app has its own UI kit. Code moved here from :app keeps its `dev.opencode.mobile.*` packages, so :app reads it as before.
 android {
     namespace = "dev.opencode.kit"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 24

@@ -76,9 +76,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
       # Pre-existing style/lint debt; keep visible but do not block PR merge yet.
       # Hex Code's modules run in hexcode-android-checks.yml, not here.

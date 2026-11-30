@@ -111,9 +111,11 @@ val appLanguages =
 
 android {
     namespace = "dev.opencode.mobile"
-    // Compose BOM 2026.09 and hilt-navigation-compose 1.4 require compile SDK 37.
+    // Compose 1.13 (BOM 2026.11) requires compile SDK 37.1; hilt-navigation-compose 1.4 needs 37.
     // targetSdk stays 36 so the app does not opt in to new runtime behavior.
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     // Pin NDK so release builds can package native debug symbols for Play.
     ndkVersion = "27.2.12479018"
     defaultConfig {
