@@ -97,14 +97,29 @@ object MarkdownTableColumnLayout {
     }
 
     /**
-     * The longest whitespace-separated word of [text] by character count, which callers measure
-     * as the cell's unbreakable width. Empty when [text] has no word.
+     * Where the words of a cell's rendered text start and end, as UTF-16 offsets in pairs:
+     * `[start0, end0, start1, end1, …]`, end exclusive. Words are split at spaces, tabs and line
+     * breaks only, so an inline code span's thin-space padding stays part of its word. Callers
+     * measure each range in the cell's own styling and take the widest as the column's
+     * unbreakable minimum.
      */
-    fun longestWord(text: String): String {
-        var best = ""
-        for (word in text.split(' ', '\n', '\t')) {
-            if (word.length > best.length) best = word
+    fun wordBoundaries(text: String): List<Int> {
+        val bounds = mutableListOf<Int>()
+        var start = -1
+        text.forEachIndexed { index, char ->
+            val breaks = char == ' ' || char == '\n' || char == '\t'
+            if (breaks && start >= 0) {
+                bounds += start
+                bounds += index
+                start = -1
+            } else if (!breaks && start < 0) {
+                start = index
+            }
         }
-        return best
+        if (start >= 0) {
+            bounds += start
+            bounds += text.length
+        }
+        return bounds
     }
 }

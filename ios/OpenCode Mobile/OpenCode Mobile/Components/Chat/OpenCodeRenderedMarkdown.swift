@@ -302,8 +302,7 @@ struct OpenCodeRenderedMarkdown: View {
         for (rowIndex, row) in rows.enumerated() {
             let font = rowIndex == 0 ? headerFont : bodyFont
             for (column, cell) in row.prefix(columnCount).enumerated() {
-                var widths = TableCellWidths()
-                measureTableCell(cell, font: font, codeFont: codeFont, into: &widths)
+                let widths = measureTableCell(cell, font: font, codeFont: codeFont)
                 maxWidths[column] = max(maxWidths[column], ceil(widths.line) + tableCellHalfGutter * 2)
                 minWidths[column] = max(minWidths[column], ceil(widths.word) + tableCellHalfGutter * 2)
             }
@@ -311,43 +310,65 @@ struct OpenCodeRenderedMarkdown: View {
         return MarkdownTableColumnBounds(minWidths: minWidths, maxWidths: maxWidths)
     }
 
-    /// A cell's one-line width and its widest unbreakable run. Inline code counts as one
-    /// unbreakable run in the code font, padded with the thin spaces the renderer adds.
-    private struct TableCellWidths {
-        var line: CGFloat = 0
-        var word: CGFloat = 0
-    }
-
+    /// A cell's one-line width and its widest word. The cell is built once with the fonts the
+    /// renderer uses (semibold for strong, italic for emphasis, bold for links, the medium code
+    /// font with thin-space padding for inline code), and each word is measured in that styling.
+    /// Words come from the shared `MarkdownTableColumnLayout.wordBoundaries`, as on Android.
     private static func measureTableCell(
         _ inlines: [NativeMarkdownInline],
         font: UIFont,
-        codeFont: UIFont,
-        into widths: inout TableCellWidths
-    ) {
-        func width(_ text: String, _ font: UIFont) -> CGFloat {
-            (text as NSString).size(withAttributes: [.font: font]).width
+        codeFont: UIFont
+    ) -> (line: CGFloat, word: CGFloat) {
+        let text = NSMutableAttributedString()
+        appendTableCell(inlines, font: font, codeFont: codeFont, into: text)
+        let line = text.size().width
+        let bounds = MarkdownTableColumnLayout.shared.wordBoundaries(text: text.string).map { $0.intValue }
+        var word: CGFloat = 0
+        for pair in stride(from: 0, to: bounds.count - 1, by: 2) {
+            let range = NSRange(location: bounds[pair], length: bounds[pair + 1] - bounds[pair])
+            word = max(word, text.attributedSubstring(from: range).size().width)
         }
-        func measureText(_ text: String) {
-            widths.line += width(text, font)
-            let word = MarkdownTableColumnLayout.shared.longestWord(text: text)
-            widths.word = max(widths.word, width(word, font))
+        return (line, word)
+    }
+
+    private static func appendTableCell(
+        _ inlines: [NativeMarkdownInline],
+        font: UIFont,
+        codeFont: UIFont,
+        into output: NSMutableAttributedString
+    ) {
+        func append(_ value: String, _ font: UIFont) {
+            output.append(NSAttributedString(string: value, attributes: [.font: font]))
         }
         for inline in inlines {
             switch inline {
             case .text(let value):
-                measureText(value)
+                append(value, font)
             case .imageAlt(let alt):
-                measureText("[image: \(alt)]")
+                append("[image: \(alt)]", font)
             case .code(let value):
-                let codeWidth = width("\u{2009}\(value)\u{2009}", codeFont)
-                widths.line += codeWidth
-                widths.word = max(widths.word, codeWidth)
-            case .emphasis(let children), .strong(let children), .link(_, let children):
-                measureTableCell(children, font: font, codeFont: codeFont, into: &widths)
+                append("\u{2009}\(value)\u{2009}", codeFont)
+            case .emphasis(let children):
+                let italic = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic))
+                    .map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
+                appendTableCell(children, font: italic, codeFont: codeFont, into: output)
+            case .strong(let children):
+                appendTableCell(children, font: weighted(font, .semibold), codeFont: codeFont, into: output)
+            case .link(_, let children):
+                appendTableCell(children, font: weighted(font, .bold), codeFont: codeFont, into: output)
             case .softBreak, .hardBreak:
-                widths.line += width(" ", font)
+                append(" ", font)
             }
         }
+    }
+
+    /// [font] at [weight], keeping its size and any italic trait.
+    private static func weighted(_ font: UIFont, _ weight: UIFont.Weight) -> UIFont {
+        let base = UIFont.systemFont(ofSize: font.pointSize, weight: weight)
+        guard font.fontDescriptor.symbolicTraits.contains(.traitItalic),
+              let italic = base.fontDescriptor.withSymbolicTraits(.traitItalic)
+        else { return base }
+        return UIFont(descriptor: italic, size: font.pointSize)
     }
 
     private var blockSpacing: CGFloat {

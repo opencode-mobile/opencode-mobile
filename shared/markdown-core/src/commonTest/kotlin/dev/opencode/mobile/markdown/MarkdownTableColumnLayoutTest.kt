@@ -61,8 +61,11 @@ class MarkdownTableColumnLayoutTest {
     }
 
     @Test
-    fun longestWordSplitsOnWhitespace() {
-        assertEquals("description", MarkdownTableColumnLayout.longestWord("a long\tdescription\nhere"))
-        assertEquals("", MarkdownTableColumnLayout.longestWord(""))
+    fun wordBoundariesSplitOnSpacesTabsAndLineBreaksOnly() {
+        assertEquals(listOf(0, 1, 2, 6, 7, 18, 19, 23), MarkdownTableColumnLayout.wordBoundaries("a long\tdescription\nhere"))
+        assertEquals(listOf(1, 3), MarkdownTableColumnLayout.wordBoundaries(" ab  "))
+        assertEquals(emptyList(), MarkdownTableColumnLayout.wordBoundaries(""))
+        // An inline code span keeps its thin-space padding inside its word.
+        assertEquals(listOf(0, 8), MarkdownTableColumnLayout.wordBoundaries("\u2009$10.04\u2009"))
     }
 }

@@ -420,18 +420,6 @@ private val TableEdgeInset = MarkdownTableColumnLayout.EDGE_INSET.toFloat().dp
 private val TableCellVerticalPadding = 10.dp
 private val TableShape = RoundedCornerShape(8.dp)
 
-/** Inline code spans anywhere in a cell, each measured as one unbreakable run. */
-private fun tableCellCodeSpans(inlines: List<MarkdownInline>): List<MarkdownInline.Code> =
-    inlines.flatMap { inline ->
-        when (inline) {
-            is MarkdownInline.Code -> listOf(inline)
-            is MarkdownInline.Emphasis -> tableCellCodeSpans(inline.children)
-            is MarkdownInline.Strong -> tableCellCodeSpans(inline.children)
-            is MarkdownInline.Link -> tableCellCodeSpans(inline.children)
-            else -> emptyList()
-        }
-    }
-
 /** One column's width bounds in dp, padding included: widest word and widest one-line cell. */
 private class TableColumnBounds(
     val minWidths: List<Double>,
@@ -457,33 +445,24 @@ private fun TableView(
             val mins = MutableList(columnCount) { 0.0 }
             val maxes = MutableList(columnCount) { 0.0 }
 
-            fun widthDp(
-                text: AnnotatedString,
-                style: TextStyle,
-            ): Double =
-                with(density) {
-                    textMeasurer
-                        .measure(text, style = style, softWrap = false)
-                        .size.width
-                        .toDp()
-                        .value
-                        .toDouble()
-                }
+            fun Float.pxToDp(): Double = with(density) { toDp().value.toDouble() }
             allRows.forEachIndexed { rowIndex, row ->
                 val style = if (rowIndex == 0) headerStyle else bodyStyle
                 row.cells.take(columnCount).forEachIndexed { column, cell ->
                     if (cell.inlines.isEmpty()) return@forEachIndexed
-                    // The cell as rendered on one line, inline code in its own font.
-                    val line = widthDp(buildMarkdownAnnotatedString(cell.inlines, colors, null), style)
-                    // Widest unbreakable run: the longest word, or a whole inline code span.
-                    val word = MarkdownTableColumnLayout.longestWord(plainTextFromMarkdownInlines(cell.inlines))
-                    val codeWidth =
-                        tableCellCodeSpans(cell.inlines).maxOfOrNull { code ->
-                            widthDp(buildMarkdownAnnotatedString(listOf(code), colors, null), style)
-                        } ?: 0.0
-                    val wordWidth = maxOf(widthDp(AnnotatedString(word), style), codeWidth)
-                    maxes[column] = maxOf(maxes[column], line + paddingDp)
-                    mins[column] = maxOf(mins[column], wordWidth + paddingDp)
+                    // The cell laid out once on one line exactly as rendered (bold, italic, links,
+                    // inline code in its own font), so every word is measured in its own styling.
+                    val text = buildMarkdownAnnotatedString(cell.inlines, colors, null)
+                    val layout = textMeasurer.measure(text, style = style, softWrap = false)
+                    val boundaries = MarkdownTableColumnLayout.wordBoundaries(text.text)
+                    var widestWord = 0f
+                    for (pair in boundaries.indices step 2) {
+                        val start = layout.getHorizontalPosition(boundaries[pair], usePrimaryDirection = true)
+                        val end = layout.getHorizontalPosition(boundaries[pair + 1], usePrimaryDirection = true)
+                        widestWord = maxOf(widestWord, kotlin.math.abs(end - start))
+                    }
+                    maxes[column] = maxOf(maxes[column], layout.size.width.toFloat().pxToDp() + paddingDp)
+                    mins[column] = maxOf(mins[column], widestWord.pxToDp() + paddingDp)
                 }
             }
             TableColumnBounds(mins, maxes)
