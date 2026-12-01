@@ -21,6 +21,8 @@ struct LanguageSettingsView: View {
                 searchField
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        // Shown while searching too, so a language picked from the results says when it applies.
+                        relaunchNotice
                         if !model.state.searching {
                             deviceSection
                             OpenCodeSectionHeader(title: "language.section.languages")
@@ -65,6 +67,19 @@ struct LanguageSettingsView: View {
         .accessibilityIdentifier("languageSearch")
     }
 
+    @ViewBuilder
+    private var relaunchNotice: some View {
+        if let notice = model.state.relaunchNotice {
+            Text(openCode: notice)
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textInteractiveBase)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("languageRelaunchNotice")
+        }
+    }
+
     private var deviceSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             OpenCodeListItem(
@@ -79,15 +94,6 @@ struct LanguageSettingsView: View {
             .accessibilityAddTraits(model.state.followsDevice ? .isSelected : [])
             .padding(.horizontal, 16)
             .accessibilityIdentifier("languageUseDevice")
-
-            if let notice = model.state.relaunchNotice {
-                Text(openCode: notice)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textInteractiveBase)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .accessibilityIdentifier("languageRelaunchNotice")
-            }
         }
     }
 
