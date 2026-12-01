@@ -64,6 +64,10 @@ fun ConnectionSetupScreen(
     onShowScanInstructions: () -> Unit = {},
     onConfirmCleartext: () -> Unit = {},
     onDismissCleartext: () -> Unit = {},
+    onConfirmSaveConflict: () -> Unit = {},
+    onDismissSaveConflict: () -> Unit = {},
+    /** The saved profile's Notifications section (#1171), shown when editing; null hides it. */
+    notificationsSection: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -159,6 +163,10 @@ fun ConnectionSetupScreen(
                             showManualForm = uiState.showsManualForm,
                             onScanInstead = onShowScanInstructions,
                         )
+                        if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
+                            // The section brings its own top spacing, so a hidden one leaves no gap.
+                            notificationsSection()
+                        }
                     }
                     Column(
                         modifier =
@@ -246,6 +254,19 @@ fun ConnectionSetupScreen(
             ),
         secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissCleartext),
         onDismissRequest = onDismissCleartext,
+    )
+
+    OpenCodeDialog(
+        visible = uiState.saveConflict != null,
+        title = stringResource(R.string.connection_save_conflict_title),
+        subtitle = uiState.saveConflictMessage.resolve(),
+        primaryOption =
+            OpenCodeDialogOption(
+                title = stringResource(R.string.connection_save_conflict_update),
+                onClick = onConfirmSaveConflict,
+            ),
+        secondaryOption = OpenCodeDialogOption(title = stringResource(R.string.common_cancel), onClick = onDismissSaveConflict),
+        onDismissRequest = onDismissSaveConflict,
     )
 }
 

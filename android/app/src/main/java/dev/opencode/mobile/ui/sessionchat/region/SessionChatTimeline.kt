@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.sessionchat.region
 
 import android.util.Log
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
@@ -17,7 +18,9 @@ import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.ServerFilePreviews
 import dev.opencode.mobile.domain.message.ThoughtPartChrome
 import dev.opencode.mobile.domain.message.UnavailableServerFilePreviews
+import dev.opencode.mobile.domain.session.ServerErrorMessage
 import dev.opencode.mobile.domain.session.Session
+import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.ui.sessionchat.ContentRevision
 import dev.opencode.mobile.ui.sessionchat.DisplayFrame
@@ -37,6 +40,7 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatStepRail
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlock
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineRegionState
+import dev.opencode.mobile.ui.sessionchat.SteerRunTracker
 import dev.opencode.mobile.ui.sessionchat.TimelineChangeNotices
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineState
 import dev.opencode.mobile.ui.sessionchat.SessionChatUiState
@@ -128,9 +132,6 @@ class SessionChatTimeline(
     var collapseConsecutiveToolCalls: Boolean = false
 
     @Volatile
-    var chipTimeline: Boolean = false
-
-    @Volatile
     var stepRailTimeline: Boolean = false
 
     @Volatile
@@ -152,6 +153,34 @@ class SessionChatTimeline(
                 messagesFromCache = _state.value.messagesFromCache,
             )
         }
+    }
+
+    private var steerRun = SteerRunTracker()
+
+    /** Feeds the session status in; a steer already waiting gets its pending look at once. */
+    fun updateSessionRun(
+        isBusy: Boolean,
+        isResolved: Boolean,
+    ) {
+        val hadOutput = steerRun.hasOutput(lastLoadedMessages)
+        steerRun.update(isBusy, isResolved, lastLoadedMessages)
+        if (hadOutput || !steerRun.hasOutput(lastLoadedMessages)) return
+        val hasUnmarkedSteer =
+            lastTimelineFrame?.rows.orEmpty().any {
+                it.role == MessageRole.User && it.pendingDelivery == FollowUpDelivery.Steer && it.steer == null
+            }
+        // A live snapshot already waiting reads the new run state when it publishes.
+        if (!hasUnmarkedSteer || pendingLiveDisplayApply != null) return
+        val sessionId = boundSessionId ?: return
+        val worktree = boundWorktree ?: return
+        applyLoadedDisplayMessages(
+            displayMessages = lastLoadedDisplayMessages,
+            sourceSessionId = sessionId,
+            sourceWorktree = worktree,
+            fromQuietRefresh = true,
+            source = SOURCE_SESSION_RUN,
+            messagesFromCache = _state.value.messagesFromCache,
+        )
     }
 
     fun updateCollapseConsecutiveToolCalls(enabled: Boolean) {
@@ -189,23 +218,6 @@ class SessionChatTimeline(
                 sourceWorktree = worktree,
                 fromQuietRefresh = true,
                 source = "revert-boundary",
-                messagesFromCache = _state.value.messagesFromCache,
-            )
-        }
-    }
-
-    fun updateChipTimeline(enabled: Boolean) {
-        if (enabled == chipTimeline) return
-        chipTimeline = enabled
-        val sessionId = boundSessionId ?: return
-        val worktree = boundWorktree ?: return
-        if (lastLoadedDisplayMessages.isNotEmpty()) {
-            applyLoadedDisplayMessages(
-                displayMessages = lastLoadedDisplayMessages,
-                sourceSessionId = sessionId,
-                sourceWorktree = worktree,
-                fromQuietRefresh = true,
-                source = "chip-pref",
                 messagesFromCache = _state.value.messagesFromCache,
             )
         }
@@ -268,6 +280,7 @@ class SessionChatTimeline(
         pendingBaselineIds = emptySet()
         lastLoadedMessages = emptyList()
         lastLoadedDisplayMessages = emptyList()
+        steerRun = SteerRunTracker()
         resetChildSessionLookup()
         pendingPromptPatches.clear()
         lastTimelineFrame = null
@@ -298,6 +311,7 @@ class SessionChatTimeline(
         pendingBaselineIds = emptySet()
         lastLoadedMessages = emptyList()
         lastLoadedDisplayMessages = emptyList()
+        steerRun = SteerRunTracker()
         resetChildSessionLookup()
         pendingPromptPatches.clear()
         lastTimelineFrame = null
@@ -515,7 +529,7 @@ class SessionChatTimeline(
     fun failOptimisticSend(
         optimisticId: String,
         /** Null when the failure is reported elsewhere (an app-text snackbar). */
-        error: String?,
+        error: UiText?,
     ) {
         mergePendingWhileSending = false
         pendingOptimisticRows = emptyList()
@@ -840,6 +854,7 @@ class SessionChatTimeline(
                 OptimisticInputs()
             }
         val frameRevision = nextFrameRevision++
+        val runHasOutput = steerRun.hasOutput(lastLoadedMessages)
         val structuralStartedAt = System.nanoTime()
         val projected =
             withContext(ioDispatcher) {
@@ -856,7 +871,6 @@ class SessionChatTimeline(
                             displayMessageBody(display, previousById[display.id])
                         },
                         collapseConsecutiveToolCalls,
-                        chipTimeline,
                         stepRailTimeline,
                         activityCardTimeline,
                     )
@@ -870,6 +884,7 @@ class SessionChatTimeline(
                         ),
                     optimisticInputs = optimisticInputs,
                     previous = previousFrame,
+                    runHasOutput = runHasOutput,
                 )
             }
         val structuralMs = (System.nanoTime() - structuralStartedAt) / 1_000_000
@@ -1021,7 +1036,7 @@ class SessionChatTimeline(
         source != SOURCE_PENDING_PROMPT &&
             source != "commands-ready" &&
             source != "collapse-pref" &&
-            source != "chip-pref" &&
+            source != SOURCE_SESSION_RUN &&
             source != SOURCE_CHILD_SESSIONS
 
     private fun applyPendingPromptOverlay(
@@ -1099,7 +1114,7 @@ class SessionChatTimeline(
     /**
      * Looks up this session's children when a subagent part has no child id
      * (history reloads drop the one-shot `tool.progress` id), then re-projects
-     * so its row or chip can open the child. Each unlinked part is looked up
+     * so its row or step can open the child. Each unlinked part is looked up
      * once; a later reload with a new unlinked part looks up again. A failed
      * fetch retries with backoff.
      */
@@ -1180,7 +1195,6 @@ class SessionChatTimeline(
                         message = message,
                         commands = serverCommands,
                         collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
-                        chipTimeline = chipTimeline,
                         stepRail = stepRailTimeline,
                         activityCard = activityCardTimeline,
                     ),
@@ -1191,14 +1205,8 @@ class SessionChatTimeline(
         val isStreaming = display.isStreaming
         val blocksWithCache =
             resolvedBlocks.map { block ->
-                // Per-block cache is keyed by the merged-text id; a step
-                // paragraph looks up the id its text block would have carried.
-                val cacheBlockID =
-                    when (block) {
-                        is SessionChatTimelineBlock.Text -> block.blockID
-                        is SessionChatTimelineBlock.StepParagraph -> block.textBlockID
-                        else -> null
-                    }
+                // Per-block cache is keyed by the merged-text id.
+                val cacheBlockID = (block as? SessionChatTimelineBlock.Text)?.blockID
                 val text = block.markdownText
                 if (cacheBlockID == null || text == null || block.decoratedMarkdown != null) {
                     block
@@ -1280,12 +1288,16 @@ class SessionChatTimeline(
         soleText: String,
     ): Boolean = message.role == MessageRole.User && soleText != message.text
 
-    private fun errorMessage(throwable: Throwable): String =
+    /** Server text stays verbatim; the app's own fallbacks are keyed. */
+    private fun errorMessage(throwable: Throwable): UiText =
         when (throwable) {
-            is MessageError.Http -> throwable.message ?: "Request failed"
-            is MessageError.Transport -> "Unable to reach the server"
-            is MessageError.Decoding -> "Unable to read server response"
-            else -> throwable.message ?: "Something went wrong"
+            is MessageError.Http ->
+                ServerErrorMessage.text(throwable)
+                    ?: throwable.message?.let(UiText::verbatim)
+                    ?: UiText.resource(R.string.session_chat_activity_request_failed)
+            is MessageError.Transport -> UiText.resource(R.string.connection_error_unreachable)
+            is MessageError.Decoding -> UiText.resource(R.string.home_session_error_unreadable_response)
+            else -> throwable.message?.let(UiText::verbatim) ?: UiText.resource(R.string.home_session_error_generic)
         }
 
     private fun logI(message: String) {
@@ -1299,11 +1311,6 @@ class SessionChatTimeline(
     // Presentation (#779, #898): how the built rows are shown once the Screen Model publishes
     // them. Kept out of [state] on purpose: these changes patch the published UI state in place
     // instead of triggering a full publish.
-
-    // Chip-timeline paragraphs the user expanded past `+N more`, keyed by
-    // expansion id with the chip count at tap time; reset per session.
-    var expandedStepParagraphs: Map<String, Int> = emptyMap()
-        private set
 
     // Step rails the user unfolded past `N earlier steps`, keyed by rail id; reset per session.
     var unfoldedStepRails: Set<String> = emptySet()
@@ -1353,19 +1360,6 @@ class SessionChatTimeline(
         liveRailActive = isTurnActive
         liveRailMarked = marked
         return marked
-    }
-
-    /**
-     * Shows the [chipCount] chips a chip-timeline paragraph had when its
-     * `+N more` was tapped; chips that arrive later still collapse.
-     */
-    fun expandStepParagraph(
-        expansionId: String,
-        chipCount: Int,
-    ) {
-        if ((expandedStepParagraphs[expansionId] ?: -1) >= chipCount) return
-        expandedStepParagraphs = expandedStepParagraphs + (expansionId to chipCount)
-        presentationHost.patchUiState(presentationHost.publishedUiState.copy(expandedStepParagraphs = expandedStepParagraphs))
     }
 
     /** Opens the full-screen viewer on image [index] of timeline gallery [galleryId] (#898). */
@@ -1434,9 +1428,8 @@ class SessionChatTimeline(
         presentationHost.patchUiState(presentationHost.publishedUiState.copy(activityCardDetailStepId = null))
     }
 
-    /** A new session or draft: paragraphs, rails, the image viewer and activity cards start over. */
+    /** A new session or draft: rails, the image viewer and activity cards start over. */
     fun resetPresentation() {
-        expandedStepParagraphs = emptyMap()
         unfoldedStepRails = emptySet()
         imageViewer.dismiss()
         resetActivityCards()
@@ -1564,6 +1557,7 @@ class SessionChatTimeline(
         private const val TAG = "SessionChatTimeline"
         private const val SOURCE_PENDING_PROMPT = "pending-prompt"
         private const val SOURCE_CHILD_SESSIONS = "child-sessions"
+        private const val SOURCE_SESSION_RUN = "session-run"
         private const val CHILD_SESSION_LOOKUP_ATTEMPTS = 3
 
         /**

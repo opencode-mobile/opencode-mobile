@@ -17,6 +17,8 @@ struct OpenCodeSparkline: View {
         Canvas { context, size in
             draw(in: size, context: &context)
         }
+        // Canvas never mirrors: flip it so time runs toward the trailing edge, like the axis labels.
+        .flipsForRightToLeftLayoutDirection(true)
         .accessibilityHidden(true)
     }
 

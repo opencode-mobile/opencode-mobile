@@ -9,7 +9,9 @@ plugins {
 // app has its own UI kit. Code moved here from :app keeps its `dev.opencode.mobile.*` packages, so :app reads it as before.
 android {
     namespace = "dev.opencode.kit"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 24
@@ -29,6 +31,13 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+
+    sourceSets {
+        // Push crypto vectors shared with iOS (#1171).
+        getByName("test") {
+            resources.srcDir("../../shared/push")
+        }
     }
 }
 
@@ -57,6 +66,10 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
+    testImplementation(project(":test-guard"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 }
+
+// Every unit test runs under the network block and isolation guard (android/test-guard).
+apply(from = rootProject.file("gradle/test-guard.gradle.kts"))

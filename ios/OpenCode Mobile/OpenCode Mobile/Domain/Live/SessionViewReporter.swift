@@ -81,6 +81,9 @@ final class DefaultSessionViewReporter: SessionViewReporter {
         knownSessionTask?.cancel()
     }
 
+    /// The session Session Chat shows right now, if any. Push hides notifications about it (#1171).
+    var focusedSession: String? { focusedSessionId }
+
     func focus(sessionId: String) {
         guard focusedSessionId != sessionId else { return }
         focusedSessionId = sessionId

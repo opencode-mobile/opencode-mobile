@@ -148,6 +148,7 @@ class MainScreenViewModel
                 onSwitchStarted = { target, generation ->
                     // Drop the previous server's live updates immediately. Local projects paint next;
                     // the connection switch and session lists catch up in the background.
+                    projectList.invalidateLoads()
                     projectList.stopLiveObservations()
                     DiagnosticLog.info(DiagnosticLogArea.Connection, "switch profile ui id=${target.id}")
                     viewModelScope.launch {
@@ -207,6 +208,7 @@ class MainScreenViewModel
                 addressCheckRunning = {
                     connectionSessionCoordinator.addressCheck.value.state == AddressCheck.State.Running
                 },
+                switchPending = { serversRegion.pendingId != null },
                 onProbed = archivedMenuRegion::recheck,
                 onChange = { list ->
                     _uiState.update {
@@ -253,6 +255,7 @@ class MainScreenViewModel
                 // A checkout created in Session Chat (Move to worktree) lists here at once.
                 worktreesRegion.followRefreshRequests()
             }
+            viewModelScope.launch { worktreesRegion.followShownBranches() }
             viewModelScope.launch {
                 // The Worktrees screen lists Home's projects and sessions and asks Home to act.
                 worktreesRegion.publishWorktrees(
@@ -300,7 +303,11 @@ class MainScreenViewModel
                 }
             }
             viewModelScope.launch {
+                connectionSessionCoordinator.profileListChanged.collect { serversRegion.refreshChrome() }
+            }
+            viewModelScope.launch {
                 connectionSessionCoordinator.profileCleared.collect {
+                    projectList.invalidateLoads()
                     projectList.stopLiveObservations()
                     projectList.resetLoads()
                     worktreesRegion.reset()
@@ -384,6 +391,15 @@ class MainScreenViewModel
                 ProductAnalytics.Screen.HOME_PROBE_FAILED,
                 ProductAnalytics.Action.HOME_EDIT_CONNECTION,
             )
+            resolveActiveProfile(onProfileReady)
+        }
+
+        /** Servers sheet Re-pair: opens setup for the active server whose sign-in failed. */
+        fun requestRepairServer(onProfileReady: (ConnectionProfile?) -> Unit) {
+            resolveActiveProfile(onProfileReady)
+        }
+
+        private fun resolveActiveProfile(onProfileReady: (ConnectionProfile?) -> Unit) {
             activeConnectionManager.currentProfile()?.let { profile ->
                 onProfileReady(profile)
                 return
@@ -784,6 +800,12 @@ class MainScreenViewModel
             worktreesEnabled: Boolean = true,
         ): Boolean =
             projectList.canLoadMore(moreSessionDirectories, scopeId, worktreesEnabled)
+
+        /** [directories] are what [source] on Home shows a branch for now; only those are looked up (#1124). */
+        internal fun showBranches(
+            source: HomeBranchLookups.Source,
+            directories: List<String>,
+        ) = worktreesRegion.showBranches(source, directories)
 
         /**
          * The Home list scrolled near its end in [scopeId]: every observed directory of that scope

@@ -25,6 +25,7 @@ import dev.opencode.mobile.markdown.OpenCodeHighlightCoreCodeHighlighter
 import dev.opencode.mobile.markdown.OpenCodeMarkdownParser
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
@@ -104,6 +105,10 @@ internal fun SessionChatToolDetailSheet(
     onDismiss: () -> Unit,
     onFailureAction: (FailureAction) -> Unit = {},
     onOpenLink: (String) -> Unit = {},
+    /** [OpenCodeBottomSheetHeight.Half] keeps a sheet whose body streams at one height. */
+    height: OpenCodeBottomSheetHeight = OpenCodeBottomSheetHeight.FitContent,
+    /** Keeps the newest streamed text in view while the reader is at the bottom. */
+    followsBottom: Boolean = false,
 ) {
     ProductPresentedScreenViewEffect(
         screenId = ProductAnalytics.Screen.SESSION_TOOL_DETAIL,
@@ -129,6 +134,8 @@ internal fun SessionChatToolDetailSheet(
                 ?: target?.localizedTitle?.resolve()
                 ?: target?.title?.resolve()
                 ?: stringResource(R.string.session_chat_sheet_tool_detail_tool),
+        height = height,
+        followsBottom = followsBottom,
         onDismissRequest = {
             ProductAnalytics.logUserAction(
                 screenId = ProductAnalytics.Screen.SESSION_TOOL_DETAIL,
@@ -138,7 +145,8 @@ internal fun SessionChatToolDetailSheet(
         },
         pinnedTop = {
             if (presentation != null) {
-                ToolResultPinnedHeader(presentation)
+                // Pinned content is not inset by the sheet; match the body's inset (as on iOS).
+                ToolResultPinnedHeader(presentation, Modifier.openCodeBottomSheetContentInset())
             }
         },
         pinnedBottom =

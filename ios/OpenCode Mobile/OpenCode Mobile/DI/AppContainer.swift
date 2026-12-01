@@ -70,6 +70,9 @@ extension Container {
                 },
                 purgeServerHealth: { profileID in
                     await Container.purgeServerHealth(profileID: profileID)
+                },
+                purgeProfileState: { profile in
+                    await Container.purgeProfileState(profile)
                 }
             )
         }.singleton
@@ -636,7 +639,8 @@ extension Container {
                 eventAdapter: self.eventDomainAdapter(),
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
-                sessionCache: self.sessionCache()
+                sessionCache: self.sessionCache(),
+                connectionEpoch: { [manager = self.activeConnectionManager()] in manager.connectionEpoch }
             )
         }.singleton
     }
@@ -693,7 +697,8 @@ extension Container {
                 sessionCache: self.sessionCache(),
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
-                capabilities: { manager.capabilities }
+                capabilities: { manager.capabilities },
+                connectionEpoch: { manager.connectionEpoch }
             )
         }.singleton
     }
@@ -706,6 +711,22 @@ extension Container {
                 sessionLiveStore: self.sessionLiveStore(),
                 eventStream: self.foregroundEventStream(),
                 capabilities: { manager.capabilities }
+            )
+        }.singleton
+    }
+
+    /// Push notifications (#1171). Unavailable in Debug, Lab and builds without a relay.
+    var pushNotificationService: Factory<PushNotificationService> {
+        onMainActor {
+            let manager = self.activeConnectionManager()
+            return PushNotificationService(
+                messaging: PushMessagingFactory.make(),
+                profileStore: self.connectionProfileStore(),
+                probing: self.connectionProbing(),
+                activeProfileID: { manager.currentProfile()?.id },
+                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession },
+                // The one place push reads its feature flag.
+                enabled: { FeatureFlags.shared.isEnabled(.pushNotifications) }
             )
         }.singleton
     }
@@ -967,9 +988,32 @@ extension Container {
         )
     }
 
+    /// One removed profile's Ready records and New session draft; nil is Clear All, which also
+    /// drops Last Turn summaries and decoded attachment previews.
+    @MainActor
+    static func purgeProfileState(_ profile: ConnectionProfile?) {
+        guard let profile else {
+            shared.newSessionDraftStore().clearAll()
+            shared.lastTurnReviewChangesStore().clearAll()
+            AttachmentPreviewCache.shared.removeAll()
+            return
+        }
+        shared.sessionReadyStore().forgetProfile(profileID: profile.id)
+        Task { await shared.pushNotificationService().forget(profile: profile) }
+        if let key = WorktreeInventoryCache.serverKey(profile: profile, fallbackBaseURL: profile.baseURL) {
+            shared.worktreeInventoryCache().remove(server: key)
+        }
+        shared.newSessionDraftStore().clear(
+            profile: NewSessionDraftStore.key(for: profile),
+            discardingAttachments: true
+        )
+    }
+
     @MainActor
     static func clearAllData() {
         Task { @MainActor in
+            // Before the credentials go: each server is told to stop pushing to this phone.
+            await shared.pushNotificationService().forgetAll()
             await shared.connectionSessionCoordinator().clearConnectionData()
             await shared.sessionCache().clearAll()
             await purgeServerHealth(profileID: nil)

@@ -4,6 +4,8 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogExportWindow
 import dev.opencode.mobile.domain.feedback.FeedbackAttachmentRenderer
 import dev.opencode.mobile.domain.feedback.FeedbackCooldownStore
+import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
+import dev.opencode.mobile.domain.feedback.FeedbackIssueStatus
 import dev.opencode.mobile.domain.feedback.FeedbackKind
 import dev.opencode.mobile.domain.feedback.FeedbackMetadata
 import dev.opencode.mobile.domain.feedback.FeedbackReport
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -40,6 +43,7 @@ class FeedbackViewModelTest {
     private val cooldown = MemoryCooldownStore()
     private val renderer = FakeRenderer()
     private val submitted = mutableListOf<FeedbackReport>()
+    private val askedForIssue = mutableListOf<String>()
     private var now = 1_000_000L
 
     @Before
@@ -176,7 +180,7 @@ class FeedbackViewModelTest {
             assertEquals(FeedbackScreen.SessionChat, report.metadata.screen)
             assertEquals(listOf("screenshot.jpg", "logs.jsonl.gz"), report.attachments.map { it.name })
             assertEquals(1, renderer.renderedRects)
-            assertEquals(FeedbackSendStatus.Sent(report.reference), viewModel.state.value.status)
+            assertEquals(report.reference, (viewModel.state.value.status as FeedbackSendStatus.Sent).reference)
             assertEquals(now, cooldown.lastSent)
         }
 
@@ -204,7 +208,7 @@ class FeedbackViewModelTest {
             advanceUntilIdle()
 
             val report = submitted.single()
-            assertEquals(FeedbackSendStatus.Sent(report.reference), viewModel.state.value.status)
+            assertEquals(report.reference, (viewModel.state.value.status as FeedbackSendStatus.Sent).reference)
             assertEquals(now, cooldown.lastSent)
         }
 
@@ -393,7 +397,7 @@ class FeedbackViewModelTest {
         val viewModel = viewModel()
         viewModel.open(FeedbackScreen.Settings)
 
-        viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied, "Microphone access is off")
+        viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied, UiText.verbatim("Microphone access is off"))
 
         assertTrue(viewModel.state.value.dictationTakesOverCompose)
         assertEquals("Report a problem", viewModel.state.value.sheetTitle.english())
@@ -444,6 +448,133 @@ class FeedbackViewModelTest {
             assertEquals("", viewModel.state.value.message)
         }
 
+    @Test
+    fun sent_postsTheIssueWhenTheThirdPollFindsIt() =
+        runTest(dispatcher) {
+            val statuses =
+                ArrayDeque(
+                    listOf(
+                        FeedbackIssueStatus.Pending,
+                        FeedbackIssueStatus.Pending,
+                        FeedbackIssueStatus.Posted(1142, ISSUE_URL),
+                        FeedbackIssueStatus.Pending,
+                    ),
+                )
+            val viewModel = viewModel(issue = { statuses.removeFirst() })
+            startSend(viewModel)
+            assertEquals(FeedbackIssueState.Posting, sentIssue(viewModel))
+
+            advanceTimeBy(3_001)
+            assertEquals(2, askedForIssue.size)
+            assertEquals(FeedbackIssueState.Posting, sentIssue(viewModel))
+
+            advanceUntilIdle()
+            assertEquals(FeedbackIssueState.Posted(1142, ISSUE_URL), sentIssue(viewModel))
+            assertEquals(ISSUE_URL, sentIssue(viewModel).linkUrl)
+            assertEquals(3, askedForIssue.size)
+            assertEquals(submitted.single().reportId, askedForIssue.distinct().single())
+        }
+
+    @Test
+    fun sent_stillPendingAfterTenPollsShowsTheSearch() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(issue = { FeedbackIssueStatus.Pending })
+            startSend(viewModel)
+
+            advanceTimeBy(14_999)
+            assertEquals(FeedbackIssueState.Posting, sentIssue(viewModel))
+            advanceUntilIdle()
+
+            val reportId = submitted.single().reportId
+            assertEquals(10, askedForIssue.size)
+            assertEquals(FeedbackIssueState.NotYet(FeedbackGitHubLinks.searchUrl(reportId)), sentIssue(viewModel))
+            assertEquals(FeedbackGitHubLinks.searchUrl(reportId), sentIssue(viewModel).linkUrl)
+        }
+
+    @Test
+    fun sent_unavailableShowsTheSearchAtOnce() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(issue = { FeedbackIssueStatus.Unavailable })
+            startSend(viewModel)
+
+            advanceTimeBy(1_501)
+
+            assertEquals(1, askedForIssue.size)
+            assertTrue(sentIssue(viewModel) is FeedbackIssueState.NotYet)
+        }
+
+    @Test
+    fun closingTheSheet_stopsPolling() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(issue = { FeedbackIssueStatus.Pending })
+            startSend(viewModel)
+            advanceTimeBy(3_001)
+            assertEquals(2, askedForIssue.size)
+
+            viewModel.dismiss()
+            advanceUntilIdle()
+
+            assertEquals(2, askedForIssue.size)
+            assertEquals(FeedbackIssueState.Posting, sentIssue(viewModel))
+        }
+
+    @Test
+    fun sentWhileTheSheetIsClosed_doesNotPoll() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val viewModel =
+                viewModel(issue = { FeedbackIssueStatus.Pending }) { report ->
+                    gate.await()
+                    FeedbackSubmitResult.Sent(report.reference)
+                }
+            viewModel.open(FeedbackScreen.Settings)
+            viewModel.updateMessage("It froze.")
+            viewModel.send()
+            runCurrent()
+            viewModel.dismiss()
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.status is FeedbackSendStatus.Sent)
+            assertTrue(askedForIssue.isEmpty())
+        }
+
+    @Test
+    fun gitHubIssueFormUrl_isFilledFromTheDraftAndKeepsIt() {
+        val viewModel = viewModel()
+        viewModel.open(FeedbackScreen.Settings)
+        viewModel.setKind(FeedbackKind.Feedback)
+        viewModel.updateMessage("Dark icon")
+
+        val url = viewModel.gitHubIssueFormUrl()
+
+        assertEquals(
+            FeedbackGitHubLinks.newIssueUrl(
+                FeedbackKind.Feedback,
+                "Dark icon",
+                FeedbackMetadata("1.1.0", "1", "Android 16", "Pixel", "en-GB", FeedbackScreen.Settings),
+            ),
+            url,
+        )
+        assertTrue(url.contains("template=feature_request.yml"))
+        assertEquals("Dark icon", viewModel.state.value.message)
+        assertEquals(FeedbackSendStatus.Idle, viewModel.state.value.status)
+    }
+
+    /** Sends a draft and runs until the submit result lands, before any poll. */
+    private fun TestScope.startSend(viewModel: FeedbackViewModel) {
+        viewModel.open(FeedbackScreen.Settings)
+        viewModel.updateMessage("It froze.")
+        viewModel.send()
+        runCurrent()
+        assertTrue(viewModel.state.value.status is FeedbackSendStatus.Sent)
+        assertTrue(askedForIssue.isEmpty())
+    }
+
+    private fun sentIssue(viewModel: FeedbackViewModel): FeedbackIssueState =
+        (viewModel.state.value.status as FeedbackSendStatus.Sent).issue
+
     private fun TestScope.sendOnce(viewModel: FeedbackViewModel) {
         viewModel.open(FeedbackScreen.Settings)
         viewModel.setKind(FeedbackKind.Feedback)
@@ -453,13 +584,22 @@ class FeedbackViewModelTest {
         assertTrue(viewModel.state.value.status is FeedbackSendStatus.Sent)
     }
 
-    private fun viewModel(submit: suspend (FeedbackReport) -> FeedbackSubmitResult = { FeedbackSubmitResult.Sent(it.reference) }) =
-        viewModel(
-            FeedbackSubmitter { report ->
+    private fun viewModel(
+        issue: suspend (String) -> FeedbackIssueStatus = { FeedbackIssueStatus.Unavailable },
+        submit: suspend (FeedbackReport) -> FeedbackSubmitResult = { FeedbackSubmitResult.Sent(it.reference) },
+    ) = viewModel(
+        object : FeedbackSubmitter {
+            override suspend fun submit(report: FeedbackReport): FeedbackSubmitResult {
                 submitted += report
-                submit(report)
-            },
-        )
+                return submit(report)
+            }
+
+            override suspend fun issueStatus(reportId: String): FeedbackIssueStatus {
+                askedForIssue += reportId
+                return issue(reportId)
+            }
+        },
+    )
 
     private fun viewModel(submitter: FeedbackSubmitter) =
         FeedbackViewModel(
@@ -501,5 +641,9 @@ class FeedbackViewModelTest {
         override suspend fun logs(window: DiagnosticLogExportWindow): ByteArray = byteArrayOf(0x1f, 0x8b.toByte())
 
         override suspend fun logPreview(window: DiagnosticLogExportWindow): List<String> = listOf("line ${window.minutes}")
+    }
+
+    private companion object {
+        const val ISSUE_URL = "https://github.com/opencode-mobile/opencode-mobile/issues/1142"
     }
 }

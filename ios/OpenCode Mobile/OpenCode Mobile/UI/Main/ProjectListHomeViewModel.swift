@@ -115,6 +115,10 @@ struct HomeUiState: Equatable {
     var content: ProjectListHomeState = .probing
     var servers = HomeServersChrome()
     var liveConnectionStatus: SessionConnectionStatus = .offline
+    /// The active server rejected the saved sign-in; the Servers sheet offers Re-pair.
+    var activeServerSignInFailed: Bool {
+        servers.active != nil && liveConnectionStatus == .authFailed
+    }
     /// Soft pull-to-refresh indicator; content stays on Loaded/Empty.
     var isRefreshing = false
     /// Shared home snackbar: project removal plus archive / delete failures.
@@ -231,6 +235,12 @@ final class ProjectListHomeViewModel {
             foregroundEventStream: foregroundEventStream,
             branchRetryDelays: branchRetryDelays,
             serverBaseURL: serverBaseURL,
+            inventoryServerKey: {
+                WorktreeInventoryCache.serverKey(
+                    profile: activeConnectionManager.currentProfile(),
+                    fallbackBaseURL: serverBaseURL()
+                )
+            },
             serverProtocol: { activeConnectionManager.serverProtocol }
         )
         self.worktrees = worktrees
@@ -288,6 +298,7 @@ final class ProjectListHomeViewModel {
         }
         worktrees.homeProjects = { [weak self] in self?.homeProjects ?? [] }
         servers.onChange = { [weak self] in self?.publishUiState() }
+        projectList.isSwitchPending = { [weak self] in self?.servers.pendingID != nil }
         servers.onSwitchStarted = { [weak self] target, generation in
             guard let self else { return }
             // Drop the previous server's live updates immediately. Local projects paint next;
@@ -339,6 +350,9 @@ final class ProjectListHomeViewModel {
                 self.projectList.stopLiveObservations()
                 await self.refresh()
             }
+        })
+        coordinatorRegistrations.append(connectionSessionCoordinator.onProfileListChanged { [weak self] in
+            Task { @MainActor in await self?.refreshServersChrome() }
         })
         coordinatorRegistrations.append(connectionSessionCoordinator.onAddressCheck { [weak self] check in
             Task { @MainActor in
@@ -477,6 +491,31 @@ final class ProjectListHomeViewModel {
 
     func refreshServersChrome() async {
         await servers.refreshChrome()
+    }
+
+    /// `directories` are what `source` on Home shows a branch for now; only those are looked up
+    /// (#1124).
+    func showBranches(_ source: HomeBranchLookups.Source, _ directories: [String]) {
+        worktrees.showBranches(source, directories)
+    }
+
+    /// Branches other screens show (Session Chat's Move and New session lists), by owner.
+    @ObservationIgnored private var sessionChatBranchClaims: [String: [String]] = [:]
+
+    /// `owner` (a Session Chat) shows the branches of `directories` now; empty withdraws it.
+    func showSessionChatBranches(owner: String, _ directories: [String]) {
+        if directories.isEmpty {
+            sessionChatBranchClaims[owner] = nil
+        } else {
+            sessionChatBranchClaims[owner] = directories
+        }
+        var union: [String] = []
+        for directory in sessionChatBranchClaims.keys.sorted().flatMap({ sessionChatBranchClaims[$0] ?? [] })
+            where !union.contains(directory)
+        {
+            union.append(directory)
+        }
+        worktrees.showBranches(.sessionChat, union)
     }
 
     /// Soft reload for pull-to-refresh: keeps Loaded/Empty UI, no full-screen spinner.

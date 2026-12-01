@@ -47,6 +47,7 @@ import dev.opencode.mobile.domain.mcp.McpServer
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentDataUrl
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentUploadService
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.Message
@@ -56,6 +57,7 @@ import dev.opencode.mobile.domain.message.ServerFilePreviews
 import dev.opencode.mobile.domain.message.UnavailableAttachmentUploadService
 import dev.opencode.mobile.domain.message.UnavailableServerFilePreviews
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.network.ConnectionChangedException
 import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
 import dev.opencode.mobile.domain.model.ModelCatalogStore
 import dev.opencode.mobile.domain.model.ModelSelectionOption
@@ -88,6 +90,8 @@ import dev.opencode.mobile.domain.worktree.UnavailableWorktreeRepository
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.ui.sessionchat.region.NewSessionProfileChanged
+import dev.opencode.mobile.ui.sessionchat.region.PinnedFirstSend
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatCommands
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatDictation
@@ -113,6 +117,7 @@ import dev.opencode.mobile.ui.sessionchat.view.SessionChatToolDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -283,7 +288,7 @@ class SessionChatViewModel
             ).also { region ->
                 region.canPresentAnswer = {
                     val state = _uiState.value
-                    !screenSheetOpen && !state.blocksChipTimelineIntro() && state.presentedActivityCard == null
+                    !screenSheetOpen && !state.blocksOneTimeSheet() && state.presentedActivityCard == null
                 }
             }
 
@@ -314,14 +319,11 @@ class SessionChatViewModel
                 onCommit = { transcript -> spliceDictationTranscript(transcript) },
             )
 
-        /** The one-time Chip timeline intro (OPE-270) and Timeline Style picker (#805). */
+        /** The one-time Timeline Style picker (#805). */
         private val timelineOffers =
             SessionChatTimelineOffers(
                 scope = viewModelScope,
-                nowMs = { nowMs() },
-                loadedMessages = { timeline.loadedMessages() },
-                isBlocked = { _uiState.value.blocksChipTimelineIntro() },
-                isSessionBusy = { isSessionBusy() },
+                isBlocked = { _uiState.value.blocksOneTimeSheet() },
                 onChange = { publishUiState() },
             )
 
@@ -409,6 +411,9 @@ class SessionChatViewModel
 
         /** A sheet or dialog the screen owns is up; see [setScreenSheetOpen]. */
         private var screenSheetOpen = false
+
+        /** The thought the thought sheet follows; null while the sheet is closed. */
+        private var presentedThoughtPartId: String? = null
         private var boundSessionTitle: String? = null
         private var boundWorktree: String? = null
 
@@ -422,8 +427,8 @@ class SessionChatViewModel
         private var lastSnackbarKey: String? = null
         private var suppressedSnackbarKey: String? = null
         private var snackbarSequence: Long = 0L
-        private var turnDiffNotice: String? = null
-        private var branchCopiedNotice: String? = null
+        private var turnDiffNotice: UiText? = null
+        private var branchCopiedNotice: UiText? = null
 
         internal var dictationFinishDelayMs: Long
             get() = dictation.finishDelayMs
@@ -474,6 +479,10 @@ class SessionChatViewModel
                 }.collect { (timelineState, composerState, infoState, reviewChangesState, commandsState, inboxState) ->
                     timeline.updateServerCommands(composerState.serverCommands)
                     timeline.updateRevertBoundary(commandsState.revertMessageId)
+                    timeline.updateSessionRun(
+                        isBusy = infoState.sessionStatusLabel != null,
+                        isResolved = infoState.hasResolvedSessionStatus,
+                    )
                     composer.tryApplyInitialSelection(timelineState, timeline.modelSelectionHistoryHints())
                     val isTurnActive =
                         infoState.sessionStatusLabel != null ||
@@ -489,7 +498,6 @@ class SessionChatViewModel
                     )
                     if (infoState.hasResolvedSessionStatus) {
                         repoStrip.updateTurnActive(isTurnActive)
-                        timelineOffers.updateTurnActive(isTurnActive)
                     }
                     commands.updateVisibility(
                         messages = timelineState.messages,
@@ -544,13 +552,6 @@ class SessionChatViewModel
                     .distinctUntilChanged()
                     .collect { enabled ->
                         timeline.updateCollapseConsecutiveToolCalls(enabled)
-                    }
-            }
-            viewModelScope.launch {
-                snapshotFlow { SessionChatDisplayPreferences.chipTimeline }
-                    .distinctUntilChanged()
-                    .collect { enabled ->
-                        timeline.updateChipTimeline(enabled)
                     }
             }
             viewModelScope.launch {
@@ -738,8 +739,8 @@ class SessionChatViewModel
             sessionId: String,
             sessionTitle: String,
             directory: String,
-        ) {
-            newSessionDraft.release()
+        ): NewSessionDraftStore.FirstSendHold? {
+            val hold = newSessionDraft.beginFirstSend()
             boundSessionId = sessionId
             boundSessionTitle = sessionTitle
             boundWorktree = directory
@@ -761,6 +762,7 @@ class SessionChatViewModel
             goal.bind(sessionId, directory)
             syncCoordinator.markFocused(ProjectionKey.Transcript(directory, sessionId))
             publishUiState()
+            return hold
         }
 
         private fun bindShells(
@@ -863,17 +865,6 @@ class SessionChatViewModel
             val sessionId = boundSessionId
             if (sessionId == null || OptimisticSessionCreate.isPlaceholder(sessionId)) return
             loadMessages()
-        }
-
-        /**
-         * Shows the [chipCount] chips a chip-timeline paragraph had when its
-         * `+N more` was tapped; chips that arrive later still collapse.
-         */
-        fun expandStepParagraph(
-            expansionId: String,
-            chipCount: Int,
-        ) {
-            timeline.expandStepParagraph(expansionId, chipCount)
         }
 
         fun refreshMessages() {
@@ -1015,7 +1006,7 @@ class SessionChatViewModel
 
         fun beginDictationUnavailable(
             phase: ComposerDictationPhase,
-            message: String? = null,
+            message: UiText? = null,
             languageLabel: String = "",
         ) {
             dictation.beginUnavailable(phase, message, languageLabel)
@@ -1119,8 +1110,8 @@ class SessionChatViewModel
             composer.removeAttachment(id)
         }
 
-        fun reportAttachmentError(message: String) {
-            composer.reportAttachmentError(message)
+        fun reportAttachmentError(rejection: AttachmentRejection) {
+            composer.reportAttachmentError(rejection)
         }
 
         fun retryModelCatalog() {
@@ -1335,7 +1326,7 @@ class SessionChatViewModel
                 actionId = ProductAnalytics.Action.CHAT_OVERFLOW_MOVE_TO_WORKTREE,
                 screenId = ProductAnalytics.Screen.SESSION_OVERFLOW,
             )
-            worktreeMove.openSheet()
+            worktreeMove.openSheet(boundWorktree)
         }
 
         fun dismissMoveToWorktree() {
@@ -1375,22 +1366,6 @@ class SessionChatViewModel
             commands.consumePendingFilesOpen()
         }
 
-        fun enableChipTimelineFromIntro() {
-            if (timelineOffers.enableChipTimeline()) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_ENABLE)
-            publishUiState()
-        }
-
-        /** Later button, swipe, scrim, or back. */
-        fun postponeChipTimelineIntro() {
-            if (timelineOffers.postponeChipTimelineIntro(nowMs())) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_LATER)
-            publishUiState()
-        }
-
-        fun dismissChipTimelineIntro() {
-            if (timelineOffers.dismissChipTimelineIntro()) logChipTimelineIntro(ProductAnalytics.Action.CHIP_TIMELINE_INTRO_NEVER)
-            publishUiState()
-        }
-
         /** Use button of the Timeline Style picker. */
         fun chooseTimelineStyleFromPicker(style: SessionChatTimelineStyle) {
             if (!timelineOffers.chooseTimelineStyle(style)) return
@@ -1412,13 +1387,9 @@ class SessionChatViewModel
             publishUiState()
         }
 
-        private fun logChipTimelineIntro(actionId: String) {
-            logAction(actionId, screenId = ProductAnalytics.Screen.SESSION_CHIP_TIMELINE_INTRO)
-        }
-
         /** The last turn moved folders, so its combined diff cannot be shown. Stay on this screen. */
         fun presentTurnDiffUnavailable() {
-            turnDiffNotice = TurnDiffUnavailable.MESSAGE
+            turnDiffNotice = UiText.resource(R.string.changes_error_turn_moved_folders)
             lastSnackbarKey = null
             suppressedSnackbarKey = null
             publishUiState()
@@ -1544,7 +1515,7 @@ class SessionChatViewModel
         }
 
         /** Sends the composer to the bound session; false when nothing was sent. */
-        private fun sendToBoundSession(): Boolean {
+        private fun sendToBoundSession(firstSend: PinnedFirstSend? = null): Boolean {
             if (!hasCreatedSession()) return false
             // A side question never becomes a prompt, including a typed `/btw` this server cannot answer.
             if (sideQuestions.state.value.ui.composerMode ||
@@ -1609,17 +1580,18 @@ class SessionChatViewModel
                     )
                     publishUiState()
                 },
-                onSendFailed = { optimisticId, error ->
+                onSendFailed = { optimisticId, error, appCaused ->
                     newSessionDraft.endCreating()
                     armedSendAcceptance = null
                     pendingSend = null
                     // Server and transport errors stay the timeline error; app text goes to the snackbar.
-                    timeline.failOptimisticSend(optimisticId, (error as? UiText.Verbatim)?.value)
-                    if (error !is UiText.Verbatim) commands.reportActionError(error)
+                    timeline.failOptimisticSend(optimisticId, error.takeUnless { appCaused })
+                    if (appCaused) commands.reportActionError(error)
                     publishUiState()
                 },
                 serverAlreadyAccepted = ::serverAlreadyAccepted,
                 beforePrompt = { commands.commitPendingRevert(sessionId, worktree) },
+                firstSend = firstSend,
             )
         }
 
@@ -1751,22 +1723,63 @@ class SessionChatViewModel
             publishUiState()
             val job =
                 viewModelScope.launch {
+                    fun stopForServerChange() {
+                        logI("new session draft send stopped: server changed")
+                        newSessionDraft.endCreating()
+                        publishUiState()
+                    }
+                    val pin =
+                        try {
+                            activeConnectionManager.pinConnection()
+                        } catch (_: ConnectionChangedException) {
+                            stopForServerChange()
+                            return@launch
+                        }
+                    if (!newSessionDraft.belongsTo(pin.profileId)) {
+                        stopForServerChange()
+                        return@launch
+                    }
                     val created =
                         try {
-                            newSessionDraft.create()
+                            withContext(activeConnectionManager.pinContext(pin)) { newSessionDraft.create() }
                         } catch (cancellation: CancellationException) {
-                            throw cancellation
+                            // Closing the pinned client cancels its request; this job may still be live.
+                            ensureActive()
+                            if (activeConnectionManager.isCurrent(pin)) throw cancellation
+                            stopForServerChange()
+                            return@launch
+                        } catch (_: NewSessionProfileChanged) {
+                            stopForServerChange()
+                            return@launch
                         } catch (error: Throwable) {
+                            if (!activeConnectionManager.isCurrent(pin)) {
+                                stopForServerChange()
+                                return@launch
+                            }
                             logI("new session draft create failed error=${error.message}")
                             newSessionDraft.failCreate(error)
                             publishUiState()
                             return@launch
                         }
+                    if (!activeConnectionManager.isCurrent(pin)) {
+                        stopForServerChange()
+                        return@launch
+                    }
                     logI("new session draft created session=${created.id}")
                     val shellCommand = ComposerShellCommand.isShellMode(composer.state.value.composer.text)
-                    promoteNewSessionDraft(created.id, created.title, created.directory)
+                    val hold = promoteNewSessionDraft(created.id, created.title, created.directory)
                     // The prompt's own sending state takes over once its row shows.
-                    if (!sendToBoundSession() || shellCommand) {
+                    val sent =
+                        sendToBoundSession(
+                            PinnedFirstSend(
+                                context = activeConnectionManager.pinContext(pin),
+                                connectionLost = { !activeConnectionManager.isCurrent(pin) },
+                                onDelivered = { hold?.finish() },
+                                onKept = { hold?.restore() },
+                            ),
+                        )
+                    if (!sent) hold?.finish()
+                    if (!sent || shellCommand) {
                         newSessionDraft.endCreating()
                         publishUiState()
                     }
@@ -1836,6 +1849,22 @@ class SessionChatViewModel
         fun showPermissionDock() {
             logAction(ProductAnalytics.Action.PERMISSION_SHOW)
             inbox.showPermissionDock()
+        }
+
+        /**
+         * Opens the sheet on the thought streaming now. It keeps following that thought, also
+         * after it ends, until [closeThought].
+         */
+        fun openLiveThought() {
+            val partId = _uiState.value.liveThoughtPartId ?: return
+            presentedThoughtPartId = partId
+            publishUiState()
+        }
+
+        fun closeThought() {
+            if (presentedThoughtPartId == null) return
+            presentedThoughtPartId = null
+            publishUiState()
         }
 
         /**
@@ -2126,19 +2155,21 @@ class SessionChatViewModel
                     when {
                         draftSendError != null -> draftSendError
                         infoState.unarchiveFailed -> UiText.resource(R.string.archived_sessions_unarchive_failed)
-                        infoState.lifecycleErrorMessage != null -> UiText.verbatim(infoState.lifecycleErrorMessage)
-                        worktreeMove.state.value.errorMessage != null -> TimelineText.verbatim(worktreeMove.state.value.errorMessage)
-                        composerState.errorMessage != null -> UiText.verbatim(composerState.errorMessage)
-                        composerState.abortErrorMessage != null -> UiText.verbatim(composerState.abortErrorMessage)
+                        infoState.lifecycleErrorMessage != null -> infoState.lifecycleErrorMessage
+                        worktreeMove.state.value.errorMessage != null -> worktreeMove.state.value.errorMessage
+                        composerState.errorMessage != null -> composerState.errorMessage
+                        composerState.abortErrorMessage != null -> composerState.abortErrorMessage
                         commandsState.actionErrorMessage != null -> commandsState.actionErrorMessage
                         goal.state.value.notice != null -> goal.state.value.notice
-                        turnDiffNotice != null -> TimelineText.verbatim(turnDiffNotice)
-                        infoState.errorMessage != null -> UiText.verbatim(infoState.errorMessage)
+                        turnDiffNotice != null -> turnDiffNotice
+                        infoState.errorMessage != null ->
+                            infoState.errorMessage.takeIf { it.isNotBlank() }?.let(UiText::verbatim)
+                                ?: UiText.resource(R.string.timeline_failure_session_work_failed)
                         inboxSnapshot.permissionRequests.isEmpty() &&
-                            inboxSnapshot.permissionTopologyError != null -> TimelineText.verbatim(inboxSnapshot.permissionTopologyError)
+                            inboxSnapshot.permissionTopologyError != null -> inboxSnapshot.permissionTopologyError
                         inboxSnapshot.questionRequests.isEmpty() &&
-                            inboxSnapshot.questionTopologyError != null -> TimelineText.verbatim(inboxSnapshot.questionTopologyError)
-                        timelineState.errorMessage != null -> UiText.verbatim(timelineState.errorMessage)
+                            inboxSnapshot.questionTopologyError != null -> inboxSnapshot.questionTopologyError
+                        timelineState.errorMessage != null -> timelineState.errorMessage
                         else -> null
                     }
                 }
@@ -2148,13 +2179,15 @@ class SessionChatViewModel
                     transientError,
                     retryNewSessionDraft = transientError != null && transientError == draftSendError,
                     sideQuestions.state.value.notice,
-                    TimelineText.verbatim(composerState.followUpNotice ?: worktreeMove.state.value.notice)
+                    composerState.followUpNotice
+                        ?: worktreeMove.state.value.notice
                         ?: commandsState.actionSuccessMessage
-                        ?: TimelineText.verbatim(branchCopiedNotice ?: timelineOffersState.chipTimelineIntroNotice),
+                        ?: branchCopiedNotice
+                        ?: timelineOffersState.notice,
                 )
             val sessionStatusLabel =
                 if (isCompacting) {
-                    SessionCompactChrome.STATUS_LABEL
+                    SessionCompactChrome.statusLabel
                 } else {
                     infoState.sessionStatusLabel
                 }
@@ -2181,6 +2214,15 @@ class SessionChatViewModel
             val subagents = turn.subagents
             val shellsState = shells.state.value
             val projectIdentity = projectHeader.identity
+            val loadedMessages = timeline.loadedMessages()
+            val turnWorking =
+                boundSessionId != null &&
+                    sessionStatusLabel != null &&
+                    inboxSnapshot.permissionRequests.isEmpty() &&
+                    inboxSnapshot.questionRequests.isEmpty()
+            val liveThoughtPartId = if (turnWorking) SessionChatLiveThought.streamingPartId(loadedMessages) else null
+            val presentedThought = presentedThoughtPartId?.let { SessionChatLiveThought.sheet(it, loadedMessages) }
+            if (presentedThought == null) presentedThoughtPartId = null
             return SessionChatUiState(
                 sessionId = infoState.sessionId,
                 sessionTitle = infoState.sessionTitle,
@@ -2204,6 +2246,8 @@ class SessionChatViewModel
                 retryCard = infoState.retryCard,
                 isRetrying = infoState.isRetrying,
                 workingIndicatorFading = turn.workingIndicatorFading,
+                liveThoughtPartId = liveThoughtPartId,
+                presentedThought = presentedThought,
                 syncingIndicatorLabel = syncingIndicatorLabel,
                 sessionTodos = inboxSnapshot.sessionTodos,
                 sessionTodosVisible = SessionTodoList.isVisible(inboxSnapshot.sessionTodos),
@@ -2290,14 +2334,12 @@ class SessionChatViewModel
                 forkedSessionTitle = commandsState.forkedSessionTitle,
                 pendingSessionReplace = commandsState.pendingSessionReplace,
                 moveToWorktree = moveToWorktreeUiState(),
-                expandedStepParagraphs = timeline.expandedStepParagraphs,
                 unfoldedStepRails = timeline.unfoldedStepRails,
                 presentedActivityCard = timeline.presentedActivityCard,
                 activityCardDetailStepId = timeline.activityCardDetailStepId,
                 activityCardChildren = timeline.activityCardChildren,
                 activityCardFooters = timeline.activityCardFooters,
                 debouncedStepIds = timeline.debouncedStepIds,
-                chipTimelineIntroVisible = timelineOffersState.chipTimelineIntroVisible,
                 timelineStylePickerVisible = timelineOffersState.timelineStylePickerVisible,
                 timelineStylePickerOptions = timelineOffersState.timelineStylePickerOptions,
                 pendingTerminalOpen = commandsState.pendingTerminalOpen,
@@ -2389,7 +2431,7 @@ class SessionChatViewModel
                     lastSnackbarKey = key
                 }
                 return SessionChatSnackbar(
-                    message = UiText.verbatim(sideQuestionNotice.message),
+                    message = sideQuestionNotice.message,
                     tone = if (sideQuestionNotice.isError) SessionChatSnackbarTone.Error else SessionChatSnackbarTone.Default,
                     id = snackbarSequence,
                     action = sideQuestionNotice.retryId?.let { SessionChatSnackbarAction.RetrySideQuestion(it) },
@@ -2435,7 +2477,7 @@ class SessionChatViewModel
 
         private fun effectiveCompacting(
             localCompacting: Boolean,
-            sessionStatusLabel: String?,
+            sessionStatusLabel: UiText?,
         ): Boolean {
             if (localCompacting) return true
             return SessionCompactionPresence.isActive(
@@ -2482,13 +2524,12 @@ class SessionChatViewModel
         companion object {
             const val ModelFilterThreshold: Int = SessionChatComposer.ModelFilterThreshold
             const val PENDING_SEND_TIMEOUT_MS = 8_000L
-            const val CHIP_TIMELINE_INTRO_ENABLED_NOTICE = SessionChatTimelineOffers.CHIP_TIMELINE_INTRO_ENABLED_NOTICE
-            const val BRANCH_COPIED_MESSAGE = "Branch name copied"
+            val BRANCH_COPIED_MESSAGE: UiText = UiText.resource(R.string.session_chat_branch_copied)
 
             /** Pause after the first history load before the Timeline Style picker rises (#805). */
             const val TIMELINE_STYLE_PICKER_DELAY_MILLIS = SessionChatTimelineOffers.TIMELINE_STYLE_PICKER_DELAY_MILLIS
 
-            fun timelineStylePickerNotice(style: SessionChatTimelineStyle): String =
+            fun timelineStylePickerNotice(style: SessionChatTimelineStyle): UiText =
                 SessionChatTimelineOffers.timelineStylePickerNotice(style)
         }
     }

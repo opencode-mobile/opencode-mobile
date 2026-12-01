@@ -167,6 +167,15 @@ areas, status column, fold, system bars, simulator pose control) lives in
   inside SwiftUI `List`. They carry their own padding, background, and tap
   handling. Use `ScrollView` + `VStack` with manual section headers.
 
+## Translations
+
+- OpenCode Mobile ships in the 56 languages of `scripts/l10n/languages.mjs` on both
+  platforms ([docs/translating.md](docs/translating.md)). After adding or changing English
+  text, run `node scripts/translate.mjs all`, then `node scripts/check-translations.mjs`;
+  String Checks fails on missing, stale or broken translations.
+- Give short or ambiguous strings and every placeholder a context note (a comment above the
+  Android string, the catalog comment on iOS): the translator reads it.
+
 ## API Assumptions
 
 - Support **both** server protocols on every Connection Profile: classic
@@ -281,9 +290,9 @@ are symlinks; restore them with `./scripts/sync-agent-links.sh` if missing.
   macOS + Xcode; use the macOS GitHub Actions workflows.
 - No KVM, so no emulator, `./run-android.sh`, or `connectedDebugAndroidTest`.
   Validate with `./gradlew :app:assembleDebug` plus the JVM unit-test suites.
-- `ktlintCheck` and `lintDebug` currently report violations; Android Checks
-  soft-fails those steps and hard-fails on unit tests. That is not an
-  environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
+- `ktlintCheck` currently reports violations; Android Checks soft-fails that
+  step. Android Lint (`lintDebug`) and unit tests hard-fail: a lint error
+  fails the check, warnings do not. That is not an environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
   `ConnectionProfileStoreTest`) are flaky; re-run or run the class alone.
 - `shared/markdown-core` is a separate Gradle module rooted at
   `/workspace/shared/markdown-core`, not under `android/`.

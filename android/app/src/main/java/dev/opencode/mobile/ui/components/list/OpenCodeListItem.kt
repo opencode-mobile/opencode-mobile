@@ -53,7 +53,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -131,7 +134,10 @@ enum class OpenCodeListItemVariant {
 
 /** How a Standard row's title and subtitle use the width they have. */
 enum class OpenCodeListItemTextFlow {
-    /** One line each, ending in an ellipsis. */
+    /**
+     * One line each, ending in an ellipsis. [OpenCodeListItemStyle.Card] rows name a setting or
+     * destination, so their title and plain subtitle wrap instead, keeping longer translations whole.
+     */
     SingleLine,
 
     /**
@@ -192,6 +198,11 @@ fun OpenCodeListItem(
     title: String,
     subtitle: String? = null,
     subtitleSegments: List<OpenCodeListItemSubtitleSegment>? = null,
+    /**
+     * The plain [subtitle] is a path, URL, address or command, which reads left to right in every
+     * language (`~/Projects/app` stays whole in a right-to-left layout). Pass the plain string.
+     */
+    subtitleReadsLeftToRight: Boolean = false,
     /** Optional third line under the subtitle, such as a branch. Truncates on its own. */
     detailSegments: List<OpenCodeListItemSubtitleSegment>? = null,
     status: OpenCodeListItemStatus? = null,
@@ -224,6 +235,11 @@ fun OpenCodeListItem(
      * click does not cover it.
      */
     footer: (@Composable () -> Unit)? = null,
+    /**
+     * The row is one option of a single-choice list: accessibility reads it as a radio button,
+     * selected when true. Null for ordinary rows. Visual only via the caller's trailing indicator.
+     */
+    choiceSelected: Boolean? = null,
 ) {
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
@@ -345,7 +361,18 @@ fun OpenCodeListItem(
                         .then(if (interactionModifier === Modifier) Modifier else Modifier.openCodeControl(enabled))
                         // A secondary click opens the same actions as a long-press.
                         .openCodeSecondaryClick(enabled = enabled && onLongPress != null) { onLongPress?.invoke() }
-                        .then(interactionModifier),
+                        .then(interactionModifier)
+                        .then(
+                            if (choiceSelected == null) {
+                                Modifier
+                            } else {
+                                Modifier.semantics {
+                                    role = Role.RadioButton
+                                    // `this.`: the row's own `selected` parameter shadows the property.
+                                    this.selected = choiceSelected
+                                }
+                            },
+                        ),
             ) {
                 if (isPlain) {
                     Box(
@@ -368,6 +395,7 @@ fun OpenCodeListItem(
                         titleHighlight = titleHighlight,
                         path = path,
                         subtitle = subtitle,
+                        subtitleReadsLeftToRight = subtitleReadsLeftToRight,
                         status = status,
                         caption = caption,
                         startDecorator = startDecorator,
@@ -385,6 +413,7 @@ fun OpenCodeListItem(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         ListItemStartDecoration(decorator = startDecorator, enabled = enabled)
+                        val textMaxLines = if (style == OpenCodeListItemStyle.Card) Int.MAX_VALUE else textFlow.maxLines
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -395,7 +424,7 @@ fun OpenCodeListItem(
                                     text = listItemTitleText(title, titleHighlight),
                                     color = if (enabled) textStrong else textWeaker,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    maxLines = textFlow.maxLines,
+                                    maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = titleModifier,
                                 )
@@ -423,9 +452,12 @@ fun OpenCodeListItem(
                             } else if (subtitle != null) {
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style =
+                                        MaterialTheme.typography.labelMedium.let {
+                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                        },
                                     color = if (enabled) textBase else textWeaker,
-                                    maxLines = textFlow.maxLines,
+                                    maxLines = textMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }

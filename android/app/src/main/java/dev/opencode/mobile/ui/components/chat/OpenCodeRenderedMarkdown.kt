@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.markdown.CodeSpan
 import dev.opencode.mobile.markdown.CodeTokenRole
@@ -69,6 +73,7 @@ import dev.opencode.mobile.markdown.DiffLineKind
 import dev.opencode.mobile.markdown.MarkdownBlock
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.MarkdownInline
+import dev.opencode.mobile.markdown.MarkdownTableColumnLayout
 import dev.opencode.mobile.markdown.MarkdownTableRow
 import dev.opencode.mobile.markdown.OpenCodeMarkdownDetector
 import dev.opencode.mobile.markdown.isLikelyExpandable
@@ -142,6 +147,14 @@ fun OpenCodeRenderedMarkdown(
         onExpandableChange(isExpandable)
     }
 
+    // A message reads in its own direction: an English reply left to right in a right-to-left
+    // app, an Arabic one right to left in a left-to-right app.
+    val messageDirection =
+        when (document.direction) {
+            "rtl" -> LayoutDirection.Rtl
+            "ltr" -> LayoutDirection.Ltr
+            else -> LocalLayoutDirection.current
+        }
     val blocks = @Composable {
         Column(
             modifier =
@@ -152,15 +165,22 @@ fun OpenCodeRenderedMarkdown(
                     }
                 },
             verticalArrangement = Arrangement.spacedBy(blockSpacingFor(variant)),
+            // The column itself keeps the app's direction, so place narrow blocks (a heading)
+            // on the message's start side explicitly.
+            horizontalAlignment =
+                if (messageDirection == LayoutDirection.Rtl) AbsoluteAlignment.Right else AbsoluteAlignment.Left,
         ) {
-            document.blocks.forEach { block ->
-                MarkdownBlockView(
-                    block = block,
-                    variant = variant,
-                    isStreaming = isStreaming,
-                    onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
-                    tapGate = tapGate.takeIf { trackLinkTaps },
-                )
+            // Only the blocks take the message's direction; the caller's modifier keeps the app's.
+            CompositionLocalProvider(LocalLayoutDirection provides messageDirection) {
+                document.blocks.forEach { block ->
+                    MarkdownBlockView(
+                        block = block,
+                        variant = variant,
+                        isStreaming = isStreaming,
+                        onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
+                        tapGate = tapGate.takeIf { trackLinkTaps },
+                    )
+                }
             }
         }
     }
@@ -322,23 +342,26 @@ private fun CodeBlockView(
             colors = colors,
             forcePlain = forcePlainStreamingCode(isStreaming, block.code.length),
         )
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(block.code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = annotated,
-            modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-            color = colors.plain,
-            style = CodeTextStyle,
-            softWrap = false,
-        )
+    // Code reads left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(block.code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = annotated,
+                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                color = colors.plain,
+                style = CodeTextStyle,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -351,46 +374,57 @@ private fun DiffBlockView(
     val colors = codeColors()
     val annotatedLines = rememberDiffLineAnnotatedStrings(block.lines, colors)
     val code = remember(block.lines) { block.lines.joinToString("\n") { it.text } }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                .messageCodeBlockTapTarget(code, tapGate)
-                .horizontalScroll(scrollState)
-                .padding(vertical = 8.dp),
-    ) {
-        block.lines.forEachIndexed { index, line ->
-            val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
-            val background =
-                when (line.kind) {
-                    DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
-                    DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
-                    DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
-                    DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+    // Diffs read left to right regardless of the app's layout direction.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
+                    .messageCodeBlockTapTarget(code, tapGate)
+                    .horizontalScroll(scrollState)
+                    .padding(vertical = 8.dp),
+        ) {
+            block.lines.forEachIndexed { index, line ->
+                val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
+                val background =
+                    when (line.kind) {
+                        DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
+                        DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
+                        DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
+                        DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .widthIn(min = 320.dp)
+                            .background(background)
+                            .padding(horizontal = 12.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        text = annotated,
+                        modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                        color = colors.plain,
+                        style = CodeTextStyle,
+                        softWrap = false,
+                    )
                 }
-            Box(
-                modifier =
-                    Modifier
-                        .widthIn(min = 320.dp)
-                        .background(background)
-                        .padding(horizontal = 12.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    text = annotated,
-                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                    color = colors.plain,
-                    style = CodeTextStyle,
-                    softWrap = false,
-                )
             }
         }
     }
 }
 
-private val TableCellMinWidth = 112.dp
-private val TableCellHorizontalPadding = 10.dp
+private val TableCellHalfGutter = (MarkdownTableColumnLayout.CELL_GUTTER / 2).toFloat().dp
+private val TableEdgeInset = MarkdownTableColumnLayout.EDGE_INSET.toFloat().dp
+private val TableCellVerticalPadding = 10.dp
+private val TableShape = RoundedCornerShape(8.dp)
+
+/** One column's width bounds in dp, padding included: widest word and widest one-line cell. */
+private class TableColumnBounds(
+    val minWidths: List<Double>,
+    val maxWidths: List<Double>,
+)
 
 @Composable
 private fun TableView(
@@ -399,57 +433,76 @@ private fun TableView(
 ) {
     val allRows = remember(block) { listOf(block.header) + block.rows }
     val columnCount = remember(allRows) { allRows.maxOfOrNull { it.cells.size } ?: 0 }
-    val style = MaterialTheme.typography.bodyMedium
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+    val headerStyle = bodyStyle.copy(fontWeight = FontWeight.Medium)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val preferredWidths =
-        remember(allRows, columnCount, style, density) {
-            if (columnCount == 0) {
-                emptyList()
-            } else {
-                val horizontalPaddingPx = with(density) { (TableCellHorizontalPadding * 2).roundToPx() }
-                val minPx = with(density) { TableCellMinWidth.roundToPx() }
-                List(columnCount) { column ->
-                    val contentPx =
-                        allRows.maxOf { row ->
-                            val inlines =
-                                row.cells
-                                    .getOrNull(column)
-                                    ?.inlines
-                                    .orEmpty()
-                            val plain = plainTextFromMarkdownInlines(inlines)
-                            textMeasurer.measure(text = AnnotatedString(plain), style = style).size.width
-                        }
-                    with(density) {
-                        maxOf(minPx, contentPx + horizontalPaddingPx).toDp()
+    val colors = markdownTextColors()
+    val bounds =
+        remember(allRows, columnCount, bodyStyle, density, colors) {
+            // One dp of slack so px-to-dp rounding never breaks a word that measured as fitting.
+            val paddingDp = MarkdownTableColumnLayout.CELL_GUTTER + 1.0
+            val mins = MutableList(columnCount) { 0.0 }
+            val maxes = MutableList(columnCount) { 0.0 }
+
+            fun Float.pxToDp(): Double = with(density) { toDp().value.toDouble() }
+            allRows.forEachIndexed { rowIndex, row ->
+                val style = if (rowIndex == 0) headerStyle else bodyStyle
+                row.cells.take(columnCount).forEachIndexed { column, cell ->
+                    if (cell.inlines.isEmpty()) return@forEachIndexed
+                    // The cell laid out once on one line exactly as rendered (bold, italic, links,
+                    // inline code in its own font), so every word is measured in its own styling.
+                    val text = buildMarkdownAnnotatedString(cell.inlines, colors, null)
+                    val layout = textMeasurer.measure(text, style = style, softWrap = false)
+                    val boundaries = MarkdownTableColumnLayout.wordBoundaries(text.text)
+                    var widestWord = 0f
+                    for (pair in boundaries.indices step 2) {
+                        val start = layout.getHorizontalPosition(boundaries[pair], usePrimaryDirection = true)
+                        val end = layout.getHorizontalPosition(boundaries[pair + 1], usePrimaryDirection = true)
+                        widestWord = maxOf(widestWord, kotlin.math.abs(end - start))
                     }
+                    maxes[column] = maxOf(maxes[column], layout.size.width.toFloat().pxToDp() + paddingDp)
+                    mins[column] = maxOf(mins[column], widestWord.pxToDp() + paddingDp)
                 }
             }
+            TableColumnBounds(mins, maxes)
         }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val available = maxWidth
-        val preferredTotal = preferredWidths.fold(0.dp) { acc, width -> acc + width }
         val columnWidths =
-            if (preferredWidths.isEmpty() || preferredTotal >= available) {
-                preferredWidths
-            } else {
-                val share = (available - preferredTotal) / preferredWidths.size
-                preferredWidths.map { it + share }
+            remember(bounds, available) {
+                MarkdownTableColumnLayout
+                    .columnWidths(bounds.minWidths, bounds.maxWidths, available.value.toDouble())
+                    .map { it.toFloat().dp }
             }
-        val needsScroll = preferredTotal > available
+        val needsScroll = columnWidths.fold(0.dp) { acc, width -> acc + width } > available + 0.5.dp
         val scrollState = rememberScrollState()
+        // The outer border reads stronger than the row dividers inside it.
+        val border = openCodeColor("border-weak-base")
+        val divider = openCodeColor("border-weaker-base")
         // Avoid IntrinsicSize here: nested intrinsic measurement inside LazyList is
         // far more expensive than a one-row equal-height Layout during streaming.
-        Column(
+        Box(
             modifier =
                 Modifier
-                    .then(if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier)
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp)),
+                    .clip(TableShape)
+                    .border(1.dp, border, TableShape),
         ) {
-            TableRowView(block.header, columnWidths = columnWidths, isHeader = true, onLinkTap = onLinkTap)
-            block.rows.forEach { row ->
-                TableRowView(row, columnWidths = columnWidths, isHeader = false, onLinkTap = onLinkTap)
+            Column(
+                modifier = if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier.fillMaxWidth(),
+            ) {
+                TableRowView(block.header, columnWidths = columnWidths, isHeader = true, onLinkTap = onLinkTap)
+                block.rows.forEach { row ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(columnWidths.fold(0.dp) { acc, width -> acc + width })
+                                .height(1.dp)
+                                .background(divider),
+                    )
+                    TableRowView(row, columnWidths = columnWidths, isHeader = false, onLinkTap = onLinkTap)
+                }
             }
         }
     }
@@ -462,6 +515,9 @@ private fun TableRowView(
     isHeader: Boolean,
     onLinkTap: ((String) -> Unit)?,
 ) {
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+    val style = if (isHeader) bodyStyle.copy(fontWeight = FontWeight.Medium) else bodyStyle
+    val color = if (isHeader) openCodeColor("text-weak") else MaterialTheme.colorScheme.onSurface
     EqualHeightRow {
         columnWidths.forEachIndexed { index, width ->
             val inlines =
@@ -473,25 +529,17 @@ private fun TableRowView(
                 modifier =
                     Modifier
                         .width(width)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-                        .background(
-                            if (isHeader) {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ).padding(horizontal = TableCellHorizontalPadding, vertical = 8.dp),
+                        .padding(
+                            start = TableCellHalfGutter + if (index == 0) TableEdgeInset else 0.dp,
+                            end = TableCellHalfGutter + if (index == columnWidths.lastIndex) TableEdgeInset else 0.dp,
+                            top = TableCellVerticalPadding,
+                            bottom = TableCellVerticalPadding,
+                        ),
             ) {
                 MarkdownInlineText(
                     inlines = inlines,
-                    style =
-                        if (isHeader) {
-                            MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                            )
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
+                    style = style,
+                    color = color,
                     onLinkTap = onLinkTap,
                 )
             }

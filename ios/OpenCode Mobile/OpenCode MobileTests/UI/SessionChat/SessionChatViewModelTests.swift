@@ -6,25 +6,9 @@ import Testing
 @MainActor
 struct SessionChatViewModelTests {
     init() {
-        // The test host app settles Chip timeline on launch (a fresh simulator
-        // resolves on), so start every test from the stored defaults.
+        // The test host app settles the Timeline Style on launch, so start
+        // every test from the stored defaults.
         SessionChatDisplayPreferences.shared.clear()
-    }
-
-    @Test func expandStepParagraph_publishesExpansionInUiState() {
-        let viewModel = makeViewModel(sessionRepository: FakeChatSessionRepository())
-        defer { viewModel.stopObserving() }
-        #expect(viewModel.uiState.expandedStepParagraphs.isEmpty)
-
-        viewModel.expandStepParagraph("sp:t1", chipCount: 5)
-        // A tap with fewer chips than already revealed never shrinks the expansion.
-        viewModel.expandStepParagraph("sp:t1", chipCount: 4)
-        viewModel.expandStepParagraph("sp:r9", chipCount: 2)
-        #expect(viewModel.uiState.expandedStepParagraphs == ["sp:t1": 5, "sp:r9": 2])
-
-        // A later tap on the grown paragraph reveals the new chips too.
-        viewModel.expandStepParagraph("sp:t1", chipCount: 9)
-        #expect(viewModel.uiState.expandedStepParagraphs == ["sp:t1": 9, "sp:r9": 2])
     }
 
     // MARK: Project identity (#783)
@@ -992,7 +976,7 @@ struct SessionChatViewModelTests {
 
         #expect(sessionRepository.updateRequest == nil)
         #expect(viewModel.uiState.rename.isDialogVisible)
-        #expect(viewModel.uiState.rename.errorMessage == "Enter a session title")
+        #expect(viewModel.uiState.rename.errorMessage?.resolved == "Enter a session title")
         #expect(viewModel.uiState.sessionTitle == "Title")
     }
 
@@ -1038,7 +1022,7 @@ struct SessionChatViewModelTests {
 
         #expect(viewModel.uiState.rename.isDialogVisible)
         #expect(!viewModel.uiState.rename.isSubmitting)
-        #expect(viewModel.uiState.rename.errorMessage == "boom")
+        #expect(viewModel.uiState.rename.errorMessage?.resolved == "boom")
         #expect(viewModel.uiState.sessionTitle == "Title")
     }
 
@@ -1374,12 +1358,80 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.messages.allSatisfy { !$0.isPending })
     }
 
+    // MARK: Live thought sheet (#1118)
+
+    private static func thoughtTurn(streaming: Bool, followedByText: Bool = false) -> [Message] {
+        var parts: [MessagePart] = [
+            .reasoning(ReasoningPart(
+                id: "r1",
+                text: streaming ? "Checking the retry" : "Checking the retry clock.",
+                isStreaming: streaming,
+                timeStartEpochMs: 1_000,
+                timeEndEpochMs: streaming ? nil : 3_000
+            )),
+        ]
+        if followedByText {
+            parts.append(.text(TextPart(id: "t1", text: "Found it.", isStreaming: true)))
+        }
+        return [
+            Message(id: "user-1", role: .user, text: "Why is it flaky?", model: nil, mode: nil, sentAtEpochMs: 1),
+            Message(id: "assistant-1", role: .assistant, text: "", parts: parts, model: nil, mode: nil, sentAtEpochMs: 2),
+        ]
+    }
+
+    @Test func liveThought_pillOpensTheThoughtWhichStreamsThenSettlesInPlace() async throws {
+        let messageRepository = FakeMessageRepository(messages: Self.thoughtTurn(streaming: true))
+        let eventStream = FakeForegroundEventStream()
+        let viewModel = makeViewModel(
+            messageRepository: messageRepository,
+            eventStream: eventStream,
+            sessionRepository: FakeChatSessionRepository(sessionStatusType: "busy")
+        )
+        defer { viewModel.stopObserving() }
+
+        await viewModel.loadMessages()
+        try #require(await waitUntil { viewModel.uiState.liveThoughtPartID == "r1" })
+        #expect(viewModel.uiState.presentedThought == nil)
+
+        viewModel.openLiveThought()
+        #expect(viewModel.uiState.presentedThought == SessionChatThoughtSheetState(
+            partID: "r1",
+            text: "Checking the retry",
+            isStreaming: true,
+            durationMs: nil
+        ))
+
+        messageRepository.messages = Self.thoughtTurn(streaming: false, followedByText: true)
+        eventStream.openGap()
+        eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        try #require(await waitUntil { viewModel.uiState.presentedThought?.isStreaming == false })
+        #expect(viewModel.uiState.presentedThought?.text == "Checking the retry clock.")
+        #expect(viewModel.uiState.presentedThought?.durationMs == 2_000)
+        #expect(viewModel.uiState.liveThoughtPartID == nil)
+
+        viewModel.closeThought()
+        #expect(viewModel.uiState.presentedThought == nil)
+    }
+
+    @Test func liveThought_idleSessionShowsNoThinkingPill() async throws {
+        let viewModel = makeViewModel(
+            messageRepository: FakeMessageRepository(messages: Self.thoughtTurn(streaming: true))
+        )
+        defer { viewModel.stopObserving() }
+
+        await viewModel.loadMessages()
+        try #require(await waitUntil { viewModel.uiState.timeline == .ready || viewModel.uiState.timeline == .empty })
+        #expect(viewModel.uiState.liveThoughtPartID == nil)
+        viewModel.openLiveThought()
+        #expect(viewModel.uiState.presentedThought == nil)
+    }
+
     @Test func abortSession_setsOptimisticIdle() async {
         let sessionRepository = FakeChatSessionRepository(sessionStatusType: "busy")
         let viewModel = makeViewModel(sessionRepository: sessionRepository)
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
         await viewModel.abortSession()
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -2067,7 +2119,7 @@ struct SessionChatViewModelTests {
         try handle.close()
 
         await viewModel.addAttachmentFiles([file])
-        await waitUntil { viewModel.uiState.snackbar?.message == AttachmentLimits.tooLargeMessage }
+        await waitUntil { viewModel.uiState.snackbar?.message == "This file is larger than 20 MB." }
 
         #expect(viewModel.uiState.composer.attachments.isEmpty)
     }
@@ -2106,10 +2158,14 @@ struct SessionChatViewModelTests {
         viewModel.addAttachments([testAttachment(id: "one", filename: "notes.txt")])
         let task = Task { await viewModel.sendPrompt() }
         await waitUntil { viewModel.uiState.isSending }
-        await waitUntil { viewModel.uiState.workingIndicatorLabel == "Sending 25%" }
+        await waitUntil { viewModel.uiState.workingIndicatorLabel == .text("Sending 25%") }
         repository.releaseSend()
         await task.value
-        #expect(!(viewModel.uiState.workingIndicatorLabel ?? "").hasPrefix("Sending"))
+        // The pill holds its last label until the running status arrives on its own stream.
+        let leftSending = await waitUntil {
+            !(viewModel.uiState.workingIndicatorLabel?.text ?? "").hasPrefix("Sending")
+        }
+        #expect(leftSending)
         viewModel.stopObserving()
     }
 
@@ -2164,6 +2220,28 @@ struct SessionChatViewModelTests {
             previewData: preview
         )
         #expect(AttachmentPresentationMapper.presentation(from: file).image != nil)
+    }
+
+    @Test func sendPrompt_optimisticImages_formOneGallery() async {
+        let repository = FakeMessageRepository(failListMessagesAfterSend: true)
+        let viewModel = makeViewModel(messageRepository: repository)
+        await viewModel.loadMessages()
+        let preview = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!
+        viewModel.addAttachments(["one", "two"].map {
+            testAttachment(id: $0, filename: "\($0).png", kind: .image, mime: "image/png", previewData: preview)
+        })
+
+        await viewModel.sendPrompt()
+
+        let row = viewModel.uiState.messages.first(where: \.isPending)
+        #expect(row?.blocks.count == 1)
+        guard case let .imageGallery(_, gallery) = row?.blocks.first else {
+            Issue.record("Expected one gallery, got \(String(describing: row?.blocks))")
+            return
+        }
+        #expect(gallery.source == .user)
+        #expect(gallery.images.map(\.id) == ["one", "two"])
+        #expect(gallery.images.allSatisfy { $0.previewData == preview })
     }
 
     @Test func sendPrompt_httpFailure_restoresDraftAndAttachments() async {
@@ -2535,7 +2613,7 @@ struct SessionChatViewModelTests {
         defer { viewModel.stopObserving() }
 
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.composer.modelCatalogError == "No usable models are available. Tap Model to retry.")
+        #expect(viewModel.uiState.composer.modelCatalogError.map { String(localized: $0) } == "No usable models are available. Tap Model to retry.")
         #expect(viewModel.uiState.composer.isModelSelectionReady == false)
 
         events.emit(OpencodeEvent(type: "provider.updated", sessionID: nil))
@@ -2592,7 +2670,7 @@ struct SessionChatViewModelTests {
         try? await Task.sleep(for: .milliseconds(100))
 
         #expect(models.calls == 3)
-        #expect(viewModel.uiState.composer.modelCatalogError == "No usable models are available. Tap Model to retry.")
+        #expect(viewModel.uiState.composer.modelCatalogError.map { String(localized: $0) } == "No usable models are available. Tap Model to retry.")
     }
 
     @Test func reconnectRefreshThatComesBackEmpty_keepsTheLoadedCatalog() async {
@@ -2664,7 +2742,7 @@ struct SessionChatViewModelTests {
         }
 
         #expect(second.uiState.composer.isModelSelectionReady)
-        #expect(second.uiState.composer.selectedModelLabel == pickedOption.modelLabel)
+        #expect(second.uiState.composer.selectedModelLabel == .verbatim(pickedOption.modelLabel))
         #expect(second.uiState.composer.modelOptions == catalog.options)
 
         // The quiet refresh is still blocked; the chip never falls back to "Loading model…".
@@ -2709,7 +2787,7 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.composer.modelOptions == catalog.options)
         #expect(viewModel.uiState.composer.isModelSelectionReady == false)
         #expect(viewModel.uiState.composer.selectedModel == nil)
-        #expect(viewModel.uiState.composer.selectedModelLabel == "Loading model…")
+        #expect(viewModel.uiState.composer.selectedModelLabel.resolved == "Loading model…")
 
         let load = Task { await viewModel.loadMessages() }
         _ = await waitUntil { models.calls >= 2 }
@@ -2857,7 +2935,7 @@ struct SessionChatViewModelTests {
 
         #expect(viewModel.uiState.composer.selectedModel?.option == defaultOption)
         #expect(viewModel.uiState.composer.modelOptions == [defaultOption])
-        #expect(viewModel.uiState.composer.modelNotice == "Selected model is unavailable. Using Claude Sonnet.")
+        #expect(viewModel.uiState.composer.modelNotice.map { String(localized: $0) } == "Selected model is unavailable. Using Claude Sonnet.")
         #expect(viewModel.uiState.composer.isModelSelectionReady)
     }
 
@@ -3080,7 +3158,7 @@ struct SessionChatViewModelTests {
         await viewModel.loadMessages()
 
         #expect(viewModel.uiState.composer.selectedModel?.option.providerID == "anthropic")
-        #expect(viewModel.uiState.composer.modelNotice == "Selected model is unavailable. Using Claude Sonnet.")
+        #expect(viewModel.uiState.composer.modelNotice.map { String(localized: $0) } == "Selected model is unavailable. Using Claude Sonnet.")
     }
 
     @Test func loadMessages_initializesModelFromLatestMessage() async {
@@ -4018,16 +4096,265 @@ struct SessionChatViewModelTests {
         )[0]
     }
 
+    private static let serverA = ConnectionProfile(
+        baseURL: "http://192.0.2.1:4096/", username: "opencode", password: "test-password", id: "a", name: "A"
+    )
+    private static let serverB = ConnectionProfile(
+        baseURL: "http://198.51.100.2:4096/", username: "opencode", password: "test-password", id: "b", name: "B"
+    )
+
+    private func makePinnedDraft(
+        _ repository: FakeMessageRepository,
+        _ sessionRepository: FakeChatSessionRepository,
+        manager: ActiveConnectionManager,
+        store: NewSessionDraftStore
+    ) async -> SessionChatViewModel {
+        store.save(NewSessionDraft(projectKey: "prj", projectDirectory: "/repo"), forProfile: "a")
+        let viewModel = makeDraftViewModel(
+            repository,
+            sessionRepository: sessionRepository,
+            store: store,
+            activeConnectionManager: manager
+        )
+        await viewModel.loadMessages()
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+        viewModel.updateComposerText("For server A")
+        return viewModel
+    }
+
+    @Test func draft_createUsesTheCheckedServerWhenASwitchLandsAtTheRequest() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository()
+        let manager = ActiveConnectionManager()
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        let store = NewSessionDraftStore()
+        let requestHost = Locked<String?>(nil)
+        sessionRepository.onCreateSession = {
+            manager.apply(Self.serverB, serverProtocol: .v2)
+            requestHost.value = manager.connection?.baseURL.host
+        }
+        let viewModel = await makePinnedDraft(repository, sessionRepository, manager: manager, store: store)
+        defer { viewModel.stopObserving() }
+
+        await viewModel.sendPrompt()
+
+        #expect(requestHost.value == "192.0.2.1")
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(store.draft(forProfile: "a")?.composer.text == "For server A")
+    }
+
+    @Test func draft_firstPromptUsesTheCheckedServerWhenASwitchLandsAtTheRequest() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository()
+        let manager = ActiveConnectionManager()
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        let store = NewSessionDraftStore()
+        let requestHost = Locked<String?>(nil)
+        let requestProtocol = Locked<ServerProtocol?>(nil)
+        repository.onSendPrompt = {
+            manager.apply(Self.serverB, serverProtocol: .v2)
+            requestHost.value = manager.connection?.baseURL.host
+            requestProtocol.value = await manager.currentProtocolOrProbe()
+        }
+        let viewModel = await makePinnedDraft(repository, sessionRepository, manager: manager, store: store)
+        defer { viewModel.stopObserving() }
+
+        await viewModel.sendPrompt()
+
+        #expect(repository.sendPromptAsyncCalled)
+        #expect(requestHost.value == "192.0.2.1")
+        #expect(requestProtocol.value == .v1)
+    }
+
+    @Test func draft_unknownProtocolProbeSupersededByASwitchFailsAndKeepsTheDraft() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository()
+        let probe = HeldHostProbe()
+        let manager = ActiveConnectionManager(connectionProbing: probe)
+        manager.apply(Self.serverA)
+        let store = NewSessionDraftStore()
+        let viewModel = await makePinnedDraft(repository, sessionRepository, manager: manager, store: store)
+        defer { viewModel.stopObserving() }
+        await probe.waitForCall(host: "192.0.2.1")
+
+        let sending = Task { await viewModel.sendPrompt() }
+        for _ in 0 ..< 200 { await Task.yield() }
+        probe.answer(host: "198.51.100.2", with: .success(.v2))
+        manager.apply(Self.serverB)
+        await sending.value
+
+        #expect(sessionRepository.createSessionCallCount == 0)
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(store.draft(forProfile: "a")?.composer.text == "For server A")
+    }
+
+    @Test func draft_firstPromptFailsOnASwitchAndItsRetryNeverGoesToTheNewServer() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository()
+        let manager = ActiveConnectionManager()
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        let store = NewSessionDraftStore()
+        repository.onPrepareOptimistic = { manager.apply(Self.serverB, serverProtocol: .v2) }
+        let viewModel = await makePinnedDraft(repository, sessionRepository, manager: manager, store: store)
+        defer { viewModel.stopObserving() }
+
+        await viewModel.sendPrompt()
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(viewModel.uiState.composer.text == "For server A")
+
+        repository.onPrepareOptimistic = nil
+        await viewModel.sendPrompt()
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(viewModel.uiState.composer.text == "For server A")
+
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        await viewModel.sendPrompt()
+        #expect(await waitUntil { repository.sendPromptAsyncCalled })
+    }
+
+    @Test func draft_retryReusesTheSessionCreatedBeforeASwitchInterrupted() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository(createSessionResult: Session(
+            id: "ses-new", title: "Created", slug: nil, projectID: nil,
+            directory: "/repo", parentID: nil, updatedAtEpochMs: nil
+        ))
+        let manager = ActiveConnectionManager()
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        let store = NewSessionDraftStore()
+        sessionRepository.afterCreateSession = { manager.apply(Self.serverB, serverProtocol: .v2) }
+        let viewModel = await makePinnedDraft(repository, sessionRepository, manager: manager, store: store)
+        defer { viewModel.stopObserving() }
+
+        await viewModel.sendPrompt()
+        #expect(sessionRepository.createSessionCallCount == 1)
+        #expect(repository.sendPromptAsyncCalled == false)
+
+        sessionRepository.afterCreateSession = nil
+        manager.apply(Self.serverA, serverProtocol: .v1)
+        await viewModel.retryDraftSend()
+
+        #expect(await waitUntil { repository.sendPromptAsyncCalled })
+        #expect(sessionRepository.createSessionCallCount == 1)
+        #expect(repository.sentSessionID == "ses-new")
+    }
+
+    @Test func draft_switchBeforeSendCreatesNothingAndKeepsTheDraft() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository(createSessionResult: Session(
+            id: "ses-new", title: "Created", slug: nil, projectID: nil,
+            directory: "/repo", parentID: nil, updatedAtEpochMs: nil
+        ))
+        let manager = Self.makeActiveConnectionManager(serverProtocol: .v1)
+        let key = manager.currentProfile().map(NewSessionDraftStore.key(for:)) ?? ""
+        let store = NewSessionDraftStore()
+        store.save(NewSessionDraft(projectKey: "prj", projectDirectory: "/repo"), forProfile: key)
+        let viewModel = makeDraftViewModel(
+            repository,
+            sessionRepository: sessionRepository,
+            store: store,
+            activeConnectionManager: manager
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+        viewModel.updateComposerText("For the first server")
+
+        manager.apply(ConnectionProfile(
+            baseURL: "http://198.51.100.2:4096/", username: "opencode", password: "test-password", id: "other", name: "Other"
+        ))
+        await viewModel.sendPrompt()
+
+        #expect(sessionRepository.createSessionCallCount == 0)
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(store.draft(forProfile: key)?.composer.text == "For the first server")
+        #expect(viewModel.uiState.composer.text == "For the first server")
+    }
+
+    @Test func draft_switchDuringWorktreeCreateNeverCreatesTheSessionOnTheNewServer() async {
+        let repository = FakeMessageRepository(messages: [])
+        let sessionRepository = FakeChatSessionRepository(createSessionResult: Session(
+            id: "ses-new", title: "Created", slug: nil, projectID: nil,
+            directory: "/wt/a", parentID: nil, updatedAtEpochMs: nil
+        ))
+        let worktrees = DraftWorktreeRepository(created: .success(
+            CreatedWorktree(directory: "/wt/a", name: "a", branch: nil)
+        ))
+        let manager = Self.makeActiveConnectionManager(serverProtocol: .v1)
+        let key = manager.currentProfile().map(NewSessionDraftStore.key(for:)) ?? ""
+        worktrees.onCreate = {
+            manager.apply(ConnectionProfile(
+                baseURL: "http://198.51.100.2:4096/", username: "opencode", password: "test-password", id: "other", name: "Other"
+            ))
+        }
+        let store = NewSessionDraftStore()
+        store.save(
+            NewSessionDraft(projectKey: "prj", projectDirectory: "/repo", place: .newWorktree(baseBranch: nil)),
+            forProfile: key
+        )
+        let viewModel = makeDraftViewModel(
+            repository,
+            sessionRepository: sessionRepository,
+            store: store,
+            worktreeRepository: worktrees,
+            activeConnectionManager: manager
+        )
+        defer { viewModel.stopObserving() }
+        viewModel.updateDraftContext(NewSessionDraftContext(projects: [Self.draftProject]))
+        await viewModel.loadMessages()
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+        viewModel.updateComposerText("Pinned")
+
+        await viewModel.sendPrompt()
+
+        #expect(worktrees.createRequests.count == 1)
+        #expect(sessionRepository.createSessionCallCount == 0)
+        #expect(repository.sendPromptAsyncCalled == false)
+        #expect(store.draft(forProfile: key)?.createdWorktree?.directory == "/wt/a")
+    }
+
+    @Test func composerDraft_debouncedSaveLandsUnderTheServerTheChatOpenedOn() async {
+        let draftStore = InMemoryComposerDraftStore()
+        let manager = Self.makeActiveConnectionManager(serverProtocol: .v1)
+        let opened = try! #require(manager.currentProfile())
+        let viewModel = makeViewModel(
+            messageRepository: FakeMessageRepository(),
+            composerDraftStore: draftStore,
+            activeConnectionManager: manager
+        )
+        await viewModel.loadMessages()
+        viewModel.updateComposerText("written on the first server")
+
+        let other = ConnectionProfile(
+            baseURL: "http://198.51.100.2:4096/", username: "opencode", password: "test-password", id: "other", name: "Other"
+        )
+        manager.apply(other)
+        viewModel.flushComposerDraft()
+        viewModel.stopObserving()
+
+        #expect(draftStore.load(
+            connectionIdentity: ModelSelectionConnectionIdentity(profile: opened),
+            worktree: "/repo",
+            sessionID: "ses-1"
+        )?.text == "written on the first server")
+        #expect(draftStore.load(
+            connectionIdentity: ModelSelectionConnectionIdentity(profile: other),
+            worktree: "/repo",
+            sessionID: "ses-1"
+        ) == nil)
+    }
+
     private func makeDraftViewModel(
         _ repository: FakeMessageRepository,
         sessionRepository: FakeChatSessionRepository = FakeChatSessionRepository(),
         store: NewSessionDraftStore? = nil,
         serverProtocol: ServerProtocol = .v1,
-        worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository()
+        worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
+        activeConnectionManager: ActiveConnectionManager? = nil
     ) -> SessionChatViewModel {
         let store = store ?? NewSessionDraftStore()
         return makeViewModel(
             messageRepository: repository,
+            activeConnectionManager: activeConnectionManager,
             sessionRepository: sessionRepository,
             sessionID: OptimisticSessionCreate.placeholderSessionID,
             sessionTitle: "New Session",
@@ -5179,8 +5506,8 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
 
         await viewModel.abortSession()
 
@@ -5262,7 +5589,7 @@ struct SessionChatViewModelTests {
         try? await Task.sleep(for: .milliseconds(100))
 
         // POST /compact returned (enqueued): no success yet, still Compacting….
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
         #expect(viewModel.uiState.snackbar == nil)
 
         repository.messages.append(
@@ -5335,7 +5662,7 @@ struct SessionChatViewModelTests {
 
         viewModel.runClientSlashAction(.compact)
         await waitUntil { sessionRepository.summarizeRequest != nil }
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
 
         // The live compaction item completes while POST /compact is still in flight.
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
@@ -5376,7 +5703,7 @@ struct SessionChatViewModelTests {
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
         try? await Task.sleep(for: .milliseconds(100))
         // Enqueue not confirmed yet: idle alone does not end the compaction.
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
 
         await hold.open()
         await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
@@ -5445,7 +5772,7 @@ struct SessionChatViewModelTests {
         // The post-enqueue re-check must see the session still busy, not treat it as idle.
         await hold.open()
         try? await Task.sleep(for: .milliseconds(150))
-        #expect(viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
         #expect(viewModel.uiState.snackbar == nil)
 
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
@@ -5489,14 +5816,14 @@ struct SessionChatViewModelTests {
 
         viewModel.runClientSlashAction(.compact)
         await waitUntil { sessionRepository.summarizeRequest != nil }
-        await waitUntil { viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel) }
 
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
 
         await hold.open()
         await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
         await advanceTurnPill(clock, by: WorkingTurnIndicator.turnSettleMilliseconds)
         await waitUntil { viewModel.uiState.workingIndicatorLabel == WorkingTurnIndicator.idleLabel }
         await advanceTurnPill(clock, by: WorkingTurnIndicator.turnDoneHoldMilliseconds)
@@ -5523,13 +5850,13 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.workingIndicatorLabel == "Working" }
+        await waitUntil { viewModel.uiState.workingIndicatorLabel == .working }
         #expect(viewModel.uiState.workingIndicatorFading == false)
 
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
         await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         // The settle keeps the last label, and the rail or card stops being live at once.
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
         #expect(viewModel.uiState.isTurnWorking == false)
         #expect(viewModel.uiState.workingIndicatorFading == false)
 
@@ -5550,90 +5877,11 @@ struct SessionChatViewModelTests {
             )
         )
         await waitUntil {
-            viewModel.uiState.workingIndicatorLabel == "Working" &&
+            viewModel.uiState.workingIndicatorLabel == .working &&
                 !viewModel.uiState.workingIndicatorFading
         }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
         #expect(viewModel.uiState.workingIndicatorFading == false)
-    }
-
-    private func finishLongTurn(toolCalls: Int, clock: ChatTestSyncClock) async -> SessionChatViewModel {
-        let eventStream = FakeForegroundEventStream()
-        let tools: [MessagePart] = (1...toolCalls).map {
-            .tool(ToolPart(id: "tool-\($0)", toolName: "read", status: .completed))
-        }
-        let repository = FakeMessageRepository(messages: [
-            Message(id: "msg-1", role: .user, text: "Fix it", model: nil, mode: nil, sentAtEpochMs: nil),
-            Message(id: "msg-2", role: .assistant, text: "", parts: tools, model: nil, mode: nil, sentAtEpochMs: nil),
-        ])
-        let viewModel = makeViewModel(
-            messageRepository: repository,
-            eventStream: eventStream,
-            sessionRepository: FakeChatSessionRepository(sessionStatusType: "busy"),
-            clock: clock
-        )
-        await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
-        eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
-        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
-        return viewModel
-    }
-
-    @Test func chipTimelineIntro_longTurnFinishes_showsAfterSettleDelayThenEnableTurnsOn() async throws {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls, clock: clock)
-        defer { viewModel.stopObserving() }
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-
-        try await clock.awaitWaiter(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        clock.release(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        await waitUntil { viewModel.uiState.chipTimelineIntroVisible }
-        #expect(viewModel.uiState.chipTimelineIntroVisible)
-
-        viewModel.enableChipTimelineFromIntro()
-
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-        #expect(preferences.chipTimelinePreference)
-        #expect(preferences.chipTimelineIntroDone)
-        #expect(viewModel.uiState.snackbar?.message == SessionChatViewModel.chipTimelineIntroEnabledNotice)
-    }
-
-    @Test func chipTimelineIntro_later_snoozesThreeDays() async throws {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls, clock: clock)
-        defer { viewModel.stopObserving() }
-        try await clock.awaitWaiter(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        clock.release(milliseconds: Int(ChipTimelineIntro.settleDelayMs))
-        await waitUntil { viewModel.uiState.chipTimelineIntroVisible }
-
-        viewModel.postponeChipTimelineIntro()
-
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
-        #expect(preferences.chipTimelineIntroDone == false)
-        #expect(preferences.chipTimelineIntroSnoozedUntilMs == 1_000 + ChipTimelineIntro.snoozeMs)
-    }
-
-    @Test func chipTimelineIntro_shortTurn_doesNotWaitToShow() async {
-        let preferences = SessionChatDisplayPreferences.shared
-        preferences.clear()
-        defer { preferences.clear() }
-        let clock = ChatTestSyncClock(now: 1_000)
-        let viewModel = await finishLongTurn(toolCalls: ChipTimelineIntro.minToolCalls - 1, clock: clock)
-        defer { viewModel.stopObserving() }
-
-        await #expect(throws: (any Error).self) {
-            try await clock.awaitWaiter(
-                milliseconds: Int(ChipTimelineIntro.settleDelayMs),
-                timeout: .milliseconds(300)
-            )
-        }
-        #expect(viewModel.uiState.chipTimelineIntroVisible == false)
     }
 
     // MARK: - Timeline Style picker (#805)
@@ -5797,8 +6045,8 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == SessionCompactChrome.statusLabel }
-        #expect(viewModel.uiState.workingIndicatorLabel == SessionCompactChrome.statusLabel)
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel) }
+        #expect(viewModel.uiState.workingIndicatorLabel == .text(SessionCompactChrome.statusLabel))
     }
 
     @Test func remoteCompaction_busyWithCompletedSnapshot_doesNotShowCompacting() async {
@@ -5827,8 +6075,8 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        await waitUntil { viewModel.uiState.sessionStatusLabel == "Working" }
-        #expect(viewModel.uiState.workingIndicatorLabel == "Working")
+        await waitUntil { viewModel.uiState.sessionStatusLabel == .working }
+        #expect(viewModel.uiState.workingIndicatorLabel == .working)
     }
 
     @Test func dictationInsert_splicesTranscriptAtCaret() {
@@ -6457,7 +6705,8 @@ private final class SyncingTestMessageRepository: MessageRepository, @unchecked 
     }
 
     func prepareOptimisticUserMessage(id: String, text: String) async -> DisplayMessage {
-        await contentPreparer.prepareOptimisticUserMessage(id: id, text: text)
+        fake.onPrepareOptimistic?()
+        return await contentPreparer.prepareOptimisticUserMessage(id: id, text: text)
     }
 
     func clearMessageCache() {
@@ -6616,6 +6865,8 @@ private final class FakeMessageRepository: MessageRepository, @unchecked Sendabl
     let echoSentPrompt: Bool
     let holdSend: Bool
     var sendPromptAsyncCalled = false
+    var onSendPrompt: (@Sendable () async -> Void)?
+    var onPrepareOptimistic: (@Sendable () -> Void)?
     var sentOptions: PromptSendOptions?
     var sentSessionID: String?
     var sentDirectory: String?
@@ -6707,6 +6958,7 @@ private final class FakeMessageRepository: MessageRepository, @unchecked Sendabl
     }
 
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory: String?) async throws {
+        await onSendPrompt?()
         sendPromptAsyncCalled = true
         sentOptions = options
         sentSessionID = sessionID
@@ -7210,9 +7462,14 @@ private final class FakeChatSessionRepository: SessionRepository, @unchecked Sen
         if let listSessionsError { throw listSessionsError }
         return sessions
     }
+    var onCreateSession: (@Sendable () -> Void)?
+    var afterCreateSession: (@Sendable () -> Void)?
+
     func createSession(parentID: String?, title: String?, directory: String?) async throws -> Session {
         createSessionCallCount += 1
         createSessionDirectory = directory
+        onCreateSession?()
+        defer { afterCreateSession?() }
         if let createSessionError { throw createSessionError }
         return createSessionResult ?? Session(
             id: "new-ses",
@@ -7525,7 +7782,7 @@ struct SessionChatTurnLifecycleTests {
 
         @discardableResult
         func publish(
-            _ label: String?,
+            _ label: SessionTurnLabel?,
             rows: [SessionChatRow] = [],
             connection: SessionConnectionStatus = .live,
             resolved: Bool = true,
@@ -7571,7 +7828,7 @@ struct SessionChatTurnLifecycleTests {
     }
 
     /// Ends the turn and returns the label shown right after the settle.
-    private func labelAfterSettle(_ harness: Harness, rows: [SessionChatRow] = []) -> String? {
+    private func labelAfterSettle(_ harness: Harness, rows: [SessionChatRow] = []) -> SessionTurnLabel? {
         harness.publish(nil, rows: rows)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
         return harness.publish(nil, rows: rows).workingIndicatorLabel
@@ -7586,7 +7843,7 @@ struct SessionChatTurnLifecycleTests {
     @Test func finishedTurnShowsDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
     }
 
@@ -7599,29 +7856,29 @@ struct SessionChatTurnLifecycleTests {
     @Test func resumeWithinTheSettleShowsNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         harness.publish(nil)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds - 1)
-        #expect(harness.publish("Working").workingIndicatorLabel == "Working")
+        #expect(harness.publish(.working).workingIndicatorLabel == .working)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
-        let stillRunning = harness.publish("Working")
-        #expect(stillRunning.workingIndicatorLabel == "Working")
+        let stillRunning = harness.publish(.working)
+        #expect(stillRunning.workingIndicatorLabel == .working)
         #expect(!stillRunning.workingIndicatorFading)
     }
 
     @Test func stoppedTurnLeavesWithNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         harness.loaded.messages = [interruptedReply()]
-        #expect(labelAfterSettle(harness) == "Working")
+        #expect(labelAfterSettle(harness) == .working)
         #expect(harness.publish(nil).workingIndicatorFading)
     }
 
     @Test func aStopReasonArrivingAfterDoneFadesItImmediately() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
         harness.advance(1_000)
         harness.loaded.messages = [interruptedReply()]
@@ -7635,7 +7892,7 @@ struct SessionChatTurnLifecycleTests {
     @Test func failedTurnHandsThePillToItsFailureAtOnce() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
+        harness.publish(.working)
         let rows = [assistant(.failureLine(
             blockID: "f",
             text: .verbatim("HTTP 500"),
@@ -7651,67 +7908,67 @@ struct SessionChatTurnLifecycleTests {
     @Test func connectionLostKeepsTheLastStateThenAnEndFoundOnReconnectIsQuiet() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Retrying")
+        harness.publish(.text("Retrying"))
         harness.advance(60_000)
         let offline = harness.publish(nil, connection: .offline)
-        #expect(offline.workingIndicatorLabel == "Retrying")
+        #expect(offline.workingIndicatorLabel == .text("Retrying"))
         #expect(!offline.workingIndicatorFading)
         harness.advance(60_000)
-        #expect(harness.publish(nil, connection: .connecting).workingIndicatorLabel == "Retrying")
+        #expect(harness.publish(nil, connection: .connecting).workingIndicatorLabel == .text("Retrying"))
 
         harness.publish(nil)
         harness.advance(WorkingTurnIndicator.turnSettleMilliseconds)
         let ended = harness.publish(nil)
-        #expect(ended.workingIndicatorLabel == "Retrying")
+        #expect(ended.workingIndicatorLabel == .text("Retrying"))
         #expect(ended.workingIndicatorFading)
     }
 
     @Test func aTurnThatOutlivesTheReconnectEarnsDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        harness.publish("Working", connection: .offline)
-        harness.publish("Working")
+        harness.publish(.working)
+        harness.publish(.working, connection: .offline)
+        harness.publish(.working)
         harness.advance(WorkingTurnIndicator.reconnectConfirmMilliseconds + 1)
-        harness.publish("Working")
+        harness.publish(.working)
         #expect(labelAfterSettle(harness) == WorkingTurnIndicator.idleLabel)
     }
 
     @Test func anIdleStatusAtTheEndOfTheReconnectWindowIsStillQuiet() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        harness.publish("Working", connection: .offline)
-        harness.publish("Working")
+        harness.publish(.working)
+        harness.publish(.working, connection: .offline)
+        harness.publish(.working)
         harness.advance(WorkingTurnIndicator.reconnectConfirmMilliseconds)
-        #expect(labelAfterSettle(harness) == "Working")
+        #expect(labelAfterSettle(harness) == .working)
     }
 
     @Test func aCachedBusyThatTurnsOutIdleShowsNoDone() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working", resolved: false)
-        #expect(labelAfterSettle(harness) == "Working")
+        harness.publish(.working, resolved: false)
+        #expect(labelAfterSettle(harness) == .working)
     }
 
     @Test func aPendingRequestKeepsTheTurnMountedAndTheCardFollowsTheOldRule() {
         let harness = Harness()
         defer { harness.status.reset() }
-        #expect(harness.publish("Working").isTurnWorking)
+        #expect(harness.publish(.working).isTurnWorking)
         let waiting = harness.publish(nil, permissions: [permission])
-        #expect(waiting.workingIndicatorLabel == "Working")
+        #expect(waiting.workingIndicatorLabel == .working)
         #expect(!waiting.isTurnWorking)
-        #expect(harness.publish("Working", permissions: [permission]).isTurnWorking == false)
-        let answered = harness.publish("Working")
-        #expect(answered.workingIndicatorLabel == "Working")
+        #expect(harness.publish(.working, permissions: [permission]).isTurnWorking == false)
+        let answered = harness.publish(.working)
+        #expect(answered.workingIndicatorLabel == .working)
         #expect(answered.isTurnWorking)
     }
 
     @Test func anUnboundSessionUnmountsImmediately() {
         let harness = Harness()
         defer { harness.status.reset() }
-        harness.publish("Working")
-        let unbound = harness.publish("Working", bound: false)
+        harness.publish(.working)
+        let unbound = harness.publish(.working, bound: false)
         #expect(unbound.workingIndicatorLabel == nil)
         #expect(!unbound.isTurnWorking)
     }
@@ -7856,6 +8113,7 @@ private final class DraftRefreshLog {
 private final class DraftWorktreeRepository: WorktreeRepository, @unchecked Sendable {
     private let created: Result<CreatedWorktree, Error>
     private(set) var createRequests: [CreateWorktreeRequest] = []
+    var onCreate: (@Sendable () -> Void)?
 
     init(created: Result<CreatedWorktree, Error>) {
         self.created = created
@@ -7869,6 +8127,7 @@ private final class DraftWorktreeRepository: WorktreeRepository, @unchecked Send
     func onConnection(key: String) {}
     func create(_ request: CreateWorktreeRequest) async throws -> CreatedWorktree {
         createRequests.append(request)
+        onCreate?()
         return try created.get()
     }
     func baseBranches(directory: String) async throws -> [String] { ["main", "release"] }

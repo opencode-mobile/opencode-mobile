@@ -139,7 +139,7 @@ fun RunSessionInCard(
         rows = rows,
         caption = stringResource(R.string.new_session_run_in_caption),
         footnote = path?.let(::compactHomePath),
-        footnoteMonospace = path?.startsWith("/") == true || path?.startsWith("~") == true,
+        footnoteIsPath = path?.startsWith("/") == true || path?.startsWith("~") == true,
         compact = compact,
         modifier = modifier.testTag(NewSessionDraftTags.CARD),
     )
@@ -207,6 +207,7 @@ fun NewSessionProjectSheet(
             OpenCodeListItem(
                 title = row.name,
                 subtitle = compactHomePath(row.path),
+                subtitleReadsLeftToRight = true,
                 selected = row.selected,
                 startDecorator = StartDecorator.Letter(row.letter, row.accent),
                 onClick = { callbacks.onSelectProject(row.key) },

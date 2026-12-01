@@ -10,6 +10,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,7 @@ class AndroidImagePreparer(
         }
 
     /** The image upright and scaled, with the type found in its own bytes (`image/png`, `image/heif`). */
+    @RequiresApi(28)
     private fun decodeWithImageDecoder(uri: Uri): Pair<Bitmap, String?> {
         val source = ImageDecoder.createSource(resolver, uri)
         var mime: String? = null

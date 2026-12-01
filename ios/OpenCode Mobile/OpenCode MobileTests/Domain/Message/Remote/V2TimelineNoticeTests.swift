@@ -82,19 +82,22 @@ struct V2TimelineNoticeTests {
         #expect(user.variant == "high")
     }
 
-    @Test func rest_agentWithoutPreviousOrWithTheSamePrevious_hasNoPrevious() throws {
+    /// Servers before opencode v2.4.2 recorded a switch for every `/agent` post, even an unchanged one.
+    @Test func rest_agentWithoutPreviousShows_andASwitchToTheSameAgentDrawsNoRow() throws {
         let messages = try project(
             """
             [
               {"id":"a1","type":"agent-switched","agent":"build","time":{"created":1}},
-              {"id":"a2","type":"agent-switched","agent":"build","previous":"build","time":{"created":2}}
+              {"id":"a2","type":"agent-switched","agent":"build","previous":"build","time":{"created":2}},
+              {"id":"a3","type":"agent-switched","agent":"plan","previous":"build","time":{"created":3}},
+              {"id":"u1","type":"user","text":"hi","time":{"created":4}}
             ]
             """
         )
-        #expect(messages.map(notice).map(\.?.kind) == [
-            .agentChanged(agent: "build", previous: nil),
-            .agentChanged(agent: "build", previous: nil),
-        ])
+        #expect(messages.map(\.id) == ["a1", "a3", "u1"])
+        #expect(notice(messages[0])?.kind == .agentChanged(agent: "build", previous: nil))
+        #expect(notice(messages[1])?.kind == .agentChanged(agent: "plan", previous: "build"))
+        #expect(messages[2].mode == "plan")
     }
 
     @Test func rest_instructionsFromDescriptionWhenMetadataHasNoSources() throws {
@@ -157,7 +160,7 @@ struct V2TimelineNoticeTests {
     }
 
     @Test func copy_agentChangedTitleCasesAndShowsPreviousOnlyWhenKnown() {
-        #expect(present(.agentChanged(agent: "plan", previous: "build")).value == "Build \u{2192} Plan")
+        #expect(present(.agentChanged(agent: "plan", previous: "build")).value == "\u{2068}Build\u{2069} \u{2192} \u{2068}Plan\u{2069}")
         #expect(present(.agentChanged(agent: "plan", previous: nil)).value == "Plan")
         #expect(present(.agentChanged(agent: "plan", previous: nil)).label == "Agent changed")
     }
@@ -263,6 +266,13 @@ struct V2TimelineNoticeTests {
             dataLine: #"{"id":"evt_s0","type":"session.synthetic","data":{"sessionID":"ses-1","text":"x","description":"Explore finished","metadata":{"source":"subagent"}}}"#
         )
         #expect(liveNotice(synthetic) == nil)
+    }
+
+    @Test func live_switchToTheSameAgentKeepsContextWithoutANotice() {
+        let parsed = events.parseEvents(
+            dataLine: #"{"id":"evt_same","created":43,"type":"session.agent.selected","data":{"sessionID":"ses-1","agent":"build","previous":"build"}}"#
+        )
+        #expect(parsed.map(\.type) == ["session.updated", EventDomainAdapter.messageContextEvent])
     }
 
     @Test func live_noticeWithoutAnEnvelopeIDWaitsForREST() {

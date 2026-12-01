@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,11 +34,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
@@ -134,116 +137,117 @@ fun OpenCodeServerAddressInput(
     val fieldShape = RoundedCornerShape(TextInputCornerRadius)
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = TextInputMinHeight)
-                    .height(IntrinsicSize.Min)
-                    .background(
-                        color = openCodeColor("surface-raised-base"),
-                        shape = fieldShape,
-                    ).border(
-                        width = borderWidth,
-                        color = borderColor,
-                        shape = fieldShape,
-                    ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Scheme and host are one URL, which reads left to right in every language, so the row
+        // keeps that order; the hint and error message still follow the app.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier =
                     Modifier
-                        .fillMaxHeight()
-                        .semantics {
-                            contentDescription = schemeDescription
-                        }.clip(SchemeStartShape)
-                        .openCodeFocusRing(SchemeStartShape, enabled)
-                        .clickable(
-                            enabled = enabled,
-                            interactionSource = schemeInteractionSource,
-                            indication = ripple(),
-                            onClick = { showSchemeSheet = true },
-                        ).padding(start = FieldStartPadding, end = SchemeEndPadding),
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = TextInputMinHeight)
+                        .height(IntrinsicSize.Min)
+                        .background(
+                            color = openCodeColor("surface-raised-base"),
+                            shape = fieldShape,
+                        ).border(
+                            width = borderWidth,
+                            color = borderColor,
+                            shape = fieldShape,
+                        ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SchemeIconGap),
             ) {
-                Text(
-                    text = scheme.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color =
-                        if (enabled) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        },
-                )
-                Icon(
-                    imageVector = OpenCodeIcons.ChevronRight,
-                    contentDescription = null,
+                Row(
                     modifier =
                         Modifier
-                            .size(SchemeIconSize)
-                            .rotate(90f),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(start = HostStartPadding, end = FieldEndPadding),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (hostFieldValue.text.isEmpty()) {
+                            .fillMaxHeight()
+                            .semantics {
+                                contentDescription = schemeDescription
+                            }.clip(SchemeStartShape)
+                            .openCodeFocusRing(SchemeStartShape, enabled)
+                            .clickable(
+                                enabled = enabled,
+                                interactionSource = schemeInteractionSource,
+                                indication = ripple(),
+                                onClick = { showSchemeSheet = true },
+                            ).padding(start = FieldStartPadding, end = SchemeEndPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SchemeIconGap),
+                ) {
                     Text(
-                        text = hint,
+                        text = scheme.label,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color =
+                            if (enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            },
+                    )
+                    Icon(
+                        imageVector = OpenCodeIcons.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(SchemeIconSize),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                BasicTextField(
-                    value = hostFieldValue,
-                    onValueChange = { next ->
-                        val applied = applyServerAddressHostEdit(next.text, scheme)
-                        scheme = applied.scheme
-                        val filteredHost = applied.hostPort
-                        val selection =
-                            if (filteredHost == next.text) {
-                                next.selection
-                            } else {
-                                TextRange(filteredHost.length)
-                            }
-                        hostFieldValue = TextFieldValue(text = filteredHost, selection = selection)
-                        emit(applied.scheme, filteredHost)
-                    },
-                    enabled = enabled,
-                    singleLine = true,
-                    textStyle =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions =
-                        KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            keyboardType = KeyboardType.Ascii,
-                            imeAction =
-                                if (submitAction == OpenCodeTextInputSubmitAction.Next) {
-                                    ImeAction.Next
+
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(start = HostStartPadding, end = FieldEndPadding),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (hostFieldValue.text.isEmpty()) {
+                        Text(
+                            text = hint,
+                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    BasicTextField(
+                        value = hostFieldValue,
+                        onValueChange = { next ->
+                            val applied = applyServerAddressHostEdit(next.text, scheme)
+                            scheme = applied.scheme
+                            val filteredHost = applied.hostPort
+                            val selection =
+                                if (filteredHost == next.text) {
+                                    next.selection
                                 } else {
-                                    ImeAction.Done
-                                },
-                        ),
-                    keyboardActions =
-                        KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Next) },
-                            onDone = { leaveTextInput() },
-                        ),
-                    interactionSource = hostInteractionSource,
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { reportFocus(it.isFocused) },
-                )
+                                    TextRange(filteredHost.length)
+                                }
+                            hostFieldValue = TextFieldValue(text = filteredHost, selection = selection)
+                            emit(applied.scheme, filteredHost)
+                        },
+                        enabled = enabled,
+                        singleLine = true,
+                        textStyle =
+                            MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Ascii,
+                                imeAction =
+                                    if (submitAction == OpenCodeTextInputSubmitAction.Next) {
+                                        ImeAction.Next
+                                    } else {
+                                        ImeAction.Done
+                                    },
+                            ),
+                        keyboardActions =
+                            KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                                onDone = { leaveTextInput() },
+                            ),
+                        interactionSource = hostInteractionSource,
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { reportFocus(it.isFocused) },
+                    )
+                }
             }
         }
 

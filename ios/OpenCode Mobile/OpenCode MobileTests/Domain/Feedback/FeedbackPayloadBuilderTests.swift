@@ -11,6 +11,8 @@ struct FeedbackPayloadBuilderTests {
         let expectedTopLevel = Set(example.keys).subtracting(["$comment", "createdAt", "contactEmail"])
         #expect(Set(report.keys) == expectedTopLevel)
         try Self.expectSameShape(report, example, path: "")
+        // Every report from this version is filed publicly (#1151).
+        #expect(report["visibility"] as? String == "public")
     }
 
     @Test func report_neverContainsServerAddressOrCredentials() throws {

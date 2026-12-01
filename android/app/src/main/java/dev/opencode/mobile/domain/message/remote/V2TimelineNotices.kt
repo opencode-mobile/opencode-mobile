@@ -28,7 +28,7 @@ internal object V2TimelineNotices {
             }
             "agent-switched" ->
                 dto.agent?.takeIf { it.isNotBlank() }?.let { agent ->
-                    TimelineNotice.AgentChanged(agent = agent, previous = (dto.previous as? JsonPrimitive)?.textOrNull())
+                    agentChanged(agent = agent, previous = (dto.previous as? JsonPrimitive)?.textOrNull())
                 }
             "model-switched" ->
                 dto.model?.toNoticeModelRef()?.let { model ->
@@ -50,8 +50,17 @@ internal object V2TimelineNotices {
     /** Live: `session.agent.selected` / `session.next.agent.switched`. */
     fun agentSelected(properties: JsonObject): TimelineNotice? {
         val agent = properties.string("agent")?.takeIf { it.isNotBlank() } ?: return null
-        return TimelineNotice.AgentChanged(agent = agent, previous = properties.string("previous")?.takeIf { it.isNotBlank() })
+        return agentChanged(agent = agent, previous = properties.string("previous")?.takeIf { it.isNotBlank() })
     }
+
+    /**
+     * Servers before opencode v2.4.2 recorded a switch for every `/agent` post, even one that kept the
+     * same agent. Such a switch changes nothing, so it draws no row.
+     */
+    private fun agentChanged(
+        agent: String,
+        previous: String?,
+    ): TimelineNotice.AgentChanged? = if (previous == agent) null else TimelineNotice.AgentChanged(agent = agent, previous = previous)
 
     /** Live: `session.model.selected` / `session.next.model.switched`. */
     fun modelSelected(properties: JsonObject): TimelineNotice? {

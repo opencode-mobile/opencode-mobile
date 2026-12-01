@@ -8,7 +8,10 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogExportWindow
 import dev.opencode.mobile.domain.feedback.FeedbackAttachment
 import dev.opencode.mobile.domain.feedback.FeedbackAttachmentRenderer
 import dev.opencode.mobile.domain.feedback.FeedbackCooldownStore
+import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
 import dev.opencode.mobile.domain.feedback.FeedbackHiddenRect
+import dev.opencode.mobile.domain.feedback.FeedbackIssuePoller
+import dev.opencode.mobile.domain.feedback.FeedbackIssueStatus
 import dev.opencode.mobile.domain.feedback.FeedbackKind
 import dev.opencode.mobile.domain.feedback.FeedbackMetadataSource
 import dev.opencode.mobile.domain.feedback.FeedbackReport
@@ -42,8 +45,10 @@ sealed interface FeedbackSendStatus {
 
     data object Sending : FeedbackSendStatus
 
+    /** Sent as [reference]; [issue] follows the public GitHub issue it becomes (#1151). */
     data class Sent(
         val reference: String,
+        val issue: FeedbackIssueState = FeedbackIssueState.Posting,
     ) : FeedbackSendStatus
 
     data object Offline : FeedbackSendStatus
@@ -56,6 +61,31 @@ sealed interface FeedbackSendStatus {
 
     data object Failed : FeedbackSendStatus
 }
+
+/** The GitHub issue for a sent report, shown on the sent page. */
+sealed interface FeedbackIssueState {
+    /** Waiting for the backend to file it. */
+    data object Posting : FeedbackIssueState
+
+    data class Posted(
+        val number: Int,
+        val url: String,
+    ) : FeedbackIssueState
+
+    /** Not filed within the polling window, or filed without a link: search for it instead. */
+    data class NotYet(
+        val searchUrl: String,
+    ) : FeedbackIssueState
+}
+
+/** The link the sent page opens and copies: the issue, or the search that finds it. Null while posting. */
+val FeedbackIssueState.linkUrl: String?
+    get() =
+        when (this) {
+            FeedbackIssueState.Posting -> null
+            is FeedbackIssueState.Posted -> url
+            is FeedbackIssueState.NotYet -> searchUrl
+        }
 
 data class FeedbackUiState(
     val screen: FeedbackScreen = FeedbackScreen.Settings,
@@ -142,6 +172,13 @@ class FeedbackViewModel
         private var dictationInsertJob: Job? = null
         private var dictationGeneration = 0
 
+        /** Polls for the GitHub issue after a send. Replaced in tests to count calls. */
+        internal var issuePoller: FeedbackIssuePoller = FeedbackIssuePoller(submitter)
+        private var issueJob: Job? = null
+
+        /** The issue is polled only while the sheet is up. */
+        private var sheetOpen = false
+
         /** The last report built for sending; Share Instead reuses it. */
         private var lastReport: FeedbackReport? = null
 
@@ -156,10 +193,12 @@ class FeedbackViewModel
             capturedJpeg: ByteArray? = null,
         ) {
             invalidateDictationInsert()
+            sheetOpen = true
             if (isSending) {
                 mutableState.update { it.copy(page = FeedbackPage.Compose) }
                 return
             }
+            stopIssuePolling()
             val captured = capturedJpeg?.let { FeedbackScreenshot(it) }
             mutableState.update { current ->
                 val keepDraft = current.status !is FeedbackSendStatus.Sent
@@ -333,8 +372,10 @@ class FeedbackViewModel
 
         /** The sheet closed. Dictation stops; the draft stays unless it was sent. */
         fun dismiss() {
+            sheetOpen = false
             cancelActiveDictation()
             previewJob?.cancel()
+            stopIssuePolling()
             mutableState.update { current ->
                 if (current.status is FeedbackSendStatus.Sent) {
                     FeedbackUiState(screen = current.screen, status = current.status)
@@ -364,6 +405,7 @@ class FeedbackViewModel
                 is FeedbackSubmitResult.Sent -> {
                     cooldownStore.recordSent(nowMs())
                     mutableState.update { it.copy(status = FeedbackSendStatus.Sent(result.reference)) }
+                    lastReport?.let { startIssuePolling(it.reportId, result.reference) }
                 }
                 FeedbackSubmitResult.Offline -> mutableState.update { it.copy(status = FeedbackSendStatus.Offline) }
                 is FeedbackSubmitResult.RateLimited ->
@@ -373,6 +415,42 @@ class FeedbackViewModel
                 is FeedbackSubmitResult.ShareInstead ->
                     mutableState.update { it.copy(status = FeedbackSendStatus.Idle, pendingShare = result.payload) }
             }
+        }
+
+        /**
+         * A GitHub issue form filled from the current draft, for posting it under the user's own
+         * account (#1151). The draft and the sheet stay as they are.
+         */
+        fun gitHubIssueFormUrl(): String {
+            val current = mutableState.value
+            return FeedbackGitHubLinks.newIssueUrl(current.kind, current.message, metadataSource.metadata(current.screen))
+        }
+
+        /** Follows the sent report until it is a GitHub issue, or the polling window ends. */
+        private fun startIssuePolling(
+            reportId: String,
+            reference: String,
+        ) {
+            stopIssuePolling()
+            if (!sheetOpen) return
+            issueJob =
+                viewModelScope.launch {
+                    val issue =
+                        when (val status = issuePoller.await(reportId)) {
+                            is FeedbackIssueStatus.Posted -> FeedbackIssueState.Posted(status.number, status.url)
+                            FeedbackIssueStatus.Pending, FeedbackIssueStatus.Unavailable ->
+                                FeedbackIssueState.NotYet(FeedbackGitHubLinks.searchUrl(reportId))
+                        }
+                    mutableState.update { current ->
+                        val sent = current.status as? FeedbackSendStatus.Sent
+                        if (sent?.reference == reference) current.copy(status = sent.copy(issue = issue)) else current
+                    }
+                }
+        }
+
+        private fun stopIssuePolling() {
+            issueJob?.cancel()
+            issueJob = null
         }
 
         // Dictation: mirrors the Session Chat composer's state machine (SessionChatViewModel).
@@ -398,7 +476,7 @@ class FeedbackViewModel
 
         fun beginDictationUnavailable(
             phase: ComposerDictationPhase,
-            message: String? = null,
+            message: UiText? = null,
             languageLabel: String = "",
         ) {
             if (!phase.isUnavailable) return

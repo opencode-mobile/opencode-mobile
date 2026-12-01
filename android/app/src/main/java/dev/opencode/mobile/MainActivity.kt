@@ -1,5 +1,8 @@
 package dev.opencode.mobile
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -24,13 +27,18 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.domain.security.AppLockPolicy
 import dev.opencode.mobile.domain.serverhealth.ServerHealthMonitor
+import dev.opencode.mobile.platform.AndroidAppLanguageSettings
+import dev.opencode.mobile.platform.LegacyAppLanguage
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
 import dev.opencode.mobile.ui.components.LocalOpenCodeInputFocusRegistry
@@ -50,7 +58,14 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var serverHealthMonitor: ServerHealthMonitor
 
+    @Inject lateinit var appLanguageSettings: AndroidAppLanguageSettings
+
     private val keyboardShortcuts = KeyboardShortcutHost()
+
+    // API 24–32: the in-app language (#1162) applies here; from API 33 the framework applies it.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LegacyAppLanguage.wrap(newBase))
+    }
 
     // Privacy cover and optional app lock (#755). The cover goes up in onPause when App Lock
     // is on (recents thumbnails are handled in onCreate); the lock engages on the first
@@ -68,8 +83,17 @@ class MainActivity : FragmentActivity() {
         serverHealthMonitor.start()
         // `--es labRun <plan>` in Lab builds: run the benchmark unattended, then finish.
         if (HighlightingLabSeam.startHeadlessRun(this, intent)) return
+        // A tapped push notification (#1171); a recreated activity already handled it.
+        PushDeepLinks.offerLaunch(intent, restored = savedInstanceState != null)
 
         enableEdgeToEdge()
+        // API 24–32: a language picked in Settings › Language shows once the activity recreates.
+        // From API 33 the framework recreates it and this never emits.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appLanguageSettings.recreateRequests.collect { recreate() }
+            }
+        }
         // The task-manager thumbnail follows the App Lock setting: when on, recents shows
         // a blank/icon instead of live chat; when off, the normal screen stays visible.
         lifecycleScope.launch {
@@ -118,6 +142,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PushDeepLinks.offer(intent)
     }
 
     override fun onResume() {
@@ -206,13 +236,17 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(
             BiometricPrompt.PromptInfo
                 .Builder()
-                .setTitle("Unlock OpenCode Mobile")
+                .setTitle(getString(R.string.app_lock_prompt_title))
                 .setAllowedAuthenticators(AppLockAvailability.ALLOWED_AUTHENTICATORS)
                 .build(),
         )
     }
 
     // Runs before the view hierarchy, so Compose focus traversal cannot take Ctrl+Tab first.
+    // RestrictedApi: Lint resolves super.dispatchKeyEvent to androidx.core's restricted
+    // ComponentActivity overload, but the call is the public Activity method.
+    // GestureBackNavigation: Back is passed on to super unchanged, not intercepted.
+    @SuppressLint("RestrictedApi", "GestureBackNavigation")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (privacyCover.value.locked) {
             // Nothing under the lock cover may receive keys (Tab would move focus into it).

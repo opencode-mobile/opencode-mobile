@@ -46,6 +46,7 @@ final class HomeWorktrees {
     private let sessionCache: any SessionCache
     private let foregroundEventStream: (any ForegroundEventStream)?
     private let serverBaseURL: @MainActor () -> String
+    private let inventoryServerKey: @MainActor () -> String?
     private let serverProtocol: @MainActor () -> ServerProtocol?
 
     private let worktreeMarks: HomeWorktreeMarks
@@ -67,6 +68,7 @@ final class HomeWorktrees {
         foregroundEventStream: (any ForegroundEventStream)?,
         branchRetryDelays: [Duration],
         serverBaseURL: @escaping @MainActor () -> String,
+        inventoryServerKey: (@MainActor () -> String?)? = nil,
         serverProtocol: @escaping @MainActor () -> ServerProtocol?
     ) {
         self.projectRepository = projectRepository
@@ -75,6 +77,7 @@ final class HomeWorktrees {
         self.sessionCache = sessionCache
         self.foregroundEventStream = foregroundEventStream
         self.serverBaseURL = serverBaseURL
+        self.inventoryServerKey = inventoryServerKey ?? serverBaseURL
         self.serverProtocol = serverProtocol
         let projects = projectRepository
         let sessions = sessionRepository
@@ -104,8 +107,7 @@ final class HomeWorktrees {
                         id: item.id,
                         title: item.title,
                         worktree: item.worktree,
-                        statusLabel: item.statusLabel,
-                        updatedAtLabel: item.updatedAtLabel,
+                        busyStatus: item.busyStatus,
                         updatedAtEpochMs: item.updatedAtEpochMs,
                         isReady: item.isReady,
                         unreadOutcome: item.unreadOutcome,
@@ -195,9 +197,11 @@ final class HomeWorktrees {
 
     /// Cached projects for paths not resolved yet, so the cached paint groups (and keys its
     /// scopes) the way the live load will. A key that changes later reloads the whole list.
-    func seedResolutions(_ worktrees: [String]) async {
+    func seedResolutions(_ worktrees: [String], isCurrent: @MainActor () -> Bool = { true }) async {
         let missing = worktrees.filter { state.resolutions[$0] == nil }
-        for (path, resolution) in await cachedResolutions(missing, connectionID: nil)
+        let cached = await cachedResolutions(missing, connectionID: nil)
+        guard isCurrent() else { return }
+        for (path, resolution) in cached
             where state.resolutions[path] == nil {
             state.resolutions[path] = resolution
         }
@@ -220,9 +224,11 @@ final class HomeWorktrees {
 
     /// Cached worktree lists and branches for paths whose live inventory has not loaded, so a
     /// cold Home shows the worktree labels and project chip the live load will, not a relabel.
-    func seedLayouts(_ worktrees: [String]) async {
+    func seedLayouts(_ worktrees: [String], isCurrent: @MainActor () -> Bool = { true }) async {
         let missing = worktrees.filter { state.inventories[$0] == nil }
-        applyLayouts(await cachedLayouts(missing, connectionID: nil))
+        let cached = await cachedLayouts(missing, connectionID: nil)
+        guard isCurrent() else { return }
+        applyLayouts(cached)
     }
 
     func cachedLayouts(
@@ -353,7 +359,7 @@ final class HomeWorktrees {
         markTask?.cancel()
         worktreeMarks.onConnection(serverBaseURL())
         worktreeMarks.setAddedPaths(worktrees)
-        worktreeInventoryCache.setAddedPaths(worktrees, server: serverBaseURL())
+        worktreeInventoryCache.setAddedPaths(worktrees, server: inventoryServerKey() ?? serverBaseURL())
         branchLookups.refresh()
         loadServerProjectInfo()
         markTask = Task { @MainActor [weak self] in
@@ -399,10 +405,16 @@ final class HomeWorktrees {
         }
     }
 
-    /// Pull to refresh asks every worktree for its branch again.
+    /// Pull to refresh asks every shown worktree for its branch again.
     func refreshBranches() {
         branchLookups.refresh()
         lookUpBranchesForResolvedProjects()
+    }
+
+    /// `directories` are what `source` shows now (Home rows, the picker, Session Chat's lists);
+    /// only shown directories are looked up (#1124).
+    func showBranches(_ source: HomeBranchLookups.Source, _ directories: [String]) {
+        branchLookups.show(source, directories.map { ServerPathPolicy.canonical($0.trimmingCharacters(in: .whitespacesAndNewlines)) })
     }
 
     private func refetchMark(_ projectID: String) async {
@@ -441,16 +453,23 @@ final class HomeWorktrees {
         }
     }
 
-    /// Branch names load behind the session list for every worktree of a resolved project.
+    /// Each resolved project's main checkout is always looked up: v2 only knows a project is a
+    /// repository from a known branch, and the New session label names it. Every other worktree
+    /// waits until something shows it (`showBranches`).
     private func lookUpBranchesForResolvedProjects() {
-        for project in homeProjects() where project.memberPaths.contains(where: { state.resolutions[$0] != nil }) {
-            branchLookups.lookUp(project.worktrees.map(\.directory))
-        }
+        let mains = homeProjects()
+            .filter { project in project.memberPaths.contains(where: { state.resolutions[$0] != nil }) }
+            .flatMap { project in project.worktrees.filter(\.isMain).map(\.directory) }
+        branchLookups.show(.mainCheckouts, mains)
     }
 
     private func applyMark(_ update: WorktreeMarkUpdate) {
         state.inventories[update.addedPath] = update.inventory
-        worktreeInventoryCache.record(update.inventory, addedPath: update.addedPath, server: serverBaseURL())
+        worktreeInventoryCache.record(
+            update.inventory,
+            addedPath: update.addedPath,
+            server: inventoryServerKey() ?? serverBaseURL()
+        )
         if let projectID = update.projectID {
             state.projectIDs[update.addedPath] = projectID
         }

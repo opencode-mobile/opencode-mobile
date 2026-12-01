@@ -80,6 +80,16 @@ val verifyCrashlytics =
         } else {
             throw GradleException("ANDROID_VERIFY_CRASHLYTICS must be true or false.")
         }
+// Push notifications (#1171): the notification relay's origin, such as https://relay.example.com.
+// Release CI passes it; it is never committed. Empty means push is unavailable.
+val pushRelayUrl =
+    (
+        providers.gradleProperty("OPENCODE_PUSH_RELAY_URL").orNull
+            ?: providers.environmentVariable("OPENCODE_PUSH_RELAY_URL").orNull
+    )?.trim().orEmpty()
+if (pushRelayUrl.any { it == '"' || it == '\\' || it.isWhitespace() }) {
+    throw GradleException("OPENCODE_PUSH_RELAY_URL must be a plain https origin.")
+}
 if (releaseArtifactTaskRequested && (releaseVersionCode == null || releaseVersionCode <= 0)) {
     throw GradleException("ANDROID_VERSION_CODE must be a positive integer for release builds.")
 }
@@ -98,11 +108,37 @@ ktlint {
     }
 }
 
+// The languages the app is translated into, as res/values-<code> qualifiers. Keep in sync with
+// scripts/l10n/languages.mjs; scripts/check-translations.mjs fails when they differ.
+val appLanguages =
+    listOf(
+        "en", "am", "ar", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "dv", "dz", "el", "es",
+        "et", "fa", "fi", "fo", "fr", "hi", "hr", "hu", "hy", "in", "is", "it", "iw", "ja", "ka",
+        "km", "ko", "lo", "lt", "lv", "mk", "mn", "ms", "my", "nb", "ne", "nl", "b+pa+Arab", "pl",
+        "pt-rBR", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sv", "tg", "th", "tk", "tr", "uk",
+        "ur", "uz", "vi", "zh-rCN", "zh-rTW",
+    )
+
+/** A res/values-<qualifier> locale ("pt-rBR", "b+pa+Arab", "in") as a BCP-47 tag ("pt-BR", "pa-Arab", "id"). */
+fun resourceQualifierToLanguageTag(qualifier: String): String {
+    val tag =
+        if (qualifier.startsWith("b+")) {
+            qualifier.removePrefix("b+").replace('+', '-')
+        } else {
+            qualifier.replace("-r", "-")
+        }
+    val legacyLanguageCodes = mapOf("in" to "id", "iw" to "he", "ji" to "yi")
+    val language = tag.substringBefore('-')
+    return legacyLanguageCodes[language]?.let { it + tag.removePrefix(language) } ?: tag
+}
+
 android {
     namespace = "dev.opencode.mobile"
-    // Compose BOM 2026.09 and hilt-navigation-compose 1.4 require compile SDK 37.
+    // Compose 1.13 (BOM 2026.11) requires compile SDK 37.1; hilt-navigation-compose 1.4 needs 37.
     // targetSdk stays 36 so the app does not opt in to new runtime behavior.
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     // Pin NDK so release builds can package native debug symbols for Play.
     ndkVersion = "27.2.12479018"
     defaultConfig {
@@ -111,6 +147,19 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode ?: 1
         versionName = releaseVersionName ?: defaultVersionName
+        // The in-app Language setting (#1162) lists exactly the languages above, as BCP-47 tags.
+        buildConfigField(
+            "String[]",
+            "APP_LANGUAGE_TAGS",
+            appLanguages.joinToString(prefix = "new String[]{", postfix = "}") { "\"${resourceQualifierToLanguageTag(it)}\"" },
+        )
+        buildConfigField("String", "PUSH_RELAY_URL", "\"$pushRelayUrl\"")
+    }
+
+    lint {
+        // A language missing a string, or keeping one gone from English, fails lint too
+        // (scripts/check-translations.mjs is the CI gate).
+        error += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity")
     }
 
     signingConfigs {
@@ -128,6 +177,10 @@ android {
         // Lists the app in the system per-app language setting. Needs
         // res/resources.properties for the default (unqualified) locale.
         generateLocaleConfig = true
+        // Library (Material, AndroidX) translations are kept only for the app's languages, so a
+        // label such as a sheet's drag handle never reads in a language the app isn't in. The
+        // debug pseudo-locales stay available for layout checks.
+        localeFilters += appLanguages + listOf("en-rXA", "ar-rXB")
     }
 
     buildTypes {
@@ -236,6 +289,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(project(":test-guard"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 
@@ -279,4 +333,9 @@ dependencies {
     releaseImplementation(libs.firebase.analytics)
     releaseImplementation(libs.firebase.config)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
+    // Push notifications (#1171): FCM delivers the relay's data messages in release builds only.
+    releaseImplementation(libs.firebase.messaging)
 }
+
+// Every unit test runs under the network block and isolation guard (android/test-guard).
+apply(from = rootProject.file("gradle/test-guard.gradle.kts"))

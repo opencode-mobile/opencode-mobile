@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.components
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextLayoutResult
 import android.content.res.Configuration
 import androidx.annotation.StringRes
@@ -111,6 +112,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -118,6 +120,7 @@ import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -125,6 +128,7 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodePageIndicator
 import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
+import dev.opencode.mobile.ui.components.layout.alongLayout
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.ComposerReturnAction
 import dev.opencode.mobile.ui.keyboard.CustomAnswerKeyAction
@@ -133,9 +137,9 @@ import dev.opencode.mobile.ui.keyboard.KeyboardPromptKind
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.PromptRecallDirection
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.abs
 
 /** A line under the composer field; [isError] tints it, e.g. a draft over the server's limit. */
@@ -596,7 +600,11 @@ private fun OpenCodeSessionComposerContent(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 12.dp)
-                            .requestPageSwipe(enabled = state.pagesRequests, onPage = onSwipePage)
+                            .requestPageSwipe(
+                                enabled = state.pagesRequests,
+                                layoutDirection = LocalLayoutDirection.current,
+                                onPage = onSwipePage,
+                            )
                             .then(
                                 if (announceBlocking) {
                                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -1132,7 +1140,7 @@ private class MentionVisualTransformation(
 private fun PendingRevertChip(onCancel: () -> Unit) {
     val chipShape = RoundedCornerShape(OpenCodeRadius.small)
     val revertingTitle = stringResource(R.string.component_composer_reverting_title)
-    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(Locale.getDefault())
+    val revertTag = stringResource(R.string.component_composer_revert_tag).uppercase(currentLocale())
     Row(
         modifier =
             Modifier
@@ -1416,7 +1424,12 @@ private fun PermissionPromptContent(
             }
             if (state.alwaysPatterns.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.component_composer_always_allows, state.alwaysPatterns.joinToString(", ")),
+                    // Isolated: a pattern such as "node *" would otherwise reorder in right-to-left text.
+                    text =
+                        stringResource(
+                            R.string.component_composer_always_allows,
+                            state.alwaysPatterns.joinToString(", ").bidiIsolated(),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = openCodeColor("text-weak"),
                 )
@@ -1669,19 +1682,23 @@ private val OpenCodeSessionComposerState.pagesRequests: Boolean
             -> false
         }
 
-/** Horizontal swipe on a request panel pages between waiting requests. */
+/**
+ * Horizontal swipe on a request panel pages between waiting requests: toward the start for the
+ * next one, like turning a page in the reading direction.
+ */
 private fun Modifier.requestPageSwipe(
     enabled: Boolean,
+    layoutDirection: LayoutDirection,
     onPage: (delta: Int) -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(onPage) {
+    return pointerInput(onPage, layoutDirection) {
         var dragX = 0f
         detectHorizontalDragGestures(
             onDragStart = { dragX = 0f },
             onDragEnd = {
                 if (abs(dragX) > RequestPageSwipeThresholdPx * density) {
-                    onPage(if (dragX < 0) 1 else -1)
+                    onPage(if (layoutDirection.alongLayout(dragX) < 0) 1 else -1)
                 }
             },
             onHorizontalDrag = { _, amount -> dragX += amount },
@@ -1790,9 +1807,11 @@ private fun PermissionFileLine(file: OpenCodeSessionComposerState.PermissionFile
                 append(file.path)
                 if (file.additions > 0 || file.deletions > 0) {
                     append("  ")
+                    append(LEFT_TO_RIGHT_ISOLATE)
                     withStyle(SpanStyle(color = openCodeColor("diff-add"))) { append("+${file.additions}") }
                     append(" ")
                     withStyle(SpanStyle(color = openCodeColor("diff-delete"))) { append("\u2212${file.deletions}") }
+                    append(POP_DIRECTIONAL_ISOLATE)
                 }
             },
         style = PermissionCodeStyle,
@@ -2210,7 +2229,7 @@ private fun PromptKeyboardColumn(
 private fun PromptKeyboardHint(focus: PromptKeyboardFocus) {
     if (!KeyboardNavigationRules.promptHintVisible(focus.hardwareKeyboard, focus.focusInside)) return
     OpenCodeKeyboardHint(
-        text = KeyboardNavigationRules.PROMPT_KEYBOARD_HINT,
+        text = stringResource(R.string.component_keyboard_hint_prompt),
         modifier = Modifier.testTag("sessionComposerPromptKeyboardHint"),
     )
 }

@@ -198,13 +198,33 @@ sealed interface FeedbackSubmitResult {
     ) : FeedbackSubmitResult
 }
 
+/** Whether a sent report has become a public GitHub issue yet (#1151). */
+sealed interface FeedbackIssueStatus {
+    /** Not filed yet, or the status could not be read this time: ask again. */
+    data object Pending : FeedbackIssueStatus
+
+    /** Filed as issue [number] at [url], an https github.com address. */
+    data class Posted(
+        val number: Int,
+        val url: String,
+    ) : FeedbackIssueStatus
+
+    /** Filed without a link, rejected, or failed on the server: there is no issue to show. */
+    data object Unavailable : FeedbackIssueStatus
+}
+
 /** Sends a report. Feature code talks to this seam and never to Firebase. */
-fun interface FeedbackSubmitter {
+interface FeedbackSubmitter {
     suspend fun submit(report: FeedbackReport): FeedbackSubmitResult
+
+    /** Reads the GitHub issue for a report this install sent. Never throws except on cancellation. */
+    suspend fun issueStatus(reportId: String): FeedbackIssueStatus
 }
 
 /** Debug builds, and release builds without Firebase config: always share instead. */
 class ShareFeedbackSubmitter : FeedbackSubmitter {
     override suspend fun submit(report: FeedbackReport): FeedbackSubmitResult =
         FeedbackSubmitResult.ShareInstead(FeedbackSharePayload.from(report))
+
+    override suspend fun issueStatus(reportId: String): FeedbackIssueStatus = FeedbackIssueStatus.Unavailable
 }

@@ -1,7 +1,9 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,14 +24,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.OpenCodeMediumShape
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.layout.endTextAlign
+import dev.opencode.mobile.ui.components.layout.startTextAlign
 
 enum class OpenCodeChartLegendSwatch {
     Success,
@@ -82,7 +89,10 @@ internal fun OpenCodeChartSurface(
     }
 }
 
-/** A titled card around one chart, with an optional summary, time axis, and legend. */
+/**
+ * A titled card around one chart, with an optional summary, time axis, and legend. The axis runs
+ * from start to end, so in a right-to-left layout "now" sits at the left, matching the plots.
+ */
 @Composable
 fun OpenCodeChartCard(
     title: String,
@@ -116,12 +126,22 @@ fun OpenCodeChartCard(
         }
         Box(modifier = Modifier.fillMaxWidth()) { content() }
         if (axisLabels != null) {
+            // Each label takes its own direction so "24 h ago" doesn't turn into "h ago 24" in a
+            // right-to-left layout; alignment still follows the layout, as the plot does.
+            val layoutDirection = LocalLayoutDirection.current
+            val axisStyle = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content)
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text(text = axisLabels.start, style = MaterialTheme.typography.labelSmall, color = weak, modifier = Modifier.weight(1f))
+                Text(
+                    text = axisLabels.start,
+                    style = axisStyle,
+                    color = weak,
+                    textAlign = layoutDirection.startTextAlign(),
+                    modifier = Modifier.weight(1f),
+                )
                 if (axisLabels.middle != null) {
                     Text(
                         text = axisLabels.middle,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = axisStyle,
                         color = weak,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
@@ -129,9 +149,9 @@ fun OpenCodeChartCard(
                 }
                 Text(
                     text = axisLabels.end,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = axisStyle,
                     color = weak,
-                    textAlign = TextAlign.End,
+                    textAlign = layoutDirection.endTextAlign(),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -146,13 +166,27 @@ fun OpenCodeChartCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.semantics(mergeDescendants = true) {},
                     ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(8.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(item.swatch.color()),
-                        )
+                        val swatchShape = RoundedCornerShape(2.dp)
+                        if (item.swatch == OpenCodeChartLegendSwatch.Unobserved) {
+                            val stripe = openCodeColor("text-strong")
+                            Canvas(
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(swatchShape)
+                                        .border(0.5.dp, openCodeColor("border-weak-base"), swatchShape),
+                            ) {
+                                drawOpenCodeUnobserved(stripe, Offset.Zero, size)
+                            }
+                        } else {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(swatchShape)
+                                        .background(item.swatch.color()),
+                            )
+                        }
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(text = item.label, style = MaterialTheme.typography.labelSmall, color = openCodeColor("text-base"))
                     }

@@ -14,6 +14,7 @@ import dev.opencode.mobile.domain.goal.SessionGoalKickoff
 import dev.opencode.mobile.domain.message.V2ContentPartId
 import dev.opencode.mobile.domain.message.V2TimelineNotices
 import dev.opencode.mobile.domain.session.SessionActivity
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionStatus
 import dev.opencode.mobile.domain.session.toSessionActivity
 import kotlinx.serialization.json.Json
@@ -48,6 +49,12 @@ class EventDomainAdapter(
      * carries only the shell, while the server updates the item it started.
      */
     private val runningShellMessageIds = ConcurrentHashMap<String, String>()
+
+    /** The profile changed: the previous server's running items will never report their end here. */
+    fun forgetRunningIds() {
+        runningCompactionIds.clear()
+        runningShellMessageIds.clear()
+    }
 
     /**
      * Goal set notice per v2 inbox id, remembered from the kickoff's enqueue:
@@ -219,9 +226,11 @@ class EventDomainAdapter(
             "session.next.step.ended",
             "session.step.ended",
             -> listOfNotNull(assistantMessageUpdated(properties, finish = properties.string("finish")))
-            "session.execution.succeeded",
-            "session.execution.interrupted",
-            -> listOf(event("session.idle", properties))
+            "session.execution.succeeded" -> listOf(event("session.idle", properties))
+            // A steer interrupts the active step with `reason: "superseded"` and starts the next one at once: the
+            // session hasn't settled, so this is no run end.
+            "session.execution.interrupted" ->
+                if (isSupersededInterrupt(properties)) emptyList() else listOf(event("session.idle", properties))
             "session.next.step.failed",
             "session.execution.failed",
             -> failedStepEvents(properties, idle = true)
@@ -844,6 +853,8 @@ class EventDomainAdapter(
             title = "Shell",
         )
 
+    private fun isSupersededInterrupt(properties: JsonObject): Boolean = properties.string("reason") == "superseded"
+
     private fun isSyntheticInboxItem(properties: JsonObject): Boolean = (properties["item"] as? JsonObject)?.string("type") == "synthetic"
 
     /**
@@ -1353,9 +1364,7 @@ class EventDomainAdapter(
         key: String,
     ): String? = obj?.string(key)
 
-    fun statusLabel(sessionStatus: SessionStatus): String? = sessionStatus.toSessionActivity().statusLabel()
-
-    fun statusLabel(activity: SessionActivity): String? = activity.statusLabel()
+    fun busyStatus(sessionStatus: SessionStatus): SessionBusyStatus? = sessionStatus.toSessionActivity().busyStatus()
 
     /**
      * Status carried by a `session.status` SSE payload.

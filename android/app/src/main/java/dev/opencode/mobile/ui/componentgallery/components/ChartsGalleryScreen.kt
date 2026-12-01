@@ -110,6 +110,7 @@ fun ChartsGalleryScreen(modifier: Modifier = Modifier) {
         OpenCodeChartCard(title = "Reconnects", summary = "4 reconnects") {
             OpenCodeBarChart(
                 values = (0 until 48).map { if (it % 11 == 3) (it % 3 + 1).toDouble() else 0.0 },
+                unobservedSlots = (18..21).toSet(),
                 tone = OpenCodeChartTone.Warning,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             )
@@ -129,6 +130,7 @@ fun ChartsGalleryScreen(modifier: Modifier = Modifier) {
         OpenCodeListItem(
             title = "Workstation",
             subtitle = "192.168.1.2:4096",
+            subtitleReadsLeftToRight = true,
             status = OpenCodeListItemStatus("Active", OpenCodeListItemStatusTone.Success),
             style = OpenCodeListItemStyle.Card,
             startDecorator = StartDecorator.Letter('W', LetterAccent.Teal),

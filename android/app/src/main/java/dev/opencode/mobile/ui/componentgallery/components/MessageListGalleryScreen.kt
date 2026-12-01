@@ -21,6 +21,7 @@ import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessage
+import dev.opencode.mobile.ui.components.ownParagraphDirection
 import dev.opencode.mobile.ui.scroll.MessageListReversedTimelineColumn
 import dev.opencode.mobile.ui.scroll.MessageListScrollToEndOverlay
 import dev.opencode.mobile.ui.scroll.messageListAnimateLastMessageSize
@@ -225,7 +226,7 @@ private fun GalleryMessageRow(
                                 MaterialTheme.colorScheme.outlineVariant,
                                 RoundedCornerShape(8.dp),
                             ).padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.ownParagraphDirection(),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
         }

@@ -19,6 +19,7 @@ import dev.opencode.mobile.domain.session.NewSessionDraft
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
+import dev.opencode.mobile.domain.session.ServerErrorMessage
 import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.UiText
@@ -38,6 +39,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -106,6 +110,37 @@ class SessionChatNewSessionDraft(
 
     private val draft: NewSessionDraft? get() = _state.value.draft
 
+    private var branchClaimJob: Job? = null
+
+    /**
+     * While a draft shows, Home looks up the branch of its worktree, and of every worktree the
+     * Worktree sheet lists while it is open (#1124). The claim ends with the draft or the screen.
+     */
+    private fun claimDraftBranches() {
+        if (branchClaimJob?.isActive == true) return
+        branchClaimJob =
+            scope.launch {
+                try {
+                    combine(_state, homeProjectsSnapshot.projects) { region, projects ->
+                        val draft = region.draft ?: return@combine null
+                        val listed =
+                            if (region.sheet == NewSessionDraftSheet.Worktree) {
+                                NewSessionDraftPresentation.project(draft, projects).worktrees.map { it.directory }
+                            } else {
+                                emptyList()
+                            }
+                        (listOfNotNull((draft.place as? NewSessionPlace.Worktree)?.directory) + listed).distinct()
+                    }.distinctUntilChanged()
+                        .takeWhile { it != null }
+                        .collect { directories ->
+                            homeProjectsSnapshot.showBranches(this@SessionChatNewSessionDraft, directories.orEmpty())
+                        }
+                } finally {
+                    homeProjectsSnapshot.showBranches(this@SessionChatNewSessionDraft, emptyList())
+                }
+            }
+    }
+
     /** Claims the profile's draft, or a fresh one at [worktree], for this screen; not adopted yet. */
     fun claim(worktree: String): NewSessionDraft {
         val profileId = currentProfileId()
@@ -128,6 +163,7 @@ class SessionChatNewSessionDraft(
     /** Session Chat now shows [draft]. */
     fun adopt(draft: NewSessionDraft) {
         _state.update { it.copy(draft = draft) }
+        claimDraftBranches()
     }
 
     /** Runs [block] (binding regions to the draft's checkout) without copying composer states. */
@@ -344,14 +380,21 @@ class SessionChatNewSessionDraft(
         newSessionDraftStore.discardIfEmpty(profileId, owner)
     }
 
-    /** The first send created the session: the draft is done. */
-    fun release() {
+    /**
+     * The first send created the session and the screen moves to it. The draft leaves the store
+     * for the returned hold, which puts it back if the prompt never went out.
+     */
+    fun beginFirstSend(): NewSessionDraftStore.FirstSendHold? {
         pendingAddedDirectory = null
-        _state.value.profileId?.let { newSessionDraftStore.release(it, owner) }
+        val hold = _state.value.profileId?.let { newSessionDraftStore.holdForFirstSend(it, owner) }
         _state.update { it.copy(profileId = null, draft = null, sheet = null) }
         baseJob?.cancel()
         _state.update { it.copy(baseBranches = null) }
+        return hold
     }
+
+    /** Whether this draft belongs to [profileId]. */
+    fun belongsTo(profileId: String): Boolean = _state.value.profileId == profileId
 
     /**
      * Ctrl+N or `/new` from a session in [directory]: the profile's draft (it wins), else a
@@ -379,7 +422,7 @@ class SessionChatNewSessionDraft(
                 isCreating = false,
                 sendError =
                     (error as? NewSessionDraftWorktreeFailure)?.text
-                        ?: UiText.verbatim(createSessionErrorMessage(error)),
+                        ?: createSessionErrorMessage(error),
             )
         }
     }
@@ -399,6 +442,8 @@ class SessionChatNewSessionDraft(
      */
     suspend fun create(): NewSessionCreatedSession {
         val draft = draft ?: throw CancellationException("draft gone")
+        requireDraftProfile()
+        val profile = currentProfile()
         val project = NewSessionDraftPresentation.project(draft, homeProjectsSnapshot.projects.value)
         val place =
             NewSessionDraftPresentation.effectivePlace(
@@ -414,11 +459,12 @@ class SessionChatNewSessionDraft(
                 is NewSessionPlace.NewWorktree -> draft.createdWorktree?.directory ?: createDraftWorktree(project, place)
             }
         this.draft?.createdSession?.takeIf { it.directory == directory }?.let { return it }
+        requireDraftProfile()
         val session = withContext(ioDispatcher) { sessionRepository.createSession(directory = directory) }
         val created = NewSessionCreatedSession(id = session.id, title = session.title, directory = directory)
         this.draft?.let { update(it.copy(createdSession = created)) }
+        requireDraftProfile()
         // Seed the session's model the way any new session gets one: the draft's pick, else the preference.
-        val profile = currentProfile()
         if (profile != null) {
             withContext(ioDispatcher) {
                 val selection = this@SessionChatNewSessionDraft.draft?.modelSelection ?: newSessionModelSelectionResolver.resolve(profile, directory)
@@ -429,6 +475,13 @@ class SessionChatNewSessionDraft(
     }
 
     private fun currentProfileId(): String = currentProfile()?.id.orEmpty()
+
+    /** Whether the server bound now is the one this draft belongs to. */
+    fun isOnDraftProfile(): Boolean = _state.value.profileId == currentProfileId()
+
+    private fun requireDraftProfile() {
+        if (!isOnDraftProfile()) throw NewSessionProfileChanged()
+    }
 
     private fun update(draft: NewSessionDraft) {
         _state.update { it.copy(draft = draft) }
@@ -467,6 +520,7 @@ class SessionChatNewSessionDraft(
         project: HomeProject,
         place: NewSessionPlace.NewWorktree,
     ): String {
+        requireDraftProfile()
         val v2 = protocolHint() == ServerProtocol.V2
         val created =
             try {
@@ -483,9 +537,10 @@ class SessionChatNewSessionDraft(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
+                if (!isOnDraftProfile()) throw NewSessionProfileChanged()
                 val message =
-                    ((error as? WorktreeCreateError)?.message ?: error.message?.takeIf { it.isNotBlank() })
-                        ?.let(UiText::verbatim)
+                    (error as? WorktreeCreateError)?.text
+                        ?: error.message?.takeIf { it.isNotBlank() }?.let(UiText::verbatim)
                         ?: UiText.resource(R.string.worktree_unknown_error)
                 throw NewSessionDraftWorktreeFailure(UiText.resource(R.string.worktree_create_failed, message))
             }
@@ -494,14 +549,21 @@ class SessionChatNewSessionDraft(
         return created.directory
     }
 
-    private fun createSessionErrorMessage(error: Throwable): String =
+    /** Server text stays verbatim; the app's own fallbacks are keyed. */
+    private fun createSessionErrorMessage(error: Throwable): UiText =
         when (error) {
-            is SessionError.Http -> error.message ?: "Unable to create session"
-            is SessionError.Transport -> "Unable to reach the server"
-            is SessionError.Decoding -> "Unable to read server response"
-            else -> error.message ?: "Unable to create session"
+            is SessionError.Http ->
+                ServerErrorMessage.text(error)
+                    ?: error.message?.let(UiText::verbatim)
+                    ?: UiText.resource(R.string.session_chat_create_failed)
+            is SessionError.Transport -> UiText.resource(R.string.connection_error_unreachable)
+            is SessionError.Decoding -> UiText.resource(R.string.home_session_error_unreadable_response)
+            else -> error.message?.let(UiText::verbatim) ?: UiText.resource(R.string.session_chat_create_failed)
         }
 }
+
+/** The active server changed during the first send; the draft stays and nothing more is sent. */
+class NewSessionProfileChanged : Exception()
 
 /** Creating the draft's new worktree failed; [text] says so with the server's reason. */
 private class NewSessionDraftWorktreeFailure(

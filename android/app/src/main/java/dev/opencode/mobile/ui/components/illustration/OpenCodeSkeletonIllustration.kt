@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,12 +26,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
-import java.util.Locale
+import dev.opencode.mobile.ui.text.currentLocale
 import kotlin.math.min
 
 private const val DESIGN_WIDTH = 336f
@@ -40,15 +43,9 @@ enum class OpenCodeSkeletonIllustrationTopic {
     Unofficial,
     ConnectForm,
     SessionsLive,
-    ChipTimelineGlance,
-    ChipTimelineLongRuns,
-    ChipTimelineDetails,
 
     /** Timeline Style picker (#805): tool cards and groups between the agent's messages. */
     TimelineStandard,
-
-    /** Timeline Style picker: tools as chips under the narration (same drawing as [ChipTimelineGlance]). */
-    TimelineChips,
 
     /** Timeline Style picker: one line per step on a rail, the running step lit. */
     TimelineStepRail,
@@ -81,7 +78,7 @@ fun OpenCodeSkeletonIllustration(
             diffDelete = openCodeColor("diff-delete"),
         )
     val textMeasurer = rememberTextMeasurer()
-    val unofficialLabel = stringResource(R.string.component_skeleton_illustration_unofficial).uppercase(Locale.getDefault())
+    val unofficialLabel = stringResource(R.string.component_skeleton_illustration_unofficial).uppercase(currentLocale())
     val connectLabel = stringResource(R.string.component_skeleton_illustration_connect)
     val runningLabel = stringResource(R.string.session_list_status_running)
 
@@ -92,22 +89,22 @@ fun OpenCodeSkeletonIllustration(
                 .clearAndSetSemantics {},
     ) {
         val scale = min(size.width / DESIGN_WIDTH, size.height / DESIGN_HEIGHT)
+        val rightToLeft = layoutDirection == LayoutDirection.Rtl
         withTransform({
             translate(
                 (size.width - DESIGN_WIDTH * scale) / 2f,
                 (size.height - DESIGN_HEIGHT * scale) / 2f,
             )
             scale(scale, scale, pivot = Offset.Zero)
+            // The art shows the app's own screens, so it mirrors with them; text is drawn
+            // through readableInRightToLeft so it doesn't read backwards.
+            if (rightToLeft) scale(-1f, 1f, pivot = Offset(DESIGN_WIDTH / 2f, 0f))
         }) {
             when (topic) {
                 OpenCodeSkeletonIllustrationTopic.Unofficial -> drawUnofficial(colors, textMeasurer, unofficialLabel)
                 OpenCodeSkeletonIllustrationTopic.ConnectForm -> drawConnectForm(colors, textMeasurer, connectLabel)
                 OpenCodeSkeletonIllustrationTopic.SessionsLive -> drawSessionsLive(colors, textMeasurer, runningLabel)
-                OpenCodeSkeletonIllustrationTopic.ChipTimelineGlance -> drawChipTimelineGlance(colors)
-                OpenCodeSkeletonIllustrationTopic.ChipTimelineLongRuns -> drawChipTimelineLongRuns(colors)
-                OpenCodeSkeletonIllustrationTopic.ChipTimelineDetails -> drawChipTimelineDetails(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineStandard -> drawTimelineStandard(colors)
-                OpenCodeSkeletonIllustrationTopic.TimelineChips -> drawChipTimelineGlance(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineStepRail -> drawTimelineStepRail(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineActivityCard -> drawTimelineActivityCard(colors)
             }
@@ -178,18 +175,22 @@ private fun DrawScope.drawConnectForm(
     frame(colors)
     bar(colors, x = 64f, y = 32f, w = 110f, h = 10f)
     card(colors, x = 64f, y = 54f, w = 208f, h = 32f, lit = false)
-    val urlStyle =
-        TextStyle(
-            fontSize = 11f.toSp(),
-            fontWeight = FontWeight.Medium,
-            color = colors.textWeak,
+    // A server address reads left to right in every language, as the Server Address Input does.
+    readableInRightToLeft(x = 64f, w = 208f) {
+        val urlStyle =
+            TextStyle(
+                fontSize = 11f.toSp(),
+                fontWeight = FontWeight.Medium,
+                color = colors.textWeak,
+                textDirection = TextDirection.Ltr,
+            )
+        val urlLayout = textMeasurer.measure("https://", urlStyle)
+        drawText(
+            textLayoutResult = urlLayout,
+            topLeft = Offset(76f, 70f - urlLayout.size.height / 2f),
         )
-    val urlLayout = textMeasurer.measure("https://", urlStyle)
-    drawText(
-        textLayoutResult = urlLayout,
-        topLeft = Offset(76f, 70f - urlLayout.size.height / 2f),
-    )
-    bar(colors, x = 118f, y = 68f, w = 90f, h = 8f)
+        bar(colors, x = 118f, y = 68f, w = 90f, h = 8f)
+    }
     card(colors, x = 64f, y = 94f, w = 208f, h = 32f, lit = false)
     lockGlyph(colors, cx = 78f, cy = 110f)
     listOf(100f, 112f, 124f, 136f).forEach { cx ->
@@ -238,76 +239,6 @@ private fun DrawScope.drawSessionsLive(
     avatar(colors, cx = 80f, cy = 168f, live = false)
     bar(colors, x = 100f, y = 160f, w = 90f, h = 7f)
     bar(colors, x = 100f, y = 173f, w = 60f, h = 5f)
-}
-
-/** Narration with its tools as chips underneath; the first chip row is lit. */
-private fun DrawScope.drawChipTimelineGlance(colors: SkeletonIllustrationColors) {
-    frame(colors)
-    userBubble(colors)
-    bar(colors, x = 64f, y = 62f, w = 196f, h = 7f)
-    bar(colors, x = 64f, y = 75f, w = 138f, h = 7f)
-    glow(colors, x = 64f, y = 90f, w = 206f, h = 18f, cornerRadius = 6f)
-    chip(colors, x = 64f, y = 90f, w = 62f, lit = true)
-    chip(colors, x = 132f, y = 90f, w = 78f, lit = true, diff = true)
-    chip(colors, x = 216f, y = 90f, w = 54f, lit = true)
-    bar(colors, x = 64f, y = 124f, w = 176f, h = 7f)
-    bar(colors, x = 64f, y = 137f, w = 110f, h = 7f)
-    chip(colors, x = 64f, y = 152f, w = 70f)
-    chip(colors, x = 140f, y = 152f, w = 58f)
-}
-
-/** A long list of tool rows on the left collapses into a few lit chips on the right. */
-private fun DrawScope.drawChipTimelineLongRuns(colors: SkeletonIllustrationColors) {
-    frame(colors)
-    listOf(62f, 48f, 70f, 54f, 66f, 44f, 58f, 50f).forEachIndexed { index, width ->
-        val y = 30f + index * 18f
-        drawRoundRect(
-            color = colors.borderWeakerBase,
-            topLeft = Offset(64f, y),
-            size = Size(8f, 8f),
-            cornerRadius = CornerRadius(2f),
-        )
-        bar(colors, x = 78f, y = y + 1f, w = width, h = 6f, color = colors.borderWeakerBase)
-    }
-    val arrowStroke = 2f
-    drawLine(colors.textWeaker, Offset(156f, 92f), Offset(172f, 92f), arrowStroke, StrokeCap.Round)
-    drawLine(colors.textWeaker, Offset(166f, 86f), Offset(172f, 92f), arrowStroke, StrokeCap.Round)
-    drawLine(colors.textWeaker, Offset(166f, 98f), Offset(172f, 92f), arrowStroke, StrokeCap.Round)
-    bar(colors, x = 184f, y = 62f, w = 86f, h = 7f)
-    bar(colors, x = 184f, y = 75f, w = 60f, h = 7f)
-    glow(colors, x = 184f, y = 90f, w = 86f, h = 40f, cornerRadius = 6f)
-    chip(colors, x = 184f, y = 90f, w = 46f, lit = true)
-    chip(colors, x = 234f, y = 90f, w = 36f, lit = true)
-    chip(colors, x = 184f, y = 112f, w = 64f, lit = true, diff = true)
-}
-
-/** One lit chip opens its detail: a file header with diff lines. */
-private fun DrawScope.drawChipTimelineDetails(colors: SkeletonIllustrationColors) {
-    frame(colors)
-    bar(colors, x = 64f, y = 30f, w = 186f, h = 7f)
-    bar(colors, x = 64f, y = 43f, w = 124f, h = 7f)
-    chip(colors, x = 64f, y = 58f, w = 62f)
-    chip(colors, x = 132f, y = 58f, w = 84f, lit = true, diff = true)
-    card(colors, x = 64f, y = 92f, w = 208f, h = 86f, lit = false)
-    bar(colors, x = 76f, y = 102f, w = 96f, h = 7f)
-    listOf(
-        150f to null,
-        128f to colors.diffDelete,
-        160f to colors.diffAdd,
-        112f to colors.diffAdd,
-        140f to null,
-    ).forEachIndexed { index, (width, marker) ->
-        val y = 118f + index * 11f
-        if (marker != null) {
-            drawRoundRect(
-                color = marker,
-                topLeft = Offset(76f, y),
-                size = Size(3f, 6f),
-                cornerRadius = CornerRadius(1f),
-            )
-        }
-        bar(colors, x = 84f, y = y, w = width, h = 6f, color = marker?.copy(alpha = 0.45f) ?: colors.borderWeakBase)
-    }
 }
 
 /** Tool cards and groups between the agent's messages: one lit group card with three rows. */
@@ -432,8 +363,11 @@ private fun DrawScope.diffBars(
     colors: SkeletonIllustrationColors,
     y: Float,
 ) {
-    bar(colors, x = 244f, y = y, w = 8f, h = 6f, color = colors.diffAdd)
-    bar(colors, x = 255f, y = y, w = 8f, h = 6f, color = colors.diffDelete)
+    // Additions then deletions, in that order in every language, as the Diff Stat reads.
+    readableInRightToLeft(x = 244f, w = 19f) {
+        bar(colors, x = 244f, y = y, w = 8f, h = 6f, color = colors.diffAdd)
+        bar(colors, x = 255f, y = y, w = 8f, h = 6f, color = colors.diffDelete)
+    }
 }
 
 /** Two-segment chevron stroke through [start], [corner], and [end]. */
@@ -454,34 +388,6 @@ private fun DrawScope.chevron(
         color = colors.textWeaker,
         style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
-}
-
-/** A tool chip: icon square plus label bar; [diff] adds green/red count bars. */
-private fun DrawScope.chip(
-    colors: SkeletonIllustrationColors,
-    x: Float,
-    y: Float,
-    w: Float,
-    lit: Boolean = false,
-    diff: Boolean = false,
-) {
-    val h = 18f
-    if (lit) {
-        spotlight(colors, x, y, w, h, cornerRadius = 6f)
-    } else {
-        card(colors, x, y, w, h, lit = false, cornerRadius = 6f)
-    }
-    drawRoundRect(
-        color = colors.borderWeakBase,
-        topLeft = Offset(x + 6f, y + 6f),
-        size = Size(6f, 6f),
-        cornerRadius = CornerRadius(1.5f),
-    )
-    bar(colors, x = x + 16f, y = y + 6f, w = w - 22f - (if (diff) 20f else 0f), h = 6f)
-    if (diff) {
-        bar(colors, x = x + w - 24f, y = y + 6f, w = 8f, h = 6f, color = colors.diffAdd)
-        bar(colors, x = x + w - 14f, y = y + 6f, w = 8f, h = 6f, color = colors.diffDelete)
-    }
 }
 
 private fun DrawScope.frame(colors: SkeletonIllustrationColors) {
@@ -662,14 +568,32 @@ private fun DrawScope.drawCenteredText(
     style: TextStyle,
 ) {
     val layout = textMeasurer.measure(text, style)
-    drawText(
-        textLayoutResult = layout,
-        topLeft =
-            Offset(
-                x + (w - layout.size.width) / 2f,
-                y + (h - layout.size.height) / 2f,
-            ),
-    )
+    readableInRightToLeft(x = x, w = w) {
+        drawText(
+            textLayoutResult = layout,
+            topLeft =
+                Offset(
+                    x + (w - layout.size.width) / 2f,
+                    y + (h - layout.size.height) / 2f,
+                ),
+        )
+    }
+}
+
+/**
+ * Undoes the right-to-left mirroring of the whole illustration for [block], around the middle of
+ * the box from [x] to [x] + [w], so text and address fields inside read normally where the box sits.
+ */
+private inline fun DrawScope.readableInRightToLeft(
+    x: Float,
+    w: Float,
+    block: DrawScope.() -> Unit,
+) {
+    if (layoutDirection == LayoutDirection.Rtl) {
+        scale(scaleX = -1f, scaleY = 1f, pivot = Offset(x + w / 2f, 0f), block = block)
+    } else {
+        block()
+    }
 }
 
 @Preview(showBackground = true)

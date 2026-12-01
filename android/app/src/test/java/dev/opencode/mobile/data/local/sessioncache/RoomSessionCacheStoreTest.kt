@@ -52,6 +52,22 @@ class RoomSessionCacheStoreTest {
             assertEquals(5L, dao.rows.getValue(key.cacheKey).retainedAtEpochMs)
         }
 
+    @Test
+    fun trimDropsEmptyPlaceholdersBeforeARealTranscript() =
+        runTest {
+            val dao = CursorWindowDao()
+            val store = RoomSessionCacheStore(dao)
+            val real = key.copy(entryId = "real")
+            val placeholder = key.copy(entryId = "placeholder")
+            store.commit(real, SessionCacheValue("{}", SessionCacheCodec.SCHEMA_VERSION), SessionCacheCommitMeta(10L))
+            store.retain(placeholder, SessionCacheRetainReason.Opened, atEpochMs = 20L)
+
+            assertEquals(1, store.trimMessageTimelines(key.connectionId, keep = 1))
+
+            assertEquals("{}", store.load(real)?.value?.payloadJson)
+            assertNull(dao.rows[placeholder.cacheKey])
+        }
+
     private fun row(
         payload: String,
         retainedAt: Long?,
@@ -71,6 +87,24 @@ class RoomSessionCacheStoreTest {
 /** Throws on [get] for a row over the cursor window, as Room does on device. */
 private class CursorWindowDao : SessionCacheDao {
     val rows = mutableMapOf<String, SessionCacheSnapshotEntity>()
+
+    override suspend fun keysBeyondRecent(
+        connectionId: String,
+        kind: String,
+        keep: Int,
+    ): List<String> =
+        rows.values
+            .filter { it.connectionId == connectionId && it.kind == kind }
+            .sortedWith(
+                compareBy<SessionCacheSnapshotEntity> { row -> row.syncedAtEpochMs == 0L }
+                    .thenByDescending { row -> maxOf(row.retainedAtEpochMs ?: 0L, row.syncedAtEpochMs) }
+                    .thenBy { row -> row.cacheKey },
+            ).drop(keep)
+            .map { it.cacheKey }
+
+    override suspend fun deleteKeys(cacheKeys: List<String>) {
+        cacheKeys.forEach(rows::remove)
+    }
 
     override suspend fun get(cacheKey: String): SessionCacheSnapshotEntity? {
         val row = rows[cacheKey] ?: return null

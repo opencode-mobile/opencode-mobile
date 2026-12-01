@@ -4,17 +4,14 @@ enum OpenCodeSkeletonIllustrationTopic: String, CaseIterable, Hashable {
     case unofficial
     case connectForm
     case sessionsLive
-    case chipTimelineGlance
-    case chipTimelineLongRuns
-    case chipTimelineDetails
     case timelineStandard
-    case timelineChips
     case timelineStepRail
     case timelineActivityCard
 }
 
 struct OpenCodeSkeletonIllustration: View {
     let topic: OpenCodeSkeletonIllustrationTopic
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(topic: OpenCodeSkeletonIllustrationTopic) {
         self.topic = topic
@@ -22,18 +19,25 @@ struct OpenCodeSkeletonIllustration: View {
 
     var body: some View {
         let palette = SkeletonIllustrationPalette.current
+        let mirrored = layoutDirection == .rightToLeft
         Canvas { context, size in
             let scale = min(size.width / Self.designWidth, size.height / Self.designHeight)
             let offsetX = (size.width - Self.designWidth * scale) / 2
             let offsetY = (size.height - Self.designHeight * scale) / 2
             context.translateBy(x: offsetX, y: offsetY)
             context.scaleBy(x: scale, y: scale)
+            if mirrored {
+                // Canvas never mirrors: flip the drawing so it matches the right-to-left app.
+                // Text is drawn upright (see drawSkeletonText).
+                context.translateBy(x: Self.designWidth, y: 0)
+                context.scaleBy(x: -1, y: 1)
+            }
             context.drawSkeletonIllustration(topic: topic, palette: palette)
         }
         .accessibilityHidden(true)
     }
 
-    private static let designWidth: CGFloat = 336
+    fileprivate static let designWidth: CGFloat = 336
     private static let designHeight: CGFloat = 186
 }
 
@@ -87,16 +91,8 @@ private extension GraphicsContext {
             drawConnectFormSkeleton(palette: palette)
         case .sessionsLive:
             drawSessionsLiveSkeleton(palette: palette)
-        case .chipTimelineGlance:
-            drawChipTimelineGlanceSkeleton(palette: palette)
-        case .chipTimelineLongRuns:
-            drawChipTimelineLongRunsSkeleton(palette: palette)
-        case .chipTimelineDetails:
-            drawChipTimelineDetailsSkeleton(palette: palette)
         case .timelineStandard:
             drawTimelineStandardSkeleton(palette: palette)
-        case .timelineChips:
-            drawChipTimelineGlanceSkeleton(palette: palette)
         case .timelineStepRail:
             drawTimelineStepRailSkeleton(palette: palette)
         case .timelineActivityCard:
@@ -276,14 +272,17 @@ private extension GraphicsContext {
         skeletonFrame(palette: palette)
         skeletonBar(x: 64, y: 32, w: 110, h: 10, palette: palette)
         skeletonCard(x: 64, y: 54, w: 208, h: 32, lit: false, palette: palette)
-        draw(
+        // A URL reads left to right in every language; the card is centred, so only its content
+        // is drawn unmirrored.
+        var urlRow = unmirrored()
+        urlRow.draw(
             Text(verbatim: "https://")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.textWeak),
             at: CGPoint(x: 76, y: 70),
             anchor: .leading
         )
-        skeletonBar(x: 118, y: 68, w: 90, h: 8, palette: palette)
+        urlRow.skeletonBar(x: 118, y: 68, w: 90, h: 8, palette: palette)
         skeletonCard(x: 64, y: 94, w: 208, h: 32, lit: false, palette: palette)
         skeletonLockGlyph(cx: 78, cy: 110, palette: palette)
         for dotX in [CGFloat(100), 112, 124, 136] {
@@ -328,101 +327,6 @@ private extension GraphicsContext {
         skeletonBar(x: 100, y: 173, w: 60, h: 5, palette: palette)
     }
 
-    /// A tool chip: icon square plus label bar; `diff` adds green/red count bars.
-    mutating func skeletonChip(
-        x: CGFloat,
-        y: CGFloat,
-        w: CGFloat,
-        lit: Bool = false,
-        diff: Bool = false,
-        palette: SkeletonIllustrationPalette
-    ) {
-        let h: CGFloat = 18
-        if lit {
-            skeletonSpotlight(x: x, y: y, w: w, h: h, cornerRadius: 6, palette: palette)
-        } else {
-            skeletonCard(x: x, y: y, w: w, h: h, lit: false, cornerRadius: 6, palette: palette)
-        }
-        fill(
-            Path(roundedRect: CGRect(x: x + 6, y: y + 6, width: 6, height: 6), cornerRadius: 1.5),
-            with: .color(palette.borderWeakBase)
-        )
-        let labelWidth = w - 22 - (diff ? 20 : 0)
-        skeletonBar(x: x + 16, y: y + 6, w: labelWidth, h: 6, palette: palette)
-        if diff {
-            skeletonBar(x: x + w - 24, y: y + 6, w: 8, h: 6, color: palette.diffAdd, palette: palette)
-            skeletonBar(x: x + w - 14, y: y + 6, w: 8, h: 6, color: palette.diffDelete, palette: palette)
-        }
-    }
-
-    /// Narration with its tools as chips underneath; the first chip row is lit.
-    mutating func drawChipTimelineGlanceSkeleton(palette: SkeletonIllustrationPalette) {
-        skeletonFrame(palette: palette)
-        fill(
-            Path(roundedRect: CGRect(x: 160, y: 28, width: 112, height: 22), cornerRadius: 11),
-            with: .color(palette.surfaceInteractiveWeak)
-        )
-        skeletonBar(x: 172, y: 36, w: 84, h: 6, palette: palette)
-        skeletonBar(x: 64, y: 62, w: 196, h: 7, palette: palette)
-        skeletonBar(x: 64, y: 75, w: 138, h: 7, palette: palette)
-        skeletonGlow(x: 64, y: 90, w: 206, h: 18, cornerRadius: 6, palette: palette)
-        skeletonChip(x: 64, y: 90, w: 62, lit: true, palette: palette)
-        skeletonChip(x: 132, y: 90, w: 78, lit: true, diff: true, palette: palette)
-        skeletonChip(x: 216, y: 90, w: 54, lit: true, palette: palette)
-        skeletonBar(x: 64, y: 124, w: 176, h: 7, palette: palette)
-        skeletonBar(x: 64, y: 137, w: 110, h: 7, palette: palette)
-        skeletonChip(x: 64, y: 152, w: 70, palette: palette)
-        skeletonChip(x: 140, y: 152, w: 58, palette: palette)
-    }
-
-    /// A long list of tool rows on the left collapses into a few lit chips on the right.
-    mutating func drawChipTimelineLongRunsSkeleton(palette: SkeletonIllustrationPalette) {
-        skeletonFrame(palette: palette)
-        for index in 0..<8 {
-            let y = 30 + CGFloat(index) * 18
-            fill(
-                Path(roundedRect: CGRect(x: 64, y: y, width: 8, height: 8), cornerRadius: 2),
-                with: .color(palette.borderWeakerBase)
-            )
-            skeletonBar(x: 78, y: y + 1, w: [62, 48, 70, 54, 66, 44, 58, 50][index], h: 6, color: palette.borderWeakerBase, palette: palette)
-        }
-        var arrow = Path()
-        arrow.move(to: CGPoint(x: 156, y: 92))
-        arrow.addLine(to: CGPoint(x: 172, y: 92))
-        arrow.move(to: CGPoint(x: 166, y: 86))
-        arrow.addLine(to: CGPoint(x: 172, y: 92))
-        arrow.addLine(to: CGPoint(x: 166, y: 98))
-        stroke(arrow, with: .color(palette.textWeaker), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        skeletonBar(x: 184, y: 62, w: 86, h: 7, palette: palette)
-        skeletonBar(x: 184, y: 75, w: 60, h: 7, palette: palette)
-        skeletonGlow(x: 184, y: 90, w: 86, h: 40, cornerRadius: 6, palette: palette)
-        skeletonChip(x: 184, y: 90, w: 46, lit: true, palette: palette)
-        skeletonChip(x: 234, y: 90, w: 36, lit: true, palette: palette)
-        skeletonChip(x: 184, y: 112, w: 64, lit: true, diff: true, palette: palette)
-    }
-
-    /// One lit chip opens its detail: a file header with diff lines.
-    mutating func drawChipTimelineDetailsSkeleton(palette: SkeletonIllustrationPalette) {
-        skeletonFrame(palette: palette)
-        skeletonBar(x: 64, y: 30, w: 186, h: 7, palette: palette)
-        skeletonBar(x: 64, y: 43, w: 124, h: 7, palette: palette)
-        skeletonChip(x: 64, y: 58, w: 62, palette: palette)
-        skeletonChip(x: 132, y: 58, w: 84, lit: true, diff: true, palette: palette)
-        skeletonCard(x: 64, y: 92, w: 208, h: 86, lit: false, palette: palette)
-        skeletonBar(x: 76, y: 102, w: 96, h: 7, palette: palette)
-        let lines: [(CGFloat, Color?)] = [(150, nil), (128, palette.diffDelete), (160, palette.diffAdd), (112, palette.diffAdd), (140, nil)]
-        for (index, line) in lines.enumerated() {
-            let y = 118 + CGFloat(index) * 11
-            if let marker = line.1 {
-                fill(
-                    Path(roundedRect: CGRect(x: 76, y: y, width: 3, height: 6), cornerRadius: 1),
-                    with: .color(marker)
-                )
-            }
-            skeletonBar(x: 84, y: y, w: line.0, h: 6, color: line.1?.opacity(0.45), palette: palette)
-        }
-    }
-
     /// The user's prompt bubble at the top of a Session Chat skeleton.
     mutating func skeletonUserBubble(palette: SkeletonIllustrationPalette) {
         fill(
@@ -450,8 +354,10 @@ private extension GraphicsContext {
     }
 
     mutating func skeletonDiffBars(x: CGFloat, y: CGFloat, palette: SkeletonIllustrationPalette) {
-        skeletonBar(x: x, y: y, w: 8, h: 6, color: palette.diffAdd, palette: palette)
-        skeletonBar(x: x + 11, y: y, w: 8, h: 6, color: palette.diffDelete, palette: palette)
+        // Diff stats read "+ −" left to right in every language (see OpenCodeDiffStat).
+        let mirrored = isSkeletonMirrored
+        skeletonBar(x: mirrored ? x + 11 : x, y: y, w: 8, h: 6, color: palette.diffAdd, palette: palette)
+        skeletonBar(x: mirrored ? x : x + 11, y: y, w: 8, h: 6, color: palette.diffDelete, palette: palette)
     }
 
     /// Standard timeline: tool calls as one lit group card between the agent's messages.
@@ -550,13 +456,39 @@ private extension GraphicsContext {
         weight: Font.Weight,
         color: Color
     ) {
-        draw(
+        drawSkeletonText(
             Text(string)
                 .font(.system(size: size, weight: weight))
                 .foregroundColor(color),
-            at: CGPoint(x: rect.midX, y: rect.midY),
-            anchor: .center
+            centeredAt: CGPoint(x: rect.midX, y: rect.midY)
         )
+    }
+
+    /// True when the illustration is flipped for a right-to-left layout.
+    var isSkeletonMirrored: Bool {
+        transform.a < 0
+    }
+
+    /// A copy of this context that draws in left-to-right design coordinates again.
+    func unmirrored() -> GraphicsContext {
+        var context = self
+        if isSkeletonMirrored {
+            context.translateBy(x: OpenCodeSkeletonIllustration.designWidth, y: 0)
+            context.scaleBy(x: -1, y: 1)
+        }
+        return context
+    }
+
+    /// Draws text upright and centred on `point`, even inside a mirrored illustration.
+    mutating func drawSkeletonText(_ text: Text, centeredAt point: CGPoint) {
+        guard isSkeletonMirrored else {
+            draw(text, at: point, anchor: .center)
+            return
+        }
+        var upright = self
+        upright.translateBy(x: point.x, y: point.y)
+        upright.scaleBy(x: -1, y: 1)
+        upright.draw(text, at: .zero, anchor: .center)
     }
 }
 

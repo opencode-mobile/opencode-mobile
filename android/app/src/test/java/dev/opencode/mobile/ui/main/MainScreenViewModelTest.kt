@@ -56,7 +56,9 @@ import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionActivityEntry
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionActivitySource
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
+import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionIdleOutcome
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.SessionStatus
@@ -193,6 +195,57 @@ class MainScreenViewModelTest {
             // The switch has bound the server by now; the uncached project still shows its skeleton.
             val current = viewModel.uiState.value.content as MainScreenUiState.Loaded
             assertTrue(current.projectLoads["/b/new"] is ProjectFirstLoad.Loading)
+        }
+
+    @Test
+    fun staleHomeLoad_fromThePreviousServer_doesNotPaintOverTheNewOne() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/b"))
+            store.applyProfile("a")
+            val holdA = CompletableDeferred<Unit>()
+            store.holdAddedWorktrees[serverUrl] = holdA
+            val viewModel = createViewModel(connectionProfileStore = store, initialProfile = store.profile("a"))
+            runCurrent()
+
+            viewModel.switchProfile("b")
+            runCurrent()
+            store.holdAddedWorktrees.remove(serverUrl)
+            holdA.complete(Unit)
+            advanceUntilIdle()
+
+            val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
+            assertEquals(listOf("/b"), loaded.sections.map { it.worktree })
+        }
+
+    @Test
+    fun refreshBeforeThePickedServerBinds_doesNotPaintThePreviousServer() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/b"))
+            store.applyProfile("a")
+            val viewModel = createViewModel(connectionProfileStore = store, initialProfile = store.profile("a"))
+            advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+
+            viewModel.switchProfile("b")
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+
+            val painted = viewModel.uiState.value.content as MainScreenUiState.Loaded
+            assertEquals(listOf("/b"), painted.sections.map { it.worktree })
+            val chrome = viewModel.uiState.value.servers
+            assertEquals("b", chrome.active?.id)
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+            val landed = viewModel.uiState.value.content as MainScreenUiState.Loaded
+            assertEquals(listOf("/b"), landed.sections.map { it.worktree })
         }
 
     @Test
@@ -2420,12 +2473,12 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
             assertEquals(
-                "Retrying · 2",
+                SessionBusyStatus.Retrying(2),
                 loaded.sections
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2443,12 +2496,12 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
             assertEquals(
-                "Working",
+                SessionBusyStatus.Running,
                 loaded.sections
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2484,7 +2537,7 @@ class MainScreenViewModelTest {
                     .single()
                     .allSessions
                     .single()
-                    .statusLabel,
+                    .busyStatus,
             )
         }
 
@@ -2521,7 +2574,7 @@ class MainScreenViewModelTest {
                     .single()
                     .allSessions
                     .single()
-            assertEquals("Working", summary.statusLabel)
+            assertEquals(SessionBusyStatus.Running, summary.busyStatus)
             assertTrue(summary.statusStale)
         }
 
@@ -2578,7 +2631,7 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
 
             val byId = homeSummaries(viewModel)
-            assertEquals("Working", byId.getValue("root").statusLabel)
+            assertEquals(SessionBusyStatus.Running, byId.getValue("root").busyStatus)
             assertEquals(SessionListStatus.Running, byId.getValue("root").toSessionListStatus())
             assertNull(byId["child"])
         }
@@ -2617,7 +2670,7 @@ class MainScreenViewModelTest {
 
             val byId = homeSummaries(viewModel)
             assertEquals(51, byId.size)
-            assertEquals("Working", byId.getValue("old").statusLabel)
+            assertEquals(SessionBusyStatus.Running, byId.getValue("old").busyStatus)
             assertNull(byId["agent"])
 
             activity.value = SessionActivitySnapshot(seeded = true)
@@ -2866,18 +2919,21 @@ class MainScreenViewModelTest {
                         mainWorktree: String?,
                     ): WorktreeLoad = WorktreeLoad.Loaded(listOf("/repo", "/wt/tax"), listsSessions = false)
                 }
-            createViewModel(
-                connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
-                projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
-                sessionRepository =
-                    FakeSessionRepository(
-                        mutableMapOf("/repo" to sessions),
-                        branches = mapOf("/repo" to "main", "/wt/tax" to "feature/tax-rounding"),
-                    ),
-                sessionCache = cache,
-                worktreeRepository = listedWorktrees,
-                serverProtocol = ServerProtocol.V2,
-            )
+            val live =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                    sessionRepository =
+                        FakeSessionRepository(
+                            mutableMapOf("/repo" to sessions),
+                            branches = mapOf("/repo" to "main", "/wt/tax" to "feature/tax-rounding"),
+                        ),
+                    sessionCache = cache,
+                    worktreeRepository = listedWorktrees,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+            live.showRowsOnScreen()
             advanceUntilIdle()
             assertEquals(
                 WorktreeLayout(
@@ -2939,6 +2995,8 @@ class MainScreenViewModelTest {
                             branches = mapOf("/repo" to "dev", "/repo-wt" to "feature/x"),
                         ),
                 )
+            advanceUntilIdle()
+            viewModel.showRowsOnScreen()
             advanceUntilIdle()
 
             val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
@@ -3140,6 +3198,75 @@ class MainScreenViewModelTest {
             )
             assertEquals(2, sessionRepository.vcsCalls)
         }
+
+    @Test
+    fun aBranchLookupTheServerRefusesIsDecidedAndNotAskedAgain() =
+        runTest(testDispatcher) {
+            val sessionRepository = FakeSessionRepository(mutableMapOf("/repo" to emptyList()))
+            sessionRepository.vcsError = SessionError.Http(404, "Location not found")
+            createViewModel(
+                connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                sessionRepository = sessionRepository,
+            )
+            advanceUntilIdle()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals(1, sessionRepository.vcsCalls)
+        }
+
+    @Test
+    fun branchLookupsAskTheMainCheckoutAndThenOnlyWhatHomeShows() =
+        runTest(testDispatcher) {
+            // #1124: a repository with dozens of worktrees must not make the server open a
+            // location for each of them.
+            val inventory = listOf("/repo") + (0 until 40).map { "/wt/w%02d".format(it) }
+            val worktrees =
+                object : WorktreeRepository by UnavailableWorktreeRepository {
+                    override suspend fun loadRefreshed(
+                        addedPath: String,
+                        projectId: String?,
+                        mainWorktree: String?,
+                    ): WorktreeLoad = WorktreeLoad.Loaded(inventory, listsSessions = false)
+                }
+            val sessionRepository =
+                FakeSessionRepository(
+                    mutableMapOf(
+                        "/repo" to
+                            listOf(
+                                Session(id = "a", title = "A", directory = "/wt/w03", updatedAtEpochMs = 3L),
+                                Session(id = "b", title = "B", directory = "/wt/w07", updatedAtEpochMs = 2L),
+                                Session(id = "c", title = "C", directory = "/repo", updatedAtEpochMs = 1L),
+                            ),
+                    ),
+                )
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    projectRepository = FakeProjectRepository(projectsByDirectory = repoProjects),
+                    sessionRepository = sessionRepository,
+                    worktreeRepository = worktrees,
+                )
+            advanceUntilIdle()
+            assertEquals(listOf<String?>("/repo"), sessionRepository.vcsDirectories)
+
+            // The list reports the rows on screen; the picker lists the first five worktrees.
+            viewModel.showRowsOnScreen()
+            viewModel.showBranches(HomeBranchLookups.Source.Picker, inventory.take(5))
+            advanceUntilIdle()
+            assertEquals(
+                setOf("/repo", "/wt/w00", "/wt/w01", "/wt/w02", "/wt/w03", "/wt/w07"),
+                sessionRepository.vcsDirectories.toSet(),
+            )
+            assertEquals(6, sessionRepository.vcsDirectories.size)
+        }
+
+    /** What Home's list reports once its rows are on screen. */
+    private fun MainScreenViewModel.showRowsOnScreen() {
+        val loaded = uiState.value.content as MainScreenUiState.Loaded
+        showBranches(HomeBranchLookups.Source.HomeRows, loaded.homeSessions().map { it.directory })
+    }
 
     private val repoProjects =
         mapOf(
@@ -3356,12 +3483,14 @@ private class FakeSessionRepository(
     /** Overrides [branches] when set: one scripted answer per call. */
     var vcsAnswers: ArrayDeque<VcsInfo>? = null
     var vcsCalls = 0
+    val vcsDirectories = mutableListOf<String?>()
 
     /** Thrown by every VCS lookup when set. */
     var vcsError: Throwable? = null
 
     override suspend fun getVcsInfo(directory: String?): VcsInfo {
         vcsCalls += 1
+        vcsDirectories += directory
         vcsError?.let { throw it }
         vcsAnswers?.let { answers -> return answers.removeFirstOrNull() ?: answers.lastOrNull() ?: VcsInfo(null, null) }
         return VcsInfo(currentBranch = branches[directory], defaultBranch = "main")
@@ -3595,12 +3724,22 @@ private class SwitchingProfileStore : ConnectionProfileStore {
         catalog = catalog.save(profile)
     }
 
+    /** Holds the switch before it stores and binds the new server. */
+    var holdApply: CompletableDeferred<Unit>? = null
+
     override suspend fun applyProfile(id: String) {
+        holdApply?.await()
         if (failApply) throw IOException("write failed")
         catalog = catalog.apply(id)
     }
 
-    override suspend fun addedWorktrees(serverBaseUrl: String): List<String> = worktrees[serverBaseUrl].orEmpty()
+    /** A gate holds the read of that server's projects, for a load overtaken by a switch. */
+    val holdAddedWorktrees = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    override suspend fun addedWorktrees(serverBaseUrl: String): List<String> {
+        holdAddedWorktrees[serverBaseUrl]?.await()
+        return worktrees[serverBaseUrl].orEmpty()
+    }
 
     override suspend fun addWorktree(
         serverBaseUrl: String,

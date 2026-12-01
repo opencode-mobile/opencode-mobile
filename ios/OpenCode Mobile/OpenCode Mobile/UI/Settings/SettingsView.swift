@@ -6,6 +6,7 @@ import UIKit
 enum SettingsDetail: Hashable {
     case servers
     case appearance
+    case language
     case diagnosticLogs
     case developerTools
     case whatsNew
@@ -28,6 +29,8 @@ struct SettingsView: View {
     @State private var showClearSessionCacheConfirmation = false
     @State private var sessionCacheSizeLabel = String(localized: "settings.session_cache.empty", defaultValue: "Empty")
     @State private var showAppearance = false
+    @State private var showLanguage = false
+    @State private var languagePreferences = AppLanguagePreferences.shared
     @State private var showWhatsNew = false
     @State private var whatsNewStore = WhatsNewStore.shared
     @State private var showRecentWindowPicker = false
@@ -81,6 +84,9 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showAppearance) {
             AppearanceSettingsView()
         }
+        .navigationDestination(isPresented: $showLanguage) {
+            LanguageSettingsView()
+        }
         .navigationDestination(isPresented: $showWhatsNew) {
             WhatsNewHistoryView()
         }
@@ -115,17 +121,15 @@ struct SettingsView: View {
             }
         }
         .openCodeBottomSheet(isPresented: $showTimelineStylePicker, title: "settings.timeline_style.title") {
-            ForEach(sessionChatDisplayPreferences.availableTimelineStyles, id: \.self) { style in
+            ForEach(SessionChatTimelineStyle.allCases, id: \.self) { style in
                 OpenCodeBottomSheetEntry(
                     title: style.settingsTitle,
                     subtitle: style.settingsSubtitle,
-                    selected: style == sessionChatDisplayPreferences.effectiveTimelineStyle,
+                    selected: style == sessionChatDisplayPreferences.timelineStyle,
                     action: {
                         ProductAnalytics.logUserAction(
                             screenId: ProductAnalytics.Screen.settings,
-                            actionId: style == .chips
-                                ? ProductAnalytics.Action.settingsToggleChipTimeline
-                                : ProductAnalytics.Action.settingsTimelineStyle,
+                            actionId: ProductAnalytics.Action.settingsTimelineStyle,
                             parameters: [ProductAnalytics.Param.mode: style.wireValue]
                         )
                         sessionChatDisplayPreferences.setTimelineStyle(style)
@@ -289,6 +293,16 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsSendFeedback")
+
+            OpenCodeListItem(
+                title: "settings.github_issue.title",
+                subtitle: "settings.github_issue.subtitle",
+                style: .card,
+                startDecorator: .icon(.gitFork, accessibilityLabel: "settings.github_issue.title"),
+                action: { openURL(FeedbackGitHubLinks.chooser) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsOpenGitHubIssue")
         }
         .typeErased()
     }
@@ -310,6 +324,21 @@ struct SettingsView: View {
                 }
             )
             .padding(.horizontal, 16)
+
+            OpenCodeListItem(
+                title: "language.title",
+                subtitle: languagePreferences.summary,
+                selected: isDetailSelected(.language),
+                style: .card,
+                startDecorator: .icon(.language, accessibilityLabel: "language.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenLanguage)
+                    open(.language)
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsLanguage")
 
             OpenCodeListItem(
                 title: "settings.hide_user_directory.title",
@@ -370,7 +399,7 @@ struct SettingsView: View {
 
             OpenCodeListItem(
                 title: "settings.timeline_style.title",
-                subtitle: sessionChatDisplayPreferences.effectiveTimelineStyle.settingsTitle,
+                subtitle: sessionChatDisplayPreferences.timelineStyle.settingsTitle,
                 style: .card,
                 startDecorator: .icon(.widgets, accessibilityLabel: "settings.timeline_style.title"),
                 accessory: .disclosure,
@@ -622,7 +651,7 @@ struct SettingsView: View {
 
             OpenCodeListItem(
                 title: "settings.star_on_github.title",
-                subtitle: .verbatim("opencode-mobile/opencode-mobile"),
+                subtitle: .verbatim(SourceCode.repository),
                 style: .card,
                 startDecorator: .icon(.star, accessibilityLabel: "settings.star_on_github.title"),
                 accessory: .disclosure,
@@ -716,6 +745,7 @@ struct SettingsView: View {
         switch detail {
         case .servers: showServers = true
         case .appearance: showAppearance = true
+        case .language: showLanguage = true
         case .diagnosticLogs: showDiagnosticLogs = true
         case .developerTools: showDeveloperTools = true
         case .whatsNew: showWhatsNew = true
@@ -745,6 +775,8 @@ struct SettingsView: View {
             )
         case .appearance:
             AppearanceSettingsView(detailControl: control)
+        case .language:
+            LanguageSettingsView(detailControl: control)
         case .diagnosticLogs:
             DiagnosticLogsView(detailControl: control)
         case .developerTools:
@@ -774,10 +806,11 @@ struct SettingsView: View {
             : "settings.follow_up.subtitle_queue"
     }
 
-    /// Preset names are theme data, shown as is.
+    /// Theme and syntax preset names are theme data, except the keyed Match theme.
     private var appearanceSubtitle: OpenCodeText {
-        let names = [themeManager.currentTheme.name, themeManager.currentSyntaxPreset.name]
-        return .verbatim(names.joined(separator: " · "))
+        let theme = themeManager.currentTheme.name
+        let syntax = themeManager.currentSyntaxPreset.displayName
+        return OpenCodeText(LocalizedStringResource("settings.appearance.subtitle", defaultValue: "\(theme) · \(syntax)"))
     }
 
     /// The active profile name is user content and stays an argument.
@@ -839,7 +872,6 @@ extension SessionChatTimelineStyle {
     var settingsTitle: OpenCodeText {
         switch self {
         case .standard: "settings.timeline_style.standard.title"
-        case .chips: "settings.timeline_style.chips.title"
         case .stepRail: "settings.timeline_style.step_rail.title"
         case .activityCard: "settings.timeline_style.activity_card.title"
         }
@@ -848,7 +880,6 @@ extension SessionChatTimelineStyle {
     var settingsSubtitle: OpenCodeText {
         switch self {
         case .standard: "settings.timeline_style.standard.subtitle"
-        case .chips: "settings.timeline_style.chips.subtitle"
         case .stepRail: "settings.timeline_style.step_rail.subtitle"
         case .activityCard: "settings.timeline_style.activity_card.subtitle"
         }

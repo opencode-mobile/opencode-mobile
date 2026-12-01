@@ -6,10 +6,6 @@ import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessagePart
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.text.TitleCaseIdentifier
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 data class TimelineRow(
     val id: String,
@@ -100,12 +96,11 @@ data class OptimisticInputs(
 )
 
 object TimelineProjector {
-    private val sentTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
-
     fun project(
         frame: DisplayFrame,
         optimisticInputs: OptimisticInputs = OptimisticInputs(),
         previous: TimelineFrame? = null,
+        runHasOutput: Boolean = false,
     ): TimelineFrame {
         val previousById = previous?.rows?.associateBy { it.id }.orEmpty()
         val authoritative =
@@ -128,7 +123,7 @@ object TimelineProjector {
                 rows = visibleRows,
                 previousById = previousById,
                 listIdAliases = listIdAliases,
-                runIsActive = runIsActive(frame),
+                runIsActive = runHasOutput || runIsActive(frame),
             )
         return diffFrame(
             frameRevision = frame.frameRevision,
@@ -282,15 +277,16 @@ object TimelineProjector {
             else -> emptyList()
         }
 
-    fun metadataLabel(message: Message): String {
-        val timeLabel = message.sentAtEpochMs?.let(::formatSentTime)
-        return listOfNotNull(
+    /**
+     * Agent, model and variant for TalkBack. The sent time is not part of it: the view writes
+     * [TimelineRow.sentAtEpochMs] in the current locale and 12/24-hour setting (#886).
+     */
+    fun metadataLabel(message: Message): String =
+        listOfNotNull(
             message.mode?.let(TitleCaseIdentifier::displayName),
             message.model?.let(TitleCaseIdentifier::displayName),
             message.variant?.let(TitleCaseIdentifier::displayName),
-            timeLabel,
         ).joinToString(" · ")
-    }
 
     fun isStreaming(message: Message): Boolean = message.parts.any { part -> part is MessagePart.Text && part.isStreaming }
 
@@ -303,20 +299,7 @@ object TimelineProjector {
         val attachments = body.blocks.flatMap(::messageAttachments)
         // Prefer sole narration copy so slash-command collapse is what chat shows
         // and copies, not the server-expanded template still on Message.text.
-        // A chip-merged run spans messages; Message.text only covers the first.
-        val displayText =
-            run {
-                val texts = body.blocks.mapNotNull { it.markdownText }
-                if (texts.size == 1) {
-                    texts[0]
-                } else {
-                    val paragraphTexts =
-                        body.blocks.mapNotNull { block ->
-                            (block as? SessionChatTimelineBlock.StepParagraph)?.text
-                        }
-                    if (paragraphTexts.size > 1) paragraphTexts.joinToString("\n\n") else message.text
-                }
-            }
+        val displayText = body.blocks.mapNotNull { it.markdownText }.singleOrNull() ?: message.text
         val draft =
             TimelineRow(
                 id = message.id,
@@ -410,8 +393,6 @@ object TimelineProjector {
                 "r:${block.blockID}:${block.childSessionId != null}"
             is SessionChatTimelineBlock.Reasoning ->
                 "n:${block.blockID}"
-            is SessionChatTimelineBlock.StepParagraph ->
-                "s:${block.blockID}:${block.renderedMarkdown != null}:${stepParagraphChipFingerprint(block)}"
             is SessionChatTimelineBlock.StepRail ->
                 "sr:${block.blockID}:${stepRailFingerprint(block)}:${block.thinking}"
             is SessionChatTimelineBlock.ActivityCard ->
@@ -423,12 +404,6 @@ object TimelineProjector {
             is SessionChatTimelineBlock.Notice -> "o:${block.blockID}:${block.notice.hashCode()}"
             is SessionChatTimelineBlock.GoalStatus -> "gs:${block.blockID}"
         }
-
-    /** Chip status / counts change chip width and error captions, so they are layout. */
-    private fun stepParagraphChipFingerprint(block: SessionChatTimelineBlock.StepParagraph): String =
-        block.chips.joinToString(",") { chip ->
-            "${chip.status.ordinal}:${chip.additions}:${chip.deletions}:${chip.trailingText != null}"
-        } + ":${block.errorLines.size}:${block.noteLines.size}"
 
     /** Step count, status, branch and detail presence change rail rows and their height. */
     private fun stepRailFingerprint(block: SessionChatTimelineBlock.StepRail): String =
@@ -713,8 +688,6 @@ object TimelineProjector {
                 "r:${block.blockID}:${block.childSessionId != null}"
             is SessionChatTimelineBlock.Reasoning ->
                 "n:${block.blockID}"
-            is SessionChatTimelineBlock.StepParagraph ->
-                "s:${block.blockID}:${stepParagraphChipFingerprint(block)}"
             is SessionChatTimelineBlock.StepRail -> "sr:${block.blockID}:${stepRailFingerprint(block)}"
             is SessionChatTimelineBlock.ActivityCard -> "ac:${block.blockID}:${activityCardFingerprint(block)}"
             is SessionChatTimelineBlock.StopNote -> "x:${block.blockID}:${block.reason}"
@@ -739,10 +712,4 @@ object TimelineProjector {
                 }
             }
         }
-
-    private fun formatSentTime(epochMs: Long): String =
-        Instant
-            .ofEpochMilli(epochMs)
-            .atZone(ZoneId.systemDefault())
-            .format(sentTimeFormatter)
 }

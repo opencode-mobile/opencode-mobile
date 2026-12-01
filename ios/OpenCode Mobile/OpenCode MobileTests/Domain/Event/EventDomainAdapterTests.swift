@@ -382,6 +382,27 @@ struct EventDomainAdapterTests {
         #expect(event?.triggersStatusRefresh == true)
     }
 
+    @Test(arguments: [#","reason":"user""#, #","reason":"shutdown""#, #","reason":"inactivity""#, ""])
+    func parseEvent_projectsLiveExecutionInterruptedIntoIdle(reason: String) {
+        let adapter = EventDomainAdapter()
+        let event = adapter.parseEvent(
+            dataLine: #"{"type":"session.execution.interrupted","data":{"sessionID":"ses-1"\#(reason)}}"#
+        )
+        #expect(event?.type == "session.idle")
+        #expect(event?.sessionID == "ses-1")
+    }
+
+    @Test func parseEvents_dropsSupersededInterruptBecauseTheRunGoesOn() {
+        let adapter = EventDomainAdapter()
+        let line = #"{"type":"session.execution.interrupted","data":{"sessionID":"ses-1","reason":"superseded"}}"#
+        #expect(adapter.parseEvents(dataLine: line).isEmpty)
+        guard case let .dropped(type) = adapter.parse(line) else {
+            Issue.record("Expected the superseded interrupt to be dropped")
+            return
+        }
+        #expect(type == "session.execution.interrupted")
+    }
+
     @Test func parseEvents_projectsReasoningStartedIntoAssistantAndReasoningPart() {
         let adapter = EventDomainAdapter()
         let events = adapter.parseEvents(
@@ -874,13 +895,13 @@ struct EventDomainAdapterTests {
         #expect(event?.sessionID == "ses-1")
     }
 
-    @Test func statusLabel_mapsBusyAndRetry() {
+    @Test func busyStatus_mapsBusyAndRetry() {
         let adapter = EventDomainAdapter()
-        let busy = adapter.statusLabel(from: SessionStatus(sessionID: "1", raw: ["type": "busy"]))
-        let retry = adapter.statusLabel(from: SessionStatus(sessionID: "1", raw: ["type": "retry"]))
-        let idle = adapter.statusLabel(from: SessionStatus(sessionID: "1", raw: ["type": "idle"]))
-        #expect(busy == "Working")
-        #expect(retry == "Retrying")
+        let busy = adapter.busyStatus(from: SessionStatus(sessionID: "1", raw: ["type": "busy"]))
+        let retry = adapter.busyStatus(from: SessionStatus(sessionID: "1", raw: ["type": "retry"]))
+        let idle = adapter.busyStatus(from: SessionStatus(sessionID: "1", raw: ["type": "idle"]))
+        #expect(busy == .running)
+        #expect(retry == .retrying(attempt: nil))
         #expect(idle == nil)
     }
 
@@ -892,7 +913,7 @@ struct EventDomainAdapterTests {
         let status = adapter.sessionStatus(from: event!)
         #expect(status?.sessionID == "ses-1")
         #expect(status?.raw["type"] == "busy")
-        #expect(adapter.statusLabel(from: status!) == "Working")
+        #expect(adapter.busyStatus(from: status!) == .running)
         #expect(adapter.sessionActivity(from: event!)?.activity == .running)
     }
 
@@ -911,8 +932,8 @@ struct EventDomainAdapterTests {
         } else {
             Issue.record("expected retrying")
         }
-        #expect(adapter.statusLabel(from: adapter.sessionStatus(from: event!)!) == "Retrying · 3")
-        #expect(parsed?.activity.chatStatusLabel == "Retrying · 3 · rate limited")
+        #expect(adapter.busyStatus(from: adapter.sessionStatus(from: event!)!) == .retrying(attempt: 3))
+        #expect(parsed?.activity.chatStatus == .text("Retrying · 3 · rate limited"))
     }
 
     @Test func sessionActivity_readsV2RetryAtAndErrorMessage() {

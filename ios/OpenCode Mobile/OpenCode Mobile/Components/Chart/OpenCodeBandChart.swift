@@ -49,6 +49,8 @@ struct OpenCodeBandChart: View {
         Canvas { context, size in
             draw(in: size, maximum: maximum, context: &context)
         }
+        // Canvas never mirrors: flip it so time runs toward the trailing edge, like the axis labels.
+        .flipsForRightToLeftLayoutDirection(true)
         .overlay(alignment: .topTrailing) {
             GeometryReader { proxy in
                 ZStack(alignment: .topTrailing) {

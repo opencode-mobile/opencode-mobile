@@ -7,7 +7,10 @@ struct OpenCodeMessageTime: Equatable {
     let time: String
     let day: String?
 
-    static let yesterday = "Yesterday"
+    /// The day under the time for a message sent yesterday, from the String Catalog.
+    static var yesterday: String {
+        String(localized: "component.message_time.yesterday", defaultValue: "Yesterday")
+    }
 
     /// Time in the locale's 12/24-hour style. Day: nil today, "Yesterday", the
     /// weekday within the last week, otherwise a short date (with the year when
@@ -78,8 +81,9 @@ enum OpenCodeTimeRevealDrag {
         case other
     }
 
-    /// How far the content moves left for a horizontal finger translation
-    /// (negative is left). Dragging right stays at 0.
+    /// How far the content moves toward the leading edge for a horizontal finger
+    /// translation along the layout (negative is toward the leading edge; see
+    /// `LayoutDirection.alongLayout`). Dragging toward the trailing edge stays at 0.
     static func offset(forTranslation translation: CGFloat) -> CGFloat {
         let travel = max(0, -translation) * follow
         guard travel > linearLimit else { return travel }
@@ -91,7 +95,8 @@ enum OpenCodeTimeRevealDrag {
     }
 
     /// Nil until the finger has moved `directionSlop`; then `.reveal` for a
-    /// mostly horizontal drag to the left, `.other` for anything else.
+    /// mostly horizontal drag toward the leading edge (translation along the layout),
+    /// `.other` for anything else.
     static func direction(for translation: CGSize) -> Direction? {
         guard hypot(translation.width, translation.height) > directionSlop else { return nil }
         let horizontal = abs(translation.width) > abs(translation.height) * 1.2
@@ -104,7 +109,7 @@ enum OpenCodeTimeRevealDrag {
 }
 
 extension View {
-    /// Drag the content left to reveal `time` at its trailing edge; it springs
+    /// Drag the content toward the leading edge to reveal `time` at its trailing edge; it springs
     /// back on release. Vertical drags, the edge back-swipe, and drags starting
     /// on a horizontally scrolling child go elsewhere.
     func openCodeTimeReveal(_ time: OpenCodeMessageTime?) -> some View {
@@ -116,6 +121,7 @@ private struct OpenCodeTimeRevealModifier: ViewModifier {
     let time: OpenCodeMessageTime?
 
     @State private var offset: CGFloat = 0
+    @Environment(\.layoutDirection) private var layoutDirection
     /// Fallback gesture only: the lock decision and where it happened.
     @State private var fallbackLock: (direction: OpenCodeTimeRevealDrag.Direction, startX: CGFloat)?
 
@@ -140,6 +146,7 @@ private struct OpenCodeTimeRevealModifier: ViewModifier {
         if #available(iOS 18.0, *) {
             moved.gesture(
                 OpenCodeTimeRevealPanGesture(
+                    layoutDirection: layoutDirection,
                     onChange: { offset = OpenCodeTimeRevealDrag.offset(forTranslation: $0) },
                     onEnd: springBack
                 )
@@ -157,15 +164,17 @@ private struct OpenCodeTimeRevealModifier: ViewModifier {
     private var fallbackDrag: some Gesture {
         DragGesture(minimumDistance: OpenCodeTimeRevealDrag.directionSlop, coordinateSpace: .global)
             .onChanged { value in
+                // `.global` values are physical; the offset mirrors with the layout.
+                let translation = layoutDirection.alongLayout(value.translation)
                 if fallbackLock == nil,
-                   let direction = OpenCodeTimeRevealDrag.direction(for: value.translation)
+                   let direction = OpenCodeTimeRevealDrag.direction(for: translation)
                 {
                     let width = UIScreen.main.bounds.width
                     let fromEdge = OpenCodeTimeRevealDrag.startsInSystemEdge(x: value.startLocation.x, width: width)
-                    fallbackLock = (fromEdge ? .other : direction, value.translation.width)
+                    fallbackLock = (fromEdge ? .other : direction, translation.width)
                 }
                 guard let lock = fallbackLock, lock.direction == .reveal else { return }
-                offset = OpenCodeTimeRevealDrag.offset(forTranslation: value.translation.width - lock.startX)
+                offset = OpenCodeTimeRevealDrag.offset(forTranslation: translation.width - lock.startX)
             }
             .onEnded { _ in
                 fallbackLock = nil
@@ -197,11 +206,14 @@ private struct OpenCodeMessageTimeLabel: View {
     }
 }
 
-/// A UIKit pan that only begins for a leftward drag, so vertical drags stay with
+/// A UIKit pan that only begins for a drag toward the leading edge, so vertical drags stay with
 /// the list scroll and the navigation edge swipe keeps its touches. Once it
 /// begins it cancels the list's pan, like a table row swipe.
 @available(iOS 18.0, *)
 private struct OpenCodeTimeRevealPanGesture: UIGestureRecognizerRepresentable {
+    /// UIKit translations are physical; they are measured along this direction.
+    let layoutDirection: LayoutDirection
+    /// Translation along the layout since the direction locked.
     let onChange: (CGFloat) -> Void
     let onEnd: () -> Void
 
@@ -213,17 +225,22 @@ private struct OpenCodeTimeRevealPanGesture: UIGestureRecognizerRepresentable {
         let recognizer = UIPanGestureRecognizer()
         recognizer.maximumNumberOfTouches = 1
         recognizer.delegate = context.coordinator
+        context.coordinator.layoutDirection = layoutDirection
         return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.layoutDirection = layoutDirection
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         switch recognizer.state {
         case .began:
             // Measure from where the direction locked, so the content does not jump.
-            context.coordinator.lockX = recognizer.translation(in: recognizer.view).x
+            context.coordinator.lockX = layoutDirection.alongLayout(recognizer.translation(in: recognizer.view).x)
             context.coordinator.cancelEnclosingScroll(of: recognizer.view)
         case .changed:
-            onChange(recognizer.translation(in: recognizer.view).x - context.coordinator.lockX)
+            onChange(layoutDirection.alongLayout(recognizer.translation(in: recognizer.view).x) - context.coordinator.lockX)
         case .ended, .cancelled, .failed:
             onEnd()
         default:
@@ -233,6 +250,7 @@ private struct OpenCodeTimeRevealPanGesture: UIGestureRecognizerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var lockX: CGFloat = 0
+        var layoutDirection: LayoutDirection = .leftToRight
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, let view = pan.view else { return false }
@@ -241,13 +259,14 @@ private struct OpenCodeTimeRevealPanGesture: UIGestureRecognizerRepresentable {
                 if OpenCodeTimeRevealDrag.startsInSystemEdge(x: start, width: window.bounds.width) { return false }
             }
             if startsOnHorizontalScroller(pan, in: view) { return false }
-            var translation = pan.translation(in: view)
+            let translation = pan.translation(in: view)
             if hypot(translation.x, translation.y) <= OpenCodeTimeRevealDrag.directionSlop {
                 // UIKit can ask before the slop; the velocity still says where the finger is going.
-                translation = pan.velocity(in: view)
-                return abs(translation.x) > abs(translation.y) * 1.2 && translation.x < 0
+                let velocity = pan.velocity(in: view)
+                return abs(velocity.x) > abs(velocity.y) * 1.2 && layoutDirection.alongLayout(velocity.x) < 0
             }
-            return OpenCodeTimeRevealDrag.direction(for: CGSize(width: translation.x, height: translation.y)) == .reveal
+            let along = layoutDirection.alongLayout(CGSize(width: translation.x, height: translation.y))
+            return OpenCodeTimeRevealDrag.direction(for: along) == .reveal
         }
 
         /// Track alongside the list scroll until the direction is known.

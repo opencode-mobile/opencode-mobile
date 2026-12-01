@@ -39,7 +39,6 @@ struct SessionChatView: View {
     @State private var showPendingPromptsSheet = false
     @State private var toolDetailTarget: SessionChatToolDetailTarget?
     @State private var toolGroupTarget: SessionChatToolGroupTarget?
-    @State private var skillsTarget: SessionChatSkillsTarget?
     @State private var childSessionTarget: ChildSessionNavigationTarget?
     @State private var terminalRoute: TerminalRoute?
     @State private var filesRoute: FilesRoute?
@@ -87,6 +86,9 @@ struct SessionChatView: View {
     @State private var draftSheet: NewSessionCardRowKind?
     @Environment(\.homeProjects) private var homeProjects
     @Environment(\.refreshHomeWorktrees) private var refreshHomeWorktrees
+    @Environment(\.showHomeWorktreeBranches) private var showHomeWorktreeBranches
+    /// This screen's claim on Home's branch lookups.
+    @State private var branchClaimOwner = UUID().uuidString
     @Environment(\.homeAddProject) private var homeAddProject
     @Environment(\.homeRunningCounts) private var homeRunningCounts
 
@@ -251,8 +253,8 @@ struct SessionChatView: View {
                 if let summary = attachmentDropSummary {
                     OpenCodeDropOverlay(
                         variant: summary.rejected ? .reject : .accept,
-                        title: .unlocalized(summary.title),
-                        subtitle: .unlocalized(summary.subtitle),
+                        title: OpenCodeText(summary.title),
+                        subtitle: OpenCodeText(summary.subtitle),
                         previews: summary.previews.map(\.attachmentVariant)
                     )
                     .allowsHitTesting(false)
@@ -278,6 +280,20 @@ struct SessionChatView: View {
                 viewModel.updateDraftContext(context)
                 viewModel.refreshWorktreeInventory = refreshHomeWorktrees
             }
+            .onChange(
+                of: viewModel.shownBranchDirectories(moveProject: moveProject, draftWorktreeSheetOpen: draftSheet == .worktree),
+                initial: true
+            ) { _, directories in
+                showHomeWorktreeBranches(branchClaimOwner, directories)
+            }
+            .onAppear {
+                // Back from a pushed screen: claim again what onDisappear withdrew.
+                showHomeWorktreeBranches(
+                    branchClaimOwner,
+                    viewModel.shownBranchDirectories(moveProject: moveProject, draftWorktreeSheetOpen: draftSheet == .worktree)
+                )
+            }
+            .onDisappear { showHomeWorktreeBranches(branchClaimOwner, []) }
             .sessionChatImageViewer(
                 state: viewModel.uiState.imageViewer,
                 loader: viewModel.attachmentImageLoader,
@@ -382,7 +398,7 @@ struct SessionChatView: View {
             }
 
             if let notice = viewModel.uiState.composer.modelNotice {
-                OpenCodeInlineNotice(message: .unlocalized(notice))
+                OpenCodeInlineNotice(message: OpenCodeText(notice))
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                     .openCodeReadableColumn()
@@ -515,7 +531,7 @@ struct SessionChatView: View {
                     // Suggestions float above this stack. Corner pills float over the
                     // timeline, which reserves their row (`SessionChatCornerSlotsLayout`).
                     if let notice = viewModel.uiState.sideQuestions.unsupportedNotice {
-                        OpenCodeInlineNotice(message: .unlocalized(notice), variant: .banner)
+                        OpenCodeInlineNotice(message: OpenCodeText(notice), variant: .banner)
                             .padding(.horizontal, 12)
                             .padding(.bottom, 6)
                     }
@@ -574,6 +590,7 @@ struct SessionChatView: View {
                 syncingIndicatorLabel: viewModel.uiState.syncingIndicatorLabel,
                 workingIndicatorLabel: viewModel.uiState.workingIndicatorLabel,
                 workingIndicatorFading: viewModel.uiState.workingIndicatorFading,
+                isThinking: viewModel.uiState.liveThoughtPartID != nil,
                 isTurnWorking: viewModel.uiState.isTurnWorking,
                 isTurnActive: viewModel.uiState.sessionStatusLabel != nil,
                 isAwaitingUser: viewModel.uiState.permissionRequest != nil
@@ -643,15 +660,6 @@ struct SessionChatView: View {
                     logChatAction(ProductAnalytics.Action.chatOpenToolGroup)
                     toolGroupTarget = target
                 },
-                onSkillsTap: { target in
-                    logChatAction(ProductAnalytics.Action.chatOpenSkills)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.sessionSkills,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    skillsTarget = target
-                },
                 onChildSessionTap: { sessionID, title in
                     logChatAction(ProductAnalytics.Action.chatOpenChildSession)
                     childSessionTarget = ChildSessionNavigationTarget(
@@ -680,10 +688,6 @@ struct SessionChatView: View {
                     )
                 },
                 supportsSessionMessageDiff: viewModel.uiState.supportsSessionMessageDiff,
-                expandedStepParagraphs: viewModel.uiState.expandedStepParagraphs,
-                onExpandStepParagraph: { paragraphID, chipCount in
-                    viewModel.expandStepParagraph(paragraphID, chipCount: chipCount)
-                },
                 unfoldedStepRails: viewModel.uiState.unfoldedStepRails,
                 onToggleStepRailFold: { railID in viewModel.toggleStepRailFold(railID) },
                 presentedActivityCard: viewModel.uiState.presentedActivityCard,
@@ -763,6 +767,8 @@ struct SessionChatView: View {
                 trigger: ProductAnalytics.Trigger.present
             )
             showPendingPromptsSheet = true
+        case .thinking:
+            viewModel.openLiveThought()
         case .requestFailed, .sideQuestionsRunning:
             break
         }
@@ -818,18 +824,23 @@ struct SessionChatView: View {
                 },
                 onOpenLink: { SessionChatView.openServerLink($0) }
             )
-            .sessionChatSkillsSheet(target: $skillsTarget)
-            // Waits for any view-owned sheet to close so the intro never stacks on one.
-            .sessionChatChipTimelineIntro(
-                isPresented: viewModel.uiState.chipTimelineIntroVisible && !viewSheetOpen,
-                onEnable: { viewModel.enableChipTimelineFromIntro() },
-                onLater: { viewModel.postponeChipTimelineIntro() },
-                onNever: { viewModel.dismissChipTimelineIntro() }
+            // The thought opened from the Thinking pill. The Screen Model owns it, so the text
+            // keeps streaming in and settles in place (#1118). It rests at half height from the
+            // first frame, so streaming grows the body inside it and never moves the sheet or its footer.
+            .sessionChatToolDetailSheet(
+                target: Binding(
+                    get: { viewModel.uiState.presentedThought?.detailTarget },
+                    set: { if $0 == nil { viewModel.closeThought() } }
+                ),
+                onOpenLink: { SessionChatView.openServerLink($0) },
+                height: .half,
+                followsBottom: viewModel.uiState.presentedThought?.isStreaming == true
             )
+            // Waits for any view-owned sheet to close so the picker never stacks on one.
             .sessionChatTimelineStylePicker(
                 isPresented: viewModel.uiState.timelineStylePickerVisible && !viewSheetOpen,
-                styles: SessionChatDisplayPreferences.shared.availableTimelineStyles,
-                currentStyle: SessionChatDisplayPreferences.shared.effectiveTimelineStyle,
+                styles: SessionChatTimelineStyle.allCases,
+                currentStyle: SessionChatDisplayPreferences.shared.timelineStyle,
                 onUse: { viewModel.chooseTimelineStyleFromPicker($0) },
                 onDismiss: { viewModel.dismissTimelineStylePicker() }
             )
@@ -1241,7 +1252,7 @@ struct SessionChatView: View {
                     ),
                     hint: "session_chat.title_hint",
                     enabled: !viewModel.uiState.rename.isSubmitting,
-                    errorMessage: .unlocalized(ifPresent: viewModel.uiState.rename.errorMessage)
+                    errorMessage: viewModel.uiState.rename.errorMessage
                 )
             )
             .openCodeDialog(
@@ -1398,7 +1409,7 @@ struct SessionChatView: View {
             || selectTextTarget != nil
             || showPendingPromptsSheet
             || toolDetailTarget != nil
-            || skillsTarget != nil
+            || viewModel.uiState.presentedThought != nil
             || showSessionTodosSheet
             || showSubagentsSheet
             || viewModel.uiState.shellOutput != nil
@@ -1621,8 +1632,8 @@ struct SessionChatView: View {
             newWorktree: newWorktreeAvailability(sessionCreated: sessionCreated)
         )
         return OpenCodeOverflowMenuEntry(
-            title: .unlocalized(SessionChatMoveToWorktree.menuTitle),
-            subtitle: .unlocalized(ifPresent: availability.subtitle),
+            title: OpenCodeText(SessionChatMoveToWorktree.menuTitle),
+            subtitle: availability.subtitle.map(OpenCodeText.init),
             icon: .callSplit,
             enabled: availability.enabled,
             accessibilityIdentifier: "sessionMoveToWorktree",
@@ -1647,7 +1658,7 @@ struct SessionChatView: View {
         content
             .openCodeBottomSheet(
                 isPresented: moveSheetBinding,
-                title: viewModel.worktreeCreate.state?.title ?? .unlocalized(SessionChatMoveToWorktree.sheetTitle),
+                title: viewModel.worktreeCreate.state?.title ?? OpenCodeText(SessionChatMoveToWorktree.sheetTitle),
                 leadingAction: WorktreeCreateSheetChrome.backAction(viewModel.worktreeCreate),
                 keyboard: WorktreeCreateSheetChrome.keyboard(viewModel.worktreeCreate)
             ) {
@@ -1664,8 +1675,8 @@ struct SessionChatView: View {
                         SessionChatMoveToWorktree.options(project: project, currentDirectory: boundSession.worktree)
                     ) { option in
                         OpenCodeListItem(
-                            title: .unlocalized(option.title),
-                            subtitle: .unlocalized(option.subtitle),
+                            title: .verbatim(option.title),
+                            subtitle: .localized(option.subtitle),
                             selected: option.isCurrent,
                             enabled: option.isCurrent || !viewModel.uiState.moveInFlight,
                             startDecorator: .icon(.callSplit),
@@ -2279,10 +2290,11 @@ struct SessionChatView: View {
     }
 
     private func dictationStatus(_ state: ComposerDictationUiState) -> String {
+        let listening = String(localized: "dictation.status_listening", defaultValue: "Listening")
         if state.onDevice {
-            return "Listening · \(state.languageLabel) · on-device"
+            return String(localized: "dictation.status_line_on_device", defaultValue: "\(listening) · \(state.languageLabel) · on-device")
         }
-        return "Listening · \(state.languageLabel)"
+        return String(localized: "dictation.status_line", defaultValue: "\(listening) · \(state.languageLabel)")
     }
 
     private func refreshDictationSupport() async {

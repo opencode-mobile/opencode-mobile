@@ -81,7 +81,7 @@ enum StoreScreenshotSeeder {
             username: ConnectionProfile.defaultUsername,
             password: StoreScreenshotLaunchEnvironment.serverPassword,
             serverProtocol: nil,
-            name: "Fixture server"
+            name: "Studio Mac"
         )
         do {
             try await Container.shared.connectionSessionCoordinator().saveProfile(profile)
@@ -103,6 +103,8 @@ enum StoreScreenshotSeeder {
                 ? [
                     "/Users/example/Projects/opencode-mobile",
                     "/Users/example/Projects/artifact-publisher",
+                    "/Users/example/Projects/web-app",
+                    "/Users/example/Projects/api-server",
                 ]
                 : worktrees
             await store.setAddedWorktrees(serverBaseURL: saved.normalizedBaseURL, worktrees: seeded)

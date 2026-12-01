@@ -37,6 +37,7 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogExportWindow
 import dev.opencode.mobile.domain.feedback.FeedbackLogRedactor
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.bidiIsolated
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -336,7 +337,11 @@ fun DiagnosticLogsScreen(
                                         if (oldest == newest) {
                                             oldest
                                         } else {
-                                            stringResource(R.string.diagnostics_range_value, oldest, newest)
+                                            stringResource(
+                                                R.string.diagnostics_range_value,
+                                                oldest.bidiIsolated(),
+                                                newest.bidiIsolated(),
+                                            )
                                         },
                                     style = OpenCodeListItemStyle.Card,
                                 )

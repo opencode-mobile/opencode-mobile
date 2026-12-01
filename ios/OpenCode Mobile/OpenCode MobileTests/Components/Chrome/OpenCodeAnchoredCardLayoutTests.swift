@@ -1,4 +1,5 @@
 import CoreGraphics
+import SwiftUI
 import Testing
 @testable import OpenCode_Mobile
 
@@ -38,5 +39,28 @@ struct OpenCodeAnchoredCardLayoutTests {
     @Test func cornerRadiusMatchesThePillCapsuleOnAToken() {
         #expect(OpenCodeAnchoredCardLayout.cornerRadius == OpenCodeRadius.large)
         #expect(OpenCodeRadius.large == OpenCodeFloatingPill.minHeight / 2)
+    }
+}
+
+struct OpenCodeAnchoredCardRightToLeftLayoutTests {
+    @Test func cardLinesUpWithThePillsRightEdgeInRightToLeft() {
+        let pill = CGRect(x: 276, y: 120, width: 110, height: OpenCodeFloatingPill.minHeight)
+        let frame = OpenCodeAnchoredCardLayout.frame(
+            anchor: pill, containerWidth: 402, preferredWidth: 320, layoutDirection: .rightToLeft
+        )
+
+        #expect(frame.maxX == pill.maxX)
+        #expect(frame.width == 320)
+        #expect(frame.minY == pill.maxY + OpenCodeAnchoredCardLayout.gap)
+    }
+
+    @Test func narrowRightToLeftScreensKeepTheInsetOnTheLeft() {
+        let pill = CGRect(x: 194, y: 120, width: 110, height: OpenCodeFloatingPill.minHeight)
+        let frame = OpenCodeAnchoredCardLayout.frame(
+            anchor: pill, containerWidth: 320, preferredWidth: 320, layoutDirection: .rightToLeft
+        )
+
+        #expect(frame.maxX == pill.maxX)
+        #expect(frame.minX == OpenCodeAnchoredCardLayout.edgeInset)
     }
 }

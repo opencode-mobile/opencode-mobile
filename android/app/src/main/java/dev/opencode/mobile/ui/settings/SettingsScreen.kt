@@ -31,6 +31,7 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
 import dev.opencode.mobile.SupportLinks
+import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
 import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
@@ -71,6 +72,9 @@ fun SettingsScreen(
     whatsNewBadgePending: Boolean = false,
     onServersClick: () -> Unit,
     onAppearanceClick: () -> Unit,
+    /** The Language row's subtitle (#1162): the device language or the chosen one. */
+    languageSummary: String = "",
+    onLanguageClick: () -> Unit = {},
     onSendFeedbackClick: () -> Unit = {},
     onClearData: () -> Unit,
     onClearSessionCache: () -> Unit,
@@ -90,7 +94,6 @@ fun SettingsScreen(
     onCollapseConsecutiveToolCallsChange: (Boolean) -> Unit,
     timelineStyle: SessionChatTimelineStyle,
     onTimelineStyleChange: (SessionChatTimelineStyle) -> Unit,
-    chipTimelineAvailable: Boolean = true,
     followUpDelivery: FollowUpDelivery,
     onFollowUpDeliveryChange: (FollowUpDelivery) -> Unit,
     supportsFollowUpDelivery: Boolean,
@@ -188,6 +191,16 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
 
+                val gitHubIssueTitle = stringResource(R.string.settings_github_issue_title)
+                OpenCodeListItem(
+                    title = gitHubIssueTitle,
+                    subtitle = stringResource(R.string.settings_github_issue_subtitle),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.GitFork, gitHubIssueTitle),
+                    onClick = { openExternalLink(context, FeedbackGitHubLinks.CHOOSER_URL) },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsOpenGitHubIssue"),
+                )
+
                 OpenCodeSectionHeader(title = stringResource(R.string.settings_section_appearance))
 
                 val appearanceTitle = stringResource(R.string.appearance_title)
@@ -195,7 +208,7 @@ fun SettingsScreen(
                     title = appearanceTitle,
                     selected = selectedDetail == SettingsDetail.Appearance,
                     // Preset names are theme data, shown as is.
-                    subtitle = listOf(currentTheme.name, currentSyntax.name).joinToString(" · "),
+                    subtitle = stringResource(R.string.settings_appearance_subtitle, currentTheme.name, currentSyntax.displayName()),
                     style = OpenCodeListItemStyle.Card,
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.Widgets, appearanceTitle),
                     accessory = OpenCodeListItemAccessory.Disclosure,
@@ -204,6 +217,21 @@ fun SettingsScreen(
                         onAppearanceClick()
                     },
                     modifier = Modifier.padding(horizontal = 16.dp),
+                )
+
+                val languageTitle = stringResource(R.string.language_title)
+                OpenCodeListItem(
+                    title = languageTitle,
+                    selected = selectedDetail == SettingsDetail.Language,
+                    subtitle = languageSummary.ifEmpty { null },
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Language, languageTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
+                    onClick = {
+                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_LANGUAGE)
+                        onLanguageClick()
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsOpenLanguage"),
                 )
 
                 val hideUserDirectoryTitle = stringResource(R.string.settings_hide_user_directory_title)
@@ -522,7 +550,7 @@ fun SettingsScreen(
                 val starOnGitHubTitle = stringResource(R.string.settings_star_on_github_title)
                 OpenCodeListItem(
                     title = starOnGitHubTitle,
-                    subtitle = "opencode-mobile/opencode-mobile",
+                    subtitle = SourceCode.REPOSITORY,
                     style = OpenCodeListItemStyle.Card,
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.Star, starOnGitHubTitle),
                     accessory = OpenCodeListItemAccessory.Disclosure,
@@ -602,26 +630,17 @@ fun SettingsScreen(
         title = stringResource(R.string.settings_timeline_style_title),
         onDismissRequest = { showTimelineStylePicker = false },
     ) {
-        SessionChatTimelineStyle
-            .available(chipTimelineAvailable)
-            .forEach { style ->
-                OpenCodeBottomSheetEntry(
-                    title = stringResource(style.settingsTitleRes()),
-                    subtitle = stringResource(style.settingsSubtitleRes()),
-                    selected = style == timelineStyle,
-                    onClick = {
-                        // Chips keeps the existing toggle event; leaving Chips logs it disabled.
-                        if (style == SessionChatTimelineStyle.Chips || timelineStyle == SessionChatTimelineStyle.Chips) {
-                            logSettingsToggle(
-                                ProductAnalytics.Action.SETTINGS_TOGGLE_CHIP_TIMELINE,
-                                style == SessionChatTimelineStyle.Chips,
-                            )
-                        }
-                        onTimelineStyleChange(style)
-                        showTimelineStylePicker = false
-                    },
-                )
-            }
+        SessionChatTimelineStyle.entries.forEach { style ->
+            OpenCodeBottomSheetEntry(
+                title = stringResource(style.settingsTitleRes()),
+                subtitle = stringResource(style.settingsSubtitleRes()),
+                selected = style == timelineStyle,
+                onClick = {
+                    onTimelineStyleChange(style)
+                    showTimelineStylePicker = false
+                },
+            )
+        }
     }
 
     OpenCodeBottomSheet(
@@ -754,7 +773,6 @@ private fun HomeSessionRowStyle.settingsSubtitleRes(): Int =
 internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
     when (this) {
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_title
-        SessionChatTimelineStyle.Chips -> R.string.settings_timeline_style_chips_title
         SessionChatTimelineStyle.StepRail -> R.string.settings_timeline_style_step_rail_title
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_title
     }
@@ -762,7 +780,6 @@ internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
 internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
     when (this) {
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_subtitle
-        SessionChatTimelineStyle.Chips -> R.string.settings_timeline_style_chips_subtitle
         SessionChatTimelineStyle.StepRail -> R.string.settings_timeline_style_step_rail_subtitle
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_subtitle
     }
@@ -787,6 +804,18 @@ private fun openPlayStoreListing(context: Context) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreMarket(packageName))))
     } catch (_: ActivityNotFoundException) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreWeb(packageName))))
+    }
+}
+
+/** Opens [url] in the browser; does nothing when no app handles https links. */
+private fun openExternalLink(
+    context: Context,
+    url: String,
+) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        // No browser on this device: nothing to open.
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat.region
 
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.agent.ComposerMentionRouting
 import dev.opencode.mobile.domain.agent.ComposerSuggestionMode
@@ -25,10 +26,9 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentDestination
-import dev.opencode.mobile.domain.message.AttachmentDropRouting
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
-import dev.opencode.mobile.domain.message.AttachmentIngestionService
 import dev.opencode.mobile.domain.message.AttachmentKind
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentLimits
 import dev.opencode.mobile.domain.message.AttachmentUpload
 import dev.opencode.mobile.domain.message.AttachmentUploadPolicy
@@ -43,6 +43,7 @@ import dev.opencode.mobile.domain.message.PromptModelSelection
 import dev.opencode.mobile.domain.message.PromptSendOptions
 import dev.opencode.mobile.domain.message.PromptSendProgress
 import dev.opencode.mobile.domain.message.PromptSendProgressReporter
+import dev.opencode.mobile.domain.message.text
 import dev.opencode.mobile.domain.message.ShellCommandOptions
 import dev.opencode.mobile.domain.message.UnavailableAttachmentUploadService
 import dev.opencode.mobile.domain.model.ModelCatalogStore
@@ -53,8 +54,11 @@ import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.ModelVariants
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
+import dev.opencode.mobile.domain.model.modelSelectionIdentity
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
+import dev.opencode.mobile.domain.session.ServerErrorMessage
+import dev.opencode.mobile.domain.session.ServerErrorReason
 import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.TitleCaseIdentifier
@@ -68,6 +72,7 @@ import dev.opencode.mobile.domain.message.PresentationBlockId
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.SessionChatComposerRegionState
 import dev.opencode.mobile.ui.sessionchat.SessionChatComposerState
+import dev.opencode.mobile.ui.sessionchat.SessionChatModelNotice
 import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlock
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineRegionState
@@ -76,7 +81,11 @@ import dev.opencode.mobile.ui.sessionchat.knownChildSessionIds
 import dev.opencode.mobile.ui.sessionchat.toAtSuggestion
 import dev.opencode.mobile.ui.sessionchat.toFileSuggestion
 import dev.opencode.mobile.ui.sessionchat.toSlashSuggestion
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -87,14 +96,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.UUID
+
+/**
+ * The first prompt of a New session draft. [context] pins it to the connection the session was
+ * created on. [onDelivered] ends the draft. [onKept] puts it back, after a lost connection or
+ * when the send job ended without settling; it does nothing once the draft is settled.
+ */
+class PinnedFirstSend(
+    val context: CoroutineContext,
+    val connectionLost: () -> Boolean,
+    val onDelivered: () -> Unit,
+    val onKept: () -> Unit,
+) {
+    /** A closed screen cannot offer Retry, so its draft goes back to the store. */
+    fun settleFailed(sendJobActive: Boolean) {
+        if (!sendJobActive || connectionLost()) onKept() else onDelivered()
+    }
+}
 
 class SessionChatComposer(
     private val messageRepository: MessageRepository,
@@ -123,6 +146,9 @@ class SessionChatComposer(
 
     private var boundSessionId: String? = null
     private var boundWorktree: String? = null
+
+    /** The connection this chat bound to. Drafts and picks are saved under it, even after a switch. */
+    private var boundIdentity: ModelSelectionConnectionIdentity? = null
     private var loadedCatalog: ModelSelectionCatalog? = null
     private var loadedSelectableAgents = false
     private var cachedSelection: SessionModelSelection? = null
@@ -185,7 +211,8 @@ class SessionChatComposer(
         if (previousSessionId != null && previousWorktree != null) {
             persistDraftJob?.cancel()
             val snapshot = currentDraft()
-            scope.launch { persistDraft(previousSessionId, previousWorktree, snapshot) }
+            val previousIdentity = boundIdentity
+            scope.launch { persistDraft(previousSessionId, previousWorktree, snapshot, previousIdentity) }
         }
         cancelUploads()
         // A New session draft keeps its attachments in memory for the next draft screen.
@@ -194,6 +221,7 @@ class SessionChatComposer(
         }
         boundSessionId = sessionId
         boundWorktree = worktree
+        boundIdentity = currentIdentity()
         loadedCatalog = null
         loadedSelectableAgents = false
         cachedSelection = null
@@ -288,8 +316,8 @@ class SessionChatComposer(
         boundWorktree = worktree
         logI("move session=$sessionId from=$previousWorktree to=$worktree")
         scope.launch {
-            persistDraft(sessionId, previousWorktree, ComposerDraft(text = ""))
-            persistDraft(sessionId, worktree, snapshot)
+            persistDraft(sessionId, previousWorktree, ComposerDraft(text = ""), chatIdentity())
+            persistDraft(sessionId, worktree, snapshot, chatIdentity())
         }
         // A search still running answers for the old directory.
         fileSearchJob?.cancel()
@@ -348,6 +376,7 @@ class SessionChatComposer(
      * when the stream reconnects (the server may have restarted and announced its catalog
      * while the stream was down), so an empty answer recovers without a manual retry.
      */
+    @OptIn(FlowPreview::class)
     private fun startCatalogEventRefresh() {
         val stream = foregroundEventStream ?: return
         if (catalogEventJob?.isActive == true) return
@@ -355,6 +384,8 @@ class SessionChatComposer(
             scope.launch {
                 stream.events
                     .filter { it.triggersModelCatalogRefresh }
+                    // A provider change announces every model; one reload covers the burst.
+                    .debounce(CATALOG_REFRESH_DEBOUNCE_MS)
                     .collect { event ->
                         logI("model catalog refresh reason=${event.type}")
                         loadCatalog(keepLoadedCatalogOnFailure = true, force = true)
@@ -501,8 +532,8 @@ class SessionChatComposer(
                     updateComposer {
                         it.copy(
                             isModelSelectionReady = false,
-                            modelCatalogError = "Unable to load models. Tap Model to retry.",
-                            modelNotice = "Unable to load models. Tap Model to retry.",
+                            modelCatalogError = SessionChatModelNotice.loadFailed,
+                            modelNotice = SessionChatModelNotice.loadFailed,
                         )
                     }
                 }
@@ -589,7 +620,7 @@ class SessionChatComposer(
         val variantNotice =
             rememberedVariant
                 ?.takeIf { !ModelVariants.isDefault(it, option.variants) && it !in option.variants }
-                ?.let { "Remembered Variant is unavailable. Using Default." }
+                ?.let { SessionChatModelNotice.variantUnavailable }
         initialSelectionState = resolvedInitialSelectionState()
         val droppedForModel =
             _state.value.composer.attachments
@@ -618,7 +649,7 @@ class SessionChatComposer(
                         modelCatalogError = null,
                         modelNotice =
                             when {
-                                staleCached != null -> "Selected model is unavailable. Using ${option.modelLabel}."
+                                staleCached != null -> SessionChatModelNotice.modelUnavailable(option.modelLabel)
                                 variantNotice != null -> variantNotice
                                 else -> null
                             },
@@ -970,9 +1001,9 @@ class SessionChatComposer(
         }
         discardStoredAttachments(duplicates + tooLarge)
         when {
-            tooLarge.isNotEmpty() -> reportAttachmentError(AttachmentLimits.TOO_LARGE_ERROR)
-            duplicates.isNotEmpty() -> reportAttachmentError(AttachmentUploadPolicy.DUPLICATE_ERROR)
-            rejected.isNotEmpty() -> reportAttachmentError(unsupportedAttachmentMessage(rejected))
+            tooLarge.isNotEmpty() -> reportAttachmentError(AttachmentRejection.TooLarge())
+            duplicates.isNotEmpty() -> reportAttachmentError(AttachmentRejection.Duplicate)
+            rejected.isNotEmpty() -> reportAttachmentError(unsupportedAttachmentRejection(rejected))
             staged.isNotEmpty() -> _state.update { it.copy(errorMessage = null) }
         }
         if (rejected.isNotEmpty()) discardStoredAttachments(rejected)
@@ -995,7 +1026,7 @@ class SessionChatComposer(
         val error = result.errors.firstOrNull()
         when {
             quiet && error != null -> reportAttachmentError(error)
-            quiet && skippedFolders > 0 -> reportAttachmentError(AttachmentDropRouting.FOLDER_ERROR)
+            quiet && skippedFolders > 0 -> reportAttachmentError(AttachmentRejection.Folder)
         }
         return _state.value.composer.attachments.size > before
     }
@@ -1064,17 +1095,17 @@ class SessionChatComposer(
                     null -> updateAttachment(attachment.id) { it.copy(upload = AttachmentUpload.Inline) }
                     InlineRejection.TooLarge -> {
                         dropAttachment(attachment.id)
-                        reportAttachmentError(AttachmentLimits.TOO_LARGE_ERROR)
+                        reportAttachmentError(AttachmentRejection.TooLarge())
                     }
                     InlineRejection.Unsupported -> {
                         dropAttachment(attachment.id)
-                        reportAttachmentError(unsupportedAttachmentMessage(listOf(attachment)))
+                        reportAttachmentError(unsupportedAttachmentRejection(listOf(attachment)))
                     }
                 }
             }
             AttachmentUploadResult.TransportFailure -> {
                 dropAttachment(attachment.id)
-                reportAttachmentError(AttachmentUploadPolicy.UPLOAD_FAILED_ERROR)
+                reportAttachmentError(AttachmentRejection.UploadFailed)
             }
         }
     }
@@ -1116,9 +1147,9 @@ class SessionChatComposer(
         dropAttachment(id)
     }
 
-    fun reportAttachmentError(message: String) {
-        _state.update { it.copy(errorMessage = message) }
-        DiagnosticLog.warning(DiagnosticLogArea.Chat, "attachment rejected error=$message")
+    fun reportAttachmentError(rejection: AttachmentRejection) {
+        _state.update { it.copy(errorMessage = rejection.text) }
+        DiagnosticLog.warning(DiagnosticLogArea.Chat, "attachment rejected error=${rejection.logMessage}")
     }
 
     fun selectModel(option: ModelSelectionOption) {
@@ -1208,14 +1239,19 @@ class SessionChatComposer(
         worktree: String,
         onOptimisticRows: suspend (List<SessionChatMessageItem>) -> Unit,
         onSendAccepted: suspend () -> Unit,
-        /** [error] is app text for a failure the app caused, else the server or transport error as is. */
-        onSendFailed: (optimisticId: String, error: UiText) -> Unit,
+        /**
+         * [error] is the failure text. [appCaused] marks a failure the app caused (shown as a
+         * notice); otherwise it is the server or transport error, shown on the timeline.
+         */
+        onSendFailed: (optimisticId: String, error: UiText, appCaused: Boolean) -> Unit,
         isSessionBusy: Boolean,
         supportsFollowUp: Boolean,
         commandKeepsClientMessageId: Boolean = false,
         holdUntil: suspend () -> Boolean = { true },
         serverAlreadyAccepted: () -> Boolean = { false },
         beforePrompt: suspend () -> Unit = {},
+        /** A New session draft's first prompt: it runs on the connection the draft's create used. */
+        firstSend: PinnedFirstSend? = null,
     ): Boolean {
         if (ComposerShellCommand.isShellMode(_state.value.composer.text)) {
             return runShellCommand(
@@ -1223,6 +1259,7 @@ class SessionChatComposer(
                 worktree = worktree,
                 isSessionBusy = isSessionBusy,
                 supportsFollowUp = supportsFollowUp,
+                firstSend = firstSend,
             )
         }
         val composer = _state.value.composer
@@ -1271,7 +1308,7 @@ class SessionChatComposer(
             ClientMessageId.next().takeIf {
                 intent !is ComposerSubmitIntent.ServerCommand || commandKeepsClientMessageId
             }
-        scope.launch {
+        launchSend(firstSend) {
             val display =
                 withContext(ioDispatcher) {
                     messageRepository.prepareOptimisticUserMessage(
@@ -1357,8 +1394,9 @@ class SessionChatComposer(
                         submittedAttachmentRevisions = submittedAttachmentRevisions,
                     )
                     _state.update { it.copy(isSending = false, sendProgressPercent = null) }
-                    onSendFailed(display.id, UiText.verbatim(PENDING_SEND_TIMEOUT_ERROR))
-                    return@launch
+                    firstSend?.settleFailed(sendJobActive = isActive)
+                    onSendFailed(display.id, PENDING_SEND_TIMEOUT_ERROR, false)
+                    return@launchSend
                 }
                 val hasAttachments = attachments.isNotEmpty()
                 val progress =
@@ -1406,7 +1444,7 @@ class SessionChatComposer(
                             if (
                                 supportsFollowUp &&
                                 composer.followUpDelivery != FollowUpDelivery.Queue &&
-                                errorMessage(busy) == "Session is busy"
+                                isSessionBusy(busy)
                             ) {
                                 send(FollowUpDelivery.Queue)
                             } else {
@@ -1456,21 +1494,24 @@ class SessionChatComposer(
                     }
                     persistCurrentSelection(updatePreference = false)
                     _state.update { it.copy(sendProgressPercent = null) }
+                    firstSend?.onDelivered?.invoke()
                     onSendAccepted()
                     discardStoredAttachments(attachments)
                 }
-            } catch (throwable: CancellationException) {
-                throw throwable
             } catch (throwable: Throwable) {
+                if (throwable is CancellationException && !(isActive && firstSend?.connectionLost?.invoke() == true)) {
+                    throw throwable
+                }
                 if (isTransportFailure(throwable) && serverAlreadyAccepted()) {
                     logI("sendPrompt transport error ignored; server already accepted the send")
                     withContext(NonCancellable) {
                         persistCurrentSelection(updatePreference = false)
                         _state.update { it.copy(sendProgressPercent = null) }
+                        firstSend?.onDelivered?.invoke()
                         onSendAccepted()
                         discardStoredAttachments(attachments)
                     }
-                    return@launch
+                    return@launchSend
                 }
                 logSendFailure(throwable)
                 restoreFailedSubmission(
@@ -1483,10 +1524,9 @@ class SessionChatComposer(
                     submittedAttachmentRevisions = submittedAttachmentRevisions,
                 )
                 _state.update { it.copy(isSending = false, sendProgressPercent = null) }
-                onSendFailed(
-                    display.id,
-                    (throwable as? SessionChatRevertCommitFailure)?.text ?: UiText.verbatim(errorMessage(throwable)),
-                )
+                firstSend?.settleFailed(sendJobActive = isActive)
+                val revertFailure = (throwable as? SessionChatRevertCommitFailure)?.text
+                onSendFailed(display.id, revertFailure ?: errorMessage(throwable), revertFailure != null)
             }
         }
         return true
@@ -1505,6 +1545,7 @@ class SessionChatComposer(
         worktree: String,
         isSessionBusy: Boolean,
         supportsFollowUp: Boolean,
+        firstSend: PinnedFirstSend? = null,
     ): Boolean {
         val composer = _state.value.composer
         val command = ComposerShellCommand.command(composer.text) ?: return false
@@ -1531,15 +1572,18 @@ class SessionChatComposer(
             )
         clearAcceptedSubmission(textRevision = submittedDraftRevision, submittedAttachmentRevisions = emptyMap())
         _state.update { it.copy(errorMessage = null) }
-        scope.launch {
+        launchSend(firstSend) {
             try {
                 withContext(NonCancellable) {
                     messageRepository.runShellCommand(sessionId = sessionId, options = options, directory = worktree)
+                    firstSend?.onDelivered?.invoke()
                 }
                 logI("shell command accepted session=$sessionId")
-            } catch (throwable: CancellationException) {
-                throw throwable
             } catch (throwable: Throwable) {
+                if (throwable is CancellationException && !(isActive && firstSend?.connectionLost?.invoke() == true)) {
+                    throw throwable
+                }
+                firstSend?.settleFailed(sendJobActive = isActive)
                 DiagnosticLog.error(DiagnosticLogArea.Chat, "runShellCommand failed", throwable)
                 restoreFailedSubmission(
                     textRevision = submittedDraftRevision,
@@ -1554,6 +1598,15 @@ class SessionChatComposer(
             }
         }
         return true
+    }
+
+    /** A first send's draft comes back if its job ends unsettled, even cancelled before its body ran. */
+    private fun launchSend(
+        firstSend: PinnedFirstSend?,
+        block: suspend CoroutineScope.() -> Unit,
+    ) {
+        val job = scope.launch(firstSend?.context ?: EmptyCoroutineContext, block = block)
+        if (firstSend != null) job.invokeOnCompletion { firstSend.onKept() }
     }
 
     /** Leaves shell mode by dropping the leading `!`; the rest of the draft stays. */
@@ -1607,7 +1660,7 @@ class SessionChatComposer(
                 )
         }
         persistDraftJob?.cancel()
-        scope.launch { persistDraft(boundSessionId, boundWorktree, currentDraft()) }
+        scope.launch { persistDraft(boundSessionId, boundWorktree, currentDraft(), chatIdentity()) }
     }
 
     private fun restoreFailedSubmission(
@@ -1658,7 +1711,7 @@ class SessionChatComposer(
                 )
         }
         persistDraftJob?.cancel()
-        scope.launch { persistDraft(boundSessionId, boundWorktree, currentDraft()) }
+        scope.launch { persistDraft(boundSessionId, boundWorktree, currentDraft(), chatIdentity()) }
     }
 
     fun flushDraft() {
@@ -1668,7 +1721,10 @@ class SessionChatComposer(
         val worktree = boundWorktree
         if (sessionId == null || worktree == null) return
         val snapshot = currentDraft()
-        kotlinx.coroutines.runBlocking { persistDraft(sessionId, worktree, snapshot) }
+        if (OptimisticSessionCreate.isPlaceholder(sessionId)) return
+        val identity = chatIdentity() ?: return
+        // The screen is closing, so its scope is gone: the store finishes this write on its own.
+        composerDraftStore.saveDetached(identity, worktree, sessionId, snapshot)
     }
 
     fun clearSending() {
@@ -1784,7 +1840,7 @@ class SessionChatComposer(
             return
         }
         val generation = ++draftLoadGeneration
-        val identity = currentIdentity() ?: return
+        val identity = chatIdentity() ?: return
         scope.launch {
             val loaded =
                 runCatching {
@@ -1806,11 +1862,12 @@ class SessionChatComposer(
         val sessionId = boundSessionId
         val worktree = boundWorktree
         if (sessionId == null || worktree == null) return
+        val identity = chatIdentity()
         persistDraftJob?.cancel()
         persistDraftJob =
             scope.launch {
                 delay(DRAFT_PERSIST_DEBOUNCE_MS)
-                persistDraft(sessionId, worktree, currentDraft())
+                persistDraft(sessionId, worktree, currentDraft(), identity)
             }
     }
 
@@ -1818,11 +1875,11 @@ class SessionChatComposer(
         sessionId: String?,
         worktree: String?,
         draft: ComposerDraft,
+        identity: ModelSelectionConnectionIdentity?,
     ) {
-        if (sessionId == null || worktree == null) return
+        if (sessionId == null || worktree == null || identity == null) return
         if (OptimisticSessionCreate.isPlaceholder(sessionId)) return
-        val identity = currentIdentity() ?: return
-        runCatching {
+        try {
             withContext(ioDispatcher) {
                 if (draft.text.isBlank()) {
                     composerDraftStore.delete(identity, worktree, sessionId)
@@ -1830,15 +1887,20 @@ class SessionChatComposer(
                     composerDraftStore.save(identity, worktree, sessionId, draft)
                 }
             }
-        }.onFailure {
-            logW("saveComposerDraft failed error=${it.message ?: it::class.simpleName}")
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            logW("saveComposerDraft failed error=${error.message ?: error::class.simpleName}")
         }
     }
 
     private fun currentIdentity(): ModelSelectionConnectionIdentity? {
         val profile = connectionSessionCoordinator.currentProfile() ?: return null
-        return ModelSelectionConnectionIdentity(profile.baseUrl, profile.username)
+        return profile.modelSelectionIdentity()
     }
+
+    /** The bound connection; a chat bound before any profile loaded takes the first one it sees. */
+    private fun chatIdentity(): ModelSelectionConnectionIdentity? = boundIdentity ?: currentIdentity()?.also { boundIdentity = it }
 
     private fun loadCachedSelection() {
         val sessionId = boundSessionId ?: return
@@ -1849,7 +1911,7 @@ class SessionChatComposer(
                 applyInitialSelectionIfReady()
                 return
             }
-        val identity = ModelSelectionConnectionIdentity(profile.baseUrl, profile.username)
+        val identity = profile.modelSelectionIdentity()
         // A draft has no saved session selection: its own pick lives in memory.
         val isDraft = OptimisticSessionCreate.isPlaceholder(sessionId)
         val draftPick = draftSelection
@@ -1895,8 +1957,7 @@ class SessionChatComposer(
     private fun persistCurrentSelection(updatePreference: Boolean) {
         val sessionId = boundSessionId ?: return
         val worktree = boundWorktree ?: return
-        val profile = connectionSessionCoordinator.currentProfile() ?: return
-        val identity = ModelSelectionConnectionIdentity(profile.baseUrl, profile.username)
+        val identity = chatIdentity() ?: return
         val selected = _state.value.composer.selectedModel ?: return
         val variant = _state.value.composer.selectedVariant
         val timestamp = maxOf(System.currentTimeMillis(), lastSelectionTimestamp + 1)
@@ -1974,8 +2035,8 @@ class SessionChatComposer(
             updateComposer {
                 it.copy(
                     isModelSelectionReady = false,
-                    modelCatalogError = "No usable models are available. Tap Model to retry.",
-                    modelNotice = "No usable models are available. Tap Model to retry.",
+                    modelCatalogError = SessionChatModelNotice.noneUsable,
+                    modelNotice = SessionChatModelNotice.noneUsable,
                 )
             }
             return
@@ -2004,7 +2065,7 @@ class SessionChatComposer(
                 attachments = composer.attachments.filter { option.acceptsAttachmentKind(it.kind) },
                 modelNotice =
                     if (refreshed == null) {
-                        "Selected model is unavailable. Using ${option.modelLabel}."
+                        SessionChatModelNotice.modelUnavailable(option.modelLabel)
                     } else {
                         composer.modelNotice
                     },
@@ -2019,12 +2080,12 @@ class SessionChatComposer(
         option: ModelSelectionOption,
     ): String? = remembered?.takeIf { it.isNotBlank() && it in option.variants }
 
+    /** Like [TimelineProjector.metadataLabel]: the view adds the sent time in the current locale. */
     private fun composerMetadataLabel(composer: SessionChatComposerState): String =
         listOfNotNull(
             composer.selectedModeLabel,
             composer.selectedModel?.modelLabel,
             composer.selectedVariant?.let(TitleCaseIdentifier::displayName),
-            formatSentTime(System.currentTimeMillis()),
         ).joinToString(" · ")
 
     private fun applySelectableAgents(agents: List<SelectableAgent>) {
@@ -2193,37 +2254,46 @@ class SessionChatComposer(
         return (listOf(leading) + skillMentions).sortedBy { it.start }
     }
 
-    private fun formatSentTime(epochMs: Long): String =
-        Instant
-            .ofEpochMilli(epochMs)
-            .atZone(ZoneId.systemDefault())
-            .format(SentTimeFormatter)
-
-    private fun unsupportedAttachmentMessage(rejected: List<Attachment>): String {
+    private fun unsupportedAttachmentRejection(rejected: List<Attachment>): AttachmentRejection {
         val kinds = rejected.map { it.kind }.toSet()
         return when (kinds) {
-            setOf(AttachmentKind.Image) -> "This model does not support image attachments."
-            setOf(AttachmentKind.Pdf) -> "This model does not support PDF attachments."
-            setOf(AttachmentKind.File) -> AttachmentIngestionService.UNSUPPORTED_ERROR
-            else -> "This model does not support some of the selected attachments."
+            setOf(AttachmentKind.Image) -> AttachmentRejection.ModelWithoutImages
+            setOf(AttachmentKind.Pdf) -> AttachmentRejection.ModelWithoutPdf
+            setOf(AttachmentKind.File) -> AttachmentRejection.UnsupportedType
+            else -> AttachmentRejection.ModelWithoutSome
         }
     }
 
     private fun isTransportFailure(throwable: Throwable): Boolean =
         throwable is MessageError.Transport || throwable is CommandError.Transport
 
-    private fun errorMessage(throwable: Throwable): String =
+    /** Server text stays verbatim; the app's own fallbacks are keyed. */
+    private fun errorMessage(throwable: Throwable): UiText =
         when (throwable) {
-            is MessageError.Http -> throwable.message ?: "Request failed"
-            is MessageError.Transport -> "Unable to reach the server"
-            is MessageError.Decoding -> "Unable to read server response"
-            is CommandError.Http -> throwable.message ?: "Request failed"
-            is CommandError.Transport -> "Unable to reach the server"
-            is CommandError.Decoding -> "Unable to read server response"
-            is SessionError.Http -> throwable.message ?: "Request failed"
-            is SessionError.Transport -> "Unable to reach the server"
-            is SessionError.Decoding -> "Unable to read server response"
-            else -> throwable.message ?: "Something went wrong"
+            is MessageError.Http -> ServerErrorMessage.text(throwable) ?: serverOrRequestFailed(throwable.message)
+            is CommandError.Http -> serverOrRequestFailed(throwable.message)
+            is SessionError.Http -> ServerErrorMessage.text(throwable) ?: serverOrRequestFailed(throwable.message)
+            is MessageError.Transport,
+            is CommandError.Transport,
+            is SessionError.Transport,
+            -> UiText.resource(R.string.connection_error_unreachable)
+            is MessageError.Decoding,
+            is CommandError.Decoding,
+            is SessionError.Decoding,
+            -> UiText.resource(R.string.home_session_error_unreadable_response)
+            else -> throwable.message?.let(UiText::verbatim) ?: UiText.resource(R.string.home_session_error_generic)
+        }
+
+    private fun serverOrRequestFailed(message: String?): UiText =
+        message?.let(UiText::verbatim) ?: UiText.resource(R.string.session_chat_activity_request_failed)
+
+    /** The server's busy reply: its typed reason, or a command error's own "Session is busy" text. */
+    private fun isSessionBusy(throwable: Throwable): Boolean =
+        when (throwable) {
+            is MessageError.Http, is SessionError.Http -> ServerErrorMessage.from(throwable) == ServerErrorReason.SessionBusy
+            is CommandError.Http -> throwable.message == SESSION_BUSY_SERVER_MESSAGE
+            is MessageError, is CommandError, is SessionError -> false
+            else -> throwable.message == SESSION_BUSY_SERVER_MESSAGE
         }
 
     private fun logSendFailure(throwable: Throwable) {
@@ -2241,10 +2311,11 @@ class SessionChatComposer(
     companion object {
         val DEFAULT_CATALOG_RETRY_DELAYS_MS = listOf(1_000L, 2_000L, 4_000L)
         private const val DRAFT_PERSIST_DEBOUNCE_MS = 300L
+        internal const val CATALOG_REFRESH_DEBOUNCE_MS = 300L
         const val ModelFilterThreshold = 10
-        const val PENDING_SEND_TIMEOUT_ERROR = "Couldn't send. Try again."
-        const val SHELL_CANNOT_QUEUE_ERROR = "Shell commands can't be queued. Switch to Steer to run it now."
-        private val SentTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+        val PENDING_SEND_TIMEOUT_ERROR: UiText = UiText.resource(R.string.session_chat_send_timed_out)
+        private const val SESSION_BUSY_SERVER_MESSAGE = "Session is busy"
+        val SHELL_CANNOT_QUEUE_ERROR: UiText = UiText.resource(R.string.session_chat_shell_cannot_queue)
     }
 
     private sealed interface InitialSelection {

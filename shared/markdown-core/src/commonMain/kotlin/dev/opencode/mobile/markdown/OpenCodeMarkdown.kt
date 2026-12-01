@@ -22,6 +22,12 @@ data class MarkdownDocument(
     val sourceHash: Int,
     val blocks: List<MarkdownBlock>,
     val diagnostics: List<MarkdownDiagnostic> = emptyList(),
+    /**
+     * The text's own direction, "rtl" or "ltr", from its first letter outside code; null when it
+     * has none. The apps lay the message out in this direction, so an English reply reads left
+     * to right in a right-to-left app and an Arabic reply right to left in a left-to-right one.
+     */
+    val direction: String? = null,
 )
 
 @Serializable
@@ -370,6 +376,7 @@ object OpenCodeMarkdownParser {
             sourceHash = stableMarkdownSourceHash(markdown),
             blocks = blocks,
             diagnostics = diagnostics.distinct(),
+            direction = markdownTextDirection(blocks),
         )
     }
 

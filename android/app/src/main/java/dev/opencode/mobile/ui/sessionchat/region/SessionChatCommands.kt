@@ -13,8 +13,8 @@ import dev.opencode.mobile.domain.mcp.McpRepository
 import dev.opencode.mobile.domain.mcp.McpServerCatalog
 import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessageRole
-import dev.opencode.mobile.domain.model.ModelSelectionConnectionIdentity
 import dev.opencode.mobile.domain.model.NewSessionModelSelectionResolver
+import dev.opencode.mobile.domain.model.modelSelectionIdentity
 import dev.opencode.mobile.domain.session.CompactionStart
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
 import dev.opencode.mobile.domain.session.Session
@@ -243,7 +243,7 @@ class SessionChatCommands(
                         _state.update {
                             it.copy(
                                 mcpLoading = false,
-                                mcpErrorMessage = "Couldn't load MCP servers. Check the connection and try again.",
+                                mcpErrorMessage = UiText.resource(R.string.session_chat_mcp_load_failed),
                             )
                         }
                     }
@@ -305,7 +305,7 @@ class SessionChatCommands(
                 pendingSessionReplace =
                     ChildSessionNavigationTarget(
                         sessionId = OptimisticSessionCreate.PLACEHOLDER_SESSION_ID,
-                        sessionTitle = "New Session",
+                        sessionTitle = OptimisticSessionCreate.PLACEHOLDER_TITLE,
                         worktree = worktree,
                         optimisticNavigationInstanceId =
                             java.util.UUID
@@ -427,7 +427,7 @@ class SessionChatCommands(
         text: String,
     ) {
         val profile = connectionSessionCoordinator.currentProfile() ?: return
-        val identity = ModelSelectionConnectionIdentity(profile.baseUrl, profile.username)
+        val identity = profile.modelSelectionIdentity()
         runCatching {
             composerDraftStore.save(identity, worktree, forkedSessionId, ComposerDraft(text = text))
         }.onFailure { error ->

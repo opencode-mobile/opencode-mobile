@@ -100,16 +100,16 @@ jobs:
           fi
 
       - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
       - name: Ensure Android NDK for native symbols
         shell: bash
@@ -147,6 +147,8 @@ jobs:
           ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          # Push notifications (#1171): the notification relay's origin, a repository variable. Empty turns push off.
+          OPENCODE_PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
         run: ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
 
       - name: Verify release signatures

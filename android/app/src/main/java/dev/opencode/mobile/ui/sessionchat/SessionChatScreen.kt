@@ -60,6 +60,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
@@ -81,6 +82,8 @@ import dev.opencode.mobile.domain.message.AttachmentDropSummary
 import dev.opencode.mobile.domain.message.AttachmentIngestionService
 import dev.opencode.mobile.domain.message.FailureAction
 import dev.opencode.mobile.domain.message.MessageRole
+import dev.opencode.mobile.domain.message.attachmentRejection
+import dev.opencode.mobile.domain.push.VisibleSessionTracker
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
@@ -105,6 +108,7 @@ import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeComposerPastedContent
 import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionItem
@@ -157,11 +161,9 @@ import dev.opencode.mobile.ui.sessionchat.dictation.cardPhase
 import dev.opencode.mobile.ui.sessionchat.dictation.dictationLanguageLabel
 import dev.opencode.mobile.ui.sessionchat.dictation.formatDictationElapsed
 import dev.opencode.mobile.ui.sessionchat.dictation.probeDictationSupport
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveCopy
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveTags
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
 import dev.opencode.mobile.ui.sessionchat.view.ComposerPickerKind
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatChipTimelineIntroModal
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatGoalSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMcpServersSheetContent
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsSheet
@@ -170,8 +172,6 @@ import dev.opencode.mobile.ui.sessionchat.view.SessionChatPendingPromptsSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatPickerSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatSelectTextSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatSideQuestionSheet
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatSkillsSheet
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatSkillsTarget
 import dev.opencode.mobile.ui.sessionchat.view.sessionChatPanelPulse
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTimelineStylePickerSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTimelineView
@@ -187,6 +187,8 @@ import dev.opencode.mobile.ui.sessionchat.view.SessionRetryCountdown
 import dev.opencode.mobile.ui.sessionchat.view.sessionFailureDetailTarget
 import dev.opencode.mobile.ui.sessionchat.view.toActionTileBadge
 import dev.opencode.mobile.ui.sessionchat.view.toRoute
+import dev.opencode.mobile.ui.text.currentLocale
+import dev.opencode.mobile.ui.text.rememberUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.worktree.NewWorktreeRow
 import dev.opencode.mobile.ui.worktree.WorktreeCreateFormActions
@@ -248,6 +250,11 @@ fun SessionChatScreen(
             loader
         }
     val toolDetails = remember(viewModel) { SessionChatToolDetailResolver(viewModel::toolDetail) }
+    // A push about this session isn't shown while it is on screen (#1171).
+    LifecycleResumeEffect(sessionId) {
+        VisibleSessionTracker.show(sessionId)
+        onPauseOrDispose { VisibleSessionTracker.hide(sessionId) }
+    }
     CompositionLocalProvider(
         LocalOpenCodeAttachmentImageLoader provides attachmentImageLoader,
         LocalSessionChatFullImageLoader provides fullImageLoader,
@@ -332,7 +339,6 @@ private fun SessionChatScreenBody(
     var selectTextTarget by remember { mutableStateOf<SessionChatMessageActionsTarget?>(null) }
     var showPendingPromptsSheet by rememberSaveable { mutableStateOf(false) }
     var toolDetailTarget by remember { mutableStateOf<SessionChatToolDetailTarget?>(null) }
-    var skillsTarget by remember { mutableStateOf<SessionChatSkillsTarget?>(null) }
     var showSessionTodosSheet by rememberSaveable { mutableStateOf(false) }
     var showSubagentsSheet by rememberSaveable { mutableStateOf(false) }
     var holdingFinishedTodos by remember { mutableStateOf(false) }
@@ -494,7 +500,7 @@ private fun SessionChatScreenBody(
                         DiagnosticLogAttachment.from(DiagnosticLogBuffer.shared)
                     }
                 }.getOrElse {
-                    viewModel.reportAttachmentError(AttachmentIngestionService.READ_ERROR)
+                    viewModel.reportAttachmentError(it.attachmentRejection())
                     return@launch
                 }
             viewModel.addAttachments(listOf(attachment))
@@ -540,7 +546,7 @@ private fun SessionChatScreenBody(
 
                 override fun onUnavailable(
                     phase: ComposerDictationPhase,
-                    message: String?,
+                    message: UiText?,
                 ) {
                     viewModel.beginDictationUnavailable(phase, message)
                 }
@@ -750,7 +756,7 @@ private fun SessionChatScreenBody(
     OpenCodeDialog(
         visible = showDeleteConfirmation,
         title = stringResource(R.string.session_chat_delete_dialog_title),
-        subtitle = stringResource(R.string.session_chat_delete_dialog_message, uiState.sessionTitle),
+        subtitle = stringResource(R.string.session_chat_delete_dialog_message, OptimisticSessionCreate.displayTitle(uiState.sessionTitle).resolve()),
         primaryOption =
             OpenCodeDialogOption(
                 title = stringResource(R.string.session_chat_delete_dialog_confirm),
@@ -890,10 +896,10 @@ private fun SessionChatScreenBody(
                         )
                         add(
                             OpenCodeOverflowMenuEntry(
-                                title = SessionChatWorktreeMoveCopy.MENU_TITLE,
+                                title = stringResource(R.string.session_chat_move_worktree_menu_title),
                                 icon = OpenCodeIcons.CallSplit,
                                 enabled = uiState.moveToWorktree.availability.enabled,
-                                subtitle = uiState.moveToWorktree.availability.subtitle,
+                                subtitle = uiState.moveToWorktree.availability.subtitle?.resolve(),
                                 testTag = SessionChatWorktreeMoveTags.MENU_ENTRY,
                                 onClick = {
                                     menuExpanded = false
@@ -980,7 +986,7 @@ private fun SessionChatScreenBody(
                         if (drafting) {
                             stringResource(R.string.new_session_title)
                         } else {
-                            titleMenu?.title ?: uiState.sessionTitle.ifBlank { sessionTitle }
+                            titleMenu?.title ?: OptimisticSessionCreate.displayTitle(uiState.sessionTitle.ifBlank { sessionTitle }).resolve()
                         },
                     onTitleClick = titleMenu?.onClick,
                     subtitle = if (drafting) stringResource(R.string.new_session_draft_subtitle) else uiState.projectLabel,
@@ -1054,7 +1060,7 @@ private fun SessionChatScreenBody(
             }
             uiState.composer.modelNotice?.let { notice ->
                 OpenCodeInlineNotice(
-                    message = notice,
+                    message = notice.resolve(),
                     modifier =
                         Modifier
                             .align(Alignment.CenterHorizontally)
@@ -1106,11 +1112,12 @@ private fun SessionChatScreenBody(
                                 isRefreshing = uiState.isRefreshing,
                                 hasOlder = uiState.hasOlder,
                                 isLoadingOlder = uiState.isLoadingOlder,
-                                errorMessage = uiState.errorMessage,
+                                errorMessage = uiState.errorMessage?.resolve(),
                                 sessionBranchPill = uiState.sessionBranchPill,
                                 syncingIndicatorLabel = uiState.syncingIndicatorLabel,
                                 workingIndicatorLabel = uiState.workingIndicatorLabel,
                                 workingIndicatorFading = uiState.workingIndicatorFading,
+                                isThinking = uiState.liveThoughtPartId != null,
                                 sessionTodosVisible = sessionTodosPillVisible,
                                 sessionTodoCompletedCount = uiState.sessionTodoCompletedCount,
                                 sessionTodoTotalCount = uiState.sessionTodoTotalCount,
@@ -1153,6 +1160,7 @@ private fun SessionChatScreenBody(
                                         is SessionChatActivityItem.SideQuestionsFailed -> viewModel.retrySideQuestions()
                                         is SessionChatActivityItem.SideQuestionsReady -> viewModel.openSideQuestionAnswer()
                                         is SessionChatActivityItem.Queued -> showPendingPromptsSheet = true
+                                        SessionChatActivityItem.Thinking -> viewModel.openLiveThought()
                                         else -> Unit
                                     }
                                 },
@@ -1182,10 +1190,6 @@ private fun SessionChatScreenBody(
                                 onToolDetailTap = {
                                     logChatAction(ProductAnalytics.Action.CHAT_OPEN_TOOL_DETAIL)
                                     toolDetailTarget = it
-                                },
-                                onSkillsTap = {
-                                    logChatAction(ProductAnalytics.Action.CHAT_OPEN_SKILLS)
-                                    skillsTarget = it
                                 },
                                 onToolGroupTap = { target ->
                                     logChatAction(ProductAnalytics.Action.CHAT_OPEN_TOOL_GROUP)
@@ -1229,8 +1233,6 @@ private fun SessionChatScreenBody(
                                     onReviewChangesClick(target)
                                 },
                                 supportsSessionMessageDiff = uiState.supportsSessionMessageDiff,
-                                expandedStepParagraphs = uiState.expandedStepParagraphs,
-                                onExpandStepParagraph = viewModel::expandStepParagraph,
                                 unfoldedStepRails = uiState.unfoldedStepRails,
                                 onToggleStepRailFold = viewModel::toggleStepRailFold,
                                 presentedActivityCard = uiState.presentedActivityCard,
@@ -1372,7 +1374,7 @@ private fun SessionChatScreenBody(
                         if (overlayComposerKind == SessionChatComposerKind.Prompt) {
                             uiState.sideQuestions.unsupportedNotice?.let { notice ->
                                 OpenCodeInlineNotice(
-                                    message = notice,
+                                    message = notice.resolve(),
                                     variant = OpenCodeInlineNoticeVariant.Banner,
                                     modifier =
                                         Modifier
@@ -1440,7 +1442,7 @@ private fun SessionChatScreenBody(
                                             },
                                         submitting = uiState.permissionSubmitting,
                                         actionsEnabled = uiState.canMutate,
-                                        errorMessage = uiState.permissionErrorMessage,
+                                        errorMessage = uiState.permissionErrorMessage?.resolve(),
                                         note = uiState.permissionNote?.text,
                                         otherPendingInSessionCount = uiState.permissionOtherPendingInSession,
                                     )
@@ -1486,7 +1488,7 @@ private fun SessionChatScreenBody(
                                         nextEnabled = answered && index < questionCount - 1 && !submitting,
                                         submitEnabled = answered && index == questionCount - 1 && !submitting,
                                         submitting = submitting,
-                                        errorMessage = uiState.questionErrorMessage,
+                                        errorMessage = uiState.questionErrorMessage?.resolve(),
                                         requestPosition = uiState.questionQueuePosition,
                                         requestCount = uiState.questionQueueCount,
                                         attribution =
@@ -1497,8 +1499,8 @@ private fun SessionChatScreenBody(
                                 }
                                 SessionChatComposerKind.ChildLockout ->
                                     OpenCodeSessionComposerState.ChildLockout(
-                                        selectedModelLabel = uiState.composer.selectedModelLabel,
-                                        selectedVariantLabel = uiState.composer.selectedVariantLabel,
+                                        selectedModelLabel = uiState.composer.selectedModelLabel.resolve(),
+                                        selectedVariantLabel = uiState.composer.selectedVariantLabel.resolve(),
                                         showVariant = uiState.composer.canSelectVariant,
                                     )
                                 SessionChatComposerKind.Prompt ->
@@ -1511,9 +1513,9 @@ private fun SessionChatScreenBody(
                                         attachments =
                                             uiState.composer.attachments.map(AttachmentPresentationMapper::from),
                                         showPendingRevert = uiState.hasPendingRevert,
-                                        selectedModelLabel = uiState.composer.selectedModelLabel,
+                                        selectedModelLabel = uiState.composer.selectedModelLabel.resolve(),
                                         selectedModeLabel = uiState.composer.selectedModeLabel,
-                                        selectedVariantLabel = uiState.composer.selectedVariantLabel,
+                                        selectedVariantLabel = uiState.composer.selectedVariantLabel.resolve(),
                                         showVariant = uiState.composer.canSelectVariant,
                                         sendEnabled =
                                             (
@@ -1752,7 +1754,9 @@ private fun SessionChatScreenBody(
                                                 {
                                                     toolDetailTarget =
                                                         sessionFailureDetailTarget(
-                                                            text = UiText.verbatim(card.message),
+                                                            text =
+                                                                card.message?.let(UiText::verbatim)
+                                                                    ?: UiText.resource(R.string.session_list_status_retrying),
                                                             providerBody = body,
                                                             action = null,
                                                             actionLabel = null,
@@ -1813,19 +1817,25 @@ private fun SessionChatScreenBody(
             },
             onOpenLink = { openSessionExternalLink(sheetContext, it) },
         )
-
-        SessionChatSkillsSheet(
-            target = skillsTarget,
-            onDismiss = { skillsTarget = null },
+        // The thought opened from the Thinking pill. The Screen Model owns it, so the text keeps
+        // streaming in and settles in place (#1118). It rests at half height from the first
+        // frame, so streaming grows the body inside it and never moves the sheet or its footer.
+        val thinkingLabel = stringResource(R.string.component_thinking_ellipsis)
+        SessionChatToolDetailSheet(
+            target = uiState.presentedThought?.detailTarget(thinkingLabel, rememberUiTextLookup()),
+            onDismiss = viewModel::closeThought,
+            onOpenLink = { openSessionExternalLink(sheetContext, it) },
+            height = OpenCodeBottomSheetHeight.Half,
+            followsBottom = uiState.presentedThought?.isStreaming == true,
         )
 
-        // Waits for any screen-local sheet to close so the intro and the Timeline Style
-        // picker never stack on one.
+        // Waits for any screen-local sheet to close so the Timeline Style picker never
+        // stacks on one.
         val screenSheetOpen =
             messageActionsTarget != null ||
                 showPendingPromptsSheet ||
                 toolDetailTarget != null ||
-                skillsTarget != null ||
+                uiState.presentedThought != null ||
                 showSessionTodosSheet ||
                 showSubagentsSheet ||
                 uiState.shellOutput != null ||
@@ -1834,12 +1844,6 @@ private fun SessionChatScreenBody(
                 activePicker != null ||
                 showDeleteConfirmation
         LaunchedEffect(screenSheetOpen) { viewModel.setScreenSheetOpen(screenSheetOpen) }
-        SessionChatChipTimelineIntroModal(
-            visible = uiState.chipTimelineIntroVisible && !screenSheetOpen,
-            onEnable = viewModel::enableChipTimelineFromIntro,
-            onLater = viewModel::postponeChipTimelineIntro,
-            onNever = viewModel::dismissChipTimelineIntro,
-        )
         SessionChatTimelineStylePickerSheet(
             visible = uiState.timelineStylePickerVisible && !screenSheetOpen,
             options = uiState.timelineStylePickerOptions,
@@ -1998,7 +2002,7 @@ private fun SessionChatScreenBody(
                     onValueChange = viewModel::updateRenameDraft,
                     hint = stringResource(R.string.session_chat_title_hint),
                     enabled = !uiState.rename.isSubmitting,
-                    errorMessage = uiState.rename.errorMessage,
+                    errorMessage = uiState.rename.errorMessage?.resolve(),
                 ),
             onDismissRequest = {
                 if (!uiState.rename.isSubmitting) {
@@ -2030,7 +2034,7 @@ private fun SessionChatScreenBody(
                 SessionChatMcpServersSheetContent(
                     servers = uiState.mcpServers,
                     loading = uiState.mcpLoading,
-                    errorMessage = uiState.mcpErrorMessage,
+                    errorMessage = uiState.mcpErrorMessage?.resolve(),
                     summary = uiState.mcpSummary,
                 )
             } else {
@@ -2103,8 +2107,8 @@ private fun SessionChatScreenBody(
             summary.value?.let { shown ->
                 OpenCodeDropOverlay(
                     variant = if (shown.rejected) OpenCodeDropOverlayVariant.Reject else OpenCodeDropOverlayVariant.Accept,
-                    title = shown.title,
-                    subtitle = shown.subtitle,
+                    title = shown.title.resolve(),
+                    subtitle = shown.subtitle.resolve(),
                     previews = shown.previews.map { it.toAttachmentVariant() },
                 )
             }
@@ -2317,7 +2321,7 @@ private fun SessionChatMoveToWorktreeSheet(
     val form = state.form
     OpenCodeBottomSheet(
         visible = state.sheetVisible,
-        title = if (form != null) stringResource(R.string.worktree_form_title) else SessionChatWorktreeMoveCopy.SHEET_TITLE,
+        title = if (form != null) stringResource(R.string.worktree_form_title) else stringResource(R.string.session_chat_move_worktree_sheet_title),
         onDismissRequest = onDismiss,
         headerTrailingAction = form?.let { worktreeCreateBackAction(it, formCallbacks) },
         keyboard = if (form != null && !form.basePickerVisible) OpenCodeBottomSheetKeyboard.Keep else OpenCodeBottomSheetKeyboard.Dismiss,
@@ -2340,7 +2344,7 @@ private fun SessionChatMoveToWorktreeRows(
     state.rows.forEach { row ->
         OpenCodeListItem(
             title = row.title,
-            subtitle = row.subtitle,
+            subtitle = row.subtitle.resolve(),
             selected = row.isCurrent,
             enabled = state.submittingDirectory == null || state.submittingDirectory == row.directory,
             startDecorator = StartDecorator.Icon(OpenCodeIcons.CallSplit, null),

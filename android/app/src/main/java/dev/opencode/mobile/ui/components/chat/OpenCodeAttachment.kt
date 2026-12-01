@@ -36,7 +36,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import java.util.Locale
+import dev.opencode.mobile.ui.text.currentLocale
 
 enum class OpenCodeAttachmentVariant(
     @param:StringRes val label: Int,
@@ -49,7 +49,7 @@ enum class OpenCodeAttachmentVariant(
 
 /** The kind as the chip shows it, in capitals. */
 @Composable
-internal fun OpenCodeAttachmentVariant.kindLabel(): String = stringResource(label).uppercase(Locale.getDefault())
+internal fun OpenCodeAttachmentVariant.kindLabel(): String = stringResource(label).uppercase(currentLocale())
 
 /** Where the full image of an attachment lives, so the timeline can show more than the thumbnail. */
 sealed interface OpenCodeAttachmentImageSource {
@@ -102,6 +102,7 @@ fun OpenCodeAttachmentChip(
     enabled: Boolean = true,
 ) {
     val kindLabel = attachment.variant.kindLabel()
+    val description = stringResource(R.string.component_attachment_accessibility_label, attachment.filename, kindLabel)
     val uploading = attachment.uploadState as? OpenCodeAttachmentUploadState.InProgress
     Box(
         modifier =
@@ -133,7 +134,7 @@ fun OpenCodeAttachmentChip(
                 attachment,
                 Modifier
                     .weight(1f)
-                    .semantics { contentDescription = "${attachment.filename}, $kindLabel" },
+                    .semantics { contentDescription = description },
                 detail = uploading?.let { uploadDetail(it) },
             )
             IconButton(onClick = { onRemove(attachment.id) }, enabled = enabled, modifier = Modifier.size(36.dp)) {
@@ -194,6 +195,7 @@ private fun OpenCodeMessageAttachmentChip(
     modifier: Modifier,
 ) {
     val kindLabel = attachment.variant.kindLabel()
+    val description = stringResource(R.string.component_attachment_accessibility_label, attachment.filename, kindLabel)
     Row(
         modifier =
             modifier
@@ -201,7 +203,7 @@ private fun OpenCodeMessageAttachmentChip(
                 .border(1.dp, openCodeColor("border-weaker-base"), AttachmentShape)
                 .background(openCodeColor("surface-raised-base"), AttachmentShape)
                 .padding(8.dp)
-                .semantics { contentDescription = "${attachment.filename}, $kindLabel" },
+                .semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

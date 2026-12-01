@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
+import androidx.lifecycle.viewModelScope
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ClientSlashAction
 import dev.opencode.mobile.domain.command.CommandError
@@ -7,6 +8,7 @@ import dev.opencode.mobile.domain.command.CommandRepository
 import dev.opencode.mobile.domain.command.CommandRunOptions
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.command.ServerCommandSource
+import dev.opencode.mobile.domain.composer.ComposerDraft
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ServerProtocol
@@ -37,6 +39,7 @@ import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
 import dev.opencode.mobile.domain.message.AttachmentKind
 import dev.opencode.mobile.domain.message.AttachmentLimits
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentUpload
 import dev.opencode.mobile.domain.message.AttachmentUploadResult
 import dev.opencode.mobile.domain.message.AttachmentUploadService
@@ -63,7 +66,6 @@ import dev.opencode.mobile.domain.model.ModelSelectionError
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
-import dev.opencode.mobile.domain.preferences.ChipTimelineIntro
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.InMemoryPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
@@ -71,6 +73,7 @@ import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.session.CompactionStart
 import dev.opencode.mobile.domain.session.FileDiff
 import dev.opencode.mobile.domain.session.FileDiffStatus
+import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
@@ -96,6 +99,7 @@ import dev.opencode.mobile.domain.worktree.WorktreeLoad
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.markdown.HighlightCoreHighlightingEngine
 import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.network.ConnectionChangedException
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.network.ServerConnection
@@ -111,6 +115,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,102 +179,6 @@ class SessionChatViewModelTest {
                     ),
                 ),
         )
-
-    private suspend fun TestScope.finishLongTurn(toolCalls: Int): SessionChatViewModel {
-        val repository = longTurnRepository(toolCalls)
-        val viewModel =
-            createViewModel(
-                repository = repository,
-                sessionRepository = FakeSessionRepository(sessionStatusType = "busy"),
-            )
-        viewModel.bind("ses-1", "Title", "/repo")
-        advanceUntilIdle()
-        repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
-        runCurrent()
-        return viewModel
-    }
-
-    @Test
-    fun chipTimelineIntro_longTurnFinishes_showsAfterSettleDelay() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-
-            testDispatcher.scheduler.advanceTimeBy(ChipTimelineIntro.SETTLE_DELAY_MILLIS - 1)
-            runCurrent()
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-
-            testDispatcher.scheduler.advanceTimeBy(1)
-            runCurrent()
-            assertTrue(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
-
-    @Test
-    fun chipTimelineIntro_shortTurn_doesNotShow() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS - 1)
-            advanceUntilIdle()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
-
-    @Test
-    fun chipTimelineIntro_enable_turnsOnChipTimelineAndEndsIntro() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.enableChipTimelineFromIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertTrue(SessionChatDisplayPreferences.chipTimelinePreference)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertEquals(
-                SessionChatViewModel.CHIP_TIMELINE_INTRO_ENABLED_NOTICE,
-                viewModel.uiState.value.snackbar?.message?.english(),
-            )
-        }
-
-    @Test
-    fun chipTimelineIntro_later_snoozesThenSecondLaterEndsIntro() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.postponeChipTimelineIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertFalse(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertEquals(
-                testDispatcher.scheduler.currentTime + ChipTimelineIntro.SNOOZE_MILLIS,
-                SessionChatDisplayPreferences.chipTimelineIntroSnoozedUntilMillis,
-            )
-
-            SessionChatDisplayPreferences.postponeChipTimelineIntro(nowMillis = Long.MAX_VALUE / 2)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-        }
-
-    @Test
-    fun chipTimelineIntro_dontShowAgain_endsIntroWithoutTurningOn() =
-        runTest(testDispatcher) {
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            viewModel.dismissChipTimelineIntro()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-            assertTrue(SessionChatDisplayPreferences.chipTimelineIntroDone)
-            assertFalse(SessionChatDisplayPreferences.chipTimelinePreference)
-        }
-
-    @Test
-    fun chipTimelineIntro_settingsChange_endsIntro() =
-        runTest(testDispatcher) {
-            SessionChatDisplayPreferences.updateChipTimeline(false)
-            val viewModel = finishLongTurn(ChipTimelineIntro.MIN_TOOL_CALLS)
-            advanceUntilIdle()
-
-            assertFalse(viewModel.uiState.value.chipTimelineIntroVisible)
-        }
 
     /** An existing install that has not answered the Timeline Style picker yet (#805). */
     private fun pendTimelineStylePicker() {
@@ -2020,33 +1929,6 @@ class SessionChatViewModelTest {
         }
 
     @Test
-    fun expandStepParagraph_survivesRepublish_sameSessionRebind_andResetsOnSessionChange() =
-        runTest(testDispatcher) {
-            val viewModel = createViewModel(FakeMessageRepository())
-            viewModel.bind("ses-1", "First", "/repo")
-            advanceUntilIdle()
-
-            viewModel.expandStepParagraph("s:p1", chipCount = 5)
-            // A tap with fewer chips than already revealed never shrinks the expansion.
-            viewModel.expandStepParagraph("s:p1", chipCount = 4)
-            assertEquals(mapOf("s:p1" to 5), viewModel.uiState.value.expandedStepParagraphs)
-            // A later tap on the grown paragraph reveals the new chips too.
-            viewModel.expandStepParagraph("s:p1", chipCount = 9)
-            assertEquals(mapOf("s:p1" to 9), viewModel.uiState.value.expandedStepParagraphs)
-
-            // Region republishes and a same-session rebind keep the expansion.
-            viewModel.updateComposerText("draft")
-            viewModel.bind("ses-1", "First", "/repo")
-            advanceUntilIdle()
-            assertEquals(mapOf("s:p1" to 9), viewModel.uiState.value.expandedStepParagraphs)
-
-            viewModel.bind("ses-2", "Second", "/repo")
-            assertEquals(emptyMap<String, Int>(), viewModel.uiState.value.expandedStepParagraphs)
-            advanceUntilIdle()
-            assertEquals(emptyMap<String, Int>(), viewModel.uiState.value.expandedStepParagraphs)
-        }
-
-    @Test
     fun composerDraft_restoresTextAndMentionsForSameSessionOnly() =
         runTest(testDispatcher) {
             val draftStore =
@@ -2432,7 +2314,7 @@ class SessionChatViewModelTest {
 
             assertEquals(null, sessionRepository.updateRequest)
             assertTrue(viewModel.uiState.value.rename.isDialogVisible)
-            assertEquals("Enter a session title", viewModel.uiState.value.rename.errorMessage)
+            assertEquals("Enter a session title", viewModel.uiState.value.rename.errorMessage?.english())
             assertEquals("Original title", viewModel.uiState.value.sessionTitle)
         }
 
@@ -2498,7 +2380,7 @@ class SessionChatViewModelTest {
 
             assertTrue(viewModel.uiState.value.rename.isDialogVisible)
             assertFalse(viewModel.uiState.value.rename.isSubmitting)
-            assertEquals("boom", viewModel.uiState.value.rename.errorMessage)
+            assertEquals("boom", viewModel.uiState.value.rename.errorMessage?.english())
             assertEquals("Original title", viewModel.uiState.value.sessionTitle)
         }
 
@@ -3080,11 +2962,12 @@ class SessionChatViewModelTest {
             viewModel.addAttachments(listOf(testAttachment()))
             viewModel.sendPrompt()
             runCurrent()
-            assertEquals("Sending 25%", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Sending 25%", viewModel.uiState.value.workingIndicatorLabel?.english())
             sendGate.complete(Unit)
             advanceUntilIdle()
             assertFalse(
                 viewModel.uiState.value.workingIndicatorLabel
+                    ?.english()
                     .orEmpty()
                     .startsWith("Sending"),
             )
@@ -4105,7 +3988,7 @@ class SessionChatViewModelTest {
 
             assertEquals(
                 "No usable models are available. Tap Model to retry.",
-                viewModel.uiState.value.composer.modelCatalogError,
+                viewModel.uiState.value.composer.modelCatalogError?.english(),
             )
             assertEquals(false, viewModel.uiState.value.composer.isModelSelectionReady)
 
@@ -4187,7 +4070,7 @@ class SessionChatViewModelTest {
             assertEquals(3, models.calls)
             assertEquals(
                 "No usable models are available. Tap Model to retry.",
-                viewModel.uiState.value.composer.modelCatalogError,
+                viewModel.uiState.value.composer.modelCatalogError?.english(),
             )
         }
 
@@ -4417,7 +4300,7 @@ class SessionChatViewModelTest {
             )
             assertEquals(
                 "Selected model is unavailable. Using Claude Sonnet.",
-                viewModel.uiState.value.composer.modelNotice,
+                viewModel.uiState.value.composer.modelNotice?.english(),
             )
         }
 
@@ -5084,7 +4967,7 @@ class SessionChatViewModelTest {
             val v1 = createViewModel(repository = FakeMessageRepository(), homeProjectsSnapshot = moveProjectsSnapshot())
             v1.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Needs an opencode v2 server", v1.uiState.value.moveToWorktree.availability.subtitle)
+            assertEquals("Needs an opencode v2 server", v1.uiState.value.moveToWorktree.availability.subtitle?.english())
             assertFalse(v1.uiState.value.moveToWorktree.availability.enabled)
 
             // One checkout: the sheet still opens while "New worktree…" can make another.
@@ -5107,7 +4990,7 @@ class SessionChatViewModelTest {
                 )
             singlePlain.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("This project has no other worktrees", singlePlain.uiState.value.moveToWorktree.availability.subtitle)
+            assertEquals("This project has no other worktrees", singlePlain.uiState.value.moveToWorktree.availability.subtitle?.english())
             assertEquals("Needs a git repository", singlePlain.uiState.value.moveToWorktree.newWorktree.subtitle?.english())
 
             val v2 =
@@ -5130,7 +5013,7 @@ class SessionChatViewModelTest {
                 androidx.compose.runtime.snapshots.Snapshot
                     .sendApplyNotifications()
                 advanceUntilIdle()
-                assertEquals("Turn on Worktrees in Settings", v2.uiState.value.moveToWorktree.availability.subtitle)
+                assertEquals("Turn on Worktrees in Settings", v2.uiState.value.moveToWorktree.availability.subtitle?.english())
             } finally {
                 HomeDisplayPreferences.updateShowsWorktrees(true)
             }
@@ -5313,7 +5196,7 @@ class SessionChatViewModelTest {
 
                 viewModel.updateComposerText("/btw why?")
                 advanceUntilIdle()
-                assertEquals(SessionChatSideQuestionsCopy.UNSUPPORTED, viewModel.uiState.value.sideQuestions.unsupportedNotice)
+                assertEquals(SessionChatSideQuestionsCopy.unsupported, viewModel.uiState.value.sideQuestions.unsupportedNotice)
                 assertFalse(viewModel.uiState.value.sideQuestions.composerMode)
 
                 viewModel.sendPrompt()
@@ -5618,7 +5501,7 @@ class SessionChatViewModelTest {
 
             val composer = viewModel.uiState.value.composer
             assertEquals("gpt-5", composer.selectedModel?.option?.modelId)
-            assertEquals("Selected model is unavailable. Using ${gpt.modelLabel}.", composer.modelNotice)
+            assertEquals("Selected model is unavailable. Using ${gpt.modelLabel}.", composer.modelNotice?.english())
         }
 
     @Test
@@ -5798,6 +5681,9 @@ class SessionChatViewModelTest {
 
     private fun SessionChatViewModel.draftUi(): NewSessionDraftUiState? = uiState.value.newSessionDraft
 
+    private val otherServerProfile =
+        ConnectionProfile(id = "profile-b", baseUrl = "http://192.0.2.2:4096/", username = "opencode", password = "")
+
     @Test
     fun newSessionDraft_bindCreatesNothingAndShowsTheRunSessionInCard() =
         runTest(testDispatcher) {
@@ -5859,6 +5745,364 @@ class SessionChatViewModelTest {
             assertNotEquals(SessionChatTimelineState.Draft, state.timeline)
             // A successful first send ends the draft.
             assertNull(drafts.draft(""))
+        }
+
+    @Test
+    fun newSessionDraft_profileChangedBeforeSend_createsNothingAndKeepsTheDraft() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val sessionRepository = FakeSessionRepository()
+            var manager: ActiveConnectionManager? = null
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository = sessionRepository,
+                    homeProjectsSnapshot = draftProjects(),
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            manager!!.applyProfile(otherServerProfile)
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertEquals(0, sessionRepository.createSessionCallCount)
+            assertNull(repository.sentSessionId)
+            assertEquals("hello", viewModel.uiState.value.composer.text)
+            assertFalse(viewModel.uiState.value.newSessionDraft == null)
+        }
+
+    @Test
+    fun newSessionDraft_profileChangedDuringCreate_doesNotSendThePrompt() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val sessionRepository =
+                FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo"))
+            var manager: ActiveConnectionManager? = null
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository = sessionRepository,
+                    homeProjectsSnapshot = draftProjects(),
+                    onConnectionManager = { manager = it },
+                )
+            sessionRepository.onCreateSession = {
+                manager!!.applyProfile(otherServerProfile)
+            }
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertEquals(1, sessionRepository.createSessionCallCount)
+            assertNull(repository.sentSessionId)
+            assertEquals("hello", viewModel.uiState.value.composer.text)
+            assertFalse(viewModel.uiState.value.newSessionDraft == null)
+        }
+
+    @Test
+    fun modelCatalog_burstOfProviderEvents_reloadsOnce() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val models = FakeModelRepository()
+            val viewModel = createViewModel(repository = repository, modelRepository = models)
+            viewModel.bind("ses-1", "Session", "/repo")
+            advanceUntilIdle()
+            val before = models.calls
+
+            repeat(5) { repository.eventStream.emit(OpencodeEvent(type = "model.updated")) }
+            repository.eventStream.emit(OpencodeEvent(type = "provider.updated"))
+            advanceUntilIdle()
+
+            assertEquals(before + 1, models.calls)
+        }
+
+    @Test
+    fun newSessionDraft_firstPrompt_runsPinnedToTheConnectionItWasCreatedOn() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            var manager: ActiveConnectionManager? = null
+            var pinnedDuringSend: String? = null
+            repository.onSendPrompt = { pinnedDuringSend = manager!!.pinnedConnection()?.baseUrl }
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            val original = manager!!.current()!!.baseUrl
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertEquals(original, pinnedDuringSend)
+        }
+
+    @Test
+    fun newSessionDraft_serverChangedDuringFirstPrompt_keepsTheDraft() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val drafts = NewSessionDraftStore()
+            var manager: ActiveConnectionManager? = null
+            repository.onSendPrompt = {
+                manager!!.applyProfile(otherServerProfile)
+                throw ConnectionChangedException()
+            }
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    newSessionDraftStore = drafts,
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            val kept = drafts.draft("")
+            assertEquals("hello", kept?.composer?.text)
+            assertEquals("ses-a", kept?.createdSession?.id)
+            assertEquals("hello", viewModel.uiState.value.composer.text)
+        }
+
+    @Test
+    fun newSessionDraft_newSessionDuringFirstPrompt_doesNotReopenTheSentPrompt() =
+        runTest(testDispatcher) {
+            val holdSend = CompletableDeferred<Unit>()
+            val drafts = NewSessionDraftStore()
+            val projects = draftProjects()
+            val viewModel =
+                createViewModel(
+                    repository = FakeMessageRepository(holdSendUntil = holdSend),
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = projects,
+                    newSessionDraftStore = drafts,
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            val reopened = drafts.open("", NewSessionDraftStart.forDirectory(projects.projects.value, "/repo"))
+
+            assertEquals("", reopened.composer.text)
+            assertNull(reopened.createdSession)
+            holdSend.complete(Unit)
+            advanceUntilIdle()
+            assertEquals("", drafts.draft("")?.composer?.text)
+            assertNull(drafts.draft("")?.createdSession)
+        }
+
+    @Test
+    fun newSessionDraft_lostFirstPrompt_doesNotOverwriteANewerDraft() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val drafts = NewSessionDraftStore()
+            val projects = draftProjects()
+            var manager: ActiveConnectionManager? = null
+            repository.onSendPrompt = {
+                drafts.open("", NewSessionDraftStart.forDirectory(projects.projects.value, "/repo"))
+                drafts.update("") { it.copy(composer = ComposerDraft("newer")) }
+                manager!!.applyProfile(otherServerProfile)
+                throw ConnectionChangedException()
+            }
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = projects,
+                    newSessionDraftStore = drafts,
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertEquals("newer", drafts.draft("")?.composer?.text)
+            assertNull(drafts.draft("")?.createdSession)
+        }
+
+    @Test
+    fun newSessionDraft_screenClosedBeforeFirstPromptIsSent_keepsTheDraft() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val drafts = NewSessionDraftStore()
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    newSessionDraftStore = drafts,
+                )
+            repository.onPrepareOptimistic = { viewModel.viewModelScope.cancel() }
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertFalse(repository.sendPromptAsyncCalled)
+            assertEquals("hello", drafts.draft("")?.composer?.text)
+            assertEquals("ses-a", drafts.draft("")?.createdSession?.id)
+        }
+
+    @Test
+    fun newSessionDraft_backDuringFirstPrompt_thenFailure_keepsTheDraft() =
+        runTest(testDispatcher) {
+            val holdSend = CompletableDeferred<Unit>()
+            val drafts = NewSessionDraftStore()
+            val viewModel =
+                createViewModel(
+                    repository = FakeMessageRepository(shouldFailSend = true, holdSendUntil = holdSend),
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    newSessionDraftStore = drafts,
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            viewModel.viewModelScope.cancel()
+            holdSend.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals("hello", drafts.draft("")?.composer?.text)
+            assertEquals("ses-a", drafts.draft("")?.createdSession?.id)
+        }
+
+    @Test
+    fun newSessionDraft_backDuringFirstPrompt_thenAccepted_doesNotRestoreTheDraft() =
+        runTest(testDispatcher) {
+            val holdSend = CompletableDeferred<Unit>()
+            val drafts = NewSessionDraftStore()
+            val viewModel =
+                createViewModel(
+                    repository = FakeMessageRepository(holdSendUntil = holdSend),
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    newSessionDraftStore = drafts,
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            viewModel.viewModelScope.cancel()
+            holdSend.complete(Unit)
+            advanceUntilIdle()
+
+            assertNull(drafts.draft(""))
+        }
+
+    @Test
+    fun newSessionDraft_emptyNewSessionThenLostConnection_restoresTheHeldDraft() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val drafts = NewSessionDraftStore()
+            val projects = draftProjects()
+            var manager: ActiveConnectionManager? = null
+            repository.onSendPrompt = {
+                drafts.open("", NewSessionDraftStart.forDirectory(projects.projects.value, "/repo"))
+                manager!!.applyProfile(otherServerProfile)
+                throw ConnectionChangedException()
+            }
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = projects,
+                    newSessionDraftStore = drafts,
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertEquals("hello", drafts.draft("")?.composer?.text)
+            assertEquals("ses-a", drafts.draft("")?.createdSession?.id)
+        }
+
+    @Test
+    fun newSessionDraft_ordinaryFailedFirstPrompt_stillEndsTheDraft() =
+        runTest(testDispatcher) {
+            val drafts = NewSessionDraftStore()
+            val viewModel =
+                createViewModel(
+                    repository = FakeMessageRepository(shouldFailSend = true),
+                    sessionRepository =
+                        FakeSessionRepository(createSessionResult = Session(id = "ses-a", title = "Created", directory = "/repo")),
+                    homeProjectsSnapshot = draftProjects(),
+                    newSessionDraftStore = drafts,
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("hello")
+
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+
+            assertNull(drafts.draft(""))
+            // The chat keeps the text for Retry.
+            assertEquals("hello", viewModel.uiState.value.composer.text)
+        }
+
+    @Test
+    fun composerDraft_debouncedSave_staysUnderTheConnectionItWasTypedOn() =
+        runTest(testDispatcher) {
+            val drafts =
+                dev.opencode.mobile.domain.composer
+                    .InMemoryComposerDraftStore()
+            var manager: ActiveConnectionManager? = null
+            val viewModel =
+                createViewModel(
+                    repository = FakeMessageRepository(),
+                    composerDraftStore = drafts,
+                    onConnectionManager = { manager = it },
+                )
+            viewModel.bind("ses-1", "Session", "/repo")
+            advanceUntilIdle()
+            val original = manager!!.currentProfile()!!
+            viewModel.updateComposerText("typed on a")
+
+            manager!!.applyProfile(otherServerProfile)
+            advanceUntilIdle()
+
+            assertEquals(
+                "typed on a",
+                drafts.load(ModelSelectionConnectionIdentity(original.baseUrl, original.username), "/repo", "ses-1")?.text,
+            )
+            assertNull(drafts.load(ModelSelectionConnectionIdentity("http://192.0.2.2:4096/", "opencode"), "/repo", "ses-1"))
         }
 
     @Test
@@ -7182,6 +7426,75 @@ class SessionChatViewModelTest {
             assertEquals(listOf("ses-1", "ses-1"), sessionRepository.childSessionRequests)
         }
 
+    // Live thought sheet (#1118)
+
+    private fun thoughtTurn(
+        streaming: Boolean,
+        followedByText: Boolean = false,
+    ): List<Message> {
+        val parts =
+            buildList {
+                add(
+                    MessagePart.Reasoning(
+                        text = if (streaming) "Checking the retry" else "Checking the retry clock.",
+                        isStreaming = streaming,
+                        id = "r1",
+                        timeStartEpochMs = 1_000,
+                        timeEndEpochMs = if (streaming) null else 3_000,
+                    ),
+                )
+                if (followedByText) add(MessagePart.Text(text = "Found it.", isStreaming = true, id = "t1"))
+            }
+        return listOf(
+            Message(id = "user-1", role = MessageRole.User, text = "Why is it flaky?"),
+            Message(id = "assistant-1", role = MessageRole.Assistant, text = "", parts = parts),
+        )
+    }
+
+    @Test
+    fun liveThought_pillOpensTheThoughtWhichStreamsThenSettlesInPlace() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = thoughtTurn(streaming = true))
+            val viewModel =
+                createViewModel(
+                    repository = repository,
+                    sessionRepository = FakeSessionRepository(sessionStatusType = "busy"),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals("r1", viewModel.uiState.value.liveThoughtPartId)
+            assertNull(viewModel.uiState.value.presentedThought)
+
+            viewModel.openLiveThought()
+            assertEquals(
+                SessionChatThoughtSheetState(partId = "r1", text = "Checking the retry", isStreaming = true, durationMs = null),
+                viewModel.uiState.value.presentedThought,
+            )
+
+            repository.messages = thoughtTurn(streaming = false, followedByText = true)
+            viewModel.refreshMessages()
+            advanceUntilIdle()
+            assertEquals(
+                SessionChatThoughtSheetState(partId = "r1", text = "Checking the retry clock.", isStreaming = false, durationMs = 2_000),
+                viewModel.uiState.value.presentedThought,
+            )
+            assertNull(viewModel.uiState.value.liveThoughtPartId)
+
+            viewModel.closeThought()
+            assertNull(viewModel.uiState.value.presentedThought)
+        }
+
+    @Test
+    fun liveThought_idleSessionShowsNoThinkingPill() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel(FakeMessageRepository(messages = thoughtTurn(streaming = true)))
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.liveThoughtPartId)
+            viewModel.openLiveThought()
+            assertNull(viewModel.uiState.value.presentedThought)
+        }
+
     @Test
     fun abort_parentSuccessChildFailure_clearsWorking() =
         runTest(testDispatcher) {
@@ -7226,8 +7539,8 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel?.english())
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             viewModel.abort()
             runCurrent()
@@ -7334,8 +7647,8 @@ class SessionChatViewModelTest {
             viewModel.runClientSlashAction(ClientSlashAction.Compact)
             advanceUntilIdle()
 
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
 
             hold.complete(Unit)
             runCurrent()
@@ -7348,12 +7661,12 @@ class SessionChatViewModelTest {
             )
             assertNull(viewModel.uiState.value.sessionStatusLabel)
             // The last active label holds through the settle, then Done.
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -7370,7 +7683,7 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             // POST /compact returned (enqueued): no success yet, still Compacting….
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
             assertNull(viewModel.uiState.value.snackbar)
 
             repository.messages =
@@ -7439,7 +7752,7 @@ class SessionChatViewModelTest {
 
             viewModel.runClientSlashAction(ClientSlashAction.Compact)
             advanceUntilIdle()
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
 
             // The live compaction item completes while POST /compact is still in flight.
             repository.messages = repository.messages + completedCompactionMessage(summary = "## Goal\nShip it")
@@ -7482,7 +7795,7 @@ class SessionChatViewModelTest {
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
             advanceUntilIdle()
             // Enqueue not confirmed yet: idle alone does not end the compaction.
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
 
             hold.complete(Unit)
             advanceUntilIdle()
@@ -7498,14 +7811,14 @@ class SessionChatViewModelTest {
             advanceUntilIdle()
 
             viewModel.branchNameCopied()
-            assertEquals(SessionChatViewModel.BRANCH_COPIED_MESSAGE, viewModel.uiState.value.snackbar?.message?.english())
+            assertEquals("Branch name copied", viewModel.uiState.value.snackbar?.message?.english())
             val firstId = viewModel.uiState.value.snackbar?.id
 
             viewModel.consumeSnackbar()
             assertNull(viewModel.uiState.value.snackbar)
 
             viewModel.branchNameCopied()
-            assertEquals(SessionChatViewModel.BRANCH_COPIED_MESSAGE, viewModel.uiState.value.snackbar?.message?.english())
+            assertEquals("Branch name copied", viewModel.uiState.value.snackbar?.message?.english())
             assertNotEquals(firstId, viewModel.uiState.value.snackbar?.id)
         }
 
@@ -7563,7 +7876,7 @@ class SessionChatViewModelTest {
             // The post-enqueue re-check must see the session still busy, not treat it as idle.
             hold.complete(Unit)
             advanceUntilIdle()
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
             assertNull(viewModel.uiState.value.snackbar)
 
             repository.messages = repository.messages + completedCompactionMessage(summary = "## Goal\nShip it")
@@ -7608,26 +7921,26 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
             runCurrent()
             assertNull(viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS - 1)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(1)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -7654,11 +7967,11 @@ class SessionChatViewModelTest {
             runCurrent()
             repository.eventStream.emit(busyStatusEvent())
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS + WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -7691,7 +8004,7 @@ class SessionChatViewModelTest {
             runCurrent()
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -7719,7 +8032,7 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             liveUpdates.set(liveChrome(LiveUpdatesLabel.Offline))
             runCurrent()
@@ -7728,15 +8041,15 @@ class SessionChatViewModelTest {
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS * 4)
             runCurrent()
             // Offline the pill keeps its last state.
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             liveUpdates.set(liveChrome(LiveUpdatesLabel.Live))
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertTrue(viewModel.uiState.value.workingIndicatorFading)
 
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_FADE_MS)
@@ -7769,7 +8082,7 @@ class SessionChatViewModelTest {
             runCurrent()
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
         }
 
@@ -7790,7 +8103,7 @@ class SessionChatViewModelTest {
                 )
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
 
             // A momentarily null status with a request pending is still an active turn.
             repository.eventStream.emit(OpencodeEvent(type = "session.idle", sessionId = "ses-1"))
@@ -7798,15 +8111,15 @@ class SessionChatViewModelTest {
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS + WorkingTurnIndicator.TURN_DONE_HOLD_MS)
             runCurrent()
             assertNull(viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             assertFalse(viewModel.uiState.value.workingIndicatorFading)
 
             permissions.requests.value = emptyList()
             runCurrent()
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
             testDispatcher.scheduler.advanceTimeBy(WorkingTurnIndicator.TURN_SETTLE_MS)
             runCurrent()
-            assertEquals(WorkingTurnIndicator.IDLE_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(WorkingTurnIndicator.idleLabel, viewModel.uiState.value.workingIndicatorLabel)
         }
 
     @Test
@@ -7873,8 +8186,8 @@ class SessionChatViewModelTest {
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
 
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.sessionStatusLabel)
-            assertEquals(SessionCompactChrome.STATUS_LABEL, viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.sessionStatusLabel)
+            assertEquals(SessionCompactChrome.statusLabel, viewModel.uiState.value.workingIndicatorLabel)
         }
 
     @Test
@@ -7911,8 +8224,8 @@ class SessionChatViewModelTest {
             viewModel.bind("ses-1", "Title", "/repo")
             advanceUntilIdle()
 
-            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel)
-            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel)
+            assertEquals("Working", viewModel.uiState.value.sessionStatusLabel?.english())
+            assertEquals("Working", viewModel.uiState.value.workingIndicatorLabel?.english())
         }
 
     @Test
@@ -7987,7 +8300,7 @@ class SessionChatViewModelTest {
             assertFalse(repository.sendPromptAsyncCalled)
             assertEquals(false, viewModel.uiState.value.isSending)
             assertEquals(
-                SessionChatComposer.PENDING_SEND_TIMEOUT_ERROR,
+                "Couldn't send. Try again.",
                 viewModel.uiState.value.snackbar
                     ?.message
                     ?.english(),
@@ -8028,7 +8341,7 @@ class SessionChatViewModelTest {
 
             assertEquals(callsBefore + 1, models.calls)
             assertEquals(true, second.uiState.value.composer.isModelSelectionReady)
-            assertEquals(gpt4Option.modelLabel, second.uiState.value.composer.selectedModelLabel)
+            assertEquals(UiText.verbatim(gpt4Option.modelLabel), second.uiState.value.composer.selectedModelLabel)
         }
 
     @Test
@@ -8191,7 +8504,7 @@ class SessionChatViewModelTest {
             runCurrent()
 
             assertEquals(false, second.uiState.value.composer.isModelSelectionReady)
-            assertEquals("Loading model…", second.uiState.value.composer.selectedModelLabel)
+            assertEquals("Loading model…", second.uiState.value.composer.selectedModelLabel.english())
         }
 
     @Test
@@ -8218,7 +8531,7 @@ class SessionChatViewModelTest {
             )
             assertEquals(
                 "Selected model is unavailable. Using ${sonnetOption.modelLabel}.",
-                viewModel.uiState.value.composer.modelNotice,
+                viewModel.uiState.value.composer.modelNotice?.english(),
             )
         }
 
@@ -8345,7 +8658,7 @@ class SessionChatViewModelTest {
             viewModel.dictationInsert()
             viewModel.beginDictationUnavailable(
                 ComposerDictationPhase.RecognizerError,
-                "late",
+                UiText.verbatim("late"),
             )
 
             assertEquals(ComposerDictationPhase.Finishing, viewModel.uiState.value.dictation?.phase)
@@ -8629,7 +8942,7 @@ class SessionChatViewModelTest {
 
             val added =
                 viewModel.addPastedOrDroppedAttachments(
-                    AttachmentIngestionResult(emptyList(), listOf("The attachment could not be read.")),
+                    AttachmentIngestionResult(emptyList(), listOf(AttachmentRejection.Unreadable)),
                     skippedFolders = 0,
                 )
             runCurrent()
@@ -8731,7 +9044,7 @@ class SessionChatViewModelTest {
                     .isEmpty(),
             )
             assertEquals(
-                AttachmentLimits.TOO_LARGE_ERROR,
+                "This file is larger than 20 MB.",
                 viewModel.uiState.value.snackbar
                     ?.message
                     ?.english(),
@@ -8820,6 +9133,7 @@ class SessionChatViewModelTest {
             dev.opencode.mobile.domain.goal.EmptySessionGoalRepository,
         filesystemRepository: dev.opencode.mobile.domain.filesystem.FilesystemRepository =
             dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository,
+        onConnectionManager: (ActiveConnectionManager) -> Unit = {},
     ): SessionChatViewModel {
         val eventStream = repository.eventStream
         val liveStoreScope = LiveStoreScope(CoroutineScope(SupervisorJob() + testDispatcher))
@@ -8856,6 +9170,7 @@ class SessionChatViewModelTest {
             activeConnectionManager.applyProfile(profile, serverProtocol = serverProtocol)
             if (sideQuestionsSupported) activeConnectionManager.probeActive()
         }
+        onConnectionManager(activeConnectionManager)
         val connectionSessionCoordinator =
             testConnectionSessionCoordinator(
                 activeConnectionManager = activeConnectionManager,
@@ -9255,6 +9570,12 @@ private class FakeMessageRepository(
     var sentSessionId: String? = null
     val shellRequests = mutableListOf<Pair<ShellCommandOptions, String?>>()
     var shellError: Throwable? = null
+
+    /** Runs inside the send, for a server switch that lands mid-request. */
+    var onSendPrompt: (suspend () -> Unit)? = null
+
+    /** Runs before the optimistic row, for a screen closing before the send starts. */
+    var onPrepareOptimistic: (() -> Unit)? = null
     private var listMessagesCallCount = 0
 
     override fun observeMessages(
@@ -9330,7 +9651,10 @@ private class FakeMessageRepository(
         id: String,
         text: String,
         attachments: List<Attachment>,
-    ): DisplayMessage = contentPreparer.prepareOptimisticUserMessage(id, text, attachments)
+    ): DisplayMessage {
+        onPrepareOptimistic?.invoke()
+        return contentPreparer.prepareOptimisticUserMessage(id, text, attachments)
+    }
 
     override fun clearMessageCache() = Unit
 
@@ -9352,6 +9676,7 @@ private class FakeMessageRepository(
         sendPromptAsyncCalled = true
         sentOptions = options
         sentSessionId = sessionId
+        onSendPrompt?.invoke()
         if (options.attachments.isNotEmpty()) {
             kotlin.coroutines.coroutineContext[PromptSendProgressReporter]
                 ?.onProgress
@@ -9486,6 +9811,9 @@ private class FakeSessionRepository(
     val childSessionRequests = mutableListOf<String>()
     var childSessionFailuresRemaining = 0
 
+    /** Runs inside createSession, for a server switch that lands mid-request. */
+    var onCreateSession: (suspend () -> Unit)? = null
+
     data class DiffRequest(
         val sessionId: String,
         val messageId: String?,
@@ -9606,6 +9934,7 @@ private class FakeSessionRepository(
     ): Session {
         createSessionRequest = LifecycleRequest(id = parentId.orEmpty(), directory = directory)
         createSessionCallCount += 1
+        onCreateSession?.invoke()
         createSessionFailures.removeFirstOrNull()?.let { throw it }
         createSessionError?.let { throw it }
         return createSessionResult ?: Session(id = "new-ses", title = title.orEmpty(), directory = directory)

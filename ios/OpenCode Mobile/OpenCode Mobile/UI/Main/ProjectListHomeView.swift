@@ -37,6 +37,10 @@ struct ProjectListHomeView: View {
     /// What's new sheet (#1027): shown once over an idle Home after an update.
     @State private var whatsNew = WhatsNewSheetModel()
     @State private var appLockState = AppLockState.shared
+    /// Notification taps (#1171).
+    @State private var pushNavigation = PushNavigation.shared
+    /// A tap for another server: opened once Home shows that server.
+    @State private var pushOpenAfterSwitch: PushOpenRequest?
     @Environment(\.scenePhase) private var scenePhase
     var splitGate = OpenCodeSplitLayoutGate()
     @Binding private var presentConnectionSetupOnAppear: Bool
@@ -157,12 +161,20 @@ struct ProjectListHomeView: View {
                 let open = Set(routes.compactMap { $0.session?.navigationID })
                 stackedChatViewModels = stackedChatViewModels.filter { open.contains($0.key) }
             }
-            .onChange(of: viewModel.uiState.servers.active?.id) { _, _ in
+            .onChange(of: viewModel.uiState.servers.active?.id) { _, activeID in
                 // Clear All Data (active profile becomes nil) and profile switches
                 // drop every session the trailing pane could be showing.
                 selectedSession = nil
                 lastLoadedSessions = nil
                 sessionSearch.close()
+                // A notification tap that switched servers opens its session once the switch landed.
+                if let request = pushOpenAfterSwitch, request.profileID == activeID {
+                    pushOpenAfterSwitch = nil
+                    openPushSession(request)
+                }
+            }
+            .onChange(of: pushNavigation.pending, initial: true) { _, _ in
+                handlePushOpen()
             }
             .onChange(of: searchHomeWhilePresented) { _, snapshot in
                 if let snapshot { sessionSearch.homeChanged(snapshot) }
@@ -285,14 +297,19 @@ struct ProjectListHomeView: View {
                         OpenCodeListItem(
                             title: .verbatim(active.displayName),
                             subtitle: .verbatim(active.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-                            status: ConnectionProfileListMeta.status(active, isActive: true),
+                            status: ConnectionProfileListMeta.status(
+                                active,
+                                isActive: true,
+                                signInFailed: viewModel.uiState.activeServerSignInFailed
+                            ),
                             caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
                             style: .card,
                             startDecorator: .letter(
                                 letterCharacter(for: active.displayName),
                                 letterAccent(for: active.id.isEmpty ? active.displayName : active.id)
                             ),
-                            action: { viewModel.dismissServersSheet() }
+                            action: { viewModel.dismissServersSheet() },
+                            footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
                         )
                     }
                     if !viewModel.uiState.servers.others.isEmpty {
@@ -478,6 +495,10 @@ struct ProjectListHomeView: View {
         // and refreshes them after it creates one.
         .environment(\.refreshHomeWorktrees, { [viewModel] directory in
             await viewModel.refreshWorktreeInventory(containing: directory)
+        })
+        // …and tells Home which worktree branches its lists show (#1124).
+        .environment(\.showHomeWorktreeBranches, { [viewModel] owner, directories in
+            viewModel.showSessionChatBranches(owner: owner, directories)
         })
         // A New session draft's Project sheet adds projects through Home (#1004)…
         .environment(\.homeAddProject, HomeAddProjectAction { onAdded in
@@ -700,6 +721,36 @@ struct ProjectListHomeView: View {
             stackedChatViewModels[session.navigationID] = Self.makeChatViewModel(session)
             homeRoutes.append(.session(session))
         }
+    }
+
+    /// Opens a tapped notification's server and session (#1171).
+    private func handlePushOpen() {
+        guard let request = pushNavigation.consume() else { return }
+        // A tap or the plugin setup can come from Settings or the server editor; the session
+        // opens on Home's stack once those are closed.
+        let covered = connectionSetupPresentation != nil || showSettings
+        connectionSetupPresentation = nil
+        showSettings = false
+        if viewModel.uiState.servers.active?.id == request.profileID {
+            if covered {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    openPushSession(request)
+                }
+            } else {
+                openPushSession(request)
+            }
+            return
+        }
+        pushOpenAfterSwitch = request
+        Task { await Container.shared.connectionSessionCoordinator().switchProfile(id: request.profileID) }
+    }
+
+    /// Without a session and folder the tap only brings the server's Home forward.
+    private func openPushSession(_ request: PushOpenRequest) {
+        guard let sessionID = request.sessionID, let directory = request.directory, !directory.isEmpty else { return }
+        if homeRoutes.last?.session?.id == sessionID || selectedSession?.id == sessionID { return }
+        openSession(SessionListItem(id: sessionID, title: request.title ?? "", worktree: directory, directory: directory))
     }
 
     private static func makeChatViewModel(_ session: SessionListItem) -> SessionChatViewModel {
@@ -1214,7 +1265,21 @@ struct ProjectListHomeView: View {
         )
     }
 
-    @ViewBuilder
+    /// Under the active server when its sign-in failed: Re-pair opens setup for that server.
+    private var serversSheetRepairFooter: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("home.servers_sheet.sign_in_failed_hint")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textBase)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            OpenCodeButton(variant: .compactText(title: "home.servers_sheet.repair")) {
+                viewModel.dismissServersSheet()
+                presentConnectionSetup(mode: .edit)
+            }
+            .accessibilityIdentifier("homeServersRepair")
+        }
+    }
 
     private func presentConnectionSetup(mode: ConnectionSetupMode = .first) {
         switch mode {
@@ -1386,6 +1451,9 @@ struct ProjectListHomeView: View {
                     displayedSessions = rendered
                 }
             },
+            onVisibleSessionsChange: { visible in
+                viewModel.showBranches(.homeRows, visible.map(\.directory))
+            },
             onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
             showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
             canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
@@ -1398,6 +1466,19 @@ struct ProjectListHomeView: View {
                 selectedSessionFilterId = resolved
             }
         }
+        .onChange(
+            of: SessionListHomeChrome.shownBranchDirectories(
+                projects: projects,
+                state: projectPickerState,
+                pickerShown: showProjectPicker,
+                selectedFilterId: selectedFilterId,
+                worktreesEnabled: worktreesEnabled
+            ),
+            initial: true
+        ) { _, directories in
+            viewModel.showBranches(.picker, directories)
+        }
+        .onDisappear { viewModel.showBranches(.picker, []) }
     }
 }
 
@@ -1405,8 +1486,8 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
     let id: String
     let title: String
     let worktree: String
-    let statusLabel: String?
-    let updatedAtLabel: String?
+    /// What the row says about a busy session; nil while it is idle.
+    let busyStatus: SessionBusyStatus?
     let updatedAtEpochMs: Int64?
     let isReady: Bool
     /// v2 server unread: how the unseen run ended (Done / Failed / Stopped). Nil when read,
@@ -1423,8 +1504,7 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
         id: String,
         title: String,
         worktree: String,
-        statusLabel: String? = nil,
-        updatedAtLabel: String? = nil,
+        busyStatus: SessionBusyStatus? = nil,
         updatedAtEpochMs: Int64? = nil,
         isReady: Bool = false,
         unreadOutcome: SessionIdleOutcome? = nil,
@@ -1436,8 +1516,7 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
         self.id = id
         self.title = title
         self.worktree = worktree
-        self.statusLabel = statusLabel
-        self.updatedAtLabel = updatedAtLabel
+        self.busyStatus = busyStatus
         self.updatedAtEpochMs = updatedAtEpochMs
         self.isReady = isReady
         self.unreadOutcome = unreadOutcome
@@ -1451,15 +1530,12 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
 extension SessionListItem {
     func sessionListStatus(hasPendingPermission: Bool = false) -> SessionListStatus {
         _ = hasPendingPermission // Reserved for a future home Needs approval pill.
-        switch statusLabel {
-        case "Working":
+        switch busyStatus {
+        case .running:
             return SessionListStatus.running
-        case "Retrying":
-            return SessionListStatus.retrying(attempt: nil)
-        case let label? where label.hasPrefix("Retrying · "):
-            let attempt = Int(label.dropFirst("Retrying · ".count))
+        case let .retrying(attempt):
             return SessionListStatus.retrying(attempt: attempt)
-        default:
+        case nil:
             switch unreadOutcome {
             case .succeeded: return SessionListStatus.done
             case .failed: return SessionListStatus.failed

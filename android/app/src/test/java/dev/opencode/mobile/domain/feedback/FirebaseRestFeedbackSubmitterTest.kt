@@ -111,8 +111,9 @@ class FirebaseRestFeedbackSubmitterTest {
             val update = feedback.getValue("update").jsonObject
             assertEquals("$documents/feedback/${report.reportId}", update.string("name"))
             val fields = update.getValue("fields").jsonObject
-            assertEquals(setOf("uid", "kind", "message", "app", "context", "attachments"), fields.keys)
+            assertEquals(setOf("uid", "kind", "message", "app", "context", "attachments", "visibility"), fields.keys)
             assertEquals("anon-uid", fields.getValue("uid").jsonObject.string("stringValue"))
+            assertEquals("public", fields.getValue("visibility").jsonObject.string("stringValue"))
             assertEquals("feedback", fields.getValue("kind").jsonObject.string("stringValue"))
             assertFalse(fields.containsKey("createdAt"))
             val createdAt =
@@ -340,6 +341,113 @@ class FirebaseRestFeedbackSubmitterTest {
             assertNull(requests.firstNotNullOfOrNull { it.headers["X-Ios-Bundle-Identifier"] })
         }
 
+    @Test
+    fun issueStatus_reusesTheUserFromTheSendAndReadsTheStatusRecord() =
+        runTest {
+            val submitter = submitter(MemoryIdentityStore("refresh-1")) { request -> statusPath(request, filed()) }
+            submitter.submit(report)
+            requests.clear()
+
+            val status = submitter.issueStatus(report.reportId)
+
+            assertEquals(FeedbackIssueStatus.Posted(1142, ISSUE_URL), status)
+            val read = requests.single()
+            assertEquals(
+                "https://firestore.googleapis.com/v1/projects/opencode-mobile-test/databases/(default)/documents/" +
+                    "feedbackStatus/1f0de9a4-6c1b-4f3e-9d2a-7b8c9d0e1f2a",
+                read.url.toString(),
+            )
+            assertEquals("GET", read.method.value)
+            assertEquals("Bearer id-token", read.headers[HttpHeaders.Authorization])
+            assertEquals("app-check-token", read.headers["X-Firebase-AppCheck"])
+            assertEquals("dev.opencode.mobile", read.headers["X-Android-Package"])
+            assertEquals(config.androidCertSha1, read.headers["X-Android-Cert"])
+        }
+
+    @Test
+    fun issueStatus_withoutACachedUserRefreshesFirst() =
+        runTest {
+            val submitter = submitter(MemoryIdentityStore("refresh-1")) { request -> statusPath(request, filed()) }
+
+            val status = submitter.issueStatus(report.reportId)
+
+            assertEquals(FeedbackIssueStatus.Posted(1142, ISSUE_URL), status)
+            assertEquals(listOf("securetoken.googleapis.com", "firestore.googleapis.com"), requests.map { it.url.host })
+        }
+
+    @Test
+    fun issueStatus_missingRecordIsPending() =
+        runTest {
+            val status =
+                submitter(MemoryIdentityStore("refresh-1")) { request ->
+                    if (request.url.host == "firestore.googleapis.com") {
+                        jsonResponse("""{"error":{"code":404,"status":"NOT_FOUND"}}""", HttpStatusCode.NotFound)
+                    } else {
+                        happyPath(request)
+                    }
+                }.issueStatus(report.reportId)
+
+            assertEquals(FeedbackIssueStatus.Pending, status)
+        }
+
+    @Test
+    fun issueStatus_transportErrorIsPending() =
+        runTest {
+            val status = submitter(MemoryIdentityStore("refresh-1")) { throw IOException("no route") }.issueStatus(report.reportId)
+
+            assertEquals(FeedbackIssueStatus.Pending, status)
+        }
+
+    @Test
+    fun issueStatus_filedWithoutALinkIsUnavailable() =
+        runTest {
+            assertEquals(FeedbackIssueStatus.Unavailable, statusFor("""{"status":{"stringValue":"filed"}}"""))
+            assertEquals(
+                FeedbackIssueStatus.Unavailable,
+                statusFor("""{"status":{"stringValue":"filed"},"issueNumber":{"integerValue":"1142"}}"""),
+            )
+        }
+
+    @Test
+    fun issueStatus_rejectedOrErrorIsUnavailable() =
+        runTest {
+            assertEquals(FeedbackIssueStatus.Unavailable, statusFor("""{"status":{"stringValue":"rejected"}}"""))
+            assertEquals(FeedbackIssueStatus.Unavailable, statusFor("""{"status":{"stringValue":"error"}}"""))
+        }
+
+    @Test
+    fun issueStatus_nonGitHubLinkIsUnavailable() =
+        runTest {
+            assertEquals(FeedbackIssueStatus.Unavailable, statusFor(filed(url = "https://example.com/issues/1142")))
+            val insecure = filed(url = "http://github.com/opencode-mobile/opencode-mobile/issues/1")
+            assertEquals(FeedbackIssueStatus.Unavailable, statusFor(insecure))
+        }
+
+    @Test
+    fun shareSubmitter_hasNoIssue() =
+        runTest {
+            assertEquals(FeedbackIssueStatus.Unavailable, ShareFeedbackSubmitter().issueStatus(report.reportId))
+        }
+
+    private suspend fun statusFor(fields: String): FeedbackIssueStatus {
+        requests.clear()
+        return submitter(MemoryIdentityStore("refresh-1")) { request -> statusPath(request, fields) }.issueStatus(report.reportId)
+    }
+
+    private fun filed(url: String = ISSUE_URL): String =
+        """{"uid":{"stringValue":"anon-uid"},"status":{"stringValue":"filed"},""" +
+            """"issueNumber":{"integerValue":"1142"},"issueUrl":{"stringValue":"$url"}}"""
+
+    private fun MockRequestHandleScope.statusPath(
+        request: HttpRequestData,
+        fields: String,
+    ): HttpResponseData =
+        if (request.url.host == "firestore.googleapis.com" && request.method.value == "GET") {
+            jsonResponse("""{"name":"feedbackStatus/x","fields":$fields}""")
+        } else {
+            happyPath(request)
+        }
+
     private suspend fun submitWhere(
         host: String,
         status: HttpStatusCode,
@@ -413,5 +521,9 @@ class FirebaseRestFeedbackSubmitterTest {
         override fun writeRefreshToken(token: String?) {
             this.token = token
         }
+    }
+
+    private companion object {
+        const val ISSUE_URL = "https://github.com/opencode-mobile/opencode-mobile/issues/1142"
     }
 }

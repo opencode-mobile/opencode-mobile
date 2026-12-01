@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.featureflags
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,12 +18,13 @@ class FeatureFlagTest {
 
     @Test
     fun `fromKey resolves known keys only`() {
-        assertEquals(FeatureFlag.SessionChatChipTimeline, FeatureFlag.fromKey("session_chat_chip_timeline"))
+        assertEquals(FeatureFlag.SessionComposerDocked, FeatureFlag.fromKey("session_composer_docked"))
+        assertEquals(FeatureFlag.PushNotifications, FeatureFlag.fromKey("push_notifications"))
         assertNull(FeatureFlag.fromKey("unknown_flag"))
     }
 
     @Test
-    fun `chip timeline defaults on`() {
-        assertTrue(FeatureFlag.SessionChatChipTimeline.defaultValue)
+    fun `push notifications ship switched off`() {
+        assertFalse(FeatureFlag.PushNotifications.defaultValue)
     }
 }

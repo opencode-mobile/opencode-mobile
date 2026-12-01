@@ -60,17 +60,22 @@ nonisolated struct NativeMarkdownDocument: Decodable, Sendable {
     let sourceHash: Int
     let blocks: [NativeMarkdownBlock]
     let diagnostics: [NativeMarkdownDiagnostic]
+    /// The text's own direction, "rtl" or "ltr", from its first letter outside code; nil when it
+    /// has none (markdown-core `MarkdownDocument.direction`).
+    let direction: String?
 
     init(
         renderTreeVersion: Int = 1,
         sourceHash: Int,
         blocks: [NativeMarkdownBlock],
-        diagnostics: [NativeMarkdownDiagnostic] = []
+        diagnostics: [NativeMarkdownDiagnostic] = [],
+        direction: String? = nil
     ) {
         self.renderTreeVersion = renderTreeVersion
         self.sourceHash = sourceHash
         self.blocks = blocks
         self.diagnostics = diagnostics
+        self.direction = direction
     }
 
     var isLikelyExpandable: Bool {

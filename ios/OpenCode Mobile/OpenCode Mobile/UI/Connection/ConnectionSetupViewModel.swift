@@ -42,6 +42,14 @@ private enum ConnectFailureOrigin {
     case scannedQr
 }
 
+/// A new server that matches one already saved. Saving can update the saved one instead.
+struct ConnectionSaveConflict: Equatable {
+    var profileId: String
+    var displayName: String
+    /// The saved name, kept when the form's name is blank.
+    var savedName: String
+}
+
 struct ConnectionSetupAddressRow: Identifiable, Equatable {
     var url: String
     var title: OpenCodeText
@@ -153,6 +161,7 @@ final class ConnectionSetupViewModel {
     private(set) var snackbar: OpenCodeSnackbarMessage?
     private(set) var entry: ConnectionSetupEntry = .instructions
     private(set) var addressRecovery: ConnectionAddressRecovery?
+    private(set) var saveConflict: ConnectionSaveConflict?
 
     private let connectionProbeService: ConnectionProbing
     private let connectionSessionCoordinator: ConnectionSessionCoordinator
@@ -244,6 +253,7 @@ final class ConnectionSetupViewModel {
         cleartextWarningHosts = nil
         acknowledgedCleartextHosts = []
         pendingCleartextResume = nil
+        saveConflict = nil
         pairedProtocol = nil
         detectedProtocol = nil
         state = .idle
@@ -319,6 +329,11 @@ final class ConnectionSetupViewModel {
 
     var canRemove: Bool {
         mode == .edit && !profileId.isEmpty
+    }
+
+    /// The saved profile whose Notifications setting this screen shows (#1171); nil while adding.
+    var notificationsProfileID: String? {
+        canRemove ? profileId : nil
     }
 
     var connectionUnchanged: Bool {
@@ -899,8 +914,13 @@ final class ConnectionSetupViewModel {
                 outcome: ProductAnalytics.Outcome.success
             )
             return true
-        } catch is DuplicateConnectionProfileException {
+        } catch let duplicate as DuplicateConnectionProfileException {
             state = .idle
+            if let conflict = await saveConflict(for: duplicate) {
+                // Adding a server that is already saved: offer to update the saved one.
+                saveConflict = conflict
+                return false
+            }
             snackbar = OpenCodeSnackbarMessage(
                 text: String(
                     localized: "connection.error.duplicate_profile",
@@ -925,6 +945,61 @@ final class ConnectionSetupViewModel {
             )
             return false
         }
+    }
+
+    /// Only a new server can turn into an update. Editing one saved server so it matches
+    /// another stays an error.
+    private func saveConflict(for duplicate: DuplicateConnectionProfileException) async -> ConnectionSaveConflict? {
+        guard profileId.isEmpty else { return nil }
+        let saved = await connectionSessionCoordinator.listProfiles()
+        guard let existing = saved.first(where: { $0.id == duplicate.conflictingId }) else { return nil }
+        return ConnectionSaveConflict(
+            profileId: existing.id,
+            displayName: existing.displayName,
+            savedName: existing.name
+        )
+    }
+
+    var saveConflictMessage: OpenCodeText {
+        let name = saveConflict?.displayName ?? ""
+        return OpenCodeText(LocalizedStringResource(
+            "connection.save_conflict.message",
+            defaultValue: "“\(name)” already uses this address and username. Update it with the new sign-in? Its sessions stay."
+        ))
+    }
+
+    /// "Update": writes the new sign-in and addresses into the saved server and makes it active.
+    func confirmSaveConflict() async -> Bool {
+        guard let conflict = saveConflict else { return false }
+        saveConflict = nil
+        var profile = draftProfile()
+        profile.id = conflict.profileId
+        if profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            profile.name = conflict.savedName
+        }
+        state = .saving
+        do {
+            try await connectionSessionCoordinator.saveProfileAndActivate(profile, serverProtocol: detectedProtocol)
+            state = .idle
+            logConnectionAction(
+                ProductAnalytics.Action.connectionSave,
+                outcome: ProductAnalytics.Outcome.success
+            )
+            return true
+        } catch {
+            state = .idle
+            snackbar = OpenCodeSnackbarMessage(text: error.localizedDescription, variant: .error)
+            logConnectionAction(
+                ProductAnalytics.Action.connectionSave,
+                outcome: ProductAnalytics.Outcome.failure
+            )
+            return false
+        }
+    }
+
+    /// "Cancel": the saved server stays as it was; the form keeps what was entered.
+    func dismissSaveConflict() {
+        saveConflict = nil
     }
 
     func removeConnection() async {

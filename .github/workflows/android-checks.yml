@@ -69,36 +69,43 @@ jobs:
         run: ./scripts/read-app-version.sh
 
       - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Install Android compile SDK 37
+      - name: Install Android compile SDK 37.1
         working-directory: .
-        run: ./scripts/ensure-android-platform.sh 37
+        run: ./scripts/ensure-android-platform.sh 37.1
 
-      # Pre-existing style/lint debt; keep visible but do not block PR merge yet.
+      # Pre-existing style debt; keep visible but do not block PR merge yet.
       # Hex Code's modules run in hexcode-android-checks.yml, not here.
-      - name: Run ktlint and Android Lint
+      - name: Run ktlint
         continue-on-error: true
         run: >-
-          ./gradlew ktlintCheck lintDebug --stacktrace
-          -x :hexcode:ktlintCheck -x :hexcode:lintDebug
-          -x :voice-engine:ktlintCheck -x :voice-engine:lintDebug
+          ./gradlew ktlintCheck --continue --stacktrace
+          -x :hexcode:ktlintCheck -x :voice-engine:ktlintCheck
+
+      # Lint errors fail the job; warnings only report. A separate step, so a
+      # ktlint failure above cannot stop Gradle before lint runs. Same job, not
+      # a parallel one: the self-hosted Android runner has one slot.
+      - name: Run Android Lint
+        run: >-
+          ./gradlew lintDebug --continue --stacktrace
+          -x :hexcode:lintDebug -x :voice-engine:lintDebug
 
       - name: Run unit tests
         run: >-
-          ./gradlew testDebugUnitTest --stacktrace
+          ./gradlew testDebugUnitTest :test-guard:test --stacktrace
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
 
       # Paparazzi 2 needs a Java 21 Gradle JVM; compile :screenshot so the
       # throwaway snapshot module cannot silently fall behind the app again.
       - name: Set up JDK 21 for the screenshot module
         id: jdk21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21

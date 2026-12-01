@@ -56,7 +56,7 @@ struct FirebaseFeedbackRESTSubmitterTests {
                 == "projects/demo-project/databases/(default)/documents/feedback/1f0de9c2-7a41-4b8e-9d3f-0c5e6a7b8c9d"
         )
         let fields = try #require(update["fields"] as? [String: Any])
-        #expect(Set(fields.keys) == ["uid", "kind", "message", "app", "context", "attachments"])
+        #expect(Set(fields.keys) == ["uid", "visibility", "kind", "message", "app", "context", "attachments"])
         #expect((fields["uid"] as? [String: String]) == ["stringValue": "uid-1"])
         #expect((report["updateTransforms"] as? [[String: String]]) == [["fieldPath": "createdAt", "setToServerValue": "REQUEST_TIME"]])
         #expect((report["currentDocument"] as? [String: Bool]) == ["exists": false])
@@ -218,6 +218,95 @@ struct FirebaseFeedbackRESTSubmitterTests {
         #expect(FeedbackStubURLProtocol.requests.map(Self.stage) == ["signUp"])
     }
 
+    // MARK: - Issue status (#1151)
+
+    @Test func issueStatus_reusesTheSignInFromTheSendAndReadsTheRecord() async throws {
+        FeedbackStubURLProtocol.reset { request in
+            switch Self.stage(of: request) {
+            case "signUp": (200, #"{"idToken":"id-1","refreshToken":"refresh-1","localId":"uid-1"}"#)
+            case "upload": (200, #"{"name":"ok"}"#)
+            case "commit": (200, #"{"writeResults":[{},{}]}"#)
+            case "status": (200, Self.statusRecord(status: "filed", number: "1142", url: "https://github.com/opencode-mobile/opencode-mobile/issues/1142"))
+            default: (500, "{}")
+            }
+        }
+        let submitter = makeSubmitter()
+        _ = await submitter.submit(Self.submission)
+
+        let status = await submitter.issueStatus(reportID: Self.submission.reportID)
+
+        #expect(status == .posted(FeedbackPublicIssue(
+            number: 1142,
+            url: URL(string: "https://github.com/opencode-mobile/opencode-mobile/issues/1142")!
+        )))
+        let requests = FeedbackStubURLProtocol.requests
+        #expect(requests.map(Self.stage) == ["signUp", "upload", "upload", "commit", "status"])
+        let read = try #require(requests.last)
+        #expect(read.httpMethod == "GET")
+        #expect(
+            read.url?.absoluteString
+                == "https://firestore.googleapis.com/v1/projects/demo-project/databases/(default)/documents/feedbackStatus/1f0de9c2-7a41-4b8e-9d3f-0c5e6a7b8c9d"
+        )
+        #expect(read.value(forHTTPHeaderField: "Authorization") == "Bearer id-1")
+        #expect(read.value(forHTTPHeaderField: "X-Firebase-AppCheck") == "app-check-token")
+    }
+
+    @Test func issueStatus_withoutARecentSend_signsInFirst() async {
+        FeedbackStubURLProtocol.reset { request in
+            switch Self.stage(of: request) {
+            case "refresh": (200, #"{"id_token":"id-2","user_id":"uid-1","refresh_token":"refresh-1"}"#)
+            case "status": (404, #"{"error":{"code":404,"status":"NOT_FOUND"}}"#)
+            default: (500, "{}")
+            }
+        }
+        let store = MemoryRefreshTokenStore(token: "refresh-1")
+
+        let status = await makeSubmitter(store: store).issueStatus(reportID: Self.submission.reportID)
+
+        #expect(status == .pending)
+        #expect(FeedbackStubURLProtocol.requests.map(Self.stage) == ["refresh", "status"])
+        #expect(FeedbackStubURLProtocol.requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer id-2")
+    }
+
+    @Test func issueStatus_transportErrorIsPending() async {
+        FeedbackStubURLProtocol.reset(failWith: URLError(.notConnectedToInternet))
+
+        #expect(await makeSubmitter().issueStatus(reportID: Self.submission.reportID) == .pending)
+    }
+
+    @Test func issueStatus_appCheckFailureIsPending() async {
+        FeedbackStubURLProtocol.reset { _ in (500, "{}") }
+
+        let status = await makeSubmitter(appCheck: { throw URLError(.badServerResponse) })
+            .issueStatus(reportID: Self.submission.reportID)
+
+        #expect(status == .pending)
+        #expect(FeedbackStubURLProtocol.requests.isEmpty)
+    }
+
+    @Test func issueStatusParsing() {
+        let parse = FirebaseFeedbackRESTSubmitter.issueStatus(statusCode:body:)
+        let link = "https://github.com/opencode-mobile/opencode-mobile/issues/7"
+        #expect(parse(404, Data()) == .pending)
+        #expect(parse(403, Data(#"{"error":{}}"#.utf8)) == .pending)
+        #expect(parse(200, Data("not json".utf8)) == .pending)
+        #expect(parse(200, Data(Self.statusRecord(status: "filed", number: "7", url: link).utf8))
+            == .posted(FeedbackPublicIssue(number: 7, url: URL(string: link)!)))
+        #expect(parse(200, Data(Self.statusRecord(status: "filed").utf8)) == .unavailable)
+        #expect(parse(200, Data(Self.statusRecord(status: "rejected").utf8)) == .unavailable)
+        #expect(parse(200, Data(Self.statusRecord(status: "error").utf8)) == .unavailable)
+        #expect(parse(200, Data(Self.statusRecord(status: "filed", number: "7", url: "https://example.com/issues/7").utf8))
+            == .unavailable)
+        #expect(parse(200, Data(Self.statusRecord(status: "filing").utf8)) == .pending)
+    }
+
+    static func statusRecord(status: String, number: String? = nil, url: String? = nil) -> String {
+        var fields = [#""uid":{"stringValue":"uid-1"}"#, #""status":{"stringValue":"\#(status)"}"#]
+        if let number { fields.append(#""issueNumber":{"integerValue":"\#(number)"}"#) }
+        if let url { fields.append(#""issueUrl":{"stringValue":"\#(url)"}"#) }
+        return #"{"name":"x","fields":{\#(fields.joined(separator: ","))}}"#
+    }
+
     // MARK: - Helpers
 
     static let submission = FeedbackSubmission(
@@ -256,6 +345,7 @@ struct FirebaseFeedbackRESTSubmitterTests {
         if url.contains("accounts:signUp") { return "signUp" }
         if url.contains("firebasestorage.googleapis.com") { return "upload" }
         if url.contains("documents:commit") { return "commit" }
+        if url.contains("/documents/feedbackStatus/") { return "status" }
         return "unknown"
     }
 

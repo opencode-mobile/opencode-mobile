@@ -33,6 +33,9 @@ enum SessionChatActivityItem: Equatable, Identifiable {
     case sideQuestionsRunning(count: Int)
     /// Prompts waiting to be sent after the current turn.
     case queued(count: Int)
+    /// The turn pill while a thought streams; tapping opens the live thought sheet (#1118).
+    /// Only the turn pill carries it, never the secondary pills.
+    case thinking
 
     var id: String {
         switch self {
@@ -44,6 +47,7 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsReady: "btw-ready"
         case .sideQuestionsRunning: "btw-running"
         case .queued: "queued"
+        case .thinking: "thinking"
         }
     }
 
@@ -55,6 +59,7 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsReady: .answerReady
         case .sideQuestionsRunning: .running
         case .queued: .queued
+        case .thinking: .running
         }
     }
 }
@@ -163,7 +168,7 @@ enum SessionChatPillSlots {
     static func secondaryItems(_ items: [SessionChatActivityItem]) -> [SessionChatActivityItem] {
         items.compactMap { item in
             switch item {
-            case .reviewPermission, .answerQuestion, .requestFailed:
+            case .reviewPermission, .answerQuestion, .requestFailed, .thinking:
                 nil
             case let .subagents(pill):
                 pill.secondary.map { .subagents($0) }
@@ -204,13 +209,16 @@ enum SessionChatPillSlots {
 
     /// The turn pill, highest priority first: a failure, a collapsed request, a request whose
     /// panel is open, a subagent that needs input, then the turn's own label and Done.
+    /// `thinking`: a thought streams at the end of the turn, so a plain Working reads Thinking
+    /// and opens that thought. Compacting, Retrying and Sending keep their own label.
     static func turnStatus(
-        label: String?,
+        label: SessionTurnLabel?,
         fading: Bool,
         isAwaitingUser: Bool,
         items: [SessionChatActivityItem],
         keyboardVisible: Bool,
-        awayFromEnd: Bool
+        awayFromEnd: Bool,
+        thinking: Bool = false
     ) -> SessionChatTurnStatusSlot? {
         if let failure = items.first(where: { if case .requestFailed = $0 { true } else { false } }) {
             return SessionChatTurnStatusSlot(
@@ -251,8 +259,17 @@ enum SessionChatPillSlots {
             )
         }
         guard let label else { return nil }
+        if thinking, !fading, label == .working {
+            return SessionChatTurnStatusSlot(
+                phase: .working(label: OpenCodeActivityText.thinking),
+                compact: awayFromEnd || keyboardVisible,
+                leaving: false,
+                tapItem: .thinking,
+                accessibilityLabel: SessionChatActivitySlotView.accessibilityLabel(.thinking)
+            )
+        }
         return SessionChatTurnStatusSlot(
-            phase: WorkingTurnIndicator.showsIdleMark(label: label) ? .done : .working(label: label),
+            phase: WorkingTurnIndicator.showsIdleMark(label: label) ? .done : .working(label: label.text),
             compact: awayFromEnd || keyboardVisible,
             leaving: fading
         )
@@ -261,7 +278,12 @@ enum SessionChatPillSlots {
     /// What the bottom row folds to fit. A Working or Done pill folds first, and the secondary
     /// too if that is not enough. Attention and failed never fold, so the secondary gives way,
     /// and if the row still overflows the turn pill's label truncates.
-    static func pillRowFold(widths: SessionChatPillRowWidths, turnCanFold: Bool) -> SessionChatPillRowFold {
+    /// With `turnMergesWhenCompact` the folded turn pill takes no room at all.
+    static func pillRowFold(
+        widths: SessionChatPillRowWidths,
+        turnCanFold: Bool,
+        turnMergesWhenCompact: Bool = false
+    ) -> SessionChatPillRowFold {
         // Each left pill carries its spacing; the measured trailing width includes its own.
         func total(turn: CGFloat, secondary: CGFloat) -> CGFloat {
             let left = [turn, secondary, widths.overflow].filter { $0 > 0 }
@@ -272,7 +294,8 @@ enum SessionChatPillSlots {
             return SessionChatPillRowFold()
         }
         if turnCanFold {
-            if total(turn: min(widths.turn, widths.compact), secondary: widths.secondary) <= widths.available {
+            let foldedTurn = turnMergesWhenCompact ? 0 : min(widths.turn, widths.compact)
+            if total(turn: foldedTurn, secondary: widths.secondary) <= widths.available {
                 return SessionChatPillRowFold(turnCompact: true)
             }
             return SessionChatPillRowFold(turnCompact: true, secondaryCompact: widths.secondary > 0)
@@ -283,6 +306,17 @@ enum SessionChatPillSlots {
             fold.turnMaxWidth = max(widths.compact, widths.turn - excess)
         }
         return fold
+    }
+
+    /// A folded Working pill is a bare spinner, so beside a running activity pill it would only
+    /// repeat that pill's spinner. The activity pill stays because it is the one that opens.
+    static func turnMergesIntoActivity(
+        turnStatus: SessionChatTurnStatusSlot?,
+        turnCompact: Bool,
+        primary: SessionChatActivityItem?
+    ) -> Bool {
+        guard turnCompact, case .working = turnStatus?.phase else { return false }
+        return primary?.priority == .running
     }
 
     /// The pill row's reserve while the reader is away from the end stays what it was, so a

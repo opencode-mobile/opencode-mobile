@@ -12,6 +12,11 @@ import Foundation
 /// opencode answers the unauthenticated request with `401`. That makes the host a
 /// *candidate*; it never makes it *reachable*.
 public enum ServerAddressProbe {
+    /// HTTP reason phrase for the 401 this probe reports when a password is needed but none
+    /// was given. Wire-level detail like a server's own message, never shown in the UI:
+    /// `ServerProbeError.probeUserMessage` and `errorDescription` ignore it.
+    static let unauthorizedReasonPhrase = "Unauthorized"
+
     /// How a candidate answered the unauthenticated health request.
     public enum Answer: Equatable, Sendable {
         /// Health answered without credentials (server running without a password).
@@ -63,6 +68,30 @@ public enum ServerAddressProbe {
             self.chosen = chosen
             self.outcome = outcome
         }
+    }
+
+    /// The saved address a profile should use now, with the protocol detected there: the winner
+    /// of `resolve` when it accepted the credentials and differs from the stored `baseURL`.
+    /// Nil keeps the stored address: no saved list, nothing answered, or a rejected password.
+    public static func betterAddress(
+        for profile: ConnectionProfile,
+        probing: any ConnectionProbing
+    ) async -> (baseURL: String, serverProtocol: ServerProtocol)? {
+        let urls = ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs)
+        guard !urls.isEmpty else { return nil }
+        // Credentials go to one host only, and only a host that accepted them wins.
+        let resolution = await resolve(
+            urls: urls,
+            username: profile.username,
+            password: profile.password,
+            currentBaseURL: profile.baseURL,
+            probing: probing
+        )
+        guard let winner = resolution.chosen, let detected = resolution.reachableProtocol,
+              ConnectionProfileIdentity.normalizeBaseURL(winner)
+              != ConnectionProfileIdentity.normalizeBaseURL(profile.baseURL)
+        else { return nil }
+        return (winner, detected)
     }
 
     /// Full resolution: unauthenticated sweep, one choice, credentials to that host only.
@@ -118,7 +147,7 @@ public enum ServerAddressProbe {
                 return Resolution(
                     answers: answers,
                     chosen: chosen,
-                    outcome: .failure(ServerProbeError.http(statusCode: 401, message: "Unauthorized"))
+                    outcome: .failure(ServerProbeError.http(statusCode: 401, message: unauthorizedReasonPhrase))
                 )
             }
         }

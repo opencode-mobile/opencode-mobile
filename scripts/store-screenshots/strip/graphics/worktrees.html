@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet">
+<style>
+  .tbl > div { white-space: pre; }
+  html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0E0E0F; }
+  .frame { position: relative; width: 100vw; height: 100vh; overflow: hidden; container-type: size; display: none;
+    background: radial-gradient(120% 45% at 50% 0%, #17181B 0%, #0E0E0F 70%); color: #EDEDED; font-family: "Inter Tight", sans-serif; }
+  .frame.on { display: block; }
+  .abs { position: absolute; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .serif { font-family: "Instrument Serif", serif; }
+  .label { font-family: "IBM Plex Mono", monospace; font-size: 2.5cqw; letter-spacing: 0.08em; text-transform: uppercase; color: #707070; }
+  .cap { font: 600 5.6cqw/1.12 "Inter Tight"; letter-spacing: -0.015em; color: #EDEDED; }
+  .huge { font-weight: 900; letter-spacing: -0.06em; white-space: nowrap; line-height: 0.8; }
+  .g1 { color: #26262A; } .g2 { color: #3A3A3D; } .g3 { color: #48484B; } .g4 { color: #707070; } .g5 { color: #A0A0A0; } .w { color: #EDEDED; }
+  .blue { color: #8BA8FF; } .green { color: #4EC97A; } .red { color: #E85A5A; } .add { color: #7AE0A0; }
+  .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; vertical-align: 0.08em; margin-right: 0.45em; }
+  .dot.green { background: #4EC97A; box-shadow: 0 0 1.6cqw rgba(78,201,122,0.45); }
+  .dot.grey { background: #505050; }
+  .card { background: #1A1A1A; border: 0.2cqw solid #282828; border-radius: 4cqw; }
+  .rule { height: 0.2cqw; background: #282828; }
+  .foot { left: 7cqw; right: 7cqw; bottom: 5cqh; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- 05 Worktrees -->
+<section class="frame" id="wt">
+  <div class="abs label" style="left:7cqw; top:5cqh">Home</div>
+  <div class="abs cap" style="left:7cqw; width:80cqw; top:9cqh">Create and remove worktrees, grouped under their project on Home</div>
+  <div class="abs huge w" style="left:6cqw; top:31cqh; font-size:20cqw">web-app</div>
+  <div class="abs mono" style="left:7cqw; top:45cqh; font-size:9cqw; line-height:1.28; font-weight:500; white-space:nowrap; letter-spacing:-0.04em">
+    <div><span class="g2">├─ </span><span class="g4">fix-login</span></div>
+    <div><span class="g2">├─ </span><span class="g4">settings-store</span></div>
+    <div><span class="g2">└─ </span><span class="g3">docs-refresh</span></div>
+  </div>
+  <div class="abs mono blue" style="left:7cqw; top:78cqh; font-size:4.2cqw">+ New worktree…</div>
+  <div class="abs mono g4" style="left:7cqw; top:81.5cqh; font-size:3.2cqw">Create a checkout and start there</div>
+</section>
+
+<script>
+  const f = new URLSearchParams(location.search).get('f') || 'wt';
+  document.getElementById(f).classList.add('on');
+</script>
+</body>
+</html>

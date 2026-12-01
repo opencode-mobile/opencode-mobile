@@ -80,6 +80,27 @@ class SessionsApiNeedsYouTest {
         }
 
     @Test
+    fun interruptResumesSteeredInput() =
+        runTest {
+            val captured = mutableListOf<HttpRequestData>()
+            val api =
+                api { request ->
+                    captured += request
+                    respond("""{"interrupted":true}""", HttpStatusCode.OK, jsonHeaders)
+                }
+
+            api.interruptSessionResultV2("ses_1")
+            api.interruptSessionV2("ses_1")
+
+            assertEquals(2, captured.size)
+            captured.forEach { request ->
+                assertEquals(HttpMethod.Post, request.method)
+                assertTrue(request.url.encodedPath.endsWith("/api/session/ses_1/interrupt"))
+                assertEquals("true", request.url.parameters["resume"])
+            }
+        }
+
+    @Test
     fun aMissingRequestIsAnHttpError() =
         runTest {
             val api =
@@ -92,6 +113,26 @@ class SessionsApiNeedsYouTest {
                 }
 
             val error = runCatching { api.respondToPermissionV2("ses_1", "per_x", V2PermissionReplyRequestDto("once")) }.exceptionOrNull()
+
+            assertEquals(404, (error as HttpBodyResponseException).response.status.value)
+        }
+
+    @Test
+    fun aServerErrorOnActiveSessionsIsNotNothingRunning() =
+        runTest {
+            val api = api { respond("""{"message":"boom"}""", HttpStatusCode.InternalServerError, jsonHeaders) }
+
+            val error = runCatching { api.getActiveSessionsV2() }.exceptionOrNull()
+
+            assertEquals(500, (error as HttpBodyResponseException).response.status.value)
+        }
+
+    @Test
+    fun aServerErrorOnASessionIsAnHttpErrorNotAParseFailure() =
+        runTest {
+            val api = api { respond("""{"message":"gone"}""", HttpStatusCode.NotFound, jsonHeaders) }
+
+            val error = runCatching { api.getSessionV2("ses_1") }.exceptionOrNull()
 
             assertEquals(404, (error as HttpBodyResponseException).response.status.value)
         }

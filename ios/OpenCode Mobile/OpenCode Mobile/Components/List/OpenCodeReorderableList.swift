@@ -63,6 +63,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
     @State private var trailingWidths: [Item.ID: CGFloat] = [:]
     @State private var lift = OpenCodeReorderableListLift<Item.ID>()
     @State private var openID: Item.ID?
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(
         items: [Item],
@@ -380,7 +381,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 state = RowSwipe(
                     id: item.id,
                     reveal: min(
-                        max(base - value.translation.width, 0),
+                        max(base - layoutDirection.alongLayout(value.translation.width), 0),
                         OpenCodeReorderableListMath.swipeRevealWidth
                     )
                 )
@@ -389,7 +390,7 @@ struct OpenCodeReorderableList<Item: Identifiable, Row: View, Trailing: View>: V
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
                 let base = openID == item.id ? OpenCodeReorderableListMath.swipeRevealWidth : 0
                 let reveal = min(
-                    max(base - value.translation.width, 0),
+                    max(base - layoutDirection.alongLayout(value.translation.width), 0),
                     OpenCodeReorderableListMath.swipeRevealWidth
                 )
                 let shouldOpen = reveal >= OpenCodeReorderableListMath.swipeOpenThreshold

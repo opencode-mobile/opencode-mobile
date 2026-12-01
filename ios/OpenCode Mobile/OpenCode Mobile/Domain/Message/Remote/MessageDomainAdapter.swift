@@ -115,9 +115,10 @@ nonisolated struct MessageDomainAdapter: Sendable {
         case "location-switched":
             kind = Self.nonBlank(dto.location?.directory).map { TimelineNoticeKind.moved(directory: $0) }
         case "agent-switched":
-            kind = Self.nonBlank(dto.agent).map { agent in
+            kind = Self.nonBlank(dto.agent).flatMap { agent in
                 let previous = Self.nonBlank(dto.previous?.agent)
-                return .agentChanged(agent: agent, previous: previous == agent ? nil : previous)
+                if Self.keepsSameAgent(agent: agent, previous: previous) { return nil }
+                return .agentChanged(agent: agent, previous: previous)
             }
         case "model-switched":
             kind = Self.noticeModel(dto.model).map { model in
@@ -135,6 +136,12 @@ nonisolated struct MessageDomainAdapter: Sendable {
             kind = nil
         }
         return kind.map { TimelineNotice(id: id, kind: $0) }
+    }
+
+    /// Servers before opencode v2.4.2 recorded a switch for every `/agent` post, even one that
+    /// kept the same agent. Such a switch changes nothing, so it draws no row.
+    static func keepsSameAgent(agent: String, previous: String?) -> Bool {
+        previous == agent
     }
 
     static let instructionsDescriptionPrefix = "Instructions updated: "
@@ -1056,10 +1063,11 @@ nonisolated struct MessageDomainAdapter: Sendable {
         return completedAtEpochMs ?? nowEpochMs()
     }
 
-    private func httpMessage(_ body: String?) -> String {
+    /// The server's readable error text, or nil so the app shows its own keyed fallback.
+    private func httpMessage(_ body: String?) -> String? {
         if let friendly = ServerErrorMessage.userFacing(body) { return friendly }
         let plain = body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if plain.isEmpty || plain.hasPrefix("{") || plain.count > 200 { return "Request failed" }
+        if plain.isEmpty || plain.hasPrefix("{") || plain.count > 200 { return nil }
         return plain
     }
 

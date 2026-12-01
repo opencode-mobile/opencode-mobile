@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.feedback
 import dev.opencode.mobile.domain.json.serverPayloadJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -66,6 +67,10 @@ class FirebaseRestFeedbackSubmitter(
 ) : FeedbackSubmitter {
     private val json = serverPayloadJson()
 
+    /** The anonymous user from the last successful send; never logged. */
+    @Volatile
+    private var cachedUser: AnonymousUser? = null
+
     override suspend fun submit(report: FeedbackReport): FeedbackSubmitResult {
         val appCheckToken =
             try {
@@ -79,6 +84,8 @@ class FirebaseRestFeedbackSubmitter(
             val user = anonymousUser(appCheckToken)
             report.attachments.forEach { attachment -> upload(appCheckToken, user, report.reportId, attachment) }
             commit(appCheckToken, user, report)
+            // The status poll right after the send reuses this user instead of refreshing again.
+            cachedUser = user
             FeedbackSubmitResult.Sent(report.reference)
         } catch (failure: SubmitFailure) {
             failure.result
@@ -88,6 +95,46 @@ class FirebaseRestFeedbackSubmitter(
             FeedbackSubmitResult.Offline
         } catch (error: Throwable) {
             FeedbackSubmitResult.Failed(error.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * Reads `feedbackStatus/{reportId}` (#1151). A missing record (404), any other HTTP status and
+     * any transport failure are [FeedbackIssueStatus.Pending], so the caller keeps asking.
+     */
+    override suspend fun issueStatus(reportId: String): FeedbackIssueStatus =
+        try {
+            val appCheckToken = appCheck.token()
+            if (appCheckToken.isBlank()) {
+                FeedbackIssueStatus.Pending
+            } else {
+                val user = cachedUser ?: anonymousUser(appCheckToken).also { cachedUser = it }
+                readStatus(appCheckToken, user, reportId)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            FeedbackIssueStatus.Pending
+        }
+
+    private suspend fun readStatus(
+        appCheckToken: String,
+        user: AnonymousUser,
+        reportId: String,
+    ): FeedbackIssueStatus {
+        val response =
+            httpClient.get("$FIRESTORE_URL/projects/${config.projectId}/databases/(default)/documents/feedbackStatus/$reportId") {
+                firebaseHeaders(appCheckToken)
+                header(HttpHeaders.Authorization, "Bearer ${user.idToken}")
+            }
+        return when {
+            response.status.isSuccess() -> FeedbackStatusDocument.parse(response.jsonBody())
+            response.status.value == 401 || response.status.value == 403 -> {
+                // The ID token may have expired: the next call refreshes the user.
+                cachedUser = null
+                FeedbackIssueStatus.Pending
+            }
+            else -> FeedbackIssueStatus.Pending
         }
     }
 

@@ -31,8 +31,6 @@ final class SessionChatTimeline {
     private(set) var serverCommands: [ServerCommand] = []
     /// Collapse-consecutive-tool-calls preference (OPE-144); widens grouping.
     private(set) var collapseConsecutiveToolCalls = false
-    /// Chip-timeline preference (OPE-260); narration paragraphs with tool chips.
-    private(set) var chipTimeline = false
     /// Step rail timeline preference (#779); one line per step on a rail.
     private(set) var stepRailTimeline = false
     /// Activity card timeline preference (#779); one live card per run of steps.
@@ -81,6 +79,8 @@ final class SessionChatTimeline {
         self.derivesChangeNotices = derivesChangeNotices
     }
 
+    private var steerRun = SteerRunTracker()
+
     func updateServerCommands(_ commands: [ServerCommand]) {
         guard commands != serverCommands else { return }
         let wasEmpty = serverCommands.isEmpty
@@ -99,26 +99,31 @@ final class SessionChatTimeline {
         }
     }
 
+    /// Feeds the session status in; a steer already waiting gets its pending look at once.
+    func updateSessionRun(isBusy: Bool, isResolved: Bool) {
+        let hadOutput = steerRun.hasOutput(lastLoadedMessages)
+        steerRun.update(isBusy: isBusy, isResolved: isResolved, messages: lastLoadedMessages)
+        guard !hadOutput, steerRun.hasOutput(lastLoadedMessages) else { return }
+        guard timelineFrame.rows.contains(where: {
+            $0.role == .user && $0.pendingDelivery == .steer && $0.steer == nil
+        }) else { return }
+        // Queued so a session switch drops it with the rest of this session's applies.
+        pendingRequiredDisplayApplies.append(
+            PendingRequiredDisplayApply(
+                displayMessages: lastLoadedDisplayMessages,
+                isRefreshing: false,
+                fromQuietRefresh: true,
+                messagesFromCache: state.messagesFromCache,
+                expirePendingPromptPatches: false,
+                onPublished: nil
+            )
+        )
+        kickDisplayApply()
+    }
+
     func updateCollapseConsecutiveToolCalls(_ enabled: Bool) {
         guard enabled != collapseConsecutiveToolCalls else { return }
         collapseConsecutiveToolCalls = enabled
-        guard !lastLoadedDisplayMessages.isEmpty else { return }
-        let snapshot = lastLoadedDisplayMessages
-        let fromCache = state.messagesFromCache
-        Task {
-            await applyLoadedDisplayMessagesTransform(
-                snapshot,
-                isRefreshing: false,
-                fromQuietRefresh: true,
-                messagesFromCache: fromCache,
-                expirePendingPromptPatches: false
-            )
-        }
-    }
-
-    func updateChipTimeline(_ enabled: Bool) {
-        guard enabled != chipTimeline else { return }
-        chipTimeline = enabled
         guard !lastLoadedDisplayMessages.isEmpty else { return }
         let snapshot = lastLoadedDisplayMessages
         let fromCache = state.messagesFromCache
@@ -288,20 +293,6 @@ final class SessionChatTimeline {
         notifyChange()
     }
 
-    /// Chip timeline: show the `chipCount` chips one step paragraph had when
-    /// its `+N more` was tapped; chips that arrive later still collapse.
-    /// Republishes without a step timing pass: expanding chips changes no step.
-    func expandStepParagraph(_ paragraphID: String, chipCount: Int) {
-        guard state.expandedStepParagraphs[paragraphID, default: -1] < chipCount else { return }
-        state.expandedStepParagraphs[paragraphID] = chipCount
-        onChange?()
-    }
-
-    /// A draft became a session: its expansions do not carry over. Silent; the caller publishes.
-    func resetExpandedStepParagraphs() {
-        state.expandedStepParagraphs = [:]
-    }
-
     func updateRevertBoundary(_ messageID: String?) {
         guard messageID != revertBoundaryMessageID else { return }
         revertBoundaryMessageID = messageID
@@ -340,7 +331,7 @@ final class SessionChatTimeline {
 
     /// Looks up this session's children when a subagent part has no child id
     /// (history reloads drop the one-shot `tool.progress` id), then re-projects
-    /// so its row or chip can open the child. Each unlinked part is looked up
+    /// so its row or step can open the child. Each unlinked part is looked up
     /// once; a later reload with a new unlinked part looks up again. A failed
     /// fetch retries with backoff.
     private func scheduleChildSessionLookup() {
@@ -399,6 +390,7 @@ final class SessionChatTimeline {
     }
 
     func reset() {
+        steerRun = SteerRunTracker()
         cancelObservationTasks()
         mergePendingWhileSending = false
         pendingOptimisticRows = []
@@ -532,7 +524,6 @@ final class SessionChatTimeline {
             displayMessages: Self.hidingReverted(displayMessages, from: revertBoundaryMessageID),
             serverCommands: serverCommands,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions,
@@ -541,7 +532,8 @@ final class SessionChatTimeline {
         let stamped = SessionChatTimelineProjector.project(
             frame: frame,
             optimistic: optimistic,
-            previous: previousFrame
+            previous: previousFrame,
+            runHasOutput: steerRun.hasOutput(lastLoadedMessages)
         ).withRequired(false)
         timelineFrame = stamped
 
@@ -873,7 +865,6 @@ final class SessionChatTimeline {
             displayMessages: [display],
             serverCommands: serverCommands,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions
@@ -943,7 +934,6 @@ final class SessionChatTimeline {
         let sessionKey = sessionID
         let commands = serverCommands
         let collapse = collapseConsecutiveToolCalls
-        let chips = chipTimeline
         let stepRail = stepRailTimeline
         let activityCard = activityCardTimeline
         let children = childSessions
@@ -967,6 +957,7 @@ final class SessionChatTimeline {
         // Match Android: structural DisplayFrame + TimelineFrame conversion off main.
         let previewCandidates = Self.previewWarmCandidates(visibleDisplayMessages)
         let derivesNotices = derivesChangeNotices()
+        let runHasOutput = steerRun.hasOutput(lastLoadedMessages)
         let projected = await Task.detached(priority: .userInitiated) {
             AttachmentPreviewCache.shared.warm(previewCandidates)
             let frame = DisplayFrameBuilder.build(
@@ -976,7 +967,6 @@ final class SessionChatTimeline {
                 displayMessages: visibleDisplayMessages,
                 serverCommands: commands,
                 collapseConsecutiveToolCalls: collapse,
-                chipTimeline: chips,
                 stepRail: stepRail,
                 activityCard: activityCard,
                 childSessions: children,
@@ -985,7 +975,8 @@ final class SessionChatTimeline {
             return SessionChatTimelineProjector.project(
                 frame: frame,
                 optimistic: optimistic,
-                previous: previousFrame
+                previous: previousFrame,
+                runHasOutput: runHasOutput
             )
         }.value
         guard !Task.isCancelled else { return }
@@ -1095,7 +1086,6 @@ final class SessionChatTimeline {
             displayMessages: lastLoadedDisplayMessages,
             serverCommands: serverCommands,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-            chipTimeline: chipTimeline,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
             childSessions: childSessions
@@ -1210,7 +1200,7 @@ final class SessionChatTimeline {
 
     private func errorMessage(_ error: Error) -> String {
         if let messageError = error as? MessageError {
-            return messageError.localizedDescription
+            return messageError.displayMessage
         }
         return error.localizedDescription
     }

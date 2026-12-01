@@ -89,6 +89,15 @@ sealed interface SessionChatActivityItem {
         override val id = "queued"
         override val priority = SessionChatActivityPriority.Queued
     }
+
+    /**
+     * The turn pill while a thought streams; tapping opens the live thought sheet (#1118).
+     * Only the turn pill carries it, never the secondary pills.
+     */
+    data object Thinking : SessionChatActivityItem {
+        override val id = "thinking"
+        override val priority = SessionChatActivityPriority.Running
+    }
 }
 
 /**
@@ -221,6 +230,7 @@ object SessionChatPillSlots {
                 SessionChatActivityItem.ReviewPermission,
                 SessionChatActivityItem.AnswerQuestion,
                 is SessionChatActivityItem.RequestFailed,
+                SessionChatActivityItem.Thinking,
                 -> null
                 is SessionChatActivityItem.Subagents ->
                     if (item.pill.needsInput) item.pill.stillRunning?.let(SessionChatActivityItem::Subagents) else item
@@ -233,13 +243,14 @@ object SessionChatPillSlots {
      * request, a subagent's request, then the active label or Done. Null with no turn to show.
      */
     internal fun turnStatus(
-        label: String?,
+        label: UiText?,
         fading: Boolean,
         isAwaitingUser: Boolean,
         items: List<SessionChatActivityItem>,
         keyboardVisible: Boolean,
         awayFromEnd: Boolean,
         text: UiTextLookup,
+        thinking: Boolean = false,
     ): SessionChatTurnStatusSlot? {
         fun attention(
             label: UiText,
@@ -265,7 +276,12 @@ object SessionChatPillSlots {
                         SessionChatActivityItem.Subagents(blockedSubagent.blocker)
                 label == null -> return null
                 WorkingTurnIndicator.showsIdleMark(label) -> OpenCodeTurnStatusPillPhase.Done to null
-                else -> OpenCodeTurnStatusPillPhase.Working(label) to null
+                // A thought streams at the end of the turn: a plain Working reads Thinking and
+                // opens it. Compacting, Retrying and Sending keep their own label.
+                thinking && !fading && label == SessionChatStatusText.working ->
+                    OpenCodeTurnStatusPillPhase.Working(UiText.resource(R.string.component_thinking).resolve(text)) to
+                        SessionChatActivityItem.Thinking
+                else -> OpenCodeTurnStatusPillPhase.Working(label.resolve(text)) to null
             }
         val canFold = SessionChatTurnStatusSlot.canFold(phase)
         return SessionChatTurnStatusSlot(
@@ -279,11 +295,12 @@ object SessionChatPillSlots {
     /**
      * Folds the row to fit its measured widths. A Working or Done pill folds first; Attention
      * and Failed never fold, so the secondary pill gives way instead. A secondary pill that fits
-     * never folds the turn pill.
+     * never folds the turn pill. With [turnMergesWhenCompact] the folded turn pill takes no room.
      */
     internal fun pillRowFold(
         widths: SessionChatPillRowWidths,
         turnCanFold: Boolean,
+        turnMergesWhenCompact: Boolean = false,
     ): SessionChatPillRowFold {
         fun total(
             turn: Int,
@@ -305,9 +322,23 @@ object SessionChatPillSlots {
                 turnMaxWidth = if (excess > 0 && widths.turn > 0) maxOf(widths.turnCompact, widths.turn - excess) else null,
             )
         }
-        if (fits(widths.turnCompact, widths.secondary)) return SessionChatPillRowFold(turnCompact = true)
+        val foldedTurn = if (turnMergesWhenCompact) 0 else widths.turnCompact
+        if (fits(foldedTurn, widths.secondary)) return SessionChatPillRowFold(turnCompact = true)
         return SessionChatPillRowFold(turnCompact = true, secondaryCompact = widths.secondary > 0)
     }
+
+    /**
+     * A folded Working pill is a bare spinner, so beside a running activity pill it would only
+     * repeat that pill's spinner. The activity pill stays because it is the one that opens.
+     */
+    internal fun turnMergesIntoActivity(
+        turnStatus: SessionChatTurnStatusSlot?,
+        turnCompact: Boolean,
+        primary: SessionChatActivityItem?,
+    ): Boolean =
+        turnCompact &&
+            turnStatus?.phase is OpenCodeTurnStatusPillPhase.Working &&
+            primary?.priority == SessionChatActivityPriority.Running
 
     /** Away from the end with the keyboard down, the left side folds into one round pill. */
     fun collapsesActivity(

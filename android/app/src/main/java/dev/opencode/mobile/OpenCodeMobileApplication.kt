@@ -19,9 +19,11 @@ import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.push.PushCoordinator
 import dev.opencode.mobile.domain.textmate.TextMateProcessPressureObserver
 import dev.opencode.mobile.platform.ComposeFoundationWorkarounds
 import dev.opencode.mobile.platform.FrameworkSdkLevel
+import dev.opencode.mobile.platform.LegacyAppLanguage
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.ui.components.SplitPanePreferences
 
@@ -29,7 +31,8 @@ import dev.opencode.mobile.ui.components.SplitPanePreferences
 class OpenCodeMobileApplication : Application() {
     override fun attachBaseContext(base: Context) {
         FrameworkSdkLevel.alignToFramework()
-        super.attachBaseContext(base)
+        // API 24–32: the in-app language (#1162) for app-context text; from API 33 the framework applies it.
+        super.attachBaseContext(LegacyAppLanguage.wrap(base))
     }
 
     override fun onCreate() {
@@ -59,7 +62,14 @@ class OpenCodeMobileApplication : Application() {
             EntryPointAccessors.fromApplication(this, HangWatchdogEntryPoint::class.java)
         hangWatchdogEntry.diagnosticLogBuffer()
         hangWatchdogEntry.mainThreadHangWatchdog().start()
+        EntryPointAccessors.fromApplication(this, PushEntryPoint::class.java).pushCoordinator().start()
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface PushEntryPoint {
+    fun pushCoordinator(): PushCoordinator
 }
 
 @EntryPoint

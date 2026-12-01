@@ -52,6 +52,30 @@ class ServerAddressProbeTest {
         }
 
     @Test
+    fun reachableProfile_movesToTheAddressThatAcceptedThePassword() =
+        runTest {
+            val profile =
+                ConnectionProfile(baseUrl = lan, username = "opencode", password = "secret", id = "p1", serverUrls = listOf(lan, tailscale))
+            val moved = ServerAddressProbe.reachableProfile(profile, RecordingCredentialProbe(silentHosts = setOf("192.168.1.3")))
+            assertEquals(profile.copy(baseUrl = tailscale, serverProtocol = ServerProtocol.V2), moved)
+        }
+
+    @Test
+    fun reachableProfile_keepsTheStoredAddressWithoutAnAcceptedAnswer() =
+        runTest {
+            val profile =
+                ConnectionProfile(baseUrl = lan, username = "opencode", password = "secret", id = "p1", serverUrls = listOf(lan, tailscale))
+            assertEquals(profile, ServerAddressProbe.reachableProfile(profile, RecordingCredentialProbe(acceptsPassword = false)))
+            val silent = RecordingCredentialProbe(silentHosts = setOf("192.168.1.3", "100.64.0.4"))
+            assertEquals(profile, ServerAddressProbe.reachableProfile(profile, silent))
+            // No saved list: nothing is probed.
+            val bare = profile.copy(serverUrls = emptyList())
+            val probe = RecordingCredentialProbe()
+            assertEquals(bare, ServerAddressProbe.reachableProfile(bare, probe))
+            assertTrue(probe.unauthenticated.isEmpty() && probe.authenticated.isEmpty())
+        }
+
+    @Test
     fun resolve_nothingAnswered_choosesNobodyAndSendsNoCredentials() =
         runTest {
             val probe = RecordingCredentialProbe(silentHosts = setOf("192.168.1.3", "100.64.0.4"))

@@ -84,7 +84,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-1",
             role: .user,
             text: "Hello",
-            metadataLabel: "build · deepseek-v4-flash-free · high · 10:21 AM",
+            metadataLabel: "build · deepseek-v4-flash-free · high",
             isPending: true,
             blocks: [
                 .text(
@@ -127,7 +127,7 @@ struct SessionChatTimelineProjectorTests {
         )
         #expect(reconciled.rows.map(\.id) == ["server-1"])
         #expect(reconciled.rows.allSatisfy { !$0.isPending })
-        #expect(reconciled.rows[0].metadataLabel == "build · deepseek-v4-flash-free · high · 10:21 AM")
+        #expect(reconciled.rows[0].metadataLabel == "build · deepseek-v4-flash-free · high")
         #expect(reconciled.removedRowIDs.contains("optimistic-1"))
         #expect(reconciled.insertedRowIDs.contains("server-1"))
     }
@@ -358,12 +358,12 @@ struct SessionChatTimelineProjectorTests {
         #expect(frame.messages[0].renderedMarkdown == nil)
     }
 
-    @Test func displayFrameBuilder_chipTimeline_attachesRootAndCachedMarkdownToStepParagraph() {
+    @Test func displayFrameBuilder_stepRail_attachesRootAndCachedMarkdownToItsTextBlock() {
         let plain = "# Narration"
         let toolPart: MessagePart = .tool(
             ToolPart(id: "b1", toolName: "bash", status: .completed, input: ["command": .string("ls -la")])
         )
-        let message = makeMessage(id: "chip-msg", parts: [text("t1", plain), toolPart], text: plain)
+        let message = makeMessage(id: "rail-msg", parts: [text("t1", plain), toolPart], text: plain)
         let root = NativeMarkdownDocument(
             sourceHash: stableMarkdownSourceHash(plain),
             blocks: [.paragraph([.text("Narration")])]
@@ -374,40 +374,69 @@ struct SessionChatTimelineProjectorTests {
             frameRevision: 1,
             sourceRevision: 1,
             displayMessages: [DisplayMessage(message: message, renderedMarkdown: root)],
-            chipTimeline: true
+            stepRail: true
         )
         #expect(frame.messages.count == 1)
-        guard case .stepParagraph(let blockID, let paragraph)? = frame.messages[0].blocks.first else {
-            Issue.record("Expected step paragraph")
+        guard case .text(let blockID, let blockText, let markdown)? = frame.messages[0].blocks.first else {
+            Issue.record("Expected the narration text block")
             return
         }
-        #expect(blockID == PresentationBlockId.stepParagraph(["t1", "b1"]))
-        #expect(paragraph.textBlockID == PresentationBlockId.direct("t1"))
-        #expect(paragraph.renderedMarkdown?.sourceHash == root.sourceHash)
-        #expect(paragraph.chips.map(\.label.resolved) == ["ls -la"])
+        #expect(blockID == PresentationBlockId.direct("t1"))
+        #expect(markdown?.sourceHash == root.sourceHash)
+        guard case .stepRail? = frame.messages[0].blocks.last else {
+            Issue.record("Expected a step rail after the narration")
+            return
+        }
 
-        // Per-block cache lookup keys on the merged-text id a `.text` block would have had.
+        // Per-block cache lookup keys on the text block id.
         let cache = BlockDecorationCache(maxEntries: 4)
         let cached = NativeMarkdownDocument(sourceHash: 77, blocks: [.paragraph([.text("Cached")])])
         cache.put(
             sessionKey: "session-a",
-            blockID: PresentationBlockId.direct("t1"),
+            blockID: blockID,
             contentRevision: ContentRevision.of(plain),
             isStreaming: false,
             document: cached
         )
         let attached = DisplayFrameBuilder.attachCachedBlockMarkdown(
-            [.stepParagraph(blockID: blockID, paragraph: paragraph.withRenderedMarkdown(nil))],
+            [.text(blockID: blockID, text: blockText, renderedMarkdown: nil)],
             sessionKey: "session-a",
             isStreaming: false,
             cache: cache
         )
         #expect(attached[0].textContent?.renderedMarkdown?.sourceHash == 77)
 
-        // Projected row bridges the paragraph's markdown like a sole text block.
+        // Projected row bridges the sole text block's markdown.
         let projected = project(frame)
         #expect(projected.rows[0].renderedMarkdown?.sourceHash == root.sourceHash)
         #expect(projected.rows[0].text == plain)
+    }
+
+    @Test(arguments: [(stepRail: true, activityCard: false), (stepRail: false, activityCard: true)])
+    func mergedTurn_rowTextCoversEveryStep(style: (stepRail: Bool, activityCard: Bool)) {
+        func shell(_ id: String) -> MessagePart {
+            .tool(ToolPart(id: id, toolName: "bash", status: .completed, input: ["command": .string("ls")]))
+        }
+        // v2 sends each model step as its own assistant message; both styles merge them into one row.
+        let steps = [
+            makeMessage(id: "step-1", parts: [text("t1", "First step."), shell("b1")], text: "First step.", sentAtEpochMs: 1),
+            makeMessage(id: "step-2", parts: [shell("b2")], text: "", sentAtEpochMs: 2),
+            makeMessage(id: "step-3", parts: [text("t3", "Second step."), shell("b3")], text: "Second step.", sentAtEpochMs: 3),
+            makeMessage(id: "step-4", parts: [text("t4", "Final answer.")], text: "Final answer.", sentAtEpochMs: 4),
+        ]
+
+        let frame = DisplayFrameBuilder.build(
+            sessionKey: "session-a",
+            frameRevision: 1,
+            sourceRevision: 1,
+            displayMessages: steps.map { DisplayMessage(message: $0, renderedMarkdown: nil) },
+            stepRail: style.stepRail,
+            activityCard: style.activityCard
+        )
+        let projected = project(frame)
+
+        #expect(projected.rows.count == 1)
+        #expect(projected.rows.first?.text == "First step.\n\nSecond step.\n\nFinal answer.")
     }
 
     @Test func displayFrameBuilder_keepsEmptyStreamingAssistant() {
@@ -468,7 +497,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-photo",
             role: .user,
             text: "What is it",
-            metadataLabel: "build · 1:21 PM",
+            metadataLabel: "build",
             isPending: true,
             blocks: [
                 .text(
@@ -590,7 +619,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-photo",
             role: .user,
             text: "What",
-            metadataLabel: "Build · MiMo V2.5 Free · 7:58 PM",
+            metadataLabel: "Build · MiMo V2.5 Free",
             isPending: true,
             blocks: [
                 .text(
@@ -625,7 +654,7 @@ struct SessionChatTimelineProjectorTests {
         #expect(reconciled.rows.allSatisfy { !$0.isPending })
         #expect(reconciled.removedRowIDs.contains("optimistic-photo"))
         #expect(reconciled.rows[0].hasAttachments)
-        #expect(reconciled.rows[0].metadataLabel == "Build · MiMo V2.5 Free · 7:58 PM")
+        #expect(reconciled.rows[0].metadataLabel == "Build · MiMo V2.5 Free")
     }
 
     @Test func optimisticFile_reconcilesOntoNewestTextOnlyWhenHistorySharesText() {
@@ -637,7 +666,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-photo",
             role: .user,
             text: "What",
-            metadataLabel: "Build · 7:58 PM",
+            metadataLabel: "Build",
             isPending: true,
             blocks: [
                 .text(
@@ -676,7 +705,7 @@ struct SessionChatTimelineProjectorTests {
         #expect(reconciled.rows.map(\.id) == ["msg-old", "msg-new"])
         #expect(!reconciled.rows[0].hasAttachments)
         #expect(reconciled.rows[1].hasAttachments)
-        #expect(reconciled.rows[1].metadataLabel == "Build · 7:58 PM")
+        #expect(reconciled.rows[1].metadataLabel == "Build")
         #expect(reconciled.removedRowIDs.contains("optimistic-photo"))
     }
 
@@ -881,7 +910,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-1",
             role: .user,
             text: "Hello",
-            metadataLabel: "build · deepseek-v4-flash-free · high · 10:21 AM",
+            metadataLabel: "build · deepseek-v4-flash-free · high",
             pendingDelivery: .steer,
             isPending: true,
             blocks: [
@@ -912,7 +941,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-1",
             role: .user,
             text: "Hello",
-            metadataLabel: "build · deepseek-v4-flash-free · high · 10:21 AM",
+            metadataLabel: "build · deepseek-v4-flash-free · high",
             isPending: true,
             blocks: [
                 .text(
@@ -1048,7 +1077,7 @@ struct SessionChatTimelineProjectorTests {
             id: "optimistic-file",
             role: .user,
             text: "",
-            metadataLabel: "Build · 10:21 AM",
+            metadataLabel: "Build",
             isPending: true,
             blocks: [
                 .attachment(blockID: PresentationBlockId.direct("local-file"), file: pendingFile),

@@ -36,10 +36,14 @@ struct OpenCodeStatusStrip: View {
                 case .error:
                     context.fill(path, with: .color(OpenCodeColors.error))
                 case .unobserved:
-                    context.fill(path, with: .color(OpenCodeColors.textStrong.opacity(0.10)))
+                    var clipped = context
+                    clipped.clip(to: path)
+                    OpenCodeChartMetrics.drawUnobserved(in: rect, context: &clipped)
                 }
             }
         }
+        // Canvas never mirrors: flip it so time runs toward the trailing edge, like the axis labels.
+        .flipsForRightToLeftLayoutDirection(true)
         .frame(height: Self.height)
         .accessibilityHidden(true)
     }

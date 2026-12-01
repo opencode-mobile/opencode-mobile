@@ -810,6 +810,35 @@ class SessionProtocolRepositoryTest {
                     .url.encodedPath
                     .contains("/api/session/ses_1/interrupt"),
             )
+            assertEquals("true", requests.single().url.parameters["resume"])
+        }
+
+    @Test
+    fun v1AbortSession_postsAbortWithoutResume() =
+        runTest {
+            val requests = mutableListOf<HttpRequestData>()
+            val client =
+                testClient { request ->
+                    requests += request
+                    respond("true", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
+            val repository =
+                DefaultSessionRepository(
+                    SessionsApi(client, json),
+                    SessionDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V1),
+                )
+
+            assertTrue(repository.abortSession("ses_1", "/repo"))
+
+            assertEquals(HttpMethod.Post, requests.single().method)
+            assertTrue(
+                requests
+                    .single()
+                    .url.encodedPath
+                    .endsWith("/session/ses_1/abort"),
+            )
+            assertNull(requests.single().url.parameters["resume"])
         }
 
     @Test
@@ -1301,6 +1330,53 @@ class SessionProtocolRepositoryTest {
                     .contains("/api/vcs"),
             )
             assertEquals("/repo", requests.single().url.parameters["location[directory]"])
+        }
+
+    @Test
+    fun v2GetVcsInfo_aMissingLocationIsAnHttp404NotADecodeFailure() =
+        runTest {
+            // A directory the server cannot open answers 404 with a typed error body and no `data`.
+            val client =
+                testClient {
+                    respond(
+                        """{"_tag":"LocationNotFoundError","location":{"directory":"/gone"},"message":"Location not found: /gone"}""",
+                        HttpStatusCode.NotFound,
+                        headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
+            val repository =
+                DefaultSessionRepository(
+                    SessionsApi(client, json),
+                    SessionDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V2),
+                )
+
+            val error = runCatching { repository.getVcsInfo("/gone") }.exceptionOrNull()
+
+            assertEquals(404, (error as? SessionError.Http)?.statusCode)
+        }
+
+    @Test
+    fun v1GetVcsInfo_aMissingDirectoryIsAnHttp404() =
+        runTest {
+            val client =
+                testClient {
+                    respond(
+                        """{"name":"NotFoundError","data":{"message":"no such directory"}}""",
+                        HttpStatusCode.NotFound,
+                        headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
+            val repository =
+                DefaultSessionRepository(
+                    SessionsApi(client, json),
+                    SessionDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V1),
+                )
+
+            val error = runCatching { repository.getVcsInfo("/gone") }.exceptionOrNull()
+
+            assertEquals(404, (error as? SessionError.Http)?.statusCode)
         }
 
     @Test

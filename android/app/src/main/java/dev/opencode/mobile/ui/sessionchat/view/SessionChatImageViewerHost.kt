@@ -34,7 +34,7 @@ internal fun SessionChatImageViewerHost(
     if (state == null || images.isNullOrEmpty()) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    remember(context) { SessionChatFullImageMemory.register(context) }
+    LaunchedEffect(context) { SessionChatFullImageMemory.register(context) }
     val model = remember(loader, state.galleryId) { SessionChatFullImageModel(scope) { id -> loader.loadFull(id) } }
     val fullImages by model.state.collectAsState()
     val currentId = images.getOrNull(state.index.coerceIn(0, images.lastIndex))?.id

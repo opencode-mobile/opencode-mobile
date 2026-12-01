@@ -43,6 +43,7 @@
   <div id="terminal"></div>
   <script src="xterm.js"></script>
   <script src="addon-fit.js"></script>
+  <script src="terminal-links.js"></script>
   <script>
     (function () {
       var pending = [];
@@ -93,6 +94,26 @@
         if (fitAddon) fitAddon.fit();
       };
 
+      // Everything in the terminal, scrollback included, for the native Select text sheet.
+      window.terminalText = function () {
+        if (!term) return "";
+        return TerminalLinks.bufferText(term.buffer.active, term.cols);
+      };
+
+      // The http(s) URL under a tap, or null. Taps never hover, so xterm's own link
+      // detection does not fire on touch; this maps the tap to a buffer cell instead.
+      function urlAtPoint(clientX, clientY) {
+        var screen = term && term.element && term.element.querySelector(".xterm-screen");
+        if (!screen || term.cols <= 0 || term.rows <= 0) return null;
+        var rect = screen.getBoundingClientRect();
+        if (clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom) {
+          return null;
+        }
+        var col = Math.floor((clientX - rect.left) / (rect.width / term.cols));
+        var row = Math.floor((clientY - rect.top) / (rect.height / term.rows));
+        return TerminalLinks.urlAtCell(term.buffer.active, term.cols, term.buffer.active.viewportY + row, col);
+      }
+
       term = new Terminal({
         cursorBlink: true,
         fontSize: 12,
@@ -122,9 +143,32 @@
           fitAddon.fit();
         });
       }
-      document.addEventListener("click", function () {
-        term.focus();
-      });
+      // A tap is a pointer that goes down and up close by and soon. Pointer events, not
+      // `click`: iOS WebKit fires no click for a tap on an element without its own handler.
+      // Captured on the terminal element so xterm's own handlers cannot swallow them.
+      var TAP_SLOP_PX = 10;
+      var TAP_MAX_MS = 500;
+      var tapStart = null;
+      var terminalElement = document.getElementById("terminal");
+      terminalElement.addEventListener("pointerdown", function (event) {
+        tapStart = event.isPrimary ? { x: event.clientX, y: event.clientY, at: Date.now() } : null;
+      }, true);
+      terminalElement.addEventListener("pointercancel", function () {
+        tapStart = null;
+      }, true);
+      terminalElement.addEventListener("pointerup", function (event) {
+        var start = tapStart;
+        tapStart = null;
+        if (!start || !event.isPrimary) return;
+        var moved = Math.abs(event.clientX - start.x) > TAP_SLOP_PX || Math.abs(event.clientY - start.y) > TAP_SLOP_PX;
+        if (moved || Date.now() - start.at > TAP_MAX_MS) return;
+        var url = urlAtPoint(event.clientX, event.clientY);
+        if (url) {
+          post({ type: "link", url: url });
+        } else {
+          term.focus();
+        }
+      }, true);
       fitAddon.fit();
       term.focus();
       post({ type: "ready" });

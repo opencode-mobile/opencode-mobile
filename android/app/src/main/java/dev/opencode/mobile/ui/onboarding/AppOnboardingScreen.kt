@@ -52,14 +52,15 @@ import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodePageIndicator
 import dev.opencode.mobile.ui.components.OpenCodeListGroup
 import dev.opencode.mobile.ui.components.OpenCodeListItem
+import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSkeletonIllustration
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.currentLocale
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @Composable
 fun AppOnboardingScreen(
@@ -282,6 +283,7 @@ private fun AppOnboardingFeatureList(
         OpenCodeListItem(
             title = stringResource(row.title),
             subtitle = stringResource(row.detail),
+            textFlow = OpenCodeListItemTextFlow.Wrapped,
             startDecorator =
                 StartDecorator.Icon(
                     imageVector = featureIcon(row.id),
@@ -399,7 +401,7 @@ private fun SetupStep(
                 .padding(bottom = 16.dp),
     ) {
         Text(
-            text = stringResource(R.string.onboarding_setup_step_number, number).uppercase(Locale.getDefault()),
+            text = stringResource(R.string.onboarding_setup_step_number, number).uppercase(currentLocale()),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

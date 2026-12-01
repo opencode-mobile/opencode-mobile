@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.union
@@ -33,9 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -59,6 +62,7 @@ import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
@@ -137,7 +141,6 @@ import dev.opencode.mobile.ui.componentgallery.components.TextInputGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextSizeSliderGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TimelineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ToolCallCardGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.ToolChipGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TopBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TreeRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TruncationRowGalleryScreen
@@ -166,6 +169,7 @@ import dev.opencode.mobile.ui.main.MainScreen
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.onboarding.AppOnboardingScreen
 import dev.opencode.mobile.ui.playground.SessionChatPlaygroundScreen
+import dev.opencode.mobile.ui.push.PushOpenViewModel
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
 import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
@@ -175,7 +179,10 @@ import dev.opencode.mobile.ui.settings.DeveloperToolsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsScreen
 import dev.opencode.mobile.ui.settings.DiagnosticLogsViewModel
 import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
+import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
+import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
 import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
+import dev.opencode.mobile.ui.settings.ServerNotificationsSection
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
 import dev.opencode.mobile.ui.settings.SettingsDetail
@@ -184,11 +191,14 @@ import dev.opencode.mobile.ui.settings.SettingsViewModel
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
 import dev.opencode.mobile.ui.terminal.TerminalsCatalogScreen
+import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.whatsnew.WhatsNewHistoryViewModel
 import dev.opencode.mobile.ui.whatsnew.WhatsNewScreen
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheet
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheetViewModel
 import dev.opencode.mobile.ui.worktrees.WorktreesScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Entry decorators for the root [NavDisplay]. The ViewModelStore decorator scopes every
@@ -241,20 +251,33 @@ fun MainNavigation(appCovered: Boolean = false) {
     val homeResetGeneration by rootViewModel.homeResetGeneration.collectAsStateWithLifecycle()
     LaunchedEffect(homeResetGeneration) {
         if (homeResetGeneration == 0) return@LaunchedEffect
-        while (backStack.size > 1) {
-            when (backStack.lastOrNull()) {
-                is SessionChat,
-                is SessionContext,
-                is Changes,
-                is FileBrowser,
-                is SessionToolGroup,
-                is Terminal,
-                is TerminalsCatalog,
-                is WorktreesHome,
-                -> backStack.popRouteUnlessRoot()
-                else -> break
-            }
+        // Also the ones beneath Settings: Back must never reopen the previous server's session.
+        val kept = backStack.filterIndexed { index, route -> index == 0 || !route.isSessionScoped() }
+        if (kept.size != backStack.size) {
+            backStack.retainAll(kept.toSet())
         }
+    }
+
+    // A tapped push notification (#1171): switch to its profile, then open its session.
+    val pushOpenViewModel: PushOpenViewModel = hiltViewModel()
+    val pushLink by PushDeepLinks.requests.collectAsStateWithLifecycle()
+    LaunchedEffect(pushLink, rootState) {
+        val link = pushLink ?: return@LaunchedEffect
+        if (rootState != AppRootState.Home) return@LaunchedEffect
+        PushDeepLinks.consume(link)
+        val resetBefore = rootViewModel.homeResetGeneration.value
+        val result = pushOpenViewModel.activate(link)
+        if (result == PushOpenViewModel.Result.Missing) return@LaunchedEffect
+        if (result == PushOpenViewModel.Result.Switched) {
+            // The switch clears session routes; open the session after that, not before.
+            withTimeoutOrNull(PUSH_OPEN_RESET_WAIT_MS) { rootViewModel.homeResetGeneration.first { it != resetBefore } }
+            withFrameNanos {}
+            withFrameNanos {}
+        }
+        val sessionId = link.sessionId ?: return@LaunchedEffect
+        val directory = link.directory ?: return@LaunchedEffect
+        val route = SessionChat(sessionId = sessionId, sessionTitle = link.title, worktree = directory)
+        backStack.addRouteUnlessTop(route)
     }
 
     fun presentConnectionSetup(
@@ -334,6 +357,32 @@ fun MainNavigation(appCovered: Boolean = false) {
                                 backStack.add(SyntaxPickerHome)
                             }
                         },
+                    )
+                }
+                SettingsDetail.Language -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_LANGUAGE,
+                        presentation =
+                            if (detailControl != null) {
+                                ProductAnalytics.Presentation.EMBEDDED
+                            } else {
+                                ProductAnalytics.Presentation.ROUTE
+                            },
+                    )
+                    val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                    val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                    // Also runs after the language-change recreation and after the system screen.
+                    LifecycleResumeEffect(languageViewModel) {
+                        languageViewModel.refresh()
+                        onPauseOrDispose {}
+                    }
+                    LanguageSettingsScreen(
+                        state = languageState,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        onUseDeviceLanguage = languageViewModel::useDeviceLanguage,
+                        onSelect = languageViewModel::select,
+                        onQueryChange = languageViewModel::setQuery,
                     )
                 }
                 SettingsDetail.DiagnosticLogs -> {
@@ -579,6 +628,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     backStack.add(detail.route)
                                                 }
                                             }
+                                            // The Language row's subtitle. In the split pane this is the
+                                            // same Screen Model the Language detail uses.
+                                            val languageViewModel: LanguageSettingsViewModel = hiltViewModel()
+                                            val languageState by languageViewModel.state.collectAsStateWithLifecycle()
+                                            LifecycleResumeEffect(languageViewModel) {
+                                                languageViewModel.refresh()
+                                                onPauseOrDispose {}
+                                            }
+                                            val languageSummary = languageState.summary.resolve()
                                             val feedbackSheet = rememberFeedbackSheetState()
                                             FeedbackSheet(
                                                 sheetState = feedbackSheet,
@@ -601,6 +659,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     },
                                                     onAppearanceClick = {
                                                         openSettingsDetail(SettingsDetail.Appearance)
+                                                    },
+                                                    languageSummary = languageSummary,
+                                                    onLanguageClick = {
+                                                        openSettingsDetail(SettingsDetail.Language)
                                                     },
                                                     onWhatsNewClick = {
                                                         openSettingsDetail(SettingsDetail.WhatsNew)
@@ -631,8 +693,6 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         settingsViewModel::setCollapseConsecutiveToolCalls,
                                                     timelineStyle = SessionChatDisplayPreferences.timelineStyle,
                                                     onTimelineStyleChange = settingsViewModel::setTimelineStyle,
-                                                    chipTimelineAvailable =
-                                                        SessionChatDisplayPreferences.chipTimelineAvailable,
                                                     followUpDelivery =
                                                         SessionChatDisplayPreferences.followUpDelivery,
                                                     onFollowUpDeliveryChange =
@@ -672,6 +732,13 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     entry<AppearanceHome> {
                                         RouteSurface {
                                             settingsDetailContent(SettingsDetail.Appearance, null) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<LanguageHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Language, null) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -751,6 +818,14 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onShowScanInstructions = setupViewModel::showScanInstructions,
                                                 onConfirmCleartext = setupViewModel::confirmCleartextWarning,
                                                 onDismissCleartext = setupViewModel::dismissCleartextWarning,
+                                                onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
+                                                onDismissSaveConflict = setupViewModel::dismissSaveConflict,
+                                                notificationsSection = {
+                                                    ServerNotificationsSection(
+                                                        profileId = setupUiState.profileId,
+                                                        modifier = Modifier.padding(top = 24.dp),
+                                                    )
+                                                },
                                                 onRemove = {
                                                     setupViewModel.removeConnection {
                                                         serversViewModel.refresh()
@@ -832,7 +907,6 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.TruncationRow -> TruncationRowGalleryScreen()
                                                         ComponentGalleryEntryId.AssistantMessage -> AssistantMessageGalleryScreen()
                                                         ComponentGalleryEntryId.ToolCallCard -> ToolCallCardGalleryScreen()
-                                                        ComponentGalleryEntryId.ToolChip -> ToolChipGalleryScreen()
                                                         ComponentGalleryEntryId.MessageNote -> MessageNoteGalleryScreen()
                                                         ComponentGalleryEntryId.TimelineNotice -> TimelineNoticeGalleryScreen()
                                                         ComponentGalleryEntryId.ChildSessionRow -> ChildSessionRowGalleryScreen()
@@ -979,6 +1053,9 @@ fun MainNavigation(appCovered: Boolean = false) {
 @Suppress("ktlint:standard:property-naming")
 private const val RouteTransitionDurationMillis = 220
 
+/** How long a push notification's profile switch may take to reset Home before its session opens. */
+private const val PUSH_OPEN_RESET_WAIT_MS = 3_000L
+
 internal fun forwardRouteTransition() =
     (
         slideInHorizontally(
@@ -1025,6 +1102,21 @@ private fun ComponentGalleryEntryId.usesEdgeToEdgeBottomChrome(): Boolean =
         this == ComponentGalleryEntryId.SessionListDock ||
         this == ComponentGalleryEntryId.SessionComposer
 
+/** Routes that show one server's sessions, so a server switch or clear removes them. */
+internal fun NavKey.isSessionScoped(): Boolean =
+    when (this) {
+        is SessionChat,
+        is SessionContext,
+        is Changes,
+        is FileBrowser,
+        is SessionToolGroup,
+        is Terminal,
+        is TerminalsCatalog,
+        is WorktreesHome,
+        -> true
+        else -> false
+    }
+
 private fun SessionOpenTarget.toSessionChatRoute(): SessionChat =
     SessionChat(
         sessionId = sessionId,
@@ -1039,6 +1131,7 @@ private val SettingsDetail.route: NavKey
         when (this) {
             SettingsDetail.Servers -> ServersHome
             SettingsDetail.Appearance -> AppearanceHome
+            SettingsDetail.Language -> LanguageHome
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome
             SettingsDetail.DeveloperTools -> DeveloperToolsHome
             SettingsDetail.WhatsNew -> WhatsNewHome

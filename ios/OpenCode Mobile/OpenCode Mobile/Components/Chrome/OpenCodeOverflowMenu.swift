@@ -69,6 +69,7 @@ struct OpenCodeTopBarOverflowHost<TopBar: View>: View {
 
     @State private var anchorFrame: CGRect = .zero
     @State private var verticalBar: OpenCodeTopBarVerticalBarState?
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Beside the rail item while the bar draws its iPhone Duo vertical bar,
     /// otherwise under the trailing end of the bar.
@@ -101,6 +102,7 @@ struct OpenCodeTopBarOverflowHost<TopBar: View>: View {
                     isPresented: isPresented,
                     anchorFrame: menuAnchor.frame,
                     placement: menuAnchor.placement,
+                    layoutDirection: layoutDirection,
                     entries: entries,
                     onDismiss: { isPresented = false }
                 )
@@ -128,6 +130,7 @@ struct OpenCodeAnchoredOverflowHost<Anchor: View>: View {
     @ViewBuilder let anchor: () -> Anchor
 
     @State private var anchorFrame: CGRect = .zero
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         anchor()
@@ -147,6 +150,7 @@ struct OpenCodeAnchoredOverflowHost<Anchor: View>: View {
                     isPresented: isPresented,
                     anchorFrame: anchorFrame,
                     placement: placement == .above ? .aboveLeading : .belowLeading,
+                    layoutDirection: layoutDirection,
                     entries: entries,
                     onDismiss: { isPresented = false }
                 )
@@ -155,7 +159,7 @@ struct OpenCodeAnchoredOverflowHost<Anchor: View>: View {
 }
 
 /// Where the panel sits relative to its anchor.
-private enum OverflowMenuPlacement {
+enum OverflowMenuPlacement {
     /// Under the top bar, trailing-aligned.
     case belowTrailing
     /// Over a control, leading-aligned; flips below when there is no room.
@@ -186,6 +190,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
     let isPresented: Bool
     let anchorFrame: CGRect
     let placement: OverflowMenuPlacement
+    let layoutDirection: LayoutDirection
     let entries: [OpenCodeOverflowMenuEntry]
     let onDismiss: () -> Void
 
@@ -210,6 +215,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
             isPresented: isPresented,
             anchorFrame: anchorFrame,
             placement: placement,
+            layoutDirection: layoutDirection,
             entries: entries,
             hostView: uiView
         )
@@ -227,6 +233,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
             isPresented: Bool,
             anchorFrame: CGRect,
             placement: OverflowMenuPlacement,
+            layoutDirection: LayoutDirection,
             entries: [OpenCodeOverflowMenuEntry],
             hostView: UIView
         ) {
@@ -244,6 +251,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                         rootView: OpenCodeOverflowMenuOverlayContent(
                             anchorFrame: anchorFrame,
                             placement: placement,
+                            layoutDirection: layoutDirection,
                             entries: entries,
                             onDismiss: onDismiss,
                             onEntrySelected: onDismiss
@@ -261,6 +269,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                     overlayController?.rootView = OpenCodeOverflowMenuOverlayContent(
                         anchorFrame: anchorFrame,
                         placement: placement,
+                        layoutDirection: layoutDirection,
                         entries: entries,
                         onDismiss: onDismiss,
                         onEntrySelected: onDismiss
@@ -286,6 +295,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
 private struct OpenCodeOverflowMenuOverlayContent: View {
     let anchorFrame: CGRect
     let placement: OverflowMenuPlacement
+    let layoutDirection: LayoutDirection
     let entries: [OpenCodeOverflowMenuEntry]
     let onDismiss: () -> Void
     let onEntrySelected: () -> Void
@@ -293,6 +303,13 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
     @State private var panelSize: CGSize = .zero
 
     var body: some View {
+        GeometryReader { proxy in
+            overlay(containerWidth: proxy.size.width)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func overlay(containerWidth: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -303,6 +320,7 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
                 entries: entries,
                 onEntrySelected: onEntrySelected
             )
+            .environment(\.layoutDirection, layoutDirection)
             .background {
                 GeometryReader { proxy in
                     Color.clear
@@ -310,33 +328,65 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
                         .onChange(of: proxy.size) { _, size in panelSize = size }
                 }
             }
-            .position(panelCenter)
+            .position(
+                OverflowMenuPanelGeometry.center(
+                    anchor: anchorFrame,
+                    panelSize: panelSize,
+                    placement: placement,
+                    layoutDirection: layoutDirection,
+                    containerWidth: containerWidth
+                )
+            )
         }
-        .ignoresSafeArea()
+        // Anchor frames are in physical window coordinates, so position the panel
+        // physically; the panel itself keeps the app's direction.
+        .environment(\.layoutDirection, .leftToRight)
     }
+}
 
-    private var panelCenter: CGPoint {
+/// Where an overflow menu panel goes, in physical window coordinates.
+enum OverflowMenuPanelGeometry {
+    /// The panel's centre for `.position`. Leading and trailing resolve to physical edges
+    /// for `layoutDirection`, and the panel is moved back inside `containerWidth` when it
+    /// would hang off a side and fits.
+    static func center(
+        anchor: CGRect,
+        panelSize: CGSize,
+        placement: OverflowMenuPlacement,
+        layoutDirection: LayoutDirection,
+        containerWidth: CGFloat
+    ) -> CGPoint {
+        let rightToLeft = layoutDirection == .rightToLeft
+        let minX: CGFloat
+        let top: CGFloat
         switch placement {
         case .belowTrailing:
-            return CGPoint(
-                x: anchorFrame.maxX - overflowMenuAnchorEndInset - (panelSize.width / 2),
-                y: anchorFrame.maxY + overflowMenuAnchorTopOffset + (panelSize.height / 2)
-            )
+            minX = rightToLeft
+                ? anchor.minX + overflowMenuAnchorEndInset
+                : anchor.maxX - overflowMenuAnchorEndInset - panelSize.width
+            top = anchor.maxY + overflowMenuAnchorTopOffset
         case .aboveLeading:
-            let above = anchorFrame.minY - overflowMenuAnchorTopOffset - panelSize.height
-            let top = above >= 0 ? above : anchorFrame.maxY + overflowMenuAnchorTopOffset
-            return CGPoint(x: anchorFrame.minX + (panelSize.width / 2), y: top + (panelSize.height / 2))
+            minX = rightToLeft ? anchor.maxX - panelSize.width : anchor.minX
+            let above = anchor.minY - overflowMenuAnchorTopOffset - panelSize.height
+            top = above >= 0 ? above : anchor.maxY + overflowMenuAnchorTopOffset
         case .belowLeading:
-            return CGPoint(
-                x: anchorFrame.minX + (panelSize.width / 2),
-                y: anchorFrame.maxY + overflowMenuAnchorTopOffset + (panelSize.height / 2)
-            )
+            minX = rightToLeft ? anchor.maxX - panelSize.width : anchor.minX
+            top = anchor.maxY + overflowMenuAnchorTopOffset
         case .besideRailItem:
-            return CGPoint(
-                x: anchorFrame.minX - overflowMenuRailItemSpacing - (panelSize.width / 2),
-                y: anchorFrame.minY + (panelSize.height / 2)
-            )
+            minX = rightToLeft
+                ? anchor.maxX + overflowMenuRailItemSpacing
+                : anchor.minX - overflowMenuRailItemSpacing - panelSize.width
+            top = anchor.minY
         }
+        return CGPoint(
+            x: clampedMinX(minX, width: panelSize.width, containerWidth: containerWidth) + panelSize.width / 2,
+            y: top + panelSize.height / 2
+        )
+    }
+
+    private static func clampedMinX(_ minX: CGFloat, width: CGFloat, containerWidth: CGFloat) -> CGFloat {
+        guard containerWidth > 0, width <= containerWidth else { return minX }
+        return min(max(minX, 0), containerWidth - width)
     }
 }
 

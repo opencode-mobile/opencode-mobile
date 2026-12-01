@@ -59,10 +59,26 @@ const STRUCTURED_KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 const ANDROID_ONLY = new Set([
   "app_name", // launcher label; iOS uses CFBundleDisplayName
   "session_chat_copy_too_long", // Android's clipboard rejects a clip of a few MB; iOS copies any length
+  "session_chat_send_timed_out", // Android times out a queued send; iOS refuses it while offline (session_chat.send_failed_offline)
+  "dictation_microphone_failed", // Android SpeechRecognizer error; iOS shows the system error
+  "dictation_busy", // Android SpeechRecognizer error; iOS shows the system error
+  "push_channel_needs_you", // Android notification channel name (#1171); iOS has no channels
+  "push_channel_needs_you_description", // Android notification channel description (#1171)
+  "push_channel_finished", // Android notification channel name (#1171)
+  "push_channel_finished_description", // Android notification channel description (#1171)
+  "push_public_needs_you", // Android lock-screen public version of a notification (#1171); iOS hides previews itself
+  "push_public_activity", // Android lock-screen public version of a notification (#1171)
 ]);
 
 /** iOS-only catalog keys, by iOS key. */
-const IOS_ONLY = new Set([]);
+const IOS_ONLY = new Set([
+  "server_health.error_log_date_time", // iOS joins date and time itself; Android's DateUtils formats both
+  "attachment.error.invalid_data", // iOS validates a loaded data: URL against its type; Android builds its own
+  "session_chat.send_stalled", // iOS-only stalled-upload snackbar with Retry (#1002); Android has no stall watch yet
+  "session_chat.send_failed_offline", // iOS refuses a send while the connection is not live; Android times the send out instead
+  "session_chat.server_changed", // iOS pins a send to its server; Android has no pinned-connection check
+  "language.relaunch_notice", // iOS applies an app's language at launch; Android switches the running app
+]);
 
 const ANDROID_PLACEHOLDER = /%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGc]/g;
 const IOS_PLACEHOLDER = /%(?:\d+\$)?[-#+ 0]*\d*(?:\.\d+)?(?:@|lld|llu|ld|lu|d|i|u|f|e|g|x|X|c|s)/g;

@@ -119,19 +119,6 @@ struct SessionChatImageGalleryBlocksTests {
         #expect(second.images.map(\.id) == ["t2:file:0"])
     }
 
-    @Test func chipGalleryFollowsItsParagraphWithAnIdThatSurvivesNewTools() {
-        let before = styled([tool("t1", name: "bash", images: 1)], chips: true)
-        let after = styled([tool("t1", name: "bash", images: 1), tool("t2", name: "bash", images: 1)], chips: true)
-        guard case .stepParagraph = before.first, case .imageGallery(let beforeID, _) = before.last,
-              case .stepParagraph = after.first, case .imageGallery(let afterID, let gallery) = after.last
-        else {
-            Issue.record("Expected a paragraph then a gallery")
-            return
-        }
-        #expect(beforeID == afterID)
-        #expect(gallery.images.count == 2)
-    }
-
     // MARK: - Attached images
 
     @Test func userWithOneImageKeepsTheAttachmentBlock() {
@@ -177,6 +164,21 @@ struct SessionChatImageGalleryBlocksTests {
         #expect(blocks.map(kind) == ["attachment", "attachment"])
     }
 
+    @Test func justSentFilesGroupLikeTheServerCopy() {
+        let cases: [[FilePart]] = [
+            [image("f1")],
+            [image("f1"), image("f2")],
+            [image("f1"), image("f2"), image("f3"), image("f4"), image("f5")],
+            [image("f1"), image("f2"), document("doc"), image("f3")],
+            [document("doc"), image("f1"), image("f2")],
+        ]
+        for files in cases {
+            let sent = SessionChatTimelineBlocks.userAttachmentBlocks(files)
+            let echoed = build(role: .user, parts: files.map(MessagePart.file))
+            #expect(sent == echoed)
+        }
+    }
+
     @Test func assistantImagesGalleryFollowsTheText() {
         let blocks = build(parts: [text("t1", "Before and after"), file("f1"), file("f2")])
         #expect(blocks.map(kind) == ["text", "gallery"])
@@ -199,6 +201,14 @@ struct SessionChatImageGalleryBlocksTests {
 
     // MARK: - Helpers
 
+    private func image(_ id: String) -> FilePart {
+        FilePart(id: id, filename: "\(id).png", mime: "image/png", kind: .image, dataURL: "", previewData: Data([1]))
+    }
+
+    private func document(_ id: String) -> FilePart {
+        FilePart(id: id, filename: "\(id).pdf", mime: "application/pdf", kind: .pdf, dataURL: "")
+    }
+
     private func build(role: MessageRole = .assistant, parts: [MessagePart], collapse: Bool = false) -> [SessionChatTimelineBlock] {
         guard case .ok(let blocks) = SessionChatTimelineBlocks.build(
             role: role,
@@ -213,14 +223,12 @@ struct SessionChatImageGalleryBlocksTests {
 
     private func styled(
         _ parts: [MessagePart],
-        chips: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false
     ) -> [SessionChatTimelineBlock] {
         guard case .ok(let blocks) = SessionChatTimelineBlocks.build(
             role: .assistant,
             parts: parts,
-            chipTimeline: chips,
             stepRail: stepRail,
             activityCard: activityCard
         ) else {

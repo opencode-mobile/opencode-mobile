@@ -93,6 +93,24 @@ enum FeedbackSendPhase: Equatable {
     case failed(FeedbackSendError)
 }
 
+/// The public GitHub issue of a sent report (#1151), shared with Android.
+enum FeedbackIssueState: Equatable {
+    /// Waiting for the backend to file it.
+    case posting
+    case posted(FeedbackPublicIssue)
+    /// Not filed in time, or not public: a search that finds it once it is filed.
+    case notYet(search: URL)
+
+    /// What Open and Copy use.
+    var link: URL? {
+        switch self {
+        case .posting: nil
+        case let .posted(issue): issue.url
+        case let .notYet(search): search
+        }
+    }
+}
+
 /// One redacted line in the Diagnostic log preview.
 struct FeedbackLogLine: Identifiable, Equatable {
     let id: UUID
@@ -116,6 +134,8 @@ struct FeedbackUiState {
     var includeLogs = true
     var logWindow: DiagnosticLogExportWindow = .default
     var phase: FeedbackSendPhase = .editing
+    /// Set once the report is sent.
+    var issue: FeedbackIssueState?
     var dictation: ComposerDictationUiState?
     var isHidingParts = false
     /// Lines of the Diagnostic log preview while it is open.
@@ -200,6 +220,12 @@ final class FeedbackViewModel {
     @ObservationIgnored private var dictationFinishTask: Task<Void, Never>?
     /// Report ID kept across retries of the same draft so Storage paths stay put.
     @ObservationIgnored private var pendingReportID: String?
+    @ObservationIgnored private let issuePollInterval: Duration
+    @ObservationIgnored private let issuePollAttempts: Int
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private var issuePollTask: Task<Void, Never>?
+    /// Set when the sheet closes, so a send that finishes afterwards doesn't start polling.
+    @ObservationIgnored private var isClosed = false
 
     init(
         screen: FeedbackScreen,
@@ -210,8 +236,14 @@ final class FeedbackViewModel {
         logBuffer: DiagnosticLogBuffer = .shared,
         logRedactor: @escaping () -> FeedbackLogRedactor = { FeedbackLogRedactor() },
         now: @escaping () -> Date = Date.init,
-        makeReportID: @escaping () -> String = FeedbackReference.newReportID
+        makeReportID: @escaping () -> String = FeedbackReference.newReportID,
+        issuePollInterval: Duration = .milliseconds(1_500),
+        issuePollAttempts: Int = 10,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
+        self.issuePollInterval = issuePollInterval
+        self.issuePollAttempts = issuePollAttempts
+        self.sleep = sleep
         self.submitter = submitter
         self.metadataProvider = metadataProvider
         self.cooldownStore = cooldownStore
@@ -424,8 +456,12 @@ final class FeedbackViewModel {
         switch result {
         case let .sent(reference):
             cooldownStore.recordSent(at: now())
+            let reportID = pendingReportID
             pendingReportID = nil
             uiState.phase = .sent(reference: reference)
+            if let reportID {
+                startIssuePolling(reportID: reportID)
+            }
         case let .shareInstead(payload):
             uiState.phase = .editing
             uiState.sharePayload = payload
@@ -438,6 +474,71 @@ final class FeedbackViewModel {
         case .failed:
             uiState.phase = .failed(.failed)
         }
+    }
+
+    // MARK: - GitHub (#1151)
+
+    /// The bug or feature form pre-filled with the draft, for "Open GitHub".
+    var githubDraftURL: URL {
+        FeedbackGitHubLinks.newIssue(
+            kind: uiState.kind,
+            message: uiState.message,
+            metadata: metadataProvider.metadata(screen: uiState.screen)
+        )
+    }
+
+    /// Stops asking for the issue link; the sheet calls it when it closes.
+    func stopIssuePolling() {
+        isClosed = true
+        issuePollTask?.cancel()
+        issuePollTask = nil
+    }
+
+    private func startIssuePolling(reportID: String) {
+        issuePollTask?.cancel()
+        uiState.issue = .posting
+        guard !isClosed else { return }
+        let submitter = submitter
+        let interval = issuePollInterval
+        let attempts = issuePollAttempts
+        let sleep = sleep
+        issuePollTask = Task { [weak self] in
+            let outcome = await Self.pollIssue(
+                reportID: reportID,
+                submitter: submitter,
+                interval: interval,
+                attempts: attempts,
+                sleep: sleep
+            )
+            guard !Task.isCancelled, let outcome else { return }
+            self?.uiState.issue = outcome
+        }
+    }
+
+    /// Waits `interval` before each of up to `attempts` reads, so the last one is at
+    /// `interval × attempts` (matches Android). Nil when cancelled.
+    private nonisolated static func pollIssue(
+        reportID: String,
+        submitter: any FeedbackSubmitter,
+        interval: Duration,
+        attempts: Int,
+        sleep: @Sendable (Duration) async throws -> Void
+    ) async -> FeedbackIssueState? {
+        let search = FeedbackIssueState.notYet(search: FeedbackGitHubLinks.search(reportID: reportID))
+        for _ in 0 ..< attempts {
+            do {
+                try await sleep(interval)
+            } catch {
+                return nil
+            }
+            if Task.isCancelled { return nil }
+            switch await submitter.issueStatus(reportID: reportID) {
+            case let .posted(issue): return .posted(issue)
+            case .unavailable: return search
+            case .pending: continue
+            }
+        }
+        return search
     }
 
     // MARK: - Dictation (mirrors Session Chat)

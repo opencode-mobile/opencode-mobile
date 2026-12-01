@@ -67,6 +67,13 @@ struct OpenCodeCodeFile: View {
     }
 
     var body: some View {
+        // Code reads left to right regardless of the app's layout direction.
+        directionalContent
+            .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder
+    private var directionalContent: some View {
         if let topLine, !wrapsLines {
             // `scrollPosition(id:)` does not report user scrolling in a two-axis scroll view, so
             // the top line comes from the content offset and moves through `scrollTo`.

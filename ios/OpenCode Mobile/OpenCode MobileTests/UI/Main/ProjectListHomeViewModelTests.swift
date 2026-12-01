@@ -152,6 +152,28 @@ struct ProjectListHomeViewModelTests {
         #expect(await eventually { if case .probeFailed = viewModel.uiState.content { true } else { false } })
     }
 
+    @Test func olderLoadThatFinishesLateDoesNotPaintOverTheNewerOne() async {
+        let store = FakeConnectionProfileStore(initial: ["/old"])
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            connectionProfileStore: store
+        )
+        let gate = store.holdNextWorktreeRead()
+        let older = Task { await viewModel.refresh() }
+        await gate.reached.wait()
+
+        await store.setAddedWorktrees(serverBaseURL: "http://127.0.0.1:4096/", worktrees: ["/new"])
+        await viewModel.refresh()
+        gate.release.fire()
+        await older.value
+
+        guard case let .loaded(sections, _, _, _) = viewModel.uiState.content else {
+            Issue.record("Expected loaded content")
+            return
+        }
+        #expect(sections.map(\.worktree) == ["/new"])
+    }
+
     @Test func refresh_staysEmpty_whenNoAddedProjects() async {
         let store = FakeConnectionProfileStore()
         let viewModel = makeViewModel(
@@ -457,6 +479,8 @@ struct ProjectListHomeViewModelTests {
             sessionCache: cache
         )
         await live.refresh()
+        #expect(await waitUntil { homeSession(live, id: "s-tax") != nil && live.uiState.projects.first?.worktrees.count == 2 })
+        showHomeRowsOnScreen(live)
         let expectedLayout = HomeWorktreeLayout(
             directories: ["/repo", "/wt/tax"],
             branches: ["/repo": "main", "/wt/tax": "feature/tax-rounding"]
@@ -585,12 +609,15 @@ struct ProjectListHomeViewModelTests {
         // Home reloads (the inventory grows) while the first branch load is still waiting.
         await viewModel.refresh()
         #expect(await waitUntil { viewModel.uiState.projects.first?.worktrees.count == 3 })
-        #expect(await waitUntil { Set(vcs.waitingDirectories) == ["/repo", "/wt/tax", "/wt/export"] })
+        #expect(await waitUntil { homeSession(viewModel, id: "s-tax") != nil })
+        // The list shows the two rows; nothing shows /wt/export, so it is never asked (#1124).
+        showHomeRowsOnScreen(viewModel)
+        #expect(await waitUntil { Set(vcs.waitingDirectories) == ["/repo", "/wt/tax"] })
         vcs.open()
 
         // Rows are built off the main actor, so they can land after the branches.
         let shown = await waitUntil {
-            viewModel.uiState.projects.first?.worktrees.map(\.branch) == ["main", "feature/export", "feature/tax-rounding"]
+            viewModel.uiState.projects.first?.worktrees.map(\.branch) == ["main", nil, "feature/tax-rounding"]
                 && homeSession(viewModel, id: "s-tax") != nil
                 && homeSession(viewModel, id: "s-main") != nil
         }
@@ -650,6 +677,8 @@ struct ProjectListHomeViewModelTests {
         )
 
         await viewModel.refresh()
+        #expect(await waitUntil { homeSession(viewModel, id: "s-tax") != nil && viewModel.uiState.projects.first?.worktrees.count == 2 })
+        showHomeRowsOnScreen(viewModel)
 
         // Rows are built off the main actor, so they can land after the branches.
         let shown = await waitUntil {
@@ -2023,7 +2052,7 @@ struct ProjectListHomeViewModelTests {
         let deadline = Date().addingTimeInterval(0.4)
         while Date() < deadline {
             if homeSession(viewModel, id: "ses-1")?.isReady == true,
-               homeSession(viewModel, id: "ses-1")?.statusLabel == nil
+               homeSession(viewModel, id: "ses-1")?.busyStatus == nil
             {
                 flashedReady = true
                 break
@@ -2037,7 +2066,7 @@ struct ProjectListHomeViewModelTests {
             statuses: ["ses-1": SessionStatus(sessionID: "ses-1", raw: ["type": "busy"])]
         )
         let working = await waitUntil {
-            homeSession(viewModel, id: "ses-1")?.statusLabel == "Working"
+            homeSession(viewModel, id: "ses-1")?.busyStatus == .running
         }
         #expect(working)
     }
@@ -2065,12 +2094,12 @@ struct ProjectListHomeViewModelTests {
         )
         await viewModel.refresh()
         let working = await waitUntil {
-            homeSession(viewModel, id: "ses-1")?.statusLabel == "Working"
+            homeSession(viewModel, id: "ses-1")?.busyStatus == .running
         }
         #expect(working)
 
         await viewModel.refresh()
-        #expect(homeSession(viewModel, id: "ses-1")?.statusLabel == "Working")
+        #expect(homeSession(viewModel, id: "ses-1")?.busyStatus == .running)
         #expect(homeSession(viewModel, id: "ses-1")?.isReady == true)
     }
 
@@ -2102,7 +2131,7 @@ struct ProjectListHomeViewModelTests {
         await viewModel.refresh()
 
         let working = await waitUntil(timeoutMs: ancestryWaitMs) {
-            homeSession(viewModel, id: "root")?.statusLabel == "Working"
+            homeSession(viewModel, id: "root")?.busyStatus == .running
         }
         #expect(working)
         #expect(homeSession(viewModel, id: "child") == nil)
@@ -2141,11 +2170,11 @@ struct ProjectListHomeViewModelTests {
         // for the walk to reach the root rather than for whatever the first rebuild showed.
         let working = await waitUntil(timeoutMs: ancestryWaitMs) {
             repository.fetchedIDs == ["grandchild", "child"]
-                && homeSession(viewModel, id: "root")?.statusLabel == "Working"
+                && homeSession(viewModel, id: "root")?.busyStatus == .running
         }
         #expect(working)
         #expect(repository.fetchedIDs == ["grandchild", "child"])
-        #expect(homeSession(viewModel, id: "other")?.statusLabel == nil)
+        #expect(homeSession(viewModel, id: "other")?.busyStatus == nil)
     }
 
     @Test func liveStatus_busyRootOutsideTheWindowIsListedUntilItsFamilyIdles() async {
@@ -2178,7 +2207,7 @@ struct ProjectListHomeViewModelTests {
         await viewModel.refresh()
 
         let merged = await waitUntil(timeoutMs: ancestryWaitMs) {
-            homeSession(viewModel, id: "old")?.statusLabel == "Working"
+            homeSession(viewModel, id: "old")?.busyStatus == .running
         }
         #expect(merged)
         // Busy in another directory: not this section's row.
@@ -2298,7 +2327,7 @@ struct ProjectListHomeViewModelTests {
             homeSession(viewModel, id: "ses-1") != nil
         }
         #expect(unseeded)
-        #expect(homeSession(viewModel, id: "ses-1")?.statusLabel == nil)
+        #expect(homeSession(viewModel, id: "ses-1")?.busyStatus == nil)
         #expect(homeSession(viewModel, id: "ses-1")?.isReady == false)
 
         statusLive.emit(
@@ -2306,7 +2335,7 @@ struct ProjectListHomeViewModelTests {
             statuses: ["ses-1": SessionStatus(sessionID: "ses-1", raw: ["type": "retry", "attempt": "2"])]
         )
         let retrying = await waitUntil {
-            homeSession(viewModel, id: "ses-1")?.statusLabel == "Retrying · 2"
+            homeSession(viewModel, id: "ses-1")?.busyStatus == .retrying(attempt: 2)
         }
         #expect(retrying)
         #expect(homeSession(viewModel, id: "ses-1")?.isReady == true)
@@ -2341,7 +2370,7 @@ struct ProjectListHomeViewModelTests {
         )
         await viewModel.refresh()
         let cached = await waitUntil {
-            homeSession(viewModel, id: "ses-1")?.statusLabel == "Working"
+            homeSession(viewModel, id: "ses-1")?.busyStatus == .running
                 && homeSession(viewModel, id: "ses-1")?.statusIsStale == true
         }
         #expect(cached)
@@ -2352,7 +2381,7 @@ struct ProjectListHomeViewModelTests {
             statuses: ["ses-1": SessionStatus(sessionID: "ses-1", raw: ["type": "busy"])]
         )
         let live = await waitUntil {
-            homeSession(viewModel, id: "ses-1")?.statusLabel == "Working"
+            homeSession(viewModel, id: "ses-1")?.busyStatus == .running
                 && homeSession(viewModel, id: "ses-1")?.statusIsStale == false
         }
         #expect(live)
@@ -2695,6 +2724,14 @@ private func homeSession(_ viewModel: ProjectListHomeViewModel, id: String) -> S
     return sections.flatMap(\.allSessions).first { $0.id == id }
 }
 
+/// What Home's list reports once its rows are on screen (#1124).
+@MainActor
+private func showHomeRowsOnScreen(_ viewModel: ProjectListHomeViewModel) {
+    guard case let .loaded(sections, _, _, _) = viewModel.uiState.content else { return }
+    let rows = sections.crossProjectSessionListSessions(projects: viewModel.uiState.projects)
+    viewModel.showBranches(.homeRows, rows.map(\.directory))
+}
+
 @MainActor
 private final class WeakViewModelReference {
     weak var viewModel: ProjectListHomeViewModel?
@@ -3004,7 +3041,29 @@ private final class FakeConnectionProfileStore: ConnectionProfileStore, @uncheck
 
     func saveProfile(_ profile: ConnectionProfile) async {}
 
-    func addedWorktrees(serverBaseURL: String) async -> [String] { added }
+    /// The next read takes its answer now, then waits for `release` before returning it.
+    final class WorktreeReadGate: Sendable {
+        let reached = GateSignal()
+        let release = GateSignal()
+    }
+
+    private var nextReadGate: WorktreeReadGate?
+
+    func holdNextWorktreeRead() -> WorktreeReadGate {
+        let gate = WorktreeReadGate()
+        nextReadGate = gate
+        return gate
+    }
+
+    func addedWorktrees(serverBaseURL: String) async -> [String] {
+        let answer = added
+        if let gate = nextReadGate {
+            nextReadGate = nil
+            gate.reached.fire()
+            await gate.release.wait()
+        }
+        return answer
+    }
 
     func addWorktree(serverBaseURL: String, worktree: String) async {
         if !added.contains(worktree) { added.append(worktree) }

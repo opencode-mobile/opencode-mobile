@@ -1250,6 +1250,122 @@ private final class ScriptedPairingRedeemer: PairingCodeRedeeming, @unchecked Se
     }
 }
 
+@MainActor
+struct ConnectionSetupSaveConflictTests {
+    @Test func add_matchingSavedServer_asksToUpdateIt_andUpdateKeepsItsIdAndName() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        let viewModel = makeAddViewModel(store: store)
+
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.snackbar == nil)
+        #expect(viewModel.saveConflict == ConnectionSaveConflict(profileId: "mini-id", displayName: "Mini", savedName: "Mini"))
+        #expect(viewModel.saveConflictMessage.resolved
+            == "“Mini” already uses this address and username. Update it with the new sign-in? Its sessions stay.")
+
+        #expect(await viewModel.confirmSaveConflict() == true)
+        #expect(viewModel.saveConflict == nil)
+        #expect(viewModel.state == .idle)
+        let profiles = await store.listProfiles()
+        #expect(profiles.count == 1)
+        #expect(profiles.first?.id == "mini-id")
+        #expect(profiles.first?.name == "Mini")
+        #expect(profiles.first?.password == "new-password")
+        #expect(await store.activeProfile()?.id == "mini-id")
+    }
+
+    @Test func add_matchingSavedServer_cancelLeavesItUntouched() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        let viewModel = makeAddViewModel(store: store)
+        _ = await viewModel.submit()
+
+        viewModel.dismissSaveConflict()
+
+        #expect(viewModel.saveConflict == nil)
+        #expect(viewModel.baseURL == "http://192.168.1.2:4096/")
+        #expect(await store.listProfiles().first?.password == "old-password")
+    }
+
+    @Test func add_matchingSavedServer_typedNameReplacesTheSavedName() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        let viewModel = makeAddViewModel(store: store)
+        viewModel.name = "Studio"
+        _ = await viewModel.submit()
+
+        #expect(await viewModel.confirmSaveConflict() == true)
+        #expect(await store.listProfiles().first?.name == "Studio")
+    }
+
+    @Test func add_matchingInactiveSavedServer_updateSwitchesToIt() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        try await store.saveProfile(ConnectionProfile(
+            baseURL: "http://192.168.1.3:4096/",
+            username: "opencode",
+            password: "other",
+            id: "other-id"
+        ))
+        #expect(await store.activeProfile()?.id == "other-id")
+        let viewModel = makeAddViewModel(store: store)
+        _ = await viewModel.submit()
+
+        #expect(await viewModel.confirmSaveConflict() == true)
+        #expect(await store.activeProfile()?.id == "mini-id")
+        #expect(await store.activeProfile()?.password == "new-password")
+    }
+
+    @Test func edit_matchingAnotherSavedServer_staysAnError() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        let other = ConnectionProfile(
+            baseURL: "http://192.168.1.3:4096/",
+            username: "opencode",
+            password: "other",
+            id: "other-id",
+            name: "Other"
+        )
+        try await store.saveProfile(other)
+        let viewModel = ConnectionSetupViewModel(
+            connectionProbeService: FakeConnectionProbeService(result: .success(.v2)),
+            connectionSessionCoordinator: ConnectionSessionCoordinator(
+                activeConnectionManager: ActiveConnectionManager(),
+                connectionProfileStore: store
+            ),
+            initialProfile: other,
+            mode: .edit
+        )
+        viewModel.baseURL = "http://192.168.1.2:4096/"
+
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.saveConflict == nil)
+        #expect(viewModel.snackbar?.text == "A server with this host and username is already saved")
+    }
+
+    private static let savedMini = ConnectionProfile(
+        baseURL: "http://192.168.1.2:4096/",
+        username: "opencode",
+        password: "old-password",
+        id: "mini-id",
+        name: "Mini"
+    )
+
+    private func makeAddViewModel(store: CatalogConnectionProfileStore) -> ConnectionSetupViewModel {
+        let viewModel = ConnectionSetupViewModel(
+            connectionProbeService: FakeConnectionProbeService(result: .success(.v2)),
+            connectionSessionCoordinator: ConnectionSessionCoordinator(
+                activeConnectionManager: ActiveConnectionManager(),
+                connectionProfileStore: store
+            ),
+            mode: .add
+        )
+        viewModel.baseURL = "http://192.168.1.2:4096/"
+        viewModel.password = "new-password"
+        return viewModel
+    }
+}
+
 private final class RecordingConnectionProfileStore: ConnectionProfileStore, @unchecked Sendable {
     var saved: [ConnectionProfile] = []
 

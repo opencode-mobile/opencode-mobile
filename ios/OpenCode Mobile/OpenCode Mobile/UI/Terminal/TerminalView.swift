@@ -11,7 +11,10 @@ struct TerminalView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
     @State private var viewModel: TerminalViewModel
+    @State private var emulatorController = TerminalEmulatorController()
+    @State private var selectTextTarget: SessionChatSelectTextTarget?
     private let worktree: String
     private let projectTitle: String
     private let detailControl: OpenCodeSplitPaneDetailControl?
@@ -44,6 +47,7 @@ struct TerminalView: View {
                     letterAccent(for: worktree)
                 ),
                 leading: OpenCodeSplitPane.detailLeading(detailControl, back: { dismiss() }),
+                actions: topBarActions,
                 showDivider: true
             )
             content
@@ -51,6 +55,7 @@ struct TerminalView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(OpenCodeColors.backgroundBase)
+        .sessionChatSelectTextSheet(target: $selectTextTarget)
         .toolbar(.hidden, for: .navigationBar)
         .task {
             ProductAnalytics.logScreenView(
@@ -98,13 +103,34 @@ struct TerminalView: View {
                 viewModel: viewModel,
                 backgroundHex: tokens["background-base"],
                 foregroundHex: tokens["text-strong"],
+                controller: emulatorController,
                 onData: emit,
                 onResize: { cols, rows in
                     viewModel.resize(cols: cols, rows: rows)
-                }
+                },
+                onOpenLink: { url in openURL(url) }
             )
             .openCodeTextScale(.code)
             TerminalControlStrip(onSend: emit)
+        }
+    }
+
+    /// Select text, while there is a terminal to read from.
+    private var topBarActions: [OpenCodeTopBarAction] {
+        switch viewModel.state {
+        case .live, .reconnecting:
+            return [.icon(.textSelect, accessibilityLabel: "terminal.select_text", action: showSelectText)]
+        case .connecting, .connectFailed, .exited:
+            return []
+        }
+    }
+
+    private func showSelectText() {
+        Task {
+            let text = await emulatorController.readText()
+            guard !text.isEmpty else { return }
+            // The sheet re-keys on the id; the terminal only ever shows one.
+            selectTextTarget = SessionChatSelectTextTarget(id: "terminal", text: text)
         }
     }
 
