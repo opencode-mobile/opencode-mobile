@@ -14,11 +14,12 @@
           "kind": "new",
           "icon": "sparkle",
           "title": "62 languages",
-          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Dates and numbers follow your region.",
+          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Pick one in Settings → Appearance → Language, or keep your phone’s. Dates and numbers follow your region.",
           "prs": [
             1138,
             1140,
-            1129
+            1129,
+            1167
           ]
         },
         {
@@ -27,7 +28,17 @@
           "title": "Watch the model think",
           "body": "While the model thinks, the turn pill reads Thinking. Tap it to read the thought as it streams.",
           "prs": [
-            1127
+            1127,
+            1158
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "terminal",
+          "title": "Links and text in the terminal",
+          "body": "Tap a link in the terminal to open it, or use Select text to copy any part of the output, scrollback included.",
+          "prs": [
+            1161
           ]
         },
         {
@@ -37,6 +48,24 @@
           "body": "Sending a message scrolls to the end, even if you had scrolled up, so you see the reply come in.",
           "prs": [
             1131
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Tables fit the screen",
+          "body": "Markdown tables wrap long cells to fit the screen instead of running off the side.",
+          "prs": [
+            1172
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "qr",
+          "title": "Re-pair a server",
+          "body": "When a server’s sign-in fails, the Servers sheet offers Re-pair. Adding a server you already saved updates it instead of failing.",
+          "prs": [
+            1163
           ]
         },
         {
@@ -52,9 +81,10 @@
           "kind": "fixed",
           "icon": "agent",
           "title": "No repeated agent switches",
-          "body": "On opencode v2 servers, each prompt no longer adds an agent switch to the session history.",
+          "body": "Sessions no longer show agent switches that kept the same agent, and on opencode v2 servers each prompt no longer adds one.",
           "prs": [
-            1137
+            1137,
+            1166
           ]
         },
         {
@@ -85,6 +115,15 @@
           ],
           "prs": [
             1152
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "terminal",
+          "title": "Terminal after the background",
+          "body": "Coming back to the terminal no longer prints its output a second time.",
+          "prs": [
+            1161
           ]
         }
       ]
