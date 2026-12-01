@@ -134,6 +134,10 @@ struct PushLedgerTests {
         let keys = InMemoryPushKeyStore()
         let store = InMemoryPushLedgerStore()
         #expect(PushReceiver.receive(PushEnvelope(ref: ref, box: "AAAA"), keys: keys, ledger: store, nowMs: 0) == .unreadable)
+        // An empty tombstone list changes nothing: a locked Keychain reads the same way.
+        let tombstones = InMemoryPushTombstoneStore()
+        #expect(PushReceiver.receive(PushEnvelope(ref: ref, box: "AAAA"), keys: keys, ledger: store, tombstones: tombstones, nowMs: 0)
+            == .unreadable)
         let shared = Data(repeating: 3, count: 32)
         try keys.saveSharedKey(shared, ref: ref)
         let box = try PushCrypto.seal(plaintext: #"{"v":1,"type":"turn","id":"ses_a","time":1,"body":"Done"}"#, ref: ref, sharedKey: shared)

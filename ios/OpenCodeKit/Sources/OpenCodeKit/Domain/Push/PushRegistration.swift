@@ -130,7 +130,9 @@ public nonisolated enum PushRegistrationOutcome: Equatable, Sendable {
 ///   public key are unchanged; otherwise a new one is minted.
 /// - A choice is saved only once the server accepted it, except a relay refusal, which keeps the
 ///   choice so a later refresh can succeed.
-/// - Off, or forgetting a profile, sends DELETE and forgets the ref, keys and callback.
+/// - Off, or forgetting a profile, sends DELETE and forgets the ref, keys and callback. The ref
+///   goes on the tombstone list, so a push the server still sends for it shows nothing; a DELETE
+///   that didn't get through is sent again by `retryForgottenDeletes`.
 public actor PushRegistration {
     public static let callbackReuseMargin: TimeInterval = 3 * 24 * 60 * 60
     public static let refreshInterval: TimeInterval = 24 * 60 * 60
@@ -139,6 +141,7 @@ public actor PushRegistration {
     private let keys: any PushKeyStore
     private let store: any PushRegistrationStore
     private let ledger: (any PushLedgerStore)?
+    private let tombstones: (any PushTombstoneStore)?
     private let makeRemote: @Sendable (ServerConnection) -> any PushRemote
     private let token: @Sendable () async throws -> String?
     private let now: @Sendable () -> Date
@@ -150,6 +153,7 @@ public actor PushRegistration {
         keys: any PushKeyStore,
         store: any PushRegistrationStore,
         ledger: (any PushLedgerStore)? = nil,
+        tombstones: (any PushTombstoneStore)? = nil,
         makeRemote: @escaping @Sendable (ServerConnection) -> any PushRemote = { PushRemotes.make(connection: $0) },
         token: @escaping @Sendable () async throws -> String?,
         now: @escaping @Sendable () -> Date = { Date() },
@@ -160,6 +164,7 @@ public actor PushRegistration {
         self.keys = keys
         self.store = store
         self.ledger = ledger
+        self.tombstones = tombstones
         self.makeRemote = makeRemote
         self.token = token
         self.now = now
@@ -281,7 +286,8 @@ public actor PushRegistration {
         }
         if let previous, previous.ref != ref {
             // The old device would keep sending boxes this phone can no longer open.
-            try? await remote.removeDevice(deviceID: previous.ref)
+            let removed = (try? await remote.removeDevice(deviceID: previous.ref)) != nil
+            bury(previous, serverTold: removed)
             keys.remove(ref: previous.ref)
             ledger?.update { $0.removeAll(ref: previous.ref) }
         }
@@ -306,13 +312,16 @@ public actor PushRegistration {
     /// `connection` nil only forgets locally.
     public func forget(profileID: String, connection: ServerConnection?) async {
         guard let record = store.record(profileID: profileID) else { return }
+        var serverTold = false
         if let connection, connection.serverProtocol == .v2 {
             do {
                 try await makeRemote(connection).removeDevice(deviceID: record.ref)
+                serverTold = true
             } catch {
                 DiagnosticLog.info(.connection, "push device delete failed profile=\(profileID)")
             }
         }
+        bury(record, serverTold: serverTold)
         keys.remove(ref: record.ref)
         ledger?.update { $0.removeAll(ref: record.ref) }
         store.remove(profileID: profileID)
@@ -321,10 +330,48 @@ public actor PushRegistration {
     /// Clear All: forgets every registration locally.
     public func forgetAll() {
         for record in store.records() {
+            bury(record, serverTold: false)
             keys.remove(ref: record.ref)
             ledger?.update { $0.removeAll(ref: record.ref) }
         }
         store.removeAll()
+    }
+
+    /// Sends the DELETE again for forgotten refs whose server couldn't be told. `connection`
+    /// gives a profile's current connection, nil when the profile or its credentials are gone;
+    /// such an entry just waits out its expiry.
+    public func retryForgottenDeletes(connection: @Sendable (String) async -> ServerConnection?) async {
+        guard let tombstones else { return }
+        let nowMs = Self.milliseconds(now())
+        for entry in tombstones.read().pendingDeletes(now: nowMs) {
+            guard let profileID = entry.pendingProfileID,
+                  let connection = await connection(profileID), connection.serverProtocol == .v2
+            else { continue }
+            do {
+                try await makeRemote(connection).removeDevice(deviceID: entry.ref)
+                tombstones.update { $0.markDeleted(ref: entry.ref) }
+                DiagnosticLog.info(.connection, "push forgotten device deleted profile=\(profileID)")
+            } catch {
+                DiagnosticLog.info(.connection, "push forgotten device delete failed profile=\(profileID)")
+            }
+        }
+    }
+
+    /// Lists a forgotten ref before its keys go, so the extension never sees it keyless and unlisted.
+    private func bury(_ record: PushRegistrationRecord, serverTold: Bool) {
+        let nowMs = Self.milliseconds(now())
+        tombstones?.update {
+            $0.add(
+                ref: record.ref,
+                callbackExpiresAt: record.callbackExpiresAt.map(Self.milliseconds),
+                pendingProfileID: serverTold ? nil : record.profileID,
+                now: nowMs
+            )
+        }
+    }
+
+    private static func milliseconds(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
 
     static func digest(_ token: String) -> String {

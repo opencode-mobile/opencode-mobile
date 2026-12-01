@@ -76,6 +76,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
         messaging: any PushMessaging,
         keys: any PushKeyStore = KeychainPushKeyStore(),
         ledger: any PushLedgerStore = KeychainPushLedgerStore(),
+        tombstones: any PushTombstoneStore = KeychainPushTombstoneStore(),
         registrationStore: any PushRegistrationStore = UserDefaultsPushRegistrationStore(),
         profileStore: any ConnectionProfileStore,
         probing: any ConnectionProbing,
@@ -101,6 +102,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
             keys: keys,
             store: registrationStore,
             ledger: ledger,
+            tombstones: tombstones,
             token: { [messaging] in try await messaging.token() },
             deviceName: UIDevice.current.model
         )
@@ -128,10 +130,17 @@ final class PushNotificationService: PushNotificationSettingsServing {
         messaging.setAPNsToken(deviceToken)
     }
 
-    /// Foreground: re-register what is due and drop notifications the server no longer has.
+    /// Foreground: re-register what is due, tell servers about devices that were forgotten while
+    /// they couldn't be reached, and drop notifications the server no longer has.
     func appBecameActive() async {
         guard isAvailable else { return }
         await refreshAll(tokenChanged: false)
+        let profiles = await profileStore.listProfiles()
+        let probing = probing
+        await registration.retryForgottenDeletes { profileID in
+            guard let profile = profiles.first(where: { $0.id == profileID }) else { return nil }
+            return await PushReplyAddress.connection(for: profile, probing: probing)
+        }
         await reconcile()
     }
 
@@ -258,13 +267,11 @@ final class PushNotificationService: PushNotificationSettingsServing {
         guard let action = PushNotificationAction(actionIdentifier: actionIdentifier, text: text, target: target),
               let profileID = await registration.profileID(ref: target.ref),
               let profile = await profile(id: profileID),
-              var connection = ServerConnection(profile: profile)
+              let connection = await PushReplyAddress.connection(for: profile, probing: probing)
         else {
             DiagnosticLog.warning(.connection, "push action without a target type=\(target.type)")
             return
         }
-        // Push only exists on v2 servers.
-        connection = connection.withProtocol(.v2)
         let client = SessionStateAPIClient(fixedConnection: connection)
         let outcome: PushActionOutcome
         do {
@@ -283,14 +290,19 @@ final class PushNotificationService: PushNotificationSettingsServing {
         }
     }
 
-    /// Replaces the notification with one that says the action failed; its tap opens the session.
+    /// Posts the notification again saying the action failed. It alerts, and keeps its buttons
+    /// and target so the user can try again from it; a reconcile can still remove it.
     private func showFailure(replacing request: UNNotificationRequest, target: PushNotificationTarget) async {
-        let content = UNMutableNotificationContent()
-        content.title = target.title.flatMap { $0.isEmpty ? nil : $0 } ?? request.content.title
-        content.body = String(localized: "push.action_failed", defaultValue: "Couldn’t send that. Open OpenCode to try again.")
-        content.threadIdentifier = request.content.threadIdentifier
-        content.userInfo = [PushNotificationTarget.userInfoKey: target.userInfoValue]
-        try? await center.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
+        let content = PushFailureNotification.content(
+            replacing: request.content,
+            target: target,
+            failureText: String(localized: "push.action_failed", defaultValue: "Couldn’t send that. Open OpenCode to try again.")
+        )
+        do {
+            try await center.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: nil))
+        } catch {
+            DiagnosticLog.warning(.connection, "push failure notice not posted")
+        }
     }
 
     // MARK: Silent pushes and reconcile
@@ -343,7 +355,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
     private func pendingIDs(target: PushNotificationTarget, replySessionID: String) async -> Set<String>? {
         guard let profileID = await registration.profileID(ref: target.ref),
               let profile = await profile(id: profileID),
-              let connection = ServerConnection(profile: profile)?.withProtocol(.v2)
+              let connection = await PushReplyAddress.connection(for: profile, probing: probing)
         else { return nil }
         let client = SessionStateAPIClient(fixedConnection: connection)
         do {
@@ -394,6 +406,52 @@ final class PushNotificationService: PushNotificationSettingsServing {
         if !identifiers.isEmpty {
             center.removeDeliveredNotifications(withIdentifiers: identifiers)
         }
+    }
+}
+
+/// Where a notification reply, a reconcile or a late DELETE is sent: the profile's v2 server
+/// (push only exists there) at the saved address that answers now. A reply can come hours after
+/// the app last checked and on another network, so the app's own choice
+/// (`ServerAddressProbe.betterAddress`: Tailscale first, credentials to one host only) is made
+/// again. Nothing is stored; the active connection keeps its own address.
+enum PushReplyAddress {
+    /// Nil when the profile's stored address is not a URL.
+    static func connection(for profile: ConnectionProfile, probing: any ConnectionProbing) async -> ServerConnection? {
+        var target = profile
+        // One saved address is the stored one: nothing to choose between.
+        if ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs).count > 1,
+           let better = await ServerAddressProbe.betterAddress(for: profile, probing: probing) {
+            target.baseURL = better.baseURL
+        }
+        return ServerConnection(profile: target)?.withProtocol(.v2)
+    }
+}
+
+/// The notification that replaces one whose button failed.
+enum PushFailureNotification {
+    /// `original` with the failure said first. The category (its buttons), thread and target
+    /// stay, and it has a sound, so it alerts again and can be answered again.
+    static func content(
+        replacing original: UNNotificationContent,
+        target: PushNotificationTarget,
+        failureText: String
+    ) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = target.title.flatMap { $0.isEmpty ? nil : $0 } ?? original.title
+        // A second failure doesn't stack the text.
+        let alreadySaid = original.body == failureText || original.body.hasPrefix(failureText + "\n")
+        if original.body.isEmpty {
+            content.body = failureText
+        } else if alreadySaid {
+            content.body = original.body
+        } else {
+            content.body = failureText + "\n" + original.body
+        }
+        content.categoryIdentifier = original.categoryIdentifier
+        content.threadIdentifier = original.threadIdentifier
+        content.sound = .default
+        content.userInfo = [PushNotificationTarget.userInfoKey: target.userInfoValue]
+        return content
     }
 }
 
