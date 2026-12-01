@@ -16,11 +16,51 @@ class PushLedgerTest {
     }
 
     @Test
-    fun aMessageReplacesAnEarlierOrEqualOneButNotALaterOne() {
+    fun aMessageReplacesAnEarlierOneButNotALaterOne() {
         val (afterFirst, _) = PushLedger().message(key, time = 10, now = now)
         assertTrue(afterFirst.message(key, time = 20, now = now).second)
-        assertTrue(afterFirst.message(key, time = 10, now = now).second)
         assertFalse(afterFirst.message(key, time = 5, now = now).second)
+    }
+
+    @Test
+    fun aMessageDeliveredTwiceIsShownOnce() {
+        val (afterFirst, _) = PushLedger().message(key, time = 10, now = now)
+        val (afterSecond, show) = afterFirst.message(key, time = 10, now = now + 1)
+        assertFalse(show)
+        assertEquals(10L, afterSecond.shownTime(key))
+    }
+
+    @Test
+    fun aRepeatedDeliveryDoesNotBringBackAnAnsweredOrReconciledNotification() {
+        val (shown, _) = PushLedger().message(key, time = 10, now = now)
+        val dismissed = shown.dismissed(key)
+        assertEquals(null, dismissed.shownTime(key))
+        assertFalse(dismissed.message(key, time = 10, now = now + 1).second)
+        assertFalse(dismissed.message(key, time = 9, now = now + 1).second)
+    }
+
+    @Test
+    fun aNewerMessageIsShownAfterTheEarlierOneWasDismissed() {
+        val (shown, _) = PushLedger().message(key, time = 10, now = now)
+        val (after, show) = shown.dismissed(key).message(key, time = 11, now = now + 1)
+        assertTrue(show)
+        assertEquals(11L, after.shownTime(key))
+    }
+
+    @Test
+    fun anEntryStoredBeforeSeenTimesStillBlocksItsRepeat() {
+        val stored = PushLedger(mapOf(key to PushLedger.Entry(shownTime = 10, touchedAt = now)))
+        assertFalse(stored.message(key, time = 10, now = now + 1).second)
+        assertFalse(stored.dismissed(key).message(key, time = 10, now = now + 1).second)
+        assertTrue(stored.message(key, time = 11, now = now + 1).second)
+    }
+
+    @Test
+    fun aClearAfterADismissalStillBlocksOnlyWhatIsNotLater() {
+        val (shown, _) = PushLedger().message(key, time = 20, now = now)
+        val (cleared, _) = shown.dismissed(key).clear(key, time = 10, now = now)
+        assertFalse(cleared.message(key, time = 15, now = now).second)
+        assertTrue(cleared.message(key, time = 21, now = now).second)
     }
 
     @Test
