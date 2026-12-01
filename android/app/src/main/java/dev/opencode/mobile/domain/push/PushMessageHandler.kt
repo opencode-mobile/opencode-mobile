@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.push
 
 import android.content.Context
+import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
@@ -62,7 +63,10 @@ class PushMessageHandler
             val message = opened.message
             // Every shown message carries an id (the spec); without one there is nothing to replace or clear.
             val id = message.id
-            val presentation = PushPresenter.present(message, context.getString(R.string.app_name))
+            val presentation =
+                PushPresenter
+                    .present(message, context.getString(R.string.app_name))
+                    ?.forDevice(Build.VERSION.SDK_INT)
             if (id == null || presentation == null) {
                 skipped(if (id == null) "no id" else "no body")
                 return

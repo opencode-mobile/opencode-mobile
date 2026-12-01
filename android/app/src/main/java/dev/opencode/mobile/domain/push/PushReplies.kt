@@ -76,6 +76,42 @@ sealed interface PushReplyRequest {
 
     val needsText: Boolean get() = this is Answer || this is Prompt
 
+    /**
+     * What a failed reply can show again from the request alone, when its notification is gone:
+     * this one button, and the pending ids reconcile needs. An option's label is not part of the
+     * request, so its button reads the value it sends.
+     */
+    fun retryPresentation(title: String): PushPresentation {
+        val action: PushAction
+        val pending: PushPending?
+        when (this) {
+            is Permission -> {
+                action = PushAction.Permission(replySessionID, requestID, decision)
+                pending = PushPending(replySessionID, requestId = requestID, formId = null)
+            }
+            is Option -> {
+                action = PushAction.FormOption(replySessionID, formID, fieldKey, multiselect, label = value, value = value)
+                pending = PushPending(replySessionID, requestId = null, formId = formID)
+            }
+            is Answer -> {
+                action = PushAction.FormText(replySessionID, formID, fieldKey, multiselect)
+                pending = PushPending(replySessionID, requestId = null, formId = formID)
+            }
+            is Prompt -> {
+                action = PushAction.Reply
+                pending = null
+            }
+        }
+        return PushPresentation(
+            channel = if (this is Prompt) PushChannel.Finished else PushChannel.NeedsYou,
+            title = title,
+            text = "",
+            expandedText = "",
+            actions = listOf(action),
+            pending = pending,
+        )
+    }
+
     companion object {
         fun of(action: PushAction): PushReplyRequest =
             when (action) {
@@ -116,7 +152,7 @@ class PushReplySender
                     val result = withTimeoutOrNull(DEADLINE_MS) { send(target, request, text) } ?: PushReplyResult.Failed
                     DiagnosticLog.info(DiagnosticLogArea.Push, "push reply ${request::class.java.simpleName} result=$result")
                     when (result) {
-                        PushReplyResult.Failed -> notifier.showActionFailed(target)
+                        PushReplyResult.Failed -> notifier.showActionFailed(target, request)
                         PushReplyResult.Delivered, PushReplyResult.Settled -> {
                             ledger.update { it.dismissed(target.key) to Unit }
                             notifier.resolve(target, sentText = text.takeIf { result == PushReplyResult.Delivered })

@@ -120,4 +120,95 @@ class PushPresenterTest {
             PushReplySender.answerBody("q0", "a", multiselect = true).answer["q0"],
         )
     }
+
+    @Test
+    fun aMultiselectQuestionHasNoOptionButtons() {
+        val multiselect = form.replace("\"type\":\"string\"", "\"type\":\"multiselect\"")
+        val shown = requireNotNull(present(multiselect))
+        // One button can't say several choices: only the typed answer is left.
+        assertEquals(listOf(PushAction.FormText("ses_child", "frm_1", "q0", multiselect = true)), shown.actions)
+        assertTrue(requireNotNull(present(multiselect.replace("\"custom\":true,", ""))).actions.isEmpty())
+    }
+
+    @Test
+    fun aPermissionWithoutItsResourcesShowsHowManyThereAre() {
+        val counted = permission.replace("\"resources\":[\"git add .\",\"git push origin main\"]", "\"resourceCount\":7")
+        assertEquals("Needs permission: shell\n(7)", requireNotNull(present(counted)).expandedText)
+        val listed = permission.replace("\"action\":\"shell\"", "\"action\":\"shell\",\"resourceCount\":2")
+        assertEquals("Needs permission: shell\ngit add .\ngit push origin main", requireNotNull(present(listed)).expandedText)
+    }
+
+    @Test
+    fun belowAndroid12NothingCanBeAnsweredFromTheNotification() {
+        val shown = requireNotNull(present(permission))
+        assertEquals(shown, shown.forDevice(sdkInt = 31))
+        assertEquals(shown, shown.forDevice(sdkInt = 36))
+        val locked = shown.forDevice(sdkInt = 30)
+        assertTrue(locked.actions.isEmpty())
+        assertTrue(shown.forDevice(sdkInt = 24).actions.isEmpty())
+        // Reconcile still needs the ids, and the text is unchanged.
+        assertEquals(shown.copy(actions = emptyList()), locked)
+    }
+
+    @Test
+    fun aFailedReplyKeepsItsButtonsAndPendingIdsUnderTheFailureText() {
+        val shown = requireNotNull(present(permission))
+        val failed = shown.failed("Couldn't send that.")
+        assertEquals("Couldn't send that.", failed.text)
+        assertEquals("Couldn't send that.\nNeeds permission: shell\ngit add .\ngit push origin main", failed.expandedText)
+        assertEquals(shown.actions, failed.actions)
+        assertEquals(shown.pending, failed.pending)
+        assertEquals(shown.channel, failed.channel)
+        // A second failure doesn't stack the text.
+        assertEquals(failed, failed.failed("Couldn't send that."))
+    }
+
+    @Test
+    fun aPresentationSurvivesTheNotificationExtrasRoundTrip() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        listOf(permission, form).forEach { message ->
+            val shown = requireNotNull(present(message))
+            val text = json.encodeToString(PushPresentation.serializer(), shown)
+            assertEquals(shown, json.decodeFromString(PushPresentation.serializer(), text))
+        }
+        val turn = PushPresentation(PushChannel.Finished, "t", "x", "x", listOf(PushAction.Reply), pending = null)
+        assertEquals(turn, json.decodeFromString(PushPresentation.serializer(), json.encodeToString(PushPresentation.serializer(), turn)))
+    }
+
+    @Test
+    fun aFailedReplyWhoseNotificationIsGoneOffersItsOwnButtonAgain() {
+        val permission = PushReplyRequest.Permission("ses_child", "per_1", "once").retryPresentation("Fix the login bug")
+        assertEquals(listOf(PushAction.Permission("ses_child", "per_1", "once")), permission.actions)
+        assertEquals(PushPending("ses_child", requestId = "per_1", formId = null), permission.pending)
+        assertEquals(PushChannel.NeedsYou, permission.channel)
+        assertEquals("Couldn't send that.", permission.failed("Couldn't send that.").expandedText)
+
+        val answer = PushReplyRequest.Answer("ses_child", "frm_1", "q0", multiselect = false).retryPresentation("t")
+        assertEquals(listOf(PushAction.FormText("ses_child", "frm_1", "q0", multiselect = false)), answer.actions)
+        assertEquals(PushPending("ses_child", requestId = null, formId = "frm_1"), answer.pending)
+
+        val option = PushReplyRequest.Option("ses_child", "frm_1", "q0", multiselect = false, value = "sqlite").retryPresentation("t")
+        assertEquals("sqlite", (option.actions.single() as PushAction.FormOption).value)
+
+        val prompt = PushReplyRequest.Prompt("ses_parent").retryPresentation("t")
+        assertEquals(listOf(PushAction.Reply), prompt.actions)
+        assertNull(prompt.pending)
+        assertEquals(PushChannel.Finished, prompt.channel)
+    }
+
+    @Test
+    fun everyTapTargetAndButtonHasItsOwnIntentIdentity() {
+        val first = "3f1c2b8e-9d4a-4c6e-8b7f-2a1d0e9c8b7a:per_1"
+        val second = "3f1c2b8e-9d4a-4c6e-8b7f-2a1d0e9c8b7a:per_2"
+        val identities =
+            listOf(first, second).flatMap { key ->
+                listOf(PushIntentIdentity.open(key)) +
+                    (0..2).flatMap { slot -> listOf(true, false).map { typed -> PushIntentIdentity.action(key, slot, typed) } }
+            }
+        assertEquals(identities.size, identities.toSet().size)
+        // An id is the server's text: it can't add path segments or end the URI early.
+        val odd = PushIntentIdentity.action("ref:a/b?c#d e", slot = 0, typed = false)
+        assertEquals("opencode-push://notification/ref%3Aa%2Fb%3Fc%23d+e/action/0/tap", odd)
+        assertTrue(PushIntentIdentity.open("ref:a/open") != PushIntentIdentity.open("ref:a"))
+    }
 }
