@@ -111,6 +111,35 @@ object ServerAddressProbe {
         return Resolution(answers, chosen, probeAuthenticated(chosen, username, password, probing))
     }
 
+    /**
+     * Resolve the saved address list and keep the winner on the same profile id.
+     * Empty [ConnectionProfile.serverUrls] skips this and uses the stored baseUrl.
+     * Candidates are swept without credentials; the password goes to the one chosen host,
+     * and only a host that accepted it wins. A rejected password or no answer at all leaves
+     * the stored baseUrl alone, and the later single-URL probe fails as usual.
+     */
+    suspend fun reachableProfile(
+        profile: ConnectionProfile,
+        probing: ConnectionProbing,
+    ): ConnectionProfile {
+        if (profile.serverUrls.isEmpty()) return profile
+        val urls = ConnectionProfileIdentity.normalizeServerUrls(profile.serverUrls)
+        if (urls.isEmpty()) return profile
+        val resolution =
+            resolve(
+                urls = urls,
+                username = profile.username,
+                password = profile.password,
+                currentBaseUrl = profile.baseUrl,
+                probing = probing,
+            )
+        val winner = resolution.chosen ?: return profile
+        val detected = resolution.reachableProtocol ?: return profile
+        val normalizedWinner = ConnectionProfileIdentity.normalizeBaseUrl(winner)
+        if (normalizedWinner == ConnectionProfileIdentity.normalizeBaseUrl(profile.baseUrl)) return profile
+        return profile.copy(baseUrl = normalizedWinner, serverProtocol = detected)
+    }
+
     /** Health request to every candidate with no `Authorization` header. */
     suspend fun probeUnauthenticated(
         urls: List<String>,
