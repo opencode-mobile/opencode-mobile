@@ -1755,10 +1755,12 @@
     <string name="push_settings_level_everything_subtitle">ပြီးဆုံးပြီး မအောင်မြင်သော ဆက်ရှင်များလည်း</string>
     <string name="push_settings_status_unavailable">ဤဗားရှင်းတွင် မရနိုင်ပါ</string>
     <string name="push_settings_status_requires_v2">opencode v2 လိုအပ်သည်</string>
-    <string name="push_settings_status_not_offered">ဤဆာဗာသည် အကြောင်းကြားချက်များ မပေးပါ</string>
-    <string name="push_settings_status_relay_not_allowed">ဤဆာဗာသည် ဤအက်ပ်၏ အကြောင်းကြားချက် ရီလေးကို ခွင့်မပြုသေးပါ။</string>
     <string name="push_settings_status_permission_denied">စနစ်ဆက်တင်များတွင် OpenCode အတွက် အကြောင်းကြားချက်များ ပိတ်ထားသည်။</string>
     <string name="push_settings_status_failed">အကြောင်းကြားချက်များကို ပြောင်း၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="push_settings_status_plugin_needed">ဤဆာဗာသည် OpenCode Mobile အကြောင်းကြားချက် ပလပ်ဂင် လိုအပ်သည်။</string>
+    <string name="push_settings_action_setup_plugin">စနစ်ထည့်ရန်</string>
+    <string name="push_settings_status_plugin_installing">ပလပ်ဂင် ဖွင့်လာရန် စောင့်နေသည်…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile အကြောင်းကြားချက် ပလပ်ဂင်ကို အသုံးပြုနေသည်။</string>
     <string name="push_action_always_allow">အမြဲခွင့်ပြုရန်</string>
     <string name="push_action_answer">ဖြေရန်</string>
     <string name="push_action_reply">ပြန်စာပို့ရန်</string>

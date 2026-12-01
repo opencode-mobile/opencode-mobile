@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.push.PushLevel
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -63,6 +64,8 @@ fun ServerNotificationsSection(
                     } else {
                         viewModel.onPermissionResult(granted = false)
                     }
+                // Opens the install session, switching to this profile first when needed.
+                is ServerNotificationsEvent.OpenSession -> PushDeepLinks.open(event.link)
             }
         }
     }
@@ -76,6 +79,7 @@ fun ServerNotificationsSection(
         state = state,
         onSelect = viewModel::select,
         onRetry = viewModel::retry,
+        onSetUpPlugin = viewModel::setUpPlugin,
         onOpenSystemSettings = {
             val intent =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -96,6 +100,7 @@ fun ServerNotificationsContent(
     onRetry: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onSetUpPlugin: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxWidth().testTag("serverNotifications"),
@@ -110,7 +115,7 @@ fun ServerNotificationsContent(
                 onClick = { onSelect(level) },
             )
         }
-        ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings)
+        ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings, onSetUpPlugin)
     }
 }
 
@@ -119,6 +124,7 @@ private fun ServerNotificationsNotice(
     status: ServerNotificationsStatus,
     onRetry: () -> Unit,
     onOpenSystemSettings: () -> Unit,
+    onSetUpPlugin: () -> Unit,
 ) {
     val retry = OpenCodeInlineNoticeAction(stringResource(R.string.common_retry), onRetry)
     val (message, action, tone) =
@@ -128,16 +134,22 @@ private fun ServerNotificationsNotice(
                 Triple(stringResource(R.string.push_settings_status_unavailable), null, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.RequiresV2 ->
                 Triple(stringResource(R.string.push_settings_status_requires_v2), null, OpenCodeInlineNoticeTone.Neutral)
-            ServerNotificationsStatus.NotOffered ->
-                Triple(stringResource(R.string.push_settings_status_not_offered), null, OpenCodeInlineNoticeTone.Neutral)
-            ServerNotificationsStatus.RelayNotAllowed ->
-                Triple(stringResource(R.string.push_settings_status_relay_not_allowed), retry, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.PermissionDenied ->
                 Triple(
                     stringResource(R.string.push_settings_status_permission_denied),
                     OpenCodeInlineNoticeAction(stringResource(R.string.dictation_action_open_settings), onOpenSystemSettings),
                     OpenCodeInlineNoticeTone.Error,
                 )
+            ServerNotificationsStatus.PluginNeeded ->
+                Triple(
+                    stringResource(R.string.push_settings_status_plugin_needed),
+                    OpenCodeInlineNoticeAction(stringResource(R.string.push_settings_action_setup_plugin), onSetUpPlugin),
+                    OpenCodeInlineNoticeTone.Neutral,
+                )
+            ServerNotificationsStatus.PluginInstalling ->
+                Triple(stringResource(R.string.push_settings_status_plugin_installing), null, OpenCodeInlineNoticeTone.Neutral)
+            ServerNotificationsStatus.UsingPlugin ->
+                Triple(stringResource(R.string.push_settings_status_using_plugin), null, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.Failed ->
                 Triple(stringResource(R.string.push_settings_status_failed), retry, OpenCodeInlineNoticeTone.Error)
         }
@@ -188,10 +200,10 @@ private fun LevelRow(
 
 @Preview(showBackground = true)
 @Composable
-private fun ServerNotificationsRelayPreview() {
+private fun ServerNotificationsUsingPluginPreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
-            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.RelayNotAllowed),
+            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.UsingPlugin),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},
@@ -205,6 +217,19 @@ private fun ServerNotificationsUnavailablePreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
             state = ServerNotificationsUiState("Studio", PushLevel.Off, ServerNotificationsStatus.Unavailable),
+            onSelect = {},
+            onRetry = {},
+            onOpenSystemSettings = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ServerNotificationsPluginNeededPreview() {
+    OpenCodeTheme {
+        ServerNotificationsContent(
+            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.PluginNeeded),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},

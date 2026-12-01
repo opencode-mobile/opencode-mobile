@@ -1959,10 +1959,12 @@
     <string name="push_settings_level_everything_subtitle">También sesiones terminadas y fallidas</string>
     <string name="push_settings_status_unavailable">No disponible en esta versión</string>
     <string name="push_settings_status_requires_v2">Requiere opencode v2</string>
-    <string name="push_settings_status_not_offered">Este servidor no ofrece notificaciones</string>
-    <string name="push_settings_status_relay_not_allowed">Este servidor aún no permite el relé de notificaciones de esta app.</string>
     <string name="push_settings_status_permission_denied">Las notificaciones de OpenCode están desactivadas en los ajustes del sistema.</string>
     <string name="push_settings_status_failed">No se pudieron cambiar las notificaciones. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="push_settings_status_plugin_needed">Este servidor necesita el plugin de notificaciones de OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Configurar</string>
+    <string name="push_settings_status_plugin_installing">Esperando a que se cargue el plugin…</string>
+    <string name="push_settings_status_using_plugin">Usando el plugin de notificaciones de OpenCode Mobile.</string>
     <string name="push_action_always_allow">Permitir siempre</string>
     <string name="push_action_answer">Responder</string>
     <string name="push_action_reply">Responder</string>

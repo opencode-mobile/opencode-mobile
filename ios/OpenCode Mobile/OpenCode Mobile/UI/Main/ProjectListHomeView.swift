@@ -726,8 +726,20 @@ struct ProjectListHomeView: View {
     /// Opens a tapped notification's server and session (#1171).
     private func handlePushOpen() {
         guard let request = pushNavigation.consume() else { return }
+        // A tap or the plugin setup can come from Settings or the server editor; the session
+        // opens on Home's stack once those are closed.
+        let covered = connectionSetupPresentation != nil || showSettings
+        connectionSetupPresentation = nil
+        showSettings = false
         if viewModel.uiState.servers.active?.id == request.profileID {
-            openPushSession(request)
+            if covered {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    openPushSession(request)
+                }
+            } else {
+                openPushSession(request)
+            }
             return
         }
         pushOpenAfterSwitch = request

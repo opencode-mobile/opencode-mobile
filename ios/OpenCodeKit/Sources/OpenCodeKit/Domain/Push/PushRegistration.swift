@@ -19,6 +19,9 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
     public var publicKey: String?
     /// When the server last accepted a registration.
     public var registeredAt: Date?
+    /// Where the device is registered: core push or the notifications plugin. Nil in records
+    /// saved before the plugin existed, which were all core.
+    public var path: PushRegistrationPath?
 
     public init(
         profileID: String,
@@ -30,7 +33,8 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
         tokenDigest: String? = nil,
         platform: String = "ios",
         publicKey: String? = nil,
-        registeredAt: Date? = nil
+        registeredAt: Date? = nil,
+        path: PushRegistrationPath? = nil
     ) {
         self.profileID = profileID
         self.ref = ref
@@ -42,7 +46,11 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
         self.platform = platform
         self.publicKey = publicKey
         self.registeredAt = registeredAt
+        self.path = path
     }
+
+    /// The path a server-side delete or update goes to.
+    public var registeredPath: PushRegistrationPath { path ?? .core }
 }
 
 nonisolated public protocol PushRegistrationStore: Sendable {
@@ -110,13 +118,12 @@ public nonisolated final class UserDefaultsPushRegistrationStore: PushRegistrati
 /// What turning a level on or off came to.
 public nonisolated enum PushRegistrationOutcome: Equatable, Sendable {
     case off
-    case registered(PushNotificationLevel)
+    case registered(PushNotificationLevel, PushRegistrationPath)
     /// v1 server.
     case requiresV2
-    /// `GET /api/experimental/push` answered 404.
-    case notOffered
-    /// The server refused the relay's callback URL. The choice is kept for a later retry.
-    case relayNotAllowed
+    /// Core push doesn't offer push or refuses this app's relay, and the notifications plugin
+    /// doesn't answer. The choice is kept so a later refresh (or the plugin setup) can succeed.
+    case pluginNeeded
     /// Push isn't available in this build (no relay, no Firebase).
     case unavailable
     /// Anything else: offline, a timeout, the relay or the server failing. Nothing was saved.
@@ -128,7 +135,11 @@ public nonisolated enum PushRegistrationOutcome: Equatable, Sendable {
 ///
 /// - A saved callback is reused while more than 3 days remain and the token, platform and
 ///   public key are unchanged; otherwise a new one is minted.
-/// - A choice is saved only once the server accepted it, except a relay refusal, which keeps the
+/// - Core push is always tried first. When core doesn't offer push (404) or refuses the relay, the
+///   device goes through the notifications plugin's RPC if its `info` answers; otherwise the
+///   outcome is `pluginNeeded`. A plugin registration moves to core once core accepts the relay,
+///   and the plugin's copy is removed so each event is delivered once.
+/// - A choice is saved only once the server accepted it, except `pluginNeeded`, which keeps the
 ///   choice so a later refresh can succeed.
 /// - Off, or forgetting a profile, sends DELETE and forgets the ref, keys and callback. The ref
 ///   goes on the tombstone list, so a push the server still sends for it shows nothing; a DELETE
@@ -193,14 +204,25 @@ public actor PushRegistration {
         guard connection.serverProtocol == .v2 else { return .requiresV2 }
         guard let relay else { return .unavailable }
         let remote = makeRemote(connection)
+        let coreOffered: Bool
         do {
-            guard try await remote.offersPush() else { return .notOffered }
+            coreOffered = try await remote.offersPush()
         } catch PushRemoteError.unsupportedProtocol {
             return .requiresV2
         } catch {
             DiagnosticLog.warning(.connection, "push offer check failed profile=\(profileID)")
             return .failed
         }
+        let previous = store.record(profileID: profileID)
+        // Without core, ask the plugin before minting anything.
+        if !coreOffered {
+            switch await pluginAvailability(remote) {
+            case nil: return .failed
+            case false?: return keepForLater(level: level, previous: previous, profileID: profileID)
+            case true?: break
+            }
+        }
+
         let fcmToken: String
         do {
             guard let value = try await token(), !value.isEmpty else { return .failed }
@@ -210,7 +232,6 @@ public actor PushRegistration {
             return .failed
         }
 
-        let previous = store.record(profileID: profileID)
         // A ref whose private key is gone (a backup restored onto another phone) starts over.
         let reusable = previous.flatMap { keys.privateKey(ref: $0.ref) != nil ? $0 : nil }
         let ref = reusable?.ref ?? PushCrypto.newRef()
@@ -257,7 +278,8 @@ public actor PushRegistration {
             tokenDigest: digest,
             platform: platform,
             publicKey: publicKey,
-            registeredAt: reusable?.registeredAt
+            registeredAt: reusable?.registeredAt,
+            path: reusable?.path
         )
         let registration = PushDeviceRegistration(
             deviceID: ref,
@@ -268,34 +290,101 @@ public actor PushRegistration {
             name: deviceName,
             level: level
         )
+
+        var serverKey: String?
+        var path = PushRegistrationPath.core
+        if coreOffered {
+            do {
+                serverKey = try await remote.registerDevice(registration)
+            } catch PushRemoteError.relayNotAllowed, PushRemoteError.notOffered {
+                DiagnosticLog.info(.connection, "push core refused the relay profile=\(profileID)")
+            } catch {
+                DiagnosticLog.warning(.connection, "push device register failed profile=\(profileID)")
+                if isNewRef { keys.remove(ref: ref) }
+                return .failed
+            }
+            if serverKey == nil {
+                switch await pluginAvailability(remote) {
+                case nil:
+                    if isNewRef { keys.remove(ref: ref) }
+                    return .failed
+                case false?:
+                    // Keys and callback stay with the kept choice for the next try.
+                    store.save(record)
+                    return .pluginNeeded
+                case true?:
+                    break
+                }
+            }
+        }
+        if serverKey == nil {
+            path = .plugin
+            do {
+                serverKey = try await remote.pluginRegisterDevice(registration)
+            } catch PushRemoteError.pluginUnavailable {
+                store.save(record)
+                return .pluginNeeded
+            } catch {
+                DiagnosticLog.warning(.connection, "push plugin register failed profile=\(profileID)")
+                if isNewRef { keys.remove(ref: ref) }
+                return .failed
+            }
+        }
         do {
-            let serverKey = try await remote.registerDevice(registration)
-            let shared = try PushCrypto.sharedKey(privateKey: privateKey, serverPublicKey: serverKey, ref: ref)
+            let shared = try PushCrypto.sharedKey(privateKey: privateKey, serverPublicKey: serverKey ?? "", ref: ref)
             try keys.saveSharedKey(shared, ref: ref)
-        } catch PushRemoteError.relayNotAllowed {
-            DiagnosticLog.info(.connection, "push relay not allowed by server profile=\(profileID)")
-            store.save(record)
-            return .relayNotAllowed
-        } catch PushRemoteError.notOffered {
-            if isNewRef { keys.remove(ref: ref) }
-            return .notOffered
         } catch {
-            DiagnosticLog.warning(.connection, "push device register failed profile=\(profileID)")
+            DiagnosticLog.warning(.connection, "push server key unusable profile=\(profileID)")
             if isNewRef { keys.remove(ref: ref) }
             return .failed
         }
         if let previous, previous.ref != ref {
             // The old device would keep sending boxes this phone can no longer open.
-            let removed = (try? await remote.removeDevice(deviceID: previous.ref)) != nil
+            let removed = (try? await remote.removeDevice(deviceID: previous.ref, path: previous.registeredPath)) != nil
             bury(previous, serverTold: removed)
             keys.remove(ref: previous.ref)
             ledger?.update { $0.removeAll(ref: previous.ref) }
+        } else if let previous, previous.accepted, previous.path == .plugin, path == .core {
+            // Moved to core: the plugin's copy would deliver every event a second time.
+            do {
+                try await remote.pluginRemoveDevice(deviceID: ref)
+                DiagnosticLog.info(.connection, "push moved from plugin to core profile=\(profileID)")
+            } catch {
+                DiagnosticLog.info(.connection, "push plugin remove after move failed profile=\(profileID)")
+            }
         }
         record.accepted = true
         record.registeredAt = now()
+        record.path = path
         store.save(record)
-        DiagnosticLog.info(.connection, "push registered profile=\(profileID) level=\(level.rawValue)")
-        return .registered(level)
+        DiagnosticLog.info(.connection, "push registered profile=\(profileID) level=\(level.rawValue) path=\(path.rawValue)")
+        return .registered(level, path)
+    }
+
+    /// True when the plugin's `info` answers, false when it doesn't, nil when the server couldn't
+    /// be asked at all.
+    private func pluginAvailability(_ remote: any PushRemote) async -> Bool? {
+        do {
+            return try await remote.pluginInfo() != nil
+        } catch {
+            DiagnosticLog.info(.connection, "push plugin info failed")
+            return nil
+        }
+    }
+
+    /// Plugin needed: keep the choice (unaccepted) so a refresh or the plugin setup retries it.
+    private func keepForLater(level: PushNotificationLevel, previous: PushRegistrationRecord?, profileID: String) -> PushRegistrationOutcome {
+        var kept = previous ?? PushRegistrationRecord(profileID: profileID, ref: PushCrypto.newRef(), level: level)
+        kept.level = level
+        kept.accepted = false
+        store.save(kept)
+        return .pluginNeeded
+    }
+
+    /// Whether the plugin's `info` answers on this connection. Nil when it couldn't be asked.
+    public func pluginAnswers(connection: ServerConnection) async -> Bool? {
+        guard connection.serverProtocol == .v2 else { return false }
+        return await pluginAvailability(makeRemote(connection))
     }
 
     /// Registers again when the FCM token changed, the server hasn't accepted the choice yet, or
@@ -315,7 +404,7 @@ public actor PushRegistration {
         var serverTold = false
         if let connection, connection.serverProtocol == .v2 {
             do {
-                try await makeRemote(connection).removeDevice(deviceID: record.ref)
+                try await makeRemote(connection).removeDevice(deviceID: record.ref, path: record.registeredPath)
                 serverTold = true
             } catch {
                 DiagnosticLog.info(.connection, "push device delete failed profile=\(profileID)")
@@ -348,7 +437,7 @@ public actor PushRegistration {
                   let connection = await connection(profileID), connection.serverProtocol == .v2
             else { continue }
             do {
-                try await makeRemote(connection).removeDevice(deviceID: entry.ref)
+                try await makeRemote(connection).removeDevice(deviceID: entry.ref, path: entry.pendingPath ?? .core)
                 tombstones.update { $0.markDeleted(ref: entry.ref) }
                 DiagnosticLog.info(.connection, "push forgotten device deleted profile=\(profileID)")
             } catch {
@@ -365,6 +454,7 @@ public actor PushRegistration {
                 ref: record.ref,
                 callbackExpiresAt: record.callbackExpiresAt.map(Self.milliseconds),
                 pendingProfileID: serverTold ? nil : record.profileID,
+                pendingPath: serverTold ? nil : record.path,
                 now: nowMs
             )
         }

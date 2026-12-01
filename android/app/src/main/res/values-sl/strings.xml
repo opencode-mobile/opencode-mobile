@@ -2061,10 +2061,12 @@
     <string name="push_settings_level_everything_subtitle">Tudi končane in neuspele seje</string>
     <string name="push_settings_status_unavailable">V tej različici ni na voljo</string>
     <string name="push_settings_status_requires_v2">Zahteva opencode v2</string>
-    <string name="push_settings_status_not_offered">Ta strežnik ne ponuja obvestil</string>
-    <string name="push_settings_status_relay_not_allowed">Ta strežnik še ne dovoli posrednika obvestil te aplikacije.</string>
     <string name="push_settings_status_permission_denied">Obvestila za OpenCode so izklopljena v sistemskih nastavitvah.</string>
     <string name="push_settings_status_failed">Obvestil ni bilo mogoče spremeniti. Preverite povezavo in poskusite znova.</string>
+    <string name="push_settings_status_plugin_needed">Ta strežnik potrebuje vtičnik za obvestila OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Nastavi</string>
+    <string name="push_settings_status_plugin_installing">Čakanje na nalaganje vtičnika…</string>
+    <string name="push_settings_status_using_plugin">Uporablja se vtičnik za obvestila OpenCode Mobile.</string>
     <string name="push_action_always_allow">Vedno dovoli</string>
     <string name="push_action_answer">Odgovori</string>
     <string name="push_action_reply">Odgovori</string>

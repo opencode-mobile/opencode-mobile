@@ -71,6 +71,11 @@ object PushDeepLinks {
     /** `Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`, as a number so the rule has no Android in it. */
     private const val LAUNCHED_FROM_HISTORY = 0x00100000
 
+    /** Opens [link] from inside the app, the same way a tapped notification does (#1171 plugin setup). */
+    fun open(link: PushDeepLink) {
+        pending.value = link
+    }
+
     fun consume(link: PushDeepLink) {
         pending.compareAndSet(link, null)
     }

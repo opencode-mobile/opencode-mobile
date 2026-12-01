@@ -35,15 +35,25 @@ struct PushNotificationsSection: View {
                     message: notice,
                     tone: model.state.status == .failed ? .error : .neutral,
                     variant: .banner,
-                    action: model.state.offersSystemSettings
-                        ? OpenCodeInlineNoticeAction(title: "dictation.action.open_settings", action: openSystemSettings)
-                        : nil
+                    action: noticeAction
                 )
                 .accessibilityIdentifier("pushNotificationsNotice")
             }
         }
         .task { await model.load() }
         .accessibilityIdentifier("pushNotificationsSection")
+    }
+
+    private var noticeAction: OpenCodeInlineNoticeAction? {
+        if model.state.offersSystemSettings {
+            return OpenCodeInlineNoticeAction(title: "dictation.action.open_settings", action: openSystemSettings)
+        }
+        if model.state.offersPluginSetup {
+            return OpenCodeInlineNoticeAction(title: "push.settings.action.setup_plugin") {
+                Task { await model.setUpPlugin() }
+            }
+        }
+        return nil
     }
 
     private func levelRow(_ level: PushNotificationLevel) -> some View {
@@ -91,8 +101,9 @@ struct PushNotificationsSection: View {
         case .none: nil
         case .unavailableInBuild: "push.settings.status.unavailable"
         case .requiresV2: "push.settings.status.requires_v2"
-        case .notOffered: "push.settings.status.not_offered"
-        case .relayNotAllowed: "push.settings.status.relay_not_allowed"
+        case .pluginNeeded: "push.settings.status.plugin_needed"
+        case .pluginInstalling: "push.settings.status.plugin_installing"
+        case .usingPlugin: "push.settings.status.using_plugin"
         case .permissionDenied: "push.settings.status.permission_denied"
         case .failed: "push.settings.status.failed"
         }

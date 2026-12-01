@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Ka lõppenud ja nurjunud seansid</string>
     <string name="push_settings_status_unavailable">Selles versioonis pole saadaval</string>
     <string name="push_settings_status_requires_v2">Vajab opencode v2</string>
-    <string name="push_settings_status_not_offered">See server ei paku teavitusi</string>
-    <string name="push_settings_status_relay_not_allowed">See server ei luba veel selle rakenduse teavituste vahendajat.</string>
     <string name="push_settings_status_permission_denied">OpenCode’i teavitused on süsteemi seadetes välja lülitatud.</string>
     <string name="push_settings_status_failed">Teavitusi ei õnnestunud muuta. Kontrolli ühendust ja proovi uuesti.</string>
+    <string name="push_settings_status_plugin_needed">See server vajab OpenCode Mobile’i teavituste pistikprogrammi.</string>
+    <string name="push_settings_action_setup_plugin">Seadista</string>
+    <string name="push_settings_status_plugin_installing">Ootan pistikprogrammi laadimist…</string>
+    <string name="push_settings_status_using_plugin">Kasutusel on OpenCode Mobile’i teavituste pistikprogramm.</string>
     <string name="push_action_always_allow">Luba alati</string>
     <string name="push_action_answer">Vasta</string>
     <string name="push_action_reply">Vasta</string>

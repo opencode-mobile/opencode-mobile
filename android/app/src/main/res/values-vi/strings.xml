@@ -1755,10 +1755,12 @@
     <string name="push_settings_level_everything_subtitle">Cả phiên đã xong và thất bại</string>
     <string name="push_settings_status_unavailable">Không có trong bản dựng này</string>
     <string name="push_settings_status_requires_v2">Yêu cầu opencode v2</string>
-    <string name="push_settings_status_not_offered">Máy chủ này không hỗ trợ thông báo</string>
-    <string name="push_settings_status_relay_not_allowed">Máy chủ này chưa cho phép bộ chuyển tiếp thông báo của ứng dụng này.</string>
     <string name="push_settings_status_permission_denied">Thông báo cho OpenCode đang tắt trong cài đặt hệ thống.</string>
     <string name="push_settings_status_failed">Không thể thay đổi thông báo. Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="push_settings_status_plugin_needed">Máy chủ này cần plugin thông báo của OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Thiết lập</string>
+    <string name="push_settings_status_plugin_installing">Đang chờ plugin tải…</string>
+    <string name="push_settings_status_using_plugin">Đang dùng plugin thông báo của OpenCode Mobile.</string>
     <string name="push_action_always_allow">Luôn cho phép</string>
     <string name="push_action_answer">Trả lời</string>
     <string name="push_action_reply">Phản hồi</string>

@@ -24,6 +24,8 @@ public nonisolated struct PushTombstones: Codable, Equatable, Sendable {
         public var expiresAt: Int64
         /// The profile whose server hasn't confirmed the DELETE yet; nil once it has.
         public var pendingProfileID: String?
+        /// Where that DELETE goes (core or the notifications plugin); nil means core.
+        public var pendingPath: PushRegistrationPath?
     }
 
     public private(set) var entries: [Entry] = []
@@ -32,13 +34,25 @@ public nonisolated struct PushTombstones: Codable, Equatable, Sendable {
 
     /// Lists `ref`. `callbackExpiresAt` is when the server stops being able to push for it;
     /// `pendingProfileID` names the profile to retry the DELETE with, nil when it went through.
-    public mutating func add(ref: String, callbackExpiresAt: Int64?, pendingProfileID: String?, now: Int64) {
+    public mutating func add(
+        ref: String,
+        callbackExpiresAt: Int64?,
+        pendingProfileID: String?,
+        pendingPath: PushRegistrationPath? = nil,
+        now: Int64
+    ) {
         expire(now: now)
         let latest = now + Self.maximumRetentionMilliseconds
         let expiresAt = min(callbackExpiresAt ?? (now + Self.defaultRetentionMilliseconds), latest)
         entries.removeAll { $0.ref == ref }
         guard expiresAt > now else { return }
-        entries.append(Entry(ref: ref, forgottenAt: now, expiresAt: expiresAt, pendingProfileID: pendingProfileID))
+        entries.append(Entry(
+            ref: ref,
+            forgottenAt: now,
+            expiresAt: expiresAt,
+            pendingProfileID: pendingProfileID,
+            pendingPath: pendingProfileID == nil ? nil : pendingPath
+        ))
         if entries.count > Self.maximumCount {
             // Oldest first: the newest forgotten refs are the ones still likely to get pushes.
             entries = Array(entries.sorted { $0.forgottenAt < $1.forgottenAt }.suffix(Self.maximumCount))

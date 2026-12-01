@@ -54,6 +54,14 @@ protocol PushNotificationSettingsServing: AnyObject {
     func authorization() async -> PushAuthorization
     func requestAuthorization() async -> PushAuthorization
     func setLevel(_ level: PushNotificationLevel, profileID: String) async -> PushRegistrationOutcome
+    /// Whether the notifications plugin's `info` answers; nil when the server couldn't be asked.
+    func pluginAnswers(profileID: String) async -> Bool?
+    /// Opens a new session on the profile with the plugin install prompt, shows it, and starts
+    /// waiting for the plugin. False when the session or the prompt couldn't be created.
+    func startPluginSetup(profileID: String, level: PushNotificationLevel) async -> Bool
+    func isSettingUpPlugin(profileID: String) -> Bool
+    /// The running setup's result once the wait ends; nil when none is running.
+    func pluginSetupOutcome(profileID: String) async -> PushRegistrationOutcome?
 }
 
 /// Push notifications for OpenCode Mobile (#1171): registration per Connection Profile, the
@@ -74,6 +82,9 @@ final class PushNotificationService: PushNotificationSettingsServing {
     private let enabled: () -> Bool
     private var tokenTask: Task<Void, Never>?
     private var started = false
+    private let pluginWaiter: PushPluginWaiter
+    /// Plugin setups waiting for `info`, by profile. They outlive the settings screen.
+    private var pluginSetups: [String: Task<PushRegistrationOutcome, Never>] = [:]
 
     init(
         messaging: any PushMessaging,
@@ -86,8 +97,10 @@ final class PushNotificationService: PushNotificationSettingsServing {
         activeProfileID: @escaping () -> String?,
         focusedSessionID: @escaping () -> String?,
         center: UNUserNotificationCenter = .current(),
-        enabled: @escaping () -> Bool = { true }
+        enabled: @escaping () -> Bool = { true },
+        pluginWaiter: PushPluginWaiter = PushPluginWaiter()
     ) {
+        self.pluginWaiter = pluginWaiter
         self.messaging = messaging
         self.keys = keys
         self.ledger = ledger
@@ -221,6 +234,62 @@ final class PushNotificationService: PushNotificationSettingsServing {
             if isAvailable { UIApplication.shared.registerForRemoteNotifications() }
         }
         return await registration.setLevel(level, connection: connection)
+    }
+
+    // MARK: Plugin setup
+
+    func pluginAnswers(profileID: String) async -> Bool? {
+        guard let profile = await profile(id: profileID),
+              let connection = await connection(for: profile)
+        else { return nil }
+        return await registration.pluginAnswers(connection: connection)
+    }
+
+    func startPluginSetup(profileID: String, level: PushNotificationLevel) async -> Bool {
+        // Setting up starts new work, so it waits for the same gate as registering.
+        guard isAvailable else { return false }
+        guard pluginSetups[profileID] == nil else { return true }
+        guard let profile = await profile(id: profileID),
+              let connection = await connection(for: profile), connection.serverProtocol == .v2
+        else { return false }
+        let directory = await profileStore.addedWorktrees(profileID: profileID).first
+        let session: SessionInfoV2
+        do {
+            session = try await PushPluginSetupSession.start(connection: connection, directory: directory)
+        } catch {
+            DiagnosticLog.warning(.connection, "push plugin setup session failed profile=\(profileID)", error: error)
+            return false
+        }
+        DiagnosticLog.info(.connection, "push plugin setup started profile=\(profileID)")
+        PushNavigation.shared.request(PushOpenRequest(
+            profileID: profileID,
+            sessionID: session.id,
+            directory: session.directory ?? directory,
+            title: session.title
+        ))
+        let waiter = pluginWaiter
+        pluginSetups[profileID] = Task { [weak self] in
+            let loaded = await waiter.wait { [weak self] in
+                await self?.pluginAnswers(profileID: profileID)
+            }
+            guard let self else { return .failed }
+            defer { self.pluginSetups[profileID] = nil }
+            guard loaded else {
+                DiagnosticLog.info(.connection, "push plugin did not load in time profile=\(profileID)")
+                return .pluginNeeded
+            }
+            return await self.setLevel(level, profileID: profileID)
+        }
+        return true
+    }
+
+    func isSettingUpPlugin(profileID: String) -> Bool {
+        pluginSetups[profileID] != nil
+    }
+
+    func pluginSetupOutcome(profileID: String) async -> PushRegistrationOutcome? {
+        guard let task = pluginSetups[profileID] else { return nil }
+        return await task.value
     }
 
     /// A removed profile: DELETE its device with the credentials it had, then forget everything.

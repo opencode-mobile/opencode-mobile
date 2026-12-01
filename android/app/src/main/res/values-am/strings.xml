@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">የተጠናቀቁ እና ያልተሳኩ ክፍለ ጊዜዎችንም</string>
     <string name="push_settings_status_unavailable">በዚህ ግንባታ ውስጥ አይገኝም</string>
     <string name="push_settings_status_requires_v2">opencode v2 ያስፈልጋል</string>
-    <string name="push_settings_status_not_offered">ይህ አገልጋይ ማሳወቂያዎችን አያቀርብም</string>
-    <string name="push_settings_status_relay_not_allowed">ይህ አገልጋይ የዚህን መተግበሪያ የማሳወቂያ ማስተላለፊያ ገና አይፈቅድም።</string>
     <string name="push_settings_status_permission_denied">ለOpenCode ማሳወቂያዎች በስርዓት ቅንጅቶች ውስጥ ጠፍተዋል።</string>
     <string name="push_settings_status_failed">ማሳወቂያዎችን መቀየር አልተቻለም። ግንኙነቱን ያረጋግጡ እና እንደገና ይሞክሩ።</string>
+    <string name="push_settings_status_plugin_needed">ይህ አገልጋይ የOpenCode Mobile ማሳወቂያዎች ተሰኪ ያስፈልገዋል።</string>
+    <string name="push_settings_action_setup_plugin">ያዋቅሩ</string>
+    <string name="push_settings_status_plugin_installing">ተሰኪው እስኪጫን በመጠበቅ ላይ…</string>
+    <string name="push_settings_status_using_plugin">የOpenCode Mobile ማሳወቂያዎች ተሰኪን በመጠቀም ላይ።</string>
     <string name="push_action_always_allow">ሁልጊዜ ፍቀድ</string>
     <string name="push_action_answer">መልስ ይስጡ</string>
     <string name="push_action_reply">ምላሽ ይስጡ</string>

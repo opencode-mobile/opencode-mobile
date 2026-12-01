@@ -1755,10 +1755,12 @@
     <string name="push_settings_level_everything_subtitle">ក៏រួមទាំងសម័យដែលបានបញ្ចប់ និងបរាជ័យ</string>
     <string name="push_settings_status_unavailable">មិនមាននៅក្នុងកំណែនេះទេ</string>
     <string name="push_settings_status_requires_v2">ត្រូវការ opencode v2</string>
-    <string name="push_settings_status_not_offered">ម៉ាស៊ីនមេនេះមិនផ្ដល់ការជូនដំណឹងទេ</string>
-    <string name="push_settings_status_relay_not_allowed">ម៉ាស៊ីនមេនេះមិនទាន់អនុញ្ញាតឱ្យប្រើកម្មវិធីបញ្ជូនបន្តការជូនដំណឹងរបស់កម្មវិធីនេះនៅឡើយទេ។</string>
     <string name="push_settings_status_permission_denied">ការជូនដំណឹងសម្រាប់ OpenCode ត្រូវបានបិទនៅក្នុងការកំណត់ប្រព័ន្ធ។</string>
     <string name="push_settings_status_failed">មិនអាចប្ដូរការជូនដំណឹងបានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។</string>
+    <string name="push_settings_status_plugin_needed">ម៉ាស៊ីនមេនេះត្រូវការកម្មវិធីជំនួយការជូនដំណឹង OpenCode Mobile។</string>
+    <string name="push_settings_action_setup_plugin">រៀបចំ</string>
+    <string name="push_settings_status_plugin_installing">កំពុងរង់ចាំកម្មវិធីជំនួយផ្ទុក…</string>
+    <string name="push_settings_status_using_plugin">កំពុងប្រើកម្មវិធីជំនួយការជូនដំណឹង OpenCode Mobile។</string>
     <string name="push_action_always_allow">អនុញ្ញាតជានិច្ច</string>
     <string name="push_action_answer">ឆ្លើយ</string>
     <string name="push_action_reply">តប</string>

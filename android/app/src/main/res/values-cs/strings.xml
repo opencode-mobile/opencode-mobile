@@ -2061,10 +2061,12 @@
     <string name="push_settings_level_everything_subtitle">I dokončené a neúspěšné relace</string>
     <string name="push_settings_status_unavailable">V tomto sestavení není k dispozici</string>
     <string name="push_settings_status_requires_v2">Vyžaduje opencode v2</string>
-    <string name="push_settings_status_not_offered">Tento server oznámení nenabízí</string>
-    <string name="push_settings_status_relay_not_allowed">Tento server zatím nepovoluje přenos oznámení této aplikace.</string>
     <string name="push_settings_status_permission_denied">Oznámení pro OpenCode jsou vypnutá v nastavení systému.</string>
     <string name="push_settings_status_failed">Oznámení se nepodařilo změnit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="push_settings_status_plugin_needed">Tento server potřebuje plugin oznámení OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Nastavit</string>
+    <string name="push_settings_status_plugin_installing">Čekání na načtení pluginu…</string>
+    <string name="push_settings_status_using_plugin">Používá se plugin oznámení OpenCode Mobile.</string>
     <string name="push_action_always_allow">Vždy povolit</string>
     <string name="push_action_answer">Odpovědět</string>
     <string name="push_action_reply">Odpovědět</string>

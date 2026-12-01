@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Líka loknar og misheppnaðar lotur</string>
     <string name="push_settings_status_unavailable">Ekki í boði í þessari útgáfu</string>
     <string name="push_settings_status_requires_v2">Krefst opencode v2</string>
-    <string name="push_settings_status_not_offered">Þessi netþjónn býður ekki upp á tilkynningar</string>
-    <string name="push_settings_status_relay_not_allowed">Þessi netþjónn leyfir enn ekki tilkynningamiðlun þessa forrits.</string>
     <string name="push_settings_status_permission_denied">Slökkt er á tilkynningum fyrir OpenCode í kerfisstillingum.</string>
     <string name="push_settings_status_failed">Ekki tókst að breyta tilkynningum. Athugaðu tenginguna og reyndu aftur.</string>
+    <string name="push_settings_status_plugin_needed">Þessi netþjónn þarf tilkynningaviðbót OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Setja upp</string>
+    <string name="push_settings_status_plugin_installing">Bíður eftir að viðbótin hlaðist…</string>
+    <string name="push_settings_status_using_plugin">Notar tilkynningaviðbót OpenCode Mobile.</string>
     <string name="push_action_always_allow">Leyfa alltaf</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>

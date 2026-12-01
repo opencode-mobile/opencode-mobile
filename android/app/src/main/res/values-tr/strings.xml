@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Biten ve başarısız oturumlar da</string>
     <string name="push_settings_status_unavailable">Bu sürümde kullanılamaz</string>
     <string name="push_settings_status_requires_v2">opencode v2 gerektirir</string>
-    <string name="push_settings_status_not_offered">Bu sunucu bildirim sunmuyor</string>
-    <string name="push_settings_status_relay_not_allowed">Bu sunucu henüz bu uygulamanın bildirim aktarıcısına izin vermiyor.</string>
     <string name="push_settings_status_permission_denied">OpenCode bildirimleri sistem ayarlarında kapalı.</string>
     <string name="push_settings_status_failed">Bildirimler değiştirilemedi. Bağlantıyı kontrol et ve tekrar dene.</string>
+    <string name="push_settings_status_plugin_needed">Bu sunucunun OpenCode Mobile bildirim eklentisine ihtiyacı var.</string>
+    <string name="push_settings_action_setup_plugin">Kur</string>
+    <string name="push_settings_status_plugin_installing">Eklentinin yüklenmesi bekleniyor…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile bildirim eklentisi kullanılıyor.</string>
     <string name="push_action_always_allow">Her zaman izin ver</string>
     <string name="push_action_answer">Yanıtla</string>
     <string name="push_action_reply">Cevapla</string>

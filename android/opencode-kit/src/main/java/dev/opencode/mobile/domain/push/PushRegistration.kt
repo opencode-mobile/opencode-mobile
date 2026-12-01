@@ -27,9 +27,14 @@ data class PushRegistrationRecord(
     val registeredAtMillis: Long? = null,
     /** Why the last attempt failed, as a [PushRegistrationOutcome] name; null after a success. */
     val lastFailure: String? = null,
+    /** Where the phone is registered, as a [PushPath] wire value; null before the first success. */
+    val path: String? = null,
+    /** Moved to core, but the plugin's `remove` hasn't gone through yet. */
+    val pluginRemovalPending: Boolean = false,
 ) {
     val desired: PushLevel get() = PushLevel.fromWire(desiredLevel) ?: PushLevel.Off
     val accepted: PushLevel? get() = PushLevel.fromWire(acceptedLevel)
+    val registeredPath: PushPath? get() = PushPath.fromWire(path)
 }
 
 /** Saved registrations, one per Connection Profile. */
@@ -71,11 +76,8 @@ enum class PushRegistrationOutcome {
     /** The profile's server speaks v1. */
     Unsupported,
 
-    /** The server answered 404 to `GET /api/experimental/push`. */
-    NotOffered,
-
-    /** The server refused the relay's callback URL (its allowlist). */
-    RelayNotAllowed,
+    /** Core push can't be used and the notifications plugin isn't loaded on the server. */
+    PluginNeeded,
 
     /** No push token from FCM yet. */
     NoToken,
@@ -96,6 +98,10 @@ enum class PushRegistrationOutcome {
  * - A choice the server refused stays as the desired level, so a later [refresh] can succeed.
  * - [refresh] re-registers when the token changed, and at most once per [REFRESH_INTERVAL_MS] otherwise.
  * - Turning off, or [forget] for a removed profile, unregisters and forgets the ref, keys and callback.
+ * - The path: core push first. When core refuses the relay (400) or has no push (404), the
+ *   notifications plugin's RPC, when its `info` answers; otherwise [PushRegistrationOutcome.PluginNeeded].
+ *   A profile on the plugin tries core again on every refresh, and once core accepts, the plugin
+ *   registration is removed so each event is delivered once.
  *
  * [relay] is null when this build has no relay, which makes push unavailable. While [enabled]
  * answers false nothing registers or refreshes; unregistering and saved records still work.
@@ -133,6 +139,16 @@ class PushRegistration(
     suspend fun availability(profileId: String): PushAvailability? =
         try {
             remotes.withRemote(profileId) { it.availability() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+
+    /** Whether the plugin's `info` answers on [profileId]'s server; null when the server can't be asked. */
+    suspend fun pluginAvailable(profileId: String): Boolean? =
+        try {
+            remotes.withRemote(profileId) { it.pluginInfo() != null }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -199,6 +215,7 @@ class PushRegistration(
         val now = clock.nowMillis()
         val registeredAt = record.registeredAtMillis ?: return true
         if (record.accepted != record.desired) return true
+        if (record.pluginRemovalPending) return true
         if (token != null && token != record.callbackToken) return true
         val expires = record.callbackExpiresAtMillis ?: return true
         if (expires - now <= CALLBACK_REUSE_MARGIN_MS) return true
@@ -220,9 +237,12 @@ class PushRegistration(
             } catch (error: PushRemoteException) {
                 DiagnosticLog.warning(DiagnosticLogArea.Push, "push register failed reason=${error.reason} status=${error.status}")
                 when (error.reason) {
-                    PushRemoteException.Reason.RelayNotAllowed -> PushRegistrationOutcome.RelayNotAllowed
-                    PushRemoteException.Reason.NotOffered -> PushRegistrationOutcome.NotOffered
+                    // Core refusals fall back to the plugin; reaching here means neither path can be used.
+                    PushRemoteException.Reason.RelayNotAllowed,
+                    PushRemoteException.Reason.NotOffered,
+                    -> PushRegistrationOutcome.PluginNeeded
                     PushRemoteException.Reason.Unsupported -> PushRegistrationOutcome.Unsupported
+                    PushRemoteException.Reason.PluginMissing -> PushRegistrationOutcome.PluginNeeded
                     else -> PushRegistrationOutcome.Failed
                 }
             } catch (error: Exception) {
@@ -242,62 +262,116 @@ class PushRegistration(
     ): PushRegistrationOutcome {
         val relay = relay ?: return PushRegistrationOutcome.Unavailable
         return remotes.withRemote(record.profileId) { remote ->
-            when (remote.availability()) {
-                PushAvailability.Unsupported -> return@withRemote PushRegistrationOutcome.Unsupported
-                PushAvailability.NotOffered -> return@withRemote PushRegistrationOutcome.NotOffered
-                PushAvailability.Offered -> Unit
-            }
-            if (token == null) return@withRemote PushRegistrationOutcome.NoToken
-            val publicKey = keyStore.publicKey(record.ref)
-            val now = clock.nowMillis()
-            val reusable =
-                record.callbackURL != null &&
-                    record.callbackExpiresAtMillis != null &&
-                    record.callbackExpiresAtMillis - now > CALLBACK_REUSE_MARGIN_MS &&
-                    record.callbackToken == token &&
-                    record.callbackPlatform == platform &&
-                    record.callbackPublicKey == publicKey
-            val callback =
-                if (reusable) {
-                    RelayCallback(requireNotNull(record.callbackURL), requireNotNull(record.callbackExpiresAtMillis))
-                } else {
-                    relay.register(token = token, platform = platform, ref = record.ref)
+            val coreOffered =
+                when (remote.availability()) {
+                    PushAvailability.Unsupported -> return@withRemote PushRegistrationOutcome.Unsupported
+                    PushAvailability.NotOffered -> false
+                    PushAvailability.Offered -> true
                 }
-            val minted =
-                record.copy(
-                    callbackURL = callback.callbackURL,
-                    callbackExpiresAtMillis = callback.expiresAtMillis,
-                    callbackToken = token,
-                    callbackPlatform = platform,
-                    callbackPublicKey = publicKey,
-                )
-            // A minted callback is kept even if the server refuses it, so a retry doesn't mint again.
-            if (!reusable) store.put(minted.copy(lastFailure = record.lastFailure))
+            // Without core push, don't mint a callback for a server that can't use it.
+            if (!coreOffered && remote.pluginInfo() == null) return@withRemote PushRegistrationOutcome.PluginNeeded
+            if (token == null) return@withRemote PushRegistrationOutcome.NoToken
+            val minted = callbackFor(record, token, relay)
             val desired = (store.get(record.profileId) ?: record).desired
-            val serverKey =
-                remote.register(
-                    deviceID = record.ref,
-                    registration =
-                        PushDeviceRegistration(
-                            callbackURL = callback.callbackURL,
-                            expiresAtMillis = callback.expiresAtMillis,
-                            publicKey = publicKey,
-                            platform = platform,
-                            name = deviceName,
-                            level = desired,
-                        ),
+            val registration =
+                PushDeviceRegistration(
+                    callbackURL = requireNotNull(minted.callbackURL),
+                    expiresAtMillis = requireNotNull(minted.callbackExpiresAtMillis),
+                    publicKey = requireNotNull(minted.callbackPublicKey),
+                    platform = platform,
+                    name = deviceName,
+                    level = desired,
                 )
-            keyStore.saveSharedKey(record.ref, serverKey)
-            store.put(
-                minted.copy(
-                    desiredLevel = desired.wireValue,
-                    acceptedLevel = desired.wireValue,
-                    registeredAtMillis = clock.nowMillis(),
-                    lastFailure = null,
-                ),
-            )
+            if (coreOffered) {
+                val coreKey =
+                    try {
+                        remote.register(deviceID = record.ref, registration = registration)
+                    } catch (error: PushRemoteException) {
+                        val fallsBack =
+                            error.reason == PushRemoteException.Reason.RelayNotAllowed ||
+                                error.reason == PushRemoteException.Reason.NotOffered
+                        if (!fallsBack) throw error
+                        DiagnosticLog.info(DiagnosticLogArea.Push, "push core refused reason=${error.reason}; trying plugin")
+                        null
+                    }
+                if (coreKey != null) {
+                    val leavingPlugin = record.registeredPath == PushPath.Plugin || record.pluginRemovalPending
+                    save(minted, desired, PushPath.Core, coreKey, pluginRemovalPending = leavingPlugin)
+                    if (leavingPlugin) removeFromPlugin(remote, record)
+                    return@withRemote PushRegistrationOutcome.Registered
+                }
+                if (remote.pluginInfo() == null) return@withRemote PushRegistrationOutcome.PluginNeeded
+            }
+            val pluginKey = remote.pluginRegister(deviceID = record.ref, registration = registration)
+            save(minted, desired, PushPath.Plugin, pluginKey, pluginRemovalPending = false)
             PushRegistrationOutcome.Registered
         } ?: PushRegistrationOutcome.ProfileMissing
+    }
+
+    /** [record] with a callback for [token]: the saved one while it can be reused, else a new one. Saved either way. */
+    private suspend fun callbackFor(
+        record: PushRegistrationRecord,
+        token: String,
+        relay: RelayClient,
+    ): PushRegistrationRecord {
+        val publicKey = keyStore.publicKey(record.ref)
+        val now = clock.nowMillis()
+        val reusable =
+            record.callbackURL != null &&
+                record.callbackExpiresAtMillis != null &&
+                record.callbackExpiresAtMillis - now > CALLBACK_REUSE_MARGIN_MS &&
+                record.callbackToken == token &&
+                record.callbackPlatform == platform &&
+                record.callbackPublicKey == publicKey
+        if (reusable) return record
+        val callback = relay.register(token = token, platform = platform, ref = record.ref)
+        val minted =
+            record.copy(
+                callbackURL = callback.callbackURL,
+                callbackExpiresAtMillis = callback.expiresAtMillis,
+                callbackToken = token,
+                callbackPlatform = platform,
+                callbackPublicKey = publicKey,
+            )
+        // Kept even if the server refuses it, so a retry doesn't mint again.
+        store.put(minted)
+        return minted
+    }
+
+    private suspend fun save(
+        minted: PushRegistrationRecord,
+        desired: PushLevel,
+        path: PushPath,
+        serverKey: String,
+        pluginRemovalPending: Boolean,
+    ) {
+        keyStore.saveSharedKey(minted.ref, serverKey)
+        store.put(
+            minted.copy(
+                desiredLevel = desired.wireValue,
+                acceptedLevel = desired.wireValue,
+                registeredAtMillis = clock.nowMillis(),
+                lastFailure = null,
+                path = path.wireValue,
+                pluginRemovalPending = pluginRemovalPending,
+            ),
+        )
+    }
+
+    /** After moving to core: drop the plugin's copy so events aren't delivered twice. Retried on refresh if it fails. */
+    private suspend fun removeFromPlugin(
+        remote: PushRemote,
+        record: PushRegistrationRecord,
+    ) {
+        try {
+            remote.pluginRemove(record.ref)
+            store.get(record.profileId)?.let { store.put(it.copy(pluginRemovalPending = false)) }
+            DiagnosticLog.info(DiagnosticLogArea.Push, "push moved to core profile=${record.profileId}")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            DiagnosticLog.warning(DiagnosticLogArea.Push, "push plugin remove failed ${error::class.java.simpleName}")
+        }
     }
 
     private suspend fun unregisterLocked(
@@ -306,20 +380,32 @@ class PushRegistration(
     ): PushRegistrationOutcome {
         val record = store.get(profileId) ?: return PushRegistrationOutcome.Unregistered
         if (record.acceptedLevel != null || record.callbackURL != null) {
-            try {
-                remotes.withRemote(profileId) { it.unregister(record.ref) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                // Forgotten anyway: without the key, any later push for this ref is dropped unread.
-                DiagnosticLog.warning(DiagnosticLogArea.Push, "push unregister failed ${error::class.java.simpleName}")
-            }
+            val path = record.registeredPath
+            // Unknown path (never accepted, or saved before paths existed): remove from both.
+            val fromCore = path != PushPath.Plugin
+            val fromPlugin = path != PushPath.Core || record.pluginRemovalPending
+            // Forgotten anyway: without the key, any later push for this ref is dropped unread.
+            if (fromCore) bestEffort("core") { remotes.withRemote(profileId) { it.unregister(record.ref) } }
+            if (fromPlugin) bestEffort("plugin") { remotes.withRemote(profileId) { it.pluginRemove(record.ref) } }
         }
         runCatching { keyStore.remove(record.ref) }
             .onFailure { DiagnosticLog.warning(DiagnosticLogArea.Push, "push key removal failed") }
         store.remove(profileId)
         DiagnosticLog.info(DiagnosticLogArea.Push, "push unregistered profile=$profileId")
         return PushRegistrationOutcome.Unregistered
+    }
+
+    private suspend fun bestEffort(
+        what: String,
+        block: suspend () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            DiagnosticLog.warning(DiagnosticLogArea.Push, "push unregister $what failed ${error::class.java.simpleName}")
+        }
     }
 
     private suspend fun tokenOrNull(): String? =
