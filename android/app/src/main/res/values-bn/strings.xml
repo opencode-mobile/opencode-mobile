@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">শেষ হওয়া ও ব্যর্থ সেশনও</string>
     <string name="push_settings_status_unavailable">এই বিল্ডে উপলব্ধ নয়</string>
     <string name="push_settings_status_requires_v2">opencode v2 প্রয়োজন</string>
-    <string name="push_settings_status_not_offered">এই সার্ভার বিজ্ঞপ্তি দেয় না</string>
-    <string name="push_settings_status_relay_not_allowed">এই সার্ভার এখনও এই অ্যাপের বিজ্ঞপ্তি রিলে অনুমোদন করে না।</string>
     <string name="push_settings_status_permission_denied">সিস্টেম সেটিংসে OpenCode-এর বিজ্ঞপ্তি বন্ধ আছে।</string>
     <string name="push_settings_status_failed">বিজ্ঞপ্তি পরিবর্তন করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="push_settings_status_plugin_needed">এই সার্ভারে OpenCode Mobile বিজ্ঞপ্তি প্লাগইন দরকার।</string>
+    <string name="push_settings_action_setup_plugin">সেট আপ করুন</string>
+    <string name="push_settings_status_plugin_installing">প্লাগইন লোড হওয়ার অপেক্ষায়…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile বিজ্ঞপ্তি প্লাগইন ব্যবহার করা হচ্ছে।</string>
     <string name="push_action_always_allow">সবসময় অনুমতি দিন</string>
     <string name="push_action_answer">উত্তর দিন</string>
     <string name="push_action_reply">জবাব দিন</string>

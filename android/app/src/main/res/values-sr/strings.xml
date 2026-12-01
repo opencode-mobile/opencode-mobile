@@ -1959,10 +1959,12 @@
     <string name="push_settings_level_everything_subtitle">И завршене и неуспеле сесије</string>
     <string name="push_settings_status_unavailable">Није доступно у овој верзији</string>
     <string name="push_settings_status_requires_v2">Захтева opencode v2</string>
-    <string name="push_settings_status_not_offered">Овај сервер не нуди обавештења</string>
-    <string name="push_settings_status_relay_not_allowed">Овај сервер још не дозвољава релеј обавештења ове апликације.</string>
     <string name="push_settings_status_permission_denied">Обавештења за OpenCode су искључена у подешавањима система.</string>
     <string name="push_settings_status_failed">Није могуће променити обавештења. Проверите везу и покушајте поново.</string>
+    <string name="push_settings_status_plugin_needed">Овом серверу је потребан OpenCode Mobile додатак за обавештења.</string>
+    <string name="push_settings_action_setup_plugin">Подеси</string>
+    <string name="push_settings_status_plugin_installing">Чека се да се додатак учита…</string>
+    <string name="push_settings_status_using_plugin">Користи се OpenCode Mobile додатак за обавештења.</string>
     <string name="push_action_always_allow">Увек дозволи</string>
     <string name="push_action_answer">Одговори</string>
     <string name="push_action_reply">Одговори</string>

@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Tugagan va muvaffaqiyatsiz seanslar ham</string>
     <string name="push_settings_status_unavailable">Bu versiyada mavjud emas</string>
     <string name="push_settings_status_requires_v2">opencode v2 kerak</string>
-    <string name="push_settings_status_not_offered">Bu server bildirishnomalarni taklif qilmaydi</string>
-    <string name="push_settings_status_relay_not_allowed">Bu server hali bu ilovaning bildirishnoma relesiga ruxsat bermaydi.</string>
     <string name="push_settings_status_permission_denied">OpenCode bildirishnomalari tizim sozlamalarida o‘chirilgan.</string>
     <string name="push_settings_status_failed">Bildirishnomalarni o‘zgartirib bo‘lmadi. Ulanishni tekshiring va qayta urinib ko‘ring.</string>
+    <string name="push_settings_status_plugin_needed">Bu serverga OpenCode Mobile bildirishnoma plagini kerak.</string>
+    <string name="push_settings_action_setup_plugin">Sozlash</string>
+    <string name="push_settings_status_plugin_installing">Plagin yuklanishi kutilmoqda…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile bildirishnoma plagini ishlatilmoqda.</string>
     <string name="push_action_always_allow">Doim ruxsat berish</string>
     <string name="push_action_answer">Javob berish</string>
     <string name="push_action_reply">Javob yozish</string>

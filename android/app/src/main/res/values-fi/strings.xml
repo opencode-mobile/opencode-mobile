@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Myös päättyneet ja epäonnistuneet istunnot</string>
     <string name="push_settings_status_unavailable">Ei käytettävissä tässä versiossa</string>
     <string name="push_settings_status_requires_v2">Vaatii opencode v2:n</string>
-    <string name="push_settings_status_not_offered">Tämä palvelin ei tarjoa ilmoituksia</string>
-    <string name="push_settings_status_relay_not_allowed">Tämä palvelin ei vielä salli tämän sovelluksen ilmoitusvälitystä.</string>
     <string name="push_settings_status_permission_denied">OpenCoden ilmoitukset on poistettu käytöstä järjestelmän asetuksissa.</string>
     <string name="push_settings_status_failed">Ilmoituksia ei voitu muuttaa. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="push_settings_status_plugin_needed">Tämä palvelin tarvitsee OpenCode Mobilen ilmoituslaajennuksen.</string>
+    <string name="push_settings_action_setup_plugin">Määritä</string>
+    <string name="push_settings_status_plugin_installing">Odotetaan laajennuksen latautumista…</string>
+    <string name="push_settings_status_using_plugin">Käytössä on OpenCode Mobilen ilmoituslaajennus.</string>
     <string name="push_action_always_allow">Salli aina</string>
     <string name="push_action_answer">Vastaa</string>
     <string name="push_action_reply">Vastaa</string>

@@ -2061,10 +2061,12 @@
     <string name="push_settings_level_everything_subtitle">Також завершені й невдалі сесії</string>
     <string name="push_settings_status_unavailable">Недоступно в цій збірці</string>
     <string name="push_settings_status_requires_v2">Потрібен opencode v2</string>
-    <string name="push_settings_status_not_offered">Цей сервер не надає сповіщень</string>
-    <string name="push_settings_status_relay_not_allowed">Цей сервер поки не дозволяє ретранслятор сповіщень цього застосунку.</string>
     <string name="push_settings_status_permission_denied">Сповіщення OpenCode вимкнено в налаштуваннях системи.</string>
     <string name="push_settings_status_failed">Не вдалося змінити сповіщення. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="push_settings_status_plugin_needed">Цьому серверу потрібен плагін сповіщень OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Налаштувати</string>
+    <string name="push_settings_status_plugin_installing">Очікування завантаження плагіна…</string>
+    <string name="push_settings_status_using_plugin">Використовується плагін сповіщень OpenCode Mobile.</string>
     <string name="push_action_always_allow">Завжди дозволяти</string>
     <string name="push_action_answer">Відповісти</string>
     <string name="push_action_reply">Відповісти</string>

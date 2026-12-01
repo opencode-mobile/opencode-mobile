@@ -13,9 +13,15 @@ final class FakePushSettingsService: PushNotificationSettingsServing {
     var offers: Bool? = true
     var authorizationStatus: PushAuthorization = .authorized
     var authorizationAfterRequest: PushAuthorization = .authorized
-    var outcome: PushRegistrationOutcome = .registered(.everything)
+    var outcome: PushRegistrationOutcome = .registered(.everything, .core)
+    var pluginAnswer: Bool? = false
+    var setupStarts = true
+    /// What the plugin setup's wait ends with; nil leaves no setup running.
+    var setupOutcome: PushRegistrationOutcome? = .registered(.everything, .plugin)
+    var settingUp = false
     private(set) var requestedAuthorization = 0
     private(set) var setLevels: [PushNotificationLevel] = []
+    private(set) var setupLevels: [PushNotificationLevel] = []
 
     func savedRegistration(profileID _: String) async -> PushRegistrationRecord? {
         asked += 1
@@ -46,6 +52,21 @@ final class FakePushSettingsService: PushNotificationSettingsServing {
     func setLevel(_ level: PushNotificationLevel, profileID _: String) async -> PushRegistrationOutcome {
         setLevels.append(level)
         return outcome
+    }
+
+    func pluginAnswers(profileID _: String) async -> Bool? { pluginAnswer }
+
+    func startPluginSetup(profileID _: String, level: PushNotificationLevel) async -> Bool {
+        setupLevels.append(level)
+        settingUp = setupStarts
+        return setupStarts
+    }
+
+    func isSettingUpPlugin(profileID _: String) -> Bool { settingUp }
+
+    func pluginSetupOutcome(profileID _: String) async -> PushRegistrationOutcome? {
+        defer { settingUp = false }
+        return settingUp ? setupOutcome : nil
     }
 }
 
@@ -123,20 +144,40 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(!model.state.levelsEnabled)
     }
 
-    @Test func serverWithoutPush_isNotOffered() async {
+    @Test func serverWithoutPushOrPlugin_needsThePlugin() async {
         service.offers = false
+        service.pluginAnswer = false
         let model = model()
         await model.load()
-        #expect(model.state.status == .notOffered)
-        #expect(!model.state.levelsEnabled)
+        #expect(model.state.status == .pluginNeeded)
+        #expect(model.state.offersPluginSetup)
+        #expect(model.state.levelsEnabled)
     }
 
-    @Test func savedChoiceTheServerRefused_showsTheRelayNote() async {
+    @Test func serverWithoutCorePushButWithThePlugin_isReady() async {
+        service.offers = false
+        service.pluginAnswer = true
+        let model = model()
+        await model.load()
+        #expect(model.state.status == .none)
+    }
+
+    @Test func savedChoiceTheServerRefused_needsThePlugin() async {
         service.record = Self.record(level: .needsMe, accepted: false)
         let model = model()
         await model.load()
         #expect(model.state.level == .needsMe)
-        #expect(model.state.status == .relayNotAllowed)
+        #expect(model.state.status == .pluginNeeded)
+        #expect(model.state.levelsEnabled)
+    }
+
+    @Test func registeredThroughThePlugin_saysSo() async {
+        var record = Self.record(level: .everything, accepted: true)
+        record.path = .plugin
+        service.record = record
+        let model = model()
+        await model.load()
+        #expect(model.state.status == .usingPlugin)
         #expect(model.state.levelsEnabled)
     }
 
@@ -151,7 +192,7 @@ struct PushNotificationsSettingsViewModelTests {
 
     @Test func turningOn_asksForPermissionThenRegisters() async {
         service.authorizationStatus = .notDetermined
-        service.outcome = .registered(.needsMe)
+        service.outcome = .registered(.needsMe, .core)
         let model = model()
         await model.load()
         await model.select(.needsMe)
@@ -173,13 +214,83 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(model.state.status == .permissionDenied)
     }
 
-    @Test func relayRefusal_keepsTheChoice() async {
-        service.outcome = .relayNotAllowed
+    @Test func pluginNeeded_keepsTheChoice() async {
+        service.outcome = .pluginNeeded
         let model = model()
         await model.load()
         await model.select(.everything)
         #expect(model.state.level == .everything)
-        #expect(model.state.status == .relayNotAllowed)
+        #expect(model.state.status == .pluginNeeded)
+    }
+
+    @Test func registeringThroughThePlugin_saysSo() async {
+        service.outcome = .registered(.needsMe, .plugin)
+        let model = model()
+        await model.load()
+        await model.select(.needsMe)
+        #expect(model.state.status == .usingPlugin)
+    }
+
+    @Test func setUp_sendsThePromptThenRegistersOnceThePluginLoads() async {
+        service.outcome = .pluginNeeded
+        service.setupOutcome = .registered(.everything, .plugin)
+        let model = model()
+        await model.load()
+        await model.select(.everything)
+        #expect(model.state.offersPluginSetup)
+        await model.setUpPlugin()
+        #expect(service.setupLevels == [.everything])
+        #expect(model.state.level == .everything)
+        #expect(model.state.status == .usingPlugin)
+    }
+
+    @Test func setUp_timingOutNeedsThePluginAgain() async {
+        service.outcome = .pluginNeeded
+        service.setupOutcome = .pluginNeeded
+        let model = model()
+        await model.load()
+        await model.select(.needsMe)
+        await model.setUpPlugin()
+        #expect(model.state.status == .pluginNeeded)
+        #expect(model.state.level == .needsMe)
+    }
+
+    @Test func setUp_thatCannotStartTheSessionFails() async {
+        service.outcome = .pluginNeeded
+        service.setupStarts = false
+        let model = model()
+        await model.load()
+        await model.select(.everything)
+        await model.setUpPlugin()
+        #expect(model.state.status == .failed)
+    }
+
+    @Test func reopeningDuringSetup_showsTheWaitThenTheResult() async {
+        service.record = Self.record(level: .everything, accepted: false)
+        service.settingUp = true
+        service.setupOutcome = .registered(.everything, .plugin)
+        let model = model()
+        await model.load()
+        #expect(model.state.status == .usingPlugin)
+        #expect(!PushNotificationsSettingsState(status: .pluginInstalling, isLoaded: true).levelsEnabled)
+    }
+
+    @Test func setUp_doesNothingOncePushIsSwitchedOff() async {
+        service.outcome = .pluginNeeded
+        let model = model()
+        await model.load()
+        await model.select(.everything)
+        #expect(model.state.offersPluginSetup)
+        service.isEnabled = false
+        await model.setUpPlugin()
+        #expect(service.setupLevels.isEmpty)
+    }
+
+    @Test func setUp_isOfferedOnlyWhenThePluginIsNeeded() async {
+        let model = model()
+        await model.load()
+        await model.setUpPlugin()
+        #expect(service.setupLevels.isEmpty)
     }
 
     @Test func failure_keepsThePreviousLevel() async {
@@ -205,18 +316,8 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(model.state.status == .none)
     }
 
-    @Test func notOfferedOnRegister_isShown() async {
-        service.offers = nil
-        service.outcome = .notOffered
-        let model = model()
-        await model.load()
-        await model.select(.everything)
-        #expect(model.state.status == .notOffered)
-        #expect(model.state.level == .off)
-    }
-
     @Test func everyStatusHasANote() {
-        for status in [PushNotificationsStatus.unavailableInBuild, .requiresV2, .notOffered, .relayNotAllowed, .permissionDenied, .failed] {
+        for status in [PushNotificationsStatus.unavailableInBuild, .requiresV2, .pluginNeeded, .pluginInstalling, .usingPlugin, .permissionDenied, .failed] {
             #expect(PushNotificationsSection.notice(for: status) != nil)
         }
         #expect(PushNotificationsSection.notice(for: .none) == nil)

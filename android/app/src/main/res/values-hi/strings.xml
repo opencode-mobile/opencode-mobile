@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">समाप्त और विफल सेशन भी</string>
     <string name="push_settings_status_unavailable">इस बिल्ड में उपलब्ध नहीं</string>
     <string name="push_settings_status_requires_v2">opencode v2 आवश्यक है</string>
-    <string name="push_settings_status_not_offered">यह सर्वर सूचनाएँ नहीं देता</string>
-    <string name="push_settings_status_relay_not_allowed">यह सर्वर अभी इस ऐप के सूचना रिले की अनुमति नहीं देता।</string>
     <string name="push_settings_status_permission_denied">सिस्टम सेटिंग्स में OpenCode की सूचनाएँ बंद हैं।</string>
     <string name="push_settings_status_failed">सूचनाएँ नहीं बदली जा सकीं। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="push_settings_status_plugin_needed">इस सर्वर को OpenCode Mobile सूचना प्लगइन की ज़रूरत है।</string>
+    <string name="push_settings_action_setup_plugin">सेट अप करें</string>
+    <string name="push_settings_status_plugin_installing">प्लगइन लोड होने का इंतज़ार…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile सूचना प्लगइन का उपयोग हो रहा है।</string>
     <string name="push_action_always_allow">हमेशा अनुमति दें</string>
     <string name="push_action_answer">उत्तर दें</string>
     <string name="push_action_reply">जवाब दें</string>

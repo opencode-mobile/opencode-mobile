@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Και ολοκληρωμένες ή αποτυχημένες συνεδρίες</string>
     <string name="push_settings_status_unavailable">Δεν είναι διαθέσιμο σε αυτήν την έκδοση</string>
     <string name="push_settings_status_requires_v2">Απαιτεί opencode v2</string>
-    <string name="push_settings_status_not_offered">Αυτός ο διακομιστής δεν προσφέρει ειδοποιήσεις</string>
-    <string name="push_settings_status_relay_not_allowed">Αυτός ο διακομιστής δεν επιτρέπει ακόμη τον αναμεταδότη ειδοποιήσεων αυτής της εφαρμογής.</string>
     <string name="push_settings_status_permission_denied">Οι ειδοποιήσεις για το OpenCode είναι απενεργοποιημένες στις ρυθμίσεις συστήματος.</string>
     <string name="push_settings_status_failed">Δεν ήταν δυνατή η αλλαγή των ειδοποιήσεων. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="push_settings_status_plugin_needed">Αυτός ο διακομιστής χρειάζεται την προσθήκη ειδοποιήσεων του OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Ρύθμιση</string>
+    <string name="push_settings_status_plugin_installing">Αναμονή για φόρτωση της προσθήκης…</string>
+    <string name="push_settings_status_using_plugin">Χρησιμοποιείται η προσθήκη ειδοποιήσεων του OpenCode Mobile.</string>
     <string name="push_action_always_allow">Να επιτρέπεται πάντα</string>
     <string name="push_action_answer">Απάντηση</string>
     <string name="push_action_reply">Απάντηση</string>

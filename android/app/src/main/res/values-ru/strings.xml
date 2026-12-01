@@ -2061,10 +2061,12 @@
     <string name="push_settings_level_everything_subtitle">Также завершённые и неудачные сессии</string>
     <string name="push_settings_status_unavailable">Недоступно в этой сборке</string>
     <string name="push_settings_status_requires_v2">Требуется opencode v2</string>
-    <string name="push_settings_status_not_offered">Этот сервер не поддерживает уведомления</string>
-    <string name="push_settings_status_relay_not_allowed">Этот сервер пока не разрешает ретранслятор уведомлений этого приложения.</string>
     <string name="push_settings_status_permission_denied">Уведомления OpenCode отключены в настройках системы.</string>
     <string name="push_settings_status_failed">Не удалось изменить уведомления. Проверьте подключение и повторите попытку.</string>
+    <string name="push_settings_status_plugin_needed">Этому серверу нужен плагин уведомлений OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Настроить</string>
+    <string name="push_settings_status_plugin_installing">Ожидание загрузки плагина…</string>
+    <string name="push_settings_status_using_plugin">Используется плагин уведомлений OpenCode Mobile.</string>
     <string name="push_action_always_allow">Всегда разрешать</string>
     <string name="push_action_answer">Ответить</string>
     <string name="push_action_reply">Ответить</string>

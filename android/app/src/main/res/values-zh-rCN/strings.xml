@@ -1755,10 +1755,12 @@
     <string name="push_settings_level_everything_subtitle">包括已完成和失败的会话</string>
     <string name="push_settings_status_unavailable">此版本不可用</string>
     <string name="push_settings_status_requires_v2">需要 opencode v2</string>
-    <string name="push_settings_status_not_offered">此服务器不提供通知</string>
-    <string name="push_settings_status_relay_not_allowed">此服务器尚不允许此应用的通知中继。</string>
     <string name="push_settings_status_permission_denied">OpenCode 的通知已在系统设置中关闭。</string>
     <string name="push_settings_status_failed">无法更改通知。请检查连接后重试。</string>
+    <string name="push_settings_status_plugin_needed">此服务器需要 OpenCode Mobile 通知插件。</string>
+    <string name="push_settings_action_setup_plugin">设置</string>
+    <string name="push_settings_status_plugin_installing">正在等待插件加载…</string>
+    <string name="push_settings_status_using_plugin">正在使用 OpenCode Mobile 通知插件。</string>
     <string name="push_action_always_allow">始终允许</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">回复</string>

@@ -1,25 +1,19 @@
 package dev.opencode.mobile.ui.settings
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ServerProtocol
-import dev.opencode.mobile.domain.push.ProfilePushRemotes
 import dev.opencode.mobile.domain.push.PushAvailability
+import dev.opencode.mobile.domain.push.PushClock
+import dev.opencode.mobile.domain.push.PushDeepLink
 import dev.opencode.mobile.domain.push.PushLevel
-import dev.opencode.mobile.domain.push.PushRegistration
+import dev.opencode.mobile.domain.push.PushPath
 import dev.opencode.mobile.domain.push.PushRegistrationOutcome
 import dev.opencode.mobile.domain.push.PushRegistrationRecord
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,11 +33,14 @@ enum class ServerNotificationsStatus {
     /** A v1 server. */
     RequiresV2,
 
-    /** The server answered 404 to `GET /api/experimental/push`. */
-    NotOffered,
+    /** Core push can't be used and the notifications plugin isn't loaded; offers Set Up. */
+    PluginNeeded,
 
-    /** The server's allowlist refused this app's relay; the choice is kept for a retry. */
-    RelayNotAllowed,
+    /** Set Up ran; waiting for the plugin's `info` to answer. */
+    PluginInstalling,
+
+    /** Registered through the notifications plugin. */
+    UsingPlugin,
 
     /** The system blocks this app's notifications. */
     PermissionDenied,
@@ -64,7 +61,7 @@ data class ServerNotificationsUiState(
 ) {
     val levels: List<PushLevel> get() = PushLevel.entries
 
-    /** The choices are disabled where no choice could work, and while one is being saved. */
+    /** The choices are disabled where no choice could work, and while one is being saved or set up. */
     val canChoose: Boolean
         get() =
             status !in
@@ -72,83 +69,27 @@ data class ServerNotificationsUiState(
                     ServerNotificationsStatus.Loading,
                     ServerNotificationsStatus.Unavailable,
                     ServerNotificationsStatus.RequiresV2,
-                    ServerNotificationsStatus.NotOffered,
                     ServerNotificationsStatus.Saving,
+                    ServerNotificationsStatus.PluginInstalling,
                 )
 }
 
 sealed interface ServerNotificationsEvent {
     /** Ask for POST_NOTIFICATIONS, then call [ServerNotificationsViewModel.onPermissionResult]. */
     data object RequestPermission : ServerNotificationsEvent
+
+    /** Open the session that installs the plugin, so the user can approve its shell command. */
+    data class OpenSession(
+        val link: PushDeepLink,
+    ) : ServerNotificationsEvent
 }
-
-/** Push registration as the Notifications setting needs it; [DefaultServerNotificationsBackend] in the app. */
-interface ServerNotificationsBackend {
-    /** Whether push is switched on; when it isn't the setting is hidden and nothing is asked. */
-    val isEnabled: Boolean
-
-    val isAvailable: Boolean
-
-    suspend fun profile(profileId: String): ConnectionProfile?
-
-    suspend fun record(profileId: String): PushRegistrationRecord?
-
-    /** Null when the server can't be asked right now. */
-    suspend fun availability(profileId: String): PushAvailability?
-
-    suspend fun setLevel(
-        profileId: String,
-        level: PushLevel,
-    ): PushRegistrationOutcome
-}
-
-/** Whether this app may post notifications, and whether the system can be asked (API 33+). */
-interface NotificationPermission {
-    fun isGranted(): Boolean
-
-    fun canRequest(): Boolean
-}
-
-class DefaultServerNotificationsBackend
-    @Inject
-    constructor(
-        private val registration: PushRegistration,
-        private val remotes: ProfilePushRemotes,
-    ) : ServerNotificationsBackend {
-        override val isEnabled: Boolean get() = registration.isEnabled
-
-        override val isAvailable: Boolean get() = registration.isAvailable
-
-        override suspend fun profile(profileId: String): ConnectionProfile? = remotes.profile(profileId)
-
-        override suspend fun record(profileId: String): PushRegistrationRecord? = registration.record(profileId)
-
-        override suspend fun availability(profileId: String): PushAvailability? = registration.availability(profileId)
-
-        override suspend fun setLevel(
-            profileId: String,
-            level: PushLevel,
-        ): PushRegistrationOutcome = registration.setLevel(profileId, level)
-    }
-
-class AndroidNotificationPermission
-    @Inject
-    constructor(
-        @ApplicationContext private val context: Context,
-    ) : NotificationPermission {
-        override fun isGranted(): Boolean {
-            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-            return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        }
-
-        override fun canRequest(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    }
 
 /**
  * Screen Model of a Connection Profile's Notifications setting (#1171): Off, Needs me or
  * Everything, and why a choice can't work. A choice is saved only once the server accepts it,
- * except a relay refusal, which keeps the choice so a later retry can succeed.
+ * except a missing plugin, which keeps the choice so a later retry can succeed.
+ * Set Up installs the notifications plugin through a session, then polls the plugin for up to
+ * [PLUGIN_WAIT_MS] and registers once it answers.
  */
 @HiltViewModel
 class ServerNotificationsViewModel
@@ -156,6 +97,7 @@ class ServerNotificationsViewModel
     constructor(
         private val backend: ServerNotificationsBackend,
         private val permission: NotificationPermission,
+        private val clock: PushClock,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(ServerNotificationsUiState(isVisible = backend.isEnabled))
         val state: StateFlow<ServerNotificationsUiState> = mutableState.asStateFlow()
@@ -184,7 +126,8 @@ class ServerNotificationsViewModel
             val id = profileId ?: return
             val state = mutableState.value
             if (!state.isVisible || !state.canChoose || work?.isActive == true) return
-            if (level == state.level && state.status == ServerNotificationsStatus.Ready) return
+            val settled = state.status == ServerNotificationsStatus.Ready || state.status == ServerNotificationsStatus.UsingPlugin
+            if (level == state.level && settled) return
             saveWithPermission(id, level)
         }
 
@@ -199,12 +142,52 @@ class ServerNotificationsViewModel
             }
         }
 
-        /** Tries the shown choice again, after a failure, a relay refusal or a permission change. */
+        /** Tries the shown choice again, after a failure, a missing plugin or a permission change. */
         fun retry() {
             val id = profileId ?: return
             if (!mutableState.value.isVisible || work?.isActive == true) return
             val level = mutableState.value.level
             if (level == PushLevel.Off) refresh() else saveWithPermission(id, level)
+        }
+
+        /**
+         * Set Up: start the install session and open it, then wait for the plugin. Once it answers,
+         * the shown level is registered (Off just becomes ready to choose).
+         */
+        fun setUpPlugin() {
+            val id = profileId ?: return
+            val state = mutableState.value
+            if (!state.isVisible || work?.isActive == true || state.status != ServerNotificationsStatus.PluginNeeded) return
+            mutableState.update { it.copy(status = ServerNotificationsStatus.PluginInstalling) }
+            work =
+                viewModelScope.launch {
+                    val link = backend.startPluginSetup(id)
+                    if (link == null) {
+                        mutableState.update { it.copy(status = ServerNotificationsStatus.Failed) }
+                        return@launch
+                    }
+                    eventChannel.send(ServerNotificationsEvent.OpenSession(link))
+                    if (!waitForPlugin(id)) {
+                        mutableState.update { it.copy(status = ServerNotificationsStatus.PluginNeeded) }
+                        return@launch
+                    }
+                    val level = mutableState.value.level
+                    if (level == PushLevel.Off) {
+                        mutableState.update { it.copy(status = ServerNotificationsStatus.Ready) }
+                    } else {
+                        applyOutcome(id, level, previous = level, outcome = backend.setLevel(id, level))
+                    }
+                }
+        }
+
+        /** Polls the plugin's `info` until it answers or [PLUGIN_WAIT_MS] pass. */
+        private suspend fun waitForPlugin(profileId: String): Boolean {
+            val deadline = clock.nowMillis() + PLUGIN_WAIT_MS
+            while (true) {
+                if (backend.pluginAvailable(profileId) == true) return true
+                if (clock.nowMillis() + PLUGIN_POLL_MS > deadline) return false
+                delay(PLUGIN_POLL_MS)
+            }
         }
 
         private fun saveWithPermission(
@@ -228,22 +211,27 @@ class ServerNotificationsViewModel
             level: PushLevel,
         ) {
             if (work?.isActive == true) return
-            val previous = mutableState.value
+            val previous = mutableState.value.level
             mutableState.update { it.copy(level = level, status = ServerNotificationsStatus.Saving) }
-            work =
-                viewModelScope.launch {
-                    val outcome = backend.setLevel(profileId, level)
-                    mutableState.update {
-                        when (outcome) {
-                            PushRegistrationOutcome.Registered, PushRegistrationOutcome.Unregistered ->
-                                it.copy(level = level, status = ServerNotificationsStatus.Ready)
-                            PushRegistrationOutcome.RelayNotAllowed ->
-                                it.copy(level = level, status = ServerNotificationsStatus.RelayNotAllowed)
-                            // Not saved: the choice goes back to what the server has.
-                            else -> it.copy(level = previous.level, status = outcome.toStatus())
-                        }
-                    }
+            work = viewModelScope.launch { applyOutcome(profileId, level, previous, backend.setLevel(profileId, level)) }
+        }
+
+        private suspend fun applyOutcome(
+            profileId: String,
+            level: PushLevel,
+            previous: PushLevel,
+            outcome: PushRegistrationOutcome,
+        ) {
+            val next =
+                when (outcome) {
+                    PushRegistrationOutcome.Registered -> level to registeredStatus(backend.record(profileId))
+                    PushRegistrationOutcome.Unregistered -> level to ServerNotificationsStatus.Ready
+                    // Kept, so a retry or the plugin can still make it work.
+                    PushRegistrationOutcome.PluginNeeded -> level to outcome.toStatus()
+                    // Not saved: the choice goes back to what the server has.
+                    else -> previous to outcome.toStatus()
                 }
+            mutableState.update { it.copy(level = next.first, status = next.second) }
         }
 
         private suspend fun load(profileId: String) {
@@ -267,7 +255,12 @@ class ServerNotificationsViewModel
             val status =
                 when (backend.availability(profileId)) {
                     PushAvailability.Unsupported -> ServerNotificationsStatus.RequiresV2
-                    PushAvailability.NotOffered -> ServerNotificationsStatus.NotOffered
+                    PushAvailability.NotOffered ->
+                        if (level == PushLevel.Off && backend.pluginAvailable(profileId) == false) {
+                            ServerNotificationsStatus.PluginNeeded
+                        } else {
+                            savedStatus(record, level)
+                        }
                     PushAvailability.Offered, null -> savedStatus(record, level)
                 }
             mutableState.value = ServerNotificationsUiState(name, level, status)
@@ -284,17 +277,27 @@ class ServerNotificationsViewModel
                     record.lastFailure
                         ?.let { name -> PushRegistrationOutcome.entries.firstOrNull { it.name == name } }
                         ?.toStatus() ?: ServerNotificationsStatus.Failed
-                else -> ServerNotificationsStatus.Ready
+                else -> registeredStatus(record)
             }
+
+        private fun registeredStatus(record: PushRegistrationRecord?): ServerNotificationsStatus =
+            if (record?.registeredPath == PushPath.Plugin) ServerNotificationsStatus.UsingPlugin else ServerNotificationsStatus.Ready
 
         private fun PushRegistrationOutcome.toStatus(): ServerNotificationsStatus =
             when (this) {
                 PushRegistrationOutcome.Registered, PushRegistrationOutcome.Unregistered -> ServerNotificationsStatus.Ready
                 PushRegistrationOutcome.Unavailable -> ServerNotificationsStatus.Unavailable
                 PushRegistrationOutcome.Unsupported -> ServerNotificationsStatus.RequiresV2
-                PushRegistrationOutcome.NotOffered -> ServerNotificationsStatus.NotOffered
-                PushRegistrationOutcome.RelayNotAllowed -> ServerNotificationsStatus.RelayNotAllowed
+                PushRegistrationOutcome.PluginNeeded -> ServerNotificationsStatus.PluginNeeded
                 PushRegistrationOutcome.NoToken, PushRegistrationOutcome.ProfileMissing, PushRegistrationOutcome.Failed ->
                     ServerNotificationsStatus.Failed
             }
+
+        companion object {
+            /** How long Set Up waits for the plugin to load. */
+            const val PLUGIN_WAIT_MS = 60_000L
+
+            /** How often it asks the plugin's `info` meanwhile. */
+            const val PLUGIN_POLL_MS = 2_000L
+        }
     }
