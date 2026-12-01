@@ -1349,6 +1349,8 @@
     <string name="language_use_device_unavailable">Limba %1$s nu este încă disponibilă, așa că aplicația folosește engleza</string>
     <string name="language_section_languages">Limbi</string>
     <string name="language_note">Schimbă doar textul aplicației. Mesajele, codul și ieșirea serverului nu se traduc.</string>
+    <string name="language_search_hint">Caută limbi</string>
+    <string name="language_search_no_match">Nicio limbă nu se potrivește cu „%1$s”</string>
     <string name="appearance_theme_title">Temă</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Evidențiere cod</string>

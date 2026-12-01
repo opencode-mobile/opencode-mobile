@@ -1349,6 +1349,8 @@
     <string name="language_use_device_unavailable">Valoda %1$s vēl nav pieejama, tāpēc lietotne izmanto angļu valodu</string>
     <string name="language_section_languages">Valodas</string>
     <string name="language_note">Mainās tikai lietotnes teksts. Ziņojumi, kods un servera izvade netiek tulkoti.</string>
+    <string name="language_search_hint">Meklēt valodas</string>
+    <string name="language_search_no_match">Nav valodu, kas atbilst „%1$s“</string>
     <string name="appearance_theme_title">Tēma</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Koda izcelšana</string>

@@ -1349,6 +1349,8 @@
     <string name="language_use_device_unavailable">Језик %1$s још није доступан, па апликација користи енглески</string>
     <string name="language_section_languages">Језици</string>
     <string name="language_note">Мења се само текст апликације. Поруке, код и излаз сервера се не преводе.</string>
+    <string name="language_search_hint">Претрага језика</string>
+    <string name="language_search_no_match">Ниједан језик не одговара „%1$s“</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Истицање кода</string>

@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s មិនទាន់មាននៅឡើយទេ ដូច្នេះកម្មវិធីប្រើភាសាអង់គ្លេស</string>
     <string name="language_section_languages">ភាសា</string>
     <string name="language_note">ផ្លាស់ប្ដូរតែអត្ថបទរបស់កម្មវិធីប៉ុណ្ណោះ។ សារ កូដ និងលទ្ធផលម៉ាស៊ីនមេមិនត្រូវបានបកប្រែទេ។</string>
+    <string name="language_search_hint">ស្វែងរកភាសា</string>
+    <string name="language_search_no_match">គ្មានភាសាត្រូវនឹង “%1$s” ទេ</string>
     <string name="appearance_theme_title">ប្រធានបទ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ការបន្លិចកូដ</string>

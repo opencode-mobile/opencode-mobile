@@ -10,14 +10,41 @@ struct LanguageSettingsState: Equatable {
         let title: String
         /// The name in the language the app runs in ("German"); shown verbatim.
         let subtitle: String
+        /// The name in English, so a search in English finds it in any app language.
+        let englishName: String
+        /// The row's radio is on: a chosen language. While following the device, that option is on instead.
         let selected: Bool
+
+        /// `foldedQuery` (already folded) is part of one of the names or the identifier.
+        func matches(_ foldedQuery: String) -> Bool {
+            foldedQuery.isEmpty
+                || [title, subtitle, englishName, id].contains { LanguageSettingsState.fold($0).contains(foldedQuery) }
+        }
     }
 
+    /// "Use device language" is selected: no language is chosen.
     let followsDevice: Bool
     let deviceSubtitle: OpenCodeText
+    /// Every shipped language, sorted by its own name so the order is the same in every app language.
     let rows: [Row]
+    /// The search text as typed.
+    let query: String
     /// Set when the chosen language differs from the one this launch runs in.
     let relaunchNotice: OpenCodeText?
+
+    /// True while a search is typed: only matching languages show, without "Use device language".
+    var searching: Bool { !Self.fold(query.trimmingCharacters(in: .whitespacesAndNewlines)).isEmpty }
+
+    /// The rows to show: every language, or the ones matching `query`.
+    var visibleRows: [Row] {
+        let folded = Self.fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        return rows.filter { $0.matches(folded) }
+    }
+
+    /// Lowercased, without accents: "Español" and "espanol" match. Android folds the same way.
+    static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
 }
 
 /// Screen Model for the Language screen. A choice is stored right away; iOS applies an
@@ -26,6 +53,8 @@ struct LanguageSettingsState: Equatable {
 @Observable
 final class LanguageSettingsViewModel {
     private let preferences: AppLanguagePreferences
+    /// The search text; kept here so a pick leaves the search as it was.
+    var query = ""
 
     init(preferences: AppLanguagePreferences = .shared) {
         self.preferences = preferences
@@ -33,21 +62,25 @@ final class LanguageSettingsViewModel {
 
     /// Derived from the preferences, so it follows a choice made anywhere.
     var state: LanguageSettingsState {
-        Self.makeState(preferences: preferences)
+        Self.makeState(preferences: preferences, query: query)
     }
 
-    func setFollowsDevice(_ followsDevice: Bool) {
+    /// Follows the device again: the "Use device language" option.
+    func useDeviceLanguage() {
+        guard preferences.chosenLocalization != nil else { return }
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.settingsLanguage,
             actionId: ProductAnalytics.Action.languageToggleDevice,
-            parameters: [ProductAnalytics.Param.mode: followsDevice ? "device" : "app"]
+            parameters: [ProductAnalytics.Param.mode: "device"]
         )
-        // Turning it off pins the language in use now, so nothing changes yet.
-        preferences.setChosenLanguage(followsDevice ? nil : preferences.effectiveLanguage)
+        preferences.setChosenLanguage(nil)
     }
 
+    /// Chooses `language`, also when the app follows the device and it is the language in use.
     func select(_ language: String) {
-        guard preferences.chosenLocalization != nil else { return }
+        guard preferences.chosenLocalization != language,
+              preferences.store.shippedLocalizations.contains(language)
+        else { return }
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.settingsLanguage,
             actionId: ProductAnalytics.Action.languageSelect,
@@ -56,11 +89,13 @@ final class LanguageSettingsViewModel {
         preferences.setChosenLanguage(language)
     }
 
-    static func makeState(preferences: AppLanguagePreferences) -> LanguageSettingsState {
+    static func makeState(preferences: AppLanguagePreferences, query: String = "") -> LanguageSettingsState {
         let store = preferences.store
         let running = store.runningLocalization
         let effective = preferences.effectiveLanguage
-        let displayLocale = Locale(identifier: running)
+        let followsDevice = preferences.chosenLocalization == nil
+        // One order for every app language, so choosing a language doesn't move its row.
+        let sortLocale = Locale(identifier: "en")
 
         let rows = store.shippedLocalizations
             .map { id in
@@ -68,18 +103,20 @@ final class LanguageSettingsViewModel {
                     id: id,
                     title: AppLanguageRules.nativeName(id),
                     subtitle: AppLanguageRules.name(id, in: running),
-                    selected: id == effective
+                    englishName: AppLanguageRules.name(id, in: "en"),
+                    selected: !followsDevice && id == effective
                 )
             }
             .sorted {
-                $0.subtitle.compare($1.subtitle, options: [.caseInsensitive], range: nil, locale: displayLocale)
+                $0.title.compare($1.title, options: [.caseInsensitive], range: nil, locale: sortLocale)
                     == .orderedAscending
             }
 
         return LanguageSettingsState(
-            followsDevice: preferences.chosenLocalization == nil,
+            followsDevice: followsDevice,
             deviceSubtitle: deviceSubtitle(preferences.deviceLanguage),
             rows: rows,
+            query: query,
             relaunchNotice: effective == running ? nil : relaunchNotice(effective)
         )
     }

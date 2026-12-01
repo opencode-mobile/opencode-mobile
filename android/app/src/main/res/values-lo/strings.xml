@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s ຍັງບໍ່ມີໃຫ້ໃຊ້ ແອັບຈຶ່ງໃຊ້ພາສາອັງກິດ</string>
     <string name="language_section_languages">ພາສາ</string>
     <string name="language_note">ປ່ຽນສະເພາະຕົວໜັງສືໃນແອັບ. ຂໍ້ຄວາມ, ໂຄດ ແລະ ຜົນລັບຈາກເຊີບເວີ ບໍ່ຖືກແປ.</string>
+    <string name="language_search_hint">ຊອກຫາພາສາ</string>
+    <string name="language_search_no_match">ບໍ່ມີພາສາທີ່ກົງກັບ “%1$s”</string>
     <string name="appearance_theme_title">ຊຸດຕົກແຕ່ງ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ໄຮໄລ້ໂຄດ</string>

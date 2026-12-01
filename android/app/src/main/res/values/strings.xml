@@ -1365,7 +1365,7 @@
     <string name="language_title">Language</string>
     <!-- Language row subtitle while the app follows the device. %1$s is the language the app shows, named in that language (Deutsch, 日本語). -->
     <string name="language_device_summary">Device language · %1$s</string>
-    <!-- Language screen: switch that makes the app follow the device's language. -->
+    <!-- Language screen: the first option in the list of languages; the app follows the device's language. -->
     <string name="language_use_device_title">Use device language</string>
     <!-- Under "Use device language". %1$s is the device's language, named in that language (Deutsch, 日本語). -->
     <string name="language_use_device_subtitle">Device: %1$s</string>
@@ -1375,6 +1375,10 @@
     <string name="language_section_languages">Languages</string>
     <!-- Language screen footnote: the setting translates the app's own text, not session content. -->
     <string name="language_note">Changes the app\'s text only. Messages, code and server output aren\'t translated.</string>
+    <!-- Language screen: hint in the search field above the list of languages. -->
+    <string name="language_search_hint">Search languages</string>
+    <!-- Language screen: shown instead of the list when no language matches the search. %1$s is the typed search text. -->
+    <string name="language_search_no_match">No languages match “%1$s”</string>
     <string name="appearance_theme_title">Theme</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Code highlight</string>

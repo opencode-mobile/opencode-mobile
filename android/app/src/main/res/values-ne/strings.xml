@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s अहिले उपलब्ध छैन, त्यसैले एपले अङ्ग्रेजी प्रयोग गर्छ</string>
     <string name="language_section_languages">भाषाहरू</string>
     <string name="language_note">एपको आफ्नै पाठ मात्र बदलिन्छ। सन्देश, कोड र सर्भर आउटपुट अनुवाद हुँदैनन्।</string>
+    <string name="language_search_hint">भाषाहरू खोज्नुहोस्</string>
+    <string name="language_search_no_match">“%1$s” सँग मिल्ने कुनै भाषा छैन</string>
     <string name="appearance_theme_title">विषयवस्तु</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">कोड हाइलाइट</string>

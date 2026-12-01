@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s nuk ofrohet ende, prandaj aplikacioni përdor anglishten</string>
     <string name="language_section_languages">Gjuhët</string>
     <string name="language_note">Ndryshon vetëm tekstin e aplikacionit. Mesazhet, kodi dhe dalja e serverit nuk përkthehen.</string>
+    <string name="language_search_hint">Kërko gjuhë</string>
+    <string name="language_search_no_match">Asnjë gjuhë nuk përputhet me «%1$s»</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Theksimi i kodit</string>

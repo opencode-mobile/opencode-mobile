@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">A(z) %1$s nyelv még nem érhető el, ezért az app angolul jelenik meg</string>
     <string name="language_section_languages">Nyelvek</string>
     <string name="language_note">Csak az app saját szövegei változnak. Az üzenetek, a kód és a kiszolgáló kimenete nem lesz lefordítva.</string>
+    <string name="language_search_hint">Nyelvek keresése</string>
+    <string name="language_search_no_match">Nincs a(z) „%1$s” kifejezésre illeszkedő nyelv</string>
     <string name="appearance_theme_title">Téma</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kódkiemelés</string>

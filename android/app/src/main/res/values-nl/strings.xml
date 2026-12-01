@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s is nog niet beschikbaar, dus de app gebruikt Engels</string>
     <string name="language_section_languages">Talen</string>
     <string name="language_note">Wijzigt alleen de tekst van de app. Berichten, code en serveruitvoer worden niet vertaald.</string>
+    <string name="language_search_hint">Talen zoeken</string>
+    <string name="language_search_no_match">Geen talen gevonden voor “%1$s”</string>
     <string name="appearance_theme_title">Thema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Syntaxiskleuring</string>

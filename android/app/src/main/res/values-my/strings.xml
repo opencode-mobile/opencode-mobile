@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s ကို မရသေးသဖြင့် အက်ပ်က အင်္ဂလိပ်ဘာသာကို သုံးသည်</string>
     <string name="language_section_languages">ဘာသာစကားများ</string>
     <string name="language_note">အက်ပ်၏ စာသားကိုသာ ပြောင်းသည်။ မက်ဆေ့ချ်များ၊ ကုဒ်နှင့် ဆာဗာထွက်ရှိမှုကို ဘာသာမပြန်ပါ။</string>
+    <string name="language_search_hint">ဘာသာစကားများ ရှာရန်</string>
+    <string name="language_search_no_match">“%1$s” နှင့် ကိုက်ညီသော ဘာသာစကား မရှိပါ</string>
     <string name="appearance_theme_title">အပြင်အဆင်</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ကုဒ် အရောင်ခြယ်မှု</string>

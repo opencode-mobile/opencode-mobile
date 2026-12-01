@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s এখনও উপলভ্য নয়, তাই অ্যাপটি ইংরেজি ব্যবহার করছে</string>
     <string name="language_section_languages">ভাষাসমূহ</string>
     <string name="language_note">শুধু অ্যাপের নিজের লেখা বদলায়। মেসেজ, কোড আর সার্ভারের আউটপুট অনুবাদ হয় না।</string>
+    <string name="language_search_hint">ভাষা অনুসন্ধান করুন</string>
+    <string name="language_search_no_match">“%1$s”-এর সাথে মেলে এমন কোনো ভাষা নেই</string>
     <string name="appearance_theme_title">থিম</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">কোড হাইলাইট</string>

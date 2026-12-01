@@ -17,24 +17,30 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeListItem
-import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
+import dev.opencode.mobile.ui.components.OpenCodeTextInput
+import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
 
-/** Settings › Language (#1162): follow the device, or pick one of the shipped languages. */
+/**
+ * Settings › Language (#1162): one choice among "Use device language" and the shipped languages.
+ * The rows keep one order in every app language, so the app switching language after a pick
+ * leaves the picked row where it was. A search field above the list filters it.
+ */
 @Composable
 fun LanguageSettingsScreen(
     state: LanguageSettingsUiState,
     onNavigateBack: () -> Unit,
-    onFollowsDeviceChange: (Boolean) -> Unit,
+    onUseDeviceLanguage: () -> Unit,
     onSelect: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     detailControl: OpenCodeSplitPaneDetailControl? = null,
 ) {
@@ -45,47 +51,68 @@ fun LanguageSettingsScreen(
             showDivider = true,
         )
         OpenCodeReadableColumn(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val useDeviceTitle = stringResource(R.string.language_use_device_title)
-                OpenCodeListItem(
-                    title = useDeviceTitle,
-                    subtitle = state.deviceSubtitle.resolve(),
-                    style = OpenCodeListItemStyle.Card,
-                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Smartphone, useDeviceTitle),
-                    accessory =
-                        OpenCodeListItemAccessory.Toggle(
-                            checked = state.followsDevice,
-                            onCheckedChange = onFollowsDeviceChange,
-                        ),
-                    modifier = Modifier.padding(horizontal = 16.dp).testTag("languageUseDevice"),
+            Column(modifier = Modifier.fillMaxSize()) {
+                OpenCodeTextInput(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    hint = stringResource(R.string.language_search_hint),
+                    kind = OpenCodeTextInputKind.Search,
+                    modifier =
+                        Modifier
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                            .testTag("languageSearch"),
                 )
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (!state.searching) {
+                        val useDeviceTitle = stringResource(R.string.language_use_device_title)
+                        OpenCodeListItem(
+                            title = useDeviceTitle,
+                            subtitle = state.deviceSubtitle.resolve(),
+                            style = OpenCodeListItemStyle.Card,
+                            startDecorator = StartDecorator.Icon(OpenCodeIcons.Smartphone, useDeviceTitle),
+                            onClick = onUseDeviceLanguage,
+                            choiceSelected = state.followsDevice,
+                            trailing = { RadioIcon(selected = state.followsDevice) },
+                            modifier = Modifier.padding(horizontal = 16.dp).testTag("languageUseDevice"),
+                        )
+                        OpenCodeSectionHeader(
+                            title = stringResource(R.string.language_section_languages),
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                    val languages = state.visibleLanguages
+                    if (languages.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.language_search_no_match, state.query.trim()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = openCodeColor("text-weak"),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).testTag("languageNoMatch"),
+                        )
+                    }
+                    languages.forEach { language ->
+                        LanguageRow(
+                            language = language,
+                            selected = state.isSelected(language.tag),
+                            onClick = { onSelect(language.tag) },
+                        )
+                    }
 
-                OpenCodeSectionHeader(
-                    title = stringResource(R.string.language_section_languages),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                state.languages.forEach { language ->
-                    LanguageRow(
-                        language = language,
-                        selected = language.tag == state.selectedTag,
-                        enabled = !state.followsDevice,
-                        onClick = { onSelect(language.tag) },
-                    )
+                    if (!state.searching) {
+                        Text(
+                            text = stringResource(R.string.language_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = openCodeColor("text-weak"),
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                        )
+                    }
                 }
-
-                Text(
-                    text = stringResource(R.string.language_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = openCodeColor("text-weak"),
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
-                )
             }
         }
     }
@@ -95,7 +122,6 @@ fun LanguageSettingsScreen(
 private fun LanguageRow(
     language: LanguageOption,
     selected: Boolean,
-    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     OpenCodeListItem(
@@ -103,17 +129,19 @@ private fun LanguageRow(
         title = language.nativeName,
         subtitle = language.localizedName,
         style = OpenCodeListItemStyle.Card,
-        enabled = enabled,
         onClick = onClick,
         // The row carries the radio-button role and selected state; the icon stays silent.
         choiceSelected = selected,
-        trailing = {
-            Icon(
-                imageVector = if (selected) OpenCodeIcons.RadioButtonChecked else OpenCodeIcons.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (enabled) openCodeColor("text-base") else openCodeColor("text-weaker"),
-            )
-        },
+        trailing = { RadioIcon(selected = selected) },
         modifier = Modifier.padding(horizontal = 16.dp).testTag("languageRow_${language.tag}"),
+    )
+}
+
+@Composable
+private fun RadioIcon(selected: Boolean) {
+    Icon(
+        imageVector = if (selected) OpenCodeIcons.RadioButtonChecked else OpenCodeIcons.RadioButtonUnchecked,
+        contentDescription = null,
+        tint = openCodeColor("text-base"),
     )
 }

@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s އަދި ނުލިބޭތީ، އެޕުން އިނގިރޭސި ބަސް ބޭނުންކުރަނީ</string>
     <string name="language_section_languages">ބަސްތައް</string>
     <string name="language_note">ބަދަލުވާނީ އެޕްގެ ލިޔުންތައް އެކަނި. މެސެޖުތަކާއި، ކޯޑާއި، ސަރވަރުގެ އައުޓްޕުޓް ތަރުޖަމާއެއް ނުކުރެވޭ.</string>
+    <string name="language_search_hint">ބަސްތައް ހޯދާ</string>
+    <string name="language_search_no_match">“%1$s” އާ އެއްގޮތްވާ ބަހެއް ނެތް</string>
     <string name="appearance_theme_title">ތީމް</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ކޯޑު ހައިލައިޓް</string>
