@@ -25,6 +25,21 @@ import Testing
         #expect(flags.resolution(.sessionComposerDocked) == FeatureFlagResolution(value: false, source: .default))
     }
 
+    @Test func pushNotificationsDefaultOff() {
+        #expect(FeatureFlag(rawValue: "push_notifications") == .pushNotifications)
+        let flags = FeatureFlags(defaults: makeDefaults("pushDefault"))
+        #expect(flags.resolution(.pushNotifications) == FeatureFlagResolution(value: false, source: .default))
+        #expect(!flags.isEnabled(.pushNotifications))
+    }
+
+    @Test func pushNotificationsOverrideAppliesAtOnce() {
+        let flags = FeatureFlags(defaults: makeDefaults("pushOverride"))
+        flags.setOverride(.pushNotifications, true)
+        #expect(flags.isEnabled(.pushNotifications))
+        flags.setOverride(.pushNotifications, nil)
+        #expect(!flags.isEnabled(.pushNotifications))
+    }
+
     @Test func removedChipTimelineKeyIsUnknown() {
         #expect(FeatureFlag(rawValue: "session_chat_chip_timeline") == nil)
     }

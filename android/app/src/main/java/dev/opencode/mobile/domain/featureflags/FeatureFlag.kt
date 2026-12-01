@@ -17,6 +17,12 @@ enum class FeatureFlag(
         description = "Session Composer becomes a full-width bar attached to the bottom edge",
         defaultValue = false,
     ),
+    PushNotifications(
+        key = "push_notifications",
+        title = "Push notifications",
+        description = "A server's edit screen gets a Notifications section that registers this device for pushes",
+        defaultValue = false,
+    ),
     ;
 
     companion object {

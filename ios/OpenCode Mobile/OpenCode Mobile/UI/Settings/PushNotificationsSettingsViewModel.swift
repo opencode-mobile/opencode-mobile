@@ -53,7 +53,14 @@ final class PushNotificationsSettingsViewModel {
         self.service = service
     }
 
+    /// False while push is switched off: the section isn't shown and nothing is asked or sent.
+    var isVisible: Bool { service.isEnabled }
+
     func load() async {
+        guard isVisible else {
+            state = PushNotificationsSettingsState()
+            return
+        }
         guard service.isAvailable else {
             state = PushNotificationsSettingsState(level: .off, status: .unavailableInBuild, isLoaded: true)
             return
@@ -73,7 +80,7 @@ final class PushNotificationsSettingsViewModel {
     }
 
     func select(_ level: PushNotificationLevel) async {
-        guard state.levelsEnabled else { return }
+        guard isVisible, state.levelsEnabled else { return }
         if level == state.level, state.status == .none { return }
         if level != .off {
             var authorization = await service.authorization()

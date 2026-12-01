@@ -35,11 +35,12 @@ class PushCoordinator
         fun start() {
             if (started) return
             started = true
-            notifier.ensureChannels()
             ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         }
 
         override fun onStart(owner: LifecycleOwner) {
+            // Channels show in system settings, so they wait for push to be switched on.
+            if (registration.isEnabled) notifier.ensureChannels()
             scope.launch {
                 logFailures("refresh") { registration.refreshAll() }
                 logFailures("reconcile") { reconcile() }
