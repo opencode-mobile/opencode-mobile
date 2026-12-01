@@ -1424,6 +1424,8 @@
     <string name="language_use_device_unavailable">Мова %1$s ще недоступна, тому застосунок використовує англійську</string>
     <string name="language_section_languages">Мови</string>
     <string name="language_note">Змінюється лише текст застосунку. Повідомлення, код і вивід сервера не перекладаються.</string>
+    <string name="language_search_hint">Пошук мов</string>
+    <string name="language_search_no_match">Немає мов за запитом «%1$s»</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Підсвітка коду</string>

@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Settings → Language (#1162): follow the device or pick one of the shipped languages.
+/// Settings → Language (#1162): one choice among "Use device language" and the shipped languages.
+/// The rows keep one order in every app language, so a chosen row stays where it was tapped.
+/// A search field above the list filters it.
 struct LanguageSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model = LanguageSettingsViewModel()
@@ -15,20 +17,30 @@ struct LanguageSettingsView: View {
                 leading: OpenCodeSplitPane.detailLeading(detailControl, back: { dismiss() }),
                 showDivider: true
             )
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    deviceSection
-                    OpenCodeSectionHeader(title: "language.section.languages")
-                    languageRows
-                    note("language.note")
-                        .padding(.top, 8)
+            VStack(spacing: 0) {
+                searchField
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Shown while searching too, so a language picked from the results says when it applies.
+                        relaunchNotice
+                        if !model.state.searching {
+                            deviceSection
+                            OpenCodeSectionHeader(title: "language.section.languages")
+                        }
+                        languageRows
+                        if !model.state.searching {
+                            note("language.note")
+                                .padding(.top, 8)
+                        }
+                    }
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
                 }
-                .padding(.top, 8)
-                .padding(.bottom, 24)
+                .scrollDismissesKeyboard(.interactively)
+                .openCodeFocusGroup(.vertical)
+                .accessibilityIdentifier("languageSettingsContent")
             }
-            .openCodeFocusGroup(.vertical)
             .openCodeReadableColumn()
-            .accessibilityIdentifier("languageSettingsContent")
         }
         .navigationBarBackButtonHidden(true)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -43,6 +55,31 @@ struct LanguageSettingsView: View {
         }
     }
 
+    private var searchField: some View {
+        OpenCodeTextInput(
+            text: Binding(get: { model.query }, set: { model.query = $0 }),
+            hint: "language.search.hint",
+            kind: .search
+        )
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .accessibilityIdentifier("languageSearch")
+    }
+
+    @ViewBuilder
+    private var relaunchNotice: some View {
+        if let notice = model.state.relaunchNotice {
+            Text(openCode: notice)
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textInteractiveBase)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("languageRelaunchNotice")
+        }
+    }
+
     private var deviceSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             OpenCodeListItem(
@@ -51,51 +88,51 @@ struct LanguageSettingsView: View {
                 style: .card,
                 textFlow: .wrapped,
                 startDecorator: .icon(.smartphone, accessibilityLabel: "language.use_device.title"),
-                accessory: .toggle(
-                    isOn: Binding(
-                        get: { model.state.followsDevice },
-                        set: { model.setFollowsDevice($0) }
-                    ),
-                    accessibilityLabel: "language.use_device.title"
-                )
+                action: { model.useDeviceLanguage() },
+                trailing: { radio(selected: model.state.followsDevice) }
             )
+            .accessibilityAddTraits(model.state.followsDevice ? .isSelected : [])
             .padding(.horizontal, 16)
             .accessibilityIdentifier("languageUseDevice")
-
-            if let notice = model.state.relaunchNotice {
-                Text(openCode: notice)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textInteractiveBase)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .accessibilityIdentifier("languageRelaunchNotice")
-            }
         }
     }
 
     private var languageRows: some View {
-        LazyVStack(spacing: 8) {
-            ForEach(model.state.rows) { row in
+        let rows = model.state.visibleRows
+        return LazyVStack(spacing: 8) {
+            if rows.isEmpty {
+                note(noMatch(model.query.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    .padding(.horizontal, -16)
+                    .padding(.vertical, 8)
+                    .accessibilityIdentifier("languageNoMatch")
+            }
+            ForEach(rows) { row in
                 OpenCodeListItem(
                     title: .verbatim(row.title),
                     subtitle: .verbatim(row.subtitle),
-                    enabled: !model.state.followsDevice,
                     style: .card,
                     action: { model.select(row.id) },
-                    trailing: {
-                        OpenCodeIconImage(
-                            icon: row.selected ? .radioButtonChecked : .radioButtonUnchecked,
-                            size: 20
-                        )
-                        .foregroundStyle(row.selected ? OpenCodeColors.interactive : OpenCodeColors.iconBase)
-                        .accessibilityHidden(true)
-                    }
+                    trailing: { radio(selected: row.selected) }
                 )
                 .accessibilityAddTraits(row.selected ? .isSelected : [])
                 .accessibilityIdentifier("language:\(row.id)")
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    private func radio(selected: Bool) -> some View {
+        OpenCodeIconImage(icon: selected ? .radioButtonChecked : .radioButtonUnchecked, size: 20)
+            .foregroundStyle(selected ? OpenCodeColors.interactive : OpenCodeColors.iconBase)
+            .accessibilityHidden(true)
+    }
+
+    private func noMatch(_ query: String) -> OpenCodeText {
+        OpenCodeText(LocalizedStringResource(
+            "language.search.no_match",
+            defaultValue: "No languages match “\(query)”",
+            comment: "Shown instead of the list of languages when none matches the search. The argument is the typed search text."
+        ))
     }
 
     private func note(_ text: OpenCodeText) -> some View {

@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">Η γλώσσα %1$s δεν είναι ακόμη διαθέσιμη, οπότε η εφαρμογή χρησιμοποιεί Αγγλικά</string>
     <string name="language_section_languages">Γλώσσες</string>
     <string name="language_note">Αλλάζει μόνο το κείμενο της εφαρμογής. Τα μηνύματα, ο κώδικας και η έξοδος του διακομιστή δεν μεταφράζονται.</string>
+    <string name="language_search_hint">Αναζήτηση γλωσσών</string>
+    <string name="language_search_no_match">Καμία γλώσσα δεν ταιριάζει με «%1$s»</string>
     <string name="appearance_theme_title">Θέμα</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Επισήμανση κώδικα</string>

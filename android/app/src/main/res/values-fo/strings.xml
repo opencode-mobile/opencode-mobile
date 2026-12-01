@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s er ikki tøkt enn, so appin brúkar enskt</string>
     <string name="language_section_languages">Mál</string>
     <string name="language_note">Broytir bert tekstin í appini. Boð, kotur og úttak frá ambætaranum verða ikki týdd.</string>
+    <string name="language_search_hint">Leita eftir málum</string>
+    <string name="language_search_no_match">Eingi mál samsvara „%1$s“</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodufrámerking</string>

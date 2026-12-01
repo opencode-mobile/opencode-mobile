@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.text.Collator
+import java.text.Normalizer
 import java.util.Locale
 import javax.inject.Inject
 
@@ -20,13 +21,29 @@ data class LanguageOption(
     val tag: String,
     /** The language named in itself ("Deutsch"): the row title. */
     val nativeName: String,
-    /** The language named in the app's current language ("German"): the row subtitle and sort key. */
+    /** The language named in the app's current language ("German"): the row subtitle. */
     val localizedName: String,
-)
+    /** The language named in English, so a search in English finds it in any app language. */
+    val englishName: String,
+) {
+    /** [query] (already folded) is part of one of the names or the tag. */
+    fun matches(foldedQuery: String): Boolean =
+        foldedQuery.isEmpty() ||
+            listOf(nativeName, localizedName, englishName, tag).any { foldForSearch(it).contains(foldedQuery) }
+}
+
+/** Lowercased, without accents: "Español" and "espanol" match. iOS folds the same way. */
+internal fun foldForSearch(text: String): String =
+    Normalizer
+        .normalize(text, Normalizer.Form.NFD)
+        .replace(CombiningMarks, "")
+        .lowercase(Locale.ROOT)
+
+private val CombiningMarks = Regex("\\p{M}+")
 
 /** Settings › Language (#1162). */
 data class LanguageSettingsUiState(
-    /** "Use device language" is on: no language is pinned. */
+    /** "Use device language" is selected: no language is pinned. */
     val followsDevice: Boolean = true,
     /**
      * The device language the app resolved to, named in itself; when none matched, the first
@@ -37,9 +54,28 @@ data class LanguageSettingsUiState(
     val deviceLanguageShipped: Boolean = true,
     /** The language the app shows: the pinned one, or the one it resolved from the device. */
     val selectedTag: String = "en",
-    /** The shipped languages, sorted by [LanguageOption.localizedName]. */
+    /**
+     * The shipped languages, sorted by [LanguageOption.nativeName] so the order stays the same in
+     * every app language: a picked row stays where it was tapped.
+     */
     val languages: List<LanguageOption> = emptyList(),
+    /** The search text as typed. */
+    val query: String = "",
 ) {
+    private val foldedQuery: String
+        get() = foldForSearch(query.trim())
+
+    /** True while a search is typed: only matching languages show, without "Use device language". */
+    val searching: Boolean
+        get() = foldedQuery.isNotEmpty()
+
+    /** The rows to show: every language, or the ones matching [query]. */
+    val visibleLanguages: List<LanguageOption>
+        get() = languages.filter { it.matches(foldedQuery) }
+
+    /** The row's radio is on: a pinned language. While following the device, that option is on instead. */
+    fun isSelected(tag: String): Boolean = !followsDevice && tag == selectedTag
+
     private val selectedName: String
         get() = languages.firstOrNull { it.tag == selectedTag }?.nativeName ?: selectedTag
 
@@ -66,7 +102,8 @@ data class LanguageSettingsUiState(
         fun from(settings: AppLanguageSettings): LanguageSettingsUiState {
             val currentTag = settings.currentTag
             val appLocale = Locale.forLanguageTag(currentTag)
-            val collator = Collator.getInstance(appLocale)
+            // One order for every app language, so picking a language doesn't move its row.
+            val collator = Collator.getInstance(Locale.ROOT)
             val languages =
                 settings.shippedLanguageTags
                     .map { tag ->
@@ -74,8 +111,9 @@ data class LanguageSettingsUiState(
                             tag = tag,
                             nativeName = LanguageNames.nativeName(tag),
                             localizedName = LanguageNames.name(tag, appLocale),
+                            englishName = LanguageNames.name(tag, Locale.ENGLISH),
                         )
-                    }.sortedWith(compareBy(collator) { it.localizedName })
+                    }.sortedWith(compareBy(collator) { it.nativeName })
             val deviceShipped = settings.deviceLanguageMatched
             return LanguageSettingsUiState(
                 followsDevice = settings.overrideTag == null,
@@ -155,28 +193,29 @@ class LanguageSettingsViewModel
 
         /** Picks up a change made elsewhere, such as the system App languages screen or a device language change. */
         fun refresh() {
-            _state.value = LanguageSettingsUiState.from(settings)
+            _state.value = LanguageSettingsUiState.from(settings).copy(query = _state.value.query)
         }
 
-        /**
-         * On: follow the device again. Off: pin the language the app shows now, so nothing visibly
-         * changes until a language is picked.
-         */
-        fun setFollowsDevice(follow: Boolean) {
-            if (follow == _state.value.followsDevice) return
-            settings.setOverride(if (follow) null else settings.currentTag)
+        fun setQuery(query: String) {
+            _state.value = _state.value.copy(query = query)
+        }
+
+        /** Follows the device again: the "Use device language" option. */
+        fun useDeviceLanguage() {
+            if (_state.value.followsDevice) return
+            settings.setOverride(null)
             ProductAnalytics.logUserAction(
                 screenId = ProductAnalytics.Screen.SETTINGS_LANGUAGE,
                 actionId = ProductAnalytics.Action.LANGUAGE_TOGGLE_DEVICE,
-                parameters = mapOf(ProductAnalytics.Param.MODE to if (follow) MODE_DEVICE else MODE_APP),
+                parameters = mapOf(ProductAnalytics.Param.MODE to MODE_DEVICE),
             )
             refresh()
         }
 
-        /** Pins [tag]. Ignored while the app follows the device: the rows are not tappable then. */
+        /** Pins [tag], also when the app follows the device and [tag] is the language it shows. */
         fun select(tag: String) {
             val current = _state.value
-            if (current.followsDevice || tag == current.selectedTag) return
+            if (current.isSelected(tag)) return
             if (tag !in settings.shippedLanguageTags) return
             settings.setOverride(tag)
             ProductAnalytics.logUserAction(
@@ -189,6 +228,5 @@ class LanguageSettingsViewModel
 
         private companion object {
             const val MODE_DEVICE = "device"
-            const val MODE_APP = "app"
         }
     }

@@ -1349,6 +1349,8 @@
     <string name="language_use_device_unavailable">%1$s non è ancora disponibile, quindi l\'app usa l\'inglese</string>
     <string name="language_section_languages">Lingue</string>
     <string name="language_note">Cambia solo il testo dell\'app. Messaggi, codice e output del server non vengono tradotti.</string>
+    <string name="language_search_hint">Cerca lingue</string>
+    <string name="language_search_no_match">Nessuna lingua corrisponde a «%1$s»</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Evidenziazione del codice</string>

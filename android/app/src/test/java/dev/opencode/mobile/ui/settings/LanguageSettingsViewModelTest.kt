@@ -41,14 +41,24 @@ class LanguageSettingsViewModelTest {
     }
 
     @Test
-    fun `names each language in itself and in the app's language, sorted by the latter`() {
-        val english = LanguageSettingsViewModel(FakeLanguageSettings()).state.value
-        assertEquals(listOf("Arabic", "English", "German", "Japanese"), english.languages.map { it.localizedName })
+    fun `names each language in itself and in the app's language, sorted by its own name in every app language`() {
+        val english = LanguageSettingsViewModel(FakeLanguageSettings(shippedLanguageTags = latinTags)).state.value
+        assertEquals(listOf("de", "en", "es", "fr", "pl"), english.languages.map { it.tag })
+        assertEquals(listOf("German", "English", "Spanish", "French", "Polish"), english.languages.map { it.localizedName })
         assertEquals("Deutsch", english.languages.single { it.tag == "de" }.nativeName)
-        assertEquals("日本語", english.languages.single { it.tag == "ja" }.nativeName)
 
-        val german = LanguageSettingsViewModel(FakeLanguageSettings(overrideTag = "de")).state.value
-        assertEquals(listOf("Arabisch", "Deutsch", "Englisch", "Japanisch"), german.languages.map { it.localizedName })
+        // The app now runs in Polish: the subtitles change, the order doesn't.
+        val polish = LanguageSettingsViewModel(FakeLanguageSettings(overrideTag = "pl", shippedLanguageTags = latinTags)).state.value
+        assertEquals(english.languages.map { it.tag }, polish.languages.map { it.tag })
+        assertEquals("Niemiecki", polish.languages.single { it.tag == "de" }.localizedName)
+    }
+
+    @Test
+    fun `only the device option is selected while following the device`() {
+        val state = LanguageSettingsViewModel(FakeLanguageSettings(deviceResolvedTag = "de", devicePreferredTag = "de-DE")).state.value
+
+        assertTrue(state.followsDevice)
+        assertTrue(state.languages.none { state.isSelected(it.tag) })
     }
 
     @Test
@@ -134,48 +144,84 @@ class LanguageSettingsViewModelTest {
     }
 
     @Test
-    fun `turning device language off pins the language shown, and on clears it`() {
+    fun `picking a language pins it, also the one the device resolves to`() {
         val settings = FakeLanguageSettings(deviceResolvedTag = "de", devicePreferredTag = "de-DE")
         val viewModel = LanguageSettingsViewModel(settings)
 
-        viewModel.setFollowsDevice(false)
+        viewModel.select("de")
         assertEquals("de", settings.overrideTag)
         assertFalse(viewModel.state.value.followsDevice)
-        assertEquals("de", viewModel.state.value.selectedTag)
-        assertEquals(ProductAnalytics.Action.LANGUAGE_TOGGLE_DEVICE, events.last()[ProductAnalytics.Param.ACTION_ID])
-        assertEquals("app", events.last()[ProductAnalytics.Param.MODE])
+        assertTrue(viewModel.state.value.isSelected("de"))
+        assertEquals(ProductAnalytics.Action.LANGUAGE_SELECT, events.single()[ProductAnalytics.Param.ACTION_ID])
+        assertEquals("de", events.single()[ProductAnalytics.Param.LANGUAGE])
 
-        viewModel.setFollowsDevice(true)
-        assertNull(settings.overrideTag)
-        assertTrue(viewModel.state.value.followsDevice)
-        assertEquals("device", events.last()[ProductAnalytics.Param.MODE])
-        assertEquals(ProductAnalytics.Screen.SETTINGS_LANGUAGE, events.last()[ProductAnalytics.Param.SCREEN_ID])
+        viewModel.select("ar")
+        assertEquals("ar", settings.overrideTag)
+        assertTrue(viewModel.state.value.isSelected("ar"))
+        assertFalse(viewModel.state.value.isSelected("de"))
+        // Names now read in Arabic.
+        assertEquals("العربية", viewModel.state.value.languages.single { it.tag == "ar" }.localizedName)
+
+        // The selected language again, and one that isn't shipped, change nothing.
+        viewModel.select("ar")
+        viewModel.select("xx")
+        assertEquals(2, events.size)
+        assertEquals(2, settings.writes)
     }
 
     @Test
-    fun `picking a language applies it, and is ignored while following the device`() {
-        val settings = FakeLanguageSettings()
+    fun `the device option clears the pinned language`() {
+        val settings = FakeLanguageSettings(overrideTag = "ja")
         val viewModel = LanguageSettingsViewModel(settings)
 
-        viewModel.select("ar")
+        viewModel.useDeviceLanguage()
         assertNull(settings.overrideTag)
-        assertTrue(events.isEmpty())
+        assertTrue(viewModel.state.value.followsDevice)
+        assertEquals(ProductAnalytics.Action.LANGUAGE_TOGGLE_DEVICE, events.single()[ProductAnalytics.Param.ACTION_ID])
+        assertEquals("device", events.single()[ProductAnalytics.Param.MODE])
+        assertEquals(ProductAnalytics.Screen.SETTINGS_LANGUAGE, events.single()[ProductAnalytics.Param.SCREEN_ID])
 
-        viewModel.setFollowsDevice(false)
-        events.clear()
-        viewModel.select("ar")
-        assertEquals("ar", settings.overrideTag)
-        assertEquals("ar", viewModel.state.value.selectedTag)
-        assertEquals(ProductAnalytics.Action.LANGUAGE_SELECT, events.single()[ProductAnalytics.Param.ACTION_ID])
-        assertEquals("ar", events.single()[ProductAnalytics.Param.LANGUAGE])
-        // Names now read in Arabic.
-        val arabic = viewModel.state.value.languages.single { it.tag == "ar" }
-        assertEquals("العربية", arabic.localizedName)
+        viewModel.useDeviceLanguage()
+        assertEquals(1, settings.writes)
+    }
 
-        viewModel.select("ar")
-        viewModel.select("xx")
-        assertEquals(1, events.size)
-        assertEquals(2, settings.writes)
+    @Test
+    fun `search matches the own, app-language and English names and the tag, ignoring case and accents`() {
+        val viewModel = LanguageSettingsViewModel(FakeLanguageSettings(overrideTag = "pl", shippedLanguageTags = latinTags))
+
+        viewModel.setQuery("ESPANOL")
+        assertEquals(listOf("es"), viewModel.state.value.visibleLanguages.map { it.tag })
+        assertTrue(viewModel.state.value.searching)
+
+        viewModel.setQuery("german")
+        assertEquals(listOf("de"), viewModel.state.value.visibleLanguages.map { it.tag })
+
+        viewModel.setQuery("niemiecki")
+        assertEquals(listOf("de"), viewModel.state.value.visibleLanguages.map { it.tag })
+
+        viewModel.setQuery(" fr ")
+        assertEquals(listOf("fr"), viewModel.state.value.visibleLanguages.map { it.tag })
+
+        viewModel.setQuery("klingon")
+        assertTrue(viewModel.state.value.visibleLanguages.isEmpty())
+
+        viewModel.setQuery("  ")
+        assertFalse(viewModel.state.value.searching)
+        assertEquals(latinTags.size, viewModel.state.value.visibleLanguages.size)
+    }
+
+    @Test
+    fun `the search survives a pick and a refresh`() {
+        val settings = FakeLanguageSettings(shippedLanguageTags = latinTags)
+        val viewModel = LanguageSettingsViewModel(settings)
+
+        viewModel.setQuery("span")
+        viewModel.select("es")
+        viewModel.refresh()
+
+        assertEquals("span", viewModel.state.value.query)
+        assertEquals(listOf("es"), viewModel.state.value.visibleLanguages.map { it.tag })
+        assertTrue(viewModel.state.value.isSelected("es"))
     }
 
     @Test
@@ -189,6 +235,8 @@ class LanguageSettingsViewModelTest {
         assertEquals("ja", viewModel.state.value.selectedTag)
         assertFalse(viewModel.state.value.followsDevice)
     }
+
+    private val latinTags = listOf("en", "pl", "de", "fr", "es")
 
     private class FakeLanguageSettings(
         override var overrideTag: String? = null,

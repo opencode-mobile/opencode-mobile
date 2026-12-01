@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s chưa được hỗ trợ nên ứng dụng dùng tiếng Anh</string>
     <string name="language_section_languages">Ngôn ngữ</string>
     <string name="language_note">Chỉ thay đổi văn bản của ứng dụng. Tin nhắn, mã và đầu ra của máy chủ không được dịch.</string>
+    <string name="language_search_hint">Tìm kiếm ngôn ngữ</string>
+    <string name="language_search_no_match">Không có ngôn ngữ nào khớp “%1$s”</string>
     <string name="appearance_theme_title">Chủ đề</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Tô sáng mã</string>

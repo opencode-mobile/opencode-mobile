@@ -380,8 +380,9 @@ fun MainNavigation(appCovered: Boolean = false) {
                         state = languageState,
                         onNavigateBack = onNavigateBack,
                         detailControl = detailControl,
-                        onFollowsDeviceChange = languageViewModel::setFollowsDevice,
+                        onUseDeviceLanguage = languageViewModel::useDeviceLanguage,
                         onSelect = languageViewModel::select,
+                        onQueryChange = languageViewModel::setQuery,
                     )
                 }
                 SettingsDetail.DiagnosticLogs -> {

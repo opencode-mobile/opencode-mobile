@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s belum tersedia, jadi aplikasi menggunakan bahasa Inggeris</string>
     <string name="language_section_languages">Bahasa</string>
     <string name="language_note">Hanya mengubah teks aplikasi. Mesej, kod dan output pelayan tidak diterjemahkan.</string>
+    <string name="language_search_hint">Cari bahasa</string>
+    <string name="language_search_no_match">Tiada bahasa sepadan dengan “%1$s”</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Serlahan kod</string>

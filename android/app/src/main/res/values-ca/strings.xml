@@ -1349,6 +1349,8 @@
     <string name="language_use_device_unavailable">La llengua %1$s encara no està disponible, així que l\'aplicació fa servir l\'anglès</string>
     <string name="language_section_languages">Llengües</string>
     <string name="language_note">Només canvia el text de l\'aplicació. Els missatges, el codi i la sortida del servidor no es tradueixen.</string>
+    <string name="language_search_hint">Cerca llengües</string>
+    <string name="language_search_no_match">Cap llengua coincideix amb «%1$s»</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Ressaltat del codi</string>

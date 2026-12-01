@@ -26,35 +26,34 @@ struct LanguageSettingsTests {
         return (LanguageSettingsViewModel(preferences: preferences), store, preferences)
     }
 
-    @Test func followsDeviceByDefault_andSelectsTheResolvedDeviceLanguage() {
-        let (model, _, _) = makeModel()
+    @Test func followsDeviceByDefault_withNoLanguageRowSelected() {
+        let (model, _, preferences) = makeModel()
 
         #expect(model.state.followsDevice)
-        #expect(model.state.rows.filter(\.selected).map(\.id) == ["de"])
+        #expect(model.state.rows.allSatisfy { !$0.selected })
+        #expect(preferences.effectiveLanguage == "de")
         #expect(model.state.deviceSubtitle.resolved == "Device: Deutsch")
     }
 
     @Test func deviceLanguageNotShipped_fallsBackToEnglish() {
-        let (model, _, _) = makeModel { $0.devicePreferredLanguages = ["pl-PL"] }
+        let (model, _, preferences) = makeModel { $0.devicePreferredLanguages = ["pl-PL"] }
 
-        #expect(model.state.rows.filter(\.selected).map(\.id) == ["en"])
+        #expect(preferences.effectiveLanguage == "en")
         #expect(model.state.deviceSubtitle.resolved == "Polski isn't available yet, so the app uses English")
         #expect(model.state.relaunchNotice == nil)
     }
 
     @Test func laterDevicePreferenceThatShips_isUsed() {
-        let (model, _, _) = makeModel { $0.devicePreferredLanguages = ["pl-PL", "es-ES"] }
+        let (model, _, preferences) = makeModel { $0.devicePreferredLanguages = ["pl-PL", "es-ES"] }
 
-        #expect(model.state.rows.filter(\.selected).map(\.id) == ["es"])
+        #expect(preferences.effectiveLanguage == "es")
         #expect(model.state.deviceSubtitle.resolved == "Device: Español")
     }
 
-    @Test func rows_nameEachLanguageInItsOwnAndTheRunningLanguage_sortedByTheRunningLanguage() {
+    @Test func rows_nameEachLanguageInItsOwnAndTheRunningLanguage_sortedByTheirOwnName() {
         let (model, _, _) = makeModel()
 
-        #expect(model.state.rows.map(\.subtitle) == [
-            "Chinese, Simplified", "English", "German", "Portuguese (Brazil)", "Spanish",
-        ].sorted())
+        #expect(model.state.rows.map(\.id) == ["de", "en", "es", "pt-BR", "zh-Hans"])
         let german = model.state.rows.first { $0.id == "de" }
         #expect(german?.title == "Deutsch")
         #expect(german?.subtitle == "German")
@@ -62,19 +61,27 @@ struct LanguageSettingsTests {
         #expect(model.state.rows.first { $0.id == "es" }?.title == "Español")
     }
 
-    @Test func turningDeviceOff_pinsTheLanguageInUse() {
-        let (model, store, _) = makeModel { $0.runningLocalization = "de" }
+    @Test func rows_keepTheirOrderInEveryAppLanguage() {
+        let (english, _, _) = makeModel()
+        let (german, _, _) = makeModel { $0.runningLocalization = "de" }
 
-        model.setFollowsDevice(false)
+        #expect(german.state.rows.map(\.id) == english.state.rows.map(\.id))
+        #expect(german.state.rows.first { $0.id == "es" }?.subtitle == "Spanisch")
+    }
+
+    @Test func select_choosesTheDeviceLanguageToo() {
+        let (model, store, _) = makeModel()
+
+        model.select("de")
 
         #expect(store.writes == ["de"])
         #expect(!model.state.followsDevice)
-        #expect(model.state.relaunchNotice == nil)
+        #expect(model.state.rows.filter(\.selected).map(\.id) == ["de"])
+        #expect(model.state.relaunchNotice?.resolved == "Close and reopen the app to switch to Deutsch.")
     }
 
     @Test func select_storesTheChoice_andAsksToReopenWhenItDiffersFromThisLaunch() {
         let (model, store, preferences) = makeModel { $0.runningLocalization = "de" }
-        model.setFollowsDevice(false)
 
         model.select("en")
 
@@ -84,22 +91,59 @@ struct LanguageSettingsTests {
         #expect(preferences.summary.resolved == "English")
     }
 
-    @Test func select_isIgnoredWhileFollowingTheDevice() {
-        let (model, store, _) = makeModel()
+    @Test func select_ignoresTheChosenLanguageAndUnshippedOnes() {
+        let (model, store, _) = makeModel { $0.chosenLanguage = "es" }
 
         model.select("es")
+        model.select("pl")
 
         #expect(store.writes.isEmpty)
     }
 
-    @Test func turningDeviceBackOn_clearsTheChoice() {
+    @Test func useDeviceLanguage_clearsTheChoice() {
         let (model, store, preferences) = makeModel { $0.chosenLanguage = "es" }
 
-        model.setFollowsDevice(true)
+        model.useDeviceLanguage()
+        model.useDeviceLanguage()
 
-        #expect(store.chosenLanguage == nil)
+        #expect(store.writes == [nil])
         #expect(model.state.followsDevice)
         #expect(preferences.summary.resolved == "Device language · Deutsch")
+    }
+
+    @Test func search_matchesOwnRunningAndEnglishNamesAndTheIdentifier_ignoringCaseAndAccents() {
+        let (model, _, _) = makeModel { $0.runningLocalization = "de" }
+
+        model.query = "ESPANOL"
+        #expect(model.state.searching)
+        #expect(model.state.visibleRows.map(\.id) == ["es"])
+
+        model.query = "spanisch"
+        #expect(model.state.visibleRows.map(\.id) == ["es"])
+
+        model.query = "german"
+        #expect(model.state.visibleRows.map(\.id) == ["de"])
+
+        model.query = " pt-br "
+        #expect(model.state.visibleRows.map(\.id) == ["pt-BR"])
+
+        model.query = "klingon"
+        #expect(model.state.visibleRows.isEmpty)
+
+        model.query = "  "
+        #expect(!model.state.searching)
+        #expect(model.state.visibleRows.count == 5)
+    }
+
+    @Test func search_survivesAChoice() {
+        let (model, _, _) = makeModel()
+
+        model.query = "span"
+        model.select("es")
+
+        #expect(model.state.query == "span")
+        #expect(model.state.visibleRows.map(\.id) == ["es"])
+        #expect(model.state.visibleRows.first?.selected == true)
     }
 
     @Test func regionalChoiceFromTheSystemScreen_mapsToTheShippedLocalization() {

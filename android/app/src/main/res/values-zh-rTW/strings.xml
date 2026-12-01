@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s 尚未提供，因此 App 使用英文</string>
     <string name="language_section_languages">語言</string>
     <string name="language_note">只會變更 App 本身的文字。訊息、程式碼和伺服器輸出不會翻譯。</string>
+    <string name="language_search_hint">搜尋語言</string>
+    <string name="language_search_no_match">沒有符合「%1$s」的語言</string>
     <string name="appearance_theme_title">主題</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">程式碼醒目提示</string>

@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s-ը դեռ հասանելի չէ, ուստի հավելվածն օգտագործում է անգլերենը</string>
     <string name="language_section_languages">Լեզուներ</string>
     <string name="language_note">Փոխվում է միայն հավելվածի տեքստը։ Հաղորդագրությունները, կոդը և սերվերի ելքը չեն թարգմանվում։</string>
+    <string name="language_search_hint">Որոնել լեզուներ</string>
+    <string name="language_search_no_match">«%1$s»-ին համապատասխանող լեզուներ չկան</string>
     <string name="appearance_theme_title">Թեմա</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Կոդի ընդգծում</string>

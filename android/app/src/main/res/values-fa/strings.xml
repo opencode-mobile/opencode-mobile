@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s هنوز در دسترس نیست، بنابراین برنامه از انگلیسی استفاده می‌کند</string>
     <string name="language_section_languages">زبان‌ها</string>
     <string name="language_note">فقط متن خود برنامه تغییر می‌کند. پیام‌ها، کد و خروجی سرور ترجمه نمی‌شوند.</string>
+    <string name="language_search_hint">جستجوی زبان‌ها</string>
+    <string name="language_search_no_match">هیچ زبانی با «%1$s» مطابقت ندارد</string>
     <string name="appearance_theme_title">پوسته</string>
     <string name="appearance_theme_subtitle">‏%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">رنگ‌بندی کد</string>

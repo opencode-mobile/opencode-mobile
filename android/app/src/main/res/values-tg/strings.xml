@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s ҳоло дастрас нест, бинобар ин барнома забони англисиро истифода мебарад</string>
     <string name="language_section_languages">Забонҳо</string>
     <string name="language_note">Танҳо матни худи барнома иваз мешавад. Паёмҳо, код ва хуруҷи сервер тарҷума намешаванд.</string>
+    <string name="language_search_hint">Ҷустуҷӯи забонҳо</string>
+    <string name="language_search_no_match">Ягон забон бо «%1$s» мувофиқ нест</string>
     <string name="appearance_theme_title">Мавзӯъ</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Ранги код</string>

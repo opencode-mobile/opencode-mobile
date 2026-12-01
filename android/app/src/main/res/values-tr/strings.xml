@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s henüz kullanılamıyor, bu yüzden uygulama İngilizce kullanıyor</string>
     <string name="language_section_languages">Diller</string>
     <string name="language_note">Yalnızca uygulamanın kendi metinleri değişir. Mesajlar, kod ve sunucu çıktısı çevrilmez.</string>
+    <string name="language_search_hint">Dil ara</string>
+    <string name="language_search_no_match">“%1$s” ile eşleşen dil yok</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kod vurgulama</string>

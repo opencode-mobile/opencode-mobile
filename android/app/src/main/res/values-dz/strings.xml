@@ -1199,6 +1199,8 @@
     <string name="language_use_device_unavailable">%1$s ད་ལྟོ་ཚུན་ཐོབ་མ་ཚུགས་ལས་ གློག་རིམ་གྱིས་ཨིང་ལིཤ་ཁ་ལག་ལེན་འཐབ་དོ།</string>
     <string name="language_section_languages">སྐད་ཡིག་ཚུ</string>
     <string name="language_note">གློག་རིམ་རང་གི་ཡིག་འབྲུ་རྐྱངམ་ཅིག་སོར་འོང་། འཕྲིན་དོན་ ཀོཌ་ དང་ སར་བར་གྱི་ཐོན་འབྲས་ཚུ་ སྐད་བསྒྱུར་མི་འབད།</string>
+    <string name="language_search_hint">སྐད་ཡིག་ཚུ་འཚོལ།</string>
+    <string name="language_search_no_match">“%1$s” དང་མཐུན་པའི་སྐད་ཡིག་མེདཔ།</string>
     <string name="appearance_theme_title">ཁ་དོག་བཀོད་སྒྲིག</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">ཀོཌ་གཙོ་བོར་སྟོན་ནི</string>

@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s er ekki enn í boði, svo appið notar ensku</string>
     <string name="language_section_languages">Tungumál</string>
     <string name="language_note">Breytir aðeins texta appsins. Skilaboð, kóði og úttak netþjóns eru ekki þýdd.</string>
+    <string name="language_search_hint">Leita í tungumálum</string>
+    <string name="language_search_no_match">Engin tungumál passa við „%1$s“</string>
     <string name="appearance_theme_title">Þema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Litun kóða</string>

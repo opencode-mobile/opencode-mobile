@@ -1424,6 +1424,8 @@
     <string name="language_use_device_unavailable">Język %1$s nie jest jeszcze dostępny, więc aplikacja używa angielskiego</string>
     <string name="language_section_languages">Języki</string>
     <string name="language_note">Zmienia tylko tekst aplikacji. Wiadomości, kod i dane wyjściowe serwera nie są tłumaczone.</string>
+    <string name="language_search_hint">Szukaj języków</string>
+    <string name="language_search_no_match">Brak języków pasujących do „%1$s”</string>
     <string name="appearance_theme_title">Motyw</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Podświetlanie kodu</string>

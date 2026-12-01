@@ -1424,6 +1424,8 @@
     <string name="language_use_device_unavailable">Jazyk %1$s zatím není k dispozici, proto aplikace používá angličtinu</string>
     <string name="language_section_languages">Jazyky</string>
     <string name="language_note">Mění se jen text aplikace. Zprávy, kód a výstup serveru se nepřekládají.</string>
+    <string name="language_search_hint">Hledat jazyky</string>
+    <string name="language_search_no_match">Žádné jazyky neodpovídají „%1$s“</string>
     <string name="appearance_theme_title">Téma</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Zvýraznění kódu</string>

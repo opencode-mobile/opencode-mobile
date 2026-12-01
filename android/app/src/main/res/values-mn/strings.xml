@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s хэл одоогоор байхгүй тул апп англи хэлийг ашиглаж байна</string>
     <string name="language_section_languages">Хэлнүүд</string>
     <string name="language_note">Зөвхөн аппын текст өөрчлөгдөнө. Мессеж, код болон серверийн гаралт орчуулагдахгүй.</string>
+    <string name="language_search_hint">Хэл хайх</string>
+    <string name="language_search_no_match">“%1$s”-д тохирох хэл алга</string>
     <string name="appearance_theme_title">Сэдэв</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Кодын өнгөлөлт</string>

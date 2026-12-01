@@ -1424,6 +1424,8 @@
     <string name="language_use_device_unavailable">Язык %1$s пока недоступен, поэтому приложение использует английский</string>
     <string name="language_section_languages">Языки</string>
     <string name="language_note">Меняется только текст приложения. Сообщения, код и вывод сервера не переводятся.</string>
+    <string name="language_search_hint">Поиск языков</string>
+    <string name="language_search_no_match">Нет языков по запросу «%1$s»</string>
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Подсветка кода</string>

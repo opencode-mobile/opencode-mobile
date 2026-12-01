@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s ei ole vielä saatavilla, joten sovellus käyttää englantia</string>
     <string name="language_section_languages">Kielet</string>
     <string name="language_note">Vaihtaa vain sovelluksen omat tekstit. Viestejä, koodia ja palvelimen tulostetta ei käännetä.</string>
+    <string name="language_search_hint">Etsi kieliä</string>
+    <string name="language_search_no_match">Haulla ”%1$s” ei löytynyt kieliä</string>
     <string name="appearance_theme_title">Teema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Koodin korostus</string>

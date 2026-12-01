@@ -1274,6 +1274,8 @@
     <string name="language_use_device_unavailable">%1$s er ikke tilgængeligt endnu, så appen bruger engelsk</string>
     <string name="language_section_languages">Sprog</string>
     <string name="language_note">Ændrer kun appens egen tekst. Beskeder, kode og serveroutput bliver ikke oversat.</string>
+    <string name="language_search_hint">Søg i sprog</string>
+    <string name="language_search_no_match">Ingen sprog matcher “%1$s”</string>
     <string name="appearance_theme_title">Tema</string>
     <string name="appearance_theme_subtitle">%1$s · %2$s</string>
     <string name="appearance_code_highlight_title">Kodefremhævning</string>
