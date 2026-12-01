@@ -66,6 +66,8 @@ fun ConnectionSetupScreen(
     onDismissCleartext: () -> Unit = {},
     onConfirmSaveConflict: () -> Unit = {},
     onDismissSaveConflict: () -> Unit = {},
+    /** The saved profile's Notifications section (#1171), shown when editing; null hides it. */
+    notificationsSection: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -161,6 +163,9 @@ fun ConnectionSetupScreen(
                             showManualForm = uiState.showsManualForm,
                             onScanInstead = onShowScanInstructions,
                         )
+                        if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
+                            Box(modifier = Modifier.padding(top = 24.dp)) { notificationsSection() }
+                        }
                     }
                     Column(
                         modifier =

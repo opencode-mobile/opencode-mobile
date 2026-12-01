@@ -1,0 +1,280 @@
+package dev.opencode.mobile.domain.push
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PushRegistrationTest {
+    private val day = 24L * 60 * 60 * 1000
+    private val origin = "https://relay.example.com"
+    private val profile = "profile-1"
+
+    private class MemoryStore : PushRegistrationStore {
+        val records = linkedMapOf<String, PushRegistrationRecord>()
+
+        override suspend fun all(): List<PushRegistrationRecord> = records.values.toList()
+
+        override suspend fun put(record: PushRegistrationRecord) {
+            records[record.profileId] = record
+        }
+
+        override suspend fun remove(profileId: String) {
+            records.remove(profileId)
+        }
+    }
+
+    private inner class FakeRelay : RelayClient {
+        val calls = mutableListOf<Triple<String, String, String>>()
+        var failure: RelayException? = null
+
+        override suspend fun register(
+            token: String,
+            platform: String,
+            ref: String,
+        ): RelayCallback {
+            failure?.let { throw it }
+            calls += Triple(token, platform, ref)
+            return RelayCallback("$origin/v2/notify/sealed${calls.size}", clock.now + 30 * day)
+        }
+    }
+
+    private class FakeRemote : PushRemote {
+        var availability = PushAvailability.Offered
+        var registerFailure: PushRemoteException? = null
+        val registered = mutableListOf<Pair<String, PushDeviceRegistration>>()
+        val unregistered = mutableListOf<String>()
+        val serverKey: String
+        val serverPrivate: ByteArray
+
+        init {
+            val pair = PushCrypto.generateKeyPair()
+            serverPrivate = pair.privateKey
+            serverKey = PushCrypto.encodeKey(pair.publicKey)
+        }
+
+        override suspend fun availability(): PushAvailability = availability
+
+        override suspend fun register(
+            deviceID: String,
+            registration: PushDeviceRegistration,
+        ): String {
+            registerFailure?.let { throw it }
+            registered += deviceID to registration
+            return serverKey
+        }
+
+        override suspend fun unregister(deviceID: String) {
+            unregistered += deviceID
+        }
+
+        override suspend fun update(
+            deviceID: String,
+            paused: Boolean?,
+            level: PushLevel?,
+        ) = Unit
+    }
+
+    private class Clock(
+        var now: Long,
+    ) : PushClock {
+        override fun nowMillis(): Long = now
+    }
+
+    private val clock = Clock(1_800_000_000_000)
+    private val store = MemoryStore()
+    private val keys = PushKeyStore(InMemoryPushKeyVault())
+    private val relay = FakeRelay()
+    private val remote = FakeRemote()
+    private var token: String? = "token-1"
+    private val profiles = mutableSetOf(profile)
+
+    private val remotes =
+        object : PushRemoteProvider {
+            override suspend fun <T> withRemote(
+                profileId: String,
+                block: suspend (PushRemote) -> T,
+            ): T? = if (profileId in profiles) block(remote) else null
+        }
+
+    private fun registration(relay: RelayClient? = this.relay) =
+        PushRegistration(
+            store = store,
+            keyStore = keys,
+            relay = relay,
+            remotes = remotes,
+            tokens = { token },
+            clock = clock,
+            deviceName = "Test phone",
+        )
+
+    @Test
+    fun turningOnMintsRegistersAndSavesTheSharedKey() =
+        runTest {
+            val outcome = registration().setLevel(profile, PushLevel.NeedsMe)
+            assertEquals(PushRegistrationOutcome.Registered, outcome)
+            val record = requireNotNull(store.records[profile])
+            assertTrue(PushCrypto.isValidRef(record.ref))
+            assertEquals(PushLevel.NeedsMe, record.accepted)
+            assertEquals(listOf(Triple("token-1", "android", record.ref)), relay.calls)
+            val (deviceID, body) = remote.registered.single()
+            assertEquals(record.ref, deviceID)
+            assertEquals("$origin/v2/notify/sealed1", body.callbackURL)
+            assertEquals(PushLevel.NeedsMe, body.level)
+            assertEquals("android", body.platform)
+            assertEquals("Test phone", body.name)
+            // The saved key opens what the server seals for this phone.
+            val serverSide = PushCrypto.sharedKey(remote.serverPrivate, body.publicKey, record.ref)
+            val box = PushCrypto.seal("""{"v":1,"type":"turn"}""", record.ref, serverSide, ByteArray(12))
+            assertEquals("""{"v":1,"type":"turn"}""", PushCrypto.open(box, record.ref, requireNotNull(keys.sharedKey(record.ref))))
+        }
+
+    @Test
+    fun aSavedCallbackIsReusedWhileMoreThanThreeDaysRemain() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            clock.now += 26 * day
+            registration.setLevel(profile, PushLevel.Everything)
+            assertEquals(1, relay.calls.size)
+            assertEquals(2, remote.registered.size)
+            assertEquals(remote.registered[0].second.callbackURL, remote.registered[1].second.callbackURL)
+            assertEquals(PushLevel.Everything, remote.registered[1].second.level)
+        }
+
+    @Test
+    fun aCallbackWithThreeDaysOrLessLeftIsMintedAgain() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            clock.now += 27 * day
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            assertEquals(2, relay.calls.size)
+            assertNotEquals(remote.registered[0].second.callbackURL, remote.registered[1].second.callbackURL)
+        }
+
+    @Test
+    fun aNewTokenMintsAgainAndRefreshNoticesIt() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            assertTrue(registration.refreshAll().isEmpty())
+            token = "token-2"
+            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), registration.refreshAll())
+            assertEquals("token-2", relay.calls.last().first)
+            assertEquals(2, remote.registered.size)
+        }
+
+    @Test
+    fun refreshRegistersAtMostOnceADay() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            clock.now += day - 1
+            assertNull(registration.refresh(profile))
+            clock.now += 1
+            assertEquals(PushRegistrationOutcome.Registered, registration.refresh(profile))
+            // Reused: the callback still has 29 days.
+            assertEquals(1, relay.calls.size)
+            assertEquals(2, remote.registered.size)
+            assertEquals(PushRegistrationOutcome.Registered, registration.refresh(profile, force = true))
+        }
+
+    @Test
+    fun aRefusedRelayKeepsTheChoiceAndTheMintedCallbackForARetry() =
+        runTest {
+            val registration = registration()
+            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
+            assertEquals(PushRegistrationOutcome.RelayNotAllowed, registration.setLevel(profile, PushLevel.NeedsMe))
+            val record = requireNotNull(store.records[profile])
+            assertEquals(PushLevel.NeedsMe, record.desired)
+            assertNull(record.accepted)
+            assertEquals(PushRegistrationOutcome.RelayNotAllowed.name, record.lastFailure)
+            assertNotNull(record.callbackURL)
+
+            remote.registerFailure = null
+            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), registration.refreshAll())
+            assertEquals(1, relay.calls.size)
+            val after = requireNotNull(store.records[profile])
+            assertEquals(PushLevel.NeedsMe, after.accepted)
+            assertNull(after.lastFailure)
+        }
+
+    @Test
+    fun serversWithoutPushAreReported() =
+        runTest {
+            remote.availability = PushAvailability.NotOffered
+            assertEquals(PushRegistrationOutcome.NotOffered, registration().setLevel(profile, PushLevel.NeedsMe))
+            remote.availability = PushAvailability.Unsupported
+            assertEquals(PushRegistrationOutcome.Unsupported, registration().setLevel(profile, PushLevel.NeedsMe))
+            assertTrue(relay.calls.isEmpty())
+            assertTrue(remote.registered.isEmpty())
+        }
+
+    @Test
+    fun withoutARelayPushIsUnavailableAndNothingIsCalled() =
+        runTest {
+            val registration = registration(relay = null)
+            assertEquals(PushRegistrationOutcome.Unavailable, registration.setLevel(profile, PushLevel.NeedsMe))
+            assertTrue(registration.refreshAll(force = true).isEmpty())
+            assertTrue(store.records.isEmpty())
+            assertTrue(remote.registered.isEmpty())
+        }
+
+    @Test
+    fun withoutATokenNothingIsMinted() =
+        runTest {
+            token = null
+            assertEquals(PushRegistrationOutcome.NoToken, registration().setLevel(profile, PushLevel.NeedsMe))
+            assertTrue(relay.calls.isEmpty())
+        }
+
+    @Test
+    fun aRelayFailureIsAFailedAttempt() =
+        runTest {
+            relay.failure = RelayException(RelayException.Reason.RateLimited, 429)
+            assertEquals(PushRegistrationOutcome.Failed, registration().setLevel(profile, PushLevel.NeedsMe))
+            assertTrue(remote.registered.isEmpty())
+            assertEquals(PushLevel.NeedsMe, store.records[profile]?.desired)
+        }
+
+    @Test
+    fun turningOffUnregistersAndForgetsTheRefKeysAndCallback() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            val ref = requireNotNull(store.records[profile]).ref
+            assertEquals(PushRegistrationOutcome.Unregistered, registration.setLevel(profile, PushLevel.Off))
+            assertEquals(listOf(ref), remote.unregistered)
+            assertNull(store.records[profile])
+            assertNull(keys.sharedKey(ref))
+
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            assertNotEquals(ref, requireNotNull(store.records[profile]).ref)
+        }
+
+    @Test
+    fun forgettingARemovedProfileForgetsEverything() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.Everything)
+            val ref = requireNotNull(store.records[profile]).ref
+            profiles.clear()
+            registration.forget(profile)
+            assertNull(store.records[profile])
+            assertNull(keys.sharedKey(ref))
+        }
+
+    @Test
+    fun findsTheProfileOfARef() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            val ref = requireNotNull(store.records[profile]).ref
+            assertEquals(profile, registration.profileIdForRef(ref))
+            assertNull(registration.profileIdForRef(PushCrypto.newRef()))
+        }
+}

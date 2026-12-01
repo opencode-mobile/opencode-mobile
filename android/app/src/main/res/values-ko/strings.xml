@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">설정 → 새로운 기능에서 다시 볼 수 있어요</string>
     <string name="whats_new_installed">설치됨</string>
     <string name="whats_new_settings_subtitle">모든 버전의 릴리스 노트</string>
+    <string name="push_settings_title">알림</string>
+    <string name="push_settings_level_off">끔</string>
+    <string name="push_settings_level_off_subtitle">이 서버에서 알림 받지 않음</string>
+    <string name="push_settings_level_needs_me">내가 필요할 때</string>
+    <string name="push_settings_level_needs_me_subtitle">권한 및 질문</string>
+    <string name="push_settings_level_everything">모두</string>
+    <string name="push_settings_level_everything_subtitle">완료 및 실패한 세션도 포함</string>
+    <string name="push_settings_status_unavailable">이 빌드에서는 사용할 수 없음</string>
+    <string name="push_settings_status_requires_v2">opencode v2 필요</string>
+    <string name="push_settings_status_not_offered">이 서버는 알림을 제공하지 않아요</string>
+    <string name="push_settings_status_relay_not_allowed">이 서버는 아직 이 앱의 알림 릴레이를 허용하지 않아요.</string>
+    <string name="push_settings_status_permission_denied">시스템 설정에서 OpenCode 알림이 꺼져 있어요.</string>
+    <string name="push_settings_status_failed">알림을 변경할 수 없어요. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="push_action_always_allow">항상 허용</string>
+    <string name="push_action_answer">답변</string>
+    <string name="push_action_reply">답장</string>
+    <string name="push_action_failed">보내지 못했어요. OpenCode를 열어 다시 시도하세요.</string>
+    <string name="push_channel_needs_you">확인 필요</string>
+    <string name="push_channel_needs_you_description">세션의 권한 요청 및 질문</string>
+    <string name="push_channel_finished">완료됨</string>
+    <string name="push_channel_finished_description">완료되었거나 실패한 세션</string>
+    <string name="push_public_needs_you">세션에서 확인이 필요해요</string>
+    <string name="push_public_activity">새 활동</string>
 </resources>

@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">Znajdziesz to ponownie w Ustawieniach → Co nowego</string>
     <string name="whats_new_installed">Zainstalowano</string>
     <string name="whats_new_settings_subtitle">Informacje o wydaniu dla każdej wersji</string>
+    <string name="push_settings_title">Powiadomienia</string>
+    <string name="push_settings_level_off">Wyłączone</string>
+    <string name="push_settings_level_off_subtitle">Brak powiadomień z tego serwera</string>
+    <string name="push_settings_level_needs_me">Gdy jestem potrzebny</string>
+    <string name="push_settings_level_needs_me_subtitle">Uprawnienia i pytania</string>
+    <string name="push_settings_level_everything">Wszystko</string>
+    <string name="push_settings_level_everything_subtitle">Także zakończone i nieudane sesje</string>
+    <string name="push_settings_status_unavailable">Niedostępne w tej wersji</string>
+    <string name="push_settings_status_requires_v2">Wymaga opencode v2</string>
+    <string name="push_settings_status_not_offered">Ten serwer nie oferuje powiadomień</string>
+    <string name="push_settings_status_relay_not_allowed">Ten serwer nie zezwala jeszcze na przekaźnik powiadomień tej aplikacji.</string>
+    <string name="push_settings_status_permission_denied">Powiadomienia OpenCode są wyłączone w ustawieniach systemu.</string>
+    <string name="push_settings_status_failed">Nie udało się zmienić powiadomień. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="push_action_always_allow">Zawsze zezwalaj</string>
+    <string name="push_action_answer">Odpowiedz</string>
+    <string name="push_action_reply">Odpowiedz</string>
+    <string name="push_action_failed">Nie udało się wysłać. Otwórz OpenCode, aby spróbować ponownie.</string>
+    <string name="push_channel_needs_you">Potrzebuje Cię</string>
+    <string name="push_channel_needs_you_description">Prośby o uprawnienia i pytania z Twoich sesji</string>
+    <string name="push_channel_finished">Zakończone</string>
+    <string name="push_channel_finished_description">Sesje, które się zakończyły lub nie powiodły</string>
+    <string name="push_public_needs_you">Sesja Cię potrzebuje</string>
+    <string name="push_public_activity">Nowa aktywność</string>
 </resources>

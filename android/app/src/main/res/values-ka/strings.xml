@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">ეს ისევ იპოვით აქ: პარამეტრები → რა არის ახალი</string>
     <string name="whats_new_installed">დაყენებულია</string>
     <string name="whats_new_settings_subtitle">ყველა ვერსიის გამოშვების შენიშვნები</string>
+    <string name="push_settings_title">შეტყობინებები</string>
+    <string name="push_settings_level_off">გამორთული</string>
+    <string name="push_settings_level_off_subtitle">ამ სერვერიდან შეტყობინებები არ მოვა</string>
+    <string name="push_settings_level_needs_me">როცა ვჭირდები</string>
+    <string name="push_settings_level_needs_me_subtitle">ნებართვები და კითხვები</string>
+    <string name="push_settings_level_everything">ყველაფერი</string>
+    <string name="push_settings_level_everything_subtitle">ასევე დასრულებული და წარუმატებელი სესიები</string>
+    <string name="push_settings_status_unavailable">ამ ვერსიაში მიუწვდომელია</string>
+    <string name="push_settings_status_requires_v2">საჭიროა opencode v2</string>
+    <string name="push_settings_status_not_offered">ეს სერვერი შეტყობინებებს არ გთავაზობთ</string>
+    <string name="push_settings_status_relay_not_allowed">ეს სერვერი ჯერ არ უშვებს ამ აპის შეტყობინებების რელეს.</string>
+    <string name="push_settings_status_permission_denied">OpenCode-ის შეტყობინებები გამორთულია სისტემის პარამეტრებში.</string>
+    <string name="push_settings_status_failed">შეტყობინებების შეცვლა ვერ მოხერხდა. შეამოწმეთ კავშირი და ხელახლა სცადეთ.</string>
+    <string name="push_action_always_allow">ყოველთვის დაშვება</string>
+    <string name="push_action_answer">პასუხი</string>
+    <string name="push_action_reply">პასუხის გაცემა</string>
+    <string name="push_action_failed">გაგზავნა ვერ მოხერხდა. ხელახლა საცდელად გახსენით OpenCode.</string>
+    <string name="push_channel_needs_you">თქვენ გჭირდებათ</string>
+    <string name="push_channel_needs_you_description">ნებართვის მოთხოვნები და კითხვები თქვენი სესიებიდან</string>
+    <string name="push_channel_finished">დასრულებული</string>
+    <string name="push_channel_finished_description">სესიები, რომლებიც დასრულდა ან ვერ შესრულდა</string>
+    <string name="push_public_needs_you">სესიას თქვენ სჭირდებით</string>
+    <string name="push_public_activity">ახალი აქტივობა</string>
 </resources>

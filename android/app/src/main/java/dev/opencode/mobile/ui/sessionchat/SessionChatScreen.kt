@@ -60,6 +60,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
@@ -82,6 +83,7 @@ import dev.opencode.mobile.domain.message.AttachmentIngestionService
 import dev.opencode.mobile.domain.message.FailureAction
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.attachmentRejection
+import dev.opencode.mobile.domain.push.VisibleSessionTracker
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
@@ -248,6 +250,11 @@ fun SessionChatScreen(
             loader
         }
     val toolDetails = remember(viewModel) { SessionChatToolDetailResolver(viewModel::toolDetail) }
+    // A push about this session isn't shown while it is on screen (#1171).
+    LifecycleResumeEffect(sessionId) {
+        VisibleSessionTracker.show(sessionId)
+        onPauseOrDispose { VisibleSessionTracker.hide(sessionId) }
+    }
     CompositionLocalProvider(
         LocalOpenCodeAttachmentImageLoader provides attachmentImageLoader,
         LocalSessionChatFullImageLoader provides fullImageLoader,

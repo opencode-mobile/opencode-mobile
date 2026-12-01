@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Hitta det här igen under Inställningar → Nytt</string>
     <string name="whats_new_installed">Installerad</string>
     <string name="whats_new_settings_subtitle">Versionsanteckningar för alla versioner</string>
+    <string name="push_settings_title">Aviseringar</string>
+    <string name="push_settings_level_off">Av</string>
+    <string name="push_settings_level_off_subtitle">Inga aviseringar från den här servern</string>
+    <string name="push_settings_level_needs_me">När jag behövs</string>
+    <string name="push_settings_level_needs_me_subtitle">Behörigheter och frågor</string>
+    <string name="push_settings_level_everything">Allt</string>
+    <string name="push_settings_level_everything_subtitle">Även avslutade och misslyckade sessioner</string>
+    <string name="push_settings_status_unavailable">Inte tillgängligt i den här versionen</string>
+    <string name="push_settings_status_requires_v2">Kräver opencode v2</string>
+    <string name="push_settings_status_not_offered">Den här servern erbjuder inte aviseringar</string>
+    <string name="push_settings_status_relay_not_allowed">Den här servern tillåter ännu inte appens aviseringsrelä.</string>
+    <string name="push_settings_status_permission_denied">Aviseringar är avstängda för OpenCode i systeminställningarna.</string>
+    <string name="push_settings_status_failed">Det gick inte att ändra aviseringar. Kontrollera anslutningen och försök igen.</string>
+    <string name="push_action_always_allow">Tillåt alltid</string>
+    <string name="push_action_answer">Svara</string>
+    <string name="push_action_reply">Svara</string>
+    <string name="push_action_failed">Det gick inte att skicka. Öppna OpenCode för att försöka igen.</string>
+    <string name="push_channel_needs_you">Behöver dig</string>
+    <string name="push_channel_needs_you_description">Behörighetsbegäranden och frågor från dina sessioner</string>
+    <string name="push_channel_finished">Avslutade</string>
+    <string name="push_channel_finished_description">Sessioner som avslutats eller misslyckats</string>
+    <string name="push_public_needs_you">En session behöver dig</string>
+    <string name="push_public_activity">Ny aktivitet</string>
 </resources>

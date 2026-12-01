@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Bunu Ayarlar → Yenilikler altında tekrar bulabilirsin</string>
     <string name="whats_new_installed">Yüklü</string>
     <string name="whats_new_settings_subtitle">Her sürümün yayın notları</string>
+    <string name="push_settings_title">Bildirimler</string>
+    <string name="push_settings_level_off">Kapalı</string>
+    <string name="push_settings_level_off_subtitle">Bu sunucudan bildirim yok</string>
+    <string name="push_settings_level_needs_me">Bana ihtiyaç olduğunda</string>
+    <string name="push_settings_level_needs_me_subtitle">İzinler ve sorular</string>
+    <string name="push_settings_level_everything">Her şey</string>
+    <string name="push_settings_level_everything_subtitle">Biten ve başarısız oturumlar da</string>
+    <string name="push_settings_status_unavailable">Bu sürümde kullanılamaz</string>
+    <string name="push_settings_status_requires_v2">opencode v2 gerektirir</string>
+    <string name="push_settings_status_not_offered">Bu sunucu bildirim sunmuyor</string>
+    <string name="push_settings_status_relay_not_allowed">Bu sunucu henüz bu uygulamanın bildirim aktarıcısına izin vermiyor.</string>
+    <string name="push_settings_status_permission_denied">OpenCode bildirimleri sistem ayarlarında kapalı.</string>
+    <string name="push_settings_status_failed">Bildirimler değiştirilemedi. Bağlantıyı kontrol et ve tekrar dene.</string>
+    <string name="push_action_always_allow">Her zaman izin ver</string>
+    <string name="push_action_answer">Yanıtla</string>
+    <string name="push_action_reply">Cevapla</string>
+    <string name="push_action_failed">Gönderilemedi. Tekrar denemek için OpenCode’u aç.</string>
+    <string name="push_channel_needs_you">Sana ihtiyaç var</string>
+    <string name="push_channel_needs_you_description">Oturumlarından gelen izin istekleri ve sorular</string>
+    <string name="push_channel_finished">Bitenler</string>
+    <string name="push_channel_finished_description">Biten veya başarısız olan oturumlar</string>
+    <string name="push_public_needs_you">Bir oturumun sana ihtiyacı var</string>
+    <string name="push_public_activity">Yeni etkinlik</string>
 </resources>

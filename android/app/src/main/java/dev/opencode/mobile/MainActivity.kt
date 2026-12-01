@@ -1,6 +1,7 @@
 package dev.opencode.mobile
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +32,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.domain.security.AppLockPolicy
 import dev.opencode.mobile.domain.serverhealth.ServerHealthMonitor
@@ -80,6 +82,8 @@ class MainActivity : FragmentActivity() {
         serverHealthMonitor.start()
         // `--es labRun <plan>` in Lab builds: run the benchmark unattended, then finish.
         if (HighlightingLabSeam.startHeadlessRun(this, intent)) return
+        // A tapped push notification (#1171); a recreated activity already handled it.
+        if (savedInstanceState == null) PushDeepLinks.offer(intent)
 
         enableEdgeToEdge()
         // API 24–32: a language picked in Settings › Language shows once the activity recreates.
@@ -137,6 +141,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        PushDeepLinks.offer(intent)
     }
 
     override fun onResume() {

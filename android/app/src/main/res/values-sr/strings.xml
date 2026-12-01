@@ -1950,4 +1950,27 @@
     <string name="whats_new_find_again">Ово можете поново пронаћи у Подешавањима → Шта је ново</string>
     <string name="whats_new_installed">Инсталирано</string>
     <string name="whats_new_settings_subtitle">Белешке о издању за сваку верзију</string>
+    <string name="push_settings_title">Обавештења</string>
+    <string name="push_settings_level_off">Искључено</string>
+    <string name="push_settings_level_off_subtitle">Без обавештења са овог сервера</string>
+    <string name="push_settings_level_needs_me">Када сам потребан</string>
+    <string name="push_settings_level_needs_me_subtitle">Дозволе и питања</string>
+    <string name="push_settings_level_everything">Све</string>
+    <string name="push_settings_level_everything_subtitle">И завршене и неуспеле сесије</string>
+    <string name="push_settings_status_unavailable">Није доступно у овој верзији</string>
+    <string name="push_settings_status_requires_v2">Захтева opencode v2</string>
+    <string name="push_settings_status_not_offered">Овај сервер не нуди обавештења</string>
+    <string name="push_settings_status_relay_not_allowed">Овај сервер још не дозвољава релеј обавештења ове апликације.</string>
+    <string name="push_settings_status_permission_denied">Обавештења за OpenCode су искључена у подешавањима система.</string>
+    <string name="push_settings_status_failed">Није могуће променити обавештења. Проверите везу и покушајте поново.</string>
+    <string name="push_action_always_allow">Увек дозволи</string>
+    <string name="push_action_answer">Одговори</string>
+    <string name="push_action_reply">Одговори</string>
+    <string name="push_action_failed">Слање није успело. Отворите OpenCode да бисте покушали поново.</string>
+    <string name="push_channel_needs_you">Потребни сте</string>
+    <string name="push_channel_needs_you_description">Захтеви за дозволу и питања из ваших сесија</string>
+    <string name="push_channel_finished">Завршене</string>
+    <string name="push_channel_finished_description">Сесије које су завршене или нису успеле</string>
+    <string name="push_public_needs_you">Сесији сте потребни</string>
+    <string name="push_public_activity">Нова активност</string>
 </resources>

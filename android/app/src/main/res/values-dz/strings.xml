@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">འདི་ ཡང་བསྐྱར་ སྒྲིག་སྟངས་ཚུ → གསརཔ་ཅི་ཡོད་ནང་ཐོབ།</string>
     <string name="whats_new_installed">གཞི་བཙུགས་ཡོད།</string>
     <string name="whats_new_settings_subtitle">ཐོན་རིམ་ག་ར་གྱི་གསལ་བཤད།</string>
+    <string name="push_settings_title">བརྡ་བསྐུལ་ཚུ།</string>
+    <string name="push_settings_level_off">ཁ་བསྡམས།</string>
+    <string name="push_settings_level_off_subtitle">སར་བར་འདི་ལས་བརྡ་བསྐུལ་མེད།</string>
+    <string name="push_settings_level_needs_me">ང་དགོཔ་ད།</string>
+    <string name="push_settings_level_needs_me_subtitle">གནང་བ་དང་དྲི་བ།</string>
+    <string name="push_settings_level_everything">ཆ་མཉམ།</string>
+    <string name="push_settings_level_everything_subtitle">མཇུག་བསྡུ་མི་དང་འཐུས་ཤོར་བྱུང་མི་ལཱ་ཡུན་ཡང་།</string>
+    <string name="push_settings_status_unavailable">བཟོ་བསྐྲུན་འདི་ནང་མེད།</string>
+    <string name="push_settings_status_requires_v2">opencode v2 དགོ།</string>
+    <string name="push_settings_status_not_offered">སར་བར་འདི་གིས་བརྡ་བསྐུལ་མི་བྱིན།</string>
+    <string name="push_settings_status_relay_not_allowed">སར་བར་འདི་གིས་ཨེབ་འདི་གི་བརྡ་བསྐུལ་བརྒྱུད་འདྲེན་ད་ལྟོ་ཡང་གནང་བ་མི་བྱིན།</string>
+    <string name="push_settings_status_permission_denied">རིམ་ལུགས་སྒྲིག་སྟངས་ནང་ OpenCode གི་བརྡ་བསྐུལ་ཚུ་ཁ་བསྡམས་ཏེ་འདུག།</string>
+    <string name="push_settings_status_failed">བརྡ་བསྐུལ་ཚུ་བསྒྱུར་མ་ཚུགས། མཐུད་ལམ་ཞིབ་དཔྱད་འབད་ཞིནམ་ལས་ལོག་འབད།</string>
+    <string name="push_action_always_allow">ཨ་རྟག་ར་གནང་བ་བྱིན།</string>
+    <string name="push_action_answer">ལན་བྱིན།</string>
+    <string name="push_action_reply">ལན་སློག།</string>
+    <string name="push_action_failed">གཏང་མ་ཚུགས། ལོག་འབད་ནིའི་དོན་ལུ་ OpenCode ཁ་ཕྱེ།</string>
+    <string name="push_channel_needs_you">ཁྱོད་དགོ</string>
+    <string name="push_channel_needs_you_description">ཁྱོད་ཀྱི་ལཱ་ཡུན་ཚུ་ལས་གནང་བའི་ཞུ་བ་དང་དྲི་བ།</string>
+    <string name="push_channel_finished">མཇུག་བསྡུ་ཡོདཔ།</string>
+    <string name="push_channel_finished_description">མཇུག་བསྡུ་མི་ཡང་ན་འཐུས་ཤོར་བྱུང་མི་ལཱ་ཡུན།</string>
+    <string name="push_public_needs_you">ལཱ་ཡུན་གཅིག་ལུ་ཁྱོད་དགོ</string>
+    <string name="push_public_activity">ལཱ་གཡོག་གསརཔ།</string>
 </resources>

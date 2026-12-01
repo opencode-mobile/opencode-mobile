@@ -18,6 +18,21 @@
 	<false/>
 	<key>OpenCodeVerifyCrashlytics</key>
 	<false/>
+	<!-- Push notifications (#1171). The relay origin comes from the PUSH_RELAY_URL build
+	     setting, which release CI fills from a repository variable; empty means push is not
+	     available in this build. The Keychain group is shared with the Notification Service
+	     Extension, which opens the encrypted pushes. FirebaseMessaging is wired by hand from
+	     the app delegate instead of swizzling it. -->
+	<key>OpenCodePushRelayURL</key>
+	<string>$(PUSH_RELAY_URL)</string>
+	<key>OpenCodePushKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)dev.opencode.mobile.push</string>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>OpenCode Mobile uses Face ID to unlock the app when App Lock is on.</string>
 	<key>NSCameraUsageDescription</key>

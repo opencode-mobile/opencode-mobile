@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Finndu þetta aftur í Stillingar → Hvað er nýtt</string>
     <string name="whats_new_installed">Uppsett</string>
     <string name="whats_new_settings_subtitle">Útgáfuskýringar fyrir allar útgáfur</string>
+    <string name="push_settings_title">Tilkynningar</string>
+    <string name="push_settings_level_off">Slökkt</string>
+    <string name="push_settings_level_off_subtitle">Engar tilkynningar frá þessum netþjóni</string>
+    <string name="push_settings_level_needs_me">Þegar ég er nauðsynlegur</string>
+    <string name="push_settings_level_needs_me_subtitle">Heimildir og spurningar</string>
+    <string name="push_settings_level_everything">Allt</string>
+    <string name="push_settings_level_everything_subtitle">Líka loknar og misheppnaðar lotur</string>
+    <string name="push_settings_status_unavailable">Ekki í boði í þessari útgáfu</string>
+    <string name="push_settings_status_requires_v2">Krefst opencode v2</string>
+    <string name="push_settings_status_not_offered">Þessi netþjónn býður ekki upp á tilkynningar</string>
+    <string name="push_settings_status_relay_not_allowed">Þessi netþjónn leyfir enn ekki tilkynningamiðlun þessa forrits.</string>
+    <string name="push_settings_status_permission_denied">Slökkt er á tilkynningum fyrir OpenCode í kerfisstillingum.</string>
+    <string name="push_settings_status_failed">Ekki tókst að breyta tilkynningum. Athugaðu tenginguna og reyndu aftur.</string>
+    <string name="push_action_always_allow">Leyfa alltaf</string>
+    <string name="push_action_answer">Svara</string>
+    <string name="push_action_reply">Svara</string>
+    <string name="push_action_failed">Ekki tókst að senda. Opnaðu OpenCode til að reyna aftur.</string>
+    <string name="push_channel_needs_you">Þarfnast þín</string>
+    <string name="push_channel_needs_you_description">Heimildabeiðnir og spurningar úr lotunum þínum</string>
+    <string name="push_channel_finished">Lokið</string>
+    <string name="push_channel_finished_description">Lotur sem lauk eða mistókust</string>
+    <string name="push_public_needs_you">Lota þarfnast þín</string>
+    <string name="push_public_activity">Ný virkni</string>
 </resources>

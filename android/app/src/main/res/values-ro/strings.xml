@@ -1950,4 +1950,27 @@
     <string name="whats_new_find_again">Găsești din nou aici: Setări → Noutăți</string>
     <string name="whats_new_installed">Instalat</string>
     <string name="whats_new_settings_subtitle">Note de lansare pentru fiecare versiune</string>
+    <string name="push_settings_title">Notificări</string>
+    <string name="push_settings_level_off">Dezactivate</string>
+    <string name="push_settings_level_off_subtitle">Nicio notificare de la acest server</string>
+    <string name="push_settings_level_needs_me">Când e nevoie de mine</string>
+    <string name="push_settings_level_needs_me_subtitle">Permisiuni și întrebări</string>
+    <string name="push_settings_level_everything">Tot</string>
+    <string name="push_settings_level_everything_subtitle">Și sesiunile încheiate sau eșuate</string>
+    <string name="push_settings_status_unavailable">Indisponibil în această versiune</string>
+    <string name="push_settings_status_requires_v2">Necesită opencode v2</string>
+    <string name="push_settings_status_not_offered">Acest server nu oferă notificări</string>
+    <string name="push_settings_status_relay_not_allowed">Acest server nu permite încă releul de notificări al acestei aplicații.</string>
+    <string name="push_settings_status_permission_denied">Notificările pentru OpenCode sunt dezactivate în setările sistemului.</string>
+    <string name="push_settings_status_failed">Nu s-au putut schimba notificările. Verifică conexiunea și încearcă din nou.</string>
+    <string name="push_action_always_allow">Permite mereu</string>
+    <string name="push_action_answer">Răspunde</string>
+    <string name="push_action_reply">Răspunde</string>
+    <string name="push_action_failed">Nu s-a putut trimite. Deschide OpenCode ca să încerci din nou.</string>
+    <string name="push_channel_needs_you">Are nevoie de tine</string>
+    <string name="push_channel_needs_you_description">Cereri de permisiune și întrebări din sesiunile tale</string>
+    <string name="push_channel_finished">Încheiate</string>
+    <string name="push_channel_finished_description">Sesiuni care s-au încheiat sau au eșuat</string>
+    <string name="push_public_needs_you">O sesiune are nevoie de tine</string>
+    <string name="push_public_activity">Activitate nouă</string>
 </resources>

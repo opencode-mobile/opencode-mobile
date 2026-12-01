@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">इसे दोबारा देखें: सेटिंग्स → नया क्या है</string>
     <string name="whats_new_installed">इंस्टॉल किया गया</string>
     <string name="whats_new_settings_subtitle">हर वर्शन के रिलीज़ नोट्स</string>
+    <string name="push_settings_title">सूचनाएँ</string>
+    <string name="push_settings_level_off">बंद</string>
+    <string name="push_settings_level_off_subtitle">इस सर्वर से कोई सूचना नहीं</string>
+    <string name="push_settings_level_needs_me">जब मेरी ज़रूरत हो</string>
+    <string name="push_settings_level_needs_me_subtitle">अनुमतियाँ और प्रश्न</string>
+    <string name="push_settings_level_everything">सब कुछ</string>
+    <string name="push_settings_level_everything_subtitle">समाप्त और विफल सेशन भी</string>
+    <string name="push_settings_status_unavailable">इस बिल्ड में उपलब्ध नहीं</string>
+    <string name="push_settings_status_requires_v2">opencode v2 आवश्यक है</string>
+    <string name="push_settings_status_not_offered">यह सर्वर सूचनाएँ नहीं देता</string>
+    <string name="push_settings_status_relay_not_allowed">यह सर्वर अभी इस ऐप के सूचना रिले की अनुमति नहीं देता।</string>
+    <string name="push_settings_status_permission_denied">सिस्टम सेटिंग्स में OpenCode की सूचनाएँ बंद हैं।</string>
+    <string name="push_settings_status_failed">सूचनाएँ नहीं बदली जा सकीं। कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="push_action_always_allow">हमेशा अनुमति दें</string>
+    <string name="push_action_answer">उत्तर दें</string>
+    <string name="push_action_reply">जवाब दें</string>
+    <string name="push_action_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए OpenCode खोलें।</string>
+    <string name="push_channel_needs_you">आपकी ज़रूरत है</string>
+    <string name="push_channel_needs_you_description">आपके सेशन से अनुमति अनुरोध और प्रश्न</string>
+    <string name="push_channel_finished">समाप्त</string>
+    <string name="push_channel_finished_description">जो सेशन समाप्त या विफल हुए</string>
+    <string name="push_public_needs_you">एक सेशन को आपकी ज़रूरत है</string>
+    <string name="push_public_activity">नई गतिविधि</string>
 </resources>

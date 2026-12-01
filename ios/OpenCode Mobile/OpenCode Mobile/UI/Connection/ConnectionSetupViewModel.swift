@@ -331,6 +331,11 @@ final class ConnectionSetupViewModel {
         mode == .edit && !profileId.isEmpty
     }
 
+    /// The saved profile whose Notifications setting this screen shows (#1171); nil while adding.
+    var notificationsProfileID: String? {
+        canRemove ? profileId : nil
+    }
+
     var connectionUnchanged: Bool {
         isEditingExistingProfile &&
             ConnectionProfileIdentity.normalizeBaseURL(baseURL) ==

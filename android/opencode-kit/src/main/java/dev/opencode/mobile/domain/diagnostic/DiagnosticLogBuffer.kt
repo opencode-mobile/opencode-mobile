@@ -21,6 +21,7 @@ enum class DiagnosticLogArea(
     Chat("chat"),
     Hang("hang"),
     Connection("connection"),
+    Push("push"),
 }
 
 enum class DiagnosticLogLevel(

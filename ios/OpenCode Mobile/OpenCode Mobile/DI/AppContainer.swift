@@ -715,6 +715,20 @@ extension Container {
         }.singleton
     }
 
+    /// Push notifications (#1171). Unavailable in Debug, Lab and builds without a relay.
+    var pushNotificationService: Factory<PushNotificationService> {
+        onMainActor {
+            let manager = self.activeConnectionManager()
+            return PushNotificationService(
+                messaging: PushMessagingFactory.make(),
+                profileStore: self.connectionProfileStore(),
+                probing: self.connectionProbing(),
+                activeProfileID: { manager.currentProfile()?.id },
+                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession }
+            )
+        }.singleton
+    }
+
     var projectionCaches: Factory<ProjectionCaches> {
         onMainActor {
             ProjectionCaches(
@@ -983,6 +997,7 @@ extension Container {
             return
         }
         shared.sessionReadyStore().forgetProfile(profileID: profile.id)
+        Task { await shared.pushNotificationService().forget(profile: profile) }
         if let key = WorktreeInventoryCache.serverKey(profile: profile, fallbackBaseURL: profile.baseURL) {
             shared.worktreeInventoryCache().remove(server: key)
         }
@@ -995,6 +1010,8 @@ extension Container {
     @MainActor
     static func clearAllData() {
         Task { @MainActor in
+            // Before the credentials go: each server is told to stop pushing to this phone.
+            await shared.pushNotificationService().forgetAll()
             await shared.connectionSessionCoordinator().clearConnectionData()
             await shared.sessionCache().clearAll()
             await purgeServerHealth(profileID: nil)

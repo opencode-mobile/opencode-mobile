@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Gjeje sërish te Cilësimet → Çfarë ka të re</string>
     <string name="whats_new_installed">Instaluar</string>
     <string name="whats_new_settings_subtitle">Shënimet e botimit për çdo version</string>
+    <string name="push_settings_title">Njoftimet</string>
+    <string name="push_settings_level_off">Joaktive</string>
+    <string name="push_settings_level_off_subtitle">Asnjë njoftim nga ky server</string>
+    <string name="push_settings_level_needs_me">Kur më duhet mua</string>
+    <string name="push_settings_level_needs_me_subtitle">Leje dhe pyetje</string>
+    <string name="push_settings_level_everything">Të gjitha</string>
+    <string name="push_settings_level_everything_subtitle">Edhe sesionet e përfunduara dhe të dështuara</string>
+    <string name="push_settings_status_unavailable">Nuk ofrohet në këtë version</string>
+    <string name="push_settings_status_requires_v2">Kërkon opencode v2</string>
+    <string name="push_settings_status_not_offered">Ky server nuk ofron njoftime</string>
+    <string name="push_settings_status_relay_not_allowed">Ky server ende nuk e lejon reletë e njoftimeve të këtij aplikacioni.</string>
+    <string name="push_settings_status_permission_denied">Njoftimet për OpenCode janë çaktivizuar te cilësimet e sistemit.</string>
+    <string name="push_settings_status_failed">Njoftimet nuk u ndryshuan dot. Kontrollo lidhjen dhe provo sërish.</string>
+    <string name="push_action_always_allow">Lejo gjithmonë</string>
+    <string name="push_action_answer">Përgjigju</string>
+    <string name="push_action_reply">Përgjigju</string>
+    <string name="push_action_failed">Nuk u dërgua dot. Hap OpenCode për të provuar sërish.</string>
+    <string name="push_channel_needs_you">Të duhesh ti</string>
+    <string name="push_channel_needs_you_description">Kërkesa për leje dhe pyetje nga sesionet e tua</string>
+    <string name="push_channel_finished">Përfunduar</string>
+    <string name="push_channel_finished_description">Sesione që përfunduan ose dështuan</string>
+    <string name="push_public_needs_you">Një sesion ka nevojë për ty</string>
+    <string name="push_public_activity">Aktivitet i ri</string>
 </resources>

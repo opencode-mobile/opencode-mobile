@@ -37,6 +37,10 @@ struct ProjectListHomeView: View {
     /// What's new sheet (#1027): shown once over an idle Home after an update.
     @State private var whatsNew = WhatsNewSheetModel()
     @State private var appLockState = AppLockState.shared
+    /// Notification taps (#1171).
+    @State private var pushNavigation = PushNavigation.shared
+    /// A tap for another server: opened once Home shows that server.
+    @State private var pushOpenAfterSwitch: PushOpenRequest?
     @Environment(\.scenePhase) private var scenePhase
     var splitGate = OpenCodeSplitLayoutGate()
     @Binding private var presentConnectionSetupOnAppear: Bool
@@ -157,12 +161,20 @@ struct ProjectListHomeView: View {
                 let open = Set(routes.compactMap { $0.session?.navigationID })
                 stackedChatViewModels = stackedChatViewModels.filter { open.contains($0.key) }
             }
-            .onChange(of: viewModel.uiState.servers.active?.id) { _, _ in
+            .onChange(of: viewModel.uiState.servers.active?.id) { _, activeID in
                 // Clear All Data (active profile becomes nil) and profile switches
                 // drop every session the trailing pane could be showing.
                 selectedSession = nil
                 lastLoadedSessions = nil
                 sessionSearch.close()
+                // A notification tap that switched servers opens its session once the switch landed.
+                if let request = pushOpenAfterSwitch, request.profileID == activeID {
+                    pushOpenAfterSwitch = nil
+                    openPushSession(request)
+                }
+            }
+            .onChange(of: pushNavigation.pending, initial: true) { _, _ in
+                handlePushOpen()
             }
             .onChange(of: searchHomeWhilePresented) { _, snapshot in
                 if let snapshot { sessionSearch.homeChanged(snapshot) }
@@ -709,6 +721,24 @@ struct ProjectListHomeView: View {
             stackedChatViewModels[session.navigationID] = Self.makeChatViewModel(session)
             homeRoutes.append(.session(session))
         }
+    }
+
+    /// Opens a tapped notification's server and session (#1171).
+    private func handlePushOpen() {
+        guard let request = pushNavigation.consume() else { return }
+        if viewModel.uiState.servers.active?.id == request.profileID {
+            openPushSession(request)
+            return
+        }
+        pushOpenAfterSwitch = request
+        Task { await Container.shared.connectionSessionCoordinator().switchProfile(id: request.profileID) }
+    }
+
+    /// Without a session and folder the tap only brings the server's Home forward.
+    private func openPushSession(_ request: PushOpenRequest) {
+        guard let sessionID = request.sessionID, let directory = request.directory, !directory.isEmpty else { return }
+        if homeRoutes.last?.session?.id == sessionID || selectedSession?.id == sessionID { return }
+        openSession(SessionListItem(id: sessionID, title: request.title ?? "", worktree: directory, directory: directory))
     }
 
     private static func makeChatViewModel(_ session: SessionListItem) -> SessionChatViewModel {

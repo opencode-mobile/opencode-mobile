@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Find dette igen under Indstillinger → Nyheder</string>
     <string name="whats_new_installed">Installeret</string>
     <string name="whats_new_settings_subtitle">Udgivelsesnoter for alle versioner</string>
+    <string name="push_settings_title">Meddelelser</string>
+    <string name="push_settings_level_off">Fra</string>
+    <string name="push_settings_level_off_subtitle">Ingen meddelelser fra denne server</string>
+    <string name="push_settings_level_needs_me">Når jeg skal bruges</string>
+    <string name="push_settings_level_needs_me_subtitle">Tilladelser og spørgsmål</string>
+    <string name="push_settings_level_everything">Alt</string>
+    <string name="push_settings_level_everything_subtitle">Også afsluttede og mislykkede sessioner</string>
+    <string name="push_settings_status_unavailable">Ikke tilgængelig i denne version</string>
+    <string name="push_settings_status_requires_v2">Kræver opencode v2</string>
+    <string name="push_settings_status_not_offered">Denne server tilbyder ikke meddelelser</string>
+    <string name="push_settings_status_relay_not_allowed">Denne server tillader endnu ikke denne apps meddelelsesrelæ.</string>
+    <string name="push_settings_status_permission_denied">Meddelelser er slået fra for OpenCode i systemindstillingerne.</string>
+    <string name="push_settings_status_failed">Meddelelserne kunne ikke ændres. Tjek forbindelsen, og prøv igen.</string>
+    <string name="push_action_always_allow">Tillad altid</string>
+    <string name="push_action_answer">Svar</string>
+    <string name="push_action_reply">Svar</string>
+    <string name="push_action_failed">Det kunne ikke sendes. Åbn OpenCode for at prøve igen.</string>
+    <string name="push_channel_needs_you">Har brug for dig</string>
+    <string name="push_channel_needs_you_description">Anmodninger om tilladelse og spørgsmål fra dine sessioner</string>
+    <string name="push_channel_finished">Afsluttet</string>
+    <string name="push_channel_finished_description">Sessioner, der er afsluttet eller mislykkedes</string>
+    <string name="push_public_needs_you">En session har brug for dig</string>
+    <string name="push_public_activity">Ny aktivitet</string>
 </resources>

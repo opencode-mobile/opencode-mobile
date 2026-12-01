@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Үүнийг Тохиргоо → Шинэ зүйлс хэсгээс дахин олох боломжтой</string>
     <string name="whats_new_installed">Суулгасан</string>
     <string name="whats_new_settings_subtitle">Хувилбар бүрийн шинэчлэлтийн тэмдэглэл</string>
+    <string name="push_settings_title">Мэдэгдэл</string>
+    <string name="push_settings_level_off">Унтраалттай</string>
+    <string name="push_settings_level_off_subtitle">Энэ серверээс мэдэгдэл ирэхгүй</string>
+    <string name="push_settings_level_needs_me">Намайг хэрэгтэй үед</string>
+    <string name="push_settings_level_needs_me_subtitle">Зөвшөөрөл ба асуулт</string>
+    <string name="push_settings_level_everything">Бүгд</string>
+    <string name="push_settings_level_everything_subtitle">Мөн дууссан болон амжилтгүй сессүүд</string>
+    <string name="push_settings_status_unavailable">Энэ хувилбарт байхгүй</string>
+    <string name="push_settings_status_requires_v2">opencode v2 шаардлагатай</string>
+    <string name="push_settings_status_not_offered">Энэ сервер мэдэгдэл санал болгодоггүй</string>
+    <string name="push_settings_status_relay_not_allowed">Энэ сервер энэ аппын мэдэгдлийн релейг одоогоор зөвшөөрөөгүй байна.</string>
+    <string name="push_settings_status_permission_denied">OpenCode-н мэдэгдэл системийн тохиргоонд унтраалттай байна.</string>
+    <string name="push_settings_status_failed">Мэдэгдлийг өөрчилж чадсангүй. Холболтоо шалгаад дахин оролдоно уу.</string>
+    <string name="push_action_always_allow">Үргэлж зөвшөөрөх</string>
+    <string name="push_action_answer">Хариулах</string>
+    <string name="push_action_reply">Хариу бичих</string>
+    <string name="push_action_failed">Илгээж чадсангүй. Дахин оролдохын тулд OpenCode-г нээнэ үү.</string>
+    <string name="push_channel_needs_you">Таныг хэрэгтэй</string>
+    <string name="push_channel_needs_you_description">Таны сессүүдээс ирсэн зөвшөөрлийн хүсэлт ба асуултууд</string>
+    <string name="push_channel_finished">Дууссан</string>
+    <string name="push_channel_finished_description">Дууссан эсвэл амжилтгүй болсон сессүүд</string>
+    <string name="push_public_needs_you">Сесс таныг хэрэгтэй байна</string>
+    <string name="push_public_activity">Шинэ үйл ажиллагаа</string>
 </resources>

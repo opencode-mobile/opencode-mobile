@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Bunu yenidən Tənzimləmələr → Yeniliklər bölməsində tapa bilərsiniz</string>
     <string name="whats_new_installed">Quraşdırılıb</string>
     <string name="whats_new_settings_subtitle">Hər versiya üçün buraxılış qeydləri</string>
+    <string name="push_settings_title">Bildirişlər</string>
+    <string name="push_settings_level_off">Söndürülüb</string>
+    <string name="push_settings_level_off_subtitle">Bu serverdən bildiriş yoxdur</string>
+    <string name="push_settings_level_needs_me">Mənə ehtiyac olanda</string>
+    <string name="push_settings_level_needs_me_subtitle">İcazələr və suallar</string>
+    <string name="push_settings_level_everything">Hamısı</string>
+    <string name="push_settings_level_everything_subtitle">Həmçinin bitmiş və uğursuz sessiyalar</string>
+    <string name="push_settings_status_unavailable">Bu versiyada mövcud deyil</string>
+    <string name="push_settings_status_requires_v2">opencode v2 tələb olunur</string>
+    <string name="push_settings_status_not_offered">Bu server bildiriş təklif etmir</string>
+    <string name="push_settings_status_relay_not_allowed">Bu server hələ bu tətbiqin bildiriş ötürücüsünə icazə vermir.</string>
+    <string name="push_settings_status_permission_denied">OpenCode üçün bildirişlər sistem tənzimləmələrində söndürülüb.</string>
+    <string name="push_settings_status_failed">Bildirişləri dəyişmək alınmadı. Bağlantını yoxlayın və yenidən cəhd edin.</string>
+    <string name="push_action_always_allow">Həmişə icazə ver</string>
+    <string name="push_action_answer">Cavab ver</string>
+    <string name="push_action_reply">Cavabla</string>
+    <string name="push_action_failed">Göndərmək alınmadı. Yenidən cəhd etmək üçün OpenCode-u açın.</string>
+    <string name="push_channel_needs_you">Sizə ehtiyac var</string>
+    <string name="push_channel_needs_you_description">Sessiyalarınızdan icazə sorğuları və suallar</string>
+    <string name="push_channel_finished">Bitdi</string>
+    <string name="push_channel_finished_description">Bitmiş və ya uğursuz sessiyalar</string>
+    <string name="push_public_needs_you">Sessiyanın sizə ehtiyacı var</string>
+    <string name="push_public_activity">Yeni fəaliyyət</string>
 </resources>

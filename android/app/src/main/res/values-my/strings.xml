@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">ဆက်တင်များ → အသစ်များတွင် ပြန်ရှာနိုင်သည်</string>
     <string name="whats_new_installed">ထည့်သွင်းပြီး</string>
     <string name="whats_new_settings_subtitle">ဗားရှင်းတိုင်း၏ ထုတ်ဝေမှုမှတ်စုများ</string>
+    <string name="push_settings_title">အကြောင်းကြားချက်များ</string>
+    <string name="push_settings_level_off">ပိတ်</string>
+    <string name="push_settings_level_off_subtitle">ဤဆာဗာမှ အကြောင်းကြားချက် မရှိ</string>
+    <string name="push_settings_level_needs_me">ကျွန်ုပ်လိုအပ်သည့်အခါ</string>
+    <string name="push_settings_level_needs_me_subtitle">ခွင့်ပြုချက်များနှင့် မေးခွန်းများ</string>
+    <string name="push_settings_level_everything">အားလုံး</string>
+    <string name="push_settings_level_everything_subtitle">ပြီးဆုံးပြီး မအောင်မြင်သော ဆက်ရှင်များလည်း</string>
+    <string name="push_settings_status_unavailable">ဤဗားရှင်းတွင် မရနိုင်ပါ</string>
+    <string name="push_settings_status_requires_v2">opencode v2 လိုအပ်သည်</string>
+    <string name="push_settings_status_not_offered">ဤဆာဗာသည် အကြောင်းကြားချက်များ မပေးပါ</string>
+    <string name="push_settings_status_relay_not_allowed">ဤဆာဗာသည် ဤအက်ပ်၏ အကြောင်းကြားချက် ရီလေးကို ခွင့်မပြုသေးပါ။</string>
+    <string name="push_settings_status_permission_denied">စနစ်ဆက်တင်များတွင် OpenCode အတွက် အကြောင်းကြားချက်များ ပိတ်ထားသည်။</string>
+    <string name="push_settings_status_failed">အကြောင်းကြားချက်များကို ပြောင်း၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="push_action_always_allow">အမြဲခွင့်ပြုရန်</string>
+    <string name="push_action_answer">ဖြေရန်</string>
+    <string name="push_action_reply">ပြန်စာပို့ရန်</string>
+    <string name="push_action_failed">ပို့၍မရပါ။ ထပ်စမ်းရန် OpenCode ကို ဖွင့်ပါ။</string>
+    <string name="push_channel_needs_you">သင့်ကို လိုအပ်သည်</string>
+    <string name="push_channel_needs_you_description">သင့်ဆက်ရှင်များမှ ခွင့်ပြုချက်တောင်းဆိုမှုများနှင့် မေးခွန်းများ</string>
+    <string name="push_channel_finished">ပြီးဆုံး</string>
+    <string name="push_channel_finished_description">ပြီးဆုံးသွားသော သို့မဟုတ် မအောင်မြင်သော ဆက်ရှင်များ</string>
+    <string name="push_public_needs_you">ဆက်ရှင်တစ်ခုက သင့်ကို လိုအပ်နေသည်</string>
+    <string name="push_public_activity">လုပ်ဆောင်ချက်အသစ်</string>
 </resources>

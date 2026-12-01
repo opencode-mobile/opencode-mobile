@@ -1950,4 +1950,27 @@
     <string name="whats_new_find_again">Retrouvez ceci dans Paramètres → Nouveautés</string>
     <string name="whats_new_installed">Installée</string>
     <string name="whats_new_settings_subtitle">Notes de version de toutes les versions</string>
+    <string name="push_settings_title">Notifications</string>
+    <string name="push_settings_level_off">Désactivées</string>
+    <string name="push_settings_level_off_subtitle">Aucune notification de ce serveur</string>
+    <string name="push_settings_level_needs_me">Quand on a besoin de moi</string>
+    <string name="push_settings_level_needs_me_subtitle">Autorisations et questions</string>
+    <string name="push_settings_level_everything">Tout</string>
+    <string name="push_settings_level_everything_subtitle">Aussi les sessions terminées et en échec</string>
+    <string name="push_settings_status_unavailable">Indisponible dans cette version</string>
+    <string name="push_settings_status_requires_v2">Nécessite opencode v2</string>
+    <string name="push_settings_status_not_offered">Ce serveur ne propose pas de notifications</string>
+    <string name="push_settings_status_relay_not_allowed">Ce serveur n’autorise pas encore le relais de notifications de cette app.</string>
+    <string name="push_settings_status_permission_denied">Les notifications d’OpenCode sont désactivées dans les paramètres système.</string>
+    <string name="push_settings_status_failed">Impossible de modifier les notifications. Vérifiez la connexion et réessayez.</string>
+    <string name="push_action_always_allow">Toujours autoriser</string>
+    <string name="push_action_answer">Répondre</string>
+    <string name="push_action_reply">Répondre</string>
+    <string name="push_action_failed">Envoi impossible. Ouvrez OpenCode pour réessayer.</string>
+    <string name="push_channel_needs_you">Vous attend</string>
+    <string name="push_channel_needs_you_description">Demandes d’autorisation et questions de vos sessions</string>
+    <string name="push_channel_finished">Terminées</string>
+    <string name="push_channel_finished_description">Sessions terminées ou en échec</string>
+    <string name="push_public_needs_you">Une session vous attend</string>
+    <string name="push_public_activity">Nouvelle activité</string>
 </resources>

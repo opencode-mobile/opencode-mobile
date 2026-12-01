@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Löydät tämän myöhemmin kohdasta Asetukset → Uusimmat muutokset</string>
     <string name="whats_new_installed">Asennettu</string>
     <string name="whats_new_settings_subtitle">Kaikkien versioiden julkaisutiedot</string>
+    <string name="push_settings_title">Ilmoitukset</string>
+    <string name="push_settings_level_off">Pois</string>
+    <string name="push_settings_level_off_subtitle">Ei ilmoituksia tältä palvelimelta</string>
+    <string name="push_settings_level_needs_me">Kun minua tarvitaan</string>
+    <string name="push_settings_level_needs_me_subtitle">Käyttöoikeudet ja kysymykset</string>
+    <string name="push_settings_level_everything">Kaikki</string>
+    <string name="push_settings_level_everything_subtitle">Myös päättyneet ja epäonnistuneet istunnot</string>
+    <string name="push_settings_status_unavailable">Ei käytettävissä tässä versiossa</string>
+    <string name="push_settings_status_requires_v2">Vaatii opencode v2:n</string>
+    <string name="push_settings_status_not_offered">Tämä palvelin ei tarjoa ilmoituksia</string>
+    <string name="push_settings_status_relay_not_allowed">Tämä palvelin ei vielä salli tämän sovelluksen ilmoitusvälitystä.</string>
+    <string name="push_settings_status_permission_denied">OpenCoden ilmoitukset on poistettu käytöstä järjestelmän asetuksissa.</string>
+    <string name="push_settings_status_failed">Ilmoituksia ei voitu muuttaa. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="push_action_always_allow">Salli aina</string>
+    <string name="push_action_answer">Vastaa</string>
+    <string name="push_action_reply">Vastaa</string>
+    <string name="push_action_failed">Lähetys epäonnistui. Avaa OpenCode ja yritä uudelleen.</string>
+    <string name="push_channel_needs_you">Tarvitsee sinua</string>
+    <string name="push_channel_needs_you_description">Käyttöoikeuspyynnöt ja kysymykset istunnoistasi</string>
+    <string name="push_channel_finished">Päättyneet</string>
+    <string name="push_channel_finished_description">Päättyneet tai epäonnistuneet istunnot</string>
+    <string name="push_public_needs_you">Istunto tarvitsee sinua</string>
+    <string name="push_public_activity">Uutta toimintaa</string>
 </resources>

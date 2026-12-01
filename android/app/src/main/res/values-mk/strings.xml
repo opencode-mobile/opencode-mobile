@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Можете повторно да го најдете во Поставки → Што е ново</string>
     <string name="whats_new_installed">Инсталирано</string>
     <string name="whats_new_settings_subtitle">Белешки за издание за секоја верзија</string>
+    <string name="push_settings_title">Известувања</string>
+    <string name="push_settings_level_off">Исклучено</string>
+    <string name="push_settings_level_off_subtitle">Без известувања од овој сервер</string>
+    <string name="push_settings_level_needs_me">Кога сум потребен</string>
+    <string name="push_settings_level_needs_me_subtitle">Дозволи и прашања</string>
+    <string name="push_settings_level_everything">Сè</string>
+    <string name="push_settings_level_everything_subtitle">И завршени и неуспешни сесии</string>
+    <string name="push_settings_status_unavailable">Не е достапно во оваа верзија</string>
+    <string name="push_settings_status_requires_v2">Бара opencode v2</string>
+    <string name="push_settings_status_not_offered">Овој сервер не нуди известувања</string>
+    <string name="push_settings_status_relay_not_allowed">Овој сервер сè уште не дозволува реле за известувања на оваа апликација.</string>
+    <string name="push_settings_status_permission_denied">Известувањата за OpenCode се исклучени во системските поставки.</string>
+    <string name="push_settings_status_failed">Известувањата не може да се сменат. Проверете ја врската и обидете се повторно.</string>
+    <string name="push_action_always_allow">Секогаш дозволи</string>
+    <string name="push_action_answer">Одговори</string>
+    <string name="push_action_reply">Одговори</string>
+    <string name="push_action_failed">Испраќањето не успеа. Отворете OpenCode за да се обидете повторно.</string>
+    <string name="push_channel_needs_you">Сте потребни</string>
+    <string name="push_channel_needs_you_description">Барања за дозвола и прашања од вашите сесии</string>
+    <string name="push_channel_finished">Завршени</string>
+    <string name="push_channel_finished_description">Сесии што завршиле или не успеале</string>
+    <string name="push_public_needs_you">Сесија има потреба од вас</string>
+    <string name="push_public_activity">Нова активност</string>
 </resources>

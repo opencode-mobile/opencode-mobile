@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">Tai vėl rasite: Nustatymai → Kas naujo</string>
     <string name="whats_new_installed">Įdiegta</string>
     <string name="whats_new_settings_subtitle">Kiekvienos versijos laidos pastabos</string>
+    <string name="push_settings_title">Pranešimai</string>
+    <string name="push_settings_level_off">Išjungta</string>
+    <string name="push_settings_level_off_subtitle">Jokių pranešimų iš šio serverio</string>
+    <string name="push_settings_level_needs_me">Kai manęs reikia</string>
+    <string name="push_settings_level_needs_me_subtitle">Leidimai ir klausimai</string>
+    <string name="push_settings_level_everything">Viskas</string>
+    <string name="push_settings_level_everything_subtitle">Taip pat baigtos ir nepavykusios sesijos</string>
+    <string name="push_settings_status_unavailable">Šioje versijoje nepasiekiama</string>
+    <string name="push_settings_status_requires_v2">Reikia opencode v2</string>
+    <string name="push_settings_status_not_offered">Šis serveris nesiūlo pranešimų</string>
+    <string name="push_settings_status_relay_not_allowed">Šis serveris dar neleidžia šios programėlės pranešimų perdavimo.</string>
+    <string name="push_settings_status_permission_denied">OpenCode pranešimai išjungti sistemos nustatymuose.</string>
+    <string name="push_settings_status_failed">Nepavyko pakeisti pranešimų. Patikrinkite ryšį ir bandykite dar kartą.</string>
+    <string name="push_action_always_allow">Visada leisti</string>
+    <string name="push_action_answer">Atsakyti</string>
+    <string name="push_action_reply">Atsakyti</string>
+    <string name="push_action_failed">Nepavyko išsiųsti. Atidarykite OpenCode ir bandykite dar kartą.</string>
+    <string name="push_channel_needs_you">Jūsų reikia</string>
+    <string name="push_channel_needs_you_description">Leidimo prašymai ir klausimai iš jūsų sesijų</string>
+    <string name="push_channel_finished">Baigtos</string>
+    <string name="push_channel_finished_description">Sesijos, kurios baigėsi arba nepavyko</string>
+    <string name="push_public_needs_you">Sesijai reikia jūsų</string>
+    <string name="push_public_activity">Nauja veikla</string>
 </resources>

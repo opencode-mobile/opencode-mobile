@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">މި އަލުން ފެންނާނީ ސެޓިންގސް ← އާ ކަންތައްތައް ގައި</string>
     <string name="whats_new_installed">އިންސްޓޯލްކޮށްފައި</string>
     <string name="whats_new_settings_subtitle">ކޮންމެ ވާޝަނެއްގެ ރިލީސް ނޯޓްސް</string>
+    <string name="push_settings_title">ނޮޓިފިކޭޝަންތައް</string>
+    <string name="push_settings_level_off">ނިވާފައި</string>
+    <string name="push_settings_level_off_subtitle">މި ސަރވަރުން ނޮޓިފިކޭޝަނެއް ނުލިބޭ</string>
+    <string name="push_settings_level_needs_me">އަހަރެން ބޭނުންވާއިރު</string>
+    <string name="push_settings_level_needs_me_subtitle">ހުއްދަތަކާއި ސުވާލުތައް</string>
+    <string name="push_settings_level_everything">ހުރިހާ އެއްޗެއް</string>
+    <string name="push_settings_level_everything_subtitle">ނިމުނު އަދި ނާކާމިޔާބު ސެޝަންތައްވެސް</string>
+    <string name="push_settings_status_unavailable">މި ބިލްޑުގައި ނެތް</string>
+    <string name="push_settings_status_requires_v2">opencode v2 ބޭނުންވޭ</string>
+    <string name="push_settings_status_not_offered">މި ސަރވަރުން ނޮޓިފިކޭޝަން ނުދޭ</string>
+    <string name="push_settings_status_relay_not_allowed">މި ސަރވަރުން މި އެޕްގެ ނޮޓިފިކޭޝަން ރިލޭއަށް އަދި ހުއްދަ ނުދޭ.</string>
+    <string name="push_settings_status_permission_denied">ސިސްޓަމް ސެޓިންގްސްގައި OpenCode ގެ ނޮޓިފިކޭޝަންތައް ނިވާލާފައިވޭ.</string>
+    <string name="push_settings_status_failed">ނޮޓިފިކޭޝަންތައް ބަދަލު ނުކުރެވުނު. ކަނެކްޝަން ޗެކްކޮށް އަލުން ޖައްސަވާ.</string>
+    <string name="push_action_always_allow">އަބަދުވެސް ހުއްދަ ދޭ</string>
+    <string name="push_action_answer">ޖަވާބު ދޭ</string>
+    <string name="push_action_reply">ރިޕްލައި ކުރޭ</string>
+    <string name="push_action_failed">ނުފޮނުވުނު. އަލުން ޖައްސަވާލުމަށް OpenCode ހުޅުވާ.</string>
+    <string name="push_channel_needs_you">ތިބާ ބޭނުންވޭ</string>
+    <string name="push_channel_needs_you_description">ތިބާގެ ސެޝަންތަކުން ހުއްދައަށް އެދުންތަކާއި ސުވާލުތައް</string>
+    <string name="push_channel_finished">ނިމިއްޖެ</string>
+    <string name="push_channel_finished_description">ނިމުނު ނުވަތަ ނާކާމިޔާބު ސެޝަންތައް</string>
+    <string name="push_public_needs_you">ސެޝަނަކަށް ތިބާ ބޭނުންވޭ</string>
+    <string name="push_public_activity">އައު ހަރަކާތް</string>
 </resources>

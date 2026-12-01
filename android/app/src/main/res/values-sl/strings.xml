@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">To znova najdete v Nastavitve → Novosti</string>
     <string name="whats_new_installed">Nameščeno</string>
     <string name="whats_new_settings_subtitle">Opombe ob izidu za vsako različico</string>
+    <string name="push_settings_title">Obvestila</string>
+    <string name="push_settings_level_off">Izklopljeno</string>
+    <string name="push_settings_level_off_subtitle">Brez obvestil s tega strežnika</string>
+    <string name="push_settings_level_needs_me">Ko me potrebuje</string>
+    <string name="push_settings_level_needs_me_subtitle">Dovoljenja in vprašanja</string>
+    <string name="push_settings_level_everything">Vse</string>
+    <string name="push_settings_level_everything_subtitle">Tudi končane in neuspele seje</string>
+    <string name="push_settings_status_unavailable">V tej različici ni na voljo</string>
+    <string name="push_settings_status_requires_v2">Zahteva opencode v2</string>
+    <string name="push_settings_status_not_offered">Ta strežnik ne ponuja obvestil</string>
+    <string name="push_settings_status_relay_not_allowed">Ta strežnik še ne dovoli posrednika obvestil te aplikacije.</string>
+    <string name="push_settings_status_permission_denied">Obvestila za OpenCode so izklopljena v sistemskih nastavitvah.</string>
+    <string name="push_settings_status_failed">Obvestil ni bilo mogoče spremeniti. Preverite povezavo in poskusite znova.</string>
+    <string name="push_action_always_allow">Vedno dovoli</string>
+    <string name="push_action_answer">Odgovori</string>
+    <string name="push_action_reply">Odgovori</string>
+    <string name="push_action_failed">Pošiljanje ni uspelo. Odprite OpenCode in poskusite znova.</string>
+    <string name="push_channel_needs_you">Potrebuje vas</string>
+    <string name="push_channel_needs_you_description">Zahteve za dovoljenje in vprašanja iz vaših sej</string>
+    <string name="push_channel_finished">Končane</string>
+    <string name="push_channel_finished_description">Seje, ki so se končale ali niso uspele</string>
+    <string name="push_public_needs_you">Seja vas potrebuje</string>
+    <string name="push_public_activity">Nova dejavnost</string>
 </resources>

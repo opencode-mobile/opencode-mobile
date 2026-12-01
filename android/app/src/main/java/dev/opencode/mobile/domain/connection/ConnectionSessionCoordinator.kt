@@ -11,6 +11,7 @@ import dev.opencode.mobile.domain.feedback.FeedbackIdentityStore
 import dev.opencode.mobile.domain.live.ProjectionCaches
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.model.modelSelectionIdentity
+import dev.opencode.mobile.domain.push.PushProfileCleanup
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.SyncCoordinator
@@ -94,6 +95,8 @@ class ConnectionSessionCoordinator
         private val worldSignals: WorldSignals,
         private val projectionCaches: ProjectionCaches,
         private val serverHealthStore: ServerHealthStore,
+        /** Unregisters push (#1171) while the profile's server can still be reached. */
+        private val pushProfileCleanup: PushProfileCleanup = PushProfileCleanup.None,
     ) {
         private val mutex = Mutex()
         private val switchGeneration = AtomicLong(0)
@@ -235,6 +238,7 @@ class ConnectionSessionCoordinator
 
         /** Forgets the profile and everything stored under it. Re-adding the server starts clean. */
         private suspend fun removeStoredProfile(id: String) {
+            pushCleanup { pushProfileCleanup.profileRemoving(id) }
             val removed = connectionProfileStore.listProfiles().firstOrNull { it.id == id }
             connectionProfileStore.removeProfile(id)
             if (removed != null) {
@@ -253,6 +257,17 @@ class ConnectionSessionCoordinator
                 throw cancellation
             } catch (error: Exception) {
                 DiagnosticLog.warning(DiagnosticLogArea.Connection, "server health purge failed", error)
+            }
+        }
+
+        /** Push cleanup never stops a removal. */
+        private suspend fun pushCleanup(block: suspend () -> Unit) {
+            try {
+                block()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Push, "push cleanup failed", error)
             }
         }
 
@@ -338,6 +353,7 @@ class ConnectionSessionCoordinator
                 is ProfileChange.Saved -> Unit
                 is ProfileChange.Removed -> removeStoredProfile(target.id)
                 is ProfileChange.Cleared -> {
+                    pushCleanup { pushProfileCleanup.allProfilesRemoving() }
                     secureCredentialStore.clearAll()
                     connectionProfileStore.clearAll()
                     sessionModelSelectionStore.clearAll()

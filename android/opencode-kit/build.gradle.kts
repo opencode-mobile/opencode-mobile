@@ -32,6 +32,13 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    sourceSets {
+        // Push crypto vectors shared with iOS (#1171).
+        getByName("test") {
+            resources.srcDir("../../shared/push")
+        }
+    }
 }
 
 kotlin {

@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">設定 → 新機能でもう一度確認できます</string>
     <string name="whats_new_installed">インストール済み</string>
     <string name="whats_new_settings_subtitle">すべてのバージョンのリリースノート</string>
+    <string name="push_settings_title">通知</string>
+    <string name="push_settings_level_off">オフ</string>
+    <string name="push_settings_level_off_subtitle">このサーバーからの通知なし</string>
+    <string name="push_settings_level_needs_me">対応が必要なとき</string>
+    <string name="push_settings_level_needs_me_subtitle">権限と質問</string>
+    <string name="push_settings_level_everything">すべて</string>
+    <string name="push_settings_level_everything_subtitle">完了・失敗したセッションも</string>
+    <string name="push_settings_status_unavailable">このビルドでは利用できません</string>
+    <string name="push_settings_status_requires_v2">opencode v2 が必要です</string>
+    <string name="push_settings_status_not_offered">このサーバーは通知に対応していません</string>
+    <string name="push_settings_status_relay_not_allowed">このサーバーはまだこのアプリの通知リレーを許可していません。</string>
+    <string name="push_settings_status_permission_denied">システム設定で OpenCode の通知がオフになっています。</string>
+    <string name="push_settings_status_failed">通知を変更できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="push_action_always_allow">常に許可</string>
+    <string name="push_action_answer">回答</string>
+    <string name="push_action_reply">返信</string>
+    <string name="push_action_failed">送信できませんでした。OpenCode を開いてもう一度お試しください。</string>
+    <string name="push_channel_needs_you">対応が必要</string>
+    <string name="push_channel_needs_you_description">セッションからの権限リクエストと質問</string>
+    <string name="push_channel_finished">完了</string>
+    <string name="push_channel_finished_description">完了または失敗したセッション</string>
+    <string name="push_public_needs_you">セッションで対応が必要です</string>
+    <string name="push_public_activity">新しいアクティビティ</string>
 </resources>
