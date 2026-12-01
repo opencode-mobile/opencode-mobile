@@ -70,6 +70,30 @@ public enum ServerAddressProbe {
         }
     }
 
+    /// The saved address a profile should use now, with the protocol detected there: the winner
+    /// of `resolve` when it accepted the credentials and differs from the stored `baseURL`.
+    /// Nil keeps the stored address: no saved list, nothing answered, or a rejected password.
+    public static func betterAddress(
+        for profile: ConnectionProfile,
+        probing: any ConnectionProbing
+    ) async -> (baseURL: String, serverProtocol: ServerProtocol)? {
+        let urls = ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs)
+        guard !urls.isEmpty else { return nil }
+        // Credentials go to one host only, and only a host that accepted them wins.
+        let resolution = await resolve(
+            urls: urls,
+            username: profile.username,
+            password: profile.password,
+            currentBaseURL: profile.baseURL,
+            probing: probing
+        )
+        guard let winner = resolution.chosen, let detected = resolution.reachableProtocol,
+              ConnectionProfileIdentity.normalizeBaseURL(winner)
+              != ConnectionProfileIdentity.normalizeBaseURL(profile.baseURL)
+        else { return nil }
+        return (winner, detected)
+    }
+
     /// Full resolution: unauthenticated sweep, one choice, credentials to that host only.
     public static func resolve(
         urls: [String],

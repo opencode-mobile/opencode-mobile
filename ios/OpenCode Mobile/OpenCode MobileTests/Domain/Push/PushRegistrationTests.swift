@@ -28,6 +28,7 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
     private let lock = NSLock()
     var offers: Result<Bool, Error> = .success(true)
     var registerError: Error?
+    var removeError: Error?
     let serverPrivateKey = PushCrypto.newPrivateKey()
     private(set) var registrations: [PushDeviceRegistration] = []
     private(set) var removed: [String] = []
@@ -42,6 +43,7 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
 
     func removeDevice(deviceID: String) async throws {
         lock.withLock { removed.append(deviceID) }
+        if let removeError { throw removeError }
     }
 
     func updateDevice(deviceID _: String, paused _: Bool?, level _: PushNotificationLevel?) async throws {}
@@ -108,9 +110,12 @@ struct PushRegistrationTests {
         let keys = InMemoryPushKeyStore()
         let store = MemoryPushRegistrationStore()
         let ledger = InMemoryPushLedgerStore()
+        let tombstones = InMemoryPushTombstoneStore()
         let clock = PushTestClock()
         let token = PushTokenBox()
         let registration: PushRegistration
+
+        var nowMs: Int64 { Int64((clock.now.timeIntervalSince1970 * 1000).rounded()) }
 
         init(expiresInDays: Double = 30) {
             let clock = self.clock
@@ -125,6 +130,7 @@ struct PushRegistrationTests {
                 keys: keys,
                 store: store,
                 ledger: ledger,
+                tombstones: tombstones,
                 makeRemote: { _ in remote },
                 token: { token.value },
                 now: { clock.now },
@@ -273,6 +279,92 @@ struct PushRegistrationTests {
         #expect(new != old)
         #expect(h.remote.removed == [old])
         #expect(h.relay.calls.count == 2)
+        // Pushes still on their way for the old ref show nothing.
+        #expect(h.tombstones.read().contains(ref: old, now: h.nowMs))
+        #expect(!h.tombstones.read().contains(ref: new, now: h.nowMs))
+    }
+
+    // MARK: Forgotten refs
+
+    @Test func off_whileTheServerIsUnreachable_hidesItsLaterPushesAndRetriesTheDelete() async throws {
+        let h = Harness()
+        _ = await h.registration.setLevel(.everything, connection: Self.v2)
+        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
+        h.remote.removeError = URLError(.cannotConnectToHost)
+        #expect(await h.registration.setLevel(.off, connection: Self.v2) == .off)
+        #expect(h.keys.sharedKey(ref: ref) == nil)
+
+        // The server never heard, so it keeps pushing: the extension shows nothing for it.
+        let envelope = PushEnvelope(ref: ref, box: "AAAA")
+        let decision = PushReceiver.receive(envelope, keys: h.keys, ledger: h.ledger, tombstones: h.tombstones, nowMs: h.nowMs)
+        #expect(decision == .forgotten)
+        #expect(h.tombstones.read().pendingDeletes(now: h.nowMs).map(\.pendingProfileID) == ["profile-1"])
+
+        // Still unreachable: the entry waits.
+        await h.registration.retryForgottenDeletes { _ in Self.v2 }
+        #expect(h.tombstones.read().pendingDeletes(now: h.nowMs).count == 1)
+
+        // Reachable again: the DELETE goes out once and is not repeated.
+        h.remote.removeError = nil
+        await h.registration.retryForgottenDeletes { _ in Self.v2 }
+        #expect(h.remote.removed == [ref, ref, ref])
+        #expect(h.tombstones.read().pendingDeletes(now: h.nowMs).isEmpty)
+        await h.registration.retryForgottenDeletes { _ in Self.v2 }
+        #expect(h.remote.removed.count == 3)
+        // A push that was already on its way is still hidden.
+        #expect(PushReceiver.receive(envelope, keys: h.keys, ledger: h.ledger, tombstones: h.tombstones, nowMs: h.nowMs) == .forgotten)
+    }
+
+    @Test func off_withTheServerTold_isListedButNotRetried() async throws {
+        let h = Harness()
+        _ = await h.registration.setLevel(.everything, connection: Self.v2)
+        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
+        _ = await h.registration.setLevel(.off, connection: Self.v2)
+        #expect(h.tombstones.read().contains(ref: ref, now: h.nowMs))
+        #expect(h.tombstones.read().pendingDeletes(now: h.nowMs).isEmpty)
+        await h.registration.retryForgottenDeletes { _ in Self.v2 }
+        #expect(h.remote.removed == [ref])
+    }
+
+    @Test func aRemovedProfileWithoutCredentialsIsHiddenAndLeftAlone() async throws {
+        let h = Harness()
+        _ = await h.registration.setLevel(.everything, connection: Self.v2)
+        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
+        await h.registration.forget(profileID: "profile-1", connection: nil)
+        #expect(h.remote.removed.isEmpty)
+        #expect(PushReceiver.receive(PushEnvelope(ref: ref, box: "AAAA"), keys: h.keys, ledger: h.ledger, tombstones: h.tombstones, nowMs: h.nowMs)
+            == .forgotten)
+        // The profile is gone: there is nobody to send the DELETE as.
+        await h.registration.retryForgottenDeletes { _ in nil }
+        #expect(h.remote.removed.isEmpty)
+        #expect(h.tombstones.read().pendingDeletes(now: h.nowMs).count == 1)
+    }
+
+    @Test func aForgottenRefStopsBeingHiddenWhenItsCallbackExpires() async throws {
+        let h = Harness(expiresInDays: 30)
+        _ = await h.registration.setLevel(.everything, connection: Self.v2)
+        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
+        h.remote.removeError = URLError(.timedOut)
+        _ = await h.registration.setLevel(.off, connection: Self.v2)
+        h.clock.advance(days: 29)
+        #expect(h.tombstones.read().contains(ref: ref, now: h.nowMs))
+        h.clock.advance(days: 2)
+        #expect(!h.tombstones.read().contains(ref: ref, now: h.nowMs))
+        // Nothing left to retry either.
+        h.remote.removeError = nil
+        await h.registration.retryForgottenDeletes { _ in Self.v2 }
+        #expect(h.remote.removed == [ref])
+    }
+
+    @Test func aRefThatWasNeverForgottenKeepsTheGenericText() async throws {
+        let h = Harness()
+        _ = await h.registration.setLevel(.everything, connection: Self.v2)
+        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
+        // A box that doesn't open, and a ref this phone doesn't know: both stay unreadable.
+        #expect(PushReceiver.receive(PushEnvelope(ref: ref, box: "AAAA"), keys: h.keys, ledger: h.ledger, tombstones: h.tombstones, nowMs: h.nowMs)
+            == .unreadable)
+        #expect(PushReceiver.receive(PushEnvelope(ref: PushCrypto.newRef(), box: "AAAA"), keys: h.keys, ledger: h.ledger, tombstones: h.tombstones, nowMs: h.nowMs)
+            == .unreadable)
     }
 }
 

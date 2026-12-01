@@ -5,7 +5,8 @@ import UserNotifications
 /// Opens OpenCode Mobile's encrypted pushes (#1171). The relay sends an alert that reads "New
 /// activity" with `mutable-content`; this extension finds the ref's shared key in the Keychain
 /// group it shares with the app, opens the box, and replaces the text, category, thread and
-/// target. When it can't open the box it leaves the generic text.
+/// target. When it can't open the box it leaves the generic text, unless the ref is one the app
+/// forgot (notifications turned off, or the profile removed): then it shows nothing.
 final class NotificationService: UNNotificationServiceExtension {
     private let delivery = Delivery()
 
@@ -25,6 +26,7 @@ final class NotificationService: UNNotificationServiceExtension {
             envelope,
             keys: KeychainPushKeyStore(),
             ledger: KeychainPushLedgerStore(),
+            tombstones: KeychainPushTombstoneStore(),
             nowMs: nowMs
         )
         let center = UNUserNotificationCenter.current()
@@ -48,7 +50,7 @@ final class NotificationService: UNNotificationServiceExtension {
                 await NotificationCategories.removeDelivered(keys: Set(keys), center: center)
                 delivery.finish(Self.hidden())
             }
-        case .outdated, .empty:
+        case .outdated, .empty, .forgotten:
             delivery.finish(Self.hidden())
         case .unreadable:
             delivery.finish(content)
