@@ -137,15 +137,24 @@ struct PushMessageTests {
          "data":{"requestID":"per_1","replySessionID":"ses_child","resourceCount":3,"decisions":["once","always","reject"],"truncated":true}}
         """))
         let plan = try #require(PushNotificationPlan.make(message: message, ref: Self.ref))
-        #expect(plan.categoryIdentifier == nil)
+        // Deny is the one reply a cut request allows.
+        #expect(plan.categoryIdentifier == PushCategory.permission([.reject]))
+        #expect(plan.categoryIdentifier == "opencode.permission.reject")
         #expect(plan.body == "Needs permission: shell\n(3)")
+        #expect(plan.target.requestID == "per_1")
+
+        let withoutReject = try #require(PushMessage.parse("""
+        {"v":1,"type":"permission","id":"per_1","time":1,"sessionID":"ses_parent","body":"Needs permission: shell",
+         "data":{"requestID":"per_1","replySessionID":"ses_child","decisions":["once","always"],"truncated":true}}
+        """))
+        #expect(try #require(PushNotificationPlan.make(message: withoutReject, ref: Self.ref)).categoryIdentifier == nil)
     }
 
     @Test func formPlan_optionsBecomeButtonsWithTextWhenCustom() throws {
         let message = try #require(PushMessage.parse("""
         {"v":1,"type":"form","id":"frm_1","time":5,"sessionID":"ses_parent","body":"Which database?",
          "data":{"formID":"frm_1","replySessionID":"ses_child","fieldCount":1,"inlineReply":true,
-           "fields":[{"key":"q0","type":"multiselect","custom":true,"options":[{"label":"A"},{"label":"B","value":"b"}]}]}}
+           "fields":[{"key":"q0","type":"string","custom":true,"options":[{"label":"A"},{"label":"B","value":"b"}]}]}}
         """))
         let plan = try #require(PushNotificationPlan.make(message: message, ref: Self.ref))
         #expect(plan.optionLabels == ["A", "B"])
@@ -154,7 +163,51 @@ struct PushMessageTests {
         #expect(plan.categoryIdentifier?.hasPrefix(PushCategory.formOptionsPrefix) == true)
         #expect(plan.target.optionAnswers == ["A", "b"])
         #expect(plan.target.fieldKey == "q0")
-        #expect(plan.target.fieldType == "multiselect")
+        #expect(plan.target.fieldType == "string")
+    }
+
+    @Test func formPlan_multiselectHasNoOptionButtons() throws {
+        func plan(custom: Bool) throws -> PushNotificationPlan {
+            let message = try #require(PushMessage.parse("""
+            {"v":1,"type":"form","id":"frm_1","time":5,"sessionID":"ses_parent","body":"Which databases?",
+             "data":{"formID":"frm_1","replySessionID":"ses_child","fieldCount":1,"inlineReply":true,
+               "fields":[{"key":"q0","type":"multiselect","custom":\(custom),"options":[{"label":"A"},{"label":"B","value":"b"}]}]}}
+            """))
+            return try #require(PushNotificationPlan.make(message: message, ref: Self.ref))
+        }
+        // One button can't say several choices: a typed answer, or the session.
+        let typed = try plan(custom: true)
+        #expect(typed.categoryIdentifier == PushCategory.formReply)
+        #expect(typed.optionLabels.isEmpty)
+        #expect(typed.target.optionAnswers.isEmpty)
+        #expect(typed.target.fieldType == "multiselect")
+        #expect(try plan(custom: false).categoryIdentifier == nil)
+    }
+
+    @Test func formCategories_keepTheOnesDeliveredNotificationsUse() {
+        let prefix = PushCategory.formOptionsPrefix
+        let existing = Set((1...6).map { "\(prefix)\($0)" } + [PushCategory.turn, PushCategory.formReply])
+        // 1 and 2 sort first, so identifier order alone would evict them.
+        let kept = PushCategory.formCategoriesToKeep(
+            existing: existing,
+            inUse: ["\(prefix)1", "\(prefix)2", PushCategory.turn],
+            adding: "\(prefix)new",
+            limit: 4
+        )
+        #expect(kept == ["\(prefix)1", "\(prefix)2", "\(prefix)6", "\(prefix)new"])
+
+        // Every category in use stays, even past the limit; no unused one does then.
+        let allUsed = PushCategory.formCategoriesToKeep(
+            existing: existing,
+            inUse: existing,
+            adding: "\(prefix)new",
+            limit: 4
+        )
+        #expect(allUsed == Set((1...6).map { "\(prefix)\($0)" } + ["\(prefix)new"]))
+
+        // Below the limit nothing is dropped, and adding one that exists doesn't count it twice.
+        let roomy = PushCategory.formCategoriesToKeep(existing: existing, inUse: [], adding: "\(prefix)3")
+        #expect(roomy == Set((1...6).map { "\(prefix)\($0)" }))
     }
 
     @Test func formPlan_manyOptionsFallBackToTextOrOpen() throws {

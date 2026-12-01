@@ -14,8 +14,48 @@ struct PushLedgerTests {
         #expect(first)
         #expect(later)
         #expect(!older)
-        // A repeated delivery replaces the same notification.
-        #expect(repeated)
+        // A repeated delivery is not shown again.
+        #expect(!repeated)
+        #expect(ledger.entries[key]?.shownTime == 20)
+    }
+
+    @Test func aRepeatedDeliveryDoesNotBringBackAnAnsweredOrReconciledNotification() {
+        var ledger = PushLedger()
+        _ = ledger.shouldShow(key: key, time: 10, now: 0)
+        ledger.markRemoved(key: key)
+        #expect(ledger.entries[key]?.shownTime == nil)
+        let repeated = ledger.shouldShow(key: key, time: 10, now: 1)
+        let older = ledger.shouldShow(key: key, time: 9, now: 1)
+        #expect(!repeated)
+        #expect(!older)
+        // A newer message under the same key is still shown.
+        let newer = ledger.shouldShow(key: key, time: 11, now: 1)
+        #expect(newer)
+        #expect(ledger.entries[key]?.shownTime == 11)
+    }
+
+    @Test func anEntryStoredBeforeSeenTimesStillBlocksItsRepeat() throws {
+        let stored = #"{"entries":{"ref:per_1":{"shownTime":10,"touchedAt":0}}}"#
+        var ledger = try JSONDecoder().decode(PushLedger.self, from: Data(stored.utf8))
+        var removed = ledger
+        removed.markRemoved(key: key)
+        let repeated = ledger.shouldShow(key: key, time: 10, now: 1)
+        let afterRemoval = removed.shouldShow(key: key, time: 10, now: 1)
+        let newer = ledger.shouldShow(key: key, time: 11, now: 1)
+        #expect(!repeated)
+        #expect(!afterRemoval)
+        #expect(newer)
+    }
+
+    @Test func aClearAfterARemovalStillBlocksOnlyWhatIsNotLater() {
+        var ledger = PushLedger()
+        _ = ledger.shouldShow(key: key, time: 20, now: 0)
+        ledger.markRemoved(key: key)
+        _ = ledger.shouldRemove(key: key, clearTime: 10, now: 0)
+        let between = ledger.shouldShow(key: key, time: 15, now: 0)
+        let newer = ledger.shouldShow(key: key, time: 21, now: 0)
+        #expect(!between)
+        #expect(newer)
     }
 
     @Test func aClearRemovesWhatIsNotLater() {

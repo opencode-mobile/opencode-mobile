@@ -38,6 +38,28 @@ public nonisolated enum PushCategory {
         }
         return formOptionsPrefix + String(hash, radix: 16)
     }
+
+    /// Most per-question categories kept that no delivered notification uses. Past it the
+    /// unused ones are dropped.
+    public static let keptUnusedFormCategories = 16
+
+    /// Which per-question categories stay registered when `adding` joins `existing`.
+    ///
+    /// A category a delivered notification still uses (`inUse`) is always kept: without it that
+    /// notification would lose its buttons. The unused ones fill what is left of `limit`, in
+    /// identifier order so the choice is stable.
+    public static func formCategoriesToKeep(
+        existing: Set<String>,
+        inUse: Set<String>,
+        adding: String,
+        limit: Int = keptUnusedFormCategories
+    ) -> Set<String> {
+        let forms = existing.filter { $0.hasPrefix(formOptionsPrefix) && $0 != adding }
+        let used = forms.intersection(inUse)
+        let room = max(0, limit - 1 - used.count)
+        let unused = forms.subtracting(used).sorted().suffix(room)
+        return used.union(unused).union([adding])
+    }
 }
 
 public nonisolated enum PushAction {
@@ -179,15 +201,16 @@ public nonisolated struct PushNotificationPlan: Equatable, Sendable {
             plan.body = permissionBody(body: body, request: request)
             target.requestID = request.requestID
             target.replySessionID = request.replySessionID
-            // The spec: don't approve a cut request without reading the full one first.
-            plan.categoryIdentifier = request.truncated ? nil : PushCategory.permission(request.decisions)
+            plan.categoryIdentifier = PushCategory.permission(request.offeredDecisions)
         case let .form(request):
             target.formID = request.formID
             target.replySessionID = request.replySessionID
             if let field = request.replyField {
                 target.fieldKey = field.key
                 target.fieldType = field.type
-                let buttons = field.choices.count <= PushCategory.maximumOptionButtons ? field.choices : []
+                // A multiselect answer can hold several options, which one button can't say.
+                let fitsButtons = field.kind == .string && field.choices.count <= PushCategory.maximumOptionButtons
+                let buttons = fitsButtons ? field.choices : []
                 if !buttons.isEmpty {
                     target.optionAnswers = buttons.map(\.replyValue)
                     plan.optionLabels = buttons.map(\.label)

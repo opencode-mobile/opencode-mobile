@@ -146,6 +146,12 @@ public nonisolated struct PushPermissionRequest: Equatable, Sendable {
         self.truncated = truncated
     }
 
+    /// The decisions a notification offers. The spec: don't approve a cut request without reading
+    /// the full one first, so a truncated request can only be refused.
+    public var offeredDecisions: [PushPermissionDecision] {
+        truncated ? decisions.filter { $0 == .reject } : decisions
+    }
+
     init?(_ data: LenientJSON) {
         guard let requestID = data.string("requestID").flatMap(PushPathID.checked),
               let replySessionID = data.string("replySessionID").flatMap(PushPathID.checked)
