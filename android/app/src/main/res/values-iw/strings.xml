@@ -1950,4 +1950,27 @@
     <string name="whats_new_find_again">אפשר למצוא את זה שוב בהגדרות ← מה חדש</string>
     <string name="whats_new_installed">מותקנת</string>
     <string name="whats_new_settings_subtitle">הערות שחרור לכל גרסה</string>
+    <string name="push_settings_title">התראות</string>
+    <string name="push_settings_level_off">כבוי</string>
+    <string name="push_settings_level_off_subtitle">אין התראות מהשרת הזה</string>
+    <string name="push_settings_level_needs_me">כשצריכים אותי</string>
+    <string name="push_settings_level_needs_me_subtitle">הרשאות ושאלות</string>
+    <string name="push_settings_level_everything">הכול</string>
+    <string name="push_settings_level_everything_subtitle">גם הפעלות שהסתיימו או נכשלו</string>
+    <string name="push_settings_status_unavailable">לא זמין בגרסה זו</string>
+    <string name="push_settings_status_requires_v2">נדרש opencode v2</string>
+    <string name="push_settings_status_not_offered">השרת הזה לא מציע התראות</string>
+    <string name="push_settings_status_relay_not_allowed">השרת הזה עדיין לא מתיר את ממסר ההתראות של האפליקציה.</string>
+    <string name="push_settings_status_permission_denied">ההתראות של OpenCode כבויות בהגדרות המערכת.</string>
+    <string name="push_settings_status_failed">לא ניתן לשנות את ההתראות. בדוק את החיבור ונסה שוב.</string>
+    <string name="push_action_always_allow">אפשר תמיד</string>
+    <string name="push_action_answer">ענה</string>
+    <string name="push_action_reply">השב</string>
+    <string name="push_action_failed">השליחה נכשלה. פתח את OpenCode כדי לנסות שוב.</string>
+    <string name="push_channel_needs_you">צריכים אותך</string>
+    <string name="push_channel_needs_you_description">בקשות הרשאה ושאלות מההפעלות שלך</string>
+    <string name="push_channel_finished">הסתיימו</string>
+    <string name="push_channel_finished_description">הפעלות שהסתיימו או נכשלו</string>
+    <string name="push_public_needs_you">הפעלה צריכה אותך</string>
+    <string name="push_public_activity">פעילות חדשה</string>
 </resources>

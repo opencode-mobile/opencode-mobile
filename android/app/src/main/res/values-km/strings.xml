@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">រកមើលនេះម្តងទៀតក្នុង ការកំណត់ → អ្វីដែលថ្មី</string>
     <string name="whats_new_installed">បានដំឡើង</string>
     <string name="whats_new_settings_subtitle">កំណត់ចំណាំអំពីការចេញផ្សាយសម្រាប់គ្រប់កំណែ</string>
+    <string name="push_settings_title">ការជូនដំណឹង</string>
+    <string name="push_settings_level_off">បិទ</string>
+    <string name="push_settings_level_off_subtitle">គ្មានការជូនដំណឹងពីម៉ាស៊ីនមេនេះទេ</string>
+    <string name="push_settings_level_needs_me">ពេលត្រូវការខ្ញុំ</string>
+    <string name="push_settings_level_needs_me_subtitle">ការអនុញ្ញាត និងសំណួរ</string>
+    <string name="push_settings_level_everything">ទាំងអស់</string>
+    <string name="push_settings_level_everything_subtitle">ក៏រួមទាំងសម័យដែលបានបញ្ចប់ និងបរាជ័យ</string>
+    <string name="push_settings_status_unavailable">មិនមាននៅក្នុងកំណែនេះទេ</string>
+    <string name="push_settings_status_requires_v2">ត្រូវការ opencode v2</string>
+    <string name="push_settings_status_not_offered">ម៉ាស៊ីនមេនេះមិនផ្ដល់ការជូនដំណឹងទេ</string>
+    <string name="push_settings_status_relay_not_allowed">ម៉ាស៊ីនមេនេះមិនទាន់អនុញ្ញាតឱ្យប្រើកម្មវិធីបញ្ជូនបន្តការជូនដំណឹងរបស់កម្មវិធីនេះនៅឡើយទេ។</string>
+    <string name="push_settings_status_permission_denied">ការជូនដំណឹងសម្រាប់ OpenCode ត្រូវបានបិទនៅក្នុងការកំណត់ប្រព័ន្ធ។</string>
+    <string name="push_settings_status_failed">មិនអាចប្ដូរការជូនដំណឹងបានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។</string>
+    <string name="push_action_always_allow">អនុញ្ញាតជានិច្ច</string>
+    <string name="push_action_answer">ឆ្លើយ</string>
+    <string name="push_action_reply">តប</string>
+    <string name="push_action_failed">មិនអាចផ្ញើបានទេ។ សូមបើក OpenCode ដើម្បីព្យាយាមម្ដងទៀត។</string>
+    <string name="push_channel_needs_you">ត្រូវការអ្នក</string>
+    <string name="push_channel_needs_you_description">សំណើសុំការអនុញ្ញាត និងសំណួរពីសម័យរបស់អ្នក</string>
+    <string name="push_channel_finished">បានបញ្ចប់</string>
+    <string name="push_channel_finished_description">សម័យដែលបានបញ្ចប់ ឬបរាជ័យ</string>
+    <string name="push_public_needs_you">សម័យមួយត្រូវការអ្នក</string>
+    <string name="push_public_activity">សកម្មភាពថ្មី</string>
 </resources>

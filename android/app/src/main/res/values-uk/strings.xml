@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">Це можна знову знайти в розділі «Налаштування → Що нового»</string>
     <string name="whats_new_installed">Встановлено</string>
     <string name="whats_new_settings_subtitle">Примітки до випуску для кожної версії</string>
+    <string name="push_settings_title">Сповіщення</string>
+    <string name="push_settings_level_off">Вимкнено</string>
+    <string name="push_settings_level_off_subtitle">Без сповіщень від цього сервера</string>
+    <string name="push_settings_level_needs_me">Коли я потрібен</string>
+    <string name="push_settings_level_needs_me_subtitle">Дозволи та запитання</string>
+    <string name="push_settings_level_everything">Усе</string>
+    <string name="push_settings_level_everything_subtitle">Також завершені й невдалі сесії</string>
+    <string name="push_settings_status_unavailable">Недоступно в цій збірці</string>
+    <string name="push_settings_status_requires_v2">Потрібен opencode v2</string>
+    <string name="push_settings_status_not_offered">Цей сервер не надає сповіщень</string>
+    <string name="push_settings_status_relay_not_allowed">Цей сервер поки не дозволяє ретранслятор сповіщень цього застосунку.</string>
+    <string name="push_settings_status_permission_denied">Сповіщення OpenCode вимкнено в налаштуваннях системи.</string>
+    <string name="push_settings_status_failed">Не вдалося змінити сповіщення. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="push_action_always_allow">Завжди дозволяти</string>
+    <string name="push_action_answer">Відповісти</string>
+    <string name="push_action_reply">Відповісти</string>
+    <string name="push_action_failed">Не вдалося надіслати. Відкрийте OpenCode, щоб спробувати ще раз.</string>
+    <string name="push_channel_needs_you">Потрібна ваша участь</string>
+    <string name="push_channel_needs_you_description">Запити на дозвіл і запитання з ваших сесій</string>
+    <string name="push_channel_finished">Завершені</string>
+    <string name="push_channel_finished_description">Сесії, що завершилися або зазнали невдачі</string>
+    <string name="push_public_needs_you">Сесії потрібна ваша участь</string>
+    <string name="push_public_activity">Нова активність</string>
 </resources>

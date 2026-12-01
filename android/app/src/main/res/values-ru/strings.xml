@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">Это можно снова найти в «Настройки» → «Что нового»</string>
     <string name="whats_new_installed">Установлено</string>
     <string name="whats_new_settings_subtitle">Примечания к выпуску каждой версии</string>
+    <string name="push_settings_title">Уведомления</string>
+    <string name="push_settings_level_off">Выкл.</string>
+    <string name="push_settings_level_off_subtitle">Без уведомлений от этого сервера</string>
+    <string name="push_settings_level_needs_me">Когда я нужен</string>
+    <string name="push_settings_level_needs_me_subtitle">Разрешения и вопросы</string>
+    <string name="push_settings_level_everything">Все</string>
+    <string name="push_settings_level_everything_subtitle">Также завершённые и неудачные сессии</string>
+    <string name="push_settings_status_unavailable">Недоступно в этой сборке</string>
+    <string name="push_settings_status_requires_v2">Требуется opencode v2</string>
+    <string name="push_settings_status_not_offered">Этот сервер не поддерживает уведомления</string>
+    <string name="push_settings_status_relay_not_allowed">Этот сервер пока не разрешает ретранслятор уведомлений этого приложения.</string>
+    <string name="push_settings_status_permission_denied">Уведомления OpenCode отключены в настройках системы.</string>
+    <string name="push_settings_status_failed">Не удалось изменить уведомления. Проверьте подключение и повторите попытку.</string>
+    <string name="push_action_always_allow">Всегда разрешать</string>
+    <string name="push_action_answer">Ответить</string>
+    <string name="push_action_reply">Ответить</string>
+    <string name="push_action_failed">Не удалось отправить. Откройте OpenCode, чтобы повторить попытку.</string>
+    <string name="push_channel_needs_you">Требуется ваше участие</string>
+    <string name="push_channel_needs_you_description">Запросы разрешений и вопросы из ваших сессий</string>
+    <string name="push_channel_finished">Завершённые</string>
+    <string name="push_channel_finished_description">Сессии, которые завершились или завершились с ошибкой</string>
+    <string name="push_public_needs_you">Сессии нужно ваше участие</string>
+    <string name="push_public_activity">Новая активность</string>
 </resources>

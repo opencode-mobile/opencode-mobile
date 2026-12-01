@@ -1950,4 +1950,27 @@
     <string name="whats_new_find_again">Vuelve a verlo en Ajustes → Novedades</string>
     <string name="whats_new_installed">Instalada</string>
     <string name="whats_new_settings_subtitle">Notas de cada versión</string>
+    <string name="push_settings_title">Notificaciones</string>
+    <string name="push_settings_level_off">Desactivadas</string>
+    <string name="push_settings_level_off_subtitle">Sin notificaciones de este servidor</string>
+    <string name="push_settings_level_needs_me">Cuando me necesite</string>
+    <string name="push_settings_level_needs_me_subtitle">Permisos y preguntas</string>
+    <string name="push_settings_level_everything">Todo</string>
+    <string name="push_settings_level_everything_subtitle">También sesiones terminadas y fallidas</string>
+    <string name="push_settings_status_unavailable">No disponible en esta versión</string>
+    <string name="push_settings_status_requires_v2">Requiere opencode v2</string>
+    <string name="push_settings_status_not_offered">Este servidor no ofrece notificaciones</string>
+    <string name="push_settings_status_relay_not_allowed">Este servidor aún no permite el relé de notificaciones de esta app.</string>
+    <string name="push_settings_status_permission_denied">Las notificaciones de OpenCode están desactivadas en los ajustes del sistema.</string>
+    <string name="push_settings_status_failed">No se pudieron cambiar las notificaciones. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="push_action_always_allow">Permitir siempre</string>
+    <string name="push_action_answer">Responder</string>
+    <string name="push_action_reply">Responder</string>
+    <string name="push_action_failed">No se pudo enviar. Abre OpenCode para volver a intentarlo.</string>
+    <string name="push_channel_needs_you">Te necesita</string>
+    <string name="push_channel_needs_you_description">Solicitudes de permiso y preguntas de tus sesiones</string>
+    <string name="push_channel_finished">Terminadas</string>
+    <string name="push_channel_finished_description">Sesiones que terminaron o fallaron</string>
+    <string name="push_public_needs_you">Una sesión te necesita</string>
+    <string name="push_public_activity">Nueva actividad</string>
 </resources>

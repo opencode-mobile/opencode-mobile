@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">ຊອກຫາອີກໄດ້ໃນ ການຕັ້ງຄ່າ → ມີຫຍັງໃໝ່</string>
     <string name="whats_new_installed">ຕິດຕັ້ງແລ້ວ</string>
     <string name="whats_new_settings_subtitle">ບັນທຶກການອອກເວີຊັນຂອງທຸກເວີຊັນ</string>
+    <string name="push_settings_title">ການແຈ້ງເຕືອນ</string>
+    <string name="push_settings_level_off">ປິດ</string>
+    <string name="push_settings_level_off_subtitle">ບໍ່ມີການແຈ້ງເຕືອນຈາກເຊີບເວີນີ້</string>
+    <string name="push_settings_level_needs_me">ເມື່ອຕ້ອງການຂ້ອຍ</string>
+    <string name="push_settings_level_needs_me_subtitle">ການອະນຸຍາດ ແລະ ຄຳຖາມ</string>
+    <string name="push_settings_level_everything">ທັງໝົດ</string>
+    <string name="push_settings_level_everything_subtitle">ລວມທັງເຊດຊັນທີ່ສຳເລັດ ແລະ ລົ້ມເຫຼວ</string>
+    <string name="push_settings_status_unavailable">ບໍ່ມີໃນບິວນີ້</string>
+    <string name="push_settings_status_requires_v2">ຕ້ອງການ opencode v2</string>
+    <string name="push_settings_status_not_offered">ເຊີບເວີນີ້ບໍ່ມີການແຈ້ງເຕືອນ</string>
+    <string name="push_settings_status_relay_not_allowed">ເຊີບເວີນີ້ຍັງບໍ່ອະນຸຍາດຕົວສົ່ງຕໍ່ການແຈ້ງເຕືອນຂອງແອັບນີ້.</string>
+    <string name="push_settings_status_permission_denied">ການແຈ້ງເຕືອນຂອງ OpenCode ຖືກປິດໃນການຕັ້ງຄ່າລະບົບ.</string>
+    <string name="push_settings_status_failed">ບໍ່ສາມາດປ່ຽນການແຈ້ງເຕືອນໄດ້. ກວດສອບການເຊື່ອມຕໍ່ ແລ້ວລອງໃໝ່.</string>
+    <string name="push_action_always_allow">ອະນຸຍາດສະເໝີ</string>
+    <string name="push_action_answer">ຕອບ</string>
+    <string name="push_action_reply">ຕອບກັບ</string>
+    <string name="push_action_failed">ບໍ່ສາມາດສົ່ງໄດ້. ເປີດ OpenCode ເພື່ອລອງໃໝ່.</string>
+    <string name="push_channel_needs_you">ຕ້ອງການທ່ານ</string>
+    <string name="push_channel_needs_you_description">ຄຳຂໍອະນຸຍາດ ແລະ ຄຳຖາມຈາກເຊດຊັນຂອງທ່ານ</string>
+    <string name="push_channel_finished">ສຳເລັດແລ້ວ</string>
+    <string name="push_channel_finished_description">ເຊດຊັນທີ່ສຳເລັດ ຫຼື ລົ້ມເຫຼວ</string>
+    <string name="push_public_needs_you">ມີເຊດຊັນຕ້ອງການທ່ານ</string>
+    <string name="push_public_activity">ກິດຈະກຳໃໝ່</string>
 </resources>

@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Βρείτε το ξανά στις Ρυθμίσεις → Τι νέο υπάρχει</string>
     <string name="whats_new_installed">Εγκατεστημένη</string>
     <string name="whats_new_settings_subtitle">Σημειώσεις έκδοσης για κάθε έκδοση</string>
+    <string name="push_settings_title">Ειδοποιήσεις</string>
+    <string name="push_settings_level_off">Ανενεργές</string>
+    <string name="push_settings_level_off_subtitle">Καμία ειδοποίηση από αυτόν τον διακομιστή</string>
+    <string name="push_settings_level_needs_me">Όταν με χρειάζεται</string>
+    <string name="push_settings_level_needs_me_subtitle">Άδειες και ερωτήσεις</string>
+    <string name="push_settings_level_everything">Όλα</string>
+    <string name="push_settings_level_everything_subtitle">Και ολοκληρωμένες ή αποτυχημένες συνεδρίες</string>
+    <string name="push_settings_status_unavailable">Δεν είναι διαθέσιμο σε αυτήν την έκδοση</string>
+    <string name="push_settings_status_requires_v2">Απαιτεί opencode v2</string>
+    <string name="push_settings_status_not_offered">Αυτός ο διακομιστής δεν προσφέρει ειδοποιήσεις</string>
+    <string name="push_settings_status_relay_not_allowed">Αυτός ο διακομιστής δεν επιτρέπει ακόμη τον αναμεταδότη ειδοποιήσεων αυτής της εφαρμογής.</string>
+    <string name="push_settings_status_permission_denied">Οι ειδοποιήσεις για το OpenCode είναι απενεργοποιημένες στις ρυθμίσεις συστήματος.</string>
+    <string name="push_settings_status_failed">Δεν ήταν δυνατή η αλλαγή των ειδοποιήσεων. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="push_action_always_allow">Να επιτρέπεται πάντα</string>
+    <string name="push_action_answer">Απάντηση</string>
+    <string name="push_action_reply">Απάντηση</string>
+    <string name="push_action_failed">Η αποστολή απέτυχε. Ανοίξτε το OpenCode για να δοκιμάσετε ξανά.</string>
+    <string name="push_channel_needs_you">Σας χρειάζεται</string>
+    <string name="push_channel_needs_you_description">Αιτήματα άδειας και ερωτήσεις από τις συνεδρίες σας</string>
+    <string name="push_channel_finished">Ολοκληρώθηκαν</string>
+    <string name="push_channel_finished_description">Συνεδρίες που ολοκληρώθηκαν ή απέτυχαν</string>
+    <string name="push_public_needs_you">Μια συνεδρία σας χρειάζεται</string>
+    <string name="push_public_activity">Νέα δραστηριότητα</string>
 </resources>

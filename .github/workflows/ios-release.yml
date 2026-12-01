@@ -60,6 +60,9 @@ jobs:
       IOS_VERIFY_CRASHLYTICS: ${{ inputs.verify_crashlytics }}
       EXPECTED_TEAM_ID: 677MTXPXZZ
       EXPECTED_BUNDLE_ID: dev.opencode.mobile
+      # Notification relay origin for push (#1171). A repository variable, not a secret;
+      # empty leaves push unavailable in the build.
+      PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
 
     steps:
       - name: Checkout
@@ -228,6 +231,7 @@ jobs:
             MARKETING_VERSION="$IOS_MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
             DEVELOPMENT_TEAM="$EXPECTED_TEAM_ID" \
+            PUSH_RELAY_URL="${PUSH_RELAY_URL:-}" \
             SWIFT_OPTIMIZATION_LEVEL=-Onone \
             SWIFT_COMPILATION_MODE=singlefile
           security set-key-partition-list \

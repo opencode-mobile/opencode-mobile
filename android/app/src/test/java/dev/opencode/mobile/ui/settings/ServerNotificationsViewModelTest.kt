@@ -1,0 +1,258 @@
+package dev.opencode.mobile.ui.settings
+
+import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ServerProtocol
+import dev.opencode.mobile.domain.push.PushAvailability
+import dev.opencode.mobile.domain.push.PushLevel
+import dev.opencode.mobile.domain.push.PushRegistrationOutcome
+import dev.opencode.mobile.domain.push.PushRegistrationRecord
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ServerNotificationsViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val profileId = "profile-1"
+
+    private class FakeBackend : ServerNotificationsBackend {
+        override var isAvailable = true
+        var profile: ConnectionProfile? =
+            ConnectionProfile(
+                baseUrl = "http://192.168.1.2:4096/",
+                username = "opencode",
+                id = "profile-1",
+                name = "Studio",
+                serverProtocol = ServerProtocol.V2,
+            )
+        var record: PushRegistrationRecord? = null
+        var availability: PushAvailability? = PushAvailability.Offered
+        var outcome = PushRegistrationOutcome.Registered
+        val saved = mutableListOf<PushLevel>()
+
+        override suspend fun profile(profileId: String): ConnectionProfile? = profile
+
+        override suspend fun record(profileId: String): PushRegistrationRecord? = record
+
+        override suspend fun availability(profileId: String): PushAvailability? = availability
+
+        override suspend fun setLevel(
+            profileId: String,
+            level: PushLevel,
+        ): PushRegistrationOutcome {
+            saved += level
+            return outcome
+        }
+    }
+
+    private class FakePermission(
+        var granted: Boolean = true,
+        var requestable: Boolean = true,
+    ) : NotificationPermission {
+        override fun isGranted(): Boolean = granted
+
+        override fun canRequest(): Boolean = requestable
+    }
+
+    private val backend = FakeBackend()
+    private val permission = FakePermission()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.loaded(): ServerNotificationsViewModel =
+        ServerNotificationsViewModel(backend, permission).also {
+            it.bind(profileId)
+            advanceUntilIdle()
+        }
+
+    private fun record(
+        desired: PushLevel,
+        accepted: PushLevel? = desired,
+        failure: PushRegistrationOutcome? = null,
+    ) = PushRegistrationRecord(
+        profileId = profileId,
+        ref = "3f1c2b8e-9d4a-4c6e-8b7f-2a1d0e9c8b7a",
+        desiredLevel = desired.wireValue,
+        acceptedLevel = accepted?.wireValue,
+        lastFailure = failure?.name,
+    )
+
+    @Test
+    fun startsOffAndReady() =
+        runTest(dispatcher) {
+            val state = loaded().state.value
+            assertEquals("Studio", state.profileName)
+            assertEquals(PushLevel.Off, state.level)
+            assertEquals(ServerNotificationsStatus.Ready, state.status)
+            assertTrue(state.canChoose)
+            assertEquals(listOf(PushLevel.Off, PushLevel.NeedsMe, PushLevel.Everything), state.levels)
+        }
+
+    @Test
+    fun aBuildWithoutPushSaysSoAndDisablesTheChoices() =
+        runTest(dispatcher) {
+            backend.isAvailable = false
+            val state = loaded().state.value
+            assertEquals(ServerNotificationsStatus.Unavailable, state.status)
+            assertFalse(state.canChoose)
+        }
+
+    @Test
+    fun aV1ServerRequiresV2() =
+        runTest(dispatcher) {
+            backend.profile = backend.profile?.copy(serverProtocol = ServerProtocol.V1)
+            val state = loaded().state.value
+            assertEquals(ServerNotificationsStatus.RequiresV2, state.status)
+            assertFalse(state.canChoose)
+        }
+
+    @Test
+    fun aServerWithoutPushIsNotOffered() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            val state = loaded().state.value
+            assertEquals(ServerNotificationsStatus.NotOffered, state.status)
+            assertFalse(state.canChoose)
+        }
+
+    @Test
+    fun showsTheSavedLevel() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.Everything)
+            val state = loaded().state.value
+            assertEquals(PushLevel.Everything, state.level)
+            assertEquals(ServerNotificationsStatus.Ready, state.status)
+        }
+
+    @Test
+    fun aKeptChoiceTheRelayRefusedShowsWhy() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.NeedsMe, accepted = null, failure = PushRegistrationOutcome.RelayNotAllowed)
+            val state = loaded().state.value
+            assertEquals(PushLevel.NeedsMe, state.level)
+            assertEquals(ServerNotificationsStatus.RelayNotAllowed, state.status)
+            assertTrue(state.canChoose)
+        }
+
+    @Test
+    fun choosingALevelSavesItOnceTheServerAccepts() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
+            assertFalse(viewModel.state.value.canChoose)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aRelayRefusalKeepsTheChoice() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.RelayNotAllowed
+            val viewModel = loaded()
+            viewModel.select(PushLevel.Everything)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.RelayNotAllowed, viewModel.state.value.status)
+
+            backend.outcome = PushRegistrationOutcome.Registered
+            viewModel.retry()
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.Everything, PushLevel.Everything), backend.saved)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aFailureGoesBackToTheSavedLevel() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.Failed
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+        }
+
+    @Test
+    fun turningOnAsksForPermissionFirst() =
+        runTest(dispatcher) {
+            permission.granted = false
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            assertEquals(ServerNotificationsEvent.RequestPermission, viewModel.events.first())
+            assertTrue(backend.saved.isEmpty())
+
+            permission.granted = true
+            viewModel.onPermissionResult(granted = true)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aDeniedPermissionLinksToSettingsAndSavesNothing() =
+        runTest(dispatcher) {
+            permission.granted = false
+            val viewModel = loaded()
+            viewModel.select(PushLevel.Everything)
+            viewModel.onPermissionResult(granted = false)
+            advanceUntilIdle()
+            assertTrue(backend.saved.isEmpty())
+            assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
+        }
+
+    @Test
+    fun withoutARuntimePromptADeniedPermissionShowsAtOnce() =
+        runTest(dispatcher) {
+            permission.granted = false
+            permission.requestable = false
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
+            assertTrue(backend.saved.isEmpty())
+        }
+
+    @Test
+    fun aSavedLevelWithNotificationsBlockedShowsPermissionDenied() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.NeedsMe)
+            permission.granted = false
+            assertEquals(ServerNotificationsStatus.PermissionDenied, loaded().state.value.status)
+        }
+
+    @Test
+    fun turningOffNeedsNoPermission() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.NeedsMe)
+            permission.granted = false
+            val viewModel = loaded()
+            backend.outcome = PushRegistrationOutcome.Unregistered
+            viewModel.select(PushLevel.Off)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.Off), backend.saved)
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+}

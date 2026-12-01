@@ -19,6 +19,7 @@ import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.push.PushCoordinator
 import dev.opencode.mobile.domain.textmate.TextMateProcessPressureObserver
 import dev.opencode.mobile.platform.ComposeFoundationWorkarounds
 import dev.opencode.mobile.platform.FrameworkSdkLevel
@@ -61,7 +62,14 @@ class OpenCodeMobileApplication : Application() {
             EntryPointAccessors.fromApplication(this, HangWatchdogEntryPoint::class.java)
         hangWatchdogEntry.diagnosticLogBuffer()
         hangWatchdogEntry.mainThreadHangWatchdog().start()
+        EntryPointAccessors.fromApplication(this, PushEntryPoint::class.java).pushCoordinator().start()
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface PushEntryPoint {
+    fun pushCoordinator(): PushCoordinator
 }
 
 @EntryPoint

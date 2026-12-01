@@ -80,6 +80,16 @@ val verifyCrashlytics =
         } else {
             throw GradleException("ANDROID_VERIFY_CRASHLYTICS must be true or false.")
         }
+// Push notifications (#1171): the notification relay's origin, such as https://relay.example.com.
+// Release CI passes it; it is never committed. Empty means push is unavailable.
+val pushRelayUrl =
+    (
+        providers.gradleProperty("OPENCODE_PUSH_RELAY_URL").orNull
+            ?: providers.environmentVariable("OPENCODE_PUSH_RELAY_URL").orNull
+    )?.trim().orEmpty()
+if (pushRelayUrl.any { it == '"' || it == '\\' || it.isWhitespace() }) {
+    throw GradleException("OPENCODE_PUSH_RELAY_URL must be a plain https origin.")
+}
 if (releaseArtifactTaskRequested && (releaseVersionCode == null || releaseVersionCode <= 0)) {
     throw GradleException("ANDROID_VERSION_CODE must be a positive integer for release builds.")
 }
@@ -143,6 +153,7 @@ android {
             "APP_LANGUAGE_TAGS",
             appLanguages.joinToString(prefix = "new String[]{", postfix = "}") { "\"${resourceQualifierToLanguageTag(it)}\"" },
         )
+        buildConfigField("String", "PUSH_RELAY_URL", "\"$pushRelayUrl\"")
     }
 
     lint {
@@ -322,6 +333,8 @@ dependencies {
     releaseImplementation(libs.firebase.analytics)
     releaseImplementation(libs.firebase.config)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
+    // Push notifications (#1171): FCM delivers the relay's data messages in release builds only.
+    releaseImplementation(libs.firebase.messaging)
 }
 
 // Every unit test runs under the network block and isolation guard (android/test-guard).

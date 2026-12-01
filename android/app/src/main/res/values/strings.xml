@@ -2049,4 +2049,51 @@
     <string name="whats_new_find_again">Find this again in Settings → What’s new</string>
     <string name="whats_new_installed">Installed</string>
     <string name="whats_new_settings_subtitle">Release notes for every version</string>
+    <!-- Push notifications (#1171) -->
+    <!-- Section title in a server's settings. -->
+    <string name="push_settings_title">Notifications</string>
+    <!-- Notification level: no notifications from this server. -->
+    <string name="push_settings_level_off">Off</string>
+    <!-- Subtitle of the Off notification level. -->
+    <string name="push_settings_level_off_subtitle">No notifications from this server</string>
+    <!-- Notification level: only permissions and questions. -->
+    <string name="push_settings_level_needs_me">Needs me</string>
+    <!-- Subtitle of the Needs me notification level. -->
+    <string name="push_settings_level_needs_me_subtitle">Permissions and questions</string>
+    <!-- Notification level: all notifications. -->
+    <string name="push_settings_level_everything">Everything</string>
+    <!-- Subtitle of the Everything notification level. -->
+    <string name="push_settings_level_everything_subtitle">Also finished and failed sessions</string>
+    <!-- Notifications setting note in builds without push support. -->
+    <string name="push_settings_status_unavailable">Not available in this build</string>
+    <!-- Notifications setting note for a server on the older API. -->
+    <string name="push_settings_status_requires_v2">Requires opencode v2</string>
+    <!-- Notifications setting note when the server has no push support. -->
+    <string name="push_settings_status_not_offered">This server doesn’t offer notifications</string>
+    <!-- Notifications setting note when the server refuses the app's relay. The choice is kept and retried. -->
+    <string name="push_settings_status_relay_not_allowed">This server doesn’t allow this app’s notification relay yet.</string>
+    <!-- Notifications setting note when the system permission is denied; shown with an Open Settings button. -->
+    <string name="push_settings_status_permission_denied">Notifications are turned off for OpenCode in system settings.</string>
+    <!-- Notifications setting note when turning notifications on or off failed. -->
+    <string name="push_settings_status_failed">Couldn’t change notifications. Check the connection and try again.</string>
+    <!-- Notification button: approve this permission request and save its patterns for the project. -->
+    <string name="push_action_always_allow">Always allow</string>
+    <!-- Notification button that opens a text field to answer an agent's question. -->
+    <string name="push_action_answer">Answer</string>
+    <!-- Notification button that opens a text field to send a new message to a finished session. -->
+    <string name="push_action_reply">Reply</string>
+    <!-- Replaces a notification whose button action failed. -->
+    <string name="push_action_failed">Couldn’t send that. Open OpenCode to try again.</string>
+    <!-- Name of the Android notification channel for permission requests and questions. -->
+    <string name="push_channel_needs_you">Needs you</string>
+    <!-- Description of the Needs you notification channel in Android settings. -->
+    <string name="push_channel_needs_you_description">Permission requests and questions from your sessions</string>
+    <!-- Name of the Android notification channel for sessions that finished or failed. -->
+    <string name="push_channel_finished">Finished</string>
+    <!-- Description of the Finished notification channel in Android settings. -->
+    <string name="push_channel_finished_description">Sessions that finished or failed</string>
+    <!-- Notification text on a lock screen that hides notification content, for a permission or question. -->
+    <string name="push_public_needs_you">A session needs you</string>
+    <!-- Notification text on a lock screen that hides notification content, for other notifications. -->
+    <string name="push_public_activity">New activity</string>
 </resources>

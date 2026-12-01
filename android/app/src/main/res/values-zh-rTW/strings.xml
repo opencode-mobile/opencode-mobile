@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">可在「設定 → 新功能」再次查看</string>
     <string name="whats_new_installed">已安裝</string>
     <string name="whats_new_settings_subtitle">各版本的更新說明</string>
+    <string name="push_settings_title">通知</string>
+    <string name="push_settings_level_off">關閉</string>
+    <string name="push_settings_level_off_subtitle">不接收此伺服器的通知</string>
+    <string name="push_settings_level_needs_me">需要我時</string>
+    <string name="push_settings_level_needs_me_subtitle">權限和問題</string>
+    <string name="push_settings_level_everything">全部</string>
+    <string name="push_settings_level_everything_subtitle">包括已完成和失敗的工作階段</string>
+    <string name="push_settings_status_unavailable">此版本無法使用</string>
+    <string name="push_settings_status_requires_v2">需要 opencode v2</string>
+    <string name="push_settings_status_not_offered">此伺服器不提供通知</string>
+    <string name="push_settings_status_relay_not_allowed">此伺服器尚未允許此 App 的通知轉送。</string>
+    <string name="push_settings_status_permission_denied">OpenCode 的通知已在系統設定中關閉。</string>
+    <string name="push_settings_status_failed">無法變更通知。請檢查連線後再試一次。</string>
+    <string name="push_action_always_allow">一律允許</string>
+    <string name="push_action_answer">回答</string>
+    <string name="push_action_reply">回覆</string>
+    <string name="push_action_failed">無法傳送。請開啟 OpenCode 再試一次。</string>
+    <string name="push_channel_needs_you">需要你</string>
+    <string name="push_channel_needs_you_description">來自你的工作階段的權限請求和問題</string>
+    <string name="push_channel_finished">已結束</string>
+    <string name="push_channel_finished_description">已完成或失敗的工作階段</string>
+    <string name="push_public_needs_you">有工作階段需要你</string>
+    <string name="push_public_activity">新動態</string>
 </resources>

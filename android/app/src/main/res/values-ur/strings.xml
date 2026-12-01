@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">یہ دوبارہ ترتیبات ← نیا کیا ہے میں دیکھیں</string>
     <string name="whats_new_installed">انسٹال شدہ</string>
     <string name="whats_new_settings_subtitle">ہر ورژن کے ریلیز نوٹس</string>
+    <string name="push_settings_title">اطلاعات</string>
+    <string name="push_settings_level_off">بند</string>
+    <string name="push_settings_level_off_subtitle">اس سرور سے کوئی اطلاع نہیں</string>
+    <string name="push_settings_level_needs_me">جب میری ضرورت ہو</string>
+    <string name="push_settings_level_needs_me_subtitle">اجازتیں اور سوالات</string>
+    <string name="push_settings_level_everything">سب کچھ</string>
+    <string name="push_settings_level_everything_subtitle">مکمل اور ناکام سیشنز بھی</string>
+    <string name="push_settings_status_unavailable">اس بلڈ میں دستیاب نہیں</string>
+    <string name="push_settings_status_requires_v2">opencode v2 درکار ہے</string>
+    <string name="push_settings_status_not_offered">یہ سرور اطلاعات فراہم نہیں کرتا</string>
+    <string name="push_settings_status_relay_not_allowed">یہ سرور ابھی اس ایپ کے اطلاعاتی ریلے کی اجازت نہیں دیتا۔</string>
+    <string name="push_settings_status_permission_denied">سسٹم ترتیبات میں OpenCode کی اطلاعات بند ہیں۔</string>
+    <string name="push_settings_status_failed">اطلاعات تبدیل نہیں ہو سکیں۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="push_action_always_allow">ہمیشہ اجازت دیں</string>
+    <string name="push_action_answer">جواب دیں</string>
+    <string name="push_action_reply">جواب بھیجیں</string>
+    <string name="push_action_failed">بھیجا نہیں جا سکا۔ دوبارہ کوشش کرنے کے لیے OpenCode کھولیں۔</string>
+    <string name="push_channel_needs_you">آپ کی ضرورت ہے</string>
+    <string name="push_channel_needs_you_description">آپ کے سیشنز سے اجازت کی درخواستیں اور سوالات</string>
+    <string name="push_channel_finished">مکمل</string>
+    <string name="push_channel_finished_description">سیشنز جو مکمل یا ناکام ہوئے</string>
+    <string name="push_public_needs_you">ایک سیشن کو آپ کی ضرورت ہے</string>
+    <string name="push_public_activity">نئی سرگرمی</string>
 </resources>

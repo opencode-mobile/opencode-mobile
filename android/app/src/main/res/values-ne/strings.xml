@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">यो फेरि सेटिङहरू → के नयाँ छ मा भेट्टाउनुहोस्</string>
     <string name="whats_new_installed">इन्स्टल गरिएको</string>
     <string name="whats_new_settings_subtitle">सबै संस्करणका रिलिज नोटहरू</string>
+    <string name="push_settings_title">सूचनाहरू</string>
+    <string name="push_settings_level_off">बन्द</string>
+    <string name="push_settings_level_off_subtitle">यो सर्भरबाट कुनै सूचना छैन</string>
+    <string name="push_settings_level_needs_me">मेरो आवश्यकता पर्दा</string>
+    <string name="push_settings_level_needs_me_subtitle">अनुमति र प्रश्नहरू</string>
+    <string name="push_settings_level_everything">सबै</string>
+    <string name="push_settings_level_everything_subtitle">सकिएका र असफल सत्रहरू पनि</string>
+    <string name="push_settings_status_unavailable">यो बिल्डमा उपलब्ध छैन</string>
+    <string name="push_settings_status_requires_v2">opencode v2 आवश्यक छ</string>
+    <string name="push_settings_status_not_offered">यो सर्भरले सूचनाहरू दिँदैन</string>
+    <string name="push_settings_status_relay_not_allowed">यो सर्भरले अझै यो एपको सूचना रिलेलाई अनुमति दिँदैन।</string>
+    <string name="push_settings_status_permission_denied">प्रणाली सेटिङहरूमा OpenCode का सूचनाहरू बन्द छन्।</string>
+    <string name="push_settings_status_failed">सूचनाहरू परिवर्तन गर्न सकिएन। जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।</string>
+    <string name="push_action_always_allow">सधैं अनुमति दिनुहोस्</string>
+    <string name="push_action_answer">उत्तर दिनुहोस्</string>
+    <string name="push_action_reply">जवाफ दिनुहोस्</string>
+    <string name="push_action_failed">पठाउन सकिएन। फेरि प्रयास गर्न OpenCode खोल्नुहोस्।</string>
+    <string name="push_channel_needs_you">तपाईंको आवश्यकता छ</string>
+    <string name="push_channel_needs_you_description">तपाईंका सत्रहरूबाट अनुमति अनुरोध र प्रश्नहरू</string>
+    <string name="push_channel_finished">सकियो</string>
+    <string name="push_channel_finished_description">सकिएका वा असफल भएका सत्रहरू</string>
+    <string name="push_public_needs_you">एउटा सत्रलाई तपाईंको आवश्यकता छ</string>
+    <string name="push_public_activity">नयाँ गतिविधि</string>
 </resources>

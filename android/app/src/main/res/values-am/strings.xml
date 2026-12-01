@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">ይህን እንደገና በቅንጅቶች → አዲስ ነገር ውስጥ ያግኙ</string>
     <string name="whats_new_installed">ተጭኗል</string>
     <string name="whats_new_settings_subtitle">የእያንዳንዱ ስሪት የልቀት ማስታወሻዎች</string>
+    <string name="push_settings_title">ማሳወቂያዎች</string>
+    <string name="push_settings_level_off">ጠፍቷል</string>
+    <string name="push_settings_level_off_subtitle">ከዚህ አገልጋይ ምንም ማሳወቂያ የለም</string>
+    <string name="push_settings_level_needs_me">እኔን ሲፈልግ</string>
+    <string name="push_settings_level_needs_me_subtitle">ፈቃዶች እና ጥያቄዎች</string>
+    <string name="push_settings_level_everything">ሁሉም</string>
+    <string name="push_settings_level_everything_subtitle">የተጠናቀቁ እና ያልተሳኩ ክፍለ ጊዜዎችንም</string>
+    <string name="push_settings_status_unavailable">በዚህ ግንባታ ውስጥ አይገኝም</string>
+    <string name="push_settings_status_requires_v2">opencode v2 ያስፈልጋል</string>
+    <string name="push_settings_status_not_offered">ይህ አገልጋይ ማሳወቂያዎችን አያቀርብም</string>
+    <string name="push_settings_status_relay_not_allowed">ይህ አገልጋይ የዚህን መተግበሪያ የማሳወቂያ ማስተላለፊያ ገና አይፈቅድም።</string>
+    <string name="push_settings_status_permission_denied">ለOpenCode ማሳወቂያዎች በስርዓት ቅንጅቶች ውስጥ ጠፍተዋል።</string>
+    <string name="push_settings_status_failed">ማሳወቂያዎችን መቀየር አልተቻለም። ግንኙነቱን ያረጋግጡ እና እንደገና ይሞክሩ።</string>
+    <string name="push_action_always_allow">ሁልጊዜ ፍቀድ</string>
+    <string name="push_action_answer">መልስ ይስጡ</string>
+    <string name="push_action_reply">ምላሽ ይስጡ</string>
+    <string name="push_action_failed">ያንን መላክ አልተቻለም። እንደገና ለመሞከር OpenCodeን ይክፈቱ።</string>
+    <string name="push_channel_needs_you">እርስዎን ይፈልጋል</string>
+    <string name="push_channel_needs_you_description">ከክፍለ ጊዜዎችዎ የመጡ የፈቃድ ጥያቄዎች እና ጥያቄዎች</string>
+    <string name="push_channel_finished">ተጠናቋል</string>
+    <string name="push_channel_finished_description">የተጠናቀቁ ወይም ያልተሳኩ ክፍለ ጊዜዎች</string>
+    <string name="push_public_needs_you">አንድ ክፍለ ጊዜ እርስዎን ይፈልጋል</string>
+    <string name="push_public_activity">አዲስ እንቅስቃሴ</string>
 </resources>

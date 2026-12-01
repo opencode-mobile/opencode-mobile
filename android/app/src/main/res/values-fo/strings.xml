@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Finn hetta aftur í Innstillingum → Nýtt</string>
     <string name="whats_new_installed">Uppsett</string>
     <string name="whats_new_settings_subtitle">Útgávunótur fyri hvørja útgávu</string>
+    <string name="push_settings_title">Fráboðanir</string>
+    <string name="push_settings_level_off">Sløkt</string>
+    <string name="push_settings_level_off_subtitle">Ongar fráboðanir frá hesum ambætara</string>
+    <string name="push_settings_level_needs_me">Tá ið eg skal nýtast</string>
+    <string name="push_settings_level_needs_me_subtitle">Loyvi og spurningar</string>
+    <string name="push_settings_level_everything">Alt</string>
+    <string name="push_settings_level_everything_subtitle">Eisini lidnar og miseydnaðar setur</string>
+    <string name="push_settings_status_unavailable">Ikki tøkt í hesi útgávuni</string>
+    <string name="push_settings_status_requires_v2">Krevur opencode v2</string>
+    <string name="push_settings_status_not_offered">Hesin ambætarin bjóðar ikki fráboðanir</string>
+    <string name="push_settings_status_relay_not_allowed">Hesin ambætarin loyvir enn ikki fráboðanarreleinum hjá hesi appini.</string>
+    <string name="push_settings_status_permission_denied">Fráboðanir eru sløktar fyri OpenCode í kervisinnstillingunum.</string>
+    <string name="push_settings_status_failed">Tað bar ikki til at broyta fráboðanir. Kanna sambandið og royn aftur.</string>
+    <string name="push_action_always_allow">Loyv altíð</string>
+    <string name="push_action_answer">Svara</string>
+    <string name="push_action_reply">Svara</string>
+    <string name="push_action_failed">Tað bar ikki til at senda. Lat OpenCode upp fyri at royna aftur.</string>
+    <string name="push_channel_needs_you">Tørvar teg</string>
+    <string name="push_channel_needs_you_description">Loyvisumbønir og spurningar frá tínum setum</string>
+    <string name="push_channel_finished">Liðug</string>
+    <string name="push_channel_finished_description">Setur, ið eru lidnar ella miseydnaðust</string>
+    <string name="push_public_needs_you">Ein seta tørvar teg</string>
+    <string name="push_public_activity">Nýtt virksemi</string>
 </resources>

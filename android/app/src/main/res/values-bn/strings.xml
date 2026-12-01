@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">এটি আবার দেখুন: সেটিংস → নতুন কী আছে</string>
     <string name="whats_new_installed">ইনস্টল করা</string>
     <string name="whats_new_settings_subtitle">প্রতিটি সংস্করণের রিলিজ নোট</string>
+    <string name="push_settings_title">বিজ্ঞপ্তি</string>
+    <string name="push_settings_level_off">বন্ধ</string>
+    <string name="push_settings_level_off_subtitle">এই সার্ভার থেকে কোনো বিজ্ঞপ্তি নয়</string>
+    <string name="push_settings_level_needs_me">আমাকে দরকার হলে</string>
+    <string name="push_settings_level_needs_me_subtitle">অনুমতি ও প্রশ্ন</string>
+    <string name="push_settings_level_everything">সবকিছু</string>
+    <string name="push_settings_level_everything_subtitle">শেষ হওয়া ও ব্যর্থ সেশনও</string>
+    <string name="push_settings_status_unavailable">এই বিল্ডে উপলব্ধ নয়</string>
+    <string name="push_settings_status_requires_v2">opencode v2 প্রয়োজন</string>
+    <string name="push_settings_status_not_offered">এই সার্ভার বিজ্ঞপ্তি দেয় না</string>
+    <string name="push_settings_status_relay_not_allowed">এই সার্ভার এখনও এই অ্যাপের বিজ্ঞপ্তি রিলে অনুমোদন করে না।</string>
+    <string name="push_settings_status_permission_denied">সিস্টেম সেটিংসে OpenCode-এর বিজ্ঞপ্তি বন্ধ আছে।</string>
+    <string name="push_settings_status_failed">বিজ্ঞপ্তি পরিবর্তন করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="push_action_always_allow">সবসময় অনুমতি দিন</string>
+    <string name="push_action_answer">উত্তর দিন</string>
+    <string name="push_action_reply">জবাব দিন</string>
+    <string name="push_action_failed">পাঠানো যায়নি। আবার চেষ্টা করতে OpenCode খুলুন।</string>
+    <string name="push_channel_needs_you">আপনাকে দরকার</string>
+    <string name="push_channel_needs_you_description">আপনার সেশনগুলোর অনুমতির অনুরোধ ও প্রশ্ন</string>
+    <string name="push_channel_finished">শেষ হয়েছে</string>
+    <string name="push_channel_finished_description">যে সেশনগুলো শেষ বা ব্যর্থ হয়েছে</string>
+    <string name="push_public_needs_you">একটি সেশনে আপনাকে দরকার</string>
+    <string name="push_public_activity">নতুন কার্যকলাপ</string>
 </resources>

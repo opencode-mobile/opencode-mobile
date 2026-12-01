@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Leiad selle uuesti jaotisest Seaded → Mis on uut</string>
     <string name="whats_new_installed">Installitud</string>
     <string name="whats_new_settings_subtitle">Iga versiooni väljalaskemärkmed</string>
+    <string name="push_settings_title">Teavitused</string>
+    <string name="push_settings_level_off">Väljas</string>
+    <string name="push_settings_level_off_subtitle">Sellest serverist teavitusi ei tule</string>
+    <string name="push_settings_level_needs_me">Kui mind on vaja</string>
+    <string name="push_settings_level_needs_me_subtitle">Load ja küsimused</string>
+    <string name="push_settings_level_everything">Kõik</string>
+    <string name="push_settings_level_everything_subtitle">Ka lõppenud ja nurjunud seansid</string>
+    <string name="push_settings_status_unavailable">Selles versioonis pole saadaval</string>
+    <string name="push_settings_status_requires_v2">Vajab opencode v2</string>
+    <string name="push_settings_status_not_offered">See server ei paku teavitusi</string>
+    <string name="push_settings_status_relay_not_allowed">See server ei luba veel selle rakenduse teavituste vahendajat.</string>
+    <string name="push_settings_status_permission_denied">OpenCode’i teavitused on süsteemi seadetes välja lülitatud.</string>
+    <string name="push_settings_status_failed">Teavitusi ei õnnestunud muuta. Kontrolli ühendust ja proovi uuesti.</string>
+    <string name="push_action_always_allow">Luba alati</string>
+    <string name="push_action_answer">Vasta</string>
+    <string name="push_action_reply">Vasta</string>
+    <string name="push_action_failed">Saatmine ebaõnnestus. Ava OpenCode, et uuesti proovida.</string>
+    <string name="push_channel_needs_you">Vajab sind</string>
+    <string name="push_channel_needs_you_description">Loataotlused ja küsimused sinu seanssidest</string>
+    <string name="push_channel_finished">Lõppenud</string>
+    <string name="push_channel_finished_description">Seansid, mis lõppesid või nurjusid</string>
+    <string name="push_public_needs_you">Seanss vajab sind</string>
+    <string name="push_public_activity">Uus tegevus</string>
 </resources>

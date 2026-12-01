@@ -2256,4 +2256,27 @@
     <string name="whats_new_find_again">يمكنك العثور على هذا مجددًا في الإعدادات ← ما الجديد</string>
     <string name="whats_new_installed">مثبّت</string>
     <string name="whats_new_settings_subtitle">ملاحظات الإصدار لكل نسخة</string>
+    <string name="push_settings_title">الإشعارات</string>
+    <string name="push_settings_level_off">إيقاف</string>
+    <string name="push_settings_level_off_subtitle">لا إشعارات من هذا الخادم</string>
+    <string name="push_settings_level_needs_me">عندما أُطلب</string>
+    <string name="push_settings_level_needs_me_subtitle">الأذونات والأسئلة</string>
+    <string name="push_settings_level_everything">كل شيء</string>
+    <string name="push_settings_level_everything_subtitle">والجلسات المكتملة والفاشلة أيضًا</string>
+    <string name="push_settings_status_unavailable">غير متاح في هذا الإصدار</string>
+    <string name="push_settings_status_requires_v2">يتطلب opencode v2</string>
+    <string name="push_settings_status_not_offered">لا يوفّر هذا الخادم إشعارات</string>
+    <string name="push_settings_status_relay_not_allowed">لا يسمح هذا الخادم بعد بمرحّل إشعارات هذا التطبيق.</string>
+    <string name="push_settings_status_permission_denied">الإشعارات متوقفة لـ OpenCode في إعدادات النظام.</string>
+    <string name="push_settings_status_failed">تعذّر تغيير الإشعارات. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="push_action_always_allow">السماح دائمًا</string>
+    <string name="push_action_answer">الإجابة</string>
+    <string name="push_action_reply">الرد</string>
+    <string name="push_action_failed">تعذّر الإرسال. افتح OpenCode وحاول مرة أخرى.</string>
+    <string name="push_channel_needs_you">بحاجة إليك</string>
+    <string name="push_channel_needs_you_description">طلبات الأذونات والأسئلة من جلساتك</string>
+    <string name="push_channel_finished">انتهت</string>
+    <string name="push_channel_finished_description">الجلسات التي انتهت أو فشلت</string>
+    <string name="push_public_needs_you">جلسة بحاجة إليك</string>
+    <string name="push_public_activity">نشاط جديد</string>
 </resources>

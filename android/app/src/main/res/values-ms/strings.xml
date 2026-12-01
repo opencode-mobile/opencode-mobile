@@ -1746,4 +1746,27 @@
     <string name="whats_new_find_again">Cari semula di Tetapan → Apa yang baharu</string>
     <string name="whats_new_installed">Dipasang</string>
     <string name="whats_new_settings_subtitle">Nota keluaran untuk setiap versi</string>
+    <string name="push_settings_title">Notifikasi</string>
+    <string name="push_settings_level_off">Mati</string>
+    <string name="push_settings_level_off_subtitle">Tiada notifikasi daripada pelayan ini</string>
+    <string name="push_settings_level_needs_me">Apabila saya diperlukan</string>
+    <string name="push_settings_level_needs_me_subtitle">Kebenaran dan soalan</string>
+    <string name="push_settings_level_everything">Semua</string>
+    <string name="push_settings_level_everything_subtitle">Juga sesi yang selesai dan gagal</string>
+    <string name="push_settings_status_unavailable">Tidak tersedia dalam binaan ini</string>
+    <string name="push_settings_status_requires_v2">Memerlukan opencode v2</string>
+    <string name="push_settings_status_not_offered">Pelayan ini tidak menawarkan notifikasi</string>
+    <string name="push_settings_status_relay_not_allowed">Pelayan ini belum membenarkan geganti notifikasi aplikasi ini.</string>
+    <string name="push_settings_status_permission_denied">Notifikasi untuk OpenCode dimatikan dalam tetapan sistem.</string>
+    <string name="push_settings_status_failed">Tidak dapat menukar notifikasi. Semak sambungan dan cuba lagi.</string>
+    <string name="push_action_always_allow">Sentiasa benarkan</string>
+    <string name="push_action_answer">Jawab</string>
+    <string name="push_action_reply">Balas</string>
+    <string name="push_action_failed">Tidak dapat menghantar. Buka OpenCode untuk mencuba lagi.</string>
+    <string name="push_channel_needs_you">Memerlukan anda</string>
+    <string name="push_channel_needs_you_description">Permintaan kebenaran dan soalan daripada sesi anda</string>
+    <string name="push_channel_finished">Selesai</string>
+    <string name="push_channel_finished_description">Sesi yang selesai atau gagal</string>
+    <string name="push_public_needs_you">Satu sesi memerlukan anda</string>
+    <string name="push_public_activity">Aktiviti baharu</string>
 </resources>

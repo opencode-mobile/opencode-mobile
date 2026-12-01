@@ -202,6 +202,8 @@ jobs:
           ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          # Push notifications (#1171): the notification relay's origin, a repository variable. Empty turns push off.
+          OPENCODE_PUSH_RELAY_URL: ${{ vars.PUSH_RELAY_URL }}
         run: ./gradlew "$ANDROID_GRADLE_TASK" --stacktrace
 
       - name: Verify APK signature

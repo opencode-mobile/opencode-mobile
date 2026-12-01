@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Finn dette igjen under Innstillinger → Hva er nytt</string>
     <string name="whats_new_installed">Installert</string>
     <string name="whats_new_settings_subtitle">Utgivelsesnotater for alle versjoner</string>
+    <string name="push_settings_title">Varsler</string>
+    <string name="push_settings_level_off">Av</string>
+    <string name="push_settings_level_off_subtitle">Ingen varsler fra denne serveren</string>
+    <string name="push_settings_level_needs_me">Når jeg trengs</string>
+    <string name="push_settings_level_needs_me_subtitle">Tillatelser og spørsmål</string>
+    <string name="push_settings_level_everything">Alt</string>
+    <string name="push_settings_level_everything_subtitle">Også fullførte og mislykkede sesjoner</string>
+    <string name="push_settings_status_unavailable">Ikke tilgjengelig i denne versjonen</string>
+    <string name="push_settings_status_requires_v2">Krever opencode v2</string>
+    <string name="push_settings_status_not_offered">Denne serveren tilbyr ikke varsler</string>
+    <string name="push_settings_status_relay_not_allowed">Denne serveren tillater ennå ikke varselreléet til denne appen.</string>
+    <string name="push_settings_status_permission_denied">Varsler er slått av for OpenCode i systeminnstillingene.</string>
+    <string name="push_settings_status_failed">Kunne ikke endre varsler. Sjekk tilkoblingen og prøv igjen.</string>
+    <string name="push_action_always_allow">Tillat alltid</string>
+    <string name="push_action_answer">Svar</string>
+    <string name="push_action_reply">Svar</string>
+    <string name="push_action_failed">Kunne ikke sende. Åpne OpenCode for å prøve igjen.</string>
+    <string name="push_channel_needs_you">Trenger deg</string>
+    <string name="push_channel_needs_you_description">Forespørsler om tillatelse og spørsmål fra sesjonene dine</string>
+    <string name="push_channel_finished">Fullført</string>
+    <string name="push_channel_finished_description">Sesjoner som er fullført eller mislyktes</string>
+    <string name="push_public_needs_you">En sesjon trenger deg</string>
+    <string name="push_public_activity">Ny aktivitet</string>
 </resources>

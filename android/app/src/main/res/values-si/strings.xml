@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">සැකසීම් → අලුත් දේ තුළ මෙය නැවත සොයාගත හැක</string>
     <string name="whats_new_installed">ස්ථාපිතයි</string>
     <string name="whats_new_settings_subtitle">සෑම අනුවාදයකම නිකුත් කිරීමේ සටහන්</string>
+    <string name="push_settings_title">දැනුම්දීම්</string>
+    <string name="push_settings_level_off">අක්‍රියයි</string>
+    <string name="push_settings_level_off_subtitle">මෙම සේවාදායකයෙන් දැනුම්දීම් නැත</string>
+    <string name="push_settings_level_needs_me">මා අවශ්‍ය විට</string>
+    <string name="push_settings_level_needs_me_subtitle">අවසර සහ ප්‍රශ්න</string>
+    <string name="push_settings_level_everything">සියල්ල</string>
+    <string name="push_settings_level_everything_subtitle">අවසන් වූ සහ අසාර්ථක සැසිද</string>
+    <string name="push_settings_status_unavailable">මෙම නිකුතුවේ ලබා ගත නොහැක</string>
+    <string name="push_settings_status_requires_v2">opencode v2 අවශ්‍යයි</string>
+    <string name="push_settings_status_not_offered">මෙම සේවාදායකය දැනුම්දීම් ලබා නොදේ</string>
+    <string name="push_settings_status_relay_not_allowed">මෙම සේවාදායකය තවමත් මෙම යෙදුමේ දැනුම්දීම් රිලේයට ඉඩ නොදේ.</string>
+    <string name="push_settings_status_permission_denied">පද්ධති සැකසීම් තුළ OpenCode සඳහා දැනුම්දීම් අක්‍රිය කර ඇත.</string>
+    <string name="push_settings_status_failed">දැනුම්දීම් වෙනස් කළ නොහැකි විය. සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
+    <string name="push_action_always_allow">සැමවිට ඉඩ දෙන්න</string>
+    <string name="push_action_answer">පිළිතුරු දෙන්න</string>
+    <string name="push_action_reply">පිළිතුරු යවන්න</string>
+    <string name="push_action_failed">යැවිය නොහැකි විය. නැවත උත්සාහ කිරීමට OpenCode විවෘත කරන්න.</string>
+    <string name="push_channel_needs_you">ඔබ අවශ්‍යයි</string>
+    <string name="push_channel_needs_you_description">ඔබේ සැසිවලින් අවසර ඉල්ලීම් සහ ප්‍රශ්න</string>
+    <string name="push_channel_finished">අවසන්</string>
+    <string name="push_channel_finished_description">අවසන් වූ හෝ අසාර්ථක වූ සැසි</string>
+    <string name="push_public_needs_you">සැසියකට ඔබ අවශ්‍යයි</string>
+    <string name="push_public_activity">නව ක්‍රියාකාරකම්</string>
 </resources>

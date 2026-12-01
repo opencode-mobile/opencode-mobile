@@ -4,8 +4,9 @@
 useDefault = true
 
 [[allowlists]]
-description = "Fake credentials that exercise the log redactors, and vendored xterm.js"
+description = "Fake credentials that exercise the log redactors, throwaway push crypto test keys, and vendored xterm.js"
 paths = [
   '''^shared/terminal-web/xterm\.js$''',
+  '''^shared/push/crypto-vectors\.json$''',
   '''DiagnosticLogBufferTests?\.(kt|swift)$''',
 ]

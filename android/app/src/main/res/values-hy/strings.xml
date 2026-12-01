@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Սա նորից կգտնեք այստեղ՝ Կարգավորումներ → Ինչ նոր կա</string>
     <string name="whats_new_installed">Տեղադրված է</string>
     <string name="whats_new_settings_subtitle">Թողարկման նշումներ բոլոր տարբերակների համար</string>
+    <string name="push_settings_title">Ծանուցումներ</string>
+    <string name="push_settings_level_off">Անջատված</string>
+    <string name="push_settings_level_off_subtitle">Այս սերվերից ծանուցումներ չկան</string>
+    <string name="push_settings_level_needs_me">Երբ ես պետք եմ</string>
+    <string name="push_settings_level_needs_me_subtitle">Թույլտվություններ և հարցեր</string>
+    <string name="push_settings_level_everything">Ամեն ինչ</string>
+    <string name="push_settings_level_everything_subtitle">Նաև ավարտված և ձախողված նիստերը</string>
+    <string name="push_settings_status_unavailable">Հասանելի չէ այս տարբերակում</string>
+    <string name="push_settings_status_requires_v2">Պահանջվում է opencode v2</string>
+    <string name="push_settings_status_not_offered">Այս սերվերը ծանուցումներ չի առաջարկում</string>
+    <string name="push_settings_status_relay_not_allowed">Այս սերվերը դեռ թույլ չի տալիս այս հավելվածի ծանուցումների ռելեն։</string>
+    <string name="push_settings_status_permission_denied">OpenCode-ի ծանուցումներն անջատված են համակարգի կարգավորումներում։</string>
+    <string name="push_settings_status_failed">Չհաջողվեց փոխել ծանուցումները։ Ստուգեք կապը և նորից փորձեք։</string>
+    <string name="push_action_always_allow">Միշտ թույլատրել</string>
+    <string name="push_action_answer">Պատասխանել</string>
+    <string name="push_action_reply">Պատասխանել</string>
+    <string name="push_action_failed">Չհաջողվեց ուղարկել։ Բացեք OpenCode-ը՝ նորից փորձելու համար։</string>
+    <string name="push_channel_needs_you">Դուք պետք եք</string>
+    <string name="push_channel_needs_you_description">Թույլտվության հարցումներ և հարցեր ձեր նիստերից</string>
+    <string name="push_channel_finished">Ավարտված</string>
+    <string name="push_channel_finished_description">Ավարտված կամ ձախողված նիստեր</string>
+    <string name="push_public_needs_you">Նիստին պետք եք դուք</string>
+    <string name="push_public_activity">Նոր գործողություն</string>
 </resources>

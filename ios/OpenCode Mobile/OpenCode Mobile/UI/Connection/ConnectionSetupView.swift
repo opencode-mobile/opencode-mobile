@@ -69,6 +69,10 @@ struct ConnectionSetupView: View {
                                                 .padding(.top, 4)
                                                 .id(ConnectionSetupKeyboardLayout.actionsScrollID)
                                         }
+                                        if let profileID = viewModel.notificationsProfileID {
+                                            PushNotificationsSection(profileID: profileID)
+                                                .id(profileID)
+                                        }
                                     }
                                     .padding(.horizontal, 20)
                                     .padding(.top, 16)

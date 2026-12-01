@@ -1848,4 +1848,27 @@
     <string name="whats_new_find_again">Инро дар Танзимотҳо → Чӣ нав аст, бори дигар пайдо кунед</string>
     <string name="whats_new_installed">Насбшуда</string>
     <string name="whats_new_settings_subtitle">Ёддоштҳои нашр барои ҳар версия</string>
+    <string name="push_settings_title">Огоҳиҳо</string>
+    <string name="push_settings_level_off">Хомӯш</string>
+    <string name="push_settings_level_off_subtitle">Аз ин сервер огоҳӣ нест</string>
+    <string name="push_settings_level_needs_me">Вақте ки ман лозим</string>
+    <string name="push_settings_level_needs_me_subtitle">Иҷозатҳо ва саволҳо</string>
+    <string name="push_settings_level_everything">Ҳама</string>
+    <string name="push_settings_level_everything_subtitle">Инчунин сессияҳои анҷомёфта ва ноком</string>
+    <string name="push_settings_status_unavailable">Дар ин версия дастрас нест</string>
+    <string name="push_settings_status_requires_v2">opencode v2 лозим аст</string>
+    <string name="push_settings_status_not_offered">Ин сервер огоҳӣ пешниҳод намекунад</string>
+    <string name="push_settings_status_relay_not_allowed">Ин сервер ҳанӯз релеи огоҳиҳои ин барномаро иҷозат намедиҳад.</string>
+    <string name="push_settings_status_permission_denied">Огоҳиҳои OpenCode дар танзимоти система хомӯш аст.</string>
+    <string name="push_settings_status_failed">Огоҳиҳоро тағйир додан нашуд. Пайвастро санҷед ва бори дигар кӯшиш кунед.</string>
+    <string name="push_action_always_allow">Ҳамеша иҷозат додан</string>
+    <string name="push_action_answer">Ҷавоб додан</string>
+    <string name="push_action_reply">Ҷавоб навиштан</string>
+    <string name="push_action_failed">Фиристода нашуд. Барои кӯшиши дубора OpenCode-ро кушоед.</string>
+    <string name="push_channel_needs_you">Шумо лозимед</string>
+    <string name="push_channel_needs_you_description">Дархостҳои иҷозат ва саволҳо аз сессияҳои шумо</string>
+    <string name="push_channel_finished">Анҷомёфта</string>
+    <string name="push_channel_finished_description">Сессияҳое, ки анҷом ёфтанд ё ноком шуданд</string>
+    <string name="push_public_needs_you">Сессия ба шумо ниёз дорад</string>
+    <string name="push_public_activity">Фаъолияти нав</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -59,6 +60,7 @@ import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
@@ -165,6 +167,7 @@ import dev.opencode.mobile.ui.main.MainScreen
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.onboarding.AppOnboardingScreen
 import dev.opencode.mobile.ui.playground.SessionChatPlaygroundScreen
+import dev.opencode.mobile.ui.push.PushOpenViewModel
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
 import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
@@ -177,6 +180,7 @@ import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
 import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
 import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
 import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
+import dev.opencode.mobile.ui.settings.ServerNotificationsSection
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
 import dev.opencode.mobile.ui.settings.SettingsDetail
@@ -191,6 +195,8 @@ import dev.opencode.mobile.ui.whatsnew.WhatsNewScreen
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheet
 import dev.opencode.mobile.ui.whatsnew.WhatsNewSheetViewModel
 import dev.opencode.mobile.ui.worktrees.WorktreesScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Entry decorators for the root [NavDisplay]. The ViewModelStore decorator scopes every
@@ -248,6 +254,28 @@ fun MainNavigation(appCovered: Boolean = false) {
         if (kept.size != backStack.size) {
             backStack.retainAll(kept.toSet())
         }
+    }
+
+    // A tapped push notification (#1171): switch to its profile, then open its session.
+    val pushOpenViewModel: PushOpenViewModel = hiltViewModel()
+    val pushLink by PushDeepLinks.requests.collectAsStateWithLifecycle()
+    LaunchedEffect(pushLink, rootState) {
+        val link = pushLink ?: return@LaunchedEffect
+        if (rootState != AppRootState.Home) return@LaunchedEffect
+        PushDeepLinks.consume(link)
+        val resetBefore = rootViewModel.homeResetGeneration.value
+        val result = pushOpenViewModel.activate(link)
+        if (result == PushOpenViewModel.Result.Missing) return@LaunchedEffect
+        if (result == PushOpenViewModel.Result.Switched) {
+            // The switch clears session routes; open the session after that, not before.
+            withTimeoutOrNull(PUSH_OPEN_RESET_WAIT_MS) { rootViewModel.homeResetGeneration.first { it != resetBefore } }
+            withFrameNanos {}
+            withFrameNanos {}
+        }
+        val sessionId = link.sessionId ?: return@LaunchedEffect
+        val directory = link.directory ?: return@LaunchedEffect
+        val route = SessionChat(sessionId = sessionId, sessionTitle = link.title, worktree = directory)
+        backStack.addRouteUnlessTop(route)
     }
 
     fun presentConnectionSetup(
@@ -789,6 +817,9 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onDismissCleartext = setupViewModel::dismissCleartextWarning,
                                                 onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
                                                 onDismissSaveConflict = setupViewModel::dismissSaveConflict,
+                                                notificationsSection = {
+                                                    ServerNotificationsSection(profileId = setupUiState.profileId)
+                                                },
                                                 onRemove = {
                                                     setupViewModel.removeConnection {
                                                         serversViewModel.refresh()
@@ -1015,6 +1046,9 @@ fun MainNavigation(appCovered: Boolean = false) {
 
 @Suppress("ktlint:standard:property-naming")
 private const val RouteTransitionDurationMillis = 220
+
+/** How long a push notification's profile switch may take to reset Home before its session opens. */
+private const val PUSH_OPEN_RESET_WAIT_MS = 3_000L
 
 internal fun forwardRouteTransition() =
     (

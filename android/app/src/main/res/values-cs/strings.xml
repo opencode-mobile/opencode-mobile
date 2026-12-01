@@ -2052,4 +2052,27 @@
     <string name="whats_new_find_again">Najdete to znovu v Nastavení → Co je nového</string>
     <string name="whats_new_installed">Nainstalováno</string>
     <string name="whats_new_settings_subtitle">Poznámky k vydání všech verzí</string>
+    <string name="push_settings_title">Oznámení</string>
+    <string name="push_settings_level_off">Vypnuto</string>
+    <string name="push_settings_level_off_subtitle">Žádná oznámení z tohoto serveru</string>
+    <string name="push_settings_level_needs_me">Když jsem potřeba</string>
+    <string name="push_settings_level_needs_me_subtitle">Oprávnění a otázky</string>
+    <string name="push_settings_level_everything">Vše</string>
+    <string name="push_settings_level_everything_subtitle">I dokončené a neúspěšné relace</string>
+    <string name="push_settings_status_unavailable">V tomto sestavení není k dispozici</string>
+    <string name="push_settings_status_requires_v2">Vyžaduje opencode v2</string>
+    <string name="push_settings_status_not_offered">Tento server oznámení nenabízí</string>
+    <string name="push_settings_status_relay_not_allowed">Tento server zatím nepovoluje přenos oznámení této aplikace.</string>
+    <string name="push_settings_status_permission_denied">Oznámení pro OpenCode jsou vypnutá v nastavení systému.</string>
+    <string name="push_settings_status_failed">Oznámení se nepodařilo změnit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="push_action_always_allow">Vždy povolit</string>
+    <string name="push_action_answer">Odpovědět</string>
+    <string name="push_action_reply">Odpovědět</string>
+    <string name="push_action_failed">Odeslání se nezdařilo. Otevřete OpenCode a zkuste to znovu.</string>
+    <string name="push_channel_needs_you">Potřebuje vás</string>
+    <string name="push_channel_needs_you_description">Žádosti o oprávnění a otázky z vašich relací</string>
+    <string name="push_channel_finished">Dokončené</string>
+    <string name="push_channel_finished_description">Relace, které skončily nebo selhaly</string>
+    <string name="push_public_needs_you">Relace vás potřebuje</string>
+    <string name="push_public_activity">Nová aktivita</string>
 </resources>
