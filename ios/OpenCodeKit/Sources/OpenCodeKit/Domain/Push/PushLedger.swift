@@ -4,8 +4,9 @@ import Foundation
 /// late, twice or out of order. Each notification key (`<ref>:<id>`, contract §5) keeps the
 /// `time` of what is on screen and of the latest clear.
 ///
-/// - A message is shown unless a clear at or after its time was seen, or a later message for the
-///   same key is already on screen.
+/// - A message is shown unless a clear at or after its time was seen, or a message at least as
+///   new was already shown under the same key. So a push delivered twice is shown once, also
+///   after its notification was answered, swiped or reconciled away.
 /// - A clear removes what is on screen unless that is later than the clear.
 public nonisolated struct PushLedger: Codable, Equatable, Sendable {
     /// How long a key's history is kept after its last change. The contract asks for at least an
@@ -15,10 +16,17 @@ public nonisolated struct PushLedger: Codable, Equatable, Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         /// `time` of the message on screen, nil when nothing is shown.
         public var shownTime: Int64?
+        /// Newest `time` ever shown under this key; it stays after the notification is gone.
+        public var seenTime: Int64?
         /// Latest `time` of a clear for this key.
         public var clearTime: Int64?
         /// When this phone last changed the entry, for expiry.
         public var touchedAt: Int64
+
+        /// Entries written before `seenTime` existed only have `shownTime`.
+        var newestSeen: Int64? {
+            [seenTime, shownTime].compactMap { $0 }.max()
+        }
     }
 
     public private(set) var entries: [String: Entry] = [:]
@@ -34,8 +42,9 @@ public nonisolated struct PushLedger: Codable, Equatable, Sendable {
         expire(now: now)
         var entry = entries[key] ?? Entry(touchedAt: now)
         if let clearTime = entry.clearTime, time <= clearTime { return false }
-        if let shownTime = entry.shownTime, shownTime > time { return false }
+        if let seen = entry.newestSeen, seen >= time { return false }
         entry.shownTime = time
+        entry.seenTime = time
         entry.touchedAt = now
         entries[key] = entry
         return true
@@ -53,9 +62,14 @@ public nonisolated struct PushLedger: Codable, Equatable, Sendable {
         return !keep
     }
 
-    /// The notification went away for another reason (it was answered from its button).
+    /// The notification went away for another reason (it was answered from its button, or
+    /// reconcile removed it). What it showed stays remembered, so the same push delivered again
+    /// is not shown again.
     public mutating func markRemoved(key: String) {
-        entries[key]?.shownTime = nil
+        guard var entry = entries[key] else { return }
+        entry.seenTime = entry.newestSeen
+        entry.shownTime = nil
+        entries[key] = entry
     }
 
     /// Drops every key of one server (its notifications were turned off or the profile removed).
