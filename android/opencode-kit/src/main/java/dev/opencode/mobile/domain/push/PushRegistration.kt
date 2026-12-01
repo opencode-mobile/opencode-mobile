@@ -97,19 +97,28 @@ enum class PushRegistrationOutcome {
  * - [refresh] re-registers when the token changed, and at most once per [REFRESH_INTERVAL_MS] otherwise.
  * - Turning off, or [forget] for a removed profile, unregisters and forgets the ref, keys and callback.
  *
- * [relay] is null when this build has no relay, which makes push unavailable.
+ * [relay] is null when this build has no relay, which makes push unavailable. While [enabled]
+ * answers false nothing registers or refreshes; unregistering and saved records still work.
  */
 class PushRegistration(
     private val store: PushRegistrationStore,
     private val keyStore: PushKeyStore,
-    private val relay: RelayClient?,
+    relay: RelayClient?,
     private val remotes: PushRemoteProvider,
     private val tokens: PushTokenSource,
     private val clock: PushClock,
     private val deviceName: String,
     private val platform: String = PLATFORM_ANDROID,
+    private val enabled: () -> Boolean = { true },
 ) {
     private val mutex = Mutex()
+    private val configuredRelay = relay
+
+    /** The relay while push is switched on; every path that registers or refreshes goes through it. */
+    private val relay: RelayClient? get() = configuredRelay?.takeIf { enabled() }
+
+    /** Whether push is switched on at all; false hides the setting. */
+    val isEnabled: Boolean get() = enabled()
 
     val isAvailable: Boolean get() = relay != null
 

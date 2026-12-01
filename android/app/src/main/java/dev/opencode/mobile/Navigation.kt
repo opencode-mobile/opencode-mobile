@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.union
@@ -37,6 +38,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -818,7 +820,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
                                                 onDismissSaveConflict = setupViewModel::dismissSaveConflict,
                                                 notificationsSection = {
-                                                    ServerNotificationsSection(profileId = setupUiState.profileId)
+                                                    ServerNotificationsSection(
+                                                        profileId = setupUiState.profileId,
+                                                        modifier = Modifier.padding(top = 24.dp),
+                                                    )
                                                 },
                                                 onRemove = {
                                                     setupViewModel.removeConnection {

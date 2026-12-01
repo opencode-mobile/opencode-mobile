@@ -59,6 +59,8 @@ data class ServerNotificationsUiState(
     val profileName: String = "",
     val level: PushLevel = PushLevel.Off,
     val status: ServerNotificationsStatus = ServerNotificationsStatus.Loading,
+    /** False while push is switched off: the section isn't shown at all. */
+    val isVisible: Boolean = true,
 ) {
     val levels: List<PushLevel> get() = PushLevel.entries
 
@@ -82,6 +84,9 @@ sealed interface ServerNotificationsEvent {
 
 /** Push registration as the Notifications setting needs it; [DefaultServerNotificationsBackend] in the app. */
 interface ServerNotificationsBackend {
+    /** Whether push is switched on; when it isn't the setting is hidden and nothing is asked. */
+    val isEnabled: Boolean
+
     val isAvailable: Boolean
 
     suspend fun profile(profileId: String): ConnectionProfile?
@@ -110,6 +115,8 @@ class DefaultServerNotificationsBackend
         private val registration: PushRegistration,
         private val remotes: ProfilePushRemotes,
     ) : ServerNotificationsBackend {
+        override val isEnabled: Boolean get() = registration.isEnabled
+
         override val isAvailable: Boolean get() = registration.isAvailable
 
         override suspend fun profile(profileId: String): ConnectionProfile? = remotes.profile(profileId)
@@ -150,7 +157,7 @@ class ServerNotificationsViewModel
         private val backend: ServerNotificationsBackend,
         private val permission: NotificationPermission,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(ServerNotificationsUiState())
+        private val mutableState = MutableStateFlow(ServerNotificationsUiState(isVisible = backend.isEnabled))
         val state: StateFlow<ServerNotificationsUiState> = mutableState.asStateFlow()
 
         private val eventChannel = Channel<ServerNotificationsEvent>(Channel.BUFFERED)
@@ -176,7 +183,7 @@ class ServerNotificationsViewModel
         fun select(level: PushLevel) {
             val id = profileId ?: return
             val state = mutableState.value
-            if (!state.canChoose || work?.isActive == true) return
+            if (!state.isVisible || !state.canChoose || work?.isActive == true) return
             if (level == state.level && state.status == ServerNotificationsStatus.Ready) return
             saveWithPermission(id, level)
         }
@@ -195,7 +202,7 @@ class ServerNotificationsViewModel
         /** Tries the shown choice again, after a failure, a relay refusal or a permission change. */
         fun retry() {
             val id = profileId ?: return
-            if (work?.isActive == true) return
+            if (!mutableState.value.isVisible || work?.isActive == true) return
             val level = mutableState.value.level
             if (level == PushLevel.Off) refresh() else saveWithPermission(id, level)
         }
@@ -240,6 +247,10 @@ class ServerNotificationsViewModel
         }
 
         private suspend fun load(profileId: String) {
+            if (!backend.isEnabled) {
+                mutableState.value = ServerNotificationsUiState(isVisible = false)
+                return
+            }
             val profile = backend.profile(profileId)
             val name = profile?.displayName.orEmpty()
             if (!backend.isAvailable) {
@@ -252,7 +263,7 @@ class ServerNotificationsViewModel
             }
             val record = backend.record(profileId)
             val level = record?.desired ?: PushLevel.Off
-            mutableState.update { it.copy(profileName = name, level = level) }
+            mutableState.update { it.copy(profileName = name, level = level, isVisible = true) }
             val status =
                 when (backend.availability(profileId)) {
                     PushAvailability.Unsupported -> ServerNotificationsStatus.RequiresV2

@@ -4,7 +4,10 @@ import Testing
 
 @MainActor
 final class FakePushSettingsService: PushNotificationSettingsServing {
+    var isEnabled = true
     var isAvailable = true
+    /// Reads of the saved registration, the server or the permission.
+    private(set) var asked = 0
     var record: PushRegistrationRecord?
     var serverProtocol: ServerProtocol? = .v2
     var offers: Bool? = true
@@ -14,10 +17,25 @@ final class FakePushSettingsService: PushNotificationSettingsServing {
     private(set) var requestedAuthorization = 0
     private(set) var setLevels: [PushNotificationLevel] = []
 
-    func savedRegistration(profileID _: String) async -> PushRegistrationRecord? { record }
-    func serverProtocol(profileID _: String) async -> ServerProtocol? { serverProtocol }
-    func offersPush(profileID _: String) async -> Bool? { offers }
-    func authorization() async -> PushAuthorization { authorizationStatus }
+    func savedRegistration(profileID _: String) async -> PushRegistrationRecord? {
+        asked += 1
+        return record
+    }
+
+    func serverProtocol(profileID _: String) async -> ServerProtocol? {
+        asked += 1
+        return serverProtocol
+    }
+
+    func offersPush(profileID _: String) async -> Bool? {
+        asked += 1
+        return offers
+    }
+
+    func authorization() async -> PushAuthorization {
+        asked += 1
+        return authorizationStatus
+    }
 
     func requestAuthorization() async -> PushAuthorization {
         requestedAuthorization += 1
@@ -49,6 +67,42 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(model.state.level == .off)
         #expect(model.state.status == .none)
         #expect(model.state.levelsEnabled)
+    }
+
+    @Test func switchedOff_hidesTheSectionAndAsksNothing() async {
+        service.isEnabled = false
+        service.record = Self.record(level: .needsMe, accepted: true)
+        service.authorizationStatus = .notDetermined
+        let model = model()
+        #expect(!model.isVisible)
+        await model.load()
+        await model.select(.everything)
+        await model.select(.off)
+        #expect(!model.isVisible)
+        #expect(model.state == PushNotificationsSettingsState())
+        #expect(service.asked == 0)
+        #expect(service.requestedAuthorization == 0)
+        #expect(service.setLevels.isEmpty)
+    }
+
+    @Test func switchingOn_showsTheSectionWithoutARestart() async {
+        service.isEnabled = false
+        service.record = Self.record(level: .needsMe, accepted: true)
+        let model = model()
+        await model.load()
+        #expect(!model.isVisible)
+
+        service.isEnabled = true
+        #expect(model.isVisible)
+        await model.load()
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.status == .none)
+        #expect(model.state.levelsEnabled)
+
+        service.isEnabled = false
+        await model.select(.everything)
+        #expect(!model.isVisible)
+        #expect(service.setLevels.isEmpty)
     }
 
     @Test func unavailableBuild_disablesTheChoice() async {

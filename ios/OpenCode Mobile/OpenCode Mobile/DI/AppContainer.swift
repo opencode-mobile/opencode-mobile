@@ -724,7 +724,9 @@ extension Container {
                 profileStore: self.connectionProfileStore(),
                 probing: self.connectionProbing(),
                 activeProfileID: { manager.currentProfile()?.id },
-                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession }
+                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession },
+                // The one place push reads its feature flag.
+                enabled: { FeatureFlags.shared.isEnabled(.pushNotifications) }
             )
         }.singleton
     }

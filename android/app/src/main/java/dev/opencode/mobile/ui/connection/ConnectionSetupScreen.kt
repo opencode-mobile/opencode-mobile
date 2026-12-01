@@ -164,7 +164,8 @@ fun ConnectionSetupScreen(
                             onScanInstead = onShowScanInstructions,
                         )
                         if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
-                            Box(modifier = Modifier.padding(top = 24.dp)) { notificationsSection() }
+                            // The section brings its own top spacing, so a hidden one leaves no gap.
+                            notificationsSection()
                         }
                     }
                     Column(

@@ -19,6 +19,12 @@ struct PushNotificationsSection: View {
     }
 
     var body: some View {
+        if model.isVisible {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
             OpenCodeSectionHeader(title: "push.settings.title", inset: .flush)
             ForEach(PushNotificationLevel.allCases, id: \.self) { level in

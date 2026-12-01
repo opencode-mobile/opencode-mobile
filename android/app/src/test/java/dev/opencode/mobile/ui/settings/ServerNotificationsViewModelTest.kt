@@ -28,7 +28,9 @@ class ServerNotificationsViewModelTest {
     private val profileId = "profile-1"
 
     private class FakeBackend : ServerNotificationsBackend {
+        override var isEnabled = true
         override var isAvailable = true
+        var asked = 0
         var profile: ConnectionProfile? =
             ConnectionProfile(
                 baseUrl = "http://192.168.1.2:4096/",
@@ -42,11 +44,11 @@ class ServerNotificationsViewModelTest {
         var outcome = PushRegistrationOutcome.Registered
         val saved = mutableListOf<PushLevel>()
 
-        override suspend fun profile(profileId: String): ConnectionProfile? = profile
+        override suspend fun profile(profileId: String): ConnectionProfile? = profile.also { asked += 1 }
 
-        override suspend fun record(profileId: String): PushRegistrationRecord? = record
+        override suspend fun record(profileId: String): PushRegistrationRecord? = record.also { asked += 1 }
 
-        override suspend fun availability(profileId: String): PushAvailability? = availability
+        override suspend fun availability(profileId: String): PushAvailability? = availability.also { asked += 1 }
 
         override suspend fun setLevel(
             profileId: String,
@@ -106,6 +108,49 @@ class ServerNotificationsViewModelTest {
             assertEquals(ServerNotificationsStatus.Ready, state.status)
             assertTrue(state.canChoose)
             assertEquals(listOf(PushLevel.Off, PushLevel.NeedsMe, PushLevel.Everything), state.levels)
+        }
+
+    @Test
+    fun whileSwitchedOffTheSectionIsHiddenAndNothingIsAsked() =
+        runTest(dispatcher) {
+            backend.isEnabled = false
+            backend.record = record(PushLevel.NeedsMe)
+            permission.granted = false
+            val created = ServerNotificationsViewModel(backend, permission)
+            // Hidden before anything loads, so the section never flashes.
+            assertFalse(created.state.value.isVisible)
+
+            val viewModel = loaded()
+            assertEquals(ServerNotificationsUiState(isVisible = false), viewModel.state.value)
+            viewModel.select(PushLevel.Everything)
+            viewModel.retry()
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(0, backend.asked)
+            assertTrue(backend.saved.isEmpty())
+            assertFalse(viewModel.state.value.isVisible)
+        }
+
+    @Test
+    fun switchingOnShowsTheSectionAtTheNextRefresh() =
+        runTest(dispatcher) {
+            backend.isEnabled = false
+            backend.record = record(PushLevel.NeedsMe)
+            val viewModel = loaded()
+            assertFalse(viewModel.state.value.isVisible)
+
+            backend.isEnabled = true
+            viewModel.refresh()
+            advanceUntilIdle()
+            val state = viewModel.state.value
+            assertTrue(state.isVisible)
+            assertEquals(PushLevel.NeedsMe, state.level)
+            assertEquals(ServerNotificationsStatus.Ready, state.status)
+
+            backend.isEnabled = false
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.isVisible)
         }
 
     @Test

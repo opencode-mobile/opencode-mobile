@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.opencode.mobile.BuildConfig
+import dev.opencode.mobile.domain.featureflags.FeatureFlag
+import dev.opencode.mobile.domain.featureflags.FeatureFlags
 import dev.opencode.mobile.domain.push.FilePushLedgerStore
 import dev.opencode.mobile.domain.push.FilePushRegistrationStore
 import dev.opencode.mobile.domain.push.HttpRelayClient
@@ -32,7 +34,7 @@ import javax.inject.Singleton
 /**
  * Push notifications (#1171). The relay origin comes from `BuildConfig.PUSH_RELAY_URL`, injected by
  * release CI; with none, or in a build whose [PushPlatform] is unavailable, push is unavailable and
- * nothing calls FCM or the relay.
+ * nothing calls FCM or the relay. The same holds while [FeatureFlag.PushNotifications] is off.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -95,6 +97,8 @@ abstract class PushModule {
                 tokens = { platform.token() },
                 clock = clock,
                 deviceName = Build.MODEL.orEmpty().ifBlank { "Android" },
+                // The one place push reads its feature flag; read on every call, so a change applies at once.
+                enabled = { FeatureFlags.isEnabled(FeatureFlag.PushNotifications) },
             )
         }
     }

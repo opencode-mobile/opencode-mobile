@@ -71,6 +71,7 @@ fun ServerNotificationsSection(
         viewModel.refresh()
         onPauseOrDispose {}
     }
+    if (!state.isVisible) return
     ServerNotificationsContent(
         state = state,
         onSelect = viewModel::select,
