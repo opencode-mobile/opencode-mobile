@@ -1755,10 +1755,12 @@
     <string name="push_settings_level_everything_subtitle">완료 및 실패한 세션도 포함</string>
     <string name="push_settings_status_unavailable">이 빌드에서는 사용할 수 없음</string>
     <string name="push_settings_status_requires_v2">opencode v2 필요</string>
-    <string name="push_settings_status_not_offered">이 서버는 알림을 제공하지 않아요</string>
-    <string name="push_settings_status_relay_not_allowed">이 서버는 아직 이 앱의 알림 릴레이를 허용하지 않아요.</string>
     <string name="push_settings_status_permission_denied">시스템 설정에서 OpenCode 알림이 꺼져 있어요.</string>
     <string name="push_settings_status_failed">알림을 변경할 수 없어요. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="push_settings_status_plugin_needed">이 서버에는 OpenCode Mobile 알림 플러그인이 필요해요.</string>
+    <string name="push_settings_action_setup_plugin">설정</string>
+    <string name="push_settings_status_plugin_installing">플러그인 로드를 기다리는 중…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile 알림 플러그인을 사용 중이에요.</string>
     <string name="push_action_always_allow">항상 허용</string>
     <string name="push_action_answer">답변</string>
     <string name="push_action_reply">답장</string>

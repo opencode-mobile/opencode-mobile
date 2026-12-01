@@ -2265,10 +2265,12 @@
     <string name="push_settings_level_everything_subtitle">والجلسات المكتملة والفاشلة أيضًا</string>
     <string name="push_settings_status_unavailable">غير متاح في هذا الإصدار</string>
     <string name="push_settings_status_requires_v2">يتطلب opencode v2</string>
-    <string name="push_settings_status_not_offered">لا يوفّر هذا الخادم إشعارات</string>
-    <string name="push_settings_status_relay_not_allowed">لا يسمح هذا الخادم بعد بمرحّل إشعارات هذا التطبيق.</string>
     <string name="push_settings_status_permission_denied">الإشعارات متوقفة لـ OpenCode في إعدادات النظام.</string>
     <string name="push_settings_status_failed">تعذّر تغيير الإشعارات. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="push_settings_status_plugin_needed">يحتاج هذا الخادم إلى مكوّن إشعارات OpenCode Mobile الإضافي.</string>
+    <string name="push_settings_action_setup_plugin">إعداد</string>
+    <string name="push_settings_status_plugin_installing">في انتظار تحميل المكوّن الإضافي…</string>
+    <string name="push_settings_status_using_plugin">يتم استخدام مكوّن إشعارات OpenCode Mobile الإضافي.</string>
     <string name="push_action_always_allow">السماح دائمًا</string>
     <string name="push_action_answer">الإجابة</string>
     <string name="push_action_reply">الرد</string>

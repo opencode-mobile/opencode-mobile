@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">Инчунин сессияҳои анҷомёфта ва ноком</string>
     <string name="push_settings_status_unavailable">Дар ин версия дастрас нест</string>
     <string name="push_settings_status_requires_v2">opencode v2 лозим аст</string>
-    <string name="push_settings_status_not_offered">Ин сервер огоҳӣ пешниҳод намекунад</string>
-    <string name="push_settings_status_relay_not_allowed">Ин сервер ҳанӯз релеи огоҳиҳои ин барномаро иҷозат намедиҳад.</string>
     <string name="push_settings_status_permission_denied">Огоҳиҳои OpenCode дар танзимоти система хомӯш аст.</string>
     <string name="push_settings_status_failed">Огоҳиҳоро тағйир додан нашуд. Пайвастро санҷед ва бори дигар кӯшиш кунед.</string>
+    <string name="push_settings_status_plugin_needed">Ба ин сервер плагини огоҳиҳои OpenCode Mobile лозим аст.</string>
+    <string name="push_settings_action_setup_plugin">Танзим кардан</string>
+    <string name="push_settings_status_plugin_installing">Интизори боршавии плагин…</string>
+    <string name="push_settings_status_using_plugin">Плагини огоҳиҳои OpenCode Mobile истифода мешавад.</string>
     <string name="push_action_always_allow">Ҳамеша иҷозат додан</string>
     <string name="push_action_answer">Ҷавоб додан</string>
     <string name="push_action_reply">Ҷавоб навиштан</string>

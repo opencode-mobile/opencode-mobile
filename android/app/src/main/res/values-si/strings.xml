@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">අවසන් වූ සහ අසාර්ථක සැසිද</string>
     <string name="push_settings_status_unavailable">මෙම නිකුතුවේ ලබා ගත නොහැක</string>
     <string name="push_settings_status_requires_v2">opencode v2 අවශ්‍යයි</string>
-    <string name="push_settings_status_not_offered">මෙම සේවාදායකය දැනුම්දීම් ලබා නොදේ</string>
-    <string name="push_settings_status_relay_not_allowed">මෙම සේවාදායකය තවමත් මෙම යෙදුමේ දැනුම්දීම් රිලේයට ඉඩ නොදේ.</string>
     <string name="push_settings_status_permission_denied">පද්ධති සැකසීම් තුළ OpenCode සඳහා දැනුම්දීම් අක්‍රිය කර ඇත.</string>
     <string name="push_settings_status_failed">දැනුම්දීම් වෙනස් කළ නොහැකි විය. සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
+    <string name="push_settings_status_plugin_needed">මෙම සේවාදායකයට OpenCode Mobile දැනුම්දීම් ප්ලගිනය අවශ්‍යයි.</string>
+    <string name="push_settings_action_setup_plugin">සකසන්න</string>
+    <string name="push_settings_status_plugin_installing">ප්ලගිනය පූරණය වන තෙක් රැඳී සිටිමින්…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile දැනුම්දීම් ප්ලගිනය භාවිත කරමින්.</string>
     <string name="push_action_always_allow">සැමවිට ඉඩ දෙන්න</string>
     <string name="push_action_answer">පිළිතුරු දෙන්න</string>
     <string name="push_action_reply">පිළිතුරු යවන්න</string>

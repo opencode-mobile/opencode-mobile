@@ -2068,14 +2068,18 @@
     <string name="push_settings_status_unavailable">Not available in this build</string>
     <!-- Notifications setting note for a server on the older API. -->
     <string name="push_settings_status_requires_v2">Requires opencode v2</string>
-    <!-- Notifications setting note when the server has no push support. -->
-    <string name="push_settings_status_not_offered">This server doesn’t offer notifications</string>
-    <!-- Notifications setting note when the server refuses the app's relay. The choice is kept and retried. -->
-    <string name="push_settings_status_relay_not_allowed">This server doesn’t allow this app’s notification relay yet.</string>
     <!-- Notifications setting note when the system permission is denied; shown with an Open Settings button. -->
     <string name="push_settings_status_permission_denied">Notifications are turned off for OpenCode in system settings.</string>
     <!-- Notifications setting note when turning notifications on or off failed. -->
     <string name="push_settings_status_failed">Couldn’t change notifications. Check the connection and try again.</string>
+    <!-- Notifications setting note when core push can't be used and the server has no notifications plugin; shown with a Set Up button. -->
+    <string name="push_settings_status_plugin_needed">This server needs the OpenCode Mobile notifications plugin.</string>
+    <!-- Button on the plugin-needed note: starts a session on the server that installs the plugin. -->
+    <string name="push_settings_action_setup_plugin">Set Up</string>
+    <!-- Notifications setting note after Set Up, while the app waits for the plugin to load on the server. -->
+    <string name="push_settings_status_plugin_installing">Waiting for the plugin to load…</string>
+    <!-- Notifications setting note when this phone is registered through the notifications plugin. -->
+    <string name="push_settings_status_using_plugin">Using the OpenCode Mobile notifications plugin.</string>
     <!-- Notification button: approve this permission request and save its patterns for the project. -->
     <string name="push_action_always_allow">Always allow</string>
     <!-- Notification button that opens a text field to answer an agent's question. -->

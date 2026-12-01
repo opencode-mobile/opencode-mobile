@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">مکمل اور ناکام سیشنز بھی</string>
     <string name="push_settings_status_unavailable">اس بلڈ میں دستیاب نہیں</string>
     <string name="push_settings_status_requires_v2">opencode v2 درکار ہے</string>
-    <string name="push_settings_status_not_offered">یہ سرور اطلاعات فراہم نہیں کرتا</string>
-    <string name="push_settings_status_relay_not_allowed">یہ سرور ابھی اس ایپ کے اطلاعاتی ریلے کی اجازت نہیں دیتا۔</string>
     <string name="push_settings_status_permission_denied">سسٹم ترتیبات میں OpenCode کی اطلاعات بند ہیں۔</string>
     <string name="push_settings_status_failed">اطلاعات تبدیل نہیں ہو سکیں۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="push_settings_status_plugin_needed">اس سرور کو OpenCode Mobile اطلاعاتی پلگ اِن درکار ہے۔</string>
+    <string name="push_settings_action_setup_plugin">سیٹ اپ کریں</string>
+    <string name="push_settings_status_plugin_installing">پلگ اِن لوڈ ہونے کا انتظار ہے…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile اطلاعاتی پلگ اِن استعمال ہو رہا ہے۔</string>
     <string name="push_action_always_allow">ہمیشہ اجازت دیں</string>
     <string name="push_action_answer">جواب دیں</string>
     <string name="push_action_reply">جواب بھیجیں</string>

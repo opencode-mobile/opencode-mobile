@@ -1857,10 +1857,12 @@
     <string name="push_settings_level_everything_subtitle">مکے ہوئے تے ناکام سیشن وی</string>
     <string name="push_settings_status_unavailable">ایس بلڈ وچ دستیاب نہیں</string>
     <string name="push_settings_status_requires_v2">opencode v2 لوڑیندا اے</string>
-    <string name="push_settings_status_not_offered">ایہہ سرور نوٹیفکیشن نہیں دیندا</string>
-    <string name="push_settings_status_relay_not_allowed">ایہہ سرور حالے ایس ایپ دے نوٹیفکیشن ریلے دی اجازت نہیں دیندا۔</string>
     <string name="push_settings_status_permission_denied">سسٹم ترتیبات وچ OpenCode لئی نوٹیفکیشن بند نیں۔</string>
     <string name="push_settings_status_failed">نوٹیفکیشن بدلے نہیں جا سکے۔ کنکشن چیک کرو تے فیر کوشش کرو۔</string>
+    <string name="push_settings_status_plugin_needed">ایس سرور نوں OpenCode Mobile نوٹیفکیشن پلگ اِن دی لوڑ اے۔</string>
+    <string name="push_settings_action_setup_plugin">سیٹ اپ کرو</string>
+    <string name="push_settings_status_plugin_installing">پلگ اِن دے لوڈ ہون دی اڈیک…</string>
+    <string name="push_settings_status_using_plugin">OpenCode Mobile نوٹیفکیشن پلگ اِن ورتیا جا رہیا اے۔</string>
     <string name="push_action_always_allow">ہمیشہ اجازت دیو</string>
     <string name="push_action_answer">جواب دیو</string>
     <string name="push_action_reply">جواب گھلو</string>

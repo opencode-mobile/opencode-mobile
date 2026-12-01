@@ -2061,10 +2061,12 @@
     <string name="push_settings_level_everything_subtitle">Także zakończone i nieudane sesje</string>
     <string name="push_settings_status_unavailable">Niedostępne w tej wersji</string>
     <string name="push_settings_status_requires_v2">Wymaga opencode v2</string>
-    <string name="push_settings_status_not_offered">Ten serwer nie oferuje powiadomień</string>
-    <string name="push_settings_status_relay_not_allowed">Ten serwer nie zezwala jeszcze na przekaźnik powiadomień tej aplikacji.</string>
     <string name="push_settings_status_permission_denied">Powiadomienia OpenCode są wyłączone w ustawieniach systemu.</string>
     <string name="push_settings_status_failed">Nie udało się zmienić powiadomień. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="push_settings_status_plugin_needed">Ten serwer potrzebuje wtyczki powiadomień OpenCode Mobile.</string>
+    <string name="push_settings_action_setup_plugin">Skonfiguruj</string>
+    <string name="push_settings_status_plugin_installing">Czekanie na załadowanie wtyczki…</string>
+    <string name="push_settings_status_using_plugin">Używana jest wtyczka powiadomień OpenCode Mobile.</string>
     <string name="push_action_always_allow">Zawsze zezwalaj</string>
     <string name="push_action_answer">Odpowiedz</string>
     <string name="push_action_reply">Odpowiedz</string>

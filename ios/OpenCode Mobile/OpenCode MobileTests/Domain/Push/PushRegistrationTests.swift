@@ -32,6 +32,13 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
     let serverPrivateKey = PushCrypto.newPrivateKey()
     private(set) var registrations: [PushDeviceRegistration] = []
     private(set) var removed: [String] = []
+    /// Plugin RPC: `info` answers when this is set.
+    var pluginInfoResult: Result<PushPluginInfo?, Error> = .success(nil)
+    var pluginRegisterError: Error?
+    let pluginPrivateKey = PushCrypto.newPrivateKey()
+    private(set) var pluginRegistrations: [PushDeviceRegistration] = []
+    private(set) var pluginRemoved: [String] = []
+    private(set) var pluginInfoCalls = 0
 
     func offersPush() async throws -> Bool { try offers.get() }
 
@@ -47,6 +54,23 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
     }
 
     func updateDevice(deviceID _: String, paused _: Bool?, level _: PushNotificationLevel?) async throws {}
+
+    func pluginInfo() async throws -> PushPluginInfo? {
+        lock.withLock { pluginInfoCalls += 1 }
+        return try pluginInfoResult.get()
+    }
+
+    func pluginRegisterDevice(_ registration: PushDeviceRegistration) async throws -> String {
+        lock.withLock { pluginRegistrations.append(registration) }
+        if let pluginRegisterError { throw pluginRegisterError }
+        return try PushCrypto.publicKeyBase64(privateKey: pluginPrivateKey)
+    }
+
+    func pluginRemoveDevice(deviceID: String) async throws {
+        lock.withLock { pluginRemoved.append(deviceID) }
+    }
+
+    func pluginUpdateDevice(deviceID _: String, paused _: Bool?, level _: PushNotificationLevel?) async throws {}
 }
 
 final class PushTestClock: @unchecked Sendable {
@@ -149,7 +173,7 @@ struct PushRegistrationTests {
     @Test func turningOn_mintsRegistersAndStoresTheSharedKey() async throws {
         let h = Harness()
         let outcome = await h.registration.setLevel(.needsMe, connection: Self.v2)
-        #expect(outcome == .registered(.needsMe))
+        #expect(outcome == .registered(.needsMe, .core))
         #expect(h.relay.calls.count == 1)
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(PushCrypto.isValidRef(record.ref))
@@ -194,7 +218,7 @@ struct PushRegistrationTests {
         _ = await h.registration.setLevel(.everything, connection: Self.v2)
         h.token.value = "fcm-token-2"
         let outcome = await h.registration.refresh(connection: Self.v2, tokenChanged: true)
-        #expect(outcome == .registered(.everything))
+        #expect(outcome == .registered(.everything, .core))
         #expect(h.relay.calls.count == 2)
         #expect(h.relay.calls[0].ref == h.relay.calls[1].ref)
     }
@@ -204,7 +228,7 @@ struct PushRegistrationTests {
         _ = await h.registration.setLevel(.everything, connection: Self.v2)
         #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == nil)
         h.clock.advance(days: 1)
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.everything))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.everything, .core))
         #expect(h.remote.registrations.count == 2)
     }
 
@@ -226,24 +250,27 @@ struct PushRegistrationTests {
         #expect(h.relay.calls.isEmpty)
     }
 
-    @Test func notOffered_savesNothing() async {
+    @Test func noCoreAndNoPlugin_needsThePluginAndMintsNothing() async throws {
         let h = Harness()
         h.remote.offers = .success(false)
-        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .notOffered)
-        #expect(h.store.records().isEmpty)
+        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .pluginNeeded)
         #expect(h.relay.calls.isEmpty)
+        #expect(h.remote.pluginRegistrations.isEmpty)
+        let record = try #require(h.store.record(profileID: "profile-1"))
+        #expect(record.level == .everything)
+        #expect(!record.accepted)
     }
 
     @Test func relayRefusal_keepsTheChoiceForALaterRetry() async throws {
         let h = Harness()
         h.remote.registerError = PushRemoteError.relayNotAllowed
-        #expect(await h.registration.setLevel(.needsMe, connection: Self.v2) == .relayNotAllowed)
+        #expect(await h.registration.setLevel(.needsMe, connection: Self.v2) == .pluginNeeded)
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(record.level == .needsMe)
         #expect(!record.accepted)
         // The next foreground retries even within the day.
         h.remote.registerError = nil
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe, .core))
         #expect(h.relay.calls.count == 1)
         #expect(h.store.record(profileID: "profile-1")?.accepted == true)
     }

@@ -3,7 +3,10 @@ package dev.opencode.mobile.ui.settings
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.push.PushAvailability
+import dev.opencode.mobile.domain.push.PushClock
+import dev.opencode.mobile.domain.push.PushDeepLink
 import dev.opencode.mobile.domain.push.PushLevel
+import dev.opencode.mobile.domain.push.PushPath
 import dev.opencode.mobile.domain.push.PushRegistrationOutcome
 import dev.opencode.mobile.domain.push.PushRegistrationRecord
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -55,6 +59,23 @@ class ServerNotificationsViewModelTest {
             saved += level
             return outcome
         }
+
+        /** Answers of the plugin's `info`, one per poll; the last one repeats. */
+        var pluginAnswers: List<Boolean?> = listOf(false)
+        var pluginPolls = 0
+        var setupLink: PushDeepLink? = PushDeepLink("profile-1", "ses_setup", "/srv/project", "Install plugin")
+        var setupStarts = 0
+
+        override suspend fun pluginAvailable(profileId: String): Boolean? {
+            val answer = pluginAnswers[minOf(pluginPolls, pluginAnswers.lastIndex)]
+            pluginPolls += 1
+            return answer
+        }
+
+        override suspend fun startPluginSetup(profileId: String): PushDeepLink? {
+            setupStarts += 1
+            return setupLink
+        }
     }
 
     private class FakePermission(
@@ -80,7 +101,7 @@ class ServerNotificationsViewModelTest {
     }
 
     private fun TestScope.loaded(): ServerNotificationsViewModel =
-        ServerNotificationsViewModel(backend, permission).also {
+        ServerNotificationsViewModel(backend, permission, PushClock { testScheduler.currentTime }).also {
             it.bind(profileId)
             advanceUntilIdle()
         }
@@ -89,12 +110,14 @@ class ServerNotificationsViewModelTest {
         desired: PushLevel,
         accepted: PushLevel? = desired,
         failure: PushRegistrationOutcome? = null,
+        path: PushPath? = if (accepted != null) PushPath.Core else null,
     ) = PushRegistrationRecord(
         profileId = profileId,
         ref = "3f1c2b8e-9d4a-4c6e-8b7f-2a1d0e9c8b7a",
         desiredLevel = desired.wireValue,
         acceptedLevel = accepted?.wireValue,
         lastFailure = failure?.name,
+        path = path?.wireValue,
     )
 
     @Test
@@ -127,12 +150,20 @@ class ServerNotificationsViewModelTest {
         }
 
     @Test
-    fun aServerWithoutPushIsNotOffered() =
+    fun aServerWithoutCorePushOrThePluginNeedsThePlugin() =
         runTest(dispatcher) {
             backend.availability = PushAvailability.NotOffered
             val state = loaded().state.value
-            assertEquals(ServerNotificationsStatus.NotOffered, state.status)
-            assertFalse(state.canChoose)
+            assertEquals(ServerNotificationsStatus.PluginNeeded, state.status)
+            assertTrue(state.canChoose)
+        }
+
+    @Test
+    fun aServerWithoutCorePushButWithThePluginIsReady() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            backend.pluginAnswers = listOf(true)
+            assertEquals(ServerNotificationsStatus.Ready, loaded().state.value.status)
         }
 
     @Test
@@ -145,13 +176,21 @@ class ServerNotificationsViewModelTest {
         }
 
     @Test
-    fun aKeptChoiceTheRelayRefusedShowsWhy() =
+    fun aKeptChoiceThatNeedsThePluginShowsWhy() =
         runTest(dispatcher) {
-            backend.record = record(PushLevel.NeedsMe, accepted = null, failure = PushRegistrationOutcome.RelayNotAllowed)
+            backend.record = record(PushLevel.NeedsMe, accepted = null, failure = PushRegistrationOutcome.PluginNeeded)
             val state = loaded().state.value
             assertEquals(PushLevel.NeedsMe, state.level)
-            assertEquals(ServerNotificationsStatus.RelayNotAllowed, state.status)
+            assertEquals(ServerNotificationsStatus.PluginNeeded, state.status)
             assertTrue(state.canChoose)
+        }
+
+    @Test
+    fun aFailureSavedByAnOlderVersionReadsAsAFailure() =
+        runTest(dispatcher) {
+            val old = record(PushLevel.NeedsMe, accepted = null).copy(lastFailure = "RelayNotAllowed")
+            backend.record = old
+            assertEquals(ServerNotificationsStatus.Failed, loaded().state.value.status)
         }
 
     @Test
@@ -168,14 +207,14 @@ class ServerNotificationsViewModelTest {
         }
 
     @Test
-    fun aRelayRefusalKeepsTheChoice() =
+    fun aMissingPluginKeepsTheChoiceForARetry() =
         runTest(dispatcher) {
-            backend.outcome = PushRegistrationOutcome.RelayNotAllowed
+            backend.outcome = PushRegistrationOutcome.PluginNeeded
             val viewModel = loaded()
             viewModel.select(PushLevel.Everything)
             advanceUntilIdle()
             assertEquals(PushLevel.Everything, viewModel.state.value.level)
-            assertEquals(ServerNotificationsStatus.RelayNotAllowed, viewModel.state.value.status)
+            assertEquals(ServerNotificationsStatus.PluginNeeded, viewModel.state.value.status)
 
             backend.outcome = PushRegistrationOutcome.Registered
             viewModel.retry()
@@ -254,5 +293,116 @@ class ServerNotificationsViewModelTest {
             assertEquals(listOf(PushLevel.Off), backend.saved)
             assertEquals(PushLevel.Off, viewModel.state.value.level)
             assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    // The notifications plugin.
+
+    @Test
+    fun aRegistrationThroughThePluginSaysSo() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.NeedsMe, path = PushPath.Plugin)
+            assertEquals(ServerNotificationsStatus.UsingPlugin, loaded().state.value.status)
+        }
+
+    @Test
+    fun choosingALevelThatLandsOnThePluginSaysSo() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            backend.record = record(PushLevel.Everything, path = PushPath.Plugin)
+            viewModel.select(PushLevel.Everything)
+            advanceUntilIdle()
+            assertEquals(ServerNotificationsStatus.UsingPlugin, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aMissingPluginKeepsTheChoiceAndOffersSetUp() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.PluginNeeded
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            advanceUntilIdle()
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.PluginNeeded, viewModel.state.value.status)
+        }
+
+    @Test
+    fun setUpOpensTheSessionPollsThePluginAndRegistersOnceItAnswers() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.PluginNeeded
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            advanceUntilIdle()
+            backend.saved.clear()
+
+            // Not loaded for the first three polls, then it answers.
+            backend.pluginPolls = 0
+            backend.pluginAnswers = listOf(false, false, null, true)
+            backend.outcome = PushRegistrationOutcome.Registered
+            backend.record = record(PushLevel.NeedsMe, path = PushPath.Plugin)
+            viewModel.setUpPlugin()
+            assertEquals(ServerNotificationsStatus.PluginInstalling, viewModel.state.value.status)
+            assertFalse(viewModel.state.value.canChoose)
+            val event = viewModel.events.first()
+            assertEquals(ServerNotificationsEvent.OpenSession(requireNotNull(backend.setupLink)), event)
+
+            advanceTimeBy(3 * ServerNotificationsViewModel.PLUGIN_POLL_MS + 1)
+            advanceUntilIdle()
+            assertEquals(4, backend.pluginPolls)
+            assertEquals(1, backend.setupStarts)
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(ServerNotificationsStatus.UsingPlugin, viewModel.state.value.status)
+        }
+
+    @Test
+    fun setUpGivesUpAfterSixtySeconds() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            val viewModel = loaded()
+            assertEquals(ServerNotificationsStatus.PluginNeeded, viewModel.state.value.status)
+            backend.pluginPolls = 0
+            val started = testScheduler.currentTime
+            viewModel.setUpPlugin()
+            viewModel.events.first()
+
+            advanceTimeBy(ServerNotificationsViewModel.PLUGIN_WAIT_MS - ServerNotificationsViewModel.PLUGIN_POLL_MS)
+            assertEquals(ServerNotificationsStatus.PluginInstalling, viewModel.state.value.status)
+            advanceUntilIdle()
+            assertEquals(ServerNotificationsStatus.PluginNeeded, viewModel.state.value.status)
+            assertTrue(testScheduler.currentTime - started <= ServerNotificationsViewModel.PLUGIN_WAIT_MS)
+            assertEquals(31, backend.pluginPolls)
+            assertTrue(backend.saved.isEmpty())
+        }
+
+    @Test
+    fun setUpWithOffChosenJustBecomesReady() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            val viewModel = loaded()
+            backend.pluginAnswers = listOf(true)
+            viewModel.setUpPlugin()
+            viewModel.events.first()
+            advanceUntilIdle()
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+            assertTrue(backend.saved.isEmpty())
+        }
+
+    @Test
+    fun aSetUpSessionThatCantBeCreatedFails() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            backend.setupLink = null
+            val viewModel = loaded()
+            viewModel.setUpPlugin()
+            advanceUntilIdle()
+            assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+        }
+
+    @Test
+    fun setUpOnlyRunsFromThePluginNeededState() =
+        runTest(dispatcher) {
+            val viewModel = loaded()
+            viewModel.setUpPlugin()
+            advanceUntilIdle()
+            assertEquals(0, backend.setupStarts)
         }
 }
