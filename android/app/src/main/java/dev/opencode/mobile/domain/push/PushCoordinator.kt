@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.push
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.opencode.mobile.data.remote.SessionsApi
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import kotlinx.coroutines.CancellationException
@@ -79,39 +80,53 @@ class PushCoordinator
             if (shown.isEmpty()) return
             val byRef = registration.records().associateBy { it.ref }
             var removed = 0
-            shown
-                .groupBy { (_, ref, pending) -> ref to pending.replySessionId }
-                .forEach { (group, notifications) ->
-                    val (ref, replySession) = group
-                    val profileId = byRef[ref]?.profileId
-                    if (profileId == null) {
-                        notifications.forEach { (key, _, _) -> notifier.cancel(key) }
-                        removed += notifications.size
-                        return@forEach
-                    }
-                    val waiting =
-                        try {
-                            remotes.withSessions(profileId) { api ->
-                                api.listSessionPermissionsV2(replySession).map { it.id }.toSet() +
-                                    api.listSessionFormsV2(replySession).map { it.id }.toSet()
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            // Unreachable: keep what is shown rather than guess.
-                            null
-                        } ?: return@forEach
-                    notifications.forEach { (key, _, pending) ->
-                        val id = pending.requestId ?: pending.formId
-                        if (id != null && id !in waiting) {
-                            notifier.cancel(key)
-                            ledger.update { it.dismissed(key) to Unit }
-                            removed += 1
+            // One client per server: every session of a ref is asked over the same connection.
+            shown.groupBy { (_, ref, _) -> ref }.forEach { (ref, notifications) ->
+                val profileId = byRef[ref]?.profileId
+                if (profileId == null) {
+                    notifications.forEach { (key, _, _) -> notifier.cancel(key) }
+                    removed += notifications.size
+                    return@forEach
+                }
+                val bySession =
+                    notifications
+                        .map { (key, _, pending) -> key to pending }
+                        .groupBy { (_, pending) -> pending.replySessionId }
+                val waiting =
+                    try {
+                        remotes.withSessions(profileId) { api ->
+                            bySession.keys.associateWith { waitingOrNull(api, it) }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // This server's client couldn't be opened; the other servers are still asked.
+                        null
+                    } ?: return@forEach
+                bySession.forEach { (session, ofSession) ->
+                    // Unreachable: keep what is shown rather than guess.
+                    val ids = waiting[session] ?: return@forEach
+                    PushReconcile.settled(ofSession, ids).forEach { key ->
+                        notifier.cancel(key)
+                        ledger.update { it.dismissed(key) to Unit }
+                        removed += 1
                     }
                 }
+            }
             DiagnosticLog.info(DiagnosticLogArea.Push, "push reconcile shown=${shown.size} removed=$removed")
         }
+
+        private suspend fun waitingOrNull(
+            api: SessionsApi,
+            replySessionId: String,
+        ): Set<String>? =
+            try {
+                PushReconcile.waitingIds(api, replySessionId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
 
         private suspend fun logFailures(
             what: String,
