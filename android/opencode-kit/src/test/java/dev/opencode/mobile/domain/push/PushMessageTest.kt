@@ -143,6 +143,15 @@ class PushMessageTest {
     }
 
     @Test
+    fun aPermissionReadsHowManyResourcesWereLeftOut() {
+        val counted = permission.replace("\"action\":\"shell\"", "\"action\":\"shell\",\"resourceCount\":7")
+        assertEquals(7, PushMessage.parse(counted)?.permission?.resourceCount)
+        assertNull(PushMessage.parse(permission)?.permission?.resourceCount)
+        val wrongType = permission.replace("\"action\":\"shell\"", "\"action\":\"shell\",\"resourceCount\":\"7\"")
+        assertNull(PushMessage.parse(wrongType)?.permission?.resourceCount)
+    }
+
+    @Test
     fun aTruncatedPermissionOffersOnlyDeny() {
         val truncated = permission.replace("\"action\":\"shell\"", "\"action\":\"shell\",\"truncated\":true")
         val data = requireNotNull(PushMessage.parse(truncated)?.permission)

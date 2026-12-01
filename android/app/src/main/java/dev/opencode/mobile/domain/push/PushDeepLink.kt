@@ -53,6 +53,24 @@ object PushDeepLinks {
         return true
     }
 
+    /**
+     * The intent an activity was created with. Reopening the app from recents hands back the
+     * notification intent it was first started with; that tap was already handled, so it is
+     * skipped, as is the intent of an activity restored from saved state.
+     */
+    fun offerLaunch(
+        intent: Intent?,
+        restored: Boolean,
+    ): Boolean = isFreshLaunch(intent?.flags ?: 0, restored) && offer(intent)
+
+    fun isFreshLaunch(
+        intentFlags: Int,
+        restored: Boolean,
+    ): Boolean = !restored && intentFlags and LAUNCHED_FROM_HISTORY == 0
+
+    /** `Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`, as a number so the rule has no Android in it. */
+    private const val LAUNCHED_FROM_HISTORY = 0x00100000
+
     fun consume(link: PushDeepLink) {
         pending.compareAndSet(link, null)
     }

@@ -5,7 +5,8 @@ import UserNotifications
 /// Opens OpenCode Mobile's encrypted pushes (#1171). The relay sends an alert that reads "New
 /// activity" with `mutable-content`; this extension finds the ref's shared key in the Keychain
 /// group it shares with the app, opens the box, and replaces the text, category, thread and
-/// target. When it can't open the box it leaves the generic text.
+/// target. When it can't open the box it leaves the generic text, unless the ref is one the app
+/// forgot (notifications turned off, or the profile removed): then it shows nothing.
 final class NotificationService: UNNotificationServiceExtension {
     private let delivery = Delivery()
 
@@ -25,6 +26,7 @@ final class NotificationService: UNNotificationServiceExtension {
             envelope,
             keys: KeychainPushKeyStore(),
             ledger: KeychainPushLedgerStore(),
+            tombstones: KeychainPushTombstoneStore(),
             nowMs: nowMs
         )
         let center = UNUserNotificationCenter.current()
@@ -48,7 +50,7 @@ final class NotificationService: UNNotificationServiceExtension {
                 await NotificationCategories.removeDelivered(keys: Set(keys), center: center)
                 delivery.finish(Self.hidden())
             }
-        case .outdated, .empty:
+        case .outdated, .empty, .forgotten:
             delivery.finish(Self.hidden())
         case .unreadable:
             delivery.finish(content)
@@ -109,10 +111,6 @@ private final class Delivery: @unchecked Sendable {
 }
 
 private enum NotificationCategories {
-    /// Most per-question categories kept at once. Past the cap some are dropped; a notification
-    /// whose category is gone shows no buttons and opens the session on tap.
-    static let keptFormCategories = 16
-
     /// Adds a category whose buttons are the question's options, with the app's localised text
     /// reply copied from its `opencode.form.reply` category when typed answers are allowed.
     static func ensureFormOptions(
@@ -132,11 +130,17 @@ private enum NotificationCategories {
             actions.append(reply)
         }
         let category = UNNotificationCategory(identifier: identifier, actions: actions, intentIdentifiers: [], options: [])
-        let fixed = existing.filter { !$0.identifier.hasPrefix(PushCategory.formOptionsPrefix) }
-        let forms = existing.filter { $0.identifier.hasPrefix(PushCategory.formOptionsPrefix) }
-            .sorted { $0.identifier < $1.identifier }
-            .suffix(keptFormCategories - 1)
-        center.setNotificationCategories(fixed.union(forms).union([category]))
+        // Categories of notifications still delivered keep their buttons; unused ones go first.
+        let inUse = Set(await center.deliveredNotifications().map(\.request.content.categoryIdentifier))
+        let kept = PushCategory.formCategoriesToKeep(
+            existing: Set(existing.map(\.identifier)),
+            inUse: inUse,
+            adding: identifier
+        )
+        let remaining = existing.filter {
+            !$0.identifier.hasPrefix(PushCategory.formOptionsPrefix) || kept.contains($0.identifier)
+        }
+        center.setNotificationCategories(remaining.union([category]))
         // The system applies new categories asynchronously; give it a moment before delivery.
         try? await Task.sleep(for: .milliseconds(150))
     }

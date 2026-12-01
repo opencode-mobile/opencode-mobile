@@ -37,6 +37,8 @@ data class PushMessage(
         val replySessionID: String,
         val action: String?,
         val resources: List<String>,
+        /** How many resources there are when the server left them out to fit. */
+        val resourceCount: Int? = null,
         val decisions: List<String>,
         val truncated: Boolean,
     ) : Details {
@@ -155,6 +157,7 @@ data class PushMessage(
                 replySessionID = replySession,
                 action = data.text("action"),
                 resources = data.texts("resources"),
+                resourceCount = data.whole("resourceCount")?.toInt(),
                 decisions = data.texts("decisions"),
                 truncated = data.flag("truncated"),
             )

@@ -15,6 +15,9 @@ public nonisolated enum PushReceiver {
         case empty
         /// No key for the ref, or the box doesn't open. The relay's generic text stays.
         case unreadable
+        /// A push for a ref this phone forgot (turned off, or its profile removed) that the server
+        /// couldn't be told about yet. Nothing is shown.
+        case forgotten
     }
 
     public static func message(in envelope: PushEnvelope, keys: any PushKeyStore) -> PushMessage? {
@@ -28,9 +31,15 @@ public nonisolated enum PushReceiver {
         _ envelope: PushEnvelope,
         keys: any PushKeyStore,
         ledger: any PushLedgerStore,
+        tombstones: (any PushTombstoneStore)? = nil,
         nowMs: Int64
     ) -> Decision {
         guard let message = message(in: envelope, keys: keys) else {
+            // Only a ref without a readable message is checked: a key that is there wins.
+            if tombstones?.read().contains(ref: envelope.ref, now: nowMs) == true {
+                DiagnosticLog.info(.connection, "push for a forgotten ref")
+                return .forgotten
+            }
             DiagnosticLog.info(.connection, "push unreadable")
             return .unreadable
         }

@@ -83,7 +83,7 @@ class MainActivity : FragmentActivity() {
         // `--es labRun <plan>` in Lab builds: run the benchmark unattended, then finish.
         if (HighlightingLabSeam.startHeadlessRun(this, intent)) return
         // A tapped push notification (#1171); a recreated activity already handled it.
-        if (savedInstanceState == null) PushDeepLinks.offer(intent)
+        PushDeepLinks.offerLaunch(intent, restored = savedInstanceState != null)
 
         enableEdgeToEdge()
         // API 24–32: a language picked in Settings › Language shows once the activity recreates.
