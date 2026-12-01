@@ -11,6 +11,7 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -166,6 +167,7 @@ suspend fun probeDictationSupport(context: Context): DictationSupport {
     }
 }
 
+@RequiresApi(33)
 internal fun interpretRecognitionSupport(
     context: Context,
     support: RecognitionSupport,

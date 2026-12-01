@@ -345,6 +345,7 @@ private fun VoiceTest(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val activeModel by engine.activeModel.collectAsState()
     val modelState by engine.modelState.collectAsState()
     var index by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
@@ -404,7 +405,7 @@ private fun VoiceTest(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (listening) "Let go to transcribe" else "Hold to talk · ${engine.activeModel.value.title}",
+                if (listening) "Let go to transcribe" else "Hold to talk · ${activeModel.title}",
                 color = if (listening) Color.White else Background,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,

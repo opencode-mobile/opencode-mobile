@@ -855,7 +855,7 @@
     <string name="tool_result_file">Arquivo</string>
     <string name="tool_result_lines_range">linhas %1$d–%2$d</string>
     <plurals name="tool_result_first_lines">
-        <item quantity="one">primeira linha</item>
+        <item quantity="one">primeira %1$d linha</item>
         <item quantity="many">primeiras %1$d de linhas</item>
         <item quantity="other">primeiras %1$d linhas</item>
     </plurals>

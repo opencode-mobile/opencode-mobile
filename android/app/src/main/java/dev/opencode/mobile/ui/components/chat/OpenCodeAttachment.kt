@@ -36,7 +36,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import java.util.Locale
+import dev.opencode.mobile.ui.text.currentLocale
 
 enum class OpenCodeAttachmentVariant(
     @param:StringRes val label: Int,
@@ -49,7 +49,7 @@ enum class OpenCodeAttachmentVariant(
 
 /** The kind as the chip shows it, in capitals. */
 @Composable
-internal fun OpenCodeAttachmentVariant.kindLabel(): String = stringResource(label).uppercase(Locale.getDefault())
+internal fun OpenCodeAttachmentVariant.kindLabel(): String = stringResource(label).uppercase(currentLocale())
 
 /** Where the full image of an attachment lives, so the timeline can show more than the thumbnail. */
 sealed interface OpenCodeAttachmentImageSource {
