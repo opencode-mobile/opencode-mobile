@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
@@ -16,6 +17,7 @@ import dev.opencode.mobile.MainActivity
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -72,6 +74,12 @@ class PushNotifier
                 builder.addAction(button(target, action, slot = index))
             }
             presentation.pending?.let { builder.addExtras(pendingExtras(it)) }
+            builder.addExtras(
+                Bundle().apply {
+                    putString(EXTRA_PRESENTATION, json.encodeToString(PushPresentation.serializer(), presentation))
+                    putLong(EXTRA_TIME, time)
+                },
+            )
             show(target.key, builder)
         }
 
@@ -96,14 +104,23 @@ class PushNotifier
             show(target.key, builder)
         }
 
-        /** A button's reply failed: say so, and open the session on tap. */
-        fun showActionFailed(target: PushTarget) {
-            val builder =
-                base(target, PushChannel.NeedsYou)
-                    .setContentTitle(target.title)
-                    .setContentText(context.getString(R.string.push_action_failed))
-                    .setOnlyAlertOnce(true)
-            show(target.key, builder)
+        /**
+         * A button's reply failed: post the notification again so it alerts, saying so, with the
+         * buttons and pending ids it had. When it is no longer shown (swiped while the reply was
+         * on its way), what [request] alone can rebuild is posted instead.
+         */
+        fun showActionFailed(
+            target: PushTarget,
+            request: PushReplyRequest,
+        ) {
+            val failure = context.getString(R.string.push_action_failed)
+            val shown = ours().firstOrNull { it.first == target.key }?.second
+            val presentation =
+                shown
+                    ?.getString(EXTRA_PRESENTATION)
+                    ?.let { runCatching { json.decodeFromString(PushPresentation.serializer(), it) }.getOrNull() }
+                    ?: request.retryPresentation(target.title)
+            post(target, presentation.failed(failure).forDevice(Build.VERSION.SDK_INT), shown?.getLong(EXTRA_TIME) ?: 0L)
         }
 
         fun cancel(key: String) {
@@ -205,8 +222,11 @@ class PushNotifier
             val typed = request.needsText
             // RemoteInput writes the typed text into the fired intent, which needs a mutable PendingIntent.
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (typed) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
-            val intent = PushActionReceiver.intent(context, target, request)
-            val pending = PendingIntent.getBroadcast(context, requestCode(target.key, slot), intent, flags)
+            val intent =
+                PushActionReceiver
+                    .intent(context, target, request)
+                    .setData(Uri.parse(PushIntentIdentity.action(target.key, slot, typed)))
+            val pending = PendingIntent.getBroadcast(context, 0, intent, flags)
             val builder = NotificationCompat.Action.Builder(0, label, pending).setAuthenticationRequired(true)
             if (typed) builder.addRemoteInput(RemoteInput.Builder(PushActionReceiver.KEY_TEXT).setLabel(label).build())
             return builder.build()
@@ -216,31 +236,28 @@ class PushNotifier
             val intent =
                 Intent(context, MainActivity::class.java)
                     .setAction(PushDeepLink.ACTION_OPEN)
+                    .setData(Uri.parse(PushIntentIdentity.open(target.key)))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             PushDeepLink.write(intent, PushDeepLink(target.profileId, target.sessionId, target.directory, target.title))
             return PendingIntent.getActivity(
                 context,
-                requestCode(target.key, OPEN_SLOT),
+                0,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         }
 
-        /** Distinct per notification and slot, so PendingIntents of different buttons never overwrite each other. */
-        private fun requestCode(
-            key: String,
-            slot: Int,
-        ): Int = 31 * key.hashCode() + slot
-
         private fun lastPathSegment(directory: String): String? = directory.trimEnd('/').substringAfterLast('/').ifEmpty { null }
 
         companion object {
             const val NOTIFICATION_ID = 1171
-            private const val OPEN_SLOT = 99
             private const val SENT_VISIBLE_MS = 4_000L
             private const val EXTRA_REF = "dev.opencode.mobile.push.ref"
             private const val EXTRA_REPLY_SESSION = "dev.opencode.mobile.push.replySession"
             private const val EXTRA_REQUEST_ID = "dev.opencode.mobile.push.requestId"
             private const val EXTRA_FORM_ID = "dev.opencode.mobile.push.formId"
+            private const val EXTRA_PRESENTATION = "dev.opencode.mobile.push.presentation"
+            private const val EXTRA_TIME = "dev.opencode.mobile.push.time"
+            private val json = Json { ignoreUnknownKeys = true }
         }
     }
