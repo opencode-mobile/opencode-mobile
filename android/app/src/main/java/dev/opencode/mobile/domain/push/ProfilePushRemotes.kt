@@ -1,12 +1,17 @@
 package dev.opencode.mobile.domain.push
 
 import dev.opencode.mobile.data.remote.SessionsApi
+import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
+import dev.opencode.mobile.domain.connection.ServerAddressProbe
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.network.KtorClientFactory
 import dev.opencode.mobile.network.ServerConnection
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,6 +27,7 @@ class ProfilePushRemotes
     constructor(
         private val profileStore: ConnectionProfileStore,
         private val json: Json,
+        private val probing: ConnectionProbing,
     ) : PushRemoteProvider {
         override suspend fun <T> withRemote(
             profileId: String,
@@ -39,13 +45,17 @@ class ProfilePushRemotes
             return withClient(profile) { client -> block(HttpPushRemote(client, json)) }
         }
 
-        /** The profile's v2 session API, for replies from a notification; null when the profile is gone. */
+        /**
+         * The profile's v2 session API, for replies from a notification and for reconcile; null
+         * when the profile is gone. A profile with several saved addresses is asked at the one
+         * that answers now ([PushAddress]), since the phone may have left the stored one's network.
+         */
         suspend fun <T> withSessions(
             profileId: String,
             block: suspend (SessionsApi) -> T,
         ): T? {
             val profile = profile(profileId) ?: return null
-            return withClient(profile) { client -> block(SessionsApi(client, json)) }
+            return withClient(PushAddress.reachable(profile, probing)) { client -> block(SessionsApi(client, json)) }
         }
 
         /** A provider bound to [profile] as it is now, for use after its credentials are deleted. */
@@ -71,3 +81,33 @@ class ProfilePushRemotes
             }
         }
     }
+
+/**
+ * Which of a profile's saved addresses a notification reply goes to (#1171). The app's own choice
+ * ([ServerAddressProbe.reachableProfile]: Tailscale first, credentials to one host only) is run
+ * again here, because a reply can come hours after the app last checked and on another network.
+ * Nothing is stored: the active connection keeps its own address.
+ */
+object PushAddress {
+    /** Leaves room for the reply itself inside the 8 s a notification action gets. */
+    const val CHECK_BUDGET_MS = 5_000L
+
+    /**
+     * [profile] at the address that answers now. The stored address stays when the profile has one
+     * address, when none answers, or when the check takes longer than [budgetMs].
+     */
+    suspend fun reachable(
+        profile: ConnectionProfile,
+        probing: ConnectionProbing,
+        budgetMs: Long = CHECK_BUDGET_MS,
+    ): ConnectionProfile {
+        if (ConnectionProfileIdentity.normalizeServerUrls(profile.serverUrls).size < 2) return profile
+        return try {
+            withTimeoutOrNull(budgetMs) { ServerAddressProbe.reachableProfile(profile, probing) } ?: profile
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            profile
+        }
+    }
+}
