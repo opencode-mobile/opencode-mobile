@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">सेट अप करें</string>
     <string name="push_settings_status_plugin_installing">प्लगइन लोड होने का इंतज़ार…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile सूचना प्लगइन का उपयोग हो रहा है।</string>
-    <string name="push_action_always_allow">हमेशा अनुमति दें</string>
     <string name="push_action_answer">उत्तर दें</string>
     <string name="push_action_reply">जवाब दें</string>
     <string name="push_action_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए OpenCode खोलें।</string>

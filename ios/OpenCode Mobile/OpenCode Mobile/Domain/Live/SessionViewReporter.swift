@@ -84,9 +84,15 @@ final class DefaultSessionViewReporter: SessionViewReporter {
     /// The session Session Chat shows right now, if any. Push hides notifications about it (#1171).
     var focusedSession: String? { focusedSessionId }
 
+    /// Called with the session that just lost focus, so push can post what it held back while
+    /// that session was on screen (#1176).
+    var onFocusLeft: ((String) -> Void)?
+
     func focus(sessionId: String) {
         guard focusedSessionId != sessionId else { return }
+        let prior = focusedSessionId
         focusedSessionId = sessionId
+        if let prior { onFocusLeft?(prior) }
         stopKnownSessionObservation()
         evaluate(sessionId: sessionId)
     }
@@ -96,9 +102,12 @@ final class DefaultSessionViewReporter: SessionViewReporter {
         focusedSessionId = nil
         stopKnownSessionObservation()
         cancelEvaluation()
+        onFocusLeft?(sessionId)
     }
 
     func clearCache() {
+        let prior = focusedSessionId
+        defer { if let prior { onFocusLeft?(prior) } }
         focusedSessionId = nil
         acknowledgedIdle.removeAll()
         stopKnownSessionObservation()

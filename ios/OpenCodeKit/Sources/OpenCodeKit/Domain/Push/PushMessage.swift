@@ -146,10 +146,12 @@ public nonisolated struct PushPermissionRequest: Equatable, Sendable {
         self.truncated = truncated
     }
 
-    /// The decisions a notification offers. The spec: don't approve a cut request without reading
-    /// the full one first, so a truncated request can only be refused.
+    /// The decisions a notification offers: Allow once and Deny. "Always allow" stays in the app,
+    /// where the user sees what it would allow from then on. The spec: don't approve a cut request
+    /// without reading the full one first, so a truncated request can only be refused.
     public var offeredDecisions: [PushPermissionDecision] {
-        truncated ? decisions.filter { $0 == .reject } : decisions
+        let offered = decisions.filter(PushPermissionDecision.notificationDecisions.contains)
+        return truncated ? offered.filter { $0 == .reject } : offered
     }
 
     init?(_ data: LenientJSON) {
@@ -284,6 +286,9 @@ public nonisolated enum PushPermissionDecision: String, CaseIterable, Codable, S
     case once
     case always
     case reject
+
+    /// The decisions a notification button can send.
+    public static let notificationDecisions: [PushPermissionDecision] = [.once, .reject]
 }
 
 /// Ids from a message that the app puts into a request path. Only letters, digits, `_` and `-`

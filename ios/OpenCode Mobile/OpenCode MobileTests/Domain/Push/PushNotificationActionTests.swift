@@ -25,8 +25,9 @@ struct PushNotificationActionTests {
     @Test func permissionButtons_replyOnTheAskingSession() {
         #expect(PushNotificationAction(actionIdentifier: PushAction.allowOnce, text: nil, target: Self.target("permission"))
             == .permission(sessionID: "ses_child", requestID: "per_1", decision: .once))
-        #expect(PushNotificationAction(actionIdentifier: PushAction.allowAlways, text: nil, target: Self.target("permission"))
-            == .permission(sessionID: "ses_child", requestID: "per_1", decision: .always))
+        // No notification button sends "Always allow" (#1176).
+        #expect(PushNotificationAction(actionIdentifier: "opencode.permission.always", text: nil, target: Self.target("permission")) == nil)
+        #expect(PushNotificationCategories.action(for: .always) == nil)
         #expect(PushNotificationAction(actionIdentifier: PushAction.deny, text: nil, target: Self.target("permission"))
             == .permission(sessionID: "ses_child", requestID: "per_1", decision: .reject))
         // A permission button on another kind of notification does nothing.
@@ -47,6 +48,59 @@ struct PushNotificationActionTests {
         #expect(PushNotificationAction(actionIdentifier: PushAction.reply, text: "Thanks", target: Self.target("turn"))
             == .prompt(sessionID: "ses_parent", text: "Thanks"))
         #expect(PushNotificationAction(actionIdentifier: PushAction.reply, text: "   ", target: Self.target("turn")) == nil)
+    }
+
+    /// The composer's default, and what Android sends (#1176).
+    @Test func aReplyToAFinishedTurnSteers() {
+        #expect(PushNotificationAction.promptDelivery == .steer)
+    }
+
+    // MARK: Held while on screen
+
+    static func request(_ type: String) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = "Fix the login bug"
+        content.body = "Needs permission: shell"
+        content.categoryIdentifier = "opencode.permission.once.reject"
+        content.threadIdentifier = "\(ref):ses_parent"
+        content.userInfo = [PushNotificationTarget.userInfoKey: target(type).userInfoValue]
+        return UNNotificationRequest(identifier: "delivered-1", content: content, trigger: nil)
+    }
+
+    @Test func aPermissionOrQuestionSkippedOnScreenIsHeldAsDelivered() throws {
+        let entry = try #require(HeldPushNotification.entry(
+            for: Self.request("permission"),
+            target: Self.target("permission"),
+            profileID: "profile-1",
+            sessionID: "ses_parent",
+            now: 100
+        ))
+        #expect(entry.key == "\(Self.ref):x")
+        #expect(entry.requestID == "per_1")
+        #expect(entry.replySessionID == "ses_child")
+        #expect(entry.time == 1)
+        #expect(entry.heldAt == 100)
+        #expect(entry.payload.identifier == "delivered-1")
+
+        // Posted later with the same text, buttons, thread and target, and a sound.
+        let content = entry.payload.content()
+        #expect(content.title == "Fix the login bug")
+        #expect(content.body == "Needs permission: shell")
+        #expect(content.categoryIdentifier == "opencode.permission.once.reject")
+        #expect(content.threadIdentifier == "\(Self.ref):ses_parent")
+        #expect(content.sound != nil)
+        #expect(PushNotificationTarget.from(userInfo: content.userInfo) == Self.target("permission"))
+
+        let form = try #require(HeldPushNotification.entry(
+            for: Self.request("form"), target: Self.target("form"), profileID: "profile-1", sessionID: "ses_parent", now: 100
+        ))
+        #expect(form.requestID == "frm_1")
+    }
+
+    @Test func aFinishedTurnSkippedOnScreenIsNotHeld() {
+        #expect(HeldPushNotification.entry(
+            for: Self.request("turn"), target: Self.target("turn"), profileID: "profile-1", sessionID: "ses_parent", now: 100
+        ) == nil)
     }
 
     @Test func settledRequestsRemoveTheNotification() {

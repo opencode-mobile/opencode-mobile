@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.push
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,20 +27,23 @@ class PushPresenterTest {
            "options":[{"label":"Postgres"},{"label":"SQLite","value":"sqlite"}]}]}}"""
 
     @Test
-    fun aPermissionOffersExactlyItsDecisionsAndListsItsResources() {
+    fun aPermissionOffersAllowOnceAndDenyAndListsItsResources() {
         val shown = requireNotNull(present(permission))
         assertEquals(PushChannel.NeedsYou, shown.channel)
         assertEquals("Fix the login bug", shown.title)
         assertEquals("Needs permission: shell", shown.text)
         assertEquals("Needs permission: shell\ngit add .\ngit push origin main", shown.expandedText)
+        // "Always allow" stays in the app (#1176).
         assertEquals(
-            listOf("once", "always", "reject"),
+            listOf("once", "reject"),
             shown.actions.map { (it as PushAction.Permission).decision },
         )
         assertEquals(PushPending("ses_child", requestId = "per_1", formId = null), shown.pending)
 
-        val onceOnly = requireNotNull(present(permission.replace("\"once\",\"always\",\"reject\"", "\"once\",\"reject\"")))
-        assertEquals(listOf("once", "reject"), onceOnly.actions.map { (it as PushAction.Permission).decision })
+        val rejectOnly = requireNotNull(present(permission.replace("\"once\",\"always\",\"reject\"", "\"reject\"")))
+        assertEquals(listOf("reject"), rejectOnly.actions.map { (it as PushAction.Permission).decision })
+        val alwaysOnly = requireNotNull(present(permission.replace("\"once\",\"always\",\"reject\"", "\"always\"")))
+        assertTrue(alwaysOnly.actions.isEmpty())
     }
 
     @Test
@@ -79,6 +83,24 @@ class PushPresenterTest {
         val shown = requireNotNull(present(many))
         // Custom leaves room for two option buttons; three options means none, plus the typed answer.
         assertEquals(listOf(PushAction.FormText("ses_child", "frm_1", "q0", multiselect = false)), shown.actions)
+    }
+
+    @Test
+    fun withoutATypedAnswerThreeOptionsFitAndFourDoNot() {
+        val three =
+            form
+                .replace("\"custom\":true,", "")
+                .replace("{\"label\":\"SQLite\",\"value\":\"sqlite\"}", "{\"label\":\"SQLite\"},{\"label\":\"Redis\"}")
+        assertEquals(3, requireNotNull(present(three)).actions.filterIsInstance<PushAction.FormOption>().size)
+        val four = three.replace("{\"label\":\"Redis\"}", "{\"label\":\"Redis\"},{\"label\":\"MySQL\"}")
+        assertTrue(requireNotNull(present(four)).actions.isEmpty())
+    }
+
+    @Test
+    fun aNotificationButtonCanNotSendAlwaysAllow() {
+        assertTrue(PushReplyRequest.Permission("ses_child", "per_1", "once").isWellFormed())
+        assertTrue(PushReplyRequest.Permission("ses_child", "per_1", "reject").isWellFormed())
+        assertFalse(PushReplyRequest.Permission("ses_child", "per_1", "always").isWellFormed())
     }
 
     @Test

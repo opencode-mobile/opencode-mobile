@@ -226,6 +226,27 @@ struct SessionViewReporterTests {
         #expect(repository.markCalls.count == attempts)
     }
 
+    /// Push posts what it held back once its session leaves the screen (#1176).
+    @Test func reportsEachSessionThatLosesFocus() {
+        let reporter = makeReporter(repository: ViewedFakeSessionRepository(session: unreadSession(idle: 100)), serverProtocol: .v1)
+        var left: [String] = []
+        reporter.onFocusLeft = { left.append($0) }
+
+        reporter.focus(sessionId: "ses-1")
+        reporter.focus(sessionId: "ses-1")
+        #expect(left.isEmpty)
+        // The next Session Chat focused itself first: ses-1 left, and its late release is ignored.
+        reporter.focus(sessionId: "ses-2")
+        reporter.release(sessionId: "ses-1")
+        #expect(left == ["ses-1"])
+        reporter.release(sessionId: "ses-2")
+        #expect(left == ["ses-1", "ses-2"])
+        reporter.focus(sessionId: "ses-3")
+        reporter.clearCache()
+        reporter.clearCache()
+        #expect(left == ["ses-1", "ses-2", "ses-3"])
+    }
+
     @Test func notFoundStopsWithoutRetry() async {
         let repository = ViewedFakeSessionRepository(session: unreadSession(idle: 100))
         repository.markError = SessionError.http(statusCode: 404, message: nil)

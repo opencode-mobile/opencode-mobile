@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">Kur</string>
     <string name="push_settings_status_plugin_installing">Eklentinin yüklenmesi bekleniyor…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile bildirim eklentisi kullanılıyor.</string>
-    <string name="push_action_always_allow">Her zaman izin ver</string>
     <string name="push_action_answer">Yanıtla</string>
     <string name="push_action_reply">Cevapla</string>
     <string name="push_action_failed">Gönderilemedi. Tekrar denemek için OpenCode’u aç.</string>

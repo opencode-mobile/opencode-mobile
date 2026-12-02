@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">Konfigurer</string>
     <string name="push_settings_status_plugin_installing">Venter på, at plugin’et indlæses…</string>
     <string name="push_settings_status_using_plugin">Bruger OpenCode Mobile-meddelelsesplugin’et.</string>
-    <string name="push_action_always_allow">Tillad altid</string>
     <string name="push_action_answer">Svar</string>
     <string name="push_action_reply">Svar</string>
     <string name="push_action_failed">Det kunne ikke sendes. Åbn OpenCode for at prøve igen.</string>

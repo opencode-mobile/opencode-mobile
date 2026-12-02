@@ -719,7 +719,7 @@ extension Container {
     var pushNotificationService: Factory<PushNotificationService> {
         onMainActor {
             let manager = self.activeConnectionManager()
-            return PushNotificationService(
+            let service = PushNotificationService(
                 messaging: PushMessagingFactory.make(),
                 profileStore: self.connectionProfileStore(),
                 probing: self.connectionProbing(),
@@ -728,6 +728,11 @@ extension Container {
                 // The one place push reads its feature flag.
                 enabled: { FeatureFlags.shared.isEnabled(.pushNotifications) }
             )
+            // Leaving a session posts what push held back while it was on screen (#1176).
+            self.sessionViewReporter().onFocusLeft = { [weak service] _ in
+                Task { await service?.releaseHeld() }
+            }
+            return service
         }.singleton
     }
 

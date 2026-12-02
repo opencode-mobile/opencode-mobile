@@ -224,6 +224,27 @@ struct PushMessageTests {
         #expect(try plan(custom: false).categoryIdentifier == nil)
     }
 
+    /// The same rule as Android: at most three actions, one of them the typed answer when the
+    /// question takes one, and every option or none.
+    @Test func formPlan_optionButtonsFitThreeActionsTheTypedAnswerIncluded() throws {
+        func plan(options count: Int, custom: Bool) throws -> PushNotificationPlan {
+            let options = (1...count).map { #"{"label":"o\#($0)"}"# }.joined(separator: ",")
+            let message = try #require(PushMessage.parse("""
+            {"v":1,"type":"form","id":"frm_1","time":5,"body":"Q",
+             "data":{"formID":"frm_1","replySessionID":"ses_child","fieldCount":1,"inlineReply":true,
+               "fields":[{"key":"q0","type":"string","custom":\(custom),"options":[\(options)]}]}}
+            """))
+            return try #require(PushNotificationPlan.make(message: message, ref: Self.ref))
+        }
+        #expect(PushCategory.maximumActions == 3)
+        #expect(try plan(options: 3, custom: false).optionLabels == ["o1", "o2", "o3"])
+        #expect(try plan(options: 4, custom: false).categoryIdentifier == nil)
+        #expect(try plan(options: 2, custom: true).optionLabels == ["o1", "o2"])
+        let three = try plan(options: 3, custom: true)
+        #expect(three.optionLabels.isEmpty)
+        #expect(three.categoryIdentifier == PushCategory.formReply)
+    }
+
     @Test func formPlan_withoutInlineReplyOpensTheSession() throws {
         let message = try #require(PushMessage.parse("""
         {"v":1,"type":"form","id":"frm_1","time":5,"body":"Q",
@@ -266,12 +287,24 @@ struct PushMessageTests {
         #expect(PushNotificationTarget.from(userInfo: [:]) == nil)
     }
 
-    @Test func permissionCategories_coverEveryDecisionSet() {
+    @Test func permissionCategories_coverEveryNotificationDecisionSet() {
         let identifiers = PushCategory.allPermissionCategories.map(\.identifier)
-        #expect(identifiers.count == 7)
-        #expect(Set(identifiers).count == 7)
-        #expect(identifiers.contains("opencode.permission.once.always.reject"))
+        #expect(Set(identifiers) == ["opencode.permission.once", "opencode.permission.reject", "opencode.permission.once.reject"])
         #expect(PushCategory.permission([]) == nil)
-        #expect(PushCategory.permission([.always, .once]) == "opencode.permission.once.always")
+        // "Always allow" is answered in the app, never from a notification (#1176).
+        #expect(PushCategory.permission([.always]) == nil)
+        #expect(PushCategory.permission([.always, .once]) == "opencode.permission.once")
+    }
+
+    @Test func permissionPlan_neverOffersAlwaysAllow() throws {
+        func plan(_ decisions: String) throws -> PushNotificationPlan {
+            let message = try #require(PushMessage.parse("""
+            {"v":1,"type":"permission","id":"per_1","time":1,"sessionID":"ses_parent","body":"Needs permission: shell",
+             "data":{"requestID":"per_1","replySessionID":"ses_child","decisions":[\(decisions)]}}
+            """))
+            return try #require(PushNotificationPlan.make(message: message, ref: Self.ref))
+        }
+        #expect(try plan(#""once","always","reject""#).categoryIdentifier == "opencode.permission.once.reject")
+        #expect(try plan(#""always""#).categoryIdentifier == nil)
     }
 }

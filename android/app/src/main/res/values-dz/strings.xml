@@ -1763,7 +1763,6 @@
     <string name="push_settings_action_setup_plugin">སྒྲིག་འཇུག་འབད།</string>
     <string name="push_settings_status_plugin_installing">པ་ལག་ཨིན་མངོན་གསལ་འབད་ནི་ལུ་བསྒུག་དོ…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile བརྡ་བསྐུལ་གྱི་པ་ལག་ཨིན་ལག་ལེན་འཐབ་དོ།</string>
-    <string name="push_action_always_allow">ཨ་རྟག་ར་གནང་བ་བྱིན།</string>
     <string name="push_action_answer">ལན་བྱིན།</string>
     <string name="push_action_reply">ལན་སློག།</string>
     <string name="push_action_failed">གཏང་མ་ཚུགས། ལོག་འབད་ནིའི་དོན་ལུ་ OpenCode ཁ་ཕྱེ།</string>

@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">Постави</string>
     <string name="push_settings_status_plugin_installing">Се чека приклучокот да се вчита…</string>
     <string name="push_settings_status_using_plugin">Се користи приклучокот за известувања на OpenCode Mobile.</string>
-    <string name="push_action_always_allow">Секогаш дозволи</string>
     <string name="push_action_answer">Одговори</string>
     <string name="push_action_reply">Одговори</string>
     <string name="push_action_failed">Испраќањето не успеа. Отворете OpenCode за да се обидете повторно.</string>

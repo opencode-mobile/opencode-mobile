@@ -72,6 +72,11 @@ public nonisolated struct PushLedger: Codable, Equatable, Sendable {
         entries[key] = entry
     }
 
+    /// Latest `time` of a clear seen for `key`, nil when there was none.
+    public func clearTime(key: String) -> Int64? {
+        entries[key]?.clearTime
+    }
+
     /// Drops every key of one server (its notifications were turned off or the profile removed).
     public mutating func removeAll(ref: String) {
         let prefix = ref + ":"

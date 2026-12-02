@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">Instellen</string>
     <string name="push_settings_status_plugin_installing">Wachten tot de plug-in is geladen…</string>
     <string name="push_settings_status_using_plugin">De meldingsplug-in van OpenCode Mobile wordt gebruikt.</string>
-    <string name="push_action_always_allow">Altijd toestaan</string>
     <string name="push_action_answer">Beantwoorden</string>
     <string name="push_action_reply">Reageren</string>
     <string name="push_action_failed">Kan niet verzenden. Open OpenCode om het opnieuw te proberen.</string>

@@ -1967,7 +1967,6 @@
     <string name="push_settings_action_setup_plugin">Iestatīt</string>
     <string name="push_settings_status_plugin_installing">Gaida spraudņa ielādi…</string>
     <string name="push_settings_status_using_plugin">Tiek izmantots OpenCode Mobile paziņojumu spraudnis.</string>
-    <string name="push_action_always_allow">Vienmēr atļaut</string>
     <string name="push_action_answer">Atbildēt</string>
     <string name="push_action_reply">Atbildēt</string>
     <string name="push_action_failed">Neizdevās nosūtīt. Atver OpenCode, lai mēģinātu vēlreiz.</string>

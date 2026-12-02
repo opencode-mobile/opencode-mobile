@@ -211,7 +211,6 @@ class PushNotifier
                         context.getString(
                             when (action.decision) {
                                 "once" -> R.string.component_composer_allow_once
-                                "always" -> R.string.push_action_always_allow
                                 else -> R.string.component_composer_deny
                             },
                         )

@@ -10,19 +10,27 @@ public nonisolated enum PushCategory {
     public static let formReply = "opencode.form.reply"
     /// Prefix of the per-question categories that carry option buttons.
     public static let formOptionsPrefix = "opencode.form.options."
-    /// At most this many options become buttons; more and the tap opens the session.
-    public static let maximumOptionButtons = 4
+    /// Most buttons a question's notification gets, its typed-answer button included. Android
+    /// shows at most three actions; iOS uses the same limit so both offer the same buttons.
+    public static let maximumActions = 3
 
-    /// `opencode.permission.<decision>[.<decision>…]` in the order once, always, reject.
+    /// How many options can become buttons: the actions left once a typed answer takes its own.
+    /// A question with more options gets none, and the tap opens the session.
+    public static func optionButtonRoom(allowsText: Bool) -> Int {
+        allowsText ? maximumActions - 1 : maximumActions
+    }
+
+    /// `opencode.permission.<decision>[.<decision>…]` in the order once, reject. Only the
+    /// decisions a notification offers count.
     public static func permission(_ decisions: [PushPermissionDecision]) -> String? {
-        let ordered = PushPermissionDecision.allCases.filter(decisions.contains)
+        let ordered = PushPermissionDecision.notificationDecisions.filter(decisions.contains)
         guard !ordered.isEmpty else { return nil }
         return "opencode.permission." + ordered.map(\.rawValue).joined(separator: ".")
     }
 
-    /// Every permission category: one for each non-empty set of decisions.
+    /// Every permission category: one for each non-empty set of decisions a notification offers.
     public static var allPermissionCategories: [(identifier: String, decisions: [PushPermissionDecision])] {
-        let all = PushPermissionDecision.allCases
+        let all = PushPermissionDecision.notificationDecisions
         return (1..<(1 << all.count)).compactMap { mask in
             let decisions = all.enumerated().filter { mask & (1 << $0.offset) != 0 }.map(\.element)
             return permission(decisions).map { ($0, decisions) }
@@ -64,24 +72,15 @@ public nonisolated enum PushCategory {
 
 public nonisolated enum PushAction {
     public static let allowOnce = "opencode.permission.once"
-    public static let allowAlways = "opencode.permission.always"
     public static let deny = "opencode.permission.reject"
     /// Text input: a form's typed answer, or a turn's new prompt.
     public static let reply = "opencode.reply"
     public static let formOptionPrefix = "opencode.form.option."
 
-    public static func permission(_ decision: PushPermissionDecision) -> String {
-        switch decision {
-        case .once: allowOnce
-        case .always: allowAlways
-        case .reject: deny
-        }
-    }
-
+    /// Only Allow once and Deny have buttons; "Always allow" is answered in the app.
     public static func decision(_ identifier: String) -> PushPermissionDecision? {
         switch identifier {
         case allowOnce: .once
-        case allowAlways: .always
         case deny: .reject
         default: nil
         }
@@ -208,8 +207,10 @@ public nonisolated struct PushNotificationPlan: Equatable, Sendable {
             if let field = request.replyField {
                 target.fieldKey = field.key
                 target.fieldType = field.type
-                // A multiselect answer can hold several options, which one button can't say.
-                let fitsButtons = field.kind == .string && field.choices.count <= PushCategory.maximumOptionButtons
+                // Every option or none: a subset would hide a choice. A multiselect answer can
+                // hold several options, which one button can't say.
+                let room = PushCategory.optionButtonRoom(allowsText: field.acceptsTypedAnswer)
+                let fitsButtons = field.kind == .string && field.choices.count <= room
                 let buttons = fitsButtons ? field.choices : []
                 if !buttons.isEmpty {
                     target.optionAnswers = buttons.map(\.replyValue)

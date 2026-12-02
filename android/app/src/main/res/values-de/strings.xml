@@ -1865,7 +1865,6 @@
     <string name="push_settings_action_setup_plugin">Einrichten</string>
     <string name="push_settings_status_plugin_installing">Warte, bis das Plug-in geladen ist…</string>
     <string name="push_settings_status_using_plugin">Verwendet das Benachrichtigungs-Plug-in von OpenCode Mobile.</string>
-    <string name="push_action_always_allow">Immer erlauben</string>
     <string name="push_action_answer">Antworten</string>
     <string name="push_action_reply">Antworten</string>
     <string name="push_action_failed">Senden fehlgeschlagen. Öffne OpenCode, um es erneut zu versuchen.</string>
