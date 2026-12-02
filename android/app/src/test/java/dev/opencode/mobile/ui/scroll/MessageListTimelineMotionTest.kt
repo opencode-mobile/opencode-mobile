@@ -41,6 +41,14 @@ class MessageListTimelineMotionTest {
     }
 
     @Test
+    fun arrivalKeys_olderPrependWithAppend_arrivesOnlyTheNewRow() {
+        assertEquals(
+            setOf("e"),
+            messageListArrivalKeys(listOf("c", "d"), listOf("a", "b", "c", "d", "e")),
+        )
+    }
+
+    @Test
     fun arrivalKeys_replacedKey_arrivesNothing() {
         // A server echo under a new ID replaces the optimistic row: same message, no second fade.
         assertEquals(

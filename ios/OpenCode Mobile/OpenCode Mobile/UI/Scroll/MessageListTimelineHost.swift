@@ -635,9 +635,11 @@ where Item.ID == String {
             isRestoringOlderPrepend = true
         }
         // Rows new at the newest edge while following: they fade and rise in when displayed.
-        // Not on open, older pages, or while the reader holds a place up the thread.
+        // Not on open or while the reader holds a place up the thread. `arrivalIDs` ignores
+        // an older page on its own, so an update that prepends a page and appends a row
+        // still fades the new row in, as on Android.
         if !UIAccessibility.isReduceMotionEnabled,
-           hasCompletedInitialScroll, !isSettlingInitialLoad, !isOlderPrepend,
+           hasCompletedInitialScroll, !isSettlingInitialLoad,
            scrollController?.isPinnedToEnd == true || isFollowGliding
         {
             pendingArrivalIDs = MessageListTimelineMotion.arrivalIDs(
@@ -967,6 +969,8 @@ where Item.ID == String {
         else { return }
         preservedOffsetY = nil
         pendingRevealID = id
+        // A follow glide would drag the offset back to the end and cancel the reveal scroll.
+        stopFollowGlide()
         let visible = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
         if visible.contains(attributes.frame) {
             // Already on screen: no scroll animation will end, so flash now.
@@ -1405,6 +1409,7 @@ where Item.ID == String {
             && hasCompletedInitialScroll
             && !isSettlingInitialLoad
             && !isRestoringOlderPrepend
+            && pendingRevealID == nil
             && !isHoldingUserScrollPlace
             && !isCoveredByNavigation
             && bottomAlignmentTopInset < 0.5

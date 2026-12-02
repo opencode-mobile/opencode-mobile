@@ -28,6 +28,11 @@ struct MessageListTimelineMotionTests {
         #expect(MessageListTimelineMotion.arrivalIDs(previous: ["c", "d"], next: ["a", "b", "c", "d"]).isEmpty)
     }
 
+    @Test func olderPrependWithAppendArrivesOnlyTheNewRow() {
+        let ids = MessageListTimelineMotion.arrivalIDs(previous: ["c", "d"], next: ["a", "b", "c", "d", "e"])
+        #expect(ids == ["e"])
+    }
+
     @Test func replacedIDArrivesNothing() {
         // A server echo under a new ID replaces the optimistic row: same message, no second fade.
         #expect(MessageListTimelineMotion.arrivalIDs(previous: ["a", "pending-1"], next: ["a", "msg-1"]).isEmpty)
