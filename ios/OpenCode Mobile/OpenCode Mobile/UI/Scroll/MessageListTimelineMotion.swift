@@ -4,9 +4,15 @@ import QuartzCore
 /// jumping a line at a time, and rows that arrive at the newest edge fade and rise into place.
 /// Reduce Motion turns both off. The Android twin is `MessageListTimelineMotion.kt`.
 enum MessageListTimelineMotion {
-    /// Time constant of the follow glide. Each frame closes `1 - e^(-dt/τ)` of the remaining
-    /// distance, so a new batch mid-glide just moves the target and the motion stays continuous.
-    static let followGlideTimeConstant: CFTimeInterval = 0.075
+    /// Natural frequency (1/s) of the follow glide: a critically damped spring toward the end.
+    /// Matches Android's growth spring (`Spring.StiffnessMediumLow`, 400 = 20²). A spring keeps
+    /// its velocity when a new batch moves the target, and it starts from rest, so a tall
+    /// insert (a tool row, a burst after a stall) ramps up instead of jumping in the first frame.
+    static let followGlideAngularFrequency: CGFloat = 20
+    /// Longest frame the glide simulates: one 60 Hz frame. After a main-thread stall (a tall
+    /// row laying out, a burst of batches) the glide moves on from the last drawn frame instead
+    /// of catching up the whole stall in one jump.
+    static let followGlideMaxFrameInterval: CFTimeInterval = 1.0 / 60
     /// Farther than this (in viewport heights) still snaps: a long jump is not worth animating.
     static let followGlideMaxViewports: CGFloat = 1.5
 
@@ -16,17 +22,44 @@ enum MessageListTimelineMotion {
     /// Only the newest rows can arrive: the last message and the turn indicator below it.
     static let arrivalNewestEdge = 2
 
-    /// Offset after one glide frame of `dt` seconds toward `target`, or `target` itself once
-    /// the remaining gap is under half a point.
+    /// One glide frame: offset and velocity (points per second).
+    struct GlideStep: Equatable {
+        var offset: CGFloat
+        var velocity: CGFloat
+    }
+
+    /// Offset and velocity after one glide frame of `dt` seconds toward `target` on a critically
+    /// damped spring (exact solution, so the step does not depend on the frame rate). `dt` is
+    /// capped at `followGlideMaxFrameInterval`. The glide never passes the target and lands on it
+    /// once within half a point.
     static func followGlideStep(
         from current: CGFloat,
         to target: CGFloat,
+        velocity: CGFloat,
         dt: CFTimeInterval,
-        timeConstant: CFTimeInterval = followGlideTimeConstant
-    ) -> CGFloat {
-        let fraction = 1 - exp(-max(dt, 0) / timeConstant)
-        let next = current + (target - current) * fraction
-        return abs(target - next) < 0.5 ? target : next
+        angularFrequency omega: CGFloat = followGlideAngularFrequency,
+        maxFrameInterval: CFTimeInterval = followGlideMaxFrameInterval
+    ) -> GlideStep {
+        let t = CGFloat(min(max(dt, 0), maxFrameInterval))
+        let gap = current - target
+        let decay = exp(-omega * t)
+        let drive = velocity + omega * gap
+        let nextGap = (gap + drive * t) * decay
+        let nextVelocity = (velocity - omega * drive * t) * decay
+        // Crossing the target would scroll past the end: stop on it instead.
+        let crossed = gap != 0 && (nextGap * gap) < 0
+        if crossed || abs(nextGap) < 0.5 {
+            return GlideStep(offset: target, velocity: 0)
+        }
+        return GlideStep(offset: target + nextGap, velocity: nextVelocity)
+    }
+
+    /// Offset an end-following list takes when an overlay inset (pill row, composer, keyboard)
+    /// moves the end to `end`. The inset glide animates that move, so the offset takes it in
+    /// one step; a follow glide in flight stays `followGlideGap` short of the new end and keeps
+    /// closing that gap on its own.
+    static func insetRepinOffset(end: CGFloat, followGlideGap: CGFloat) -> CGFloat {
+        end - max(0, followGlideGap)
     }
 
     /// IDs that arrive between two snapshots of the timeline (oldest first): new IDs among the
