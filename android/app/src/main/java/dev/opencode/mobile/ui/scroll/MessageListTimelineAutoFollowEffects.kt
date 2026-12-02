@@ -359,10 +359,9 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
                                 bottomAnchorHeightPx = bottomAnchorHeightPx,
                             )
                     )
-            val firstVisibleKey =
+            val firstVisibleItem =
                 listState.layoutInfo.visibleItemsInfo
                     .firstOrNull { it.index == listState.firstVisibleItemIndex }
-                    ?.key as? String
             UnarmedVisibleAnchorSnapshot(
                 isArmedOrPinned = armedOrPinned,
                 isScrollInProgress = listState.isScrollInProgress,
@@ -370,7 +369,8 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
                     MessageListVisibleAnchorScroll.capture(
                         firstVisibleItemIndex = listState.firstVisibleItemIndex,
                         firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
-                        firstVisibleMessageId = firstVisibleKey,
+                        firstVisibleMessageId = firstVisibleItem?.key as? String,
+                        firstVisibleItemSize = firstVisibleItem?.size,
                     ),
             )
         }.distinctUntilChanged()
@@ -445,13 +445,18 @@ internal fun MessageListUnarmedVisibleAnchorEffect(
             return@LaunchedEffect
         }
 
+        val anchor = checkNotNull(frozenAnchor)
         val target =
             MessageListVisibleAnchorScroll.restoreTarget(
-                anchor = checkNotNull(frozenAnchor),
+                anchor = anchor,
                 messageIdsChronological = currentMessageIds,
                 // Bottom anchor plus an optional status row sit below the newest message.
                 leadingItemCount =
                     (listState.layoutInfo.totalItemsCount - currentMessageIds.size).coerceAtLeast(1),
+                currentItemSize =
+                    listState.layoutInfo.visibleItemsInfo
+                        .firstOrNull { it.key == anchor.messageId }
+                        ?.size,
             ) ?: return@LaunchedEffect
 
         listState.scrollToItem(
