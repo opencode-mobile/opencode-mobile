@@ -139,7 +139,6 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.scroll.MessageListOlderHistory
 import dev.opencode.mobile.ui.scroll.MessageListOlderLoadIntent
 import dev.opencode.mobile.ui.scroll.MessageListReversedTimelineColumn
-import dev.opencode.mobile.ui.scroll.MessageListTimelineMotion
 import dev.opencode.mobile.ui.scroll.MessageListTimelineApplyHold
 import dev.opencode.mobile.ui.scroll.MessageListTimelineDefaults
 import dev.opencode.mobile.ui.scroll.messageListAnimateLastMessageSize
@@ -744,10 +743,11 @@ private fun SessionChatTimelineReadyView(
                         activityCardFooters = activityCardFooters,
                         debouncedStepIds = debouncedStepIds,
                         onOpenActivityCard = onOpenActivityCard,
-                        // The newest row's height glides as text streams in, so each batch's
-                        // new lines slide the thread up instead of jumping it a line at a time.
+                        // While following the end, the newest row's height glides as text
+                        // streams in, so each batch slides the thread up instead of jumping it.
+                        // Off the end nothing animates: the reader's place must not move.
                         animateSizeChanges =
-                            MessageListTimelineMotion.growEnabled &&
+                            timeline.isPinnedToEnd &&
                                 message.id == committedMessages.lastOrNull()?.id,
                         onContentSizeAnimationFinished = onContentSizeSettled,
                         modifier =

@@ -2,8 +2,6 @@ package dev.opencode.mobile.ui.scroll
 
 import android.util.Log
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,16 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private const val LAYOUT_AFFECTING_LOG_TAG = "SessionChatScroll"
-
-internal val MessageListMessageResizeAnimationSpec =
-    tween<IntSize>(
-        durationMillis = 200,
-        easing = FastOutSlowInEasing,
-    )
 
 internal fun Modifier.messageListAnimateLastMessageSize(
     animateSizeChanges: Boolean,
