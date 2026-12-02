@@ -1758,8 +1758,9 @@
     <string name="push_settings_status_unavailable">此版本不可用</string>
     <string name="push_settings_status_requires_v2">需要 opencode v2</string>
     <string name="push_settings_status_permission_denied">OpenCode 的通知已在系统设置中关闭。</string>
-    <string name="push_settings_status_failed">无法更改通知。请检查连接后重试。</string>
+    <string name="push_settings_status_retry_later">无法连接服务器。OpenCode 下次打开时会再试一次。</string>
     <string name="push_settings_status_plugin_needed">此服务器需要 OpenCode Mobile 通知插件。</string>
+    <string name="push_settings_status_plugin_needed_relay">或者，在高于 2.4.3 的 opencode 上，在服务器上设置 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s 并重启服务器。</string>
     <string name="push_settings_action_setup_plugin">设置</string>
     <string name="push_settings_status_plugin_installing">正在等待插件加载…</string>
     <string name="push_settings_status_using_plugin">正在使用 OpenCode Mobile 通知插件。</string>

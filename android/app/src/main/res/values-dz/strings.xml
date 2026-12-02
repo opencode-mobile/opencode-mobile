@@ -1758,8 +1758,9 @@
     <string name="push_settings_status_unavailable">བཟོ་བསྐྲུན་འདི་ནང་མེད།</string>
     <string name="push_settings_status_requires_v2">opencode v2 དགོ།</string>
     <string name="push_settings_status_permission_denied">རིམ་ལུགས་སྒྲིག་སྟངས་ནང་ OpenCode གི་བརྡ་བསྐུལ་ཚུ་ཁ་བསྡམས་ཏེ་འདུག།</string>
-    <string name="push_settings_status_failed">བརྡ་བསྐུལ་ཚུ་བསྒྱུར་མ་ཚུགས། མཐུད་ལམ་ཞིབ་དཔྱད་འབད་ཞིནམ་ལས་ལོག་འབད།</string>
+    <string name="push_settings_status_retry_later">སར་བར་ལུ་ལྷོད་མ་ཚུགས། OpenCode འདི་ ཤུལ་མམ་ཁ་ཕྱེ་བའི་སྐབས་ ལོག་སྟེ་འབད་རྩོལ་བསྐྱེད་འོང་།</string>
     <string name="push_settings_status_plugin_needed">སར་བར་འདི་ལུ་ OpenCode Mobile བརྡ་བསྐུལ་གྱི་པ་ལག་ཨིན་དགོ།</string>
+    <string name="push_settings_status_plugin_needed_relay">ཡང་ན་ opencode 2.4.3 ལས་གསརཔ་ནང་ སར་བར་གུ་ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s གཞི་སྒྲིག་འབད་ཞིནམ་ལས་ ལོག་སྟེ་འགོ་བཙུགས།</string>
     <string name="push_settings_action_setup_plugin">སྒྲིག་འཇུག་འབད།</string>
     <string name="push_settings_status_plugin_installing">པ་ལག་ཨིན་མངོན་གསལ་འབད་ནི་ལུ་བསྒུག་དོ…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile བརྡ་བསྐུལ་གྱི་པ་ལག་ཨིན་ལག་ལེན་འཐབ་དོ།</string>

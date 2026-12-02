@@ -16,7 +16,7 @@ import javax.inject.Singleton
 
 /**
  * Keeps push working while the app runs (#1171): re-registers when the FCM token changes and at
- * most daily on foreground, asks the server what is still waiting when the app opens, and
+ * most daily on foreground, sends again unregisters that didn't get through (#1176), asks the server what is still waiting when the app opens, and
  * unregisters a profile before its credentials are deleted.
  */
 @Singleton
@@ -44,6 +44,7 @@ class PushCoordinator
             if (registration.isEnabled) notifier.ensureChannels()
             scope.launch {
                 logFailures("refresh") { registration.refreshAll() }
+                logFailures("unregister retry") { registration.retryPendingDeletes() }
                 logFailures("reconcile") { reconcile() }
             }
         }

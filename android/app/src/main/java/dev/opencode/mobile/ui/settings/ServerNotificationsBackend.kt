@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.opencode.mobile.BuildConfig
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.push.ProfilePushRemotes
 import dev.opencode.mobile.domain.push.PushAvailability
@@ -16,6 +17,7 @@ import dev.opencode.mobile.domain.push.PushPluginSetup
 import dev.opencode.mobile.domain.push.PushRegistration
 import dev.opencode.mobile.domain.push.PushRegistrationOutcome
 import dev.opencode.mobile.domain.push.PushRegistrationRecord
+import dev.opencode.mobile.domain.push.PushRelayOrigin
 import javax.inject.Inject
 
 /** Push registration as the Notifications setting needs it; [DefaultServerNotificationsBackend] in the app. */
@@ -24,6 +26,9 @@ interface ServerNotificationsBackend {
     val isEnabled: Boolean
 
     val isAvailable: Boolean
+
+    /** This build's relay origin (`https://host[:port]`); null without a relay. */
+    val relayOrigin: String?
 
     suspend fun profile(profileId: String): ConnectionProfile?
 
@@ -61,6 +66,8 @@ class DefaultServerNotificationsBackend
         override val isEnabled: Boolean get() = registration.isEnabled
 
         override val isAvailable: Boolean get() = registration.isAvailable
+
+        override val relayOrigin: String? get() = PushRelayOrigin.parse(BuildConfig.PUSH_RELAY_URL)
 
         override suspend fun profile(profileId: String): ConnectionProfile? = remotes.profile(profileId)
 

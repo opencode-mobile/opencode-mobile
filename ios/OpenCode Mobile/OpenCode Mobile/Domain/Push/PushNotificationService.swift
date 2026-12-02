@@ -47,6 +47,8 @@ protocol PushNotificationSettingsServing: AnyObject {
     /// Whether push is switched on; when it isn't the setting is hidden and nothing is asked.
     var isEnabled: Bool { get }
     var isAvailable: Bool { get }
+    /// This build's relay origin (`https://host[:port]`); nil without a relay.
+    var relayOrigin: String? { get }
     func savedRegistration(profileID: String) async -> PushRegistrationRecord?
     func serverProtocol(profileID: String) async -> ServerProtocol?
     /// True when the server offers push, false on 404, nil when it couldn't be asked.
@@ -133,6 +135,8 @@ final class PushNotificationService: PushNotificationSettingsServing {
     /// The one gate for new work: no registration, refresh or APNs registration without it.
     /// Pushes for what was registered earlier are still shown, answered, cleared and forgotten.
     var isAvailable: Bool { registration.isAvailable && isEnabled }
+
+    var relayOrigin: String? { PushBuildConfiguration.relayOrigin() }
 
     // MARK: Lifecycle
 
@@ -484,12 +488,9 @@ final class PushNotificationService: PushNotificationSettingsServing {
         await profileStore.listProfiles().first { $0.id == id }
     }
 
-    /// The profile's connection with its protocol, probing when it was never detected.
+    /// The profile's connection for registering, at the saved address that answers now.
     private func connection(for profile: ConnectionProfile) async -> ServerConnection? {
-        guard let connection = ServerConnection(profile: profile) else { return nil }
-        if connection.serverProtocol != nil { return connection }
-        guard let detected = try? await probing.probe(connection: connection) else { return connection }
-        return connection.withProtocol(detected)
+        await PushRegistrationAddress.connection(for: profile, probing: probing)
     }
 
     private func removeDelivered(where matches: (PushNotificationTarget) -> Bool) async {

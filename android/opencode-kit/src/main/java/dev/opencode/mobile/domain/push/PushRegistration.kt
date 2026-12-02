@@ -98,6 +98,8 @@ enum class PushRegistrationOutcome {
  * - A choice the server refused stays as the desired level, so a later [refresh] can succeed.
  * - [refresh] re-registers when the token changed, and at most once per [REFRESH_INTERVAL_MS] otherwise.
  * - Turning off, or [forget] for a removed profile, unregisters and forgets the ref, keys and callback.
+ *   An unregister the server didn't confirm is listed in [PushPendingDeletes] and sent again by
+ *   [retryPendingDeletes], as iOS does with its tombstones.
  * - The path: core push first. When core refuses the relay (400) or has no push (404), the
  *   notifications plugin's RPC, when its `info` answers; otherwise [PushRegistrationOutcome.PluginNeeded].
  *   A profile on the plugin tries core again on every refresh, and once core accepts, the plugin
@@ -116,6 +118,8 @@ class PushRegistration(
     private val deviceName: String,
     private val platform: String = PLATFORM_ANDROID,
     private val enabled: () -> Boolean = { true },
+    /** Unregisters that didn't get through, retried by [retryPendingDeletes]; null keeps none. */
+    private val pendingDeletes: PushPendingDeleteStore? = null,
 ) {
     private val mutex = Mutex()
     private val configuredRelay = relay
@@ -385,8 +389,15 @@ class PushRegistration(
             val fromCore = path != PushPath.Plugin
             val fromPlugin = path != PushPath.Core || record.pluginRemovalPending
             // Forgotten anyway: without the key, any later push for this ref is dropped unread.
-            if (fromCore) bestEffort("core") { remotes.withRemote(profileId) { it.unregister(record.ref) } }
-            if (fromPlugin) bestEffort("plugin") { remotes.withRemote(profileId) { it.pluginRemove(record.ref) } }
+            // What didn't get through is listed and sent again by [retryPendingDeletes].
+            val (coreLeft, pluginLeft) = removeFromServer(profileId, record.ref, fromCore, fromPlugin, remotes)
+            if (coreLeft || pluginLeft) {
+                val now = clock.nowMillis()
+                pendingDeletes?.update {
+                    it.add(record.ref, profileId, coreLeft, pluginLeft, record.callbackExpiresAtMillis, now) to Unit
+                }
+                DiagnosticLog.info(DiagnosticLogArea.Push, "push unregister pending profile=$profileId")
+            }
         }
         runCatching { keyStore.remove(record.ref) }
             .onFailure { DiagnosticLog.warning(DiagnosticLogArea.Push, "push key removal failed") }
@@ -395,18 +406,55 @@ class PushRegistration(
         return PushRegistrationOutcome.Unregistered
     }
 
-    private suspend fun bestEffort(
+    /**
+     * Sends the unregister again for forgotten refs whose server couldn't be told. An entry whose
+     * profile is gone (its credentials with it) just waits out its expiry, as on iOS.
+     */
+    suspend fun retryPendingDeletes() {
+        val pending = pendingDeletes ?: return
+        mutex.withLock {
+            val now = clock.nowMillis()
+            val due = pending.update { it.expired(now).let { live -> live to live.due(now) } }
+            for (entry in due) {
+                val (coreLeft, pluginLeft) = removeFromServer(entry.profileId, entry.ref, entry.core, entry.plugin, remotes)
+                if (coreLeft == entry.core && pluginLeft == entry.plugin) continue
+                pending.update { it.confirmed(entry.ref, core = entry.core && !coreLeft, plugin = entry.plugin && !pluginLeft) to Unit }
+                DiagnosticLog.info(DiagnosticLogArea.Push, "push forgotten device removed profile=${entry.profileId}")
+            }
+        }
+    }
+
+    /** Removes [ref] from core and/or the plugin; the result says which removal is still left. */
+    private suspend fun removeFromServer(
+        profileId: String,
+        ref: String,
+        fromCore: Boolean,
+        fromPlugin: Boolean,
+        remotes: PushRemoteProvider,
+    ): Pair<Boolean, Boolean> {
+        val coreLeft = fromCore && !removed("core") { remotes.withRemote(profileId) { it.unregister(ref) } != null }
+        val pluginLeft = fromPlugin && !removed("plugin") { remotes.withRemote(profileId) { it.pluginRemove(ref) } != null }
+        return coreLeft to pluginLeft
+    }
+
+    /** True when the server confirmed, or has nothing to remove; false when it couldn't be told. */
+    private suspend fun removed(
         what: String,
-        block: suspend () -> Unit,
-    ) {
+        block: suspend () -> Boolean,
+    ): Boolean =
         try {
             block()
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (error: PushRemoteException) {
+            // No plugin on the server: nothing registered there to remove.
+            if (error.reason == PushRemoteException.Reason.PluginMissing) return true
+            DiagnosticLog.warning(DiagnosticLogArea.Push, "push unregister $what failed reason=${error.reason}")
+            false
         } catch (error: Exception) {
             DiagnosticLog.warning(DiagnosticLogArea.Push, "push unregister $what failed ${error::class.java.simpleName}")
+            false
         }
-    }
 
     private suspend fun tokenOrNull(): String? =
         try {

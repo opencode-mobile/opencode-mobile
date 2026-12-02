@@ -49,7 +49,7 @@ class FilePushLedgerStore(
         }
 }
 
-private class JsonFile<T>(
+internal class JsonFile<T>(
     private val file: File,
     private val serializer: KSerializer<T>,
     private val empty: T,

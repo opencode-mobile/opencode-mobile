@@ -45,7 +45,7 @@ enum class ServerNotificationsStatus {
     /** The system blocks this app's notifications. */
     PermissionDenied,
 
-    /** A network, relay or server failure. */
+    /** A network, relay or server failure. The choice is kept and sent again on the next foreground. */
     Failed,
 
     Saving,
@@ -58,6 +58,11 @@ data class ServerNotificationsUiState(
     val status: ServerNotificationsStatus = ServerNotificationsStatus.Loading,
     /** False while push is switched off: the section isn't shown at all. */
     val isVisible: Boolean = true,
+    /**
+     * This build's relay origin, for the note that a server owner can allow it instead of
+     * installing the plugin. Null when the build has no relay.
+     */
+    val relayOrigin: String? = null,
 ) {
     val levels: List<PushLevel> get() = PushLevel.entries
 
@@ -86,8 +91,8 @@ sealed interface ServerNotificationsEvent {
 
 /**
  * Screen Model of a Connection Profile's Notifications setting (#1171): Off, Needs me or
- * Everything, and why a choice can't work. A choice is saved only once the server accepts it,
- * except a missing plugin, which keeps the choice so a later retry can succeed.
+ * Everything, and why a choice can't work. A choice the server didn't take (a missing plugin, or
+ * a failure while it was unreachable) stays chosen, and the next foreground sends it again (#1176).
  * Set Up installs the notifications plugin through a session, then polls the plugin for up to
  * [PLUGIN_WAIT_MS] and registers once it answers.
  */
@@ -99,7 +104,8 @@ class ServerNotificationsViewModel
         private val permission: NotificationPermission,
         private val clock: PushClock,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(ServerNotificationsUiState(isVisible = backend.isEnabled))
+        private val mutableState =
+            MutableStateFlow(ServerNotificationsUiState(isVisible = backend.isEnabled, relayOrigin = backend.relayOrigin))
         val state: StateFlow<ServerNotificationsUiState> = mutableState.asStateFlow()
 
         private val eventChannel = Channel<ServerNotificationsEvent>(Channel.BUFFERED)
@@ -226,10 +232,10 @@ class ServerNotificationsViewModel
                 when (outcome) {
                     PushRegistrationOutcome.Registered -> level to registeredStatus(backend.record(profileId))
                     PushRegistrationOutcome.Unregistered -> level to ServerNotificationsStatus.Ready
-                    // Kept, so a retry or the plugin can still make it work.
-                    PushRegistrationOutcome.PluginNeeded -> level to outcome.toStatus()
-                    // Not saved: the choice goes back to what the server has.
-                    else -> previous to outcome.toStatus()
+                    // Not saved without a relay: the choice goes back.
+                    PushRegistrationOutcome.Unavailable -> previous to outcome.toStatus()
+                    // Kept, so a refresh, a retry or the plugin can still make it work.
+                    else -> level to outcome.toStatus()
                 }
             mutableState.update { it.copy(level = next.first, status = next.second) }
         }
@@ -263,7 +269,7 @@ class ServerNotificationsViewModel
                         }
                     PushAvailability.Offered, null -> savedStatus(record, level)
                 }
-            mutableState.value = ServerNotificationsUiState(name, level, status)
+            mutableState.value = ServerNotificationsUiState(name, level, status, relayOrigin = backend.relayOrigin)
         }
 
         private fun savedStatus(

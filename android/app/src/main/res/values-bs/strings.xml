@@ -1962,8 +1962,9 @@
     <string name="push_settings_status_unavailable">Nije dostupno u ovoj verziji</string>
     <string name="push_settings_status_requires_v2">Zahtijeva opencode v2</string>
     <string name="push_settings_status_permission_denied">Obavještenja za OpenCode su isključena u postavkama sistema.</string>
-    <string name="push_settings_status_failed">Nije moguće promijeniti obavještenja. Provjeri vezu i pokušaj ponovo.</string>
+    <string name="push_settings_status_retry_later">Server nije dostupan. OpenCode će pokušati ponovo kad se sljedeći put otvori.</string>
     <string name="push_settings_status_plugin_needed">Ovom serveru treba OpenCode Mobile dodatak za obavještenja.</string>
+    <string name="push_settings_status_plugin_needed_relay">Ili, na opencode verziji novijoj od 2.4.3, postavi OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s na serveru i ponovo ga pokreni.</string>
     <string name="push_settings_action_setup_plugin">Postavi</string>
     <string name="push_settings_status_plugin_installing">Čeka se da se dodatak učita…</string>
     <string name="push_settings_status_using_plugin">Koristi se OpenCode Mobile dodatak za obavještenja.</string>

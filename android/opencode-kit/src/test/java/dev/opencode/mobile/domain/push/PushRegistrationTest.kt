@@ -45,6 +45,10 @@ class PushRegistrationTest {
 
     private class FakeRemote : PushRemote {
         var availability = PushAvailability.Offered
+
+        /** Every call fails as if the server couldn't be reached. */
+        var unreachable = false
+        var unregisterFailure: Exception? = null
         var registerFailure: PushRemoteException? = null
         val registered = mutableListOf<Pair<String, PushDeviceRegistration>>()
         val unregistered = mutableListOf<String>()
@@ -57,7 +61,10 @@ class PushRegistrationTest {
             serverKey = PushCrypto.encodeKey(pair.publicKey)
         }
 
-        override suspend fun availability(): PushAvailability = availability
+        override suspend fun availability(): PushAvailability {
+            if (unreachable) throw java.io.IOException("unreachable")
+            return availability
+        }
 
         override suspend fun register(
             deviceID: String,
@@ -69,6 +76,7 @@ class PushRegistrationTest {
         }
 
         override suspend fun unregister(deviceID: String) {
+            unregisterFailure?.let { throw it }
             unregistered += deviceID
         }
 
@@ -138,6 +146,7 @@ class PushRegistrationTest {
         }
 
     private var enabled = true
+    private val pending = InMemoryPushPendingDeleteStore()
 
     private fun registration(relay: RelayClient? = this.relay) =
         PushRegistration(
@@ -149,6 +158,7 @@ class PushRegistrationTest {
             tokens = { token },
             clock = clock,
             deviceName = "Test phone",
+            pendingDeletes = pending,
         )
 
     @Test
@@ -542,5 +552,123 @@ class PushRegistrationTest {
             registration().setLevel(profile, PushLevel.Off)
             assertEquals(listOf(ref), remote.unregistered)
             assertEquals(listOf(ref), remote.pluginRemoved)
+        }
+
+    // A choice made while the server is unreachable (#1176).
+
+    @Test
+    fun aChoiceMadeWhileUnreachableIsKeptAndRegisteredOnTheNextRefresh() =
+        runTest {
+            val registration = registration()
+            remote.unreachable = true
+            assertEquals(PushRegistrationOutcome.Failed, registration.setLevel(profile, PushLevel.Everything))
+            val kept = requireNotNull(store.records[profile])
+            assertEquals(PushLevel.Everything, kept.desired)
+            assertNull(kept.accepted)
+            assertEquals(PushRegistrationOutcome.Failed.name, kept.lastFailure)
+
+            remote.unreachable = false
+            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), registration.refreshAll())
+            assertEquals(PushLevel.Everything, store.records[profile]?.accepted)
+            val (_, sent) = remote.registered.single()
+            assertEquals(PushLevel.Everything, sent.level)
+        }
+
+    // Unregisters that didn't get through (#1176).
+
+    @Test
+    fun aFailedUnregisterIsRetriedOnForegroundUntilItGoesThrough() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            val ref = requireNotNull(store.records[profile]).ref
+            remote.unregisterFailure = java.io.IOException("unreachable")
+            assertEquals(PushRegistrationOutcome.Unregistered, registration.setLevel(profile, PushLevel.Off))
+            // Forgotten locally at once.
+            assertNull(store.records[profile])
+            assertNull(keys.sharedKey(ref))
+            val entry = pending.read().entries.single()
+            assertEquals(ref, entry.ref)
+            assertTrue(entry.core)
+            assertFalse(entry.plugin)
+
+            // Still unreachable: the entry waits.
+            registration.retryPendingDeletes()
+            assertEquals(1, pending.read().entries.size)
+
+            remote.unregisterFailure = null
+            registration.retryPendingDeletes()
+            assertEquals(listOf(ref), remote.unregistered)
+            assertTrue(pending.read().entries.isEmpty())
+            registration.retryPendingDeletes()
+            assertEquals(listOf(ref), remote.unregistered)
+        }
+
+    @Test
+    fun aConfirmedUnregisterIsNotListed() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            registration.setLevel(profile, PushLevel.Off)
+            assertTrue(pending.read().entries.isEmpty())
+        }
+
+    @Test
+    fun aRemovedProfileWaitsOutItsExpiry() =
+        runTest {
+            val registration = registration()
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            val ref = requireNotNull(store.records[profile]).ref
+            remote.unregisterFailure = java.io.IOException("unreachable")
+            registration.forget(profile)
+            remote.unregisterFailure = null
+            profiles.clear()
+            // Nobody to send it as.
+            registration.retryPendingDeletes()
+            assertTrue(remote.unregistered.isEmpty())
+            assertEquals(listOf(ref), pending.read().entries.map { it.ref })
+            // The callback expired: the server can't push for it any more, so the entry goes.
+            clock.now += 31 * day
+            registration.retryPendingDeletes()
+            assertTrue(pending.read().entries.isEmpty())
+        }
+
+    @Test
+    fun aServerWithoutThePluginHasNothingToRemoveThere() =
+        runTest {
+            val ref = PushCrypto.newRef()
+            store.put(
+                PushRegistrationRecord(
+                    profileId = profile,
+                    ref = ref,
+                    desiredLevel = PushLevel.NeedsMe.wireValue,
+                    acceptedLevel = PushLevel.NeedsMe.wireValue,
+                    callbackURL = "$origin/v2/notify/old",
+                ),
+            )
+            remote.pluginRemoveFailure = PushRemoteException(PushRemoteException.Reason.PluginMissing, 404)
+            registration().setLevel(profile, PushLevel.Off)
+            assertTrue(pending.read().entries.isEmpty())
+        }
+
+    @Test
+    fun aFailedPluginRemoveIsRetriedOnItsOwn() =
+        runTest {
+            val registration = registration()
+            remote.pluginLoaded = true
+            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
+            registration.setLevel(profile, PushLevel.NeedsMe)
+            val ref = requireNotNull(store.records[profile]).ref
+            remote.pluginRemoveFailure = PushRemoteException(PushRemoteException.Reason.Failed, 503)
+            registration.setLevel(profile, PushLevel.Off)
+            val entry = pending.read().entries.single()
+            assertFalse(entry.core)
+            assertTrue(entry.plugin)
+
+            remote.pluginRemoveFailure = null
+            registration.retryPendingDeletes()
+            assertEquals(listOf(ref), remote.pluginRemoved)
+            assertTrue(remote.unregistered.isEmpty())
+            assertTrue(pending.read().entries.isEmpty())
         }
 }

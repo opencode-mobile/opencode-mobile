@@ -30,7 +30,7 @@ struct PushNotificationsSection: View {
             ForEach(PushNotificationLevel.allCases, id: \.self) { level in
                 levelRow(level)
             }
-            if let notice = Self.notice(for: model.state.status) {
+            if let notice = Self.notice(for: model.state) {
                 OpenCodeInlineNotice(
                     message: notice,
                     tone: model.state.status == .failed ? .error : .neutral,
@@ -96,16 +96,31 @@ struct PushNotificationsSection: View {
         }
     }
 
-    static func notice(for status: PushNotificationsStatus) -> OpenCodeText? {
-        switch status {
+    static func notice(for state: PushNotificationsSettingsState) -> OpenCodeText? {
+        switch state.status {
         case .none: nil
         case .unavailableInBuild: "push.settings.status.unavailable"
         case .requiresV2: "push.settings.status.requires_v2"
-        case .pluginNeeded: "push.settings.status.plugin_needed"
+        case .pluginNeeded: pluginNeeded(relayOrigin: state.relayOrigin)
         case .pluginInstalling: "push.settings.status.plugin_installing"
         case .usingPlugin: "push.settings.status.using_plugin"
         case .permissionDenied: "push.settings.status.permission_denied"
-        case .failed: "push.settings.status.failed"
+        case .failed: "push.settings.status.retry_later"
         }
+    }
+
+    /// The plugin note, and the alternative: the server owner allows this app's relay
+    /// (anomalyco/opencode#67567, after opencode 2.4.3).
+    static func pluginNeeded(relayOrigin: String?) -> OpenCodeText {
+        let needed = String(
+            localized: "push.settings.status.plugin_needed",
+            defaultValue: "This server needs the OpenCode Mobile notifications plugin."
+        )
+        guard let relayOrigin else { return .localized(needed) }
+        let relay = String(
+            localized: "push.settings.status.plugin_needed.relay",
+            defaultValue: "Or, on opencode newer than 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=\(relayOrigin) on the server and restart it."
+        )
+        return .localized(needed + "\n" + relay)
     }
 }

@@ -37,12 +37,17 @@ class ProfilePushRemotes
             return withRemote(profile, block)
         }
 
+        /**
+         * Registration and unregistering, at the saved address that answers now ([PushAddress],
+         * #1176), with the protocol detected there.
+         */
         suspend fun <T> withRemote(
             profile: ConnectionProfile,
             block: suspend (PushRemote) -> T,
         ): T {
-            if (profile.serverProtocol == ServerProtocol.V1) return block(UnsupportedPushRemote)
-            return withClient(profile) { client -> block(HttpPushRemote(client, json)) }
+            val target = PushAddress.reachable(profile, probing)
+            if (target.serverProtocol == ServerProtocol.V1) return block(UnsupportedPushRemote)
+            return withClient(target) { client -> block(HttpPushRemote(client, json)) }
         }
 
         /**
@@ -83,7 +88,8 @@ class ProfilePushRemotes
     }
 
 /**
- * Which of a profile's saved addresses a notification reply goes to (#1171). The app's own choice
+ * Which of a profile's saved addresses a notification reply, a reconcile or a registration goes
+ * to (#1171, #1176). The app's own choice
  * ([ServerAddressProbe.reachableProfile]: Tailscale first, credentials to one host only) is run
  * again here, because a reply can come hours after the app last checked and on another network.
  * Nothing is stored: the active connection keeps its own address.

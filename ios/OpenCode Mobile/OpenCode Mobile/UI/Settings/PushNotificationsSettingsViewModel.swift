@@ -17,13 +17,17 @@ enum PushNotificationsStatus: Equatable {
     case usingPlugin
     /// Notifications are off for the app in iOS Settings.
     case permissionDenied
-    /// Offline, a timeout, or the relay or server failing. Nothing changed.
+    /// Offline, a timeout, or the relay or server failing. The choice is kept and sent again
+    /// when the app next comes to the foreground.
     case failed
 }
 
 struct PushNotificationsSettingsState: Equatable {
     var level: PushNotificationLevel = .off
     var status: PushNotificationsStatus = .none
+    /// This build's relay origin, for the note that a server owner can allow it instead of
+    /// installing the plugin. Nil when the build has no relay.
+    var relayOrigin: String?
     /// A change is being sent.
     var isWorking = false
     var isLoaded = false
@@ -74,12 +78,13 @@ final class PushNotificationsSettingsViewModel {
         }
         let record = await service.savedRegistration(profileID: profileID)
         var next = PushNotificationsSettingsState(level: record?.level ?? .off, isLoaded: true)
+        next.relayOrigin = service.relayOrigin
         if await service.serverProtocol(profileID: profileID) == .v1 {
             next.status = .requiresV2
         } else if service.isSettingUpPlugin(profileID: profileID) {
             next.status = .pluginInstalling
-        } else if let record, record.level != .off, !record.accepted {
-            next.status = .pluginNeeded
+        } else if let record, record.level != .off, let reason = record.pendingReason {
+            next.status = reason == .failed ? .failed : .pluginNeeded
         } else if next.level != .off, await service.authorization() == .denied {
             next.status = .permissionDenied
         } else if let record, record.accepted, record.path == .plugin {
@@ -148,6 +153,8 @@ final class PushNotificationsSettingsViewModel {
         case .unavailable:
             state.status = .unavailableInBuild
         case .failed:
+            // Kept: the next refresh sends it, as on Android.
+            if chosen != .off { state.level = chosen }
             state.status = .failed
         }
     }
