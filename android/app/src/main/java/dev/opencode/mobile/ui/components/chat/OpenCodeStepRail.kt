@@ -1,6 +1,25 @@
 package dev.opencode.mobile.ui.components
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,18 +40,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -58,8 +77,10 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.layout.physicalX
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.scroll.MessageListTimelineMotion
 import dev.opencode.mobile.ui.sessionchat.SessionChatChildSessionElapsed
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** Status of one step on an [OpenCodeStepRail]; drives the dot tone. */
 enum class OpenCodeStepRailStatus { Pending, Running, Completed, Failed }
@@ -160,65 +181,156 @@ fun OpenCodeStepRail(
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
         }
     val pulses = isLive && animationsOn
+    val tracker = remember { StepRailRowTracker() }
+    val version = tracker.version
+    val slots = remember(rows, animationsOn, version) { tracker.update(rows, animate = animationsOn) }
+    // Drop a row once its exit has finished, so the rail's first and last rows are right again.
+    LaunchedEffect(slots) {
+        snapshotFlow { slots.any { it.isGone } }.first { it }
+        tracker.prune()
+    }
     Column(modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp)) {
-        rows.forEachIndexed { index, item ->
+        slots.forEachIndexed { index, slot ->
+            val item = slot.item
             androidx.compose.runtime.key(item.id) {
-                val railModifier =
-                    Modifier.railLine(
-                        isFirst = index == 0,
-                        isLast = index == rows.lastIndex,
-                        branch = (item as? OpenCodeStepRailItem.Step)?.isBranch == true,
-                    )
-                when (item) {
-                    is OpenCodeStepRailItem.Step ->
-                        StepRow(
-                            item = item,
-                            pulses = pulses,
-                            onTap = { onStepTap(item.id) },
-                            // A step that joins running fades in, so its arrival reads as one change.
-                            modifier = railModifier.fadeInOnEnter(animationsOn && item.status.isRunningTone()),
+                // Rows that join, leave (fold away) or branch glide instead of swapping in one frame.
+                AnimatedVisibility(
+                    visibleState = slot.visibility,
+                    enter = fadeIn(stepRailTween()) + expandVertically(stepRailTween(), expandFrom = Alignment.Top),
+                    exit = fadeOut(stepRailTween()) + shrinkVertically(stepRailTween(), shrinkTowards = Alignment.Top),
+                ) {
+                    val railModifier =
+                        Modifier.railLine(
+                            isFirst = index == 0,
+                            isLast = index == slots.lastIndex,
+                            branch = (item as? OpenCodeStepRailItem.Step)?.isBranch == true,
+                            animate = animationsOn,
                         )
-                    is OpenCodeStepRailItem.ChildSession ->
-                        ChildSessionRow(item = item, pulses = pulses, onTap = { onChildSessionTap(item.id) }, modifier = railModifier)
-                    is OpenCodeStepRailItem.Fold -> FoldRow(item = item, onTap = onFoldTap, modifier = railModifier)
-                    OpenCodeStepRailItem.Thinking -> ThinkingRow(pulses = animationsOn, modifier = railModifier)
+                    when (item) {
+                        is OpenCodeStepRailItem.Step ->
+                            StepRow(
+                                item = item,
+                                pulses = pulses,
+                                animate = animationsOn,
+                                onTap = { onStepTap(item.id) },
+                                modifier = railModifier,
+                            )
+                        is OpenCodeStepRailItem.ChildSession ->
+                            ChildSessionRow(item = item, pulses = pulses, onTap = { onChildSessionTap(item.id) }, modifier = railModifier)
+                        is OpenCodeStepRailItem.Fold ->
+                            FoldRow(item = item, animate = animationsOn, onTap = onFoldTap, modifier = railModifier)
+                        OpenCodeStepRailItem.Thinking -> ThinkingRow(pulses = animationsOn, modifier = railModifier)
+                    }
                 }
             }
         }
     }
 }
 
-/** Fades the row's content in over 200 ms on its first composition when [enabled]; the rail line stays. */
-@Composable
-private fun Modifier.fadeInOnEnter(enabled: Boolean): Modifier {
-    val alpha = remember { Animatable(if (enabled) 0f else 1f) }
-    LaunchedEffect(Unit) { alpha.animateTo(1f, tween(STEP_RAIL_ENTER_FADE_MS)) }
-    return graphicsLayer { this.alpha = alpha.value }
+/**
+ * One curve for every rail change, so a step folding away and the next arriving read as one
+ * movement. Timing follows the Session Chat timeline arrival ([MessageListTimelineMotion]).
+ */
+private fun <T> stepRailTween() = tween<T>(MessageListTimelineMotion.ARRIVAL_DURATION_MS, easing = FastOutSlowInEasing)
+
+private fun <T> stepRailSpec(animate: Boolean): FiniteAnimationSpec<T> = if (animate) stepRailTween() else snap()
+
+/** A rail row on screen: shown, entering, or leaving until its exit finishes. */
+private class StepRailRowSlot(
+    val item: OpenCodeStepRailItem,
+    val visibility: MutableTransitionState<Boolean>,
+) {
+    val isGone: Boolean get() = visibility.isIdle && !visibility.currentState
 }
 
-private const val STEP_RAIL_ENTER_FADE_MS = 200
+/**
+ * Keeps rows that left the rail (a step folding away, Thinking giving way to a
+ * step) where they were until their exit animation finishes, and starts rows
+ * that joined hidden so they animate in. The first rows show at once, so a
+ * rail scrolled back into view does not replay its entrance.
+ */
+private class StepRailRowTracker {
+    private val states = HashMap<String, MutableTransitionState<Boolean>>()
+    private var slots: List<StepRailRowSlot> = emptyList()
+    private var primed = false
 
-private fun OpenCodeStepRailStatus.isRunningTone(): Boolean =
-    this == OpenCodeStepRailStatus.Running || this == OpenCodeStepRailStatus.Pending
+    /** Bumped when finished exits should be dropped. */
+    var version by mutableIntStateOf(0)
+        private set
 
-/** The rail segment behind one row; it starts and ends at the dot for the first and last row. */
+    fun prune() {
+        version++
+    }
+
+    fun update(
+        rows: List<OpenCodeStepRailItem>,
+        animate: Boolean,
+    ): List<StepRailRowSlot> {
+        val enters = animate && primed
+        primed = true
+        val ids = rows.mapTo(HashSet()) { it.id }
+        val emitted = HashSet<String>()
+        val merged = ArrayList<StepRailRowSlot>(rows.size + 2)
+        var next = 0
+
+        fun emitThrough(id: String?) {
+            while (next < rows.size) {
+                val row = rows[next++]
+                if (emitted.add(row.id)) {
+                    val state = states.getOrPut(row.id) { MutableTransitionState(!enters) }
+                    state.targetState = true
+                    merged += StepRailRowSlot(row, state)
+                }
+                if (row.id == id) return
+            }
+        }
+        for (slot in slots) {
+            val id = slot.item.id
+            when {
+                id in emitted -> Unit
+                id in ids -> emitThrough(id)
+                // Left the rail: keep it in place while it animates out.
+                animate && !slot.isGone -> {
+                    slot.visibility.targetState = false
+                    merged += slot
+                }
+                else -> states.remove(id)
+            }
+        }
+        emitThrough(null)
+        slots = merged
+        return merged
+    }
+}
+
+/**
+ * The rail segment behind one row; it starts and ends at the dot for the first
+ * and last row. Its ends and the branch connector move rather than snap.
+ */
 @Composable
 private fun Modifier.railLine(
     isFirst: Boolean,
     isLast: Boolean,
     branch: Boolean,
+    animate: Boolean,
 ): Modifier {
     val color = openCodeColor("border-weak-base")
+    val top by animateFloatAsState(if (isFirst) 0.5f else 0f, stepRailSpec(animate), label = "railTop")
+    val bottom by animateFloatAsState(if (isLast) 0.5f else 1f, stepRailSpec(animate), label = "railBottom")
+    val reach by animateFloatAsState(if (branch) 1f else 0f, stepRailSpec(animate), label = "railBranch")
     return drawBehind {
         // The dots sit at the start edge (mirrored by layout); drawBehind is physical.
         val x = layoutDirection.physicalX(StepRailDotSize.toPx() / 2, size.width)
         val branchX = layoutDirection.physicalX(StepRailBranchDotX.toPx(), size.width)
         val stroke = StepRailLineWidth.toPx()
         val center = size.height / 2
-        val top = if (isFirst) center else 0f
-        val bottom = if (isLast) center else size.height
-        if (bottom > top) drawLine(color, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
-        if (branch) drawLine(color, Offset(x, center), Offset(branchX, center), strokeWidth = stroke)
+        val topY = size.height * top
+        val bottomY = size.height * bottom
+        if (bottomY > topY) drawLine(color, Offset(x, topY), Offset(x, bottomY), strokeWidth = stroke)
+        if (reach > 0.01f) {
+            val end = x + (branchX - x) * reach
+            drawLine(color, Offset(x, center), Offset(end, center), strokeWidth = stroke)
+        }
     }
 }
 
@@ -272,23 +384,33 @@ private fun StepRowContainer(
 private fun StepRow(
     item: OpenCodeStepRailItem.Step,
     pulses: Boolean,
+    animate: Boolean,
     onTap: () -> Unit,
     modifier: Modifier,
 ) {
     val running = item.status.isInFlight
     val elapsed = rememberStepRailElapsed(item.startedAtMs, item.endedAtMs, ticking = running)?.takeIf { running }
+    // A branch slides out to its indent and back onto the rail when the step before it settles.
+    val textInset by animateDpAsState(
+        if (item.isBranch) StepRailBranchInset else StepRailTextInset,
+        stepRailSpec(animate),
+        label = "railTextInset",
+    )
+    val dotOffset by animateDpAsState(if (item.isBranch) StepRailBranchDotX else 0.dp, stepRailSpec(animate), label = "railDotOffset")
     StepRowContainer(
         label = stepRailAccessibilityLabel(item.title, item.status, item.interrupted, elapsed),
         onTap = onTap.takeIf { item.tappable },
         modifier = modifier,
-        textInset = if (item.isBranch) StepRailBranchInset else StepRailTextInset,
+        textInset = textInset,
         dot = {
-            StepRailDot(
-                status = item.status,
-                interrupted = item.interrupted,
-                pulses = pulses,
-                modifier = Modifier.offset(x = if (item.isBranch) StepRailBranchDotX else 0.dp),
-            )
+            Crossfade(
+                targetState = item.status to item.interrupted,
+                animationSpec = stepRailSpec(animate),
+                modifier = Modifier.offset(x = dotOffset),
+                label = "railDot",
+            ) { (status, interrupted) ->
+                StepRailDot(status = status, interrupted = interrupted, pulses = pulses)
+            }
         },
     ) {
         Row(
@@ -440,6 +562,7 @@ private fun ChildSessionRow(
 @Composable
 private fun FoldRow(
     item: OpenCodeStepRailItem.Fold,
+    animate: Boolean,
     onTap: () -> Unit,
     modifier: Modifier,
 ) {
@@ -469,7 +592,21 @@ private fun FoldRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = openCodeColor("text-weaker"), maxLines = 1)
+            // The count rolls as a step folds in.
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = {
+                    if (animate) {
+                        (fadeIn(stepRailTween()) + slideInVertically(stepRailTween()) { it / 2 })
+                            .togetherWith(fadeOut(stepRailTween()) + slideOutVertically(stepRailTween()) { -it / 2 })
+                    } else {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    }
+                },
+                label = "railFoldCount",
+            ) { text ->
+                Text(text = text, style = MaterialTheme.typography.bodyMedium, color = openCodeColor("text-weaker"), maxLines = 1)
+            }
             Icon(
                 imageVector = OpenCodeIcons.ChevronRight,
                 contentDescription = null,
