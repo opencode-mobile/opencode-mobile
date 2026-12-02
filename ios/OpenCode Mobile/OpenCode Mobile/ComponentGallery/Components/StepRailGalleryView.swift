@@ -2,6 +2,7 @@ import SwiftUI
 
 struct StepRailGalleryView: View {
     private enum Sample: String, CaseIterable, Identifiable {
+        case liveTurn = "Live turn"
         case oneRunning = "One running"
         case parallel = "Parallel + child"
         case folded = "Folded, failed"
@@ -10,7 +11,8 @@ struct StepRailGalleryView: View {
         var id: String { rawValue }
     }
 
-    @State private var sample: Sample = .oneRunning
+    @State private var sample: Sample = .liveTurn
+    @State private var tick = 0
     @State private var unfolded = false
     @State private var startMs = Int64(Date().timeIntervalSince1970 * 1000)
 
@@ -44,6 +46,15 @@ struct StepRailGalleryView: View {
     @ViewBuilder
     private func rail(for sample: Sample) -> some View {
         switch sample {
+        case .liveTurn:
+            let turn = StepRailGalleryLiveTurn.rows(at: tick, startMs: startMs)
+            OpenCodeStepRail(steps: turn.steps, isLive: true, thinking: turn.thinking)
+                .task {
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(StepRailGalleryLiveTurn.tickSeconds))
+                        tick += 1
+                    }
+                }
         case .oneRunning:
             OpenCodeStepRail(
                 steps: [
@@ -107,6 +118,65 @@ struct StepRailGalleryView: View {
                 ]
             )
         }
+    }
+}
+
+/// A scripted turn that loops: steps start and settle one after another, two
+/// run in parallel (the second branches, then rejoins the rail when the first
+/// settles), and settled steps fold once there are more than four.
+private enum StepRailGalleryLiveTurn {
+    static let tickSeconds = 1.0
+
+    private struct ScriptStep {
+        let id: String
+        let title: String
+        let detail: String?
+        let start: Int
+        let end: Int
+    }
+
+    private static let script: [ScriptStep] = [
+        ScriptStep(id: "s0", title: "Thought · 1.2s", detail: nil, start: 0, end: 1),
+        ScriptStep(id: "s1", title: "SessionChatView.swift", detail: nil, start: 1, end: 3),
+        ScriptStep(id: "s2", title: "Searching stepRail", detail: "14 matches", start: 3, end: 5),
+        ScriptStep(id: "s3", title: "Editing OpenCodeStepRail.swift", detail: nil, start: 5, end: 8),
+        ScriptStep(id: "s4", title: "Running swift build", detail: nil, start: 6, end: 10),
+        ScriptStep(id: "s5", title: "Package.swift", detail: nil, start: 10, end: 11),
+        ScriptStep(id: "s6", title: "Running swift test", detail: "12 passed", start: 12, end: 15),
+        ScriptStep(id: "s7", title: "Thought · 0.8s", detail: nil, start: 15, end: 16),
+    ]
+    private static let turnEndTick = 16
+    private static let loopTicks = 19
+    private static let foldThreshold = 4
+    private static let foldKeep = 3
+
+    static func rows(at tick: Int, startMs: Int64) -> (steps: [OpenCodeStepRailItem], thinking: Bool) {
+        let t = tick % loopTicks
+        let tickMs = Int64(tickSeconds * 1000)
+        let loopStartMs = startMs + Int64(tick - t) * tickMs
+        var previousRunning = false
+        let present = script.filter { $0.start <= t }.map { step -> (ScriptStep, Bool, Bool) in
+            let running = t < step.end
+            defer { previousRunning = running }
+            return (step, running, running && previousRunning)
+        }
+        let settled = present.filter { !$0.1 }
+        let foldCount = settled.count > foldThreshold ? settled.count - foldKeep : 0
+        let foldedIDs = Set(settled.prefix(foldCount).map(\.0.id))
+        var steps: [OpenCodeStepRailItem] = foldCount > 0 ? [.fold(count: foldCount)] : []
+        for (step, running, isBranch) in present where !foldedIDs.contains(step.id) {
+            steps.append(.step(
+                id: step.id,
+                title: step.title,
+                detail: running ? nil : step.detail,
+                status: running ? .running : .completed,
+                startedAtMs: loopStartMs + Int64(step.start) * tickMs,
+                isBranch: isBranch
+            ))
+        }
+        // The turn ends a tick after its last step settles; the rail then rests until the loop restarts.
+        let thinking = t <= turnEndTick && !present.contains { $0.1 }
+        return (steps, thinking)
     }
 }
 

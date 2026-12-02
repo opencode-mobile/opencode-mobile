@@ -58,6 +58,8 @@ enum OpenCodeStepRailItem: Equatable, Sendable, Identifiable {
 /// Step Rail (#779): an agent's work as one short line per step on a vertical
 /// rail with live status. Running steps tick their elapsed time every second;
 /// a running step right after another running step branches off the rail.
+/// Row changes (a step arriving, folding away, branching or settling) animate
+/// on one curve; under Reduce Motion they apply at once.
 struct OpenCodeStepRail: View {
     let steps: [OpenCodeStepRailItem]
     let isLive: Bool
@@ -88,6 +90,8 @@ struct OpenCodeStepRail: View {
         return steps + [.thinking]
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         let rows = rows
         VStack(alignment: .leading, spacing: 0) {
@@ -100,38 +104,48 @@ struct OpenCodeStepRail: View {
                     onFoldTap: onFoldTap,
                     onChildSessionTap: onChildSessionTap
                 )
-                // A step that joins running fades in, so its arrival reads as one change.
-                .modifier(StepRailEnterFade(enabled: item.joinsRunning))
+                .transition(StepRailMotion.rowTransition)
             }
         }
         .padding(.leading, StepRailMetrics.leadingInset)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Rows that join, leave (fold away) or branch glide instead of swapping in one frame.
+        .animation(reduceMotion ? nil : StepRailMotion.change, value: StepRailMotion.Signature(rows))
     }
 }
 
-private extension OpenCodeStepRailItem {
-    var joinsRunning: Bool {
-        guard case .step(_, _, _, let status, _, _, _, _, _, _, _) = self else { return false }
-        return status == .running || status == .pending
-    }
-}
+/// Step Rail motion: one curve for every row change, so a step folding away,
+/// the next step arriving and a branch settling read as one movement. Timing
+/// follows the Session Chat timeline arrival (`MessageListTimelineMotion`).
+private enum StepRailMotion {
+    static let change: Animation = .easeInOut(duration: MessageListTimelineMotion.arrivalDuration)
+    /// How far a row slides as it fades: in from below, out towards the top (the fold row).
+    static let travel: CGFloat = 8
 
-/// Fades a row in over 200 ms when it first appears, if `enabled` then; never under Reduce Motion.
-private struct StepRailEnterFade: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown: Bool
+    static let rowTransition: AnyTransition = .asymmetric(
+        insertion: .opacity.combined(with: .offset(y: travel)),
+        removal: .opacity.combined(with: .offset(y: -travel))
+    )
 
-    init(enabled: Bool) {
-        _shown = State(initialValue: !enabled)
-    }
+    /// What a rail animates on: the rows, their order, branching, status and fold count.
+    /// The elapsed tick is not part of it, so the per-second update never animates.
+    struct Signature: Equatable {
+        let keys: [String]
 
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown || reduceMotion ? 1 : 0)
-            .onAppear {
-                guard !shown else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { shown = true }
+        init(_ rows: [OpenCodeStepRailItem]) {
+            keys = rows.map { row in
+                switch row {
+                case .step(let id, _, _, let status, _, _, _, _, let isBranch, _, _):
+                    "\(id)|\(status.rawValue)|\(isBranch)"
+                case .childSession(let id, _, _, let status, _, _, _, _):
+                    "\(id)|\(status.rawValue)"
+                case .fold(let count, let status):
+                    "fold|\(count)|\(status.rawValue)"
+                case .thinking:
+                    "thinking"
+                }
             }
+        }
     }
 }
 
@@ -281,6 +295,7 @@ private struct StepRailRow: View {
         case .fold(let count, _):
             HStack(spacing: 4) {
                 Text(Self.earlierSteps(count))
+                    .contentTransition(.numericText(value: Double(count)))
                     .openCodeFont(.bodySecondary)
                     .foregroundStyle(OpenCodeColors.textWeaker)
                     .lineLimit(1)
@@ -312,20 +327,53 @@ private struct StepRailGutter: View {
             let midY = geometry.size.height / 2
             let dotX = isBranch ? StepRailMetrics.lineX + StepRailMetrics.branchIndent : StepRailMetrics.lineX
             ZStack(alignment: .topLeading) {
-                Path { path in
-                    path.move(to: CGPoint(x: StepRailMetrics.lineX, y: isFirst ? midY : 0))
-                    path.addLine(to: CGPoint(x: StepRailMetrics.lineX, y: isLast ? midY : geometry.size.height))
-                    if isBranch {
-                        path.move(to: CGPoint(x: StepRailMetrics.lineX, y: midY))
-                        path.addLine(to: CGPoint(x: dotX, y: midY))
-                    }
-                }
+                StepRailGutterLine(
+                    top: isFirst ? 0.5 : 0,
+                    bottom: isLast ? 0.5 : 1,
+                    branch: isBranch ? 1 : 0
+                )
                 .stroke(OpenCodeColors.borderWeakBase, lineWidth: StepRailMetrics.lineWidth)
 
                 StepRailDot(tone: dot)
                     .position(x: dotX, y: midY)
             }
         }
+    }
+}
+
+/// The rail line through a row, from `top` to `bottom` (fractions of the row
+/// height), and a branch connector `branch` of the way out to the branch dot.
+/// Animatable, so a row that stops being last, or a branch that joins the
+/// rail again, moves instead of snapping.
+private struct StepRailGutterLine: Shape {
+    var top: CGFloat
+    var bottom: CGFloat
+    var branch: CGFloat
+
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
+        get { AnimatablePair(AnimatablePair(top, bottom), branch) }
+        set {
+            top = newValue.first.first
+            bottom = newValue.first.second
+            branch = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let x = StepRailMetrics.lineX
+        let topY = rect.height * top
+        let bottomY = rect.height * bottom
+        if bottomY > topY {
+            path.move(to: CGPoint(x: x, y: topY))
+            path.addLine(to: CGPoint(x: x, y: bottomY))
+        }
+        if branch > 0.01 {
+            let midY = rect.height / 2
+            path.move(to: CGPoint(x: x, y: midY))
+            path.addLine(to: CGPoint(x: x + StepRailMetrics.branchIndent * branch, y: midY))
+        }
+        return path
     }
 }
 
