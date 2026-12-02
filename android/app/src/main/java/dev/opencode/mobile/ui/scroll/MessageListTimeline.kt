@@ -17,6 +17,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -54,6 +56,8 @@ internal class MessageListTimelineHandle(
     val bottomAnchorHeightPx: Int,
     val messageCount: Int,
     val userScrollConnection: NestedScrollConnection,
+    /** The reader holds a place away from the end: not following it and not scrolling. */
+    val isHoldingPlace: () -> Boolean = { false },
 )
 
 @Composable
@@ -129,6 +133,24 @@ internal fun rememberMessageListTimeline(
             autoFollowState = autoFollowState,
             scrollController = scrollController,
         )
+
+    val currentMessageCount by rememberUpdatedState(messageCount)
+    val currentAutoFollowEnabled by rememberUpdatedState(autoFollowEnabled)
+    val isHoldingPlace =
+        remember(listState, autoFollowState, scrollController, autoFollowTolerancePx, bottomAnchorHeightPx) {
+            {
+                val count = currentMessageCount
+                count > 0 &&
+                    !listState.isScrollInProgress &&
+                    !scrollController.isProgrammaticScrolling &&
+                    !autoFollowState.shouldEnsureLayoutEnd(autoFollowEnabled = currentAutoFollowEnabled) &&
+                    !listState.isPinnedToTimelineEnd(
+                        messageCount = count,
+                        tolerancePx = autoFollowTolerancePx,
+                        bottomAnchorHeightPx = bottomAnchorHeightPx,
+                    )
+            }
+        }
 
     MessageListInitialEndSnapEffect(
         listState = listState,
@@ -225,6 +247,7 @@ internal fun rememberMessageListTimeline(
         bottomAnchorHeightPx = bottomAnchorHeightPx,
         messageCount = messageCount,
         userScrollConnection = resolvedUserScroll.connection,
+        isHoldingPlace = isHoldingPlace,
     )
 }
 
@@ -258,10 +281,15 @@ internal fun <T> MessageListReversedTimelineColumn(
     // Oldest first, the turn indicator last: it sits below the newest message.
     val rowKeys = remember(items, indicatorKey) { items.map(key) + listOfNotNull(indicatorKey) }
     val arrivals = rememberMessageListArrivals(keys = rowKeys, following = timeline.isPinnedToEnd)
+    val growthHoldScope = rememberCoroutineScope()
+    val growthHold = remember(timeline.listState) { MessageListGrowthHoldTracker(growthHoldScope) }
 
     LazyColumn(
         state = timeline.listState,
-        modifier = modifier.nestedScroll(timeline.userScrollConnection),
+        modifier =
+            modifier
+                .nestedScroll(timeline.userScrollConnection)
+                .messageListGrowthHold(growthHold, timeline.listState, timeline.isHoldingPlace),
         reverseLayout = true,
         contentPadding = contentPadding,
     ) {
