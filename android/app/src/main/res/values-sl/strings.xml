@@ -2070,7 +2070,6 @@
     <string name="push_settings_action_setup_plugin">Nastavi</string>
     <string name="push_settings_status_plugin_installing">Čakanje na nalaganje vtičnika…</string>
     <string name="push_settings_status_using_plugin">Uporablja se vtičnik za obvestila OpenCode Mobile.</string>
-    <string name="push_action_always_allow">Vedno dovoli</string>
     <string name="push_action_answer">Odgovori</string>
     <string name="push_action_reply">Odgovori</string>
     <string name="push_action_failed">Pošiljanje ni uspelo. Odprite OpenCode in poskusite znova.</string>

@@ -51,7 +51,9 @@ class PushMessageTest {
         assertEquals("per_1", data.requestID)
         assertEquals("ses_child", data.replySessionID)
         assertEquals(listOf("git add .", "git push origin main"), data.resources)
-        assertEquals(listOf("once", "always", "reject"), data.offeredDecisions)
+        assertEquals(listOf("once", "always", "reject"), data.decisions)
+        // "Always allow" is answered in the app, never from a notification (#1176).
+        assertEquals(listOf("once", "reject"), data.offeredDecisions)
     }
 
     @Test

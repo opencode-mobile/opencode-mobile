@@ -25,6 +25,7 @@ class PushMessageHandler
         private val notifier: PushNotifier,
         private val clock: PushClock,
         private val activeConnectionManager: ActiveConnectionManager,
+        private val heldNotifications: PushHeldNotifications,
     ) {
         private class Opened(
             val ref: String,
@@ -51,10 +52,10 @@ class PushMessageHandler
 
         private suspend fun applyClear(opened: Opened) {
             val now = clock.nowMillis()
-            val removable =
-                opened.message.ids
-                    .map { PushLedger.key(opened.ref, it) }
-                    .filter { key -> ledger.update { it.clear(key, opened.message.time, now) } }
+            val named = opened.message.ids.map { PushLedger.key(opened.ref, it) }
+            // A held push the clear settles is not posted later; release checks the clear time too.
+            named.forEach { heldNotifications.drop(it) }
+            val removable = named.filter { key -> ledger.update { it.clear(key, opened.message.time, now) } }
             removable.forEach(notifier::cancel)
             DiagnosticLog.info(DiagnosticLogArea.Push, "push clear named=${opened.message.ids.size} cancelled=${removable.size}")
         }
@@ -76,12 +77,16 @@ class PushMessageHandler
                 skipped("older than shown or cleared")
                 return
             }
+            val target = PushTarget(opened.ref, opened.profileId, key, message.sessionID, message.directory, presentation.title)
             val profileIsActive = activeConnectionManager.currentProfile()?.id == opened.profileId
             if (VisibleSessionTracker.isVisible(message.sessionID, profileIsActive)) {
-                skipped("session on screen")
+                // Posted after all if the user leaves the session without answering (#1176).
+                val held = heldNotifications.hold(target, presentation, message.time)
+                skipped(if (held) "session on screen, held" else "session on screen")
+                // The user may have left between the check and the hold.
+                if (held) heldNotifications.release()
                 return
             }
-            val target = PushTarget(opened.ref, opened.profileId, key, message.sessionID, message.directory, presentation.title)
             notifier.post(target, presentation, message.time)
             DiagnosticLog.info(DiagnosticLogArea.Push, "push ${message.type} posted buttons=${presentation.actions.size}")
         }

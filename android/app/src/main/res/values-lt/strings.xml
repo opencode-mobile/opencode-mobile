@@ -2070,7 +2070,6 @@
     <string name="push_settings_action_setup_plugin">Nustatyti</string>
     <string name="push_settings_status_plugin_installing">Laukiama, kol bus įkeltas papildinys…</string>
     <string name="push_settings_status_using_plugin">Naudojamas OpenCode Mobile pranešimų papildinys.</string>
-    <string name="push_action_always_allow">Visada leisti</string>
     <string name="push_action_answer">Atsakyti</string>
     <string name="push_action_reply">Atsakyti</string>
     <string name="push_action_failed">Nepavyko išsiųsti. Atidarykite OpenCode ir bandykite dar kartą.</string>

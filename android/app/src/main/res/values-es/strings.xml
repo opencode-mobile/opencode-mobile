@@ -1968,7 +1968,6 @@
     <string name="push_settings_action_setup_plugin">Configurar</string>
     <string name="push_settings_status_plugin_installing">Esperando a que se cargue el plugin…</string>
     <string name="push_settings_status_using_plugin">Usando el plugin de notificaciones de OpenCode Mobile.</string>
-    <string name="push_action_always_allow">Permitir siempre</string>
     <string name="push_action_answer">Responder</string>
     <string name="push_action_reply">Responder</string>
     <string name="push_action_failed">No se pudo enviar. Abre OpenCode para volver a intentarlo.</string>

@@ -1866,7 +1866,6 @@
     <string name="push_settings_action_setup_plugin">Beállítás</string>
     <string name="push_settings_status_plugin_installing">Várakozás a bővítmény betöltésére…</string>
     <string name="push_settings_status_using_plugin">Az OpenCode Mobile értesítési bővítménye van használatban.</string>
-    <string name="push_action_always_allow">Engedélyezés mindig</string>
     <string name="push_action_answer">Válasz</string>
     <string name="push_action_reply">Válasz</string>
     <string name="push_action_failed">Nem sikerült elküldeni. Nyisd meg az OpenCode-ot az újrapróbáláshoz.</string>

@@ -68,7 +68,7 @@ sealed interface PushReplyRequest {
     fun isWellFormed(): Boolean =
         when (this) {
             is Permission ->
-                PushMessage.isSafeId(replySessionID) && PushMessage.isSafeId(requestID) && decision in setOf("once", "always", "reject")
+                PushMessage.isSafeId(replySessionID) && PushMessage.isSafeId(requestID) && decision in PushMessage.NOTIFICATION_DECISIONS
             is Option -> PushMessage.isSafeId(replySessionID) && PushMessage.isSafeId(formID)
             is Answer -> PushMessage.isSafeId(replySessionID) && PushMessage.isSafeId(formID)
             is Prompt -> PushMessage.isSafeId(sessionID)

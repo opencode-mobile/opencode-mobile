@@ -2087,7 +2087,6 @@
     <!-- Notifications setting note when this phone is registered through the notifications plugin. -->
     <string name="push_settings_status_using_plugin">Using the OpenCode Mobile notifications plugin.</string>
     <!-- Notification button: approve this permission request and save its patterns for the project. -->
-    <string name="push_action_always_allow">Always allow</string>
     <!-- Notification button that opens a text field to answer an agent's question. -->
     <string name="push_action_answer">Answer</string>
     <!-- Notification button that opens a text field to send a new message to a finished session. -->

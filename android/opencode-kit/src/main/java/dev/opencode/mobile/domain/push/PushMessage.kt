@@ -42,10 +42,14 @@ data class PushMessage(
         val decisions: List<String>,
         val truncated: Boolean,
     ) : Details {
-        /** Listed decisions this app can send; a truncated request may only be refused from a notification. */
+        /**
+         * Listed decisions a notification offers: Allow once and Deny. "Always allow" stays in the
+         * app, where the user sees what it would allow from then on. A truncated request may only
+         * be refused from a notification.
+         */
         val offeredDecisions: List<String>
             get() {
-                val known = decisions.distinct().filter { it == "once" || it == "always" || it == "reject" }
+                val known = decisions.distinct().filter { it in NOTIFICATION_DECISIONS }
                 return if (truncated) known.filter { it == "reject" } else known
             }
     }
@@ -116,6 +120,9 @@ data class PushMessage(
     companion object {
         /** The message format version this app reads. */
         const val CURRENT_VERSION = 1
+
+        /** The permission decisions a notification button can send. */
+        val NOTIFICATION_DECISIONS = listOf("once", "reject")
 
         private val plainId = Regex("[A-Za-z0-9_-]{1,200}")
         private val reader = Json { ignoreUnknownKeys = true }

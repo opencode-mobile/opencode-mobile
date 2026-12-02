@@ -87,6 +87,8 @@ final class PushNotificationService: PushNotificationSettingsServing {
     private let pluginWaiter: PushPluginWaiter
     /// Plugin setups waiting for `info`, by profile. They outlive the settings screen.
     private var pluginSetups: [String: Task<PushRegistrationOutcome, Never>] = [:]
+    /// Permission and question pushes not shown because their session was on screen (#1176).
+    private var held = PushHeld<HeldPushNotification>()
 
     init(
         messaging: any PushMessaging,
@@ -301,6 +303,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
         guard let record = await registration.record(profileID: profile.id) else { return }
         let connection = await connection(for: profile)
         await registration.forget(profileID: profile.id, connection: connection)
+        held.forget(ref: record.ref)
         await removeDelivered { $0.ref == record.ref }
     }
 
@@ -311,6 +314,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
             await forget(profile: profile)
         }
         await registration.forgetAll()
+        held = PushHeld()
         center.removeAllDeliveredNotifications()
     }
 
@@ -330,7 +334,90 @@ final class PushNotificationService: PushNotificationSettingsServing {
             focusedSessionID: focusedSessionID(),
             appActive: UIApplication.shared.applicationState == .active
         )
-        return onScreen ? [] : visible
+        guard onScreen else { return visible }
+        // Posted after all if the user leaves the session without answering (#1176).
+        if let entry = HeldPushNotification.entry(
+            for: notification.request,
+            target: target,
+            profileID: profileID,
+            sessionID: sessionID,
+            now: Self.nowMs()
+        ) {
+            held.hold(entry, now: Self.nowMs())
+        }
+        return []
+    }
+
+    /// Session Chat let go of a session, or the app left the foreground: posts what was held for
+    /// sessions no longer on screen, unless it was answered meanwhile (#1176).
+    func releaseHeld() async {
+        let activeProfileID = activeProfileID()
+        let focusedSessionID = focusedSessionID()
+        let appActive = UIApplication.shared.applicationState == .active
+        let leaving = held.release(now: Self.nowMs()) { profileID, sessionID in
+            PushForegroundPolicy.isOnScreen(
+                profileID: profileID,
+                sessionID: sessionID,
+                activeProfileID: activeProfileID,
+                focusedSessionID: focusedSessionID,
+                appActive: appActive
+            )
+        }
+        guard !leaving.isEmpty else { return }
+        let ledger = ledger
+        let decided = await PushHeld.decide(
+            leaving,
+            clearTime: { key in ledger.update { $0.clearTime(key: key) } },
+            waiting: { [weak self] profileID, replySessionID in
+                await self?.waitingIDs(profileID: profileID, replySessionID: replySessionID)
+            }
+        )
+        for entry in decided.post {
+            let request = UNNotificationRequest(
+                identifier: entry.payload.identifier,
+                content: entry.payload.content(),
+                trigger: nil
+            )
+            do {
+                try await center.add(request)
+            } catch {
+                DiagnosticLog.warning(.connection, "push held notification not posted")
+            }
+        }
+        for entry in decided.settled {
+            ledger.update { $0.markRemoved(key: entry.key) }
+        }
+        DiagnosticLog.info(.connection, "push held released posted=\(decided.post.count) settled=\(decided.settled.count)")
+    }
+
+    /// The app went to the background: release what is held while the system still lets it run.
+    func appEnteredBackground() async {
+        let application = UIApplication.shared
+        let task = application.beginBackgroundTask(withName: "push.held")
+        await releaseHeld()
+        if task != .invalid { application.endBackgroundTask(task) }
+    }
+
+    /// Permission and form ids waiting in a session, or nil when the server couldn't be asked.
+    private func waitingIDs(profileID: String, replySessionID: String) async -> Set<String>? {
+        guard let profile = await profile(id: profileID),
+              let connection = await PushReplyAddress.connection(for: profile, probing: probing)
+        else { return nil }
+        let client = SessionStateAPIClient(fixedConnection: connection)
+        do {
+            let permissions = try await client.pendingPermissions(sessionID: replySessionID).map(\.id)
+            let forms = try await client.pendingForms(sessionID: replySessionID).map(\.id)
+            return Set(permissions + forms)
+        } catch SessionStateAPIError.httpStatus(404, _) {
+            // The session is gone, and its requests with it.
+            return []
+        } catch {
+            return nil
+        }
+    }
+
+    private static func nowMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000)
     }
 
     // MARK: Responding
@@ -417,6 +504,8 @@ final class PushNotificationService: PushNotificationSettingsServing {
             nowMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
         guard case let .clear(keys) = decision, !keys.isEmpty else { return .noData }
+        // A held push the clear settles is not posted later; release checks the clear time too.
+        keys.forEach { held.drop(key: $0) }
         let removing = Set(keys)
         await removeDelivered { removing.contains($0.key) }
         return .newData
@@ -525,6 +614,62 @@ enum PushReplyAddress {
     }
 }
 
+/// A push skipped because its session was on screen, as it is posted again later (#1176).
+struct HeldPushNotification: Equatable, Sendable {
+    let identifier: String
+    let title: String
+    let body: String
+    let threadIdentifier: String
+    let categoryIdentifier: String
+    let targetValue: String
+
+    /// Nil for a push that doesn't wait on an answer (a finished turn): the user saw it happen.
+    static func entry(
+        for request: UNNotificationRequest,
+        target: PushNotificationTarget,
+        profileID: String,
+        sessionID: String,
+        now: Int64
+    ) -> PushHeld<HeldPushNotification>.Entry? {
+        let requestID: String? = switch target.type {
+        case "permission": target.requestID
+        case "form": target.formID
+        default: nil
+        }
+        guard let requestID, let replySessionID = target.replySessionID else { return nil }
+        let content = request.content
+        return PushHeld.Entry(
+            key: target.key,
+            profileID: profileID,
+            sessionID: sessionID,
+            time: target.time,
+            requestID: requestID,
+            replySessionID: replySessionID,
+            heldAt: now,
+            payload: HeldPushNotification(
+                identifier: request.identifier,
+                title: content.title,
+                body: content.body,
+                threadIdentifier: content.threadIdentifier,
+                categoryIdentifier: content.categoryIdentifier,
+                targetValue: target.userInfoValue
+            )
+        )
+    }
+
+    /// The notification as it was delivered: same text, buttons, thread and target, with a sound.
+    func content() -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.threadIdentifier = threadIdentifier
+        content.categoryIdentifier = categoryIdentifier
+        content.sound = .default
+        content.userInfo = [PushNotificationTarget.userInfoKey: targetValue]
+        return content
+    }
+}
+
 /// The notification that replaces one whose button failed.
 enum PushFailureNotification {
     /// `original` with the failure said first. The category (its buttons), thread and target
@@ -607,6 +752,10 @@ enum PushNotificationAction: Equatable {
         fieldType == "multiselect" ? .choices([value]) : .text(value)
     }
 
+    /// A reply to a finished turn steers, as the composer does by default and as Android does: it
+    /// reaches the agent at once when the session is idle, and at its next step when it runs.
+    static let promptDelivery: SessionStateAPIClient.Delivery = .steer
+
     var logName: String {
         switch self {
         case let .permission(_, _, decision): "permission.\(decision.rawValue)"
@@ -622,7 +771,7 @@ enum PushNotificationAction: Equatable {
         case let .form(sessionID, formID, key, answer):
             try await client.replyToForm(sessionID: sessionID, formID: formID, answer: [key: answer])
         case let .prompt(sessionID, text):
-            _ = try await client.prompt(sessionID: sessionID, text: text, delivery: .queue)
+            _ = try await client.prompt(sessionID: sessionID, text: text, delivery: Self.promptDelivery)
         }
     }
 }
@@ -659,7 +808,7 @@ enum PushNotificationCategories {
         for (identifier, decisions) in PushCategory.allPermissionCategories {
             categories.insert(UNNotificationCategory(
                 identifier: identifier,
-                actions: decisions.map { action(for: $0) },
+                actions: decisions.compactMap { action(for: $0) },
                 intentIdentifiers: [],
                 options: []
             ))
@@ -679,7 +828,8 @@ enum PushNotificationCategories {
         return categories
     }
 
-    static func action(for decision: PushPermissionDecision) -> UNNotificationAction {
+    /// Nil for "Always allow": a notification offers Allow once and Deny only.
+    static func action(for decision: PushPermissionDecision) -> UNNotificationAction? {
         switch decision {
         case .once:
             UNNotificationAction(
@@ -688,11 +838,7 @@ enum PushNotificationCategories {
                 options: [.authenticationRequired]
             )
         case .always:
-            UNNotificationAction(
-                identifier: PushAction.allowAlways,
-                title: String(localized: "push.action.always_allow", defaultValue: "Always allow"),
-                options: [.authenticationRequired]
-            )
+            nil
         case .reject:
             UNNotificationAction(
                 identifier: PushAction.deny,

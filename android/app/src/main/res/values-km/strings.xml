@@ -1764,7 +1764,6 @@
     <string name="push_settings_action_setup_plugin">រៀបចំ</string>
     <string name="push_settings_status_plugin_installing">កំពុងរង់ចាំកម្មវិធីជំនួយផ្ទុក…</string>
     <string name="push_settings_status_using_plugin">កំពុងប្រើកម្មវិធីជំនួយការជូនដំណឹង OpenCode Mobile។</string>
-    <string name="push_action_always_allow">អនុញ្ញាតជានិច្ច</string>
     <string name="push_action_answer">ឆ្លើយ</string>
     <string name="push_action_reply">តប</string>
     <string name="push_action_failed">មិនអាចផ្ញើបានទេ។ សូមបើក OpenCode ដើម្បីព្យាយាមម្ដងទៀត។</string>

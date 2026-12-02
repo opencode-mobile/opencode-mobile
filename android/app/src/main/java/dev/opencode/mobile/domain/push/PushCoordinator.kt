@@ -27,6 +27,7 @@ class PushCoordinator
         private val remotes: ProfilePushRemotes,
         private val notifier: PushNotifier,
         private val ledger: FilePushLedgerStore,
+        private val heldNotifications: PushHeldNotifications,
     ) : DefaultLifecycleObserver,
         PushProfileCleanup {
         /** App-lifetime work: registration and reconcile outlive any screen. */
@@ -37,6 +38,10 @@ class PushCoordinator
             if (started) return
             started = true
             ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+            // Leaving a session, or the app, posts what was held while it was on screen (#1176).
+            scope.launch {
+                VisibleSessionTracker.visible.collect { logFailures("held release") { heldNotifications.release() } }
+            }
         }
 
         override fun onStart(owner: LifecycleOwner) {
@@ -58,6 +63,7 @@ class PushCoordinator
             val record = registration.record(profileId) ?: return
             val profile = remotes.profile(profileId)
             notifier.cancelRef(record.ref)
+            heldNotifications.forgetRef(record.ref)
             ledger.update { it.forgetRef(record.ref) to Unit }
             // Off the caller's lock: the DELETE may wait on the network.
             scope.launch {

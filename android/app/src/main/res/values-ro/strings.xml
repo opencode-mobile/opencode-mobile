@@ -1968,7 +1968,6 @@
     <string name="push_settings_action_setup_plugin">Configurează</string>
     <string name="push_settings_status_plugin_installing">Se așteaptă încărcarea pluginului…</string>
     <string name="push_settings_status_using_plugin">Se folosește pluginul de notificări OpenCode Mobile.</string>
-    <string name="push_action_always_allow">Permite mereu</string>
     <string name="push_action_answer">Răspunde</string>
     <string name="push_action_reply">Răspunde</string>
     <string name="push_action_failed">Nu s-a putut trimite. Deschide OpenCode ca să încerci din nou.</string>

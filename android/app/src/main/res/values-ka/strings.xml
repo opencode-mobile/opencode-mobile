@@ -1866,7 +1866,6 @@
     <string name="push_settings_action_setup_plugin">დაყენება</string>
     <string name="push_settings_status_plugin_installing">ველოდებით დანამატის ჩატვირთვას…</string>
     <string name="push_settings_status_using_plugin">გამოიყენება OpenCode Mobile-ის შეტყობინებების დანამატი.</string>
-    <string name="push_action_always_allow">ყოველთვის დაშვება</string>
     <string name="push_action_answer">პასუხი</string>
     <string name="push_action_reply">პასუხის გაცემა</string>
     <string name="push_action_failed">გაგზავნა ვერ მოხერხდა. ხელახლა საცდელად გახსენით OpenCode.</string>

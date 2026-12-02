@@ -45,8 +45,14 @@ struct OpenCode_MobileApp: App {
                         .accessibilityHidden(true)
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    guard phase == .active else { return }
-                    Task { await Container.shared.pushNotificationService().appBecameActive() }
+                    switch phase {
+                    case .active:
+                        Task { await Container.shared.pushNotificationService().appBecameActive() }
+                    case .background:
+                        Task { await Container.shared.pushNotificationService().appEnteredBackground() }
+                    default:
+                        break
+                    }
                 }
         }
         .commands {

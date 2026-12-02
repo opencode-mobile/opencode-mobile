@@ -1866,7 +1866,6 @@
     <string name="push_settings_action_setup_plugin">සකසන්න</string>
     <string name="push_settings_status_plugin_installing">ප්ලගිනය පූරණය වන තෙක් රැඳී සිටිමින්…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile දැනුම්දීම් ප්ලගිනය භාවිත කරමින්.</string>
-    <string name="push_action_always_allow">සැමවිට ඉඩ දෙන්න</string>
     <string name="push_action_answer">පිළිතුරු දෙන්න</string>
     <string name="push_action_reply">පිළිතුරු යවන්න</string>
     <string name="push_action_failed">යැවිය නොහැකි විය. නැවත උත්සාහ කිරීමට OpenCode විවෘත කරන්න.</string>
