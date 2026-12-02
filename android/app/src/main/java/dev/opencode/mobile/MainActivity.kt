@@ -87,6 +87,14 @@ class MainActivity : FragmentActivity() {
         PushDeepLinks.offerLaunch(intent, restored = savedInstanceState != null)
 
         enableEdgeToEdge()
+        // Screens move above the keyboard through Compose's IME insets. Below API 30 the system
+        // only reports those insets when the window asks for adjustResize; with the manifest's
+        // adjustNothing the IME inset stays 0 and the keyboard covers the composer. Edge-to-edge
+        // keeps the window full size, so adjustResize here only turns the insets on. API 30+
+        // reports them in any mode and keeps the manifest setting.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
         // API 24–32: a language picked in Settings › Language shows once the activity recreates.
         // From API 33 the framework recreates it and this never emits.
         lifecycleScope.launch {
