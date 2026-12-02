@@ -468,6 +468,7 @@ where Item.ID == String {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isCoveredByNavigation = true
+        stopFollowGlide()
         if let collectionView {
             // A pending deceleration end or idle check must not read cover
             // geometry as the user reaching the end.
@@ -634,13 +635,17 @@ where Item.ID == String {
             isRestoringOlderPrepend = true
         }
         // Rows new at the newest edge while following: they fade and rise in when displayed.
-        // Not on open, older pages, or while the reader holds a place up the thread.
-        if MessageListTimelineMotion.arrivalEnabled,
-           !UIAccessibility.isReduceMotionEnabled,
-           hasCompletedInitialScroll, !isSettlingInitialLoad, !isOlderPrepend,
+        // Not on open or while the reader holds a place up the thread. `arrivalIDs` ignores
+        // an older page on its own, so an update that prepends a page and appends a row
+        // still fades the new row in, as on Android.
+        if !UIAccessibility.isReduceMotionEnabled,
+           hasCompletedInitialScroll, !isSettlingInitialLoad,
            scrollController?.isPinnedToEnd == true || isFollowGliding
         {
-            pendingArrivalIDs = Set(newOrderedIDs.suffix(2).filter { !previousIDSet.contains($0) })
+            pendingArrivalIDs = MessageListTimelineMotion.arrivalIDs(
+                previous: previousOrderedIDs,
+                next: newOrderedIDs
+            )
         } else {
             pendingArrivalIDs = []
         }
@@ -964,6 +969,8 @@ where Item.ID == String {
         else { return }
         preservedOffsetY = nil
         pendingRevealID = id
+        // A follow glide would drag the offset back to the end and cancel the reveal scroll.
+        stopFollowGlide()
         let visible = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
         if visible.contains(attributes.frame) {
             // Already on screen: no scroll animation will end, so flash now.
@@ -1028,7 +1035,11 @@ where Item.ID == String {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        reportGeometry()
+        // A follow glide reports when it starts and stops (always "at the end"); reporting
+        // each of its frames would only republish the same geometry to SwiftUI.
+        if !isFollowGliding {
+            reportGeometry()
+        }
         guard scrollView.isDragging || scrollView.isTracking else { return }
         scrollController?.beginUserScrolling()
         scrollController?.noteUserScrollOffset(scrollView.contentOffset.y)
@@ -1394,11 +1405,11 @@ where Item.ID == String {
     /// Following the end in a list taller than the viewport, with nobody touching it.
     /// Short threads keep the bottom-alignment inset path; open settle keeps snapping.
     private var canFollowGlide: Bool {
-        MessageListTimelineMotion.followGlideEnabled
-            && !UIAccessibility.isReduceMotionEnabled
+        !UIAccessibility.isReduceMotionEnabled
             && hasCompletedInitialScroll
             && !isSettlingInitialLoad
             && !isRestoringOlderPrepend
+            && pendingRevealID == nil
             && !isHoldingUserScrollPlace
             && !isCoveredByNavigation
             && bottomAlignmentTopInset < 0.5
@@ -1420,7 +1431,13 @@ where Item.ID == String {
             return isFollowGliding && distance > 0.5
         }
         if followGlideLink == nil {
-            let link = CADisplayLink(target: self, selector: #selector(stepFollowGlide(_:)))
+            let proxy = MessageListTimelineDisplayLinkProxy(owner: self) { owner, link in
+                owner.stepFollowGlide(link)
+            }
+            let link = CADisplayLink(
+                target: proxy,
+                selector: #selector(MessageListTimelineDisplayLinkProxy.step(_:))
+            )
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
             followGlideLastTimestamp = 0
             link.add(to: .main, forMode: .common)
@@ -1430,7 +1447,7 @@ where Item.ID == String {
         return true
     }
 
-    @objc private func stepFollowGlide(_ link: CADisplayLink) {
+    private func stepFollowGlide(_ link: CADisplayLink) {
         guard canFollowGlide else {
             stopFollowGlide()
             return
@@ -1441,10 +1458,8 @@ where Item.ID == String {
             ? link.targetTimestamp - link.timestamp
             : link.timestamp - followGlideLastTimestamp
         followGlideLastTimestamp = link.timestamp
-        let k = 1 - exp(-max(dt, 0) / MessageListTimelineMotion.followGlideTimeConstant)
-        var next = y + (target - y) * k
-        let done = abs(target - next) < 0.5
-        if done { next = target }
+        let next = MessageListTimelineMotion.followGlideStep(from: y, to: target, dt: dt)
+        let done = next == target
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         UIView.performWithoutAnimation {
@@ -1485,7 +1500,17 @@ where Item.ID == String {
         cell.contentView.alpha = 0
         cell.contentView.transform = CGAffineTransform(translationX: 0, y: MessageListTimelineMotion.arrivalRise)
         // willDisplay runs inside the apply's performWithoutAnimation; animate on the next turn.
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self, weak cell] in
+            guard let self, let cell else { return }
+            // The cell may have been reused for another row before this turn: settle it
+            // without animating rather than fade in the wrong row.
+            guard let indexPath = self.collectionView.indexPath(for: cell),
+                  self.dataSource.itemIdentifier(for: indexPath) == id
+            else {
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+                return
+            }
             UIView.animate(
                 withDuration: MessageListTimelineMotion.arrivalDuration,
                 delay: 0,

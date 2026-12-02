@@ -249,7 +249,15 @@ internal fun <T> MessageListReversedTimelineColumn(
         ) -> Unit,
 ) {
     val bottomAnchorHeight = MessageListTimelineDefaults.bottomAnchorHeight
-    val arrivals = rememberMessageListArrivals()
+    val indicatorKey =
+        when {
+            statusIndicatorKey != null && statusIndicatorContent != null -> statusIndicatorKey
+            workingIndicatorKey != null && workingIndicatorContent != null -> workingIndicatorKey
+            else -> null
+        }
+    // Oldest first, the turn indicator last: it sits below the newest message.
+    val rowKeys = remember(items, indicatorKey) { items.map(key) + listOfNotNull(indicatorKey) }
+    val arrivals = rememberMessageListArrivals(keys = rowKeys, following = timeline.isPinnedToEnd)
 
     LazyColumn(
         state = timeline.listState,
@@ -262,13 +270,15 @@ internal fun <T> MessageListReversedTimelineColumn(
         }
         if (statusIndicatorKey != null && statusIndicatorContent != null) {
             item(key = statusIndicatorKey) {
-                Box(messageListRowMotion(arriving = arrivals.isArrival(statusIndicatorKey))) {
+                val arriving = rememberMessageListRowArriving(arrivals, statusIndicatorKey)
+                Box(messageListRowMotion(arriving = arriving)) {
                     statusIndicatorContent()
                 }
             }
         } else if (workingIndicatorKey != null && workingIndicatorContent != null) {
             item(key = workingIndicatorKey) {
-                Box(messageListRowMotion(arriving = arrivals.isArrival(workingIndicatorKey))) {
+                val arriving = rememberMessageListRowArriving(arrivals, workingIndicatorKey)
+                Box(messageListRowMotion(arriving = arriving)) {
                     workingIndicatorContent()
                 }
             }
@@ -286,8 +296,7 @@ internal fun <T> MessageListReversedTimelineColumn(
                     !statusTakesSpace &&
                     workingIndicatorContent == null
             val itemKey = key(item)
-            // Only the newest edge plays the enter animation; older pages load in place.
-            val arriving = remember(itemKey) { arrivals.isArrival(itemKey) && reversedIndex <= 1 }
+            val arriving = rememberMessageListRowArriving(arrivals, itemKey)
             Box(messageListRowMotion(arriving = arriving)) {
                 itemContent(
                     item,
