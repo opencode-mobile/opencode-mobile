@@ -115,13 +115,14 @@ fun ServerNotificationsContent(
                 onClick = { onSelect(level) },
             )
         }
-        ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings, onSetUpPlugin)
+        ServerNotificationsNotice(state.status, state.relayOrigin, onRetry, onOpenSystemSettings, onSetUpPlugin)
     }
 }
 
 @Composable
 private fun ServerNotificationsNotice(
     status: ServerNotificationsStatus,
+    relayOrigin: String?,
     onRetry: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     onSetUpPlugin: () -> Unit,
@@ -142,7 +143,7 @@ private fun ServerNotificationsNotice(
                 )
             ServerNotificationsStatus.PluginNeeded ->
                 Triple(
-                    stringResource(R.string.push_settings_status_plugin_needed),
+                    pluginNeededText(relayOrigin),
                     OpenCodeInlineNoticeAction(stringResource(R.string.push_settings_action_setup_plugin), onSetUpPlugin),
                     OpenCodeInlineNoticeTone.Neutral,
                 )
@@ -151,7 +152,7 @@ private fun ServerNotificationsNotice(
             ServerNotificationsStatus.UsingPlugin ->
                 Triple(stringResource(R.string.push_settings_status_using_plugin), null, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.Failed ->
-                Triple(stringResource(R.string.push_settings_status_failed), retry, OpenCodeInlineNoticeTone.Error)
+                Triple(stringResource(R.string.push_settings_status_retry_later), retry, OpenCodeInlineNoticeTone.Error)
         }
     OpenCodeInlineNotice(
         message = message,
@@ -164,6 +165,17 @@ private fun ServerNotificationsNotice(
                 .padding(horizontal = 16.dp)
                 .testTag("serverNotificationsNotice"),
     )
+}
+
+/**
+ * The plugin note, and the alternative: the server owner allows this app's relay
+ * (anomalyco/opencode#67567, after opencode 2.4.3).
+ */
+@Composable
+private fun pluginNeededText(relayOrigin: String?): String {
+    val needed = stringResource(R.string.push_settings_status_plugin_needed)
+    if (relayOrigin == null) return needed
+    return needed + "\n" + stringResource(R.string.push_settings_status_plugin_needed_relay, relayOrigin)
 }
 
 @Composable
@@ -229,7 +241,13 @@ private fun ServerNotificationsUnavailablePreview() {
 private fun ServerNotificationsPluginNeededPreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
-            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.PluginNeeded),
+            state =
+                ServerNotificationsUiState(
+                    "Studio",
+                    PushLevel.NeedsMe,
+                    ServerNotificationsStatus.PluginNeeded,
+                    relayOrigin = "https://relay.example.com",
+                ),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},

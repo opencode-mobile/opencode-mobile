@@ -322995,390 +322995,6 @@
         }
       }
     },
-    "push.settings.status.failed" : {
-      "comment" : "Notifications setting note when turning notifications on or off failed.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ማሳወቂያዎችን መቀየር አልተቻለም። ግንኙነቱን ያረጋግጡ እና እንደገና ይሞክሩ።"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعذّر تغيير الإشعارات. تحقق من الاتصال وحاول مرة أخرى."
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildirişləri dəyişmək alınmadı. Bağlantını yoxlayın və yenidən cəhd edin."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Известията не могат да бъдат променени. Проверете връзката и опитайте отново."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বিজ্ঞপ্তি পরিবর্তন করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nije moguće promijeniti obavještenja. Provjeri vezu i pokušaj ponovo."
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No s’han pogut canviar les notificacions. Comprova la connexió i torna-ho a provar."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oznámení se nepodařilo změnit. Zkontrolujte připojení a zkuste to znovu."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meddelelserne kunne ikke ændres. Tjek forbindelsen, og prøv igen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benachrichtigungen konnten nicht geändert werden. Prüfe die Verbindung und versuche es erneut."
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ނޮޓިފިކޭޝަންތައް ބަދަލު ނުކުރެވުނު. ކަނެކްޝަން ޗެކްކޮށް އަލުން ޖައްސަވާ."
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "བརྡ་བསྐུལ་ཚུ་བསྒྱུར་མ་ཚུགས། མཐུད་ལམ་ཞིབ་དཔྱད་འབད་ཞིནམ་ལས་ལོག་འབད།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δεν ήταν δυνατή η αλλαγή των ειδοποιήσεων. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t change notifications. Check the connection and try again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron cambiar las notificaciones. Comprueba la conexión y vuelve a intentarlo."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teavitusi ei õnnestunud muuta. Kontrolli ühendust ja proovi uuesti."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تغییر اعلان‌ها ممکن نشد. اتصال را بررسی کنید و دوباره امتحان کنید."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ilmoituksia ei voitu muuttaa. Tarkista yhteys ja yritä uudelleen."
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tað bar ikki til at broyta fráboðanir. Kanna sambandið og royn aftur."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de modifier les notifications. Vérifiez la connexion et réessayez."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לא ניתן לשנות את ההתראות. בדוק את החיבור ונסה שוב."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सूचनाएँ नहीं बदली जा सकीं। कनेक्शन जाँचें और फिर से कोशिश करें।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nije moguće promijeniti obavijesti. Provjeri vezu i pokušaj ponovno."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nem sikerült módosítani az értesítéseket. Ellenőrizd a kapcsolatot, és próbáld újra."
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Չհաջողվեց փոխել ծանուցումները։ Ստուգեք կապը և նորից փորձեք։"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak dapat mengubah notifikasi. Periksa koneksi dan coba lagi."
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekki tókst að breyta tilkynningum. Athugaðu tenginguna og reyndu aftur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile modificare le notifiche. Controlla la connessione e riprova."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通知を変更できませんでした。接続を確認して、もう一度お試しください。"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "შეტყობინებების შეცვლა ვერ მოხერხდა. შეამოწმეთ კავშირი და ხელახლა სცადეთ."
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "មិនអាចប្ដូរការជូនដំណឹងបានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្ដងទៀត។"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "알림을 변경할 수 없어요. 연결을 확인하고 다시 시도하세요."
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ບໍ່ສາມາດປ່ຽນການແຈ້ງເຕືອນໄດ້. ກວດສອບການເຊື່ອມຕໍ່ ແລ້ວລອງໃໝ່."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nepavyko pakeisti pranešimų. Patikrinkite ryšį ir bandykite dar kartą."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neizdevās mainīt paziņojumus. Pārbaudi savienojumu un mēģini vēlreiz."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Известувањата не може да се сменат. Проверете ја врската и обидете се повторно."
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мэдэгдлийг өөрчилж чадсангүй. Холболтоо шалгаад дахин оролдоно уу."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak dapat menukar notifikasi. Semak sambungan dan cuba lagi."
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "အကြောင်းကြားချက်များကို ပြောင်း၍မရပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kunne ikke endre varsler. Sjekk tilkoblingen og prøv igjen."
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सूचनाहरू परिवर्तन गर्न सकिएन। जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kan meldingen niet wijzigen. Controleer de verbinding en probeer het opnieuw."
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نوٹیفکیشن بدلے نہیں جا سکے۔ کنکشن چیک کرو تے فیر کوشش کرو۔"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie udało się zmienić powiadomień. Sprawdź połączenie i spróbuj ponownie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível alterar as notificações. Verifique a conexão e tente de novo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu s-au putut schimba notificările. Verifică conexiunea și încearcă din nou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось изменить уведомления. Проверьте подключение и повторите попытку."
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "දැනුම්දීම් වෙනස් කළ නොහැකි විය. සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upozornenia sa nepodarilo zmeniť. Skontrolujte pripojenie a skúste to znova."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obvestil ni bilo mogoče spremeniti. Preverite povezavo in poskusite znova."
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Njoftimet nuk u ndryshuan dot. Kontrollo lidhjen dhe provo sërish."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Није могуће променити обавештења. Проверите везу и покушајте поново."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Det gick inte att ändra aviseringar. Kontrollera anslutningen och försök igen."
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Огоҳиҳоро тағйир додан нашуд. Пайвастро санҷед ва бори дигар кӯшиш кунед."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปลี่ยนการแจ้งเตือนไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildirişleri üýtgedip bolmady. Baglanyşygy barlaň we täzeden synanyşyň."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildirimler değiştirilemedi. Bağlantıyı kontrol et ve tekrar dene."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не вдалося змінити сповіщення. Перевірте з’єднання та спробуйте ще раз."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اطلاعات تبدیل نہیں ہو سکیں۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bildirishnomalarni o‘zgartirib bo‘lmadi. Ulanishni tekshiring va qayta urinib ko‘ring."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể thay đổi thông báo. Hãy kiểm tra kết nối và thử lại."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法更改通知。请检查连接后重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法變更通知。請檢查連線後再試一次。"
-          }
-        }
-      }
-    },
     "push.settings.status.permission_denied" : {
       "comment" : "Notifications setting note when the system permission is denied; shown with an Open Settings button.",
       "extractionState" : "manual",
@@ -324531,6 +324147,390 @@
         }
       }
     },
+    "push.settings.status.plugin_needed.relay" : {
+      "comment" : "Second line of the plugin note: the alternative to installing the plugin. The argument is this app's notification relay address, such as https://relay.example.com. Keep OPENCODE_EXPERIMENTAL_PUSH_RELAYS, opencode and 2.4.3 as written.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ወይም፣ ከ2.4.3 በኋላ ባለ opencode ላይ፣ በአገልጋዩ ላይ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ያዘጋጁ እና እንደገና ያስጀምሩት።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أو، في opencode الأحدث من 2.4.3، اضبط OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ على الخادم ثم أعد تشغيله."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Və ya 2.4.3-dən yeni opencode-da serverdə OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ təyin edin və onu yenidən başladın."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или в opencode, по-нов от 2.4.3, задайте OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на сървъра и го рестартирайте."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অথবা, 2.4.3-এর চেয়ে নতুন opencode-এ সার্ভারে OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ সেট করুন এবং সেটি রিস্টার্ট করুন।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ili, na opencode verziji novijoj od 2.4.3, postavi OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ na serveru i ponovo ga pokreni."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bé, amb opencode posterior a 2.4.3, defineix OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ al servidor i reinicia’l."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebo v opencode novějším než 2.4.3 nastavte na serveru OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ a restartujte ho."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eller, med opencode nyere end 2.4.3, sæt OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på serveren, og genstart den."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder setze bei opencode neuer als 2.4.3 auf dem Server OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ und starte ihn neu."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ނުވަތަ، 2.4.3 އަށްވުރެ އާ opencode ގައި، ސަރވަރުގައި OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ސެޓް ކޮށް، އޭތި އަލުން ފަށާ."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཡང་ན་ opencode 2.4.3 ལས་གསརཔ་ནང་ སར་བར་གུ་ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ གཞི་སྒྲིག་འབད་ཞིནམ་ལས་ ལོག་སྟེ་འགོ་བཙུགས།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εναλλακτικά, σε opencode νεότερο από 2.4.3, ορίστε OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ στον διακομιστή και επανεκκινήστε τον."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or, on opencode newer than 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ on the server and restart it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bien, con opencode posterior a 2.4.3, define OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ en el servidor y reinícialo."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Või, kui opencode on uuem kui 2.4.3, määra serveris OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ja taaskäivita see."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یا در opencode جدیدتر از 2.4.3، روی سرور OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ را تنظیم کنید و سرور را دوباره راه‌اندازی کنید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tai jos opencode on uudempi kuin 2.4.3, aseta palvelimelle OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ja käynnistä se uudelleen."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ella, við opencode nýggjari enn 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ á ambætaranum og byrja hann umaftur."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou, avec opencode plus récent que 2.4.3, définissez OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ sur le serveur et redémarrez-le."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחלופין, ב-opencode חדש מ-2.4.3, הגדר בשרת OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ והפעל אותו מחדש."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या, 2.4.3 से नए opencode पर, सर्वर पर OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ सेट करें और उसे रीस्टार्ट करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ili, na opencode verziji novijoj od 2.4.3, postavi OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ na poslužitelju i ponovno ga pokreni."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vagy 2.4.3-nál újabb opencode esetén állítsd be a kiszolgálón az OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ értéket, és indítsd újra."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Կամ 2.4.3-ից նոր opencode-ում սերվերում սահմանեք OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ և վերագործարկեք այն։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atau, di opencode yang lebih baru dari 2.4.3, atur OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ di server lalu mulai ulang server."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eða, í opencode nýrra en 2.4.3, stilltu OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ á netþjóninum og endurræstu hann."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure, con opencode successivo alla 2.4.3, imposta OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ sul server e riavvialo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "または、2.4.3 より新しい opencode では、サーバーで OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ を設定して再起動してください。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ან, 2.4.3-ზე ახალ opencode-ში, სერვერზე დააყენეთ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ და გადატვირთეთ ის."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ឬ នៅលើ opencode ដែលថ្មីជាង 2.4.3 សូមកំណត់ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ នៅលើម៉ាស៊ីនមេ ហើយចាប់ផ្ដើមវាឡើងវិញ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "또는 2.4.3보다 최신인 opencode에서는 서버에 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@을(를) 설정하고 서버를 다시 시작하세요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຫຼື, ໃນ opencode ທີ່ໃໝ່ກວ່າ 2.4.3, ຕັ້ງ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ໃນເຊີບເວີ ແລ້ວເລີ່ມມັນໃໝ່."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arba naujesnėje nei 2.4.3 opencode versijoje serveryje nustatykite OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ir paleiskite jį iš naujo."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai arī opencode versijā, kas jaunāka par 2.4.3, iestati serverī OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ un restartē to."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или, на opencode понов од 2.4.3, поставете OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на серверот и рестартирајте го."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эсвэл 2.4.3-аас шинэ opencode дээр сервер дээрээ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@-г тохируулаад дахин эхлүүлнэ үү."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atau, pada opencode yang lebih baharu daripada 2.4.3, tetapkan OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ pada pelayan dan mulakan semula pelayan."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "သို့မဟုတ် 2.4.3 ထက်သစ်သော opencode တွင် ဆာဗာ၌ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ကို သတ်မှတ်ပြီး ပြန်စတင်ပါ။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eller, med opencode nyere enn 2.4.3, sett OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på serveren og start den på nytt."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वा, 2.4.3 भन्दा नयाँ opencode मा, सर्भरमा OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ सेट गर्नुहोस् र यसलाई पुनः सुरु गर्नुहोस्।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of stel bij opencode nieuwer dan 2.4.3 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ in op de server en start die opnieuw."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یا، 2.4.3 توں نویں opencode اُتے، سرور اُتے OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ سیٹ کرو تے اوہنوں دوبارہ شروع کرو۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albo w opencode nowszym niż 2.4.3 ustaw na serwerze OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ i uruchom go ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou, no opencode mais recente que 2.4.3, defina OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ no servidor e reinicie-o."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sau, în opencode mai nou de 2.4.3, setează OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ pe server și repornește-l."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или в opencode новее 2.4.3 задайте на сервере OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ и перезапустите его."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නැතහොත්, 2.4.3 ට වඩා අලුත් opencode හි, සේවාදායකයේ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ සකසා එය නැවත ආරම්භ කරන්න."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alebo v opencode novšom ako 2.4.3 nastavte na serveri OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ a reštartujte ho."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ali pa v opencode, novejšem od 2.4.3, na strežniku nastavite OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ in ga znova zaženite."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ose, në opencode më të ri se 2.4.3, vendos OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ në server dhe rinise."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или, на opencode новијем од 2.4.3, подесите OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на серверу и поново га покрените."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eller, med opencode nyare än 2.4.3, ange OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på servern och starta om den."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ё дар opencode-и навтар аз 2.4.3, дар сервер OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@-ро танзим кунед ва онро аз нав оғоз кунед."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หรือใน opencode ที่ใหม่กว่า 2.4.3 ให้ตั้งค่า OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ บนเซิร์ฟเวอร์แล้วรีสตาร์ต"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ýa-da 2.4.3-den täze opencode-da serwerde OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ belläň we ony täzeden başlatyň."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya da 2.4.3'ten yeni opencode'da sunucuda OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ayarla ve sunucuyu yeniden başlat."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Або в opencode, новішому за 2.4.3, задайте на сервері OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ і перезапустіть його."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یا، 2.4.3 سے نئے opencode پر، سرور پر OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ سیٹ کریں اور اسے دوبارہ شروع کریں۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoki 2.4.3 dan yangi opencode’da serverda OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ni sozlang va uni qayta ishga tushiring."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoặc, với opencode mới hơn 2.4.3, hãy đặt OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ trên máy chủ rồi khởi động lại máy chủ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或者，在高于 2.4.3 的 opencode 上，在服务器上设置 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ 并重启服务器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或者，在高於 2.4.3 的 opencode 上，於伺服器設定 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ 並重新啟動伺服器。"
+          }
+        }
+      }
+    },
     "push.settings.status.requires_v2" : {
       "comment" : "Notifications setting note for a server on the older API.",
       "extractionState" : "manual",
@@ -324911,6 +324911,390 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要 opencode v2"
+          }
+        }
+      }
+    },
+    "push.settings.status.retry_later" : {
+      "comment" : "Notifications setting note when the server couldn't be reached to save the choice; the choice stays selected and is sent again when the app next opens.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "አገልጋዩን ማግኘት አልተቻለም። OpenCode በሚቀጥለው ጊዜ ሲከፈት እንደገና ይሞክራል።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر الوصول إلى الخادم. سيحاول OpenCode مجددًا عند فتحه في المرة القادمة."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverə qoşulmaq mümkün olmadı. OpenCode növbəti dəfə açılanda yenidən cəhd edəcək."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Няма връзка със сървъра. OpenCode ще опита отново при следващото си отваряне."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সার্ভারে পৌঁছানো যায়নি। OpenCode পরের বার খোলার সময় আবার চেষ্টা করবে।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nije dostupan. OpenCode će pokušati ponovo kad se sljedeći put otvori."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s’ha pogut connectar amb el servidor. OpenCode ho tornarà a provar el proper cop que s’obri."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server není dostupný. OpenCode to zkusí znovu při příštím otevření."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke få forbindelse til serveren. OpenCode prøver igen, næste gang den åbnes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nicht erreichbar. OpenCode versucht es beim nächsten Öffnen erneut."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ސަރވަރަށް ގުޅޭކަށް ނުކެރުނު. OpenCode ދެން ހުޅުވާއިރު އަލުން މަސައްކަތް ކުރާނެ."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "སར་བར་ལུ་ལྷོད་མ་ཚུགས། OpenCode འདི་ ཤུལ་མམ་ཁ་ཕྱེ་བའི་སྐབས་ ལོག་སྟེ་འབད་རྩོལ་བསྐྱེད་འོང་།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν ήταν δυνατή η σύνδεση με τον διακομιστή. Το OpenCode θα προσπαθήσει ξανά την επόμενη φορά που θα ανοίξει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reach the server. OpenCode will try again the next time it opens."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el servidor. OpenCode lo volverá a intentar la próxima vez que se abra."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveriga ei saanud ühendust. OpenCode proovib järgmisel avamisel uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دسترسی به سرور ممکن نشد. OpenCode دفعهٔ بعد که باز شود دوباره تلاش می‌کند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palvelimeen ei saatu yhteyttä. OpenCode yrittää uudelleen, kun se avataan seuraavan kerran."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikki møguligt at fáa samband við ambætaran. OpenCode roynir aftur næstu ferð, tað verður latið upp."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le serveur. OpenCode réessaiera à sa prochaine ouverture."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן להתחבר לשרת. OpenCode ינסה שוב בפעם הבאה שייפתח."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर तक नहीं पहुँच सके। OpenCode अगली बार खुलने पर फिर से कोशिश करेगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poslužitelj nije dostupan. OpenCode će pokušati ponovno kad se sljedeći put otvori."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem érhető el a kiszolgáló. Az OpenCode a következő megnyitáskor újra megpróbálja."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Չհաջողվեց կապվել սերվերի հետ։ OpenCode-ը նորից կփորձի հաջորդ անգամ բացվելիս։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menjangkau server. OpenCode akan mencoba lagi saat dibuka berikutnya."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekki náðist í netþjóninn. OpenCode reynir aftur næst þegar það er opnað."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il server. OpenCode riproverà alla prossima apertura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーに接続できませんでした。次に OpenCode を開いたときに再試行します。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "სერვერთან დაკავშირება ვერ მოხერხდა. OpenCode ხელახლა სცდის შემდეგ გახსნისას."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ OpenCode នឹងព្យាយាមម្ដងទៀតនៅពេលបើកលើកក្រោយ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없어요. 다음에 OpenCode를 열 때 다시 시도해요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້. OpenCode ຈະລອງໃໝ່ໃນເທື່ອຕໍ່ໄປທີ່ເປີດ."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepavyko pasiekti serverio. OpenCode bandys dar kartą kitą kartą atidarius."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neizdevās sasniegt serveri. OpenCode mēģinās vēlreiz nākamreiz, kad tiks atvērts."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не може да се поврзе со серверот. OpenCode ќе се обиде повторно следниот пат кога ќе се отвори."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервертэй холбогдож чадсангүй. OpenCode дараагийн удаа нээгдэхдээ дахин оролдоно."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat mencapai pelayan. OpenCode akan cuba lagi apabila dibuka kali seterusnya."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ဆာဗာကို ဆက်သွယ်၍ မရပါ။ OpenCode ကို နောက်တစ်ကြိမ်ဖွင့်သည့်အခါ ထပ်ကြိုးစားပါမည်။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fikk ikke kontakt med serveren. OpenCode prøver igjen neste gang den åpnes."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्भरमा पुग्न सकिएन। OpenCode अर्को पटक खुल्दा फेरि प्रयास गर्नेछ।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de server niet bereiken. OpenCode probeert het opnieuw wanneer het de volgende keer opent."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرور تک نہیں اپڑ سکے۔ OpenCode اگلی وار کھلن تے فیر کوشش کرے گا۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się połączyć z serwerem. OpenCode spróbuje ponownie przy następnym otwarciu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar o servidor. O OpenCode vai tentar de novo na próxima vez que abrir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverul nu poate fi accesat. OpenCode va încerca din nou data viitoare când se deschide."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с сервером. OpenCode попробует снова при следующем запуске."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සේවාදායකය වෙත ළඟා විය නොහැකි විය. OpenCode ඊළඟ වතාවේ විවෘත වන විට නැවත උත්සාහ කරයි."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nie je dostupný. OpenCode to skúsi znova pri ďalšom otvorení."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strežnik ni dosegljiv. OpenCode bo znova poskusil ob naslednjem odprtju."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveri nuk u arrit. OpenCode do të provojë përsëri herën tjetër që hapet."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повезивање са сервером није успело. OpenCode ће покушати поново при следећем отварању."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunde inte nå servern. OpenCode försöker igen nästa gång den öppnas."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ба сервер пайваст шуда нашуд. OpenCode дафъаи дигар ҳангоми кушода шудан боз кӯшиш мекунад."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ OpenCode จะลองอีกครั้งเมื่อเปิดครั้งถัดไป"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwere birigip bolmady. OpenCode indiki gezek açylanda täzeden synanyşar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucuya ulaşılamadı. OpenCode bir sonraki açılışında yeniden deneyecek."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося зв’язатися із сервером. OpenCode спробує знову під час наступного запуску."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرور تک رسائی نہیں ہو سکی۔ OpenCode اگلی بار کھلنے پر دوبارہ کوشش کرے گا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverga ulanib bo‘lmadi. OpenCode keyingi safar ochilganda yana urinib ko‘radi."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể kết nối tới máy chủ. OpenCode sẽ thử lại vào lần mở tiếp theo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接服务器。OpenCode 下次打开时会再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到伺服器。OpenCode 下次開啟時會再試一次。"
           }
         }
       }

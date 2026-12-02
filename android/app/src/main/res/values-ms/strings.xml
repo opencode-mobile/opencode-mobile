@@ -1758,8 +1758,9 @@
     <string name="push_settings_status_unavailable">Tidak tersedia dalam binaan ini</string>
     <string name="push_settings_status_requires_v2">Memerlukan opencode v2</string>
     <string name="push_settings_status_permission_denied">Notifikasi untuk OpenCode dimatikan dalam tetapan sistem.</string>
-    <string name="push_settings_status_failed">Tidak dapat menukar notifikasi. Semak sambungan dan cuba lagi.</string>
+    <string name="push_settings_status_retry_later">Tidak dapat mencapai pelayan. OpenCode akan cuba lagi apabila dibuka kali seterusnya.</string>
     <string name="push_settings_status_plugin_needed">Pelayan ini memerlukan pemalam notifikasi OpenCode Mobile.</string>
+    <string name="push_settings_status_plugin_needed_relay">Atau, pada opencode yang lebih baharu daripada 2.4.3, tetapkan OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s pada pelayan dan mulakan semula pelayan.</string>
     <string name="push_settings_action_setup_plugin">Sediakan</string>
     <string name="push_settings_status_plugin_installing">Menunggu pemalam dimuatkan…</string>
     <string name="push_settings_status_using_plugin">Menggunakan pemalam notifikasi OpenCode Mobile.</string>

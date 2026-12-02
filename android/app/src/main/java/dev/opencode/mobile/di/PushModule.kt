@@ -12,6 +12,7 @@ import dev.opencode.mobile.BuildConfig
 import dev.opencode.mobile.domain.featureflags.FeatureFlag
 import dev.opencode.mobile.domain.featureflags.FeatureFlags
 import dev.opencode.mobile.domain.push.FilePushLedgerStore
+import dev.opencode.mobile.domain.push.FilePushPendingDeleteStore
 import dev.opencode.mobile.domain.push.FilePushRegistrationStore
 import dev.opencode.mobile.domain.push.HttpRelayClient
 import dev.opencode.mobile.domain.push.ProfilePushRemotes
@@ -76,6 +77,7 @@ abstract class PushModule {
         @Provides
         @Singleton
         fun providePushRegistration(
+            @ApplicationContext context: Context,
             store: PushRegistrationStore,
             keyStore: PushKeyStore,
             remotes: PushRemoteProvider,
@@ -99,6 +101,7 @@ abstract class PushModule {
                 deviceName = Build.MODEL.orEmpty().ifBlank { "Android" },
                 // The one place push reads its feature flag; read on every call, so a change applies at once.
                 enabled = { FeatureFlags.isEnabled(FeatureFlag.PushNotifications) },
+                pendingDeletes = FilePushPendingDeleteStore(File(context.noBackupFilesDir, "push/pending-deletes.json")),
             )
         }
     }

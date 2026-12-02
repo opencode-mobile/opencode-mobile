@@ -2,6 +2,7 @@ package dev.opencode.mobile.domain.push
 
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.network.ServerConnection
@@ -9,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,9 +74,46 @@ class PushAddressTest {
             assertEquals(PushAddress.CHECK_BUDGET_MS, currentTime)
         }
 
+    @Test
+    fun registrationUsesTheOtherSavedAddressAndTheProtocolFoundThere() =
+        runTest {
+            // A v1 server at the address that answers gets the unsupported remote: no request is made.
+            val probing = FakeProbing(silentHosts = setOf("192.168.1.2"), answers = ServerProtocol.V1)
+            val remotes = ProfilePushRemotes(NoProfiles, Json, probing)
+            val seen = remotes.boundTo(profile).withRemote(profile.id) { it }
+            assertTrue(seen === UnsupportedPushRemote)
+            assertEquals(listOf(tailscale), probing.authenticated.map { it.trimEnd('/') })
+        }
+
+    private object NoProfiles : ConnectionProfileStore {
+        override suspend fun activeProfile(): ConnectionProfile? = null
+
+        override suspend fun saveProfile(profile: ConnectionProfile) = Unit
+
+        override suspend fun addedWorktrees(serverBaseUrl: String): List<String> = emptyList()
+
+        override suspend fun addWorktree(
+            serverBaseUrl: String,
+            worktree: String,
+        ) = Unit
+
+        override suspend fun removeWorktree(
+            serverBaseUrl: String,
+            worktree: String,
+        ) = Unit
+
+        override suspend fun setAddedWorktrees(
+            serverBaseUrl: String,
+            worktrees: List<String>,
+        ) = Unit
+
+        override suspend fun clearAll() = Unit
+    }
+
     private class FakeProbing(
         private val silentHosts: Set<String> = emptySet(),
         private val answerDelayMs: Long = 0,
+        private val answers: ServerProtocol = ServerProtocol.V2,
     ) : ConnectionProbing {
         val unauthenticated = mutableListOf<String>()
         val authenticated = mutableListOf<String>()
@@ -87,7 +126,7 @@ class PushAddressTest {
             }
             delay(answerDelayMs)
             if (silentHosts.any { url.contains(it) }) throw ServerProbeError.Transport(IllegalStateException("down"))
-            if (hasPassword) return ServerProtocol.V2
+            if (hasPassword) return answers
             throw ServerProbeError.Http(401, "Unauthorized")
         }
     }

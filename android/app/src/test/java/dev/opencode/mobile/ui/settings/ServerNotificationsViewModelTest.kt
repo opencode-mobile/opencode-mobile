@@ -34,6 +34,7 @@ class ServerNotificationsViewModelTest {
     private class FakeBackend : ServerNotificationsBackend {
         override var isEnabled = true
         override var isAvailable = true
+        override var relayOrigin: String? = "https://relay.example.com"
         var asked = 0
         var profile: ConnectionProfile? =
             ConnectionProfile(
@@ -273,14 +274,44 @@ class ServerNotificationsViewModelTest {
         }
 
     @Test
-    fun aFailureGoesBackToTheSavedLevel() =
+    fun aFailureKeepsTheChosenLevelForTheNextRefresh() =
         runTest(dispatcher) {
+            // Kept by the registration and sent again on the next foreground, as on iOS (#1176).
             backend.outcome = PushRegistrationOutcome.Failed
             val viewModel = loaded()
             viewModel.select(PushLevel.NeedsMe)
             advanceUntilIdle()
-            assertEquals(PushLevel.Off, viewModel.state.value.level)
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
             assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+            assertTrue(viewModel.state.value.canChoose)
+        }
+
+    @Test
+    fun aKeptChoiceThatFailedToSendShowsItWillRetry() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.Everything, accepted = null, failure = PushRegistrationOutcome.Failed)
+            val state = loaded().state.value
+            assertEquals(PushLevel.Everything, state.level)
+            assertEquals(ServerNotificationsStatus.Failed, state.status)
+        }
+
+    @Test
+    fun withoutARelayAChoiceGoesBack() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.Unavailable
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
+        }
+
+    @Test
+    fun thePluginNoteCarriesTheBuildsRelayOrigin() =
+        runTest(dispatcher) {
+            backend.availability = PushAvailability.NotOffered
+            val state = loaded().state.value
+            assertEquals(ServerNotificationsStatus.PluginNeeded, state.status)
+            assertEquals("https://relay.example.com", state.relayOrigin)
         }
 
     @Test

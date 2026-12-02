@@ -2064,8 +2064,9 @@
     <string name="push_settings_status_unavailable">Недоступно в цій збірці</string>
     <string name="push_settings_status_requires_v2">Потрібен opencode v2</string>
     <string name="push_settings_status_permission_denied">Сповіщення OpenCode вимкнено в налаштуваннях системи.</string>
-    <string name="push_settings_status_failed">Не вдалося змінити сповіщення. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="push_settings_status_retry_later">Не вдалося зв’язатися із сервером. OpenCode спробує знову під час наступного запуску.</string>
     <string name="push_settings_status_plugin_needed">Цьому серверу потрібен плагін сповіщень OpenCode Mobile.</string>
+    <string name="push_settings_status_plugin_needed_relay">Або в opencode, новішому за 2.4.3, задайте на сервері OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s і перезапустіть його.</string>
     <string name="push_settings_action_setup_plugin">Налаштувати</string>
     <string name="push_settings_status_plugin_installing">Очікування завантаження плагіна…</string>
     <string name="push_settings_status_using_plugin">Використовується плагін сповіщень OpenCode Mobile.</string>

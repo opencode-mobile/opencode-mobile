@@ -2268,8 +2268,9 @@
     <string name="push_settings_status_unavailable">غير متاح في هذا الإصدار</string>
     <string name="push_settings_status_requires_v2">يتطلب opencode v2</string>
     <string name="push_settings_status_permission_denied">الإشعارات متوقفة لـ OpenCode في إعدادات النظام.</string>
-    <string name="push_settings_status_failed">تعذّر تغيير الإشعارات. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="push_settings_status_retry_later">تعذّر الوصول إلى الخادم. سيحاول OpenCode مجددًا عند فتحه في المرة القادمة.</string>
     <string name="push_settings_status_plugin_needed">يحتاج هذا الخادم إلى مكوّن إشعارات OpenCode Mobile الإضافي.</string>
+    <string name="push_settings_status_plugin_needed_relay">أو، في opencode الأحدث من 2.4.3، اضبط OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s على الخادم ثم أعد تشغيله.</string>
     <string name="push_settings_action_setup_plugin">إعداد</string>
     <string name="push_settings_status_plugin_installing">في انتظار تحميل المكوّن الإضافي…</string>
     <string name="push_settings_status_using_plugin">يتم استخدام مكوّن إشعارات OpenCode Mobile الإضافي.</string>

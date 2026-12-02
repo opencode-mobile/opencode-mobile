@@ -6,6 +6,7 @@ import Testing
 final class FakePushSettingsService: PushNotificationSettingsServing {
     var isEnabled = true
     var isAvailable = true
+    var relayOrigin: String? = "https://relay.example.com"
     /// Reads of the saved registration, the server or the permission.
     private(set) var asked = 0
     var record: PushRegistrationRecord?
@@ -293,14 +294,42 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(service.setupLevels.isEmpty)
     }
 
-    @Test func failure_keepsThePreviousLevel() async {
+    @Test func failure_keepsTheChosenLevelForALaterRetry() async {
         service.record = Self.record(level: .needsMe, accepted: true)
         service.outcome = .failed
         let model = model()
         await model.load()
         await model.select(.everything)
-        #expect(model.state.level == .needsMe)
+        // Kept and sent again on the next foreground, as on Android (#1176).
+        #expect(model.state.level == .everything)
         #expect(model.state.status == .failed)
+        #expect(model.state.levelsEnabled)
+    }
+
+    @Test func savedChoiceThatFailedToSend_saysItWillRetry() async {
+        var record = Self.record(level: .everything, accepted: false)
+        record.failure = .failed
+        service.record = record
+        let model = model()
+        await model.load()
+        #expect(model.state.level == .everything)
+        #expect(model.state.status == .failed)
+        #expect(!model.state.offersPluginSetup)
+    }
+
+    @Test func pluginNote_namesTheRelayToAllowWhenTheBuildHasOne() async {
+        service.offers = false
+        service.pluginAnswer = false
+        let model = model()
+        await model.load()
+        #expect(model.state.relayOrigin == "https://relay.example.com")
+        let note = PushNotificationsSection.notice(for: model.state)?.resolved ?? ""
+        #expect(note.contains("OPENCODE_EXPERIMENTAL_PUSH_RELAYS=https://relay.example.com"))
+        #expect(model.state.offersPluginSetup)
+
+        let withoutRelay = PushNotificationsSection.pluginNeeded(relayOrigin: nil).resolved
+        #expect(!withoutRelay.contains("OPENCODE_EXPERIMENTAL_PUSH_RELAYS"))
+        #expect(!withoutRelay.isEmpty)
     }
 
     @Test func turningOff_needsNoPermission() async {
@@ -318,8 +347,8 @@ struct PushNotificationsSettingsViewModelTests {
 
     @Test func everyStatusHasANote() {
         for status in [PushNotificationsStatus.unavailableInBuild, .requiresV2, .pluginNeeded, .pluginInstalling, .usingPlugin, .permissionDenied, .failed] {
-            #expect(PushNotificationsSection.notice(for: status) != nil)
+            #expect(PushNotificationsSection.notice(for: PushNotificationsSettingsState(status: status)) != nil)
         }
-        #expect(PushNotificationsSection.notice(for: .none) == nil)
+        #expect(PushNotificationsSection.notice(for: PushNotificationsSettingsState(status: .none)) == nil)
     }
 }

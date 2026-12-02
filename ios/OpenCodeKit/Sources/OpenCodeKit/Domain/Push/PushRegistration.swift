@@ -22,6 +22,9 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
     /// Where the device is registered: core push or the notifications plugin. Nil in records
     /// saved before the plugin existed, which were all core.
     public var path: PushRegistrationPath?
+    /// Why the server hasn't taken `level` yet. Nil once it has, and in unaccepted records saved
+    /// before this existed, which were all `pluginNeeded`.
+    public var failure: PushRegistrationFailure?
 
     public init(
         profileID: String,
@@ -34,7 +37,8 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
         platform: String = "ios",
         publicKey: String? = nil,
         registeredAt: Date? = nil,
-        path: PushRegistrationPath? = nil
+        path: PushRegistrationPath? = nil,
+        failure: PushRegistrationFailure? = nil
     ) {
         self.profileID = profileID
         self.ref = ref
@@ -47,10 +51,24 @@ public nonisolated struct PushRegistrationRecord: Codable, Equatable, Sendable {
         self.publicKey = publicKey
         self.registeredAt = registeredAt
         self.path = path
+        self.failure = failure
     }
 
     /// The path a server-side delete or update goes to.
     public var registeredPath: PushRegistrationPath { path ?? .core }
+
+    /// Why a kept choice is still waiting, for a record the server hasn't accepted.
+    public var pendingReason: PushRegistrationFailure? {
+        accepted ? nil : (failure ?? .pluginNeeded)
+    }
+}
+
+/// Why a kept choice hasn't reached the server yet.
+public nonisolated enum PushRegistrationFailure: String, Codable, Equatable, Sendable {
+    /// Core push can't be used and the notifications plugin doesn't answer.
+    case pluginNeeded
+    /// The server, the relay or the network failed. The next refresh tries again.
+    case failed
 }
 
 nonisolated public protocol PushRegistrationStore: Sendable {
@@ -126,7 +144,8 @@ public nonisolated enum PushRegistrationOutcome: Equatable, Sendable {
     case pluginNeeded
     /// Push isn't available in this build (no relay, no Firebase).
     case unavailable
-    /// Anything else: offline, a timeout, the relay or the server failing. Nothing was saved.
+    /// Anything else: offline, a timeout, the relay or the server failing. A new choice is kept
+    /// so a later refresh can send it.
     case failed
 }
 
@@ -139,8 +158,9 @@ public nonisolated enum PushRegistrationOutcome: Equatable, Sendable {
 ///   device goes through the notifications plugin's RPC if its `info` answers; otherwise the
 ///   outcome is `pluginNeeded`. A plugin registration moves to core once core accepts the relay,
 ///   and the plugin's copy is removed so each event is delivered once.
-/// - A choice is saved only once the server accepted it, except `pluginNeeded`, which keeps the
-///   choice so a later refresh can succeed.
+/// - A choice the server hasn't taken (`pluginNeeded`, or `failed` while it was unreachable) is
+///   kept unaccepted with its reason, so a later refresh sends it, as on Android. A failed refresh
+///   of a level the server already has changes nothing.
 /// - Off, or forgetting a profile, sends DELETE and forgets the ref, keys and callback. The ref
 ///   goes on the tombstone list, so a push the server still sends for it shows nothing; a DELETE
 ///   that didn't get through is sent again by `retryForgottenDeletes`.
@@ -203,6 +223,17 @@ public actor PushRegistration {
         }
         guard connection.serverProtocol == .v2 else { return .requiresV2 }
         guard let relay else { return .unavailable }
+        let outcome = await register(level, connection: connection, relay: relay)
+        if outcome == .failed { keepAfterFailure(level: level, profileID: profileID) }
+        return outcome
+    }
+
+    private func register(
+        _ level: PushNotificationLevel,
+        connection: ServerConnection,
+        relay: any PushRelayClient
+    ) async -> PushRegistrationOutcome {
+        let profileID = connection.profileID
         let remote = makeRemote(connection)
         let coreOffered: Bool
         do {
@@ -279,7 +310,9 @@ public actor PushRegistration {
             platform: platform,
             publicKey: publicKey,
             registeredAt: reusable?.registeredAt,
-            path: reusable?.path
+            path: reusable?.path,
+            // Only saved unaccepted, by the plugin-needed paths below; a success clears it.
+            failure: .pluginNeeded
         )
         let registration = PushDeviceRegistration(
             deviceID: ref,
@@ -339,12 +372,17 @@ public actor PushRegistration {
             return .failed
         }
         if let previous, previous.ref != ref {
-            // The old device would keep sending boxes this phone can no longer open.
-            let removed = (try? await remote.removeDevice(deviceID: previous.ref, path: previous.registeredPath)) != nil
-            bury(previous, serverTold: removed)
+            // The old device would keep sending boxes this phone can no longer open. A ref the
+            // server never accepted (a choice kept while it was unreachable) has nothing to delete.
+            if previous.registeredAt != nil {
+                let removed = (try? await remote.removeDevice(deviceID: previous.ref, path: previous.registeredPath)) != nil
+                bury(previous, serverTold: removed)
+            }
             keys.remove(ref: previous.ref)
             ledger?.update { $0.removeAll(ref: previous.ref) }
-        } else if let previous, previous.accepted, previous.path == .plugin, path == .core {
+        } else if let previous, previous.registeredAt != nil, previous.path == .plugin, path == .core {
+            // `registeredAt`, not `accepted`: a level change kept after a failure is unaccepted,
+            // and the plugin still has the device.
             // Moved to core: the plugin's copy would deliver every event a second time.
             do {
                 try await remote.pluginRemoveDevice(deviceID: ref)
@@ -356,6 +394,7 @@ public actor PushRegistration {
         record.accepted = true
         record.registeredAt = now()
         record.path = path
+        record.failure = nil
         store.save(record)
         DiagnosticLog.info(.connection, "push registered profile=\(profileID) level=\(level.rawValue) path=\(path.rawValue)")
         return .registered(level, path)
@@ -377,8 +416,23 @@ public actor PushRegistration {
         var kept = previous ?? PushRegistrationRecord(profileID: profileID, ref: PushCrypto.newRef(), level: level)
         kept.level = level
         kept.accepted = false
+        kept.failure = .pluginNeeded
         store.save(kept)
         return .pluginNeeded
+    }
+
+    /// Failed: keep the choice (unaccepted) so the next refresh sends it, as Android does. The
+    /// ref, keys and callback already saved stay. A level the server already has stays accepted:
+    /// only a failed refresh of it, which the daily refresh retries anyway.
+    private func keepAfterFailure(level: PushNotificationLevel, profileID: String) {
+        let saved = store.record(profileID: profileID)
+        if let saved, saved.accepted, saved.level == level { return }
+        var kept = saved ?? PushRegistrationRecord(profileID: profileID, ref: PushCrypto.newRef(), level: level)
+        kept.level = level
+        kept.accepted = false
+        kept.failure = .failed
+        store.save(kept)
+        DiagnosticLog.info(.connection, "push choice kept for retry profile=\(profileID) level=\(level.rawValue)")
     }
 
     /// Whether the plugin's `info` answers on this connection. Nil when it couldn't be asked.

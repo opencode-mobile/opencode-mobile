@@ -63,16 +63,18 @@ struct PushPluginPathTests {
         h.remote.offers = .success(false)
         h.remote.pluginInfoResult = .failure(URLError(.timedOut))
         #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .failed)
-        #expect(h.store.records().isEmpty)
+        // Kept for the next refresh (#1176), as a failure rather than a missing plugin.
+        #expect(h.store.records().map(\.pendingReason) == [.failed])
     }
 
-    @Test func pluginRefusingTheInput_failsAndSavesNothing() async {
+    @Test func pluginRefusingTheInput_failsAndKeepsTheChoiceForARetry() async {
         let h = Harness()
         h.remote.offers = .success(false)
         h.remote.pluginInfoResult = .success(PushPluginInfo())
         h.remote.pluginRegisterError = PushRemoteError.pluginInvalid(reason: "bad callback URL")
         #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .failed)
-        #expect(h.store.records().isEmpty)
+        #expect(h.store.records().map(\.pendingReason) == [.failed])
+        #expect(h.store.records().first?.level == .everything)
     }
 
     @Test func coreStartingToAccept_movesToCoreAndRemovesThePluginCopy() async throws {

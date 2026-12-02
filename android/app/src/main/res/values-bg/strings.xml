@@ -1860,8 +1860,9 @@
     <string name="push_settings_status_unavailable">Не е налично в тази версия</string>
     <string name="push_settings_status_requires_v2">Изисква opencode v2</string>
     <string name="push_settings_status_permission_denied">Известията за OpenCode са изключени в системните настройки.</string>
-    <string name="push_settings_status_failed">Известията не могат да бъдат променени. Проверете връзката и опитайте отново.</string>
+    <string name="push_settings_status_retry_later">Няма връзка със сървъра. OpenCode ще опита отново при следващото си отваряне.</string>
     <string name="push_settings_status_plugin_needed">Този сървър се нуждае от приставката за известия на OpenCode Mobile.</string>
+    <string name="push_settings_status_plugin_needed_relay">Или в opencode, по-нов от 2.4.3, задайте OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s на сървъра и го рестартирайте.</string>
     <string name="push_settings_action_setup_plugin">Настройване</string>
     <string name="push_settings_status_plugin_installing">Изчакване на приставката да се зареди…</string>
     <string name="push_settings_status_using_plugin">Използва се приставката за известия на OpenCode Mobile.</string>

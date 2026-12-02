@@ -1860,8 +1860,9 @@
     <string name="push_settings_status_unavailable">In diesem Build nicht verfügbar</string>
     <string name="push_settings_status_requires_v2">Erfordert opencode v2</string>
     <string name="push_settings_status_permission_denied">Benachrichtigungen für OpenCode sind in den Systemeinstellungen deaktiviert.</string>
-    <string name="push_settings_status_failed">Benachrichtigungen konnten nicht geändert werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="push_settings_status_retry_later">Server nicht erreichbar. OpenCode versucht es beim nächsten Öffnen erneut.</string>
     <string name="push_settings_status_plugin_needed">Dieser Server benötigt das Benachrichtigungs-Plug-in von OpenCode Mobile.</string>
+    <string name="push_settings_status_plugin_needed_relay">Oder setze bei opencode neuer als 2.4.3 auf dem Server OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s und starte ihn neu.</string>
     <string name="push_settings_action_setup_plugin">Einrichten</string>
     <string name="push_settings_status_plugin_installing">Warte, bis das Plug-in geladen ist…</string>
     <string name="push_settings_status_using_plugin">Verwendet das Benachrichtigungs-Plug-in von OpenCode Mobile.</string>

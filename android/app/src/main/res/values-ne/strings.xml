@@ -1860,8 +1860,9 @@
     <string name="push_settings_status_unavailable">यो बिल्डमा उपलब्ध छैन</string>
     <string name="push_settings_status_requires_v2">opencode v2 आवश्यक छ</string>
     <string name="push_settings_status_permission_denied">प्रणाली सेटिङहरूमा OpenCode का सूचनाहरू बन्द छन्।</string>
-    <string name="push_settings_status_failed">सूचनाहरू परिवर्तन गर्न सकिएन। जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।</string>
+    <string name="push_settings_status_retry_later">सर्भरमा पुग्न सकिएन। OpenCode अर्को पटक खुल्दा फेरि प्रयास गर्नेछ।</string>
     <string name="push_settings_status_plugin_needed">यो सर्भरलाई OpenCode Mobile सूचना प्लगइन चाहिन्छ।</string>
+    <string name="push_settings_status_plugin_needed_relay">वा, 2.4.3 भन्दा नयाँ opencode मा, सर्भरमा OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s सेट गर्नुहोस् र यसलाई पुनः सुरु गर्नुहोस्।</string>
     <string name="push_settings_action_setup_plugin">सेटअप गर्नुहोस्</string>
     <string name="push_settings_status_plugin_installing">प्लगइन लोड हुन पर्खँदै…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile सूचना प्लगइन प्रयोग हुँदैछ।</string>

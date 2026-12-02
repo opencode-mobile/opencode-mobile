@@ -2064,8 +2064,9 @@
     <string name="push_settings_status_unavailable">V tejto zostave nie je dostupné</string>
     <string name="push_settings_status_requires_v2">Vyžaduje opencode v2</string>
     <string name="push_settings_status_permission_denied">Upozornenia pre OpenCode sú vypnuté v systémových nastaveniach.</string>
-    <string name="push_settings_status_failed">Upozornenia sa nepodarilo zmeniť. Skontrolujte pripojenie a skúste to znova.</string>
+    <string name="push_settings_status_retry_later">Server nie je dostupný. OpenCode to skúsi znova pri ďalšom otvorení.</string>
     <string name="push_settings_status_plugin_needed">Tento server potrebuje doplnok upozornení OpenCode Mobile.</string>
+    <string name="push_settings_status_plugin_needed_relay">Alebo v opencode novšom ako 2.4.3 nastavte na serveri OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s a reštartujte ho.</string>
     <string name="push_settings_action_setup_plugin">Nastaviť</string>
     <string name="push_settings_status_plugin_installing">Čaká sa na načítanie doplnku…</string>
     <string name="push_settings_status_using_plugin">Používa sa doplnok upozornení OpenCode Mobile.</string>

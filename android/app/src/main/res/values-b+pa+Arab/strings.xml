@@ -1860,8 +1860,9 @@
     <string name="push_settings_status_unavailable">ایس بلڈ وچ دستیاب نہیں</string>
     <string name="push_settings_status_requires_v2">opencode v2 لوڑیندا اے</string>
     <string name="push_settings_status_permission_denied">سسٹم ترتیبات وچ OpenCode لئی نوٹیفکیشن بند نیں۔</string>
-    <string name="push_settings_status_failed">نوٹیفکیشن بدلے نہیں جا سکے۔ کنکشن چیک کرو تے فیر کوشش کرو۔</string>
+    <string name="push_settings_status_retry_later">سرور تک نہیں اپڑ سکے۔ OpenCode اگلی وار کھلن تے فیر کوشش کرے گا۔</string>
     <string name="push_settings_status_plugin_needed">ایس سرور نوں OpenCode Mobile نوٹیفکیشن پلگ اِن دی لوڑ اے۔</string>
+    <string name="push_settings_status_plugin_needed_relay">یا، 2.4.3 توں نویں opencode اُتے، سرور اُتے OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s سیٹ کرو تے اوہنوں دوبارہ شروع کرو۔</string>
     <string name="push_settings_action_setup_plugin">سیٹ اپ کرو</string>
     <string name="push_settings_status_plugin_installing">پلگ اِن دے لوڈ ہون دی اڈیک…</string>
     <string name="push_settings_status_using_plugin">OpenCode Mobile نوٹیفکیشن پلگ اِن ورتیا جا رہیا اے۔</string>
