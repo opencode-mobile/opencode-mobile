@@ -238,4 +238,32 @@ export const P2 = [
       { steps: [{ op: "text", value: "Done ✅ — 合計 ¥1,200 · المجموع ١٢٠٠ · 👩‍💻🇯🇵 · ½¢ rounding.", chunkChars: 1, delayMs: 30, splitBytes: true }] },
     ],
   },
+  {
+    id: "motion-busy-turn",
+    priority: "P2",
+    title: "Motion benchmark: a busy turn with fast text and tool rows",
+    category: "streaming",
+    prompt: "Walk me through the migration plan for formatMoney 2.",
+    expect:
+      "Session Chat stays pinned to the end through about 20s of fast streaming: reasoning, text bursts between read/grep/glob rows, then a long markdown reply. Text and rows should grow without visible jumps, and the composer never shifts. Measure frame time with the app's session open (gfxinfo on Android, Instruments hitches on iOS).",
+    appOnly: true,
+    modelCalls: [
+      {
+        steps: [
+          { op: "reason", value: "Plan: find formatMoney call sites, check the tests, then write the guide in steps.", chunkChars: 6, delayMs: 20 },
+          say("I'll look at the call sites first.", 4, 16),
+          { op: "tool", name: "glob", input: { pattern: "src/**/*.ts" } },
+        ],
+      },
+      {
+        steps: [
+          say("Two modules format money. Checking how they call it.", 4, 16),
+          { op: "tool", name: "grep", input: { pattern: "formatMoney", include: "*.ts" } },
+        ],
+      },
+      { steps: [say("Reading the formatter.", 4, 16), { op: "tool", name: "read", input: path("src/format.ts") }] },
+      { steps: [say("And the existing tests.", 4, 16), { op: "tool", name: "read", input: path("test/format.test.mjs") }] },
+      { steps: [say(MIGRATION_GUIDE, 6, 16)] },
+    ],
+  },
 ];

@@ -38,7 +38,7 @@ internal fun Modifier.messageListAnimateLastMessageSize(
 ): Modifier =
     if (animateSizeChanges) {
         animateContentSize(
-            animationSpec = MessageListMessageResizeAnimationSpec,
+            animationSpec = MessageListTimelineMotion.growSpec,
             finishedListener = { _, _ -> onContentSizeAnimationFinished?.invoke() },
         )
     } else {

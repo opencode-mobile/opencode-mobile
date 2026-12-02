@@ -633,6 +633,17 @@ where Item.ID == String {
         if isOlderPrepend {
             isRestoringOlderPrepend = true
         }
+        // Rows new at the newest edge while following: they fade and rise in when displayed.
+        // Not on open, older pages, or while the reader holds a place up the thread.
+        if MessageListTimelineMotion.arrivalEnabled,
+           !UIAccessibility.isReduceMotionEnabled,
+           hasCompletedInitialScroll, !isSettlingInitialLoad, !isOlderPrepend,
+           scrollController?.isPinnedToEnd == true || isFollowGliding
+        {
+            pendingArrivalIDs = Set(newOrderedIDs.suffix(2).filter { !previousIDSet.contains($0) })
+        } else {
+            pendingArrivalIDs = []
+        }
 
         itemsByID = Dictionary(uniqueKeysWithValues: uniqueItems.map { ($0.id, $0) })
         orderedIDs = newOrderedIDs
@@ -914,9 +925,13 @@ where Item.ID == String {
             && remaining <= max(collectionView.bounds.height * 2.5, 900)
 
         if allowAnimation {
+            stopFollowGlide()
             // Animated scrolls must not sit inside performWithoutAnimation /
             // CATransaction.disableActions or UIKit cancels the animation.
             collectionView.setContentOffset(CGPoint(x: 0, y: bottomOffset), animated: true)
+        } else if glideToBottomIfPossible() {
+            // Following growth: the glide reaches the end over a few frames.
+            return
         } else {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -1056,6 +1071,7 @@ where Item.ID == String {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        stopFollowGlide()
         onUserScrollDismissKeyboard?()
         scrollController?.beginUserScrolling()
         pendingOlderLoadFromUserScroll = true
@@ -1250,7 +1266,9 @@ where Item.ID == String {
         let viewportHeight = collectionView.bounds.height
         guard viewportHeight > 1 else { return }
         let contentHeight = collectionView.contentSize.height
-        let distanceFromBottom = max(
+        // A follow glide is on its way to the end: report it there, so the gap it is closing
+        // never reads as the reader scrolling away (which would disarm follow).
+        let distanceFromBottom = isFollowGliding ? 0 : max(
             0,
             contentHeight
                 - collectionView.contentOffset.y
@@ -1328,6 +1346,7 @@ where Item.ID == String {
             return
         }
         guard !orderedIDs.isEmpty else { return }
+        if glideToBottomIfPossible() { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1356,6 +1375,7 @@ where Item.ID == String {
         guard shouldAnchor, !collectionView.isDragging, !collectionView.isDecelerating else {
             return
         }
+        if glideToBottomIfPossible() { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1363,6 +1383,118 @@ where Item.ID == String {
             collectionView.contentOffset.y += delta
         }
         CATransaction.commit()
+    }
+
+    // MARK: - Follow glide
+
+    private var followGlideLink: CADisplayLink?
+    private var followGlideLastTimestamp: CFTimeInterval = 0
+    private var isFollowGliding: Bool { followGlideLink != nil }
+
+    /// Following the end in a list taller than the viewport, with nobody touching it.
+    /// Short threads keep the bottom-alignment inset path; open settle keeps snapping.
+    private var canFollowGlide: Bool {
+        MessageListTimelineMotion.followGlideEnabled
+            && !UIAccessibility.isReduceMotionEnabled
+            && hasCompletedInitialScroll
+            && !isSettlingInitialLoad
+            && !isRestoringOlderPrepend
+            && !isHoldingUserScrollPlace
+            && !isCoveredByNavigation
+            && bottomAlignmentTopInset < 0.5
+            && !collectionView.isDragging
+            && !collectionView.isDecelerating
+    }
+
+    /// Starts (or retargets) a glide to the end. False when the caller should snap instead.
+    private func glideToBottomIfPossible() -> Bool {
+        guard canFollowGlide else {
+            stopFollowGlide()
+            return false
+        }
+        let distance = bottomContentOffsetY() - collectionView.contentOffset.y
+        let limit = collectionView.bounds.height * MessageListTimelineMotion.followGlideMaxViewports
+        guard distance > 0.5, distance <= limit else {
+            // Already there (keep any glide in flight), or too far to be worth animating.
+            if distance > limit { stopFollowGlide() }
+            return isFollowGliding && distance > 0.5
+        }
+        if followGlideLink == nil {
+            let link = CADisplayLink(target: self, selector: #selector(stepFollowGlide(_:)))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            followGlideLastTimestamp = 0
+            link.add(to: .main, forMode: .common)
+            followGlideLink = link
+        }
+        reportGeometry()
+        return true
+    }
+
+    @objc private func stepFollowGlide(_ link: CADisplayLink) {
+        guard canFollowGlide else {
+            stopFollowGlide()
+            return
+        }
+        let target = bottomContentOffsetY()
+        let y = collectionView.contentOffset.y
+        let dt = followGlideLastTimestamp == 0
+            ? link.targetTimestamp - link.timestamp
+            : link.timestamp - followGlideLastTimestamp
+        followGlideLastTimestamp = link.timestamp
+        let k = 1 - exp(-max(dt, 0) / MessageListTimelineMotion.followGlideTimeConstant)
+        var next = y + (target - y) * k
+        let done = abs(target - next) < 0.5
+        if done { next = target }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            collectionView.contentOffset.y = next
+        }
+        CATransaction.commit()
+        if done { stopFollowGlide() }
+    }
+
+    private func stopFollowGlide() {
+        guard let link = followGlideLink else { return }
+        link.invalidate()
+        followGlideLink = nil
+        reportGeometry()
+    }
+
+    // MARK: - Row arrival
+
+    /// Rows inserted at the newest edge while following; each fades and rises in once.
+    private var pendingArrivalIDs: Set<String> = []
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        guard let id = dataSource.itemIdentifier(for: indexPath),
+              pendingArrivalIDs.remove(id) != nil
+        else {
+            // A reused cell may still carry an unfinished arrival.
+            if cell.contentView.alpha < 1 || cell.contentView.transform != .identity {
+                cell.contentView.layer.removeAllAnimations()
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+            }
+            return
+        }
+        cell.contentView.alpha = 0
+        cell.contentView.transform = CGAffineTransform(translationX: 0, y: MessageListTimelineMotion.arrivalRise)
+        // willDisplay runs inside the apply's performWithoutAnimation; animate on the next turn.
+        DispatchQueue.main.async {
+            UIView.animate(
+                withDuration: MessageListTimelineMotion.arrivalDuration,
+                delay: 0,
+                options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]
+            ) {
+                cell.contentView.alpha = 1
+                cell.contentView.transform = .identity
+            }
+        }
     }
 
     private func scheduleUserScrollEnd() {
