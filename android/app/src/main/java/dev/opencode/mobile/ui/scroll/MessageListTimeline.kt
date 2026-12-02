@@ -270,14 +270,14 @@ internal fun <T> MessageListReversedTimelineColumn(
         }
         if (statusIndicatorKey != null && statusIndicatorContent != null) {
             item(key = statusIndicatorKey) {
-                val arriving = remember { arrivals.consume(statusIndicatorKey) }
+                val arriving = rememberMessageListRowArriving(arrivals, statusIndicatorKey)
                 Box(messageListRowMotion(arriving = arriving)) {
                     statusIndicatorContent()
                 }
             }
         } else if (workingIndicatorKey != null && workingIndicatorContent != null) {
             item(key = workingIndicatorKey) {
-                val arriving = remember { arrivals.consume(workingIndicatorKey) }
+                val arriving = rememberMessageListRowArriving(arrivals, workingIndicatorKey)
                 Box(messageListRowMotion(arriving = arriving)) {
                     workingIndicatorContent()
                 }
@@ -296,7 +296,7 @@ internal fun <T> MessageListReversedTimelineColumn(
                     !statusTakesSpace &&
                     workingIndicatorContent == null
             val itemKey = key(item)
-            val arriving = remember(itemKey) { arrivals.consume(itemKey) }
+            val arriving = rememberMessageListRowArriving(arrivals, itemKey)
             Box(messageListRowMotion(arriving = arriving)) {
                 itemContent(
                     item,

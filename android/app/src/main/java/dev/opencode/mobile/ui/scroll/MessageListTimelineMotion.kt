@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -74,28 +75,49 @@ internal fun <K> messageListArrivalKeys(
 }
 
 /**
- * Tracks the timeline's keys across compositions and hands out each arrival once.
+ * Tracks the timeline's keys across compositions so each arriving row animates once.
  * Arrivals count only after the list has settled on open and only while it follows the end.
+ *
+ * Composition only reads this tracker; key snapshots and played rows are recorded from
+ * `SideEffect`, so a composition Compose throws away leaves no trace.
  */
-internal class MessageListArrivals {
-    private var previousKeys: List<Any>? = null
-    private val pending = HashSet<Any>()
+internal class MessageListArrivalTracker {
+    private var committedKeys: List<Any>? = null
+    private val played = HashSet<Any>()
     internal var settled = false
 
-    /** Records a new key snapshot. Call when the keys change. */
-    fun update(
+    /** Keys of [keys] that arrived since the last committed snapshot. Reads only. */
+    fun arrivalsFor(
         keys: List<Any>,
         following: Boolean,
-    ) {
-        val previous = previousKeys
-        previousKeys = keys
-        pending.retainAll(keys.toHashSet())
-        if (previous == null || !settled || !following) return
-        pending.addAll(messageListArrivalKeys(previous, keys))
+    ): Set<Any> {
+        val previous = committedKeys ?: return emptySet()
+        if (!settled || !following) return emptySet()
+        return messageListArrivalKeys(previous, keys)
     }
 
-    /** True once for a key that arrived; false for every other key and later calls. */
-    fun consume(key: Any): Boolean = pending.remove(key)
+    /** Records the key snapshot a successful composition showed. */
+    fun commit(keys: List<Any>) {
+        committedKeys = keys
+        played.retainAll(keys.toHashSet())
+    }
+
+    fun hasPlayed(key: Any): Boolean = key in played
+
+    fun markPlayed(key: Any) {
+        played += key
+    }
+}
+
+/** The arrivals of one key snapshot, handed to the rows composed for it. */
+internal class MessageListArrivals(
+    private val keys: Set<Any>,
+    private val tracker: MessageListArrivalTracker,
+) {
+    /** True for a row that arrived in this snapshot and has not animated yet. */
+    fun isArriving(key: Any): Boolean = key in keys && !tracker.hasPlayed(key)
+
+    fun markPlayed(key: Any) = tracker.markPlayed(key)
 }
 
 @Composable
@@ -103,17 +125,35 @@ internal fun rememberMessageListArrivals(
     keys: List<Any>,
     following: Boolean,
 ): MessageListArrivals {
-    val arrivals = remember { MessageListArrivals() }
-    // Runs during composition on purpose: the items composed in this pass must see the
-    // arrivals of this key snapshot.
-    remember(keys) { arrivals.update(keys, following) }
-    LaunchedEffect(arrivals) {
+    val tracker = remember { MessageListArrivalTracker() }
+    val arrivals =
+        remember(tracker, keys) {
+            MessageListArrivals(tracker.arrivalsFor(keys, following), tracker)
+        }
+    SideEffect { tracker.commit(keys) }
+    LaunchedEffect(tracker) {
         // Two frames: the initial page composes and the end snap lands before arrivals count.
         withFrameNanos { }
         withFrameNanos { }
-        arrivals.settled = true
+        tracker.settled = true
     }
     return arrivals
+}
+
+/**
+ * Whether the row for [key] plays its arrival. Decided once per row; the row is marked as
+ * played after its composition succeeds, so scrolling it away and back does not replay it.
+ */
+@Composable
+internal fun rememberMessageListRowArriving(
+    arrivals: MessageListArrivals,
+    key: Any,
+): Boolean {
+    val arriving = remember(key) { arrivals.isArriving(key) }
+    if (arriving) {
+        SideEffect { arrivals.markPlayed(key) }
+    }
+    return arriving
 }
 
 /**

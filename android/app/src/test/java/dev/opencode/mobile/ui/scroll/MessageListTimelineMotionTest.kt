@@ -58,40 +58,62 @@ class MessageListTimelineMotionTest {
     }
 
     @Test
-    fun arrivals_beforeSettle_ignoreNewKeys() {
-        val arrivals = MessageListArrivals()
-        arrivals.update(listOf("a"), following = true)
-        arrivals.update(listOf("a", "b"), following = true)
-        assertFalse(arrivals.consume("b"))
+    fun tracker_beforeSettle_ignoresNewKeys() {
+        val tracker = MessageListArrivalTracker()
+        tracker.commit(listOf("a"))
+        assertEquals(emptySet<Any>(), tracker.arrivalsFor(listOf("a", "b"), following = true))
     }
 
     @Test
-    fun arrivals_whileFollowing_handOutEachKeyOnce() {
-        val arrivals = MessageListArrivals()
-        arrivals.update(listOf("a"), following = true)
-        arrivals.settled = true
-        arrivals.update(listOf("a", "b"), following = true)
-        assertTrue(arrivals.consume("b"))
-        assertFalse(arrivals.consume("b"))
-        assertFalse(arrivals.consume("a"))
+    fun tracker_firstSnapshot_arrivesNothing() {
+        val tracker = MessageListArrivalTracker()
+        tracker.settled = true
+        assertEquals(emptySet<Any>(), tracker.arrivalsFor(listOf("a", "b"), following = true))
     }
 
     @Test
-    fun arrivals_awayFromEnd_ignoreNewKeys() {
-        val arrivals = MessageListArrivals()
-        arrivals.update(listOf("a"), following = true)
-        arrivals.settled = true
-        arrivals.update(listOf("a", "b"), following = false)
-        assertFalse(arrivals.consume("b"))
+    fun tracker_whileFollowing_newKeyArrives() {
+        val tracker = MessageListArrivalTracker()
+        tracker.commit(listOf("a"))
+        tracker.settled = true
+        assertEquals(setOf<Any>("b"), tracker.arrivalsFor(listOf("a", "b"), following = true))
     }
 
     @Test
-    fun arrivals_removedBeforeShown_dropped() {
-        val arrivals = MessageListArrivals()
-        arrivals.update(listOf("a"), following = true)
-        arrivals.settled = true
-        arrivals.update(listOf("a", "indicator"), following = true)
-        arrivals.update(listOf("a"), following = true)
-        assertFalse(arrivals.consume("indicator"))
+    fun tracker_awayFromEnd_ignoresNewKeys() {
+        val tracker = MessageListArrivalTracker()
+        tracker.commit(listOf("a"))
+        tracker.settled = true
+        assertEquals(emptySet<Any>(), tracker.arrivalsFor(listOf("a", "b"), following = false))
+    }
+
+    @Test
+    fun tracker_discardedComposition_comparesAgainstLastCommit() {
+        // A composition for ["a", "b"] that never committed must not hide "b" from the next one.
+        val tracker = MessageListArrivalTracker()
+        tracker.commit(listOf("a"))
+        tracker.settled = true
+        tracker.arrivalsFor(listOf("a", "b"), following = true)
+        assertEquals(setOf<Any>("b", "c"), tracker.arrivalsFor(listOf("a", "b", "c"), following = true))
+    }
+
+    @Test
+    fun arrivals_playOncePerRow() {
+        val tracker = MessageListArrivalTracker()
+        tracker.commit(listOf("a"))
+        tracker.settled = true
+        val arrivals = MessageListArrivals(tracker.arrivalsFor(listOf("a", "b"), following = true), tracker)
+        assertTrue(arrivals.isArriving("b"))
+        assertFalse(arrivals.isArriving("a"))
+        arrivals.markPlayed("b")
+        assertFalse(arrivals.isArriving("b"))
+    }
+
+    @Test
+    fun tracker_forgetsPlayedRowsThatLeft() {
+        val tracker = MessageListArrivalTracker()
+        tracker.markPlayed("indicator")
+        tracker.commit(listOf("a"))
+        assertFalse(tracker.hasPlayed("indicator"))
     }
 }
