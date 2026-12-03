@@ -47,13 +47,17 @@
   <div class="abs rows" style="top:52cqh">
     <div class="r lit"><span>License</span><span class="blue">GPL-3.0</span></div>
         <div class="r"><span>In the app</span><span>About › Source Code</span></div>
-    <div class="r"><span>Apps</span><span>iOS and Android</span></div>
+    <div class="r"><span>Apps</span><span id="apps">iOS and Android</span></div>
     <div class="r"><span>Status</span><span>An unofficial opencode client</span></div>
   </div>
 </section>
 
 <script>
   const f = new URLSearchParams(location.search).get('f') || 'o22a';
+  // Store rules: the App Store strip must not mention Android, and vice versa.
+  const p = new URLSearchParams(location.search).get('p');
+  if (p === 'ios') document.getElementById('apps').textContent = 'iPhone and iPad';
+  if (p === 'android') document.getElementById('apps').textContent = 'Android';
   document.getElementById(f).classList.add('on');
 </script>
 </body>
