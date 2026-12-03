@@ -30,7 +30,7 @@ const i = Number(q.get("i") || 1);
 const raw = q.get("raw") || "raw";
 const H = p === "ios" ? 100 * 2868 / 1320 : 200;          // frame height in cqw
 const shots = {
-  1: { file: "01-home", eyebrow: ["Home", "Unofficial client"], cap: `A native opencode client <span class="dim">for iOS and Android</span>` },
+  1: { file: "01-home", eyebrow: ["Home", "Unofficial client"], cap: `A native opencode client <span class="dim">${p === "ios" ? "for iPhone and iPad" : "for Android"}</span>` },
   2: { file: "02-chat-code", eyebrow: ["Session Chat", "Live"], cap: `Attach screenshots <span class="dim">and read code in the chat</span>` },
   3: { file: "05-settings", eyebrow: ["Settings", ""], cap: `Servers, themes <span class="dim">and timeline style, in Settings</span>` },
   4: { file: "04-changes", eyebrow: ["Changes", "Review"], cap: `Every changed file <span class="dim">with its line counts</span>` },

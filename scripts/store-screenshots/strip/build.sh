@@ -35,6 +35,6 @@ for target in android:1080,2160 ios:1320,2868; do
   render "file://$here/frame.html?p=$p&i=3&raw=$work/raw" "$size" "$out/$p/05-settings.jpg"
   render "file://$here/graphics/languages.html?p=$p&f=language" "$size" "$out/$p/06-languages.jpg"
   render "file://$here/frame.html?p=$p&i=4&raw=$work/raw" "$size" "$out/$p/07-changes.jpg"
-  render "file://$here/graphics/open-source.html?f=o22a" "$size" "$out/$p/08-open-source.jpg"
+  render "file://$here/graphics/open-source.html?p=$p&f=o22a" "$size" "$out/$p/08-open-source.jpg"
 done
 ls "$out"/android "$out"/ios
