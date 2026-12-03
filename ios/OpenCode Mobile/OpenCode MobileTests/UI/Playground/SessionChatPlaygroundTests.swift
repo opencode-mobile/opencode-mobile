@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import OpenCode_Mobile
 
 @MainActor
@@ -24,9 +25,9 @@ struct SessionChatPlaygroundTests {
         }
     }
 
-    @Test func sheetListsTwentyOneScenariosInFourGroups() {
+    @Test func sheetListsNineteenScenariosInFourGroups() {
         let codes = PlaygroundScenarioID.allCases.map(\.code)
-        #expect(codes == (1...5).map { "M\($0)" } + (1...4).map { "L\($0)" } + (1...11).map { "P\($0)" } + ["S1"])
+        #expect(codes == ["M1", "M2"] + (1...5).map { "L\($0)" } + (1...11).map { "P\($0)" } + ["S1"])
         var groups: [PlaygroundScenarioGroup] = []
         for id in PlaygroundScenarioID.allCases where groups.last != id.group { groups.append(id.group) }
         #expect(groups == PlaygroundScenarioGroup.allCases)
@@ -38,7 +39,7 @@ struct SessionChatPlaygroundTests {
 
     @Test func liveScenariosJumpToLatestAndFullLifecycleAreScripted() {
         let scripted = PlaygroundScenarioID.allCases.filter { PlaygroundScenarios.build($0, now: now).isScripted }
-        #expect(scripted == [.streamingTurn, .followUps, .subagents, .abortAndRetry, .jumpToLatest, .fullLifecycle])
+        #expect(scripted == [.longSession, .streamingTurn, .followUps, .subagents, .abortAndRetry, .jumpToLatest, .fullLifecycle])
     }
 
     @Test func contentStaysObviouslyFake() throws {
@@ -83,35 +84,33 @@ struct SessionChatPlaygroundTests {
         }
     }
 
-    @Test func messageScenariosCoverWhatTheyName() {
-        func messages(_ id: PlaygroundScenarioID) -> [Message] {
-            let scenario = PlaygroundScenarios.build(id, now: now)
-            return scenario.initial.messages(scenario.boundSessionID)
-        }
+    @Test func longConversationHoldsEveryMessageKind() {
+        let scenario = PlaygroundScenarios.build(.longConversation, now: now)
+        let messages = scenario.initial.messages(root)
+        #expect(messages.count > 60)
+        #expect(!scenario.initial.isBusy(root))
+        #expect(!scenario.isScripted)
 
-        #expect(messages(.longConversation).count == 28)
-
-        let user = messages(.userMessages)
-        let files = user.flatMap(\.parts).compactMap { part -> FilePart? in
+        let files = messages.flatMap(\.parts).compactMap { part -> FilePart? in
             if case let .file(file) = part { return file }
             return nil
         }
-        #expect(files.filter { $0.kind == .image }.count == 4)
+        #expect(files.filter { $0.kind == .image }.count == 7)
         #expect(files.filter { $0.kind == .pdf }.count == 1)
-        #expect(user.contains { !$0.promptSkills.isEmpty })
-        #expect(user.contains { $0.role == .user && $0.text.contains("\n") })
-        #expect(tools(user).contains { $0.title == "Shell" && $0.output != nil })
+        #expect(files.contains { PlaygroundPicture.parse($0.dataURL) != nil }, "some pictures are drawn on the device")
+        #expect(messages.contains { !$0.promptSkills.isEmpty })
+        #expect(messages.contains { $0.role == .user && $0.text.contains("\n") })
 
-        let replies = PlaygroundScenarios.build(.agentReplies, now: now).initial.messages(root)
-        let replyTools = tools(replies)
-        #expect(Set(replyTools.map(\.status)) == [.pending, .running, .completed, .error])
-        #expect(replyTools.contains { $0.toolName == "edit" && $0.metadata != nil })
-        #expect(replyTools.contains { $0.toolName == "todowrite" })
-        #expect(replyTools.contains { $0.toolName == "task" && $0.status == .completed })
-        #expect(replies.flatMap(\.parts).contains { if case .reasoning = $0 { true } else { false } })
+        let allTools = tools(messages)
+        #expect(allTools.contains { $0.title == "Shell" && $0.output != nil })
+        #expect(Set(allTools.map(\.status)) == [.completed, .error])
+        #expect(allTools.contains { $0.toolName == "edit" && $0.metadata != nil })
+        #expect(allTools.contains { $0.toolName == "todowrite" })
+        #expect(allTools.contains { $0.toolName == "task" && $0.status == .completed })
+        #expect(allTools.contains { !$0.images.isEmpty })
+        #expect(messages.flatMap(\.parts).contains { if case .reasoning = $0 { true } else { false } })
 
-        let notices = PlaygroundScenarios.build(.noticesAndFailures, now: now).initial
-        let noticeKinds = Set(notices.messages(root).flatMap(\.parts).compactMap { part -> String? in
+        let noticeKinds = Set(messages.flatMap(\.parts).compactMap { part -> String? in
             guard case let .notice(notice) = part else { return nil }
             switch notice.kind {
             case .agentChanged: return "agentChanged"
@@ -124,12 +123,96 @@ struct SessionChatPlaygroundTests {
             }
         })
         #expect(noticeKinds == ["agentChanged", "modelChanged", "moved", "instructionsUpdated"])
-        #expect(notices.messages(root).flatMap(\.parts).contains { if case .compaction = $0 { true } else { false } })
-        #expect(notices.messages(root).contains { $0.stopReason == .interrupted })
-        #expect(notices.messages(root).contains { $0.failure != nil })
-        if case .retrying = notices.activity(root) {} else { Issue.record("Notices & failures waits to retry") }
+        #expect(messages.flatMap(\.parts).contains { if case .compaction = $0 { true } else { false } })
+        #expect(messages.contains { $0.stopReason == .interrupted })
+        #expect(messages.contains { $0.failure != nil })
+        #expect(messages.filter { $0.role == .assistant }.allSatisfy { $0.completedAtEpochMs != nil })
 
-        #expect(messages(.emptySession).isEmpty)
+        #expect(PlaygroundScenarios.build(.emptySession, now: now).initial.messages(root).isEmpty)
+    }
+
+    @Test func longSessionStreamsForMinutesWithRichContent() {
+        let scenario = PlaygroundScenarios.build(.longSession, now: now)
+        #expect(!scenario.initial.isBusy(root))
+        let playMs = scenario.steps.flatMap(\.frames).map(\.afterMs).reduce(0, +)
+        #expect(playMs > 150_000, "plays for \(playMs / 1_000) s at 1×")
+        #expect(scenario.steps.count > 40)
+
+        let states = runningFold(scenario)
+        #expect(states.contains { !$0.permissions.isEmpty }, "a subagent asks permission")
+        #expect(states.contains { pendingPrompts($0).contains { $0.delivery == .steer } })
+        #expect(states.contains { pendingPrompts($0).contains { $0.delivery == .queue } })
+        #expect(states.contains { $0.todos.count == 6 && $0.todos.contains { $0.status == .inProgress } })
+        #expect(states.contains { $0.activity.count == 3 }, "two subagents run beside the session")
+
+        let final = states.last!
+        let messages = final.messages(root)
+        #expect(!final.isBusy(root))
+        #expect(final.permissions.isEmpty)
+        #expect(pendingPrompts(final).isEmpty)
+        #expect(final.todos.allSatisfy { $0.status == .completed })
+        #expect(!final.changedFiles.isEmpty)
+        let replies = messages.filter { $0.id.hasPrefix("pg-ls-a") }
+        #expect(replies.count == 5)
+        #expect(replies.allSatisfy { $0.completedAtEpochMs != nil })
+        let replyTools = tools(replies)
+        #expect(replyTools.count >= 35)
+        #expect(Set(replyTools.map(\.toolName)).isSuperset(of: ["read", "grep", "glob", "edit", "write", "bash", "webfetch", "todowrite", "task", "screenshot"]))
+        #expect(replyTools.contains { $0.status == .error }, "the first typecheck fails")
+        #expect(replyTools.filter { !$0.images.isEmpty }.count == 3)
+        #expect(replies.flatMap(\.parts).contains { if case .file = $0 { true } else { false } })
+        #expect(!replies.flatMap(\.parts).contains { part in
+            switch part {
+            case let .text(text): text.isStreaming
+            case let .reasoning(reasoning): reasoning.isStreaming
+            default: false
+            }
+        })
+        #expect(replies.map(\.text).joined().split(separator: " ").count > 1_000)
+    }
+
+    @Test func picturesAreDrawnOnTheDevice() throws {
+        let file = PlaygroundContent.picture("pic", "storefront-dark.png", .storefrontDark, seed: 2)
+        #expect(PlaygroundPicture.parse(file.dataURL)! == (.storefrontDark, 2))
+        let painted = PlaygroundPictures.paint(file)
+        #expect(painted.dataURL.hasPrefix("data:image/png;base64,"))
+        let data = try #require(Data(base64Encoded: String(painted.dataURL.dropFirst("data:image/png;base64,".count))))
+        let image = try #require(UIImage(data: data))
+        #expect(image.size == PlaygroundPicture.storefrontDark.size)
+        #expect(PlaygroundPictures.paint(file).dataURL == painted.dataURL, "drawn once, then reused")
+
+        let message = PlaygroundContent.assistant("m", now, [
+            .file(file),
+            .tool(PlaygroundContent.toolPart("t", "screenshot", .completed, start: now, images: [file])),
+        ])
+        let paintedMessage = PlaygroundPictures.paint([message])[0]
+        let urls = paintedMessage.parts.flatMap { part -> [String] in
+            switch part {
+            case let .file(file): [file.dataURL]
+            case let .tool(tool): tool.images.map(\.dataURL)
+            default: []
+            }
+        }
+        #expect(urls.count == 2 && urls.allSatisfy { $0 == painted.dataURL })
+        #expect(PlaygroundPictures.paint([PlaygroundContent.userMessage("u", "plain", now)]) == [PlaygroundContent.userMessage("u", "plain", now)])
+    }
+
+    @Test func timelineStyleSwitchesInThePlaygroundOnly() {
+        let defaults = freshDefaults("style")
+        defaults.set("standard", forKey: "timelineStyle")
+        let preferences = SessionChatDisplayPreferences(defaults: defaults)
+        let model = SessionChatPlaygroundModel(preferences: preferences)
+        #expect(model.timelineStyle == .standard, "starts on the style from Settings")
+        model.setTimelineStyle(.activityCard)
+        #expect(model.timelineStyle == .activityCard)
+        #expect(preferences.activityCardTimeline)
+        model.select(.longSession)
+        #expect(model.timelineStyle == .activityCard, "a new scenario keeps the style")
+        model.close()
+        #expect(preferences.timelineStyle == .standard)
+        #expect(defaults.string(forKey: "timelineStyle") == "standard")
+        model.setTimelineStyle(.stepRail)
+        #expect(preferences.timelineStyle == .standard, "a closed playground changes nothing")
     }
 
     @Test func streamingTurnStreamsThenEndsIdle() {
@@ -473,7 +556,7 @@ struct SessionChatPlaygroundTests {
         #expect(model.session?.scenario.id == .followUps)
         model.selectPrevious()
         model.selectPrevious()
-        #expect(model.session?.scenario.id == .emptySession)
+        #expect(model.session?.scenario.id == .longSession)
         model.select(.childSession)
         model.selectNext()
         #expect(model.session?.scenario.id == .longConversation)

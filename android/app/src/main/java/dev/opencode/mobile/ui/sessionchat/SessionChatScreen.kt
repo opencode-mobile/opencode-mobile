@@ -207,6 +207,8 @@ import kotlinx.coroutines.withContext
  */
 data class SessionChatTitleMenu(
     val title: String,
+    /** Entries listed first in the overflow menu, above the session's own. */
+    val menuEntries: List<OpenCodeOverflowMenuEntry> = emptyList(),
     val onClick: () -> Unit,
 )
 
@@ -860,11 +862,23 @@ private fun SessionChatScreenBody(
                             )
                             return@buildList
                         }
+                        // The menu closes before a caller's entry acts, as it does for the session's own.
+                        val leading =
+                            titleMenu?.menuEntries.orEmpty().map { entry ->
+                                entry.copy(
+                                    onClick = {
+                                        menuExpanded = false
+                                        entry.onClick()
+                                    },
+                                )
+                            }
+                        addAll(leading)
                         add(
                             OpenCodeOverflowMenuEntry(
                                 title = stringResource(R.string.session_chat_menu_rename),
                                 icon = OpenCodeIcons.Edit,
                                 enabled = sessionCreated,
+                                dividerAbove = leading.isNotEmpty(),
                                 onClick = {
                                     menuExpanded = false
                                     viewModel.openRenameSession()

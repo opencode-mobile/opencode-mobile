@@ -42,6 +42,8 @@ class PlaygroundSession(
     preparing: DisplayMessagePreparing,
     parentScope: CoroutineScope,
     nowMs: () -> Long = { System.currentTimeMillis() },
+    /** Draws picture placeholders; the playground screen model shares one across scenarios. */
+    private val pictures: PlaygroundPictures = PlaygroundPictures(PlaygroundPainter.Swatches),
 ) {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     val world = PlaygroundWorld(scenario.initial, scope, nowMs)
@@ -130,7 +132,7 @@ class PlaygroundSession(
                 serverHealthStore = InMemoryServerHealthStore(),
             )
         return SessionChatViewModel(
-            messageRepository = PlaygroundMessageRepository(world, preparing),
+            messageRepository = PlaygroundMessageRepository(world, preparing, pictures),
             modelCatalogStore = modelCatalogStore,
             commandRepository = PlaygroundCommandRepository(world),
             agentRepository = agentRepository,

@@ -20,10 +20,8 @@ enum PlaygroundScenarioGroup: String, CaseIterable {
 /// The scenarios in the scenario sheet, in sheet order.
 enum PlaygroundScenarioID: String, CaseIterable {
     case longConversation
-    case userMessages
-    case agentReplies
-    case noticesAndFailures
     case emptySession
+    case longSession
     case streamingTurn
     case followUps
     case subagents
@@ -44,14 +42,12 @@ enum PlaygroundScenarioID: String, CaseIterable {
     var code: String {
         switch self {
         case .longConversation: "M1"
-        case .userMessages: "M2"
-        case .agentReplies: "M3"
-        case .noticesAndFailures: "M4"
-        case .emptySession: "M5"
-        case .streamingTurn: "L1"
-        case .followUps: "L2"
-        case .subagents: "L3"
-        case .abortAndRetry: "L4"
+        case .emptySession: "M2"
+        case .longSession: "L1"
+        case .streamingTurn: "L2"
+        case .followUps: "L3"
+        case .subagents: "L4"
+        case .abortAndRetry: "L5"
         case .idleOnBranch: "P1"
         case .cleanWorktree: "P2"
         case .runningQueued: "P3"
@@ -70,10 +66,8 @@ enum PlaygroundScenarioID: String, CaseIterable {
     var title: String {
         switch self {
         case .longConversation: "Long conversation"
-        case .userMessages: "User messages"
-        case .agentReplies: "Agent replies"
-        case .noticesAndFailures: "Notices & failures"
         case .emptySession: "Empty session"
+        case .longSession: "Long session"
         case .streamingTurn: "Streaming turn"
         case .followUps: "Follow-ups while running"
         case .subagents: "Subagents"
@@ -95,11 +89,9 @@ enum PlaygroundScenarioID: String, CaseIterable {
 
     var summary: String {
         switch self {
-        case .longConversation: "Fourteen finished turns to scroll through"
-        case .userMessages: "Short, long, images, a PDF, a skill and a shell command"
-        case .agentReplies: "Markdown, reasoning, every tool state, a diff, todos, images, a subagent"
-        case .noticesAndFailures: "Changes, compaction, an interrupt, a failure, a retry"
+        case .longConversation: "Every message kind: attachments, markdown, tools, diffs, images, notices, failures"
         case .emptySession: "No messages yet"
+        case .longSession: "Minutes of streaming: long replies, 40 tool calls, pictures, subagents, todos"
         case .streamingTurn: "Reasoning, tools, a diff and tests, then the reply streams"
         case .followUps: "A steer is delivered; two queued prompts run after"
         case .subagents: "Two run, one asks permission, both finish"
@@ -121,8 +113,8 @@ enum PlaygroundScenarioID: String, CaseIterable {
 
     var group: PlaygroundScenarioGroup {
         switch self {
-        case .longConversation, .userMessages, .agentReplies, .noticesAndFailures, .emptySession: .messages
-        case .streamingTurn, .followUps, .subagents, .abortAndRetry: .live
+        case .longConversation, .emptySession: .messages
+        case .longSession, .streamingTurn, .followUps, .subagents, .abortAndRetry: .live
         case .childSession: .sessions
         default: .pills
         }
@@ -199,10 +191,8 @@ enum PlaygroundScenarios {
     static func build(_ id: PlaygroundScenarioID, now: Int64) -> PlaygroundScenario {
         switch id {
         case .longConversation: longConversation(now)
-        case .userMessages: userMessages(now)
-        case .agentReplies: agentReplies(now)
-        case .noticesAndFailures: noticesAndFailures(now)
         case .emptySession: emptySession(now)
+        case .longSession: longSession(now)
         case .streamingTurn: streamingTurn(now)
         case .followUps: followUps(now)
         case .subagents: subagents(now)
@@ -228,7 +218,7 @@ enum PlaygroundScenarios {
     private static let childCart = "pg-child-cart"
     private static let auditPrompt = "Audit the checkout and the cart totals in parallel."
 
-    private static func state(
+    static func state(
         _ title: String,
         now: Int64,
         _ messages: [Message],
@@ -252,7 +242,7 @@ enum PlaygroundScenarios {
         ]
     }
 
-    private static func childTranscript(_ childID: String, _ prompt: String, now: Int64, running: Bool) -> [Message] {
+    static func childTranscript(_ childID: String, _ prompt: String, now: Int64, running: Bool) -> [Message] {
         let start = now - 2 * minute
         return [
             C.userMessage("\(childID)-u", prompt, start),
@@ -360,12 +350,12 @@ enum PlaygroundScenarios {
         ]
     }
 
-    private static func queued(_ id: String, _ text: String, _ at: Int64) -> Message {
+    static func queued(_ id: String, _ text: String, _ at: Int64) -> Message {
         C.userMessage(id, text, at, delivery: .queue, waitingForPickup: true)
     }
 
     /// An assistant reply that is still running and has nothing to show yet.
-    private static func working(_ id: String, _ now: Int64) -> Message {
+    static func working(_ id: String, _ now: Int64) -> Message {
         C.assistant(id, now, [], running: true)
     }
 
@@ -381,7 +371,7 @@ enum PlaygroundScenarios {
         return copy
     }
 
-    private static func complete(_ state: PlaygroundState, _ messageID: String, now: Int64) -> PlaygroundState {
+    static func complete(_ state: PlaygroundState, _ messageID: String, now: Int64) -> PlaygroundState {
         state.updateMessage(root, messageID) { message in
             C.withParts(message, message.parts.map { part in
                 switch part {
@@ -456,7 +446,7 @@ enum PlaygroundScenarios {
     }
 
     /// Each word with the whitespace after it, so joining a prefix gives the text so far.
-    private static func words(_ text: String) -> [String] {
+    static func words(_ text: String) -> [String] {
         var words: [String] = []
         var current = ""
         var inSpace = false
@@ -474,7 +464,7 @@ enum PlaygroundScenarios {
         return words
     }
 
-    private static func trimmingTrailingWhitespace(_ text: String) -> String {
+    static func trimmingTrailingWhitespace(_ text: String) -> String {
         var trimmed = text
         while trimmed.last?.isWhitespace == true { trimmed.removeLast() }
         return trimmed
@@ -482,12 +472,26 @@ enum PlaygroundScenarios {
 
     // MARK: - Messages
 
+    /// Fourteen short turns to scroll through, then one of every message kind: attachments, a skill,
+    /// a shell command, markdown, reasoning, tool calls and their failures, a diff, pictures, a
+    /// subagent, notices, a compaction, an interrupt and a failed request. Everything is finished.
     private static func longConversation(_ now: Int64) -> PlaygroundScenario {
-        PlaygroundScenario(id: .longConversation, initial: state("Cart cleanup", now: now, C.longHistory(now: now)))
+        let hour = 60 * minute
+        let child = C.session("pg-child-replies", "Find coupon call sites", now: now, parentID: root, agentName: "explore")
+        let messages = C.longHistory(now: now - 3 * hour)
+            + userMessageKinds(start: now - 170 * minute)
+            + agentReplyKinds(start: now - 140 * minute)
+            + noticeAndFailureKinds(start: now - 90 * minute)
+        let initial = state(
+            "Coupon code field", now: now, messages,
+            children: [child],
+            childMessages: [child.id: childTranscript(child.id, "Find coupon call sites", now: now - 120 * minute, running: false)]
+        )
+        return PlaygroundScenario(id: .longConversation, initial: initial)
     }
 
-    private static func userMessages(_ now: Int64) -> PlaygroundScenario {
-        let start = now - 30 * minute
+    /// Short, long and multi-line prompts, images, a PDF, a skill and a `!` shell command, one a minute.
+    private static func userMessageKinds(start: Int64) -> [Message] {
         var minuteIndex: Int64 = 0
         func at() -> Int64 {
             defer { minuteIndex += 1 }
@@ -496,7 +500,7 @@ enum PlaygroundScenarios {
         func ack(_ id: String, _ reply: String) -> Message {
             C.assistant(id, at(), [C.text("\(id)-x", reply)])
         }
-        let messages: [Message] = [
+        return [
             C.userMessage("pg-m2-u1", "Add a coupon code field.", at()),
             ack("pg-m2-a1", "Added it under the order summary."),
             C.userMessage(
@@ -510,7 +514,7 @@ enum PlaygroundScenarios {
             ack("pg-m2-a2", "Understood. I'll leave the shared components alone."),
             C.userMessage("pg-m2-u3", "Three things:\n1. Trim spaces\n2. Upper-case the code\n3. Keep the old export", at()),
             ack("pg-m2-a3", "All three are in."),
-            C.userMessage("pg-m2-u4", "Here is the design.", at(), files: [C.image("pg-m2-u4-img", "coupon-row.png", 0)]),
+            C.userMessage("pg-m2-u4", "Here is the design.", at(), files: [C.picture("pg-m2-u4-img", "coupon-row.png", .mockup, seed: 2)]),
             ack("pg-m2-a4", "The row now matches the design."),
             C.userMessage(
                 "pg-m2-u5",
@@ -543,13 +547,12 @@ enum PlaygroundScenarios {
             output: " M src/checkout/CheckoutForm.tsx\n?? src/checkout/coupon.ts\n?? src/checkout/coupon.test.ts",
             at()
         )
-        return PlaygroundScenario(id: .userMessages, initial: state("Coupon code field", now: now, messages))
     }
 
-    private static func agentReplies(_ now: Int64) -> PlaygroundScenario {
-        let start = now - 25 * minute
-        let child = C.session("pg-child-replies", "Find coupon call sites", now: now, parentID: root, agentName: "explore")
-        let messages: [Message] = C.baseHistory(now: now) + [
+    /// Markdown, reasoning, finished and failed tool calls, a diff, todos, pictures and a subagent.
+    private static func agentReplyKinds(start: Int64) -> [Message] {
+        let late = start + 20 * minute
+        return [
             C.userMessage("pg-m3-u1", "How does the coupon validation work now?", start),
             C.assistant("pg-m3-a1", start + 5_000, [
                 C.reasoning("pg-m3-a1-r", "They want the validator explained. A short list and the code should do.", start: start + 6_000),
@@ -577,7 +580,7 @@ enum PlaygroundScenarios {
                     error: "src/checkout/totals.ts(31,7): error TS2322: Type 'string' is not assignable to type 'Money'."
                 ),
                 C.subagentTask(
-                    "pg-m3-t6", child: child.id, agent: "explore", description: "Find coupon call sites",
+                    "pg-m3-t6", child: "pg-child-replies", agent: "explore", description: "Find coupon call sites",
                     .completed, start: start + 5 * minute + 20_000,
                     output: "Found 3 call sites: checkout form, cart summary, order API."
                 ),
@@ -586,34 +589,31 @@ enum PlaygroundScenarios {
             C.userMessage("pg-m3-u4", "Sketch the phone layout before you build it.", start + 12 * minute),
             C.assistant("pg-m3-a4", start + 12 * minute + 3_000, [
                 C.text("pg-m3-a4-x1", "Here is the field with the button moved below it:"),
-                .file(C.image("pg-m3-a4-img1", "coupon-phone.png", 1)),
-                C.text("pg-m3-a4-x2", "And the two error states, expired and unknown:"),
-                .file(C.image("pg-m3-a4-img2", "coupon-expired.png", 0)),
-                .file(C.image("pg-m3-a4-img3", "coupon-unknown.png", 2)),
+                .file(C.picture("pg-m3-a4-img1", "coupon-phone.png", .phoneLight, seed: 1)),
+                C.text("pg-m3-a4-x2", "And the two error states, expired and unknown, in both themes:"),
+                .file(C.picture("pg-m3-a4-img2", "coupon-expired.png", .phoneLight, seed: 3)),
+                .file(C.picture("pg-m3-a4-img3", "coupon-unknown.png", .phoneDark, seed: 3)),
             ]),
-            C.userMessage("pg-m3-u3", "Fix it and add tests for expired codes.", now - 30_000),
-            C.assistant("pg-m3-a3", now - 28_000, [
-                C.reasoning("pg-m3-a3-r", "Fix the type first, then pin the clock for the expiry tests.", start: now - 27_000),
-                C.edit("pg-m3-t7", "src/checkout/totals.ts", start: now - 20_000),
-                C.bash("pg-m3-t8", "npm run test -- coupon", .running, start: now - 12_000),
+            C.userMessage("pg-m3-u3", "Fix it and add tests for expired codes.", late),
+            C.assistant("pg-m3-a3", late + 2_000, [
+                C.reasoning("pg-m3-a3-r", "Fix the type first, then pin the clock for the expiry tests.", start: late + 3_000),
+                C.edit("pg-m3-t7", "src/checkout/totals.ts", start: late + 10_000),
+                C.bash("pg-m3-t8", "npm run test -- coupon", .completed, start: late + 18_000, output: "Tests: 9 passed, 9 total"),
                 C.tool(
-                    "pg-m3-t9", "edit", .pending, start: now - 10_000,
-                    input: ["filePath": .string("\(C.worktree)/src/checkout/coupon.test.ts")]
+                    "pg-m3-t9", "screenshot", .completed, start: late + 24_000,
+                    input: ["url": .string("https://shop.example.com/checkout")],
+                    output: "Captured 1 screenshot.",
+                    title: "Checkout with a coupon",
+                    images: [C.picture("pg-m3-t9-img", "checkout.png", .storefrontLight, seed: 3)]
                 ),
-            ], running: true),
+                C.text("pg-m3-a3-x", "Fixed the type and added three tests for expired codes. All 9 coupon tests pass."),
+            ], completedAt: late + 40_000),
         ]
-        var initial = state(
-            "Coupon code field", now: now, messages,
-            children: [child],
-            childMessages: [child.id: childTranscript(child.id, "Find coupon call sites", now: now, running: false)]
-        )
-        initial.todos = C.todos(completed: 2, total: 5)
-        return PlaygroundScenario(id: .agentReplies, initial: initial.withActivity(root, .running))
     }
 
-    private static func noticesAndFailures(_ now: Int64) -> PlaygroundScenario {
-        let start = now - 40 * minute
-        let messages: [Message] = C.baseHistory(now: now - 10 * minute) + [
+    /// Agent and model changes, a move, new instructions, a compaction, an interrupt and a failed request.
+    private static func noticeAndFailureKinds(start: Int64) -> [Message] {
+        [
             C.notice("pg-m4-n1", .agentChanged(agent: "plan", previous: "build"), start + 3 * minute),
             C.notice(
                 "pg-m4-n2",
@@ -654,17 +654,15 @@ enum PlaygroundScenarios {
                     providerBody: nil
                 )
             ),
-            C.userMessage("pg-m4-u4", "Try again, please.", now - 20_000),
+            C.userMessage("pg-m4-u4", "Try again, please.", start + 17 * minute),
+            C.assistant(
+                "pg-m4-a4", start + 17 * minute + 3_000,
+                [
+                    C.bash("pg-m4-t2", "npm run test -- checkout", .completed, start: start + 17 * minute + 4_000, output: "Tests: 9 passed, 9 total"),
+                    C.text("pg-m4-a4-x", "The suite passed on the second try: 9 of 9."),
+                ]
+            ),
         ]
-        let initial = state("Coupon stacking", now: now, messages).withActivity(root, .retrying(
-            attempt: 2,
-            nextAtMs: now + 10 * minute,
-            message: "The acme provider is overloaded",
-            errorType: "provider.overloaded",
-            actionLabel: nil,
-            actionLink: nil
-        ))
-        return PlaygroundScenario(id: .noticesAndFailures, initial: initial)
     }
 
     private static func emptySession(_ now: Int64) -> PlaygroundScenario {

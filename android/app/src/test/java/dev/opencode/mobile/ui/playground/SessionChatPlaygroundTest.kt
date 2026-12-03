@@ -77,10 +77,10 @@ class SessionChatPlaygroundTest {
     }
 
     @Test
-    fun sheetListsTwentyOneScenariosInFourGroups() {
+    fun sheetListsNineteenScenariosInFourGroups() {
         val codes = PlaygroundScenarioId.entries.map { it.code }
         assertEquals(
-            (1..5).map { "M$it" } + (1..4).map { "L$it" } + (1..11).map { "P$it" } + listOf("S1"),
+            listOf("M1", "M2") + (1..5).map { "L$it" } + (1..11).map { "P$it" } + listOf("S1"),
             codes,
         )
         assertEquals(
@@ -98,6 +98,7 @@ class SessionChatPlaygroundTest {
         val scripted = PlaygroundScenarioId.entries.filter { PlaygroundScenarios.build(it, NOW).isScripted }
         assertEquals(
             listOf(
+                PlaygroundScenarioId.LongSession,
                 PlaygroundScenarioId.StreamingTurn,
                 PlaygroundScenarioId.FollowUps,
                 PlaygroundScenarioId.Subagents,
@@ -151,40 +152,31 @@ class SessionChatPlaygroundTest {
     }
 
     @Test
-    fun messageScenariosCoverWhatTheyName() {
-        fun messages(id: PlaygroundScenarioId) = PlaygroundScenarios.build(id, NOW).let { it.initial.messages(it.boundSessionId) }
+    fun longConversationHoldsEveryMessageKind() {
+        val scenario = PlaygroundScenarios.build(PlaygroundScenarioId.LongConversation, NOW)
+        val messages = scenario.initial.messages(ROOT)
+        assertTrue(messages.size > 60)
+        assertFalse(scenario.initial.isBusy(ROOT))
+        assertFalse(scenario.isScripted)
 
-        assertEquals(28, messages(PlaygroundScenarioId.LongConversation).size)
-
-        val user = messages(PlaygroundScenarioId.UserMessages)
-        val files = user.flatMap { it.parts }.filterIsInstance<MessagePart.File>()
-        assertEquals(4, files.count { it.kind == AttachmentKind.Image })
+        val files = messages.flatMap { it.parts }.filterIsInstance<MessagePart.File>()
+        assertEquals(7, files.count { it.kind == AttachmentKind.Image })
         assertEquals(1, files.count { it.kind == AttachmentKind.Pdf })
-        assertTrue(user.any { it.promptSkills.isNotEmpty() })
-        assertTrue(user.any { it.role == MessageRole.User && it.text.contains('\n') })
-        assertTrue(user.flatMap { it.parts }.any { it is MessagePart.Tool && it.title == "Shell" && it.output != null })
+        assertTrue("some pictures are drawn on the device", files.any { PlaygroundPicture.parse(it.dataUrl) != null })
+        assertTrue(messages.any { it.promptSkills.isNotEmpty() })
+        assertTrue(messages.any { it.role == MessageRole.User && it.text.contains('\n') })
 
-        val replies = PlaygroundScenarios.build(PlaygroundScenarioId.AgentReplies, NOW)
-        val tools =
-            replies.initial
-                .messages(ROOT)
-                .flatMap { it.parts }
-                .filterIsInstance<MessagePart.Tool>()
-        assertEquals(ToolStatus.entries.toSet(), tools.map { it.status }.toSet())
+        val tools = messages.flatMap { it.parts }.filterIsInstance<MessagePart.Tool>()
+        assertTrue(tools.any { it.title == "Shell" && it.output != null })
+        assertEquals(setOf(ToolStatus.Completed, ToolStatus.Error), tools.map { it.status }.toSet())
         assertTrue(tools.any { it.toolName == "edit" && it.metadata != null })
         assertTrue(tools.any { it.toolName == "todowrite" })
         assertTrue(tools.any { it.toolName == "task" && it.status == ToolStatus.Completed })
-        assertTrue(
-            replies.initial
-                .messages(ROOT)
-                .flatMap { it.parts }
-                .any { it is MessagePart.Reasoning },
-        )
+        assertTrue(tools.any { it.images.isNotEmpty() })
+        assertTrue(messages.flatMap { it.parts }.any { it is MessagePart.Reasoning })
 
-        val notices = PlaygroundScenarios.build(PlaygroundScenarioId.NoticesAndFailures, NOW).initial
         val noticeKinds =
-            notices
-                .messages(ROOT)
+            messages
                 .flatMap { it.parts }
                 .filterIsInstance<MessagePart.Notice>()
                 .map { it.notice::class }
@@ -197,12 +189,95 @@ class SessionChatPlaygroundTest {
             ),
             noticeKinds.toSet(),
         )
-        assertTrue(notices.messages(ROOT).flatMap { it.parts }.any { it is MessagePart.Compaction })
-        assertTrue(notices.messages(ROOT).any { it.stopReason == MessageStopReason.Interrupted })
-        assertTrue(notices.messages(ROOT).any { it.failure != null })
-        assertTrue(notices.activity(ROOT) is SessionActivity.Retrying)
+        assertTrue(messages.flatMap { it.parts }.any { it is MessagePart.Compaction })
+        assertTrue(messages.any { it.stopReason == MessageStopReason.Interrupted })
+        assertTrue(messages.any { it.failure != null })
+        assertTrue(messages.filter { it.role == MessageRole.Assistant }.all { it.completedAtEpochMs != null })
 
-        assertTrue(messages(PlaygroundScenarioId.EmptySession).isEmpty())
+        assertTrue(
+            PlaygroundScenarios
+                .build(PlaygroundScenarioId.EmptySession, NOW)
+                .initial
+                .messages(ROOT)
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun longSessionStreamsForMinutesWithRichContent() {
+        val scenario = PlaygroundScenarios.build(PlaygroundScenarioId.LongSession, NOW)
+        assertFalse(scenario.initial.isBusy(ROOT))
+        val playMs = scenario.steps.flatMap { it.frames }.sumOf { it.afterMs }
+        assertTrue("plays for ${playMs / 1_000} s at 1×", playMs > 150_000)
+        assertTrue(scenario.steps.size > 40)
+
+        val states = scenario.steps.runningFold(scenario.initial) { state, step -> step.apply(state, NOW) }
+
+        fun pending(state: PlaygroundState) = pendingPromptsFrom(state.messages(ROOT), emptyList()).map { it.delivery }
+        assertTrue("a subagent asks permission", states.any { it.permissions.isNotEmpty() })
+        assertTrue(states.any { FollowUpDelivery.Steer in pending(it) })
+        assertTrue(states.any { FollowUpDelivery.Queue in pending(it) })
+        assertTrue(states.any { state -> state.todos.size == 6 && state.todos.any { it.status == SessionTodoStatus.InProgress } })
+        assertTrue("two subagents run beside the session", states.any { it.activity.size == 3 })
+
+        val final = states.last()
+        val messages = final.messages(ROOT)
+        assertFalse(final.isBusy(ROOT))
+        assertTrue(final.permissions.isEmpty())
+        assertTrue(pending(final).isEmpty())
+        assertTrue(final.todos.all { it.status == SessionTodoStatus.Completed })
+        assertTrue(final.changedFiles.isNotEmpty())
+        val replies = messages.filter { it.id.startsWith("pg-ls-a") }
+        assertEquals(5, replies.size)
+        assertTrue(replies.all { it.completedAtEpochMs != null })
+        val tools = replies.flatMap { it.parts }.filterIsInstance<MessagePart.Tool>()
+        assertTrue("${tools.size} tool calls", tools.size >= 35)
+        assertTrue(
+            tools.map { it.toolName }.toSet().containsAll(
+                listOf("read", "grep", "glob", "edit", "write", "bash", "webfetch", "todowrite", "task", "screenshot"),
+            ),
+        )
+        assertTrue("the first typecheck fails", tools.any { it.status == ToolStatus.Error })
+        assertEquals(3, tools.count { it.images.isNotEmpty() })
+        assertTrue(replies.flatMap { it.parts }.any { it is MessagePart.File })
+        assertFalse(
+            replies
+                .flatMap {
+                    it.parts
+                }.any { (it is MessagePart.Text && it.isStreaming) || (it is MessagePart.Reasoning && it.isStreaming) },
+        )
+        assertTrue(replies.joinToString("") { it.text }.split(" ").size > 1_000)
+    }
+
+    @Test
+    fun picturesArePaintedOncePerVisit() {
+        var drawn = 0
+        val pictures = PlaygroundPictures { picture, seed -> "data:image/png;base64,${picture.wire}-$seed-${++drawn}" }
+        val file = PlaygroundContent.picture("pic", "storefront-dark.png", PlaygroundPicture.StorefrontDark, seed = 2)
+        assertEquals(PlaygroundPicture.StorefrontDark to 2, PlaygroundPicture.parse(file.dataUrl))
+        val painted = pictures.paint(file)
+        assertEquals("data:image/png;base64,storefront-dark-2-1", painted.dataUrl)
+        assertEquals(painted, pictures.paint(file))
+        assertEquals("drawn once, then reused", 1, drawn)
+
+        val message =
+            PlaygroundContent.assistant(
+                "m",
+                NOW,
+                listOf(file, PlaygroundContent.tool("t", "screenshot", ToolStatus.Completed, NOW, images = listOf(file))),
+            )
+        val paintedMessage = pictures.paint(listOf(message)).single()
+        val urls =
+            paintedMessage.parts.flatMap { part ->
+                when (part) {
+                    is MessagePart.File -> listOf(part.dataUrl)
+                    is MessagePart.Tool -> part.images.map { it.dataUrl }
+                    else -> emptyList()
+                }
+            }
+        assertEquals(listOf(painted.dataUrl, painted.dataUrl), urls)
+        val plain = listOf(PlaygroundContent.userMessage("u", "plain", NOW))
+        assertTrue(pictures.paint(plain) === plain)
     }
 
     @Test
@@ -471,7 +546,8 @@ class SessionChatPlaygroundTest {
             assertEquals(
                 "2 subagents",
                 viewModel.uiState.value.backgroundWorkPill
-                    ?.labelText?.english(),
+                    ?.labelText
+                    ?.english(),
             )
 
             advanceTimeBy(3_000)
@@ -479,7 +555,8 @@ class SessionChatPlaygroundTest {
             assertEquals(
                 "explore needs input · 1 running",
                 viewModel.uiState.value.backgroundWorkPill
-                    ?.labelText?.english(),
+                    ?.labelText
+                    ?.english(),
             )
             assertNotNull(viewModel.uiState.value.permissionRequest)
 
@@ -584,7 +661,7 @@ class SessionChatPlaygroundTest {
             assertEquals(PlaygroundScenarioId.FollowUps, viewModel.session.value.session.scenario.id)
             viewModel.selectPrevious()
             viewModel.selectPrevious()
-            assertEquals(PlaygroundScenarioId.EmptySession, viewModel.session.value.session.scenario.id)
+            assertEquals(PlaygroundScenarioId.LongSession, viewModel.session.value.session.scenario.id)
             viewModel.select(PlaygroundScenarioId.ChildSession)
             viewModel.selectNext()
             assertEquals(PlaygroundScenarioId.LongConversation, viewModel.session.value.session.scenario.id)
@@ -630,6 +707,41 @@ class SessionChatPlaygroundTest {
             SessionChatDisplayPreferences.clear()
         }
     }
+
+    @Test
+    fun timelineStyleSwitchesInThePlaygroundOnly() =
+        runTest(dispatcher) {
+            val stored = InMemoryPreferences()
+            stored.values["timeline_style"] = "standard"
+            SessionChatDisplayPreferences.initialize(stored)
+            try {
+                val store = ViewModelStore()
+                val viewModel =
+                    ViewModelProvider.create(
+                        store,
+                        viewModelFactory { initializer { SessionChatPlaygroundViewModel(PlainPreparing) { NOW } } },
+                    )[SessionChatPlaygroundViewModel::class]
+                assertEquals("starts on the style from Settings", SessionChatTimelineStyle.Standard, viewModel.timelineStyle)
+                viewModel.setTimelineStyle(SessionChatTimelineStyle.ActivityCard)
+                assertEquals(SessionChatTimelineStyle.ActivityCard, viewModel.timelineStyle)
+                assertTrue(SessionChatDisplayPreferences.activityCardTimeline)
+                viewModel.select(PlaygroundScenarioId.LongSession)
+                assertEquals("a new scenario keeps the style", SessionChatTimelineStyle.ActivityCard, viewModel.timelineStyle)
+
+                store.clear()
+                assertEquals(SessionChatTimelineStyle.Standard, SessionChatDisplayPreferences.timelineStyle)
+                assertEquals("standard", stored.values["timeline_style"])
+                viewModel.setTimelineStyle(SessionChatTimelineStyle.StepRail)
+                assertEquals(
+                    "a closed playground changes nothing",
+                    SessionChatTimelineStyle.Standard,
+                    SessionChatDisplayPreferences.timelineStyle,
+                )
+            } finally {
+                SessionChatDisplayPreferences.initialize(InMemoryPreferences())
+                SessionChatDisplayPreferences.clear()
+            }
+        }
 
     private fun streamingScenario() =
         PlaygroundScenarios.build(PlaygroundScenarioId.Subagents, NOW).copy(

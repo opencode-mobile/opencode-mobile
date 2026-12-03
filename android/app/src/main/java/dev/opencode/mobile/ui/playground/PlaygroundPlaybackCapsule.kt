@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,11 +52,13 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
+import dev.opencode.mobile.ui.components.OpenCodeFilterTab
+import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
 import dev.opencode.mobile.ui.components.OpenCodeFloatingChrome
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlin.math.roundToInt
 
-/** Where the capsule was dragged to and whether it is minimised; outlives a scenario switch. */
+/** Where the controls were dragged to and whether they are minimised; outlive a scenario switch. */
 internal class PlaygroundCapsulePlacement {
     var dragX by mutableFloatStateOf(0f)
     var dragY by mutableFloatStateOf(0f)
@@ -64,29 +66,34 @@ internal class PlaygroundCapsulePlacement {
 }
 
 /**
- * Below the Session Chat top bar and the row of top pills, centred, so the capsule starts clear
+ * Below the Session Chat top bar and the row of top pills, centred, so the controls start clear
  * of the composer and of every pill corner.
  */
 private val CapsuleDefaultTop = 140.dp
+private val CapsuleWidth = 320.dp
 private val MinimizedSize = 48.dp
 
 /**
- * The playground's floating playback controls for a scripted scenario: what step it is on, and
- * play / pause, next step, restart, 1× / 4×, minimise. Drag it by its grip; minimised it is a
- * round button with a progress ring that brings the capsule back.
+ * The playground's floating controls over the chat: the open scenario and, for a scripted one
+ * ([progress] set), what step it is on with play / pause, next step, restart and 1× / 4×. A row of
+ * chips switches between the scenarios of the open section in place. Drag it by its label;
+ * minimised it is a round button (with a progress ring while a script plays) that brings the
+ * controls back.
  */
 @Composable
 internal fun PlaygroundPlaybackCapsule(
-    code: String,
-    progress: PlaygroundPlayer.Progress,
+    scenario: PlaygroundScenarioId,
+    progress: PlaygroundPlayer.Progress?,
     idleLabel: String,
     placement: PlaygroundCapsulePlacement,
+    onSelect: (PlaygroundScenarioId) -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onRestart: () -> Unit,
     onToggleSpeed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val siblings = PlaygroundScenarioId.entries.filter { it.group == scenario.group }
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
     ) {
@@ -119,86 +126,101 @@ internal fun PlaygroundPlaybackCapsule(
         ) {
             if (placement.minimized) {
                 MinimizedCapsule(
-                    code = code,
-                    fraction = progress.fraction,
+                    code = scenario.code,
+                    fraction = progress?.fraction,
                     onClick = { placement.minimized = false },
                     modifier = dragModifier,
                 )
             } else {
                 OpenCodeFloatingChrome(shape = RoundedCornerShape(24.dp)) {
-                    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                        Row(
-                            modifier =
-                                dragModifier
-                                    .widthIn(max = 320.dp)
-                                    .semantics { contentDescription = "Drag to move the playback controls" },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = OpenCodeIcons.DragHandle,
-                                contentDescription = null,
-                                tint = openCodeColor("icon-base"),
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "$code · ${progress.label ?: idleLabel}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = openCodeColor("text-strong"),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false).testTag("playgroundStepLabel"),
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
+                    Column(modifier = Modifier.width(CapsuleWidth).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier =
+                                    dragModifier
+                                        .weight(1f)
+                                        .semantics { contentDescription = "Drag to move the playground controls" },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = OpenCodeIcons.DragHandle,
+                                    contentDescription = null,
+                                    tint = openCodeColor("icon-base"),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "${scenario.code} · ${progress?.label ?: idleLabel}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = openCodeColor("text-strong"),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("playgroundStepLabel"),
+                                )
+                            }
                             OpenCodeButton(
-                                variant =
-                                    OpenCodeButtonVariant.IconCircle(
-                                        if (progress.isPlaying) OpenCodeIcons.Pause else OpenCodeIcons.Play,
-                                        if (progress.isPlaying) "Pause" else "Play",
-                                    ),
-                                enabled = !progress.isFinished,
-                                onClick = onPlayPause,
-                                modifier = Modifier.testTag("playgroundPlayPause"),
-                            )
-                            Text(
-                                text = "${progress.shownSteps}/${progress.stepCount}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = openCodeColor("text-base"),
-                                modifier = Modifier.padding(horizontal = 4.dp).testTag("playgroundStepCount"),
-                            )
-                            OpenCodeButton(
-                                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.SkipNext, "Next step"),
-                                contrast = OpenCodeButtonContrast.Low,
-                                enabled = !progress.isFinished,
-                                onClick = onNext,
-                                modifier = Modifier.testTag("playgroundNextStep"),
-                            )
-                            OpenCodeButton(
-                                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Restart, "Restart scenario"),
-                                contrast = OpenCodeButtonContrast.Low,
-                                onClick = onRestart,
-                                modifier = Modifier.testTag("playgroundRestart"),
-                            )
-                            OpenCodeButton(
-                                variant =
-                                    OpenCodeButtonVariant.IconCircleText(
-                                        if (progress.isFast) "4×" else "1×",
-                                        if (progress.isFast) "Speed 4 times, switch to normal" else "Normal speed, switch to 4 times",
-                                    ),
-                                contrast = OpenCodeButtonContrast.Low,
-                                onClick = onToggleSpeed,
-                                modifier = Modifier.testTag("playgroundSpeed"),
-                            )
-                            OpenCodeButton(
-                                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Minimize, "Minimise playback controls"),
+                                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Minimize, "Minimise playground controls"),
                                 contrast = OpenCodeButtonContrast.Low,
                                 onClick = { placement.minimized = true },
                                 modifier = Modifier.testTag("playgroundMinimize"),
+                            )
+                        }
+                        if (progress != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                OpenCodeButton(
+                                    variant =
+                                        OpenCodeButtonVariant.IconCircle(
+                                            if (progress.isPlaying) OpenCodeIcons.Pause else OpenCodeIcons.Play,
+                                            if (progress.isPlaying) "Pause" else "Play",
+                                        ),
+                                    enabled = !progress.isFinished,
+                                    onClick = onPlayPause,
+                                    modifier = Modifier.testTag("playgroundPlayPause"),
+                                )
+                                Text(
+                                    text = "${progress.shownSteps}/${progress.stepCount}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = openCodeColor("text-base"),
+                                    modifier = Modifier.padding(horizontal = 4.dp).testTag("playgroundStepCount"),
+                                )
+                                OpenCodeButton(
+                                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.SkipNext, "Next step"),
+                                    contrast = OpenCodeButtonContrast.Low,
+                                    enabled = !progress.isFinished,
+                                    onClick = onNext,
+                                    modifier = Modifier.testTag("playgroundNextStep"),
+                                )
+                                OpenCodeButton(
+                                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Restart, "Restart scenario"),
+                                    contrast = OpenCodeButtonContrast.Low,
+                                    onClick = onRestart,
+                                    modifier = Modifier.testTag("playgroundRestart"),
+                                )
+                                OpenCodeButton(
+                                    variant =
+                                        OpenCodeButtonVariant.IconCircleText(
+                                            if (progress.isFast) "4×" else "1×",
+                                            if (progress.isFast) "Speed 4 times, switch to normal" else "Normal speed, switch to 4 times",
+                                        ),
+                                    contrast = OpenCodeButtonContrast.Low,
+                                    onClick = onToggleSpeed,
+                                    modifier = Modifier.testTag("playgroundSpeed"),
+                                )
+                            }
+                        }
+                        if (siblings.size > 1) {
+                            OpenCodeFilterTabs(
+                                tabs = siblings.map { OpenCodeFilterTab(id = it.name, title = it.code) },
+                                selectedTabId = scenario.name,
+                                onTabSelected = { id ->
+                                    val picked = PlaygroundScenarioId.entries.first { it.name == id }
+                                    if (picked != scenario) onSelect(picked)
+                                },
+                                modifier = Modifier.testTag("playgroundScenarioChips"),
                             )
                         }
                     }
@@ -211,7 +233,8 @@ internal fun PlaygroundPlaybackCapsule(
 @Composable
 private fun MinimizedCapsule(
     code: String,
-    fraction: Float,
+    /** How far the script is, or null for a still scenario: no progress ring. */
+    fraction: Float?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -223,7 +246,7 @@ private fun MinimizedCapsule(
                 Modifier
                     .size(MinimizedSize)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Show playback controls", onClick = onClick)
+                    .clickable(role = Role.Button, onClickLabel = "Show playground controls", onClick = onClick)
                     .testTag("playgroundCapsuleDot"),
             contentAlignment = Alignment.Center,
         ) {
@@ -232,7 +255,17 @@ private fun MinimizedCapsule(
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                drawArc(fill, -90f, 360f * fraction, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                if (fraction != null) {
+                    drawArc(
+                        fill,
+                        -90f,
+                        360f * fraction,
+                        false,
+                        Offset(inset, inset),
+                        arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                }
             }
             Text(
                 text = code,
