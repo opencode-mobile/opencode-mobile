@@ -200,6 +200,22 @@ class MessageContentPreparer
             mode: MessagePreparationMode,
             sessionKey: String = "",
         ): DisplayMessage {
+            val display = prepareMessageDocument(message, previous, mode, sessionKey)
+            val runs = prepareTextRuns(message, previous, mode, sessionKey)
+            if (runs.isEmpty()) return display
+            return display.copy(
+                textRunMarkdown = runs,
+                // A run still waiting for colors keeps the message in line for the next pass.
+                awaitingTextMateUpgrade = display.awaitingTextMateUpgrade || runs.values.any { !it.settled },
+            )
+        }
+
+        private suspend fun prepareMessageDocument(
+            message: Message,
+            previous: DisplayMessage?,
+            mode: MessagePreparationMode,
+            sessionKey: String,
+        ): DisplayMessage {
             // A cut user message is detected and parsed from its shown part only (#1043).
             val source = message.markdownSourceText
             val isStreaming = messageIsStreaming(message)
@@ -276,6 +292,64 @@ class MessageContentPreparer
                 awaitingTextMateUpgrade = awaitingTextMateUpgrade,
             )
         }
+
+        /**
+         * One document per text run of a finished message that shows several text blocks. The
+         * message-wide document only fits a sole text block, so without these every run of a reply
+         * split by tools or files would stay plain once it finished. A still-streaming message gets
+         * its runs from the display pipeline's streaming frame instead.
+         */
+        private suspend fun prepareTextRuns(
+            message: Message,
+            previous: DisplayMessage?,
+            mode: MessagePreparationMode,
+            sessionKey: String,
+        ): Map<String, TextRunMarkdown> {
+            if (mode == MessagePreparationMode.Streaming || messageIsStreaming(message)) return emptyMap()
+            val runs = TimelineSegments.splitTextRuns(message.role, message.parts)
+            if (runs.isEmpty()) return emptyMap()
+            val structureOnly =
+                mode == MessagePreparationMode.HistoryPlainFirst || mode == MessagePreparationMode.FinalPlaceholder
+            val prepared = LinkedHashMap<String, TextRunMarkdown>(runs.size)
+            for (run in runs) {
+                if (!MarkdownInputProbe.shouldRender(run.text)) continue
+                val reused =
+                    previous
+                        ?.textRunMarkdown
+                        ?.get(run.blockId)
+                        ?.takeIf { it.matches(run.text) && (it.settled || structureOnly) }
+                val document =
+                    reused
+                        ?: if (structureOnly) {
+                            parseStructureSafely(run.blockId, run.text)?.let {
+                                TextRunMarkdown.of(run.text, it, settled = false)
+                            }
+                        } else {
+                            parseDocumentSafely(
+                                sessionKey = sessionKey,
+                                blockID = run.blockId,
+                                text = run.text,
+                                isStreaming = false,
+                                intent = mode.highlightIntent(),
+                            )?.let { TextRunMarkdown.of(run.text, it.document, it.settled) }
+                        }
+                if (document != null) prepared[run.blockId] = document
+            }
+            return prepared
+        }
+
+        private fun parseStructureSafely(
+            blockID: String,
+            text: String,
+        ): MarkdownDocument? =
+            try {
+                MarkdownInputProbe.parseStructure(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                logI("textRunStructureFallback blockIdHash=${blockID.hashCode()} reason=${error.javaClass.simpleName}")
+                null
+            }
 
         private fun messageIsStreaming(message: Message): Boolean =
             message.parts.any { part -> part is MessagePart.Text && part.isStreaming }

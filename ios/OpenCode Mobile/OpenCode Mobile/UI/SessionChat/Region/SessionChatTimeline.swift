@@ -1217,13 +1217,11 @@ final class SessionChatTimeline {
         return incoming.compactMap { display in
             guard let patch = pendingPromptPatches[display.message.id] else { return display }
             if patch.removed { return nil }
-            return DisplayMessage(
-                message: display.message.withPickupState(
+            return display.replacingMessage(
+                display.message.withPickupState(
                     isWaitingForPickup: patch.delivery != nil,
                     followUpDelivery: patch.delivery
-                ),
-                renderedMarkdown: display.renderedMarkdown,
-                awaitingTextMateUpgrade: display.awaitingTextMateUpgrade
+                )
             )
         }
     }

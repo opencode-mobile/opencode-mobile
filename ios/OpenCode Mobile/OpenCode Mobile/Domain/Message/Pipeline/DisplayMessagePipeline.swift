@@ -222,18 +222,27 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                     var out: [DisplayMessage] = []
                     out.reserveCapacity(messages.count)
                     for message in messages {
+                        let previous = synced { previousByID[message.id] }
                         guard messageHasStreamingText(message) else {
-                            let previous = synced { previousByID[message.id] }
                             if let previous,
                                previous.text == message.text,
-                               previous.renderedMarkdown != nil {
+                               !previous.isStreaming {
                                 // Preserve upgrade metadata so concurrent streams do not
                                 // clear HistoryPlainFirst / enrichment pending flags.
+                                out.append(previous.replacingMessage(message))
+                            } else if let previous,
+                                      OpenCodeRenderedMarkdownDetector.shouldRender(message.markdownSourceText) {
+                                // Finished since the last frame, and the pass that finishes it
+                                // was cancelled (the next turn started in the same update) or
+                                // has not run: format it now rather than show it plain until
+                                // the stream ends. Colors follow with the next Final. A message
+                                // first seen here stays plain so a long history does not hold
+                                // up the frame.
                                 out.append(
-                                    DisplayMessage(
-                                        message: message,
-                                        renderedMarkdown: previous.renderedMarkdown,
-                                        awaitingTextMateUpgrade: previous.awaitingTextMateUpgrade
+                                    await contentPreparer.prepareMessage(
+                                        message,
+                                        previous: previous,
+                                        mode: .historyPlainFirst
                                     )
                                 )
                             } else {
@@ -275,11 +284,48 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                             DisplayMessage(
                                 message: message,
                                 renderedMarkdown: bridge,
-                                awaitingTextMateUpgrade: structure?.hasUncoloredCodeFence() == true
+                                awaitingTextMateUpgrade: structure?.hasUncoloredCodeFence() == true,
+                                textRunMarkdown: await settledTextRunMarkdown(
+                                    message: message,
+                                    streamingBlockID: target?.blockID,
+                                    previous: previous
+                                )
                             )
                         )
                     }
                     return out
+                }
+
+                /// Documents for the runs of a streaming message other than the one being
+                /// streamed. The streaming block cache is small and keyed by streaming state, so
+                /// it cannot be what keeps an earlier run formatted while a later one streams.
+                func settledTextRunMarkdown(
+                    message: Message,
+                    streamingBlockID: String?,
+                    previous: DisplayMessage?
+                ) async -> [String: TextRunMarkdown] {
+                    let runs = StreamingTextBlockIdentity.splitTextRuns(in: message)
+                    var documents: [String: TextRunMarkdown] = [:]
+                    for run in runs where run.blockID != streamingBlockID {
+                        guard OpenCodeRenderedMarkdownDetector.shouldRender(run.plain) else { continue }
+                        if let reused = previous?.textRunMarkdown[run.blockID], reused.matches(run.plain) {
+                            documents[run.blockID] = reused
+                        } else if let cached = decorationCache.get(
+                            sessionKey: sessionID,
+                            blockID: run.blockID,
+                            contentRevision: ContentRevision.of(run.plain),
+                            isStreaming: true
+                        ) {
+                            documents[run.blockID] = TextRunMarkdown(plain: run.plain, document: cached, settled: false)
+                        } else if let parsed = await contentPreparer.prepareStructureOnlyTextBlock(
+                            blockID: run.blockID,
+                            plain: run.plain,
+                            sessionKey: sessionID
+                        ) {
+                            documents[run.blockID] = TextRunMarkdown(plain: run.plain, document: parsed, settled: false)
+                        }
+                    }
+                    return documents
                 }
 
                 func publishPlainStreamingFrame(generation: UInt64, messages: [Message]) async {
@@ -401,7 +447,8 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                                 previousByID[message.id] = DisplayMessage(
                                     message: message,
                                     renderedMarkdown: sole ? document : nil,
-                                    awaitingTextMateUpgrade: partial
+                                    awaitingTextMateUpgrade: partial,
+                                    textRunMarkdown: previousByID[message.id]?.textRunMarkdown ?? [:]
                                 )
                             }
                         }
