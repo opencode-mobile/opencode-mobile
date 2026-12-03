@@ -166,6 +166,8 @@ where Item.ID == String {
     private(set) var diffableSnapshotApplyCount = 0
     /// Test seam: current collection offset (navigation cover restore).
     var testContentOffsetY: CGFloat { collectionView.contentOffset.y }
+    /// Test seam: a follow glide is easing the offset toward the end.
+    var testIsFollowGliding: Bool { isFollowGliding }
     /// Test seam: true bottom pin offset for simulating a UIKit jump-to-end.
     var testBottomContentOffsetY: CGFloat { bottomContentOffsetY() }
     /// Test seam: composer overlay line in view coordinates.
@@ -285,15 +287,49 @@ where Item.ID == String {
         }
         updateBottomAlignmentInset()
         guard repinIfNeeded, wasPinned || scrollController?.isPinnedToEnd == true else { return }
-        performScrollToEnd(animated: false)
-        startPendingGlideIfInsetApplied()
+        repinAndGlideForInsetChange()
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             defer { self.pendingGlide = nil }
             guard wasPinned || self.scrollController?.isPinnedToEnd == true else { return }
-            self.pinToBottomWithoutAnimation()
-            self.startPendingGlideIfInsetApplied()
+            self.repinAndGlideForInsetChange()
         }
+    }
+
+    /// Re-pin, then start the inset glide once the new inset has reached the scroll view. Both
+    /// land in one transaction, with no implicit animation, so the offset and the glide's
+    /// starting transforms draw in the same frame.
+    private func repinAndGlideForInsetChange() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            repinForInsetChange()
+            startPendingGlideIfInsetApplied()
+        }
+        CATransaction.commit()
+    }
+
+    /// Re-pins an end-following list after an overlay inset change, in one step. The inset
+    /// glide (`glideRows`) animates the change, so it must not go through the follow glide too:
+    /// that animated the inset a second time and left the inset glide no shift to animate. A
+    /// follow glide in flight keeps its gap to the new end and goes on closing it.
+    private func repinForInsetChange() {
+        guard !collectionView.isDragging, !collectionView.isDecelerating else { return }
+        guard !isHoldingUserScrollPlace else {
+            restoreHeldUserPlaceIfNeeded()
+            return
+        }
+        guard !orderedIDs.isEmpty else { return }
+        let y = MessageListTimelineMotion.insetRepinOffset(
+            end: bottomContentOffsetY(),
+            followGlideGap: isFollowGliding ? followGlideGap : 0
+        )
+        guard abs(collectionView.contentOffset.y - y) > 0.5 else { return }
+        collectionView.setContentOffset(CGPoint(x: 0, y: y), animated: false)
+        if orderedIDs.count <= 8 {
+            updateBottomAlignmentInset()
+        }
+        reportGeometry()
     }
 
     /// A visible row captured before an inset change: its item, frame on screen, and a
@@ -1030,8 +1066,7 @@ where Item.ID == String {
 
     func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
         guard repinOnAdjustedInsetChange, !isCoveredByNavigation, !isHoldingUserScrollPlace else { return }
-        pinToBottomWithoutAnimation()
-        startPendingGlideIfInsetApplied()
+        repinAndGlideForInsetChange()
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -1400,6 +1435,12 @@ where Item.ID == String {
 
     private var followGlideLink: CADisplayLink?
     private var followGlideLastTimestamp: CFTimeInterval = 0
+    /// Points per second toward the end, kept when a new batch moves the target mid-glide.
+    private var followGlideVelocity: CGFloat = 0
+    /// How far the glide still is from the end, as of its last frame or retarget. An inset
+    /// change re-pins to this gap from the new end, whether or not UIKit has already clamped
+    /// the offset for the new inset.
+    private var followGlideGap: CGFloat = 0
     private var isFollowGliding: Bool { followGlideLink != nil }
 
     /// Following the end in a list taller than the viewport, with nobody touching it.
@@ -1440,9 +1481,11 @@ where Item.ID == String {
             )
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
             followGlideLastTimestamp = 0
+            followGlideVelocity = 0
             link.add(to: .main, forMode: .common)
             followGlideLink = link
         }
+        followGlideGap = distance
         reportGeometry()
         return true
     }
@@ -1458,7 +1501,15 @@ where Item.ID == String {
             ? link.targetTimestamp - link.timestamp
             : link.timestamp - followGlideLastTimestamp
         followGlideLastTimestamp = link.timestamp
-        let next = MessageListTimelineMotion.followGlideStep(from: y, to: target, dt: dt)
+        let step = MessageListTimelineMotion.followGlideStep(
+            from: y,
+            to: target,
+            velocity: followGlideVelocity,
+            dt: dt
+        )
+        let next = step.offset
+        followGlideVelocity = step.velocity
+        followGlideGap = target - next
         let done = next == target
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1473,6 +1524,7 @@ where Item.ID == String {
         guard let link = followGlideLink else { return }
         link.invalidate()
         followGlideLink = nil
+        followGlideGap = 0
         reportGeometry()
     }
 
