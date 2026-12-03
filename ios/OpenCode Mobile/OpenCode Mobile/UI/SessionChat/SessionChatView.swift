@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 /// Playground names its scenario this way; the app passes none.
 struct SessionChatTitleMenu {
     let title: String
+    /// Entries listed first in the overflow menu, above the session's own.
+    var menuEntries: [OpenCodeOverflowMenuEntry] = []
     let onClick: () -> Void
 }
 
@@ -1744,11 +1746,30 @@ struct SessionChatView: View {
         }
         let sessionCreated = !OptimisticSessionCreate.isPlaceholder(viewModel.uiState.sessionID)
         let lifecycleEnabled = sessionCreated && !viewModel.uiState.isLifecycleActionInFlight
-        var entries = [
+        // The menu closes before a caller's entry acts, as it does for the session's own.
+        let leading = (titleMenu?.menuEntries ?? []).map { entry in
+            OpenCodeOverflowMenuEntry(
+                id: entry.id,
+                title: entry.title,
+                subtitle: entry.subtitle,
+                icon: entry.icon,
+                enabled: entry.enabled,
+                destructive: entry.destructive,
+                dividerAbove: entry.dividerAbove,
+                accessibilityLabel: entry.accessibilityLabel,
+                accessibilityIdentifier: entry.accessibilityIdentifier,
+                action: {
+                    menuExpanded = false
+                    entry.action()
+                }
+            )
+        }
+        var entries = leading + [
             OpenCodeOverflowMenuEntry(
                 title: "session_chat.menu.rename",
                 icon: .edit,
                 enabled: sessionCreated,
+                dividerAbove: !leading.isEmpty,
                 action: {
                     logOverflowAction(ProductAnalytics.Action.chatOverflowRename)
                     menuExpanded = false

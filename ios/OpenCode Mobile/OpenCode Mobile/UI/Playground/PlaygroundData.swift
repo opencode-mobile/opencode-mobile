@@ -29,8 +29,8 @@ final class PlaygroundMessageRepository: MessageRepository, DisplayMessageSnapsh
     }
 
     func observeMessages(sessionID: String, directory _: String?) -> AsyncStream<MessageListUpdate> {
-        let live = world.stream { $0.messages(sessionID) }
-        let history = world.state.messages(sessionID)
+        let live = world.stream { PlaygroundPictures.paint($0.messages(sessionID)) }
+        let history = PlaygroundPictures.paint(world.state.messages(sessionID))
         let settled = history.map(Self.settled)
         return AsyncStream { continuation in
             // History first, as a settled frame: the display pipeline renders markdown for what it
@@ -52,11 +52,11 @@ final class PlaygroundMessageRepository: MessageRepository, DisplayMessageSnapsh
     }
 
     func refreshMessages(sessionID: String, directory _: String?) async throws -> [Message] {
-        world.state.messages(sessionID)
+        PlaygroundPictures.paint(world.state.messages(sessionID))
     }
 
     func refreshDisplayMessages(sessionID: String, directory _: String?) async throws -> [DisplayMessage] {
-        await preparer.prepareMessages(world.state.messages(sessionID), previousByID: [:], mode: .final)
+        await preparer.prepareMessages(PlaygroundPictures.paint(world.state.messages(sessionID)), previousByID: [:], mode: .final)
     }
 
     func prepareOptimisticUserMessage(id: String, text: String) async -> DisplayMessage {
@@ -66,7 +66,7 @@ final class PlaygroundMessageRepository: MessageRepository, DisplayMessageSnapsh
     func clearMessageCache() {}
 
     func listMessages(sessionID: String, directory _: String?) async throws -> [Message] {
-        world.state.messages(sessionID)
+        PlaygroundPictures.paint(world.state.messages(sessionID))
     }
 
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory _: String?) async throws {

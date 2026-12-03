@@ -95,7 +95,7 @@ data class PlaygroundState(
         part: MessagePart,
     ): PlaygroundState =
         updateMessage(sessionId, messageId) { message ->
-            val index = message.parts.indexOfFirst { it.partId == part.partId }
+            val index = message.parts.indexOfFirst { it.playgroundPartId == part.playgroundPartId }
             val parts = if (index >= 0) message.parts.toMutableList().also { it[index] = part } else message.parts + part
             PlaygroundContent.withParts(message, parts)
         }
@@ -107,7 +107,7 @@ data class PlaygroundState(
         transform: (MessagePart) -> MessagePart,
     ): PlaygroundState =
         updateMessage(sessionId, messageId) { message ->
-            PlaygroundContent.withParts(message, message.parts.map { if (it.partId == partId) transform(it) else it })
+            PlaygroundContent.withParts(message, message.parts.map { if (it.playgroundPartId == partId) transform(it) else it })
         }
 
     /** A waiting follow-up the server picks up: it leaves the pending strip and lands at the end of the timeline. */
@@ -125,6 +125,26 @@ data class PlaygroundState(
         sessionId: String,
         messageId: String,
     ): PlaygroundState = copy(messages = messages + (sessionId to messages(sessionId).filterNot { it.id == messageId }))
+
+    /** [messageId] finishes at [nowMs]: its text and reasoning stop streaming. */
+    fun completed(
+        sessionId: String,
+        messageId: String,
+        nowMs: Long,
+    ): PlaygroundState =
+        updateMessage(sessionId, messageId) { message ->
+            PlaygroundContent
+                .withParts(
+                    message,
+                    message.parts.map { part ->
+                        when (part) {
+                            is MessagePart.Text -> part.copy(isStreaming = false)
+                            is MessagePart.Reasoning -> part.copy(isStreaming = false, timeEndEpochMs = part.timeEndEpochMs ?: nowMs)
+                            else -> part
+                        }
+                    },
+                ).copy(completedAtEpochMs = nowMs)
+        }
 
     /** Stops [sessionId] the way an abort does: streaming ends, running tools end interrupted. */
     fun aborted(sessionId: String): PlaygroundState =
@@ -146,7 +166,8 @@ data class PlaygroundState(
         }
 }
 
-private val MessagePart.partId: String?
+/** The part's id, whatever kind it is; null for a part the server sent without one. */
+internal val MessagePart.playgroundPartId: String?
     get() =
         when (this) {
             is MessagePart.Text -> id

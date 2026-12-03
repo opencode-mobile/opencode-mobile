@@ -384,6 +384,20 @@ object PlaygroundContent {
         dataUrl = "data:image/png;base64," + PlaygroundImages.all[color % PlaygroundImages.all.size],
     )
 
+    /** A picture drawn on the device when shown ([PlaygroundPictures]); [seed] varies its colours and layout. */
+    fun picture(
+        id: String,
+        name: String,
+        picture: PlaygroundPicture,
+        seed: Int = 0,
+    ) = MessagePart.File(
+        id = id,
+        filename = name,
+        mime = "image/png",
+        kind = AttachmentKind.Image,
+        dataUrl = picture.placeholder(seed),
+    )
+
     fun pdf(
         id: String,
         name: String,
@@ -408,7 +422,7 @@ object PlaygroundContent {
                 text(
                     "$id-text",
                     "This is the **Session Chat Playground**, so nothing went to a server. " +
-                        "Tap the title to pick another scenario.",
+                        "Tap the title to pick another section, or a chip in the floating controls to switch scenario.",
                 ),
             ),
     )
@@ -483,8 +497,14 @@ object PlaygroundContent {
     fun todos(
         completed: Int,
         total: Int,
+    ): List<SessionTodo> = todoList(TODO_ITEMS.take(total), completed)
+
+    /** [items] as a todo list: the first [completed] done, the next one in progress. */
+    fun todoList(
+        items: List<String>,
+        completed: Int,
     ): List<SessionTodo> =
-        TODO_ITEMS.take(total).mapIndexed { index, content ->
+        items.mapIndexed { index, content ->
             SessionTodo(
                 position = index,
                 content = content,
@@ -528,13 +548,15 @@ object PlaygroundContent {
     fun bashPermission(
         id: String,
         sessionId: String,
+        command: String = "npm run test:e2e -- checkout",
+        always: String = "npm run test:e2e *",
     ) = PermissionRequest(
         id = id,
         sessionId = sessionId,
         permission = "bash",
-        patterns = listOf("npm run test:e2e -- checkout"),
-        metadata = buildJsonObject { put("command", "npm run test:e2e -- checkout") },
-        always = listOf("npm run test:e2e *"),
+        patterns = listOf(command),
+        metadata = buildJsonObject { put("command", command) },
+        always = listOf(always),
         toolMessageId = null,
         toolCallId = null,
     )
