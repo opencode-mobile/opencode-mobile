@@ -11,13 +11,72 @@
       },
       "items": [
         {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Smoother streaming",
+          "body": "While a reply streams, Session Chat glides as it grows and new rows fade in instead of jumping. Steps in the Step Rail slide in and fold away smoothly.",
+          "prs": [
+            1178,
+            1183,
+            1191
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "text-select",
+          "title": "Keep your place",
+          "body": "Scrolling up to read a reply that is still streaming no longer pushes the text away.",
+          "prs": [
+            1186
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "keyboard",
+          "title": "Keyboard on older Android",
+          "body": "On Android 10 and older, screens move above the keyboard instead of hiding behind it.",
+          "prs": [
+            1182
+          ],
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.3",
+        "released": "2026-12-01"
+      },
+      "ios": {
+        "version": "1.4.3",
+        "released": "2026-12-01"
+      },
+      "items": [
+        {
           "kind": "new",
           "icon": "sparkle",
-          "title": "Pick your language",
-          "body": "Choose the app’s language in Settings → Appearance → Language, or keep your phone’s. Search the list to find one fast.",
+          "title": "62 languages",
+          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Pick one in Settings → Appearance → Language, or keep your phone’s. Dates and numbers follow your region.",
           "prs": [
-            1167,
-            1181
+            1138,
+            1140,
+            1129,
+            1167
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "sheet",
+          "title": "Watch the model think",
+          "body": "While the model thinks, the turn pill reads Thinking. Tap it to read the thought as it streams.",
+          "prs": [
+            1127,
+            1158
           ]
         },
         {
@@ -31,12 +90,11 @@
         },
         {
           "kind": "improved",
-          "icon": "chat",
-          "title": "Smoother streaming",
-          "body": "While a reply streams, Session Chat glides as it grows and new rows fade in instead of jumping.",
+          "icon": "send",
+          "title": "Follow what you send",
+          "body": "Sending a message scrolls to the end, even if you had scrolled up, so you see the reply come in.",
           "prs": [
-            1178,
-            1183
+            1131
           ]
         },
         {
@@ -59,98 +117,6 @@
         },
         {
           "kind": "fixed",
-          "icon": "keyboard",
-          "title": "Keyboard on older Android",
-          "body": "On Android 10 and older, screens move above the keyboard instead of hiding behind it.",
-          "prs": [
-            1182
-          ],
-          "platforms": [
-            "android"
-          ]
-        },
-        {
-          "kind": "fixed",
-          "icon": "text-select",
-          "title": "Keep your place",
-          "body": "Scrolling up to read a reply that is still streaming no longer pushes the text away.",
-          "prs": [
-            1186
-          ],
-          "platforms": [
-            "android"
-          ]
-        },
-        {
-          "kind": "fixed",
-          "icon": "sheet",
-          "title": "Steady thought sheet",
-          "body": "The thought sheet keeps one height while the model thinks.",
-          "prs": [
-            1158
-          ]
-        },
-        {
-          "kind": "fixed",
-          "icon": "agent",
-          "title": "Fewer agent switches",
-          "body": "Sessions no longer show agent switches that kept the same agent.",
-          "prs": [
-            1166
-          ]
-        },
-        {
-          "kind": "fixed",
-          "icon": "terminal",
-          "title": "Terminal after the background",
-          "body": "Coming back to the terminal no longer prints its output a second time.",
-          "prs": [
-            1161
-          ]
-        }
-      ]
-    },
-    {
-      "android": {
-        "version": "1.5.3",
-        "released": "2026-11-30"
-      },
-      "ios": {
-        "version": "1.4.3",
-        "released": "2026-11-30"
-      },
-      "items": [
-        {
-          "kind": "new",
-          "icon": "sparkle",
-          "title": "62 languages",
-          "body": "The app now speaks 62 languages, including Arabic, Hebrew, Persian and Urdu laid out right to left. Dates and numbers follow your region.",
-          "prs": [
-            1138,
-            1140,
-            1129
-          ]
-        },
-        {
-          "kind": "new",
-          "icon": "sheet",
-          "title": "Watch the model think",
-          "body": "While the model thinks, the turn pill reads Thinking. Tap it to read the thought as it streams.",
-          "prs": [
-            1127
-          ]
-        },
-        {
-          "kind": "improved",
-          "icon": "send",
-          "title": "Follow what you send",
-          "body": "Sending a message scrolls to the end, even if you had scrolled up, so you see the reply come in.",
-          "prs": [
-            1131
-          ]
-        },
-        {
-          "kind": "fixed",
           "icon": "chat",
           "title": "Copy a whole reply",
           "body": "In Step Rail and Activity Card, Copy message and Select text include every step of a reply, not just the first.",
@@ -162,9 +128,10 @@
           "kind": "fixed",
           "icon": "agent",
           "title": "No repeated agent switches",
-          "body": "On opencode v2 servers, each prompt no longer adds an agent switch to the session history.",
+          "body": "Sessions no longer show agent switches that kept the same agent, and on opencode v2 servers each prompt no longer adds one.",
           "prs": [
-            1137
+            1137,
+            1166
           ]
         },
         {
@@ -195,6 +162,15 @@
           ],
           "prs": [
             1152
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "terminal",
+          "title": "Terminal after the background",
+          "body": "Coming back to the terminal no longer prints its output a second time.",
+          "prs": [
+            1161
           ]
         }
       ]
