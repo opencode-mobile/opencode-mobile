@@ -110,6 +110,43 @@ class DisplayMessagePipeline(
                 return true
             }
 
+            /**
+             * Documents for the runs of a streaming message other than the one being streamed.
+             * The streaming block cache is small and keyed by streaming state, so it cannot be
+             * what keeps an earlier run formatted while a later one streams.
+             */
+            suspend fun settledTextRunMarkdown(
+                message: Message,
+                streamingBlockID: String?,
+                previous: DisplayMessage?,
+            ): Map<String, TextRunMarkdown> {
+                val runs = TimelineSegments.splitTextRuns(message.role, message.parts)
+                if (runs.isEmpty()) return emptyMap()
+                val documents = LinkedHashMap<String, TextRunMarkdown>(runs.size)
+                for (run in runs) {
+                    if (run.blockId == streamingBlockID || !MarkdownInputProbe.shouldRender(run.text)) continue
+                    val reused = previous?.textRunMarkdown?.get(run.blockId)?.takeIf { it.matches(run.text) }
+                    val document =
+                        reused
+                            ?: BlockDecorationCache
+                                .get(
+                                    sessionKey = sessionId,
+                                    blockID = run.blockId,
+                                    textHash = stableMarkdownSourceHash(run.text),
+                                    textLength = run.text.length,
+                                    isStreaming = true,
+                                )?.let { TextRunMarkdown.of(run.text, it, settled = false) }
+                            ?: contentPreparer
+                                .prepareStructureOnlyTextBlock(
+                                    blockID = run.blockId,
+                                    plain = run.text,
+                                    sessionKey = sessionId,
+                                )?.let { TextRunMarkdown.of(run.text, it, settled = false) }
+                    if (document != null) documents[run.blockId] = document
+                }
+                return documents
+            }
+
             suspend fun buildStructureFirstStreamingFrame(messages: List<Message>): List<DisplayMessage> {
                 streamingDocs.retainStillStreaming(messages)
                 val out = ArrayList<DisplayMessage>(messages.size)
@@ -120,10 +157,23 @@ class DisplayMessagePipeline(
                             when {
                                 previous != null &&
                                     previous.text == message.text &&
-                                    previous.renderedMarkdown != null ->
+                                    !previous.isStreaming ->
                                     // Preserve upgrade metadata so concurrent streams do not
                                     // clear HistoryPlainFirst / enrichment pending flags.
                                     previous.copy(message = message)
+                                // Finished since the last frame, and the pass that finishes it
+                                // was cancelled (the next turn started in the same update) or
+                                // has not run: format it now rather than show it plain until
+                                // the stream ends. Colors follow with the next Final. A message
+                                // first seen here stays plain so a long history does not hold
+                                // up the frame.
+                                previous != null &&
+                                    MarkdownInputProbe.shouldRender(message.markdownSourceText) ->
+                                    contentPreparer.prepareMessage(
+                                        message = message,
+                                        previous = previous,
+                                        mode = MessagePreparationMode.HistoryPlainFirst,
+                                    )
                                 else -> DisplayMessage(message = message, renderedMarkdown = null)
                             }
                         continue
@@ -159,6 +209,7 @@ class DisplayMessagePipeline(
                             message = message,
                             renderedMarkdown = structure.takeIf { messageHasSoleTextBlock(message) },
                             awaitingTextMateUpgrade = awaitingColors,
+                            textRunMarkdown = settledTextRunMarkdown(message, target?.blockID, previous),
                         )
                 }
                 return out
@@ -191,6 +242,7 @@ class DisplayMessagePipeline(
                                 message = message,
                                 renderedMarkdown = document.takeIf { messageHasSoleTextBlock(message) },
                                 awaitingTextMateUpgrade = partial,
+                                textRunMarkdown = previousById[message.id]?.textRunMarkdown.orEmpty(),
                             )
                         }
                     }

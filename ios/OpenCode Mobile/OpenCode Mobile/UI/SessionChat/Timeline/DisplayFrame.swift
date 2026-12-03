@@ -90,6 +90,7 @@ nonisolated enum DisplayFrameBuilder {
                 blocks: blocks
             )
             guard !blocks.isEmpty || message.failure != nil else { continue }
+            blocks = attachTextRunMarkdown(blocks, display.textRunMarkdown)
             blocks = attachCachedBlockMarkdown(
                 blocks,
                 sessionKey: sessionKey,
@@ -113,13 +114,17 @@ nonisolated enum DisplayFrameBuilder {
             activityCard: activityCard
         )
         if stepRail || activityCard {
-            // Merged runs rebuilt their paragraphs; pick up per-block cache hits again.
+            // Merged runs rebuilt their paragraphs; pick up text-run documents and per-block
+            // cache hits again.
+            let textRuns = ordered.reduce(into: [String: TextRunMarkdown]()) { runs, display in
+                runs.merge(display.textRunMarkdown) { current, _ in current }
+            }
             bodies = bodies.map { body in
                 DisplayMessageBody(
                     message: body.message,
                     isStreaming: body.isStreaming,
                     blocks: attachCachedBlockMarkdown(
-                        body.blocks,
+                        attachTextRunMarkdown(body.blocks, textRuns),
                         sessionKey: sessionKey,
                         isStreaming: body.isStreaming
                     ),
@@ -133,6 +138,22 @@ nonisolated enum DisplayFrameBuilder {
             sourceRevision: sourceRevision,
             messages: bodies
         )
+    }
+
+    /// Attach the documents of a reply split into several text blocks, one per run.
+    static func attachTextRunMarkdown(
+        _ blocks: [SessionChatTimelineBlock],
+        _ runs: [String: TextRunMarkdown]
+    ) -> [SessionChatTimelineBlock] {
+        guard !runs.isEmpty else { return blocks }
+        var result = blocks
+        for index in result.indices {
+            guard let content = result[index].textContent, content.renderedMarkdown == nil,
+                  let run = runs[content.blockID], run.matches(content.text)
+            else { continue }
+            result[index] = result[index].withRenderedMarkdown(run.document)
+        }
+        return result
     }
 
     /// Attach per-block docs from `BlockDecorationCache` when present.
@@ -217,11 +238,7 @@ nonisolated enum DisplayFrameBuilder {
         let linked = SessionChatChildSessionLinker.link(displayMessages.map(\.message), children: children)
         return zip(displayMessages, linked).map { display, message in
             guard message != display.message else { return display }
-            return DisplayMessage(
-                message: message,
-                renderedMarkdown: display.renderedMarkdown,
-                awaitingTextMateUpgrade: display.awaitingTextMateUpgrade
-            )
+            return display.replacingMessage(message)
         }
     }
 

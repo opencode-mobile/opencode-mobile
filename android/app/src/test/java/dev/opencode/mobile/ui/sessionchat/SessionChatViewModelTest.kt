@@ -1711,6 +1711,39 @@ class SessionChatViewModelTest {
         }
 
     @Test
+    fun loadMessages_rendersMarkdownInEveryTextRunOfAFinishedReply() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(
+                        messages =
+                            listOf(
+                                Message(
+                                    id = "msg-1",
+                                    role = MessageRole.Assistant,
+                                    text = "## Plan\n**first**\n## Checks\n| A | B |\n| --- | --- |\n| 1 | 2 |",
+                                    parts =
+                                        listOf(
+                                            MessagePart.Text(text = "## Plan\n**first**", id = "prt-plan"),
+                                            MessagePart.Tool(toolName = "read", status = ToolStatus.Completed, id = "prt-read"),
+                                            MessagePart.Text(text = "## Checks\n| A | B |\n| --- | --- |\n| 1 | 2 |", id = "prt-checks"),
+                                        ),
+                                ),
+                            ),
+                    ),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            val texts =
+                viewModel.uiState.value.messages
+                    .flatMap { it.blocks }
+                    .filterIsInstance<SessionChatTimelineBlock.Text>()
+            assertEquals(2, texts.size)
+            texts.forEach { assertNotNull("${it.blockID} has no markdown", it.renderedMarkdown) }
+        }
+
+    @Test
     fun loadMessages_empty() =
         runTest(testDispatcher) {
             val viewModel = createViewModel(FakeMessageRepository(messages = emptyList()))

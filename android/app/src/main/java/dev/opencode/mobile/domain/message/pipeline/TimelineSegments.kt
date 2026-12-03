@@ -202,6 +202,18 @@ object TimelineSegments {
     }
 
     /**
+     * The text runs of a message that shows more than one text block on the default timeline;
+     * empty when it shows one or none.
+     */
+    fun splitTextRuns(
+        role: MessageRole,
+        parts: List<MessagePart>,
+    ): List<TimelineSegment.Text> {
+        val runs = segments(role, parts)?.filterIsInstance<TimelineSegment.Text>().orEmpty()
+        return if (runs.size > 1) runs else emptyList()
+    }
+
+    /**
      * The message shows as exactly one text block on the default timeline: one text run among its
      * segments, or, when it has no segments or lacks part ids, non-blank fallback text.
      */

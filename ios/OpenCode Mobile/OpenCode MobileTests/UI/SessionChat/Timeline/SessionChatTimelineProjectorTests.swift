@@ -358,6 +358,34 @@ struct SessionChatTimelineProjectorTests {
         #expect(frame.messages[0].renderedMarkdown == nil)
     }
 
+    @Test(arguments: [false, true])
+    func displayFrameBuilder_finishedReplySplitByATool_rendersMarkdownInEveryTextRun(stepRail: Bool) async {
+        let plan = "## Plan\n**first**"
+        let checks = "## Checks\n| A | B |\n| --- | --- |\n| 1 | 2 |"
+        let message = makeMessage(
+            id: "split-msg",
+            parts: [
+                text("t1", plan),
+                .tool(ToolPart(id: "b1", toolName: "bash", status: .completed, input: ["command": .string("ls")])),
+                text("t2", checks),
+            ],
+            text: plan + "\n" + checks
+        )
+        let display = await MessageContentPreparer().prepareMessage(message, mode: .final)
+
+        let frame = DisplayFrameBuilder.build(
+            sessionKey: "session-split",
+            frameRevision: 1,
+            sourceRevision: 1,
+            displayMessages: [display],
+            stepRail: stepRail
+        )
+
+        let texts = frame.messages.flatMap(\.blocks).compactMap(\.textContent)
+        #expect(texts.map(\.text) == [plan, checks])
+        #expect(texts.allSatisfy { $0.renderedMarkdown != nil })
+    }
+
     @Test func displayFrameBuilder_stepRail_attachesRootAndCachedMarkdownToItsTextBlock() {
         let plain = "# Narration"
         let toolPart: MessagePart = .tool(

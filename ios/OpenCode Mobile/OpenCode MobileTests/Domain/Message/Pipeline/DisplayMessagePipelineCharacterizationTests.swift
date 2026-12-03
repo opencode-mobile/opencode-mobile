@@ -26,6 +26,71 @@ struct DisplayMessagePipelineCharacterizationTests {
         _ = await waitUntil { collector.isFinished }
     }
 
+    @Test func finishedTextRunKeepsMarkdownWhileALaterRunStreams() async {
+        let source = ControllableSnapshotSource()
+        let pipeline = DisplayMessagePipeline(
+            snapshotSource: source,
+            contentPreparer: MessageContentPreparer(),
+            clock: ControllablePipelineClock(holdSleep: false),
+            decorationCache: BlockDecorationCache(maxEntries: 32)
+        )
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+        let reply = textRunAssistant(
+            id: "a1",
+            parts: [
+                .text(TextPart(id: "prt-plan", text: textRunPlan, isStreaming: false)),
+                .tool(ToolPart(id: "prt-read", toolName: "read", status: .completed)),
+                .text(TextPart(id: "prt-now", text: "Checking **now**", isStreaming: true)),
+            ]
+        )
+
+        await source.emit(.messages([reply], isFromCache: false))
+
+        let planID = PresentationBlockId.mergedText(["prt-plan"])
+        let formatted = await waitUntil { collector.emissions.last?.first?.textRunMarkdown[planID] != nil }
+        #expect(formatted, "the finished run has no markdown")
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func replyFinishedInTheFrameThatStartsTheNextTurnStillRendersMarkdown() async {
+        let source = ControllableSnapshotSource()
+        let pipeline = DisplayMessagePipeline(
+            snapshotSource: source,
+            contentPreparer: MessageContentPreparer(),
+            clock: ControllablePipelineClock(holdSleep: false),
+            decorationCache: BlockDecorationCache(maxEntries: 32)
+        )
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+        await source.emit(.messages([
+            textRunAssistant(id: "a1", parts: [.text(TextPart(id: "prt-a1", text: "## Pl", isStreaming: true))]),
+        ], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+
+        // The reply's last tokens and the next turn's first arrive together, so the pass that
+        // finishes the reply never runs before the next streaming frame.
+        await source.emit(.messages([
+            textRunAssistant(id: "a1", parts: [.text(TextPart(id: "prt-a1", text: textRunPlan, isStreaming: false))]),
+            textRunAssistant(id: "a2", parts: [.text(TextPart(id: "prt-a2", text: "Next", isStreaming: true))]),
+        ], isFromCache: false))
+
+        let finishedFrame = await waitUntil { collector.emissions.last?.count == 2 }
+        #expect(finishedFrame)
+        let finished = collector.emissions.last?.first { $0.id == "a1" }
+        #expect(finished?.text == textRunPlan)
+        #expect(finished?.renderedMarkdown != nil, "the finished reply has no markdown")
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
     @Test func identicalNonStreamingSnapshot_doesNotPrepareAgain() async {
         let harness = Harness()
         let collector = CharacterizationDisplayCollector()
@@ -1226,6 +1291,16 @@ private final class CharacterizationDisplayCollector: @unchecked Sendable {
 
 private enum TestPipelineError: Error {
     case boom
+}
+
+private let textRunPlan = "## Plan\n**first**\n\n| Check | Result |\n| --- | --- |\n| Types | pass |"
+
+private func textRunAssistant(id: String, parts: [MessagePart]) -> Message {
+    let text = parts.compactMap { part -> String? in
+        if case .text(let textPart) = part { return textPart.text }
+        return nil
+    }.joined(separator: "\n")
+    return Message(id: id, role: .assistant, text: text, parts: parts, model: nil, mode: nil, sentAtEpochMs: nil)
 }
 
 private func plainAssistant(_ text: String) -> Message {

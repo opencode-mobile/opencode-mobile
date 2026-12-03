@@ -1211,6 +1211,10 @@ class SessionChatTimeline(
                 if (cacheBlockID == null || text == null || block.decoratedMarkdown != null) {
                     block
                 } else {
+                    // A run of a reply split into several text blocks carries its own document.
+                    display.textRunMarkdown[cacheBlockID]?.takeIf { it.matches(text) }?.let { run ->
+                        return@map block.withRenderedMarkdown(run.document)
+                    }
                     val revision = ContentRevision.of(text)
                     val cached =
                         BlockDecorationCache.get(

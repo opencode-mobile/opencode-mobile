@@ -167,6 +167,12 @@ nonisolated enum StreamingTextBlockIdentity {
         allTextRuns(in: message).count <= 1
     }
 
+    /// The text runs of a message that shows more than one text block; empty when it shows one or none.
+    static func splitTextRuns(in message: Message) -> [(blockID: String, plain: String)] {
+        let runs = allTextRuns(in: message)
+        return runs.count > 1 ? runs : []
+    }
+
     private static func textRun(
         in message: Message,
         requiringStreaming: Bool
