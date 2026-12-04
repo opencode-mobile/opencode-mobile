@@ -458,6 +458,7 @@
     <string name="terminal_key_down">Доош</string>
     <string name="terminal_key_left">Зүүн</string>
     <string name="terminal_key_right">Баруун</string>
+    <string name="terminal_paste">Буулгах</string>
     <string name="terminal_select_text">Текст сонгох</string>
     <string name="session_chat_loading">Сессийг ачаалж байна</string>
     <string name="session_chat_more_options">Бусад сонголт</string>

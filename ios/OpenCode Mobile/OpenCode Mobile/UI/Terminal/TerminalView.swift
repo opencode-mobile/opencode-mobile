@@ -115,11 +115,14 @@ struct TerminalView: View {
         }
     }
 
-    /// Select text, while there is a terminal to read from.
+    /// Paste and Select text, while there is a terminal to write to and read from.
     private var topBarActions: [OpenCodeTopBarAction] {
         switch viewModel.state {
         case .live, .reconnecting:
-            return [.icon(.textSelect, accessibilityLabel: "terminal.select_text", action: showSelectText)]
+            return [
+                .paste(accessibilityLabel: "terminal.paste", onPaste: { emulatorController.paste($0) }),
+                .icon(.textSelect, accessibilityLabel: "terminal.select_text", action: showSelectText),
+            ]
         case .connecting, .connectFailed, .exited:
             return []
         }

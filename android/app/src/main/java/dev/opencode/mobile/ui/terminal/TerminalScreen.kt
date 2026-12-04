@@ -70,6 +70,7 @@ fun TerminalScreen(
     SessionChatSelectTextSheet(target = selectTextTarget, onDismiss = { selectTextTarget = null })
     val isLive = uiState is TerminalUiState.Live || uiState is TerminalUiState.Reconnecting
     val selectTextLabel = stringResource(R.string.terminal_select_text)
+    val pasteLabel = stringResource(R.string.terminal_paste)
     Column(modifier = modifier.fillMaxSize()) {
         OpenCodeTopBar(
             title = stringResource(R.string.terminal_title),
@@ -83,6 +84,7 @@ fun TerminalScreen(
             actions =
                 if (isLive) {
                     listOf(
+                        OpenCodeTopBarAction.Paste(pasteLabel, onPaste = controller::paste),
                         OpenCodeTopBarAction.Icon(OpenCodeIcons.TextSelect, selectTextLabel) {
                             controller.readText { text ->
                                 if (text.isNotEmpty()) selectTextTarget = terminalSelectTextTarget(text)

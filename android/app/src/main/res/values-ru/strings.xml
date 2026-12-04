@@ -484,6 +484,7 @@
     <string name="terminal_key_down">Вниз</string>
     <string name="terminal_key_left">Влево</string>
     <string name="terminal_key_right">Вправо</string>
+    <string name="terminal_paste">Вставить</string>
     <string name="terminal_select_text">Выделить текст</string>
     <string name="session_chat_loading">Загрузка сессии</string>
     <string name="session_chat_more_options">Ещё</string>

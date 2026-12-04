@@ -22,6 +22,7 @@ private var _chevron_right: ImageVector? = null
 private var _keyboard_arrow_down: ImageVector? = null
 private var _close: ImageVector? = null
 private var _content_copy: ImageVector? = null
+private var _content_paste: ImageVector? = null
 private var _text_select: ImageVector? = null
 private var _collapse_content: ImageVector? = null
 private var _delete: ImageVector? = null
@@ -408,6 +409,65 @@ private var _message_square: ImageVector? = null
     )
       }.build()
       return _content_copy!!
+    }
+
+  val ContentPaste: ImageVector
+    get() {
+      if (_content_paste != null) return _content_paste!!
+      _content_paste = ImageVector.Builder(
+        name = "ContentPaste",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M11 14h10").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M16 4h2a2 2 0 0 1 2 2v1.344").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("m17 18 4-4-4-4").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M 9 2 h 6 a 1 1 0 0 1 1 1 v 2 a 1 1 0 0 1 -1 1 h -6 a 1 1 0 0 1 -1 -1 v -2 a 1 1 0 0 1 1 -1 z").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _content_paste!!
     }
 
   val TextSelect: ImageVector
@@ -1638,6 +1698,15 @@ private var _message_square: ImageVector? = null
         viewportHeight = 24f,
       ).apply {
     addPath(
+      pathData = PathParser().parsePathString("M10 12H8").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
       pathData = PathParser().parsePathString("M12 22v-6").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
@@ -1656,7 +1725,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("M4 12H2").toNodes(),
+      pathData = PathParser().parsePathString("m15 19-3-3-3 3").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,
@@ -1665,7 +1734,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("M10 12H8").toNodes(),
+      pathData = PathParser().parsePathString("m15 5-3 3-3-3").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,
@@ -1692,16 +1761,7 @@ private var _message_square: ImageVector? = null
       pathFillType = PathFillType.NonZero,
     )
     addPath(
-      pathData = PathParser().parsePathString("m15 19-3-3-3 3").toNodes(),
-      fill = null,
-      stroke = SolidColor(Color.Black),
-      strokeLineWidth = 1.5f,
-      strokeLineCap = StrokeCap.Round,
-      strokeLineJoin = StrokeJoin.Round,
-      pathFillType = PathFillType.NonZero,
-    )
-    addPath(
-      pathData = PathParser().parsePathString("m15 5-3 3-3-3").toNodes(),
+      pathData = PathParser().parsePathString("M4 12H2").toNodes(),
       fill = null,
       stroke = SolidColor(Color.Black),
       strokeLineWidth = 1.5f,

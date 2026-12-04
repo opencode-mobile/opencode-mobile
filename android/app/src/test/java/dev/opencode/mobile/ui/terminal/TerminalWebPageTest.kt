@@ -49,6 +49,13 @@ class TerminalWebPageTest {
         assertTrue(html.contains("window.terminalText = function"))
     }
 
+    @Test
+    fun pagePastesThroughXtermSoNewlinesAndBracketedPasteAreHandled() {
+        val html = terminalWebIndexHtml()
+        assertTrue(html.contains("window.terminalPaste = function"))
+        assertTrue(html.contains("term.paste(text)"))
+    }
+
     private fun terminalWebIndexHtml(): String {
         val candidates =
             listOf(
