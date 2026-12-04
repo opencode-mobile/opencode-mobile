@@ -458,6 +458,7 @@
     <string name="terminal_key_down">Ned</string>
     <string name="terminal_key_left">Venstre</string>
     <string name="terminal_key_right">Høyre</string>
+    <string name="terminal_paste">Lim inn</string>
     <string name="terminal_select_text">Merk tekst</string>
     <string name="session_chat_loading">Laster sesjon</string>
     <string name="session_chat_more_options">Flere valg</string>

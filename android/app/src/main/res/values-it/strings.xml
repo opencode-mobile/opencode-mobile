@@ -471,6 +471,7 @@
     <string name="terminal_key_down">Giù</string>
     <string name="terminal_key_left">Sinistra</string>
     <string name="terminal_key_right">Destra</string>
+    <string name="terminal_paste">Incolla</string>
     <string name="terminal_select_text">Seleziona testo</string>
     <string name="session_chat_loading">Caricamento sessione</string>
     <string name="session_chat_more_options">Altre opzioni</string>

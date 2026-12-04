@@ -1,5 +1,7 @@
 package dev.opencode.mobile.ui.components
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -114,6 +117,16 @@ sealed interface OpenCodeTopBarAction {
         val title: String,
         val enabled: Boolean = true,
         val onClick: () -> Unit,
+    ) : OpenCodeTopBarAction
+
+    /**
+     * Pastes the clipboard's text: a tap reads it and hands it to [onPaste], and does nothing
+     * while the clipboard holds no text. iOS draws the system paste control for the same action.
+     */
+    class Paste(
+        val contentDescription: String,
+        val enabled: Boolean = true,
+        val onPaste: (String) -> Unit,
     ) : OpenCodeTopBarAction
 }
 
@@ -467,9 +480,25 @@ private fun TrailingActions(actions: List<OpenCodeTopBarAction>) {
                         contrast = OpenCodeButtonContrast.Low,
                         onClick = action.onClick,
                     )
+                is OpenCodeTopBarAction.Paste -> {
+                    val context = LocalContext.current
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ContentPaste, action.contentDescription),
+                        enabled = action.enabled,
+                        contrast = OpenCodeButtonContrast.Low,
+                        onClick = { context.clipboardText()?.let(action.onPaste) },
+                    )
+                }
             }
         }
     }
+}
+
+/** The clipboard's first item as text, or null when it is empty or holds no text. */
+private fun Context.clipboardText(): String? {
+    val clipboard = getSystemService(ClipboardManager::class.java) ?: return null
+    val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return null
+    return item.coerceToText(this)?.toString()?.takeIf { it.isNotEmpty() }
 }
 
 @Composable

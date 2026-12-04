@@ -13,6 +13,13 @@ final class TerminalEmulatorController {
         let result = try? await webView.evaluateJavaScript("window.terminalText ? window.terminalText() : \"\"")
         return result as? String ?? ""
     }
+
+    /// Pastes `text` as the terminal would: newlines become Enter, and the text is bracketed
+    /// when the running program asked for bracketed paste. It reaches the shell through `onData`.
+    func paste(_ text: String) {
+        guard !text.isEmpty, let webView, let literal = terminalJsStringLiteral(text) else { return }
+        webView.evaluateJavaScript("window.terminalPaste && window.terminalPaste(\(literal))", completionHandler: nil)
+    }
 }
 
 /// `url` when it is an absolute http(s) URL with a host, the only links the terminal opens.

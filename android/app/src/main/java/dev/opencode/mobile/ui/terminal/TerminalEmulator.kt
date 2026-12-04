@@ -56,6 +56,16 @@ class TerminalEmulatorController {
             onText(decodeJsStringResult(raw))
         }
     }
+
+    /**
+     * Pastes [text] as the terminal would: newlines become Enter, and the text is bracketed when
+     * the running program asked for bracketed paste. It reaches the shell through the Data event.
+     */
+    fun paste(text: String) {
+        if (text.isEmpty()) return
+        val target = webView ?: return
+        target.evaluateJavascript("window.terminalPaste && window.terminalPaste(${JSONObject.quote(text)})", null)
+    }
 }
 
 /** `evaluateJavascript` hands back the result as JSON: a string arrives quoted and escaped. */

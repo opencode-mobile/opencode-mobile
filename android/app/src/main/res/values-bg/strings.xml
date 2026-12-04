@@ -458,6 +458,7 @@
     <string name="terminal_key_down">Надолу</string>
     <string name="terminal_key_left">Наляво</string>
     <string name="terminal_key_right">Надясно</string>
+    <string name="terminal_paste">Поставяне</string>
     <string name="terminal_select_text">Избор на текст</string>
     <string name="session_chat_loading">Сесията се зарежда</string>
     <string name="session_chat_more_options">Още опции</string>

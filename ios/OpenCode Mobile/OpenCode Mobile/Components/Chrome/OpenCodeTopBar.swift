@@ -46,6 +46,11 @@ enum OpenCodeTopBarLeading {
 enum OpenCodeTopBarAction {
     case icon(OpenCodeIcon, accessibilityLabel: OpenCodeText, enabled: Bool = true, action: () -> Void)
     case label(title: OpenCodeText, enabled: Bool = true, action: () -> Void)
+    /// Pastes the clipboard's text. Drawn as the system paste control: the user's tap on it
+    /// grants access, where reading the clipboard from an app button is refused or needs the
+    /// Allow Paste alert. The control draws its own glyph and disables itself while the
+    /// clipboard holds no text.
+    case paste(accessibilityLabel: OpenCodeText, enabled: Bool = true, onPaste: @MainActor (String) -> Void)
 }
 
 struct OpenCodeTopBar: View {
@@ -215,13 +220,15 @@ struct OpenCodeTopBar: View {
         !verticalBarActive || leadingStaysHorizontal
     }
 
-    /// Actions drawn in the horizontal row: all of them, or only labeled ones while
-    /// the rail shows the icon actions.
+    /// Actions drawn in the horizontal row: all of them, or only labeled ones and the paste
+    /// control while the rail shows the icon actions. The rail draws app icons only.
     private var horizontalActions: [OpenCodeTopBarAction] {
         guard verticalBarActive else { return actions }
         return actions.filter {
-            if case .label = $0 { return true }
-            return false
+            switch $0 {
+            case .label, .paste: return true
+            case .icon: return false
+            }
         }
     }
 
@@ -457,7 +464,29 @@ struct OpenCodeTopBar: View {
                 contrast: .low,
                 action: action
             )
+        case let .paste(accessibilityLabel, enabled, onPaste):
+            topBarPasteButton(accessibilityLabel: accessibilityLabel, enabled: enabled, onPaste: onPaste)
         }
+    }
+
+    /// The system paste control, as tall as the icon buttons beside it.
+    private func topBarPasteButton(
+        accessibilityLabel: OpenCodeText,
+        enabled: Bool,
+        onPaste: @escaping @MainActor (String) -> Void
+    ) -> some View {
+        PasteButton(payloadType: String.self) { strings in
+            let text = strings.joined(separator: "\n")
+            guard !text.isEmpty else { return }
+            Task { @MainActor in onPaste(text) }
+        }
+        .labelStyle(.iconOnly)
+        .buttonBorderShape(.circle)
+        .tint(OpenCodeColors.buttonPrimaryBase)
+        // No fixed frame: iOS refuses a silent paste from a clipped or covered control.
+        .frame(minHeight: topBarIconButtonSize)
+        .disabled(!enabled)
+        .accessibilityLabel(openCode: accessibilityLabel)
     }
 
     @ViewBuilder
@@ -514,6 +543,17 @@ private struct OpenCodeTopBarPreviewContent: View {
                     actions: [
                         .icon(.search, accessibilityLabel: "Search", action: {}),
                         .icon(.moreVert, accessibilityLabel: "More actions", action: {}),
+                    ]
+                )
+            }
+
+            previewSection("Paste action") {
+                OpenCodeTopBar(
+                    title: "Terminal",
+                    leading: .back(action: {}),
+                    actions: [
+                        .paste(accessibilityLabel: "Paste", onPaste: { _ in }),
+                        .icon(.textSelect, accessibilityLabel: "Select text", action: {}),
                     ]
                 )
             }
