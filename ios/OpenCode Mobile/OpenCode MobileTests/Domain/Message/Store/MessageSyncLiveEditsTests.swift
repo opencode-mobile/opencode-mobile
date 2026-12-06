@@ -297,6 +297,108 @@ import Testing
         harness.close()
     }
 
+    // MARK: - Round 2: publishing the committed page
+
+    /// A: the event loop publishes while the loader publishes its committed page. A live frame
+    /// builds on the published one, so it must neither hide the page's rows nor be overwritten.
+    @Test func livePublishWhileTheLoaderPublishesItsPage_keepsThePagesRows() async {
+        let box = HookBox()
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false) { stage, engine in
+            guard stage == .framed, let harness = box.harness, harness.pages.calls >= 2, box.fire() else { return }
+            // The event loop applies "!" while the loader holds the frame it read.
+            harness.stream.emit(delta("prt-4", in: "msg-4", "!"))
+            box.waitBlocking { engine.messages(sessionID: Self.slot).last?.text == "Work!" }
+            // Without the publish lock, the loop publishes now: give it the chance.
+            box.waitBlocking(timeout: 0.3) { harness.frames.latest()?.last?.text == "Work!" }
+        }
+        box.harness = harness
+        await harness.open()
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
+        harness.emit(streamingWindow())
+        #expect(await harness.waitFor { $0.last?.text == "Wo" })
+        harness.pages.page = page(lastText: "Work")
+        harness.pages.hold(call: 2)
+        let refresh = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 2) })
+        harness.emit([delta("prt-4", in: "msg-4", "rk")])
+        #expect(await harness.waitFor { $0.last?.text == "Work" })
+        harness.pages.release(call: 2)
+        _ = await refresh.value
+        #expect(box.fired)
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"] && $0.last?.text == "Work!" })
+        // Later live frames keep building on the complete one.
+        harness.emit([delta("prt-4", in: "msg-4", "?")])
+        #expect(await harness.waitFor { $0.last?.text == "Work!?" })
+        #expect(harness.frames.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"])
+        harness.close()
+    }
+
+    /// C: a page committed under live edits confirms the cache, even after live frames.
+    @Test func committedPageUnderLiveEdits_confirmsTheCache() async {
+        let harness = Harness(cache: staleCache(), page: page(lastText: "Working"))
+        await harness.open()
+        await harness.duringLoad(streamingWindow())
+        harness.pages.release(call: 1)
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"] })
+        #expect(await harness.waitUntil {
+            let kinds = harness.frames.kinds()
+            guard let lastCache = kinds.lastIndex(of: .cache) else { return false }
+            return (kinds.lastIndex(of: .confirmed) ?? -1) > lastCache
+        }, "kinds=\(harness.frames.kinds())")
+        harness.close()
+    }
+
+    /// B: a follow-up page that is lossy again keeps its page instead of asking for another.
+    /// The cached "Wo" missed deltas, so the first page ("Workin") wins over the live "Wog".
+    /// During the follow-up, "X" lands on "Workin" while the page reads "Working".
+    @Test func followUpThatIsLossyAgain_doesNotChain() async {
+        let cachedRunning = Message(
+            id: "msg-4",
+            role: .assistant,
+            text: "Wo",
+            parts: [.text(TextPart(id: "prt-4", text: "Wo", isStreaming: true))],
+            model: nil,
+            mode: nil,
+            sentAtEpochMs: 5
+        )
+        let harness = Harness(cache: staleCache() + [cachedRunning], page: page(lastText: "Workin"))
+        harness.pages.hold(call: 2)
+        await harness.open()
+        await harness.duringLoad([delta("prt-4", in: "msg-4", "g")])
+        harness.pages.release(call: 1)
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 2) })
+        await harness.duringLoad([delta("prt-4", in: "msg-4", "X")])
+        harness.pages.page = page(lastText: "Working")
+        harness.pages.hold(call: 3)
+        harness.pages.release(call: 2)
+        #expect(await harness.waitFor { $0.last?.text == "Working" })
+        // A chained follow-up would hold the loop in its reload, and "!" would not show.
+        harness.emit([delta("prt-4", in: "msg-4", "!")])
+        #expect(await harness.waitFor { $0.last?.text == "Working!" })
+        #expect(harness.pages.calls == 2)
+        harness.pages.release(call: 3)
+        harness.close()
+    }
+
+    /// B: waking the loop for a follow-up keeps the events queued behind it.
+    @Test func recoveryWakeKeepsQueuedEvents() async {
+        let staging = MessageEventStaging(capacity: 8, byteCapacity: 1 << 20)
+        staging.enqueue(delta("prt-4", in: "msg-4", "a"), sessionID: "ses-1")
+        staging.enqueue(delta("prt-4", in: "msg-4", "b"), sessionID: "ses-1")
+        staging.requestRecoveryKeepingQueue()
+        // Finished, so dequeue returns nil once the queue is empty instead of waiting.
+        staging.finish()
+        var kinds: [String] = []
+        while let item = await staging.dequeue() {
+            switch item {
+            case .recoveryRequired: kinds.append("recovery")
+            case .event(let event, _): kinds.append(event.rawProperties?["delta"]?.stringValue ?? "?")
+            default: kinds.append("other")
+            }
+        }
+        #expect(kinds == ["recovery", "a", "b"])
+    }
+
     // MARK: - Fixtures
 
     private func staleCache() -> [Message] {
@@ -486,23 +588,68 @@ private final class GatedPages: @unchecked Sendable {
 }
 
 private final class FrameCollector: @unchecked Sendable {
+    enum Kind: Equatable {
+        case cache, live, confirmed
+    }
+
     private let lock = NSLock()
     private var frames: [[Message]] = []
+    private var updateKinds: [Kind] = []
 
     func collect(_ stream: AsyncStream<MessageListUpdate>) async {
         for await update in stream {
-            if case .messages(let messages, _) = update {
-                lock.withLock { frames.append(messages) }
+            switch update {
+            case .messages(let messages, let isFromCache):
+                lock.withLock {
+                    frames.append(messages)
+                    updateKinds.append(isFromCache ? .cache : .live)
+                }
+            case .cacheSyncConfirmed:
+                lock.withLock { updateKinds.append(.confirmed) }
+            default:
+                break
             }
         }
     }
 
     func reset() {
-        lock.withLock { frames.removeAll() }
+        lock.withLock {
+            frames.removeAll()
+            updateKinds.removeAll()
+        }
+    }
+
+    func kinds() -> [Kind] {
+        lock.withLock { updateKinds }
     }
 
     func latest() -> [Message]? {
         lock.withLock { frames.last }
+    }
+}
+
+/// Lets a synchronous commit hook reach the harness, fire once, and wait on a condition.
+private final class HookBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _fired = false
+    var harness: Harness?
+
+    var fired: Bool { lock.withLock { _fired } }
+
+    func fire() -> Bool {
+        lock.withLock {
+            if _fired { return false }
+            _fired = true
+            return true
+        }
+    }
+
+    /// Blocks the hook's thread (the loader's), never the event loop's, until `predicate` holds.
+    func waitBlocking(timeout: TimeInterval = 2, _ predicate: () -> Bool) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline, !predicate() {
+            Thread.sleep(forTimeInterval: 0.002)
+        }
     }
 }
 

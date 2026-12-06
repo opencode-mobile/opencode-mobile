@@ -59,9 +59,21 @@ nonisolated final class MessageSync: @unchecked Sendable {
     /// overlap (a load that outlived its observation, a coordinator load next to the loop's own),
     /// so each load has its own window, keyed by a token, and every open window notes each edit.
     private var windowEditsBySlot: [String: [UUID: MessageLiveEdits]] = [:]
-    /// Each running loop's staging, so tests can wait on staged events instead of sleeping.
+    /// Test-only: each running loop's staging, so tests can wait on staged events instead of
+    /// sleeping (`stagedEventCount`).
     private var stagingByKey: [MessageSessionKey: MessageEventStaging] = [:]
+    /// Test-only hook (see `LiveCommitStage`); nil in production.
     private let liveCommitObserver: (@Sendable (LiveCommitStage) -> Void)?
+    /// Slots whose next load is a follow-up a lossy or discarded commit requested. A follow-up
+    /// never requests another right away, so they cannot chain (#1203).
+    private var followUpPendingBySlot: Set<String> = []
+    /// Slots whose cache seed is on screen and no committed page has confirmed it. Live frames
+    /// clear `awaitingCacheSyncConfirm` but do not confirm the cache (#1203).
+    private var seedUnconfirmedSlots: Set<String> = []
+    /// Held while a frame is built against the published one and published: by the event loop
+    /// for live frames, and by a loader publishing its page. A live frame then always builds on
+    /// the newest published frame, and the loader always publishes the store as it is (#1203).
+    private let publishLock = NSLock()
     private let retentionSleep: @Sendable (Int) async -> Void
 
     init(
@@ -277,6 +289,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lastIdentity.removeValue(forKey: slot)
         lastPublishedFrame.removeValue(forKey: slot)
         lastPublishedRevision.removeValue(forKey: slot)
+        followUpPendingBySlot.remove(slot)
+        seedUnconfirmedSlots.remove(slot)
         healthByKey.removeValue(forKey: key)
         catchUpSlots.remove(slot)
         awaitingCacheSyncConfirm.remove(slot)
@@ -363,6 +377,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lastIdentity.removeAll()
         lastPublishedFrame.removeAll()
         lastPublishedRevision.removeAll()
+        followUpPendingBySlot.removeAll()
+        seedUnconfirmedSlots.removeAll()
         healthByKey.removeAll()
         catchUpSlots.removeAll()
         awaitingCacheSyncConfirm.removeAll()
@@ -754,6 +770,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
             )
             if isFromCache {
                 self.setAwaitingCacheSyncConfirm(true, for: key.storeSlot)
+                self.lock.lock()
+                self.seedUnconfirmedSlots.insert(key.storeSlot)
+                self.lock.unlock()
                 self.setHealth(.recovering(.reconnect), for: key)
             } else {
                 self.setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
@@ -778,6 +797,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
             staging.beginAuthorityWindow()
             let window = beginLiveEdits(for: key.storeSlot)
             defer { endLiveEdits(for: key.storeSlot, window: window) }
+            let isFollowUp = takeFollowUp(for: key.storeSlot)
             do {
                 let identityBeforeReload = frameIdentity(for: key.storeSlot)
                 let expectedRevision = store.revision(sessionID: key.storeSlot)
@@ -813,6 +833,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         )
                         cacheHandle.note(messages: store.messages(sessionID: key.storeSlot))
                         setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
+                        _ = takeSeedUnconfirmed(for: key.storeSlot)
                         yield(.cacheSyncConfirmed)
                         setHealth(.healthy, for: key)
                         DiagnosticLog.info(
@@ -889,25 +910,28 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     }
                 }
                 if pageDiscarded {
-                    // Never report a discarded page as loaded: recovery reloads right away.
-                    // The live edits are already on screen.
-                    requestFollowUpReload(staging)
+                    // Never report a discarded page as loaded. The live edits are already on
+                    // screen. A first discard reloads right away; a follow-up's discard waits for
+                    // the next event's recovery, so reloads cannot chain.
+                    if isFollowUp {
+                        _ = staging.completeAuthorityWindow(.discarded)
+                    } else {
+                        requestFollowUpReload(staging, for: key.storeSlot)
+                    }
                     return
                 }
-                // Read the frame and its revision together, and publish it only if the event
-                // loop has not already published a newer one meanwhile.
+                // The store is the authority once the page is in it: publish it as it is now,
+                // under the publish lock, so a live frame built on the pre-commit frame cannot
+                // land in between and hide the page's rows (#1203).
+                publishLock.lock()
                 let (merged, mergedRevision) = consistentFrame(for: key.storeSlot)
-                let supersededByLive = publishedRevision(for: key.storeSlot).map { $0 > mergedRevision } ?? false
-                if !supersededByLive {
-                    setIdentity(
-                        MessageFrameIdentity.of(messages: merged, engineRevision: mergedRevision),
-                        for: key.storeSlot
-                    )
-                }
-                DiagnosticLog.info(
-                    .chat,
-                    "fullReload session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe) count=\(merged.count) ms=\(elapsedMs(since: started))"
+                liveCommitObserver?(.framed)
+                setIdentity(
+                    MessageFrameIdentity.of(messages: merged, engineRevision: mergedRevision),
+                    for: key.storeSlot
                 )
+                let confirmsCache = takeSeedUnconfirmed(for: key.storeSlot)
+                    || isAwaitingCacheSyncConfirm(for: key.storeSlot)
                 let previous = publishedFrame(for: key.storeSlot)
                 if let previous, previous == merged, !awaitingCache {
                     setPublishedFrame(merged, revision: mergedRevision, for: key.storeSlot)
@@ -915,12 +939,23 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
                     yield(.cacheSyncConfirmed)
                     setHealth(.healthy, for: key)
-                } else if !supersededByLive {
+                } else {
                     publishMessages(merged, false)
+                    if confirmsCache {
+                        // A committed page confirms the cache whichever way it was published.
+                        yield(.cacheSyncConfirmed)
+                        setHealth(.healthy, for: key)
+                    }
                 }
-                if needsFollowUpReload {
+                publishLock.unlock()
+                DiagnosticLog.info(
+                    .chat,
+                    "fullReload session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe) count=\(merged.count) ms=\(elapsedMs(since: started))"
+                )
+                if needsFollowUpReload, !isFollowUp {
                     // The page is on screen, but a live delta it may lack needs one more page.
-                    requestFollowUpReload(staging)
+                    // A follow-up that is lossy again keeps its page rather than chain.
+                    requestFollowUpReload(staging, for: key.storeSlot)
                     return
                 }
                 await backfillSplitTurnIfNeeded(
@@ -1190,11 +1225,27 @@ nonisolated final class MessageSync: @unchecked Sendable {
         noteLiveEdit(for: storeSlot) { $0.notePart(messageID: messageID, partID: partID, baseText: base) }
     }
 
-    /// Ends a page's window as discarded and wakes the event loop, so its recovery reloads now
-    /// even when this load ran on the coordinator while the loop was parked (#1203).
-    private func requestFollowUpReload(_ staging: MessageEventStaging) {
-        _ = staging.completeAuthorityWindow(.discarded)
-        staging.enterRecovering(.racedAuthority, wakeConsumer: true)
+    /// Ends a page's window as discarded and wakes the event loop to reload now, even when this
+    /// load ran on the coordinator while the loop was parked (#1203). Queued events are kept:
+    /// the reload applies them, so the live copy it reconciles has no gaps.
+    private func requestFollowUpReload(_ staging: MessageEventStaging, for storeSlot: String) {
+        lock.lock()
+        followUpPendingBySlot.insert(storeSlot)
+        lock.unlock()
+        _ = staging.completeAuthorityWindow(.followUp)
+        staging.requestRecoveryKeepingQueue()
+    }
+
+    private func takeSeedUnconfirmed(for storeSlot: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return seedUnconfirmedSlots.remove(storeSlot) != nil
+    }
+
+    private func takeFollowUp(for storeSlot: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return followUpPendingBySlot.remove(storeSlot) != nil
     }
 
     private enum LiveCommitOutcome {
@@ -1254,13 +1305,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         }
     }
 
-    private func publishedRevision(for storeSlot: String) -> UInt64? {
-        lock.lock()
-        defer { lock.unlock() }
-        return lastPublishedRevision[storeSlot]
-    }
-
-    /// Test seam: how many of this session's events its running loop has staged so far.
+    /// Test-only: how many of this session's events its running loop has staged so far.
     func stagedEventCount(sessionID: String, directory: String?) -> Int {
         let key = sessionKey(sessionID: sessionID, directory: directory)
         lock.lock()
@@ -1659,6 +1704,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
     ) {
         // Info-only / empty-slot inserts carry no part, removal, or streaming signal.
         guard store.shouldPublishLive(changeSet) else { return }
+        publishLock.lock()
+        defer { publishLock.unlock() }
         let previous = publishedFrame(for: key.storeSlot)
         let frame = store.frameAfterChange(
             sessionID: key.storeSlot,

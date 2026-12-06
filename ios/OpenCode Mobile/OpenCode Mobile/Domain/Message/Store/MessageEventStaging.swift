@@ -35,7 +35,8 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     private var pendingRecoveryWhileIdle = false
     private var pendingEvaluate: String?
 
-    /// This session's events offered to staging so far (a test signal; see `MessageSync`).
+    /// Test-only: this session's events offered to staging so far (see
+    /// `MessageSync.stagedEventCount`).
     var acceptedCount: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -166,6 +167,27 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
         resumeWaiter(resume)
     }
 
+    /// Wakes the consumer to run recovery before anything still queued, without dropping the
+    /// queue: the recovery reload applies those events itself (`takeQueuedIncrementalEvents`).
+    /// When the queue is full, the next dequeued event starts recovery instead.
+    func requestRecoveryKeepingQueue() {
+        lock.lock()
+        guard !isFinished else {
+            lock.unlock()
+            return
+        }
+        var resume: (CheckedContinuation<Item?, Never>, Item)?
+        if !waiters.isEmpty {
+            resume = (waiters.removeFirst(), .recoveryRequired)
+        } else if count < buffer.count {
+            head = (head - 1 + buffer.count) % buffer.count
+            buffer[head] = .recoveryRequired
+            count += 1
+        }
+        lock.unlock()
+        resumeWaiter(resume)
+    }
+
     func enterStale(_ reason: MessageSyncRecoveryReason) {
         lock.lock()
         defer { lock.unlock() }
@@ -235,6 +257,9 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
             return false
         case .discarded:
             health = .recovering(.racedAuthority)
+            MessagePipelineProbe.emit(.recoveryRetry)
+            return false
+        case .followUp:
             MessagePipelineProbe.emit(.recoveryRetry)
             return false
         case .accepted:

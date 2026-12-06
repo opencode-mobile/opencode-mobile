@@ -442,8 +442,109 @@ class MessageSyncOpenLoadLiveEditsTest {
             run.stop()
         }
 
+    /**
+     * A: the event consumer publishes between the loader's frame read and its publish. Its frame
+     * builds on the published one, so it must not hide the page's new rows.
+     */
+    @Test
+    fun livePublishWhileTheLoaderPublishesItsPage_keepsThePagesRows() =
+        runTest(testDispatcher) {
+            lateinit var run: Run
+            var fired = false
+            run =
+                open(
+                    cache = null,
+                    pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
+                    onCommit = { stage, _ ->
+                        if (stage == LiveCommitStage.Framed && run.loads() == 2 && !fired) {
+                            fired = true
+                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
+                            // Lets the event consumer run before the loader publishes.
+                            delay(10)
+                        }
+                    },
+                )
+            streamingWindow().forEach(run.events::emit)
+            run.settle()
+            assertEquals("Wo", run.frames.last().last().text)
+            val held = run.hold(2)
+            val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
+            runCurrent()
+            run.emit(deltaEvent("prt-4", "msg-4", "rk"))
+            assertEquals("Work", run.frames.last().last().text)
+            held.complete(Unit)
+            run.settle()
+            assertTrue(fired)
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            assertEquals("Work!", run.frames.last().last().text)
+            // Later live frames keep building on the complete one.
+            run.emit(deltaEvent("prt-4", "msg-4", "?"))
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            assertEquals("Work!?", run.frames.last().last().text)
+            refresh.cancel()
+            run.stop()
+        }
+
+    /** C: a page committed under live edits confirms the cache, even when a live frame went first. */
+    @Test
+    fun committedPageUnderLiveEdits_confirmsTheCache() =
+        runTest(testDispatcher) {
+            var fired = false
+            lateinit var events: FakeForegroundEventStream
+            val run =
+                openFromStaleCache(
+                    page = pageWithRunning("Working"),
+                    onCommit = { stage, _ ->
+                        if (stage == LiveCommitStage.Framed && !fired) {
+                            fired = true
+                            events.emit(deltaEvent("prt-4", "msg-4", "!"))
+                            delay(10)
+                        }
+                    },
+                ) { stream ->
+                    events = stream
+                    streamingWindow().forEach(stream::emit)
+                }
+            assertTrue(fired)
+            val lastFromCache = run.updates.indexOfLast { it == "cache" }
+            val confirmed = run.updates.indexOfLast { it == "confirmed" }
+            assertTrue("updates=${run.updates}", lastFromCache >= 0 && confirmed > lastFromCache)
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            run.stop()
+        }
+
+    /**
+     * B: a follow-up page that is lossy again keeps its page instead of asking for another.
+     * The cached "Wo" missed deltas, so the first page ("Workin") wins over the live "Wog".
+     * During the follow-up, "X" lands on "Workin" while the page reads "Working".
+     */
+    @Test
+    fun followUpThatIsLossyAgain_doesNotChain() =
+        runTest(testDispatcher) {
+            val cachedRunning = textMessage("msg-4", MessageRole.Assistant, "prt-4", "Wo", sentAt = 5, streaming = true)
+            val run =
+                open(
+                    cache = staleCache() + cachedRunning,
+                    pageFor = { if (it == 1) pageWithRunning("Workin") else pageWithRunning("Working") },
+                    holds = setOf(1, 2),
+                )
+            run.emit(deltaEvent("prt-4", "msg-4", "g"))
+            run.release(1)
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(2, run.loads())
+            run.emit(deltaEvent("prt-4", "msg-4", "X"))
+            run.release(2)
+            advanceTimeBy(30_000)
+            runCurrent()
+            assertEquals(2, run.loads())
+            assertEquals("Working", run.frames.last().last().text)
+            run.stop()
+        }
+
     private class Run(
         val frames: List<List<Message>>,
+        val updates: List<String>,
         val loads: () -> Int,
         val events: FakeForegroundEventStream,
         val engine: SessionMessageEngine,
@@ -463,7 +564,7 @@ class MessageSyncOpenLoadLiveEditsTest {
         cache: List<Message>?,
         pageFor: (load: Int) -> List<Message>,
         holds: Set<Int> = emptySet(),
-        onCommit: ((LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
+        onCommit: (suspend (LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
     ): Run {
         val gates = holds.associateWith { CompletableDeferred<Unit>() }.toMutableMap()
         var loads = 0
@@ -495,10 +596,18 @@ class MessageSyncOpenLoadLiveEditsTest {
                 liveCommitObserver = onCommit?.let { hook -> { stage -> hook(stage, engine) } },
             )
         val frames = mutableListOf<List<Message>>()
+        val updates = mutableListOf<String>()
         val job =
             launch {
                 sync.observeMessages("ses-1", "/repo").collect { update ->
-                    if (update is MessageListUpdate.Messages) frames += update.messages
+                    when (update) {
+                        is MessageListUpdate.Messages -> {
+                            frames += update.messages
+                            updates += if (update.isFromCache) "cache" else "live"
+                        }
+                        is MessageListUpdate.CacheSyncConfirmed -> updates += "confirmed"
+                        else -> Unit
+                    }
                 }
             }
         advanceTimeBy(1)
@@ -509,6 +618,7 @@ class MessageSyncOpenLoadLiveEditsTest {
         }
         return Run(
             frames = frames,
+            updates = updates,
             loads = { loads },
             events = eventStream,
             engine = engine,
@@ -523,7 +633,7 @@ class MessageSyncOpenLoadLiveEditsTest {
         page: List<Message>,
         cache: List<Message> = staleCache(),
         laterPage: List<Message> = page,
-        onCommit: ((LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
+        onCommit: (suspend (LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
         exposeLoads: ((() -> Int) -> Unit)? = null,
         duringLoad: (FakeForegroundEventStream) -> Unit,
     ): Run {
