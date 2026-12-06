@@ -1309,7 +1309,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
     ) async {
-        for event in events {
+        // Same rule as `handleStagedEvent`: only this session's events touch its store.
+        // A foreign write here also bumped the revision and dropped the REST tail (#1199).
+        for event in events where event.sessionID == key.sessionID {
             switch event.type {
             case "message.updated":
                 handleMessageUpdated(event: event, key: key, publishMessages: publishMessages)

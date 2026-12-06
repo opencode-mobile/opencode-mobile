@@ -722,6 +722,10 @@ class MessageSync(
                         assertOffMainThread()
                         if (!isActive || !observationStillCurrent()) return@collect
                         if (!MessageEventRouter.shouldStageForMessageSync(event)) return@collect
+                        // Another session's events never apply here; staging them only risks a
+                        // spurious overflow and resync while that session streams (#1199).
+                        val eventSessionId = event.sessionId
+                        if (eventSessionId != null && eventSessionId != key.sessionId) return@collect
                         if (event.type == "session.idle" &&
                             event.sessionId == key.sessionId &&
                             authorityWindowOpen.get()
