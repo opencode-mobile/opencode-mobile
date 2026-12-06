@@ -34,8 +34,12 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     private var racedDuringAuthorityWindow = false
     private var pendingRecoveryWhileIdle = false
     private var pendingEvaluate: String?
+    /// A follow-up reload was requested while the consumer was busy: the next dequeue returns
+    /// `.recoveryRequired` before anything queued.
+    private var recoveryRequestedFirst = false
 
-    /// This session's events offered to staging so far (a test signal; see `MessageSync`).
+    /// Test-only: this session's events offered to staging so far (see
+    /// `MessageSync.stagedEventCount`).
     var acceptedCount: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -104,6 +108,11 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
 
     func dequeue() async -> Item? {
         lock.lock()
+        if recoveryRequestedFirst {
+            recoveryRequestedFirst = false
+            lock.unlock()
+            return .recoveryRequired
+        }
         if let reason = pendingEvaluate {
             pendingEvaluate = nil
             lock.unlock()
@@ -162,6 +171,26 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     func enterRecovering(_ reason: MessageSyncRecoveryReason, wakeConsumer: Bool = true) {
         lock.lock()
         let resume = enterRecoveringLocked(reason, wakeConsumer: wakeConsumer)
+        lock.unlock()
+        resumeWaiter(resume)
+    }
+
+    /// Wakes the consumer to run recovery before anything still queued, without dropping the
+    /// queue: the recovery reload applies those events itself (`takeQueuedIncrementalEvents`).
+    /// A parked consumer is woken now; a busy one gets recovery on its next dequeue, however
+    /// full the queue is.
+    func requestRecoveryKeepingQueue() {
+        lock.lock()
+        guard !isFinished else {
+            lock.unlock()
+            return
+        }
+        var resume: (CheckedContinuation<Item?, Never>, Item)?
+        if !waiters.isEmpty {
+            resume = (waiters.removeFirst(), .recoveryRequired)
+        } else {
+            recoveryRequestedFirst = true
+        }
         lock.unlock()
         resumeWaiter(resume)
     }
@@ -235,6 +264,9 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
             return false
         case .discarded:
             health = .recovering(.racedAuthority)
+            MessagePipelineProbe.emit(.recoveryRetry)
+            return false
+        case .followUp:
             MessagePipelineProbe.emit(.recoveryRetry)
             return false
         case .accepted:

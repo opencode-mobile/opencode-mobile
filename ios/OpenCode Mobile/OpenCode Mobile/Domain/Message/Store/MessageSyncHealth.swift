@@ -34,6 +34,10 @@ nonisolated enum AuthorityWindowOutcome: Sendable {
     case accepted
     case discarded
     case failed
+    /// The page was committed or set aside under live edits and one more page is on its way
+    /// (#1203). Health is left as it was: the window's events were reconciled, not raced, and a
+    /// recovering state would send the follow-up down the overflow path, past those edits.
+    case followUp
 }
 
 nonisolated enum MessageSyncRecoveryReason: String, Equatable, Sendable {

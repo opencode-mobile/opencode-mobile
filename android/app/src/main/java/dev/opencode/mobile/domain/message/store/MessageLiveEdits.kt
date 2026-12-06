@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.message
 
+import androidx.annotation.VisibleForTesting
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -169,14 +170,29 @@ enum class LiveMergeOutcome {
 }
 
 /**
- * Test seam for `MessageSync.commitTail`: a hook runs at each commit attempt, after the revision
- * was read and before the compare-and-set, and right after a successful merge, so a test can
- * change the store at exactly those points. Mirrors iOS `LiveCommitStage`.
+ * Test-only seam for `MessageSync`: a hook runs at each commit attempt (after the revision was
+ * read, before the compare-and-set), right after a successful merge, and on both sides of every
+ * publish of the frame (a page or older history, and a live frame). It never runs while the
+ * publish lock is held, so a test can wait in it for a signal from the other side. Production
+ * passes no hook. Mirrors iOS `LiveCommitStage`.
  */
+@VisibleForTesting
 sealed interface LiveCommitStage {
     data class Attempt(
         val index: Int,
     ) : LiveCommitStage
 
     data object Merged : LiveCommitStage
+
+    /** About to read the store and publish it (a page, older history, backfill). */
+    data object Publishing : LiveCommitStage
+
+    /** That publish is done and the publish lock released. */
+    data object Published : LiveCommitStage
+
+    /** The event consumer applied a live change and is about to build its frame. */
+    data object LiveFraming : LiveCommitStage
+
+    /** That live frame is published and the publish lock released. */
+    data object LivePublished : LiveCommitStage
 }

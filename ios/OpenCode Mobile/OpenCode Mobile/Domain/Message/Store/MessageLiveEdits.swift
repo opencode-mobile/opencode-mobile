@@ -109,10 +109,19 @@ nonisolated enum LiveMergeOutcome: Sendable, Equatable {
     case mergedLosingLiveText
 }
 
-/// Test seam for `MessageSync.commitTail`: a hook runs at each commit attempt, after the
-/// revision was read and before the compare-and-set, and right after a successful merge, so a
-/// test can change the store at exactly those points.
+/// Test-only seam for `MessageSync`: a hook runs at each commit attempt (after the revision was
+/// read, before the compare-and-set), right after a successful merge, and on both sides of every
+/// publish of the frame (a page or older history, and a live frame). It never runs while a lock
+/// is held, so a test can wait in it for a signal from the other side. Production passes no hook.
 nonisolated enum LiveCommitStage: Sendable, Equatable {
     case attempt(Int)
     case merged
+    /// About to read the store and publish it (a page, older history, backfill, a seed).
+    case publishing
+    /// That publish is done and the publish lock released.
+    case published
+    /// The event loop applied a live change and is about to build its frame.
+    case liveFraming
+    /// That live frame is published and the publish lock released.
+    case livePublished
 }
