@@ -58,6 +58,8 @@ const STRUCTURED_KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 /** Android-only resources: platform plumbing with no iOS screen text. */
 const ANDROID_ONLY = new Set([
   "app_name", // launcher label; iOS uses CFBundleDisplayName
+  "file_viewer_save_to_device", // Android saves through the system document picker; iOS names the Files app (file_viewer.save_to_files)
+  "file_viewer_save_failed", // Android writes the picked document itself; the iOS Files picker writes and reports its own errors
   "session_chat_copy_too_long", // Android's clipboard rejects a clip of a few MB; iOS copies any length
   "session_chat_send_timed_out", // Android times out a queued send; iOS refuses it while offline (session_chat.send_failed_offline)
   "dictation_microphone_failed", // Android SpeechRecognizer error; iOS shows the system error
@@ -72,6 +74,7 @@ const ANDROID_ONLY = new Set([
 
 /** iOS-only catalog keys, by iOS key. */
 const IOS_ONLY = new Set([
+  "file_viewer.save_to_files", // iOS names the Files app; Android says Save to device (file_viewer_save_to_device)
   "server_health.error_log_date_time", // iOS joins date and time itself; Android's DateUtils formats both
   "attachment.error.invalid_data", // iOS validates a loaded data: URL against its type; Android builds its own
   "session_chat.send_stalled", // iOS-only stalled-upload snackbar with Retry (#1002); Android has no stall watch yet

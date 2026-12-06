@@ -224,3 +224,9 @@ icons:
     lucide: message-square
     notes: Release note about chat messages
     mirrors_in_rtl: true
+  - name: share
+    lucide: share
+    notes: File Viewer Share file
+  - name: download
+    lucide: download
+    notes: File Viewer Save to device / Save to Files

@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Otvorene datoteke ostaju kao kartice</string>
     <string name="files_path_copied">Putanja kopirana</string>
     <string name="file_viewer_copy_path">Kopiraj putanju</string>
+    <string name="file_viewer_copy_contents">Kopiraj sadržaj</string>
+    <string name="file_viewer_contents_copied">Sadržaj kopiran</string>
+    <string name="file_viewer_copy_too_large">Preveliko za kopiranje. Umjesto toga podijeli ili sačuvaj datoteku.</string>
+    <string name="file_viewer_share_file">Podijeli datoteku</string>
+    <string name="file_viewer_save_to_device">Sačuvaj na uređaj</string>
+    <string name="file_viewer_downloading">Preuzimanje datoteke…</string>
+    <string name="file_viewer_download_too_large">Preveliko za preuzimanje. Mogu se dijeliti ili sačuvati datoteke do %1$s.</string>
+    <string name="file_viewer_download_unavailable">Ovaj server ne šalje sadržaj ove datoteke.</string>
+    <string name="file_viewer_download_failed">Preuzimanje datoteke nije uspjelo.</string>
+    <string name="file_viewer_saved">Datoteka sačuvana</string>
+    <string name="file_viewer_save_failed">Čuvanje datoteke nije uspjelo.</string>
     <string name="file_viewer_wrap_lines">Prelomi redove</string>
     <string name="file_viewer_wrap_lines_on">Prelomi redove, uključeno</string>
     <string name="file_viewer_wrap_lines_off">Prelomi redove, isključeno</string>

@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Fișierele deschise rămân în taburi</string>
     <string name="files_path_copied">Cale copiată</string>
     <string name="file_viewer_copy_path">Copiază calea</string>
+    <string name="file_viewer_copy_contents">Copiază conținutul</string>
+    <string name="file_viewer_contents_copied">Conținut copiat</string>
+    <string name="file_viewer_copy_too_large">Prea mare pentru a fi copiat. Partajează sau salvează fișierul.</string>
+    <string name="file_viewer_share_file">Partajează fișierul</string>
+    <string name="file_viewer_save_to_device">Salvează pe dispozitiv</string>
+    <string name="file_viewer_downloading">Se descarcă fișierul…</string>
+    <string name="file_viewer_download_too_large">Prea mare pentru descărcare. Pot fi partajate sau salvate fișiere de până la %1$s.</string>
+    <string name="file_viewer_download_unavailable">Acest server nu trimite conținutul acestui fișier.</string>
+    <string name="file_viewer_download_failed">Fișierul nu a putut fi descărcat.</string>
+    <string name="file_viewer_saved">Fișier salvat</string>
+    <string name="file_viewer_save_failed">Fișierul nu a putut fi salvat.</string>
     <string name="file_viewer_wrap_lines">Încadrează rândurile</string>
     <string name="file_viewer_wrap_lines_on">Încadrează rândurile, activat</string>
     <string name="file_viewer_wrap_lines_off">Încadrează rândurile, dezactivat</string>

@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Atverti failai lieka kaip skirtukai</string>
     <string name="files_path_copied">Kelias nukopijuotas</string>
     <string name="file_viewer_copy_path">Kopijuoti kelią</string>
+    <string name="file_viewer_copy_contents">Kopijuoti turinį</string>
+    <string name="file_viewer_contents_copied">Turinys nukopijuotas</string>
+    <string name="file_viewer_copy_too_large">Per didelis kopijuoti. Vietoj to bendrinkite arba išsaugokite failą.</string>
+    <string name="file_viewer_share_file">Bendrinti failą</string>
+    <string name="file_viewer_save_to_device">Išsaugoti įrenginyje</string>
+    <string name="file_viewer_downloading">Atsisiunčiamas failas…</string>
+    <string name="file_viewer_download_too_large">Per didelis atsisiųsti. Galima bendrinti arba išsaugoti failus iki %1$s.</string>
+    <string name="file_viewer_download_unavailable">Šis serveris nesiunčia šio failo turinio.</string>
+    <string name="file_viewer_download_failed">Nepavyko atsisiųsti failo.</string>
+    <string name="file_viewer_saved">Failas išsaugotas</string>
+    <string name="file_viewer_save_failed">Nepavyko išsaugoti failo.</string>
     <string name="file_viewer_wrap_lines">Laužyti eilutes</string>
     <string name="file_viewer_wrap_lines_on">Laužyti eilutes, įjungta</string>
     <string name="file_viewer_wrap_lines_off">Laužyti eilutes, išjungta</string>

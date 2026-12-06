@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Öppnade filer blir kvar som flikar</string>
     <string name="files_path_copied">Sökvägen kopierad</string>
     <string name="file_viewer_copy_path">Kopiera sökväg</string>
+    <string name="file_viewer_copy_contents">Kopiera innehåll</string>
+    <string name="file_viewer_contents_copied">Innehållet kopierat</string>
+    <string name="file_viewer_copy_too_large">För stor för att kopiera. Dela eller spara filen i stället.</string>
+    <string name="file_viewer_share_file">Dela fil</string>
+    <string name="file_viewer_save_to_device">Spara på enheten</string>
+    <string name="file_viewer_downloading">Hämtar fil…</string>
+    <string name="file_viewer_download_too_large">För stor för att hämta. Filer på upp till %1$s kan delas eller sparas.</string>
+    <string name="file_viewer_download_unavailable">Den här servern skickar inte filens innehåll.</string>
+    <string name="file_viewer_download_failed">Det gick inte att hämta filen.</string>
+    <string name="file_viewer_saved">Filen sparad</string>
+    <string name="file_viewer_save_failed">Det gick inte att spara filen.</string>
     <string name="file_viewer_wrap_lines">Radbryt</string>
     <string name="file_viewer_wrap_lines_on">Radbryt, på</string>
     <string name="file_viewer_wrap_lines_off">Radbryt, av</string>

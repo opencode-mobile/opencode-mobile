@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Otevřené soubory zůstanou jako karty</string>
     <string name="files_path_copied">Cesta zkopírována</string>
     <string name="file_viewer_copy_path">Kopírovat cestu</string>
+    <string name="file_viewer_copy_contents">Kopírovat obsah</string>
+    <string name="file_viewer_contents_copied">Obsah zkopírován</string>
+    <string name="file_viewer_copy_too_large">Příliš velký na kopírování. Místo toho soubor sdílejte nebo uložte.</string>
+    <string name="file_viewer_share_file">Sdílet soubor</string>
+    <string name="file_viewer_save_to_device">Uložit do zařízení</string>
+    <string name="file_viewer_downloading">Stahování souboru…</string>
+    <string name="file_viewer_download_too_large">Příliš velký na stažení. Sdílet nebo uložit lze soubory do %1$s.</string>
+    <string name="file_viewer_download_unavailable">Tento server neposílá obsah tohoto souboru.</string>
+    <string name="file_viewer_download_failed">Soubor se nepodařilo stáhnout.</string>
+    <string name="file_viewer_saved">Soubor uložen</string>
+    <string name="file_viewer_save_failed">Soubor se nepodařilo uložit.</string>
     <string name="file_viewer_wrap_lines">Zalamovat řádky</string>
     <string name="file_viewer_wrap_lines_on">Zalamovat řádky, zapnuto</string>
     <string name="file_viewer_wrap_lines_off">Zalamovat řádky, vypnuto</string>

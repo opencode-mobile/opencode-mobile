@@ -429,6 +429,28 @@
     <string name="files_no_file_message">Opened files stay as tabs</string>
     <string name="files_path_copied">Path copied</string>
     <string name="file_viewer_copy_path">Copy path</string>
+    <!-- File Viewer menu: copies the whole text file to the clipboard. -->
+    <string name="file_viewer_copy_contents">Copy contents</string>
+    <!-- Snackbar after Copy contents. -->
+    <string name="file_viewer_contents_copied">Contents copied</string>
+    <!-- Snackbar: the file is cut in the viewer or too big for the clipboard. -->
+    <string name="file_viewer_copy_too_large">Too large to copy. Share or save the file instead.</string>
+    <!-- File Viewer menu: sends the file through the system share sheet. -->
+    <string name="file_viewer_share_file">Share file</string>
+    <!-- File Viewer menu: saves a copy of the file in a folder the user picks on the phone. -->
+    <string name="file_viewer_save_to_device">Save to device</string>
+    <!-- Snackbar while the app downloads the whole file from the server to share or save it. -->
+    <string name="file_viewer_downloading">Downloading file…</string>
+    <!-- Snackbar. %1$s is a file size such as "25 MB". -->
+    <string name="file_viewer_download_too_large">Too large to download. Files up to %1$s can be shared or saved.</string>
+    <!-- Snackbar: older servers don't send the bytes of binary files that are not images. -->
+    <string name="file_viewer_download_unavailable">This server doesn\'t send this file\'s contents.</string>
+    <!-- Snackbar when downloading the file failed. -->
+    <string name="file_viewer_download_failed">Couldn\'t download the file.</string>
+    <!-- Snackbar after Save to device wrote the file. -->
+    <string name="file_viewer_saved">File saved</string>
+    <!-- Snackbar when writing the saved file failed. -->
+    <string name="file_viewer_save_failed">Couldn\'t save the file.</string>
     <string name="file_viewer_wrap_lines">Wrap lines</string>
     <string name="file_viewer_wrap_lines_on">Wrap lines, on</string>
     <string name="file_viewer_wrap_lines_off">Wrap lines, off</string>

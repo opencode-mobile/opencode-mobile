@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Les fichiers ouverts restent sous forme d’onglets</string>
     <string name="files_path_copied">Chemin copié</string>
     <string name="file_viewer_copy_path">Copier le chemin</string>
+    <string name="file_viewer_copy_contents">Copier le contenu</string>
+    <string name="file_viewer_contents_copied">Contenu copié</string>
+    <string name="file_viewer_copy_too_large">Trop volumineux pour être copié. Partagez ou enregistrez plutôt le fichier.</string>
+    <string name="file_viewer_share_file">Partager le fichier</string>
+    <string name="file_viewer_save_to_device">Enregistrer sur l\'appareil</string>
+    <string name="file_viewer_downloading">Téléchargement du fichier…</string>
+    <string name="file_viewer_download_too_large">Trop volumineux pour être téléchargé. Les fichiers jusqu\'à %1$s peuvent être partagés ou enregistrés.</string>
+    <string name="file_viewer_download_unavailable">Ce serveur n\'envoie pas le contenu de ce fichier.</string>
+    <string name="file_viewer_download_failed">Impossible de télécharger le fichier.</string>
+    <string name="file_viewer_saved">Fichier enregistré</string>
+    <string name="file_viewer_save_failed">Impossible d\'enregistrer le fichier.</string>
     <string name="file_viewer_wrap_lines">Retour à la ligne</string>
     <string name="file_viewer_wrap_lines_on">Retour à la ligne, activé</string>
     <string name="file_viewer_wrap_lines_off">Retour à la ligne, désactivé</string>

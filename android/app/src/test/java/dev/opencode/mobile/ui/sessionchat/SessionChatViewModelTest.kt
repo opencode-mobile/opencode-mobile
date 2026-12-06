@@ -2903,6 +2903,12 @@ class SessionChatViewModelTest {
                         relativePath: String,
                     ): dev.opencode.mobile.domain.filesystem.ProjectFileContent =
                         throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("unused", detail = "unused")
+
+                    override suspend fun downloadFile(
+                        worktree: String,
+                        relativePath: String,
+                    ): dev.opencode.mobile.domain.filesystem.ProjectFileDownload =
+                        throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("unused", detail = "unused")
                 }
             val viewModel =
                 createViewModel(repository = repository, projectFilesRepository = files).apply {

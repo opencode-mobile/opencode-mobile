@@ -387,6 +387,17 @@
     <string name="files_no_file_message">Berkas yang dibuka tetap terbuka sebagai tab</string>
     <string name="files_path_copied">Path tersalin</string>
     <string name="file_viewer_copy_path">Salin path</string>
+    <string name="file_viewer_copy_contents">Salin konten</string>
+    <string name="file_viewer_contents_copied">Konten tersalin</string>
+    <string name="file_viewer_copy_too_large">Terlalu besar untuk disalin. Bagikan atau simpan berkas sebagai gantinya.</string>
+    <string name="file_viewer_share_file">Bagikan berkas</string>
+    <string name="file_viewer_save_to_device">Simpan ke perangkat</string>
+    <string name="file_viewer_downloading">Mengunduh berkas…</string>
+    <string name="file_viewer_download_too_large">Terlalu besar untuk diunduh. Berkas hingga %1$s dapat dibagikan atau disimpan.</string>
+    <string name="file_viewer_download_unavailable">Server ini tidak mengirim konten berkas ini.</string>
+    <string name="file_viewer_download_failed">Tidak dapat mengunduh berkas.</string>
+    <string name="file_viewer_saved">Berkas disimpan</string>
+    <string name="file_viewer_save_failed">Tidak dapat menyimpan berkas.</string>
     <string name="file_viewer_wrap_lines">Bungkus baris</string>
     <string name="file_viewer_wrap_lines_on">Bungkus baris, aktif</string>
     <string name="file_viewer_wrap_lines_off">Bungkus baris, nonaktif</string>

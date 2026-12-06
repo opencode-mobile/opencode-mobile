@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Els fitxers oberts es queden com a pestanyes</string>
     <string name="files_path_copied">Ruta copiada</string>
     <string name="file_viewer_copy_path">Copia la ruta</string>
+    <string name="file_viewer_copy_contents">Copia el contingut</string>
+    <string name="file_viewer_contents_copied">S\'ha copiat el contingut</string>
+    <string name="file_viewer_copy_too_large">És massa gran per copiar-lo. Comparteix o desa el fitxer.</string>
+    <string name="file_viewer_share_file">Comparteix el fitxer</string>
+    <string name="file_viewer_save_to_device">Desa al dispositiu</string>
+    <string name="file_viewer_downloading">S\'està baixant el fitxer…</string>
+    <string name="file_viewer_download_too_large">És massa gran per baixar-lo. Es poden compartir o desar fitxers de fins a %1$s.</string>
+    <string name="file_viewer_download_unavailable">Aquest servidor no envia el contingut d\'aquest fitxer.</string>
+    <string name="file_viewer_download_failed">No s\'ha pogut baixar el fitxer.</string>
+    <string name="file_viewer_saved">S\'ha desat el fitxer</string>
+    <string name="file_viewer_save_failed">No s\'ha pogut desar el fitxer.</string>
     <string name="file_viewer_wrap_lines">Ajusta les línies</string>
     <string name="file_viewer_wrap_lines_on">Ajusta les línies, activat</string>
     <string name="file_viewer_wrap_lines_off">Ajusta les línies, desactivat</string>

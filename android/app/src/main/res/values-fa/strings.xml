@@ -398,6 +398,17 @@
     <string name="files_no_file_message">فایل‌های باز به‌صورت زبانه می‌مانند</string>
     <string name="files_path_copied">مسیر کپی شد</string>
     <string name="file_viewer_copy_path">کپی مسیر</string>
+    <string name="file_viewer_copy_contents">کپی محتوا</string>
+    <string name="file_viewer_contents_copied">محتوا کپی شد</string>
+    <string name="file_viewer_copy_too_large">برای کپی خیلی بزرگ است. به‌جای آن فایل را هم‌رسانی یا ذخیره کنید.</string>
+    <string name="file_viewer_share_file">هم‌رسانی فایل</string>
+    <string name="file_viewer_save_to_device">ذخیره در دستگاه</string>
+    <string name="file_viewer_downloading">در حال دانلود فایل…</string>
+    <string name="file_viewer_download_too_large">برای دانلود خیلی بزرگ است. فایل‌های تا %1$s را می‌توان هم‌رسانی یا ذخیره کرد.</string>
+    <string name="file_viewer_download_unavailable">این سرور محتوای این فایل را نمی‌فرستد.</string>
+    <string name="file_viewer_download_failed">دانلود فایل انجام نشد.</string>
+    <string name="file_viewer_saved">فایل ذخیره شد</string>
+    <string name="file_viewer_save_failed">ذخیرهٔ فایل انجام نشد.</string>
     <string name="file_viewer_wrap_lines">شکستن خطوط</string>
     <string name="file_viewer_wrap_lines_on">شکستن خطوط، روشن</string>
     <string name="file_viewer_wrap_lines_off">شکستن خطوط، خاموش</string>

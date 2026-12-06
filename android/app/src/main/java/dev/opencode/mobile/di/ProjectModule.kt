@@ -38,6 +38,8 @@ import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
+import dev.opencode.mobile.ui.files.CacheProjectFileExportStaging
+import dev.opencode.mobile.ui.files.ProjectFileExportStaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +72,9 @@ abstract class ProjectModule {
     @Binds
     @Singleton
     abstract fun bindProjectFileHighlighter(impl: HighlightCoreProjectFileHighlighter): ProjectFileHighlighter
+
+    @Binds
+    abstract fun bindProjectFileExportStaging(impl: CacheProjectFileExportStaging): ProjectFileExportStaging
 
     companion object {
         @Provides

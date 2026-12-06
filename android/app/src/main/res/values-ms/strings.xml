@@ -387,6 +387,17 @@
     <string name="files_no_file_message">Fail yang dibuka kekal sebagai tab</string>
     <string name="files_path_copied">Laluan disalin</string>
     <string name="file_viewer_copy_path">Salin laluan</string>
+    <string name="file_viewer_copy_contents">Salin kandungan</string>
+    <string name="file_viewer_contents_copied">Kandungan disalin</string>
+    <string name="file_viewer_copy_too_large">Terlalu besar untuk disalin. Kongsi atau simpan fail sebaliknya.</string>
+    <string name="file_viewer_share_file">Kongsi fail</string>
+    <string name="file_viewer_save_to_device">Simpan ke peranti</string>
+    <string name="file_viewer_downloading">Memuat turun fail…</string>
+    <string name="file_viewer_download_too_large">Terlalu besar untuk dimuat turun. Fail sehingga %1$s boleh dikongsi atau disimpan.</string>
+    <string name="file_viewer_download_unavailable">Pelayan ini tidak menghantar kandungan fail ini.</string>
+    <string name="file_viewer_download_failed">Tidak dapat memuat turun fail.</string>
+    <string name="file_viewer_saved">Fail disimpan</string>
+    <string name="file_viewer_save_failed">Tidak dapat menyimpan fail.</string>
     <string name="file_viewer_wrap_lines">Lilit baris</string>
     <string name="file_viewer_wrap_lines_on">Lilit baris, hidup</string>
     <string name="file_viewer_wrap_lines_off">Lilit baris, mati</string>

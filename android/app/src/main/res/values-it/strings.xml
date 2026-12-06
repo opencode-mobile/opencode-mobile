@@ -409,6 +409,17 @@
     <string name="files_no_file_message">I file aperti restano come schede</string>
     <string name="files_path_copied">Percorso copiato</string>
     <string name="file_viewer_copy_path">Copia percorso</string>
+    <string name="file_viewer_copy_contents">Copia contenuto</string>
+    <string name="file_viewer_contents_copied">Contenuto copiato</string>
+    <string name="file_viewer_copy_too_large">Troppo grande da copiare. Condividi o salva il file.</string>
+    <string name="file_viewer_share_file">Condividi file</string>
+    <string name="file_viewer_save_to_device">Salva sul dispositivo</string>
+    <string name="file_viewer_downloading">Download del file…</string>
+    <string name="file_viewer_download_too_large">Troppo grande da scaricare. Puoi condividere o salvare file fino a %1$s.</string>
+    <string name="file_viewer_download_unavailable">Questo server non invia il contenuto di questo file.</string>
+    <string name="file_viewer_download_failed">Impossibile scaricare il file.</string>
+    <string name="file_viewer_saved">File salvato</string>
+    <string name="file_viewer_save_failed">Impossibile salvare il file.</string>
     <string name="file_viewer_wrap_lines">A capo automatico</string>
     <string name="file_viewer_wrap_lines_on">A capo automatico, attivo</string>
     <string name="file_viewer_wrap_lines_off">A capo automatico, disattivo</string>

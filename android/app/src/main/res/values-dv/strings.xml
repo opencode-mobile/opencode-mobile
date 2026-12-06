@@ -398,6 +398,17 @@
     <string name="files_no_file_message">ހުޅުވާ ފައިލްތައް ޓެބްތަކެއްގެ ގޮތުގައި ހުންނާނެ</string>
     <string name="files_path_copied">ޕާތު ކޮޕީކޮށްފައި</string>
     <string name="file_viewer_copy_path">ޕާތު ކޮޕީކުރޭ</string>
+    <string name="file_viewer_copy_contents">ތެރޭގައިވާ އެއްޗެހި ކޮޕީކުރޭ</string>
+    <string name="file_viewer_contents_copied">ތެރޭގައިވާ އެއްޗެހި ކޮޕީކޮށްފައި</string>
+    <string name="file_viewer_copy_too_large">ކޮޕީކުރަން ވަރަށް ބޮޑު. އޭގެ ބަދަލުގައި ފައިލް ޝެއާކުރޭ ނުވަތަ ސޭވްކުރޭ.</string>
+    <string name="file_viewer_share_file">ފައިލް ޝެއާކުރޭ</string>
+    <string name="file_viewer_save_to_device">ޑިވައިސްގައި ސޭވްކުރޭ</string>
+    <string name="file_viewer_downloading">ފައިލް ޑައުންލޯޑުކުރަނީ…</string>
+    <string name="file_viewer_download_too_large">ޑައުންލޯޑުކުރަން ވަރަށް ބޮޑު. %1$s އަށް ވާ ފައިލްތައް ޝެއާކުރެވޭނެ ނުވަތަ ސޭވްކުރެވޭނެ.</string>
+    <string name="file_viewer_download_unavailable">މި ސަރވަރު މި ފައިލްގެ ތެރޭގައިވާ އެއްޗެހި ނުފޮނުވޭ.</string>
+    <string name="file_viewer_download_failed">ފައިލް ޑައުންލޯޑެއް ނުކުރެވުނު.</string>
+    <string name="file_viewer_saved">ފައިލް ސޭވްކުރެވިއްޖެ</string>
+    <string name="file_viewer_save_failed">ފައިލް ސޭވެއް ނުކުރެވުނު.</string>
     <string name="file_viewer_wrap_lines">ލައިންތައް ރެޕްކުރޭ</string>
     <string name="file_viewer_wrap_lines_on">ލައިންތައް ރެޕްކުރޭ، އޮން</string>
     <string name="file_viewer_wrap_lines_off">ލައިންތައް ރެޕްކުރޭ، އޮފް</string>

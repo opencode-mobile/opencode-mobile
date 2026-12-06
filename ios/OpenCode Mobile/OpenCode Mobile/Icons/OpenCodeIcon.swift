@@ -72,6 +72,8 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case language = "lucide_language"
     case smartphone = "lucide_smartphone"
     case messageSquare = "lucide_message_square"
+    case share = "lucide_share"
+    case download = "lucide_download"
 
     var accessibilityIdentifier: String { rawValue }
 

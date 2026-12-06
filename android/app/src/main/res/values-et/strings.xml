@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Avatud failid jäävad vahelehtedeks</string>
     <string name="files_path_copied">Asukoht kopeeritud</string>
     <string name="file_viewer_copy_path">Kopeeri asukoht</string>
+    <string name="file_viewer_copy_contents">Kopeeri sisu</string>
+    <string name="file_viewer_contents_copied">Sisu kopeeritud</string>
+    <string name="file_viewer_copy_too_large">Kopeerimiseks liiga suur. Jaga või salvesta hoopis fail.</string>
+    <string name="file_viewer_share_file">Jaga faili</string>
+    <string name="file_viewer_save_to_device">Salvesta seadmesse</string>
+    <string name="file_viewer_downloading">Faili allalaadimine…</string>
+    <string name="file_viewer_download_too_large">Allalaadimiseks liiga suur. Jagada või salvestada saab kuni %1$s faile.</string>
+    <string name="file_viewer_download_unavailable">See server ei saada selle faili sisu.</string>
+    <string name="file_viewer_download_failed">Faili ei õnnestunud alla laadida.</string>
+    <string name="file_viewer_saved">Fail salvestatud</string>
+    <string name="file_viewer_save_failed">Faili ei õnnestunud salvestada.</string>
     <string name="file_viewer_wrap_lines">Ridade murdmine</string>
     <string name="file_viewer_wrap_lines_on">Ridade murdmine, sees</string>
     <string name="file_viewer_wrap_lines_off">Ridade murdmine, väljas</string>

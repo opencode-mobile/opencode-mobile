@@ -387,6 +387,17 @@
     <string name="files_no_file_message">ไฟล์ที่เปิดจะอยู่เป็นแท็บ</string>
     <string name="files_path_copied">คัดลอกพาธแล้ว</string>
     <string name="file_viewer_copy_path">คัดลอกพาธ</string>
+    <string name="file_viewer_copy_contents">คัดลอกเนื้อหา</string>
+    <string name="file_viewer_contents_copied">คัดลอกเนื้อหาแล้ว</string>
+    <string name="file_viewer_copy_too_large">ใหญ่เกินกว่าจะคัดลอก แชร์หรือบันทึกไฟล์แทน</string>
+    <string name="file_viewer_share_file">แชร์ไฟล์</string>
+    <string name="file_viewer_save_to_device">บันทึกลงอุปกรณ์</string>
+    <string name="file_viewer_downloading">กำลังดาวน์โหลดไฟล์…</string>
+    <string name="file_viewer_download_too_large">ใหญ่เกินกว่าจะดาวน์โหลด แชร์หรือบันทึกได้เฉพาะไฟล์ไม่เกิน %1$s</string>
+    <string name="file_viewer_download_unavailable">เซิร์ฟเวอร์นี้ไม่ส่งเนื้อหาของไฟล์นี้</string>
+    <string name="file_viewer_download_failed">ดาวน์โหลดไฟล์ไม่ได้</string>
+    <string name="file_viewer_saved">บันทึกไฟล์แล้ว</string>
+    <string name="file_viewer_save_failed">บันทึกไฟล์ไม่ได้</string>
     <string name="file_viewer_wrap_lines">ตัดบรรทัด</string>
     <string name="file_viewer_wrap_lines_on">ตัดบรรทัด เปิดอยู่</string>
     <string name="file_viewer_wrap_lines_off">ตัดบรรทัด ปิดอยู่</string>

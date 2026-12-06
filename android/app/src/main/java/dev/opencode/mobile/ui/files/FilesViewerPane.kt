@@ -36,8 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
-import dev.opencode.mobile.R
 import dev.opencode.mobile.ProductRouteScreenViewEffect
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.theme.openCodeColor
@@ -63,7 +63,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/** File Viewer: header with Copy path / Wrap lines, then the content state for [viewer]. */
+/**
+ * File Viewer: header with Copy contents / Share file / Save to device / Copy path / Wrap lines,
+ * then the content state for [viewer].
+ */
 @Composable
 internal fun FilesViewerPane(
     viewer: FilesViewerState,
@@ -71,6 +74,10 @@ internal fun FilesViewerPane(
     leading: OpenCodeTopBarLeading,
     onCopyPath: () -> Unit,
     onToggleWrap: () -> Unit,
+    onCopyContents: () -> Unit,
+    onExport: (FilesExportTarget) -> Unit,
+    /** True while the file is being prepared for Share or Save; both stay disabled until it is. */
+    isExporting: Boolean,
     onRetry: () -> Unit,
     onToggleMarkdownSource: () -> Unit,
     tabs: (@Composable () -> Unit)? = null,
@@ -82,6 +89,9 @@ internal fun FilesViewerPane(
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     ProductRouteScreenViewEffect(screenId = ProductAnalytics.Screen.FILES_VIEWER)
     val copyPathTitle = stringResource(R.string.file_viewer_copy_path)
+    val copyContentsTitle = stringResource(R.string.file_viewer_copy_contents)
+    val shareTitle = stringResource(R.string.file_viewer_share_file)
+    val saveTitle = stringResource(R.string.file_viewer_save_to_device)
     val wrapLinesTitle = stringResource(R.string.file_viewer_wrap_lines)
     val wrapLinesLabel = stringResource(if (wrapLines) R.string.file_viewer_wrap_lines_on else R.string.file_viewer_wrap_lines_off)
     Column(Modifier.fillMaxSize()) {
@@ -90,25 +100,36 @@ internal fun FilesViewerPane(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             entries =
-                listOf(
-                    OpenCodeOverflowMenuEntry(
-                        title = copyPathTitle,
-                        icon = OpenCodeIcons.ContentCopy,
-                        onClick = {
-                            menuExpanded = false
-                            onCopyPath()
-                        },
-                    ),
-                    OpenCodeOverflowMenuEntry(
-                        title = wrapLinesTitle,
-                        icon = if (wrapLines) OpenCodeIcons.Check else null,
-                        accessibilityLabel = wrapLinesLabel,
-                        onClick = {
-                            menuExpanded = false
-                            onToggleWrap()
-                        },
-                    ),
-                ) + highlightingLabEntries(viewer, onOpenInHighlightingLab) { menuExpanded = false },
+                fileEntries(
+                    content = viewer.content,
+                    isExporting = isExporting,
+                    copyContentsTitle = copyContentsTitle,
+                    shareTitle = shareTitle,
+                    saveTitle = saveTitle,
+                    onCopyContents = onCopyContents,
+                    onExport = onExport,
+                    dismissMenu = { menuExpanded = false },
+                ) +
+                    listOf(
+                        OpenCodeOverflowMenuEntry(
+                            title = copyPathTitle,
+                            icon = OpenCodeIcons.ContentCopy,
+                            dividerAbove = FilesExportRules.canExport(viewer.content),
+                            onClick = {
+                                menuExpanded = false
+                                onCopyPath()
+                            },
+                        ),
+                        OpenCodeOverflowMenuEntry(
+                            title = wrapLinesTitle,
+                            icon = if (wrapLines) OpenCodeIcons.Check else null,
+                            accessibilityLabel = wrapLinesLabel,
+                            onClick = {
+                                menuExpanded = false
+                                onToggleWrap()
+                            },
+                        ),
+                    ) + highlightingLabEntries(viewer, onOpenInHighlightingLab) { menuExpanded = false },
         ) {
             OpenCodeTopBar(
                 title = viewer.name,
@@ -130,6 +151,56 @@ internal fun FilesViewerPane(
         }
     }
 }
+
+/** Copy contents for text files; Share and Save once the file loaded. */
+private fun fileEntries(
+    content: FilesViewerContent,
+    isExporting: Boolean,
+    copyContentsTitle: String,
+    shareTitle: String,
+    saveTitle: String,
+    onCopyContents: () -> Unit,
+    onExport: (FilesExportTarget) -> Unit,
+    dismissMenu: () -> Unit,
+): List<OpenCodeOverflowMenuEntry> =
+    buildList {
+        if (FilesExportRules.canCopy(content)) {
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = copyContentsTitle,
+                    icon = OpenCodeIcons.ContentCopy,
+                    onClick = {
+                        dismissMenu()
+                        onCopyContents()
+                    },
+                ),
+            )
+        }
+        if (FilesExportRules.canExport(content)) {
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = shareTitle,
+                    icon = OpenCodeIcons.Share,
+                    enabled = !isExporting,
+                    onClick = {
+                        dismissMenu()
+                        onExport(FilesExportTarget.Share)
+                    },
+                ),
+            )
+            add(
+                OpenCodeOverflowMenuEntry(
+                    title = saveTitle,
+                    icon = OpenCodeIcons.Download,
+                    enabled = !isExporting,
+                    onClick = {
+                        dismissMenu()
+                        onExport(FilesExportTarget.Save)
+                    },
+                ),
+            )
+        }
+    }
 
 private fun highlightingLabEntries(
     viewer: FilesViewerState,

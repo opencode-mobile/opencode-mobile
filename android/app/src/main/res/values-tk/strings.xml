@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Açylan faýllar tab hökmünde galýar</string>
     <string name="files_path_copied">Ýol göçürildi</string>
     <string name="file_viewer_copy_path">Ýoly göçür</string>
+    <string name="file_viewer_copy_contents">Mazmuny göçüriň</string>
+    <string name="file_viewer_contents_copied">Mazmun göçürildi</string>
+    <string name="file_viewer_copy_too_large">Göçürmek üçin örän uly. Onuň ýerine faýly paýlaşyň ýa-da ýatda saklaň.</string>
+    <string name="file_viewer_share_file">Faýly paýlaş</string>
+    <string name="file_viewer_save_to_device">Enjamda sakla</string>
+    <string name="file_viewer_downloading">Faýl ýüklenýär…</string>
+    <string name="file_viewer_download_too_large">Ýüklemek üçin örän uly. %1$s çenli faýllary paýlaşyp ýa-da ýatda saklap bolýar.</string>
+    <string name="file_viewer_download_unavailable">Bu serwer bu faýlyň mazmunyny ibermeýär.</string>
+    <string name="file_viewer_download_failed">Faýly ýükläp bolmady.</string>
+    <string name="file_viewer_saved">Faýl ýatda saklandy</string>
+    <string name="file_viewer_save_failed">Faýly ýatda saklap bolmady.</string>
     <string name="file_viewer_wrap_lines">Setirleri aýla</string>
     <string name="file_viewer_wrap_lines_on">Setirleri aýla, açyk</string>
     <string name="file_viewer_wrap_lines_off">Setirleri aýla, öçük</string>

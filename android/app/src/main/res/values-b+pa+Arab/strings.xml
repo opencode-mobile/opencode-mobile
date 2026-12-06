@@ -398,6 +398,17 @@
     <string name="files_no_file_message">کھولیاں فائلاں ٹیباں بن کے رہندیاں نیں</string>
     <string name="files_path_copied">پاتھ کاپی کیتا گیا</string>
     <string name="file_viewer_copy_path">پاتھ کاپی کرو</string>
+    <string name="file_viewer_copy_contents">مواد کاپی کرو</string>
+    <string name="file_viewer_contents_copied">مواد کاپی کیتا گیا</string>
+    <string name="file_viewer_copy_too_large">کاپی کرن لئی بہت وڈی اے۔ ایہدی تھاں فائل شیئر کرو یا محفوظ کرو۔</string>
+    <string name="file_viewer_share_file">فائل شیئر کرو</string>
+    <string name="file_viewer_save_to_device">ڈیوائس وچ محفوظ کرو</string>
+    <string name="file_viewer_downloading">فائل ڈاؤن لوڈ ہو رہی اے…</string>
+    <string name="file_viewer_download_too_large">ڈاؤن لوڈ لئی بہت وڈی اے۔ %1$s تک دیاں فائلاں شیئر یا محفوظ کیتیاں جا سکدیاں نیں۔</string>
+    <string name="file_viewer_download_unavailable">ایہہ سرور ایس فائل دا مواد نہیں گھلدا۔</string>
+    <string name="file_viewer_download_failed">فائل ڈاؤن لوڈ نہیں ہو سکی۔</string>
+    <string name="file_viewer_saved">فائل محفوظ ہو گئی</string>
+    <string name="file_viewer_save_failed">فائل محفوظ نہیں ہو سکی۔</string>
     <string name="file_viewer_wrap_lines">لائناں ویڑھو</string>
     <string name="file_viewer_wrap_lines_on">لائناں ویڑھو، چالو</string>
     <string name="file_viewer_wrap_lines_off">لائناں ویڑھو، بند</string>

@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Açılan dosyalar sekme olarak kalır</string>
     <string name="files_path_copied">Yol kopyalandı</string>
     <string name="file_viewer_copy_path">Yolu kopyala</string>
+    <string name="file_viewer_copy_contents">İçeriği kopyala</string>
+    <string name="file_viewer_contents_copied">İçerik kopyalandı</string>
+    <string name="file_viewer_copy_too_large">Kopyalamak için çok büyük. Bunun yerine dosyayı paylaş veya kaydet.</string>
+    <string name="file_viewer_share_file">Dosyayı paylaş</string>
+    <string name="file_viewer_save_to_device">Cihaza kaydet</string>
+    <string name="file_viewer_downloading">Dosya indiriliyor…</string>
+    <string name="file_viewer_download_too_large">İndirmek için çok büyük. %1$s boyutuna kadar dosyalar paylaşılabilir veya kaydedilebilir.</string>
+    <string name="file_viewer_download_unavailable">Bu sunucu bu dosyanın içeriğini göndermiyor.</string>
+    <string name="file_viewer_download_failed">Dosya indirilemedi.</string>
+    <string name="file_viewer_saved">Dosya kaydedildi</string>
+    <string name="file_viewer_save_failed">Dosya kaydedilemedi.</string>
     <string name="file_viewer_wrap_lines">Satırları kaydır</string>
     <string name="file_viewer_wrap_lines_on">Satırları kaydır, açık</string>
     <string name="file_viewer_wrap_lines_off">Satırları kaydır, kapalı</string>

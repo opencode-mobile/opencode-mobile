@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Los archivos abiertos se quedan como pestañas</string>
     <string name="files_path_copied">Ruta copiada</string>
     <string name="file_viewer_copy_path">Copiar ruta</string>
+    <string name="file_viewer_copy_contents">Copiar contenido</string>
+    <string name="file_viewer_contents_copied">Contenido copiado</string>
+    <string name="file_viewer_copy_too_large">Es demasiado grande para copiarlo. Compártelo o guárdalo como archivo.</string>
+    <string name="file_viewer_share_file">Compartir archivo</string>
+    <string name="file_viewer_save_to_device">Guardar en el dispositivo</string>
+    <string name="file_viewer_downloading">Descargando archivo…</string>
+    <string name="file_viewer_download_too_large">Es demasiado grande para descargarlo. Se pueden compartir o guardar archivos de hasta %1$s.</string>
+    <string name="file_viewer_download_unavailable">Este servidor no envía el contenido de este archivo.</string>
+    <string name="file_viewer_download_failed">No se pudo descargar el archivo.</string>
+    <string name="file_viewer_saved">Archivo guardado</string>
+    <string name="file_viewer_save_failed">No se pudo guardar el archivo.</string>
     <string name="file_viewer_wrap_lines">Ajustar líneas</string>
     <string name="file_viewer_wrap_lines_on">Ajustar líneas, activado</string>
     <string name="file_viewer_wrap_lines_off">Ajustar líneas, desactivado</string>

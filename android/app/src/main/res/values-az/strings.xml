@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Açılan fayllar tab kimi qalır</string>
     <string name="files_path_copied">Yol kopyalandı</string>
     <string name="file_viewer_copy_path">Yolu kopyala</string>
+    <string name="file_viewer_copy_contents">Məzmunu kopyala</string>
+    <string name="file_viewer_contents_copied">Məzmun kopyalandı</string>
+    <string name="file_viewer_copy_too_large">Kopyalamaq üçün çox böyükdür. Bunun əvəzinə faylı paylaşın və ya yadda saxlayın.</string>
+    <string name="file_viewer_share_file">Faylı paylaş</string>
+    <string name="file_viewer_save_to_device">Cihazda saxla</string>
+    <string name="file_viewer_downloading">Fayl endirilir…</string>
+    <string name="file_viewer_download_too_large">Endirmək üçün çox böyükdür. %1$s qədər olan fayllar paylaşıla və ya yadda saxlanıla bilər.</string>
+    <string name="file_viewer_download_unavailable">Bu server bu faylın məzmununu göndərmir.</string>
+    <string name="file_viewer_download_failed">Faylı endirmək mümkün olmadı.</string>
+    <string name="file_viewer_saved">Fayl yadda saxlanıldı</string>
+    <string name="file_viewer_save_failed">Faylı yadda saxlamaq mümkün olmadı.</string>
     <string name="file_viewer_wrap_lines">Sətirləri qır</string>
     <string name="file_viewer_wrap_lines_on">Sətirləri qır, aktiv</string>
     <string name="file_viewer_wrap_lines_off">Sətirləri qır, deaktiv</string>

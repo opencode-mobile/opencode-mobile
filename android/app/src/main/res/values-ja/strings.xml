@@ -387,6 +387,17 @@
     <string name="files_no_file_message">開いたファイルはタブとして残ります</string>
     <string name="files_path_copied">パスをコピーしました</string>
     <string name="file_viewer_copy_path">パスをコピー</string>
+    <string name="file_viewer_copy_contents">内容をコピー</string>
+    <string name="file_viewer_contents_copied">内容をコピーしました</string>
+    <string name="file_viewer_copy_too_large">大きすぎてコピーできません。代わりにファイルを共有または保存してください。</string>
+    <string name="file_viewer_share_file">ファイルを共有</string>
+    <string name="file_viewer_save_to_device">デバイスに保存</string>
+    <string name="file_viewer_downloading">ファイルをダウンロード中…</string>
+    <string name="file_viewer_download_too_large">大きすぎてダウンロードできません。共有または保存できるのは %1$s までのファイルです。</string>
+    <string name="file_viewer_download_unavailable">このサーバーはこのファイルの内容を送信しません。</string>
+    <string name="file_viewer_download_failed">ファイルをダウンロードできませんでした。</string>
+    <string name="file_viewer_saved">ファイルを保存しました</string>
+    <string name="file_viewer_save_failed">ファイルを保存できませんでした。</string>
     <string name="file_viewer_wrap_lines">行を折り返す</string>
     <string name="file_viewer_wrap_lines_on">行を折り返す、オン</string>
     <string name="file_viewer_wrap_lines_off">行を折り返す、オフ</string>

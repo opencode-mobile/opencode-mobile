@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Åpnede filer blir værende som faner</string>
     <string name="files_path_copied">Sti kopiert</string>
     <string name="file_viewer_copy_path">Kopier sti</string>
+    <string name="file_viewer_copy_contents">Kopier innhold</string>
+    <string name="file_viewer_contents_copied">Innhold kopiert</string>
+    <string name="file_viewer_copy_too_large">For stor til å kopiere. Del eller lagre filen i stedet.</string>
+    <string name="file_viewer_share_file">Del fil</string>
+    <string name="file_viewer_save_to_device">Lagre på enheten</string>
+    <string name="file_viewer_downloading">Laster ned fil…</string>
+    <string name="file_viewer_download_too_large">For stor til å laste ned. Filer på opptil %1$s kan deles eller lagres.</string>
+    <string name="file_viewer_download_unavailable">Denne serveren sender ikke innholdet i denne filen.</string>
+    <string name="file_viewer_download_failed">Kunne ikke laste ned filen.</string>
+    <string name="file_viewer_saved">Fil lagret</string>
+    <string name="file_viewer_save_failed">Kunne ikke lagre filen.</string>
     <string name="file_viewer_wrap_lines">Bryt linjer</string>
     <string name="file_viewer_wrap_lines_on">Bryt linjer, på</string>
     <string name="file_viewer_wrap_lines_off">Bryt linjer, av</string>

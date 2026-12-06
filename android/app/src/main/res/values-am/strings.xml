@@ -398,6 +398,17 @@
     <string name="files_no_file_message">የተከፈቱ ፋይሎች እንደ ትሮች ይቆያሉ</string>
     <string name="files_path_copied">መንገዱ ኮፒ ተደርጓል</string>
     <string name="file_viewer_copy_path">መንገድ ኮፒ ያድርጉ</string>
+    <string name="file_viewer_copy_contents">ይዘቱን ኮፒ ያድርጉ</string>
+    <string name="file_viewer_contents_copied">ይዘቱ ተገልብጧል</string>
+    <string name="file_viewer_copy_too_large">ኮፒ ለማድረግ በጣም ትልቅ ነው። በምትኩ ፋይሉን ያጋሩ ወይም ያስቀምጡ።</string>
+    <string name="file_viewer_share_file">ፋይል ያጋሩ</string>
+    <string name="file_viewer_save_to_device">በመሣሪያው ላይ ያስቀምጡ</string>
+    <string name="file_viewer_downloading">ፋይሉ በመውረድ ላይ…</string>
+    <string name="file_viewer_download_too_large">ለማውረድ በጣም ትልቅ ነው። እስከ %1$s የሆኑ ፋይሎችን ማጋራት ወይም ማስቀመጥ ይቻላል።</string>
+    <string name="file_viewer_download_unavailable">ይህ አገልጋይ የዚህን ፋይል ይዘት አይልክም።</string>
+    <string name="file_viewer_download_failed">ፋይሉን ማውረድ አልተቻለም።</string>
+    <string name="file_viewer_saved">ፋይሉ ተቀምጧል</string>
+    <string name="file_viewer_save_failed">ፋይሉን ማስቀመጥ አልተቻለም።</string>
     <string name="file_viewer_wrap_lines">መስመሮችን ያጠቅልሉ</string>
     <string name="file_viewer_wrap_lines_on">መስመሮችን ያጠቅልሉ፣ በርቷል</string>
     <string name="file_viewer_wrap_lines_off">መስመሮችን ያጠቅልሉ፣ ጠፍቷል</string>

@@ -387,6 +387,17 @@
     <string name="files_no_file_message">ໄຟລ໌ທີ່ເປີດຈະຢູ່ເປັນແຖບ</string>
     <string name="files_path_copied">ສຳເນົາເສັ້ນທາງແລ້ວ</string>
     <string name="file_viewer_copy_path">ສຳເນົາເສັ້ນທາງ</string>
+    <string name="file_viewer_copy_contents">ສຳເນົາເນື້ອຫາ</string>
+    <string name="file_viewer_contents_copied">ສຳເນົາເນື້ອຫາແລ້ວ</string>
+    <string name="file_viewer_copy_too_large">ໃຫຍ່ເກີນໄປທີ່ຈະສຳເນົາ. ແບ່ງປັນ ຫຼື ບັນທຶກໄຟລ໌ແທນ.</string>
+    <string name="file_viewer_share_file">ແບ່ງປັນໄຟລ໌</string>
+    <string name="file_viewer_save_to_device">ບັນທຶກໃສ່ອຸປະກອນ</string>
+    <string name="file_viewer_downloading">ກຳລັງດາວໂຫຼດໄຟລ໌…</string>
+    <string name="file_viewer_download_too_large">ໃຫຍ່ເກີນໄປທີ່ຈະດາວໂຫຼດ. ໄຟລ໌ທີ່ບໍ່ເກີນ %1$s ສາມາດແບ່ງປັນ ຫຼື ບັນທຶກໄດ້.</string>
+    <string name="file_viewer_download_unavailable">ເຊີບເວີນີ້ບໍ່ສົ່ງເນື້ອຫາຂອງໄຟລ໌ນີ້.</string>
+    <string name="file_viewer_download_failed">ບໍ່ສາມາດດາວໂຫຼດໄຟລ໌ໄດ້.</string>
+    <string name="file_viewer_saved">ບັນທຶກໄຟລ໌ແລ້ວ</string>
+    <string name="file_viewer_save_failed">ບໍ່ສາມາດບັນທຶກໄຟລ໌ໄດ້.</string>
     <string name="file_viewer_wrap_lines">ຕັດແຖວ</string>
     <string name="file_viewer_wrap_lines_on">ຕັດແຖວ, ເປີດ</string>
     <string name="file_viewer_wrap_lines_off">ຕັດແຖວ, ປິດ</string>

@@ -387,6 +387,17 @@
     <string name="files_no_file_message">ဖွင့်ထားသောဖိုင်များ တက်ဘ်အဖြစ် ကျန်နေမည်</string>
     <string name="files_path_copied">လမ်းကြောင်း ကူးယူထားသည်</string>
     <string name="file_viewer_copy_path">လမ်းကြောင်း ကူးရန်</string>
+    <string name="file_viewer_copy_contents">အကြောင်းအရာ ကူးရန်</string>
+    <string name="file_viewer_contents_copied">အကြောင်းအရာ ကူးယူထားသည်</string>
+    <string name="file_viewer_copy_too_large">ကူးရန် အလွန်ကြီးသည်။ ယင်းအစား ဖိုင်ကို မျှဝေပါ သို့မဟုတ် သိမ်းပါ။</string>
+    <string name="file_viewer_share_file">ဖိုင် မျှဝေရန်</string>
+    <string name="file_viewer_save_to_device">စက်ထဲ သိမ်းရန်</string>
+    <string name="file_viewer_downloading">ဖိုင် ဒေါင်းလုဒ်လုပ်နေသည်…</string>
+    <string name="file_viewer_download_too_large">ဒေါင်းလုဒ်လုပ်ရန် အလွန်ကြီးသည်။ %1$s အထိ ဖိုင်များကို မျှဝေ သို့မဟုတ် သိမ်းနိုင်သည်။</string>
+    <string name="file_viewer_download_unavailable">ဤဆာဗာသည် ဤဖိုင်၏ အကြောင်းအရာကို မပို့ပါ။</string>
+    <string name="file_viewer_download_failed">ဖိုင်ကို ဒေါင်းလုဒ်လုပ်၍ မရပါ။</string>
+    <string name="file_viewer_saved">ဖိုင် သိမ်းပြီး</string>
+    <string name="file_viewer_save_failed">ဖိုင်ကို သိမ်း၍ မရပါ။</string>
     <string name="file_viewer_wrap_lines">စာကြောင်းများ ခွဲပြရန်</string>
     <string name="file_viewer_wrap_lines_on">စာကြောင်းများ ခွဲပြရန်၊ ဖွင့်ထားသည်</string>
     <string name="file_viewer_wrap_lines_off">စာကြောင်းများ ခွဲပြရန်၊ ပိတ်ထားသည်</string>

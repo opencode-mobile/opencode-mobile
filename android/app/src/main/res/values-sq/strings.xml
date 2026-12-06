@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Skedarët e hapur mbeten si skeda</string>
     <string name="files_path_copied">Shtegu u kopjua</string>
     <string name="file_viewer_copy_path">Kopjo shtegun</string>
+    <string name="file_viewer_copy_contents">Kopjo përmbajtjen</string>
+    <string name="file_viewer_contents_copied">Përmbajtja u kopjua</string>
+    <string name="file_viewer_copy_too_large">Shumë i madh për t\'u kopjuar. Ndaje ose ruaje skedarin.</string>
+    <string name="file_viewer_share_file">Ndaj skedarin</string>
+    <string name="file_viewer_save_to_device">Ruaj në pajisje</string>
+    <string name="file_viewer_downloading">Po shkarkohet skedari…</string>
+    <string name="file_viewer_download_too_large">Shumë i madh për t\'u shkarkuar. Mund të ndahen ose ruhen skedarë deri në %1$s.</string>
+    <string name="file_viewer_download_unavailable">Ky server nuk e dërgon përmbajtjen e këtij skedari.</string>
+    <string name="file_viewer_download_failed">Skedari nuk u shkarkua dot.</string>
+    <string name="file_viewer_saved">Skedari u ruajt</string>
+    <string name="file_viewer_save_failed">Skedari nuk u ruajt dot.</string>
     <string name="file_viewer_wrap_lines">Thyej rreshtat</string>
     <string name="file_viewer_wrap_lines_on">Thyej rreshtat, aktiv</string>
     <string name="file_viewer_wrap_lines_off">Thyej rreshtat, joaktiv</string>

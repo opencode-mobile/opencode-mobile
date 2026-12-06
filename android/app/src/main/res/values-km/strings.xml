@@ -387,6 +387,17 @@
     <string name="files_no_file_message">ឯកសារដែលបានបើកនឹងនៅជាផ្ទាំង</string>
     <string name="files_path_copied">បានចម្លងផ្លូវ</string>
     <string name="file_viewer_copy_path">ចម្លងផ្លូវ</string>
+    <string name="file_viewer_copy_contents">ចម្លងខ្លឹមសារ</string>
+    <string name="file_viewer_contents_copied">បានចម្លងខ្លឹមសារ</string>
+    <string name="file_viewer_copy_too_large">ធំពេកមិនអាចចម្លងបាន។ សូមចែករំលែក ឬរក្សាទុកឯកសារជំនួសវិញ។</string>
+    <string name="file_viewer_share_file">ចែករំលែកឯកសារ</string>
+    <string name="file_viewer_save_to_device">រក្សាទុកក្នុងឧបករណ៍</string>
+    <string name="file_viewer_downloading">កំពុងទាញយកឯកសារ…</string>
+    <string name="file_viewer_download_too_large">ធំពេកមិនអាចទាញយកបាន។ ឯកសាររហូតដល់ %1$s អាចចែករំលែក ឬរក្សាទុកបាន។</string>
+    <string name="file_viewer_download_unavailable">ម៉ាស៊ីនមេនេះមិនផ្ញើខ្លឹមសាររបស់ឯកសារនេះទេ។</string>
+    <string name="file_viewer_download_failed">មិនអាចទាញយកឯកសារបានទេ។</string>
+    <string name="file_viewer_saved">បានរក្សាទុកឯកសារ</string>
+    <string name="file_viewer_save_failed">មិនអាចរក្សាទុកឯកសារបានទេ។</string>
     <string name="file_viewer_wrap_lines">រុំបន្ទាត់</string>
     <string name="file_viewer_wrap_lines_on">រុំបន្ទាត់ បើក</string>
     <string name="file_viewer_wrap_lines_off">រុំបន្ទាត់ បិទ</string>

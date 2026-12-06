@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Geopende bestanden blijven als tabbladen staan</string>
     <string name="files_path_copied">Pad gekopieerd</string>
     <string name="file_viewer_copy_path">Pad kopiëren</string>
+    <string name="file_viewer_copy_contents">Inhoud kopiëren</string>
+    <string name="file_viewer_contents_copied">Inhoud gekopieerd</string>
+    <string name="file_viewer_copy_too_large">Te groot om te kopiëren. Deel of bewaar het bestand in plaats daarvan.</string>
+    <string name="file_viewer_share_file">Deel bestand</string>
+    <string name="file_viewer_save_to_device">Bewaar op apparaat</string>
+    <string name="file_viewer_downloading">Bestand downloaden…</string>
+    <string name="file_viewer_download_too_large">Te groot om te downloaden. Bestanden tot %1$s kunnen worden gedeeld of bewaard.</string>
+    <string name="file_viewer_download_unavailable">Deze server stuurt de inhoud van dit bestand niet.</string>
+    <string name="file_viewer_download_failed">Kan bestand niet downloaden.</string>
+    <string name="file_viewer_saved">Bestand bewaard</string>
+    <string name="file_viewer_save_failed">Kan bestand niet bewaren.</string>
     <string name="file_viewer_wrap_lines">Regels afbreken</string>
     <string name="file_viewer_wrap_lines_on">Regels afbreken, aan</string>
     <string name="file_viewer_wrap_lines_off">Regels afbreken, uit</string>

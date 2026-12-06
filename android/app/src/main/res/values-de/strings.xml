@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Geöffnete Dateien bleiben als Tabs erhalten</string>
     <string name="files_path_copied">Pfad kopiert</string>
     <string name="file_viewer_copy_path">Pfad kopieren</string>
+    <string name="file_viewer_copy_contents">Inhalt kopieren</string>
+    <string name="file_viewer_contents_copied">Inhalt kopiert</string>
+    <string name="file_viewer_copy_too_large">Zu groß zum Kopieren. Teile oder sichere stattdessen die Datei.</string>
+    <string name="file_viewer_share_file">Datei teilen</string>
+    <string name="file_viewer_save_to_device">Auf Gerät speichern</string>
+    <string name="file_viewer_downloading">Datei wird geladen…</string>
+    <string name="file_viewer_download_too_large">Zu groß zum Laden. Dateien bis %1$s können geteilt oder gesichert werden.</string>
+    <string name="file_viewer_download_unavailable">Dieser Server sendet den Inhalt dieser Datei nicht.</string>
+    <string name="file_viewer_download_failed">Datei konnte nicht geladen werden.</string>
+    <string name="file_viewer_saved">Datei gesichert</string>
+    <string name="file_viewer_save_failed">Datei konnte nicht gesichert werden.</string>
     <string name="file_viewer_wrap_lines">Zeilen umbrechen</string>
     <string name="file_viewer_wrap_lines_on">Zeilen umbrechen, an</string>
     <string name="file_viewer_wrap_lines_off">Zeilen umbrechen, aus</string>

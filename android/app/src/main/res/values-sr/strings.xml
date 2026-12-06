@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Отворене датотеке остају као картице</string>
     <string name="files_path_copied">Путања је копирана</string>
     <string name="file_viewer_copy_path">Копирај путању</string>
+    <string name="file_viewer_copy_contents">Копирај садржај</string>
+    <string name="file_viewer_contents_copied">Садржај је копиран</string>
+    <string name="file_viewer_copy_too_large">Превелико за копирање. Уместо тога поделите или сачувајте датотеку.</string>
+    <string name="file_viewer_share_file">Подели датотеку</string>
+    <string name="file_viewer_save_to_device">Сачувај на уређај</string>
+    <string name="file_viewer_downloading">Преузимање датотеке…</string>
+    <string name="file_viewer_download_too_large">Превелико за преузимање. Могу да се деле или сачувају датотеке до %1$s.</string>
+    <string name="file_viewer_download_unavailable">Овај сервер не шаље садржај ове датотеке.</string>
+    <string name="file_viewer_download_failed">Преузимање датотеке није успело.</string>
+    <string name="file_viewer_saved">Датотека је сачувана</string>
+    <string name="file_viewer_save_failed">Чување датотеке није успело.</string>
     <string name="file_viewer_wrap_lines">Преломи редове</string>
     <string name="file_viewer_wrap_lines_on">Преломи редове, укључено</string>
     <string name="file_viewer_wrap_lines_off">Преломи редове, искључено</string>

@@ -409,6 +409,17 @@
     <string name="files_no_file_message">קבצים שנפתחו נשארים כלשוניות</string>
     <string name="files_path_copied">הנתיב הועתק</string>
     <string name="file_viewer_copy_path">העתק נתיב</string>
+    <string name="file_viewer_copy_contents">העתק תוכן</string>
+    <string name="file_viewer_contents_copied">התוכן הועתק</string>
+    <string name="file_viewer_copy_too_large">גדול מדי להעתקה. במקום זאת שתף או שמור את הקובץ.</string>
+    <string name="file_viewer_share_file">שתף קובץ</string>
+    <string name="file_viewer_save_to_device">שמור במכשיר</string>
+    <string name="file_viewer_downloading">מוריד את הקובץ…</string>
+    <string name="file_viewer_download_too_large">גדול מדי להורדה. אפשר לשתף או לשמור קבצים עד %1$s.</string>
+    <string name="file_viewer_download_unavailable">השרת הזה לא שולח את התוכן של הקובץ הזה.</string>
+    <string name="file_viewer_download_failed">לא ניתן להוריד את הקובץ.</string>
+    <string name="file_viewer_saved">הקובץ נשמר</string>
+    <string name="file_viewer_save_failed">לא ניתן לשמור את הקובץ.</string>
     <string name="file_viewer_wrap_lines">גלישת שורות</string>
     <string name="file_viewer_wrap_lines_on">גלישת שורות, פועל</string>
     <string name="file_viewer_wrap_lines_off">גלישת שורות, כבוי</string>

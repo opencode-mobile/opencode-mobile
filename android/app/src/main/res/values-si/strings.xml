@@ -398,6 +398,17 @@
     <string name="files_no_file_message">විවෘත කළ ගොනු ටැබ් ලෙස පවතී</string>
     <string name="files_path_copied">මාර්ගය පිටපත් කර ඇත</string>
     <string name="file_viewer_copy_path">මාර්ගය පිටපත් කරන්න</string>
+    <string name="file_viewer_copy_contents">අන්තර්ගතය පිටපත් කරන්න</string>
+    <string name="file_viewer_contents_copied">අන්තර්ගතය පිටපත් කර ඇත</string>
+    <string name="file_viewer_copy_too_large">පිටපත් කිරීමට ඉතා විශාලයි. ඒ වෙනුවට ගොනුව බෙදා ගන්න හෝ සුරකින්න.</string>
+    <string name="file_viewer_share_file">ගොනුව බෙදා ගන්න</string>
+    <string name="file_viewer_save_to_device">උපාංගයට සුරකින්න</string>
+    <string name="file_viewer_downloading">ගොනුව බාගත වෙමින්…</string>
+    <string name="file_viewer_download_too_large">බාගැනීමට ඉතා විශාලයි. %1$s දක්වා ගොනු බෙදා ගැනීමට හෝ සුරැකීමට හැක.</string>
+    <string name="file_viewer_download_unavailable">මෙම සේවාදායකය මෙම ගොනුවේ අන්තර්ගතය නොයවයි.</string>
+    <string name="file_viewer_download_failed">ගොනුව බාගත කළ නොහැකි විය.</string>
+    <string name="file_viewer_saved">ගොනුව සුරැකිණි</string>
+    <string name="file_viewer_save_failed">ගොනුව සුරැකිය නොහැකි විය.</string>
     <string name="file_viewer_wrap_lines">පේළි ඔතන්න</string>
     <string name="file_viewer_wrap_lines_on">පේළි ඔතන්න, සක්‍රිය</string>
     <string name="file_viewer_wrap_lines_off">පේළි ඔතන්න, අක්‍රිය</string>
