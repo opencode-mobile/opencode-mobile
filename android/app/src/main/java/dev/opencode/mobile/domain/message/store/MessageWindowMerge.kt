@@ -33,7 +33,7 @@ object MessageWindowMerge {
     /**
      * The newest page with this session's live edits from the same window on top (#1203): rows
      * the stream removed stay gone, and rows the stream added that the page does not have yet
-     * stay after it, in the order they arrived. Mirrors iOS `MessageHistoryMerge.reconcileTail`.
+     * stay after it, in their order in the local store. Mirrors iOS `MessageHistoryMerge.reconcileTail`.
      */
     fun reconcileTail(
         local: List<Message>,

@@ -217,10 +217,9 @@ class InMemoryMessageStore
             messages: List<Message>,
             expectedRevision: Long,
             preserving: MessageLiveEdits,
-        ): Boolean {
-            if (revision(sessionId) != expectedRevision) return false
-            mergeAuthoritativeLocked(sessionId, messages, preserving)
-            return true
+        ): LiveMergeOutcome {
+            if (revision(sessionId) != expectedRevision) return LiveMergeOutcome.RevisionChanged
+            return mergeAuthoritativeLocked(sessionId, messages, preserving)
         }
 
         @Synchronized
@@ -1056,7 +1055,7 @@ class InMemoryMessageStore
             sessionId: String,
             messages: List<Message>,
             edits: MessageLiveEdits = MessageLiveEdits(),
-        ) {
+        ): LiveMergeOutcome {
             ensureCaches(sessionId)
             val previousStarts = toolStartTimesLocked(sessionId)
             val incomingIds = messages.map { it.id }.toSet()
@@ -1067,6 +1066,10 @@ class InMemoryMessageStore
             val nextOrders = mutableMapOf<String, MutableList<String>>()
             // Chunk keys of live parts kept as they are; their unflushed deltas stay with them.
             val keptLive = mutableSetOf<String>()
+            // Page text that already holds a live copy's shown text: deltas still on their way
+            // replay that copy, so they are absorbed up to its length.
+            val absorbFrom = mutableMapOf<String, Int>()
+            var lostLiveText = false
 
             for (message in messages) {
                 val restById = linkedMapOf<String, MessagePart>()
@@ -1076,7 +1079,9 @@ class InMemoryMessageStore
                     restById[partId] = resolveSeededTool(part, partId, previousStarts, now)
                 }
                 val prior = existingParts[message.id].orEmpty()
-                if (message.id in edits.messageIds) {
+                // A message the window touched only through its info, whose page copy has no
+                // parts, keeps the plain path below (its prior parts finish against the page).
+                if (message.id in edits.messageIds && (edits.touchesAnyPart(message.id) || restById.isNotEmpty())) {
                     // The window's stream edited this message: its touched parts stay live,
                     // the page supplies the rest (#1203).
                     val merged = linkedMapOf<String, MessagePart>()
@@ -1085,10 +1090,14 @@ class InMemoryMessageStore
                         val live = prior[partId]
                         merged[partId] =
                             if (live != null && edits.touchesPart(message.id, partId)) {
-                                val (part, kept) =
+                                val reconciled =
                                     reconcileLivePart(sessionId, message.id, partId, live, incoming, edits.baseText(message.id, partId))
-                                if (kept) chunkKey(message.id, partId)?.let(keptLive::add)
-                                part
+                                chunkKey(message.id, partId)?.let { key ->
+                                    if (reconciled.keptLive) keptLive += key
+                                    reconciled.absorb?.let { absorbFrom[key] = it }
+                                }
+                                lostLiveText = lostLiveText || reconciled.lostLiveText
+                                reconciled.part
                             } else {
                                 mergePart(live, incoming)
                             }
@@ -1129,7 +1138,8 @@ class InMemoryMessageStore
             // REST is the authority for message info: a live info cached before
             // the reload (a v2 prompt still `waiting`, a partial v2 assistant
             // info without times) must not shadow the reloaded message. Infos the stream
-            // delivered while a page was in flight are applied onto it again by the caller.
+            // delivered while the page was in flight are applied onto it below, under this same
+            // lock, so a newer info cannot land in between and be overwritten.
             infoCaches[sessionId]!!.clear()
             ignoredPartIds[sessionId]!!.keys.retainAll(incomingIds)
             messageOrders[sessionId] = messages.map { it.id }.toMutableList()
@@ -1138,16 +1148,29 @@ class InMemoryMessageStore
             // Streamed text a kept live part has not flushed yet stays with it.
             deltaChunks[sessionId]!!.keys.retainAll(keptLive)
             absorbedReplayChars[sessionId]!!.keys.retainAll(keptLive)
+            absorbedReplayChars[sessionId]!!.putAll(absorbFrom)
+            edits.infoUpdates.forEach { applyInfoUpdated(sessionId, it) }
             bumpRevision(sessionId)
+            return if (lostLiveText) LiveMergeOutcome.MergedLosingLiveText else LiveMergeOutcome.Merged
         }
+
+        private data class ReconciledPart(
+            val part: MessagePart,
+            val keptLive: Boolean,
+            val absorb: Int? = null,
+            val lostLiveText: Boolean = false,
+        )
 
         /**
          * A part the stream touched while the page was in flight, against the page's copy (#1203).
          *
-         * Text and reasoning follow [MessageLiveEdits.keepsLiveText]. Other parts (tools, files)
-         * are field updates, often partial (v2 `tool.success` names neither the tool nor its
-         * input): the live update applies onto the page's copy, as it would onto any known part.
-         * Mirrors iOS `reconcileLivePart`. Returns the part and whether the live copy stayed.
+         * Text and reasoning follow [MessageLiveEdits.keepsLiveText]. When the page wins and
+         * already holds the live copy's text, deltas still on their way repeat that copy, so they
+         * are absorbed up to its length (`absorb`). When the page wins over a live copy that is
+         * neither a prefix nor an extension of it, a live delta may be lost (`lostLiveText`).
+         * Other parts (tools, files) are field updates, often partial (v2 `tool.success` names
+         * neither the tool nor its input): the live update applies onto the page's copy, as it
+         * would onto any known part. Mirrors iOS `reconcileLivePart`.
          */
         private fun reconcileLivePart(
             sessionId: String,
@@ -1156,18 +1179,25 @@ class InMemoryMessageStore
             live: MessagePart,
             page: MessagePart,
             base: String,
-        ): Pair<MessagePart, Boolean> =
-            when {
-                live is MessagePart.Text && page is MessagePart.Text -> {
-                    val shown = flattenedText(sessionId, messageId, live)
-                    if (MessageLiveEdits.keepsLiveText(shown, page.text, base)) live to true else page to false
+        ): ReconciledPart {
+            fun text(
+                shown: String,
+                pageText: String,
+            ): ReconciledPart =
+                when {
+                    MessageLiveEdits.keepsLiveText(shown, pageText, base) -> ReconciledPart(live, keptLive = true)
+                    pageText.startsWith(shown) ->
+                        ReconciledPart(page, keptLive = false, absorb = shown.length.takeIf { it > 0 })
+                    else -> ReconciledPart(page, keptLive = false, lostLiveText = true)
                 }
-                live is MessagePart.Reasoning && page is MessagePart.Reasoning -> {
-                    val shown = flattenedText(sessionId, messageId, partId = partId, baseText = live.text)
-                    if (MessageLiveEdits.keepsLiveText(shown, page.text, base)) live to true else page to false
-                }
-                else -> mergePart(page, live) to false
+            return when {
+                live is MessagePart.Text && page is MessagePart.Text ->
+                    text(flattenedText(sessionId, messageId, live), page.text)
+                live is MessagePart.Reasoning && page is MessagePart.Reasoning ->
+                    text(flattenedText(sessionId, messageId, partId = partId, baseText = live.text), page.text)
+                else -> ReconciledPart(mergePart(page, live), keptLive = false)
             }
+        }
 
         private fun finishPartsAgainstRest(
             existing: Map<String, MessagePart>,

@@ -745,7 +745,7 @@ struct MessageSyncTests {
         sessionID: String,
         page: [Message],
         cache: [Message]? = nil,
-        duringLoad: (FakeForegroundEventStream) -> Void
+        duringLoad: (StagingEmitter) -> Void
     ) async -> (CacheConfirmAwareCollector, Task<Void, Never>, FakeLiveMessageRepository) {
         let repo = FakeLiveMessageRepository()
         repo.holdNextListMessages()
@@ -770,8 +770,13 @@ struct MessageSyncTests {
             collector.latest()?.first?.text == "Hello" && repo.isListBlocked && eventStream.hasEventSubscriber
         }
         #expect(ready)
-        duringLoad(eventStream)
-        try? await Task.sleep(for: .milliseconds(40))
+        let emitter = StagingEmitter(stream: eventStream, sessionID: sessionID)
+        let before = sync.stagedEventCount(sessionID: sessionID, directory: "/repo")
+        duringLoad(emitter)
+        // The page is released only once the loop has staged every event emitted during it.
+        #expect(await waitUntil {
+            sync.stagedEventCount(sessionID: sessionID, directory: "/repo") >= before + emitter.stagedCount
+        })
         repo.resumeListMessages()
         return (collector, task, repo)
     }
@@ -793,7 +798,6 @@ struct MessageSyncTests {
             collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"]
                 && collector.latest()?.last?.text == "Working"
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(complete, "frame=\(collector.latest()?.map { "\($0.id):\($0.text)" } ?? [])")
         // The live info is a partial projection (no times); the page's stay.
@@ -814,7 +818,6 @@ struct MessageSyncTests {
         let reconciled = await waitUntil {
             collector.latest()?.map(\.id) == ["msg-1", "msg-3", "msg-4", "msg-5"]
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(reconciled, "ids=\(collector.latest()?.map(\.id) ?? [])")
     }
@@ -852,7 +855,6 @@ struct MessageSyncTests {
             return tool.toolName == "bash" && tool.title == "npm test" && tool.status == .completed
                 && tool.input?["command"]?.stringValue == "npm test"
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(merged, "parts=\(String(describing: collector.latest()?.first(where: { $0.id == "msg-2" })?.parts))")
     }
@@ -901,7 +903,6 @@ struct MessageSyncTests {
             else { return false }
             return tool.toolName == "shell" && tool.status == .completed && frame.last?.id == "msg-next"
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(
             settled,
@@ -998,7 +999,8 @@ struct MessageSyncTests {
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: "ses-1", rawProperties: nil))
         #expect(await waitUntil { repo.isListBlocked })
-        for event in [
+        let stagedBefore = sync.stagedEventCount(sessionID: "ses-1", directory: "/repo")
+        let windowEvents = [
             v2("session.tool.progress", #""assistantMessageID":"msg-shell","id":"call_6","metadata":{"shellID":"sh_1"}"#),
             v2(
                 "session.tool.success",
@@ -1007,10 +1009,11 @@ struct MessageSyncTests {
             v2("session.step.ended", #""assistantMessageID":"msg-shell","finish":"tool-calls","cost":0"#),
             v2("session.step.started", #""assistantMessageID":"msg-next","agent":"build","started":11"#),
             v2("session.text.started", #""assistantMessageID":"msg-next","ordinal":0"#),
-        ] {
-            eventStream.emit(event)
-        }
-        try? await Task.sleep(for: .milliseconds(40))
+        ]
+        windowEvents.forEach { eventStream.emit($0) }
+        #expect(await waitUntil {
+            sync.stagedEventCount(sessionID: "ses-1", directory: "/repo") >= stagedBefore + windowEvents.count
+        })
         repo.resumeListMessages()
 
         let settled = await waitUntil {
@@ -1019,7 +1022,6 @@ struct MessageSyncTests {
             else { return false }
             return ToolPartIdentity.isVisibleOnTimeline(tool) && tool.status == .completed && shell.parts.count == 1
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(
             settled,
@@ -1060,7 +1062,6 @@ struct MessageSyncTests {
             collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"]
                 && collector.latest()?.last?.text == "Working"
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(current, "frame=\(collector.latest()?.map { "\($0.id):\($0.text)" } ?? [])")
     }
@@ -1075,7 +1076,6 @@ struct MessageSyncTests {
         let settled = await waitUntil {
             repo.listMessagesCallCount >= 2 && collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3"]
         }
-        try? await Task.sleep(for: .milliseconds(40))
         task.cancel()
         #expect(settled, "loads=\(repo.listMessagesCallCount) ids=\(collector.latest()?.map(\.id) ?? [])")
     }
@@ -2894,4 +2894,24 @@ private final class SeedingSessionMessageCacheHandle: SessionMessageCacheHandle,
     func note(messages: [Message]) {}
     func flush() async {}
     func close() {}
+}
+
+/// Forwards events to the fake stream and counts the ones this session's loop will stage, so a
+/// test can wait until they are staged instead of sleeping.
+final class StagingEmitter: @unchecked Sendable {
+    let stream: FakeForegroundEventStream
+    let sessionID: String
+    private(set) var stagedCount = 0
+
+    init(stream: FakeForegroundEventStream, sessionID: String) {
+        self.stream = stream
+        self.sessionID = sessionID
+    }
+
+    func emit(_ event: OpencodeEvent) {
+        if MessageEventRouter.shouldStageForMessageSync(event), event.sessionID == nil || event.sessionID == sessionID {
+            stagedCount += 1
+        }
+        stream.emit(event)
+    }
 }

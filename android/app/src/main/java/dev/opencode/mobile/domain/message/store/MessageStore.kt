@@ -50,7 +50,7 @@ interface MessageStore {
         messages: List<Message>,
         expectedRevision: Long,
         preserving: MessageLiveEdits,
-    ): Boolean
+    ): LiveMergeOutcome
 
     fun applyTailIfRevision(
         sessionId: String,

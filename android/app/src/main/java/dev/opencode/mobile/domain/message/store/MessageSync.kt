@@ -72,6 +72,7 @@ class MessageSync(
     private val connectionProfileIdProvider: () -> String = { "local" },
     private val nowMs: () -> Long = { System.currentTimeMillis() },
     private val sessionCache: SessionCache = NoOpSessionCache,
+    private val liveCommitObserver: ((LiveCommitStage) -> Unit)? = null,
 ) {
     private val listTail: MessageTailFetcher =
         listMessageTail
@@ -652,9 +653,6 @@ class MessageSync(
                         val previousFrame = lastPublishedFrames[storeSlot]
                         val windowEdits = MessageLiveEdits()
                         collectingEdits.set(windowEdits)
-                        // The frame on screen when the page commits, live edits included.
-                        var frameBeforeCommit = previousFrame
-                        var identityBeforeCommit = previous
                         when (
                             val result =
                                 fullReloadResult(
@@ -665,8 +663,6 @@ class MessageSync(
                                         if (syncCoordinator.isCurrent(loadStamp)) {
                                             applyQueuedIncrementalEvents()
                                         }
-                                        frameBeforeCommit = lastPublishedFrames[storeSlot]
-                                        identityBeforeCommit = lastIdentities[storeSlot]
                                     },
                                     liveEdits = { windowEdits },
                                     stillCurrent = { syncCoordinator.isCurrent(loadStamp) && mayCommit() },
@@ -676,19 +672,36 @@ class MessageSync(
                             is ReloadResult.Discarded,
                             -> {
                                 if (!syncCoordinator.isCurrent(loadStamp)) return@register
-                                val retry =
-                                    when {
-                                        overflowed.getAndSet(false) -> "event staging overflow"
-                                        // Never report a set-aside page as loaded: the coordinator
-                                        // reloads at once. The live edits are already on screen.
-                                        result is ReloadResult.Discarded && result.mustReload -> "authority page discarded"
-                                        else -> null
+                                if (overflowed.getAndSet(false)) {
+                                    throw IllegalStateException("event staging overflow")
+                                }
+                                // Never report a set-aside page as loaded: the coordinator reloads at
+                                // once. The live edits are already on screen.
+                                if (result is ReloadResult.Discarded && result.mustReload) {
+                                    throw IllegalStateException("authority page discarded")
+                                }
+                                if (result is ReloadResult.Accepted && result.underLiveEdits) {
+                                    // Read the frame and its revision together, and publish it only
+                                    // if the event consumer has not already published a newer one.
+                                    val (frame, revision) = consistentFrame(storeSlot)
+                                    val published = lastIdentities[storeSlot]?.engineRevision
+                                    if (published == null || published <= revision) {
+                                        val changed = frame != lastPublishedFrames[storeSlot]
+                                        rememberPublishedFrame(storeSlot, frame, revision)
+                                        if (changed) emitMessages(frame) else confirmCacheSyncIfAwaiting()
                                     }
-                                if (retry != null) {
-                                    // Nothing from this attempt was published; the retry must not
-                                    // mistake its own frame for one already on screen.
-                                    restorePublishedFrame(storeSlot, frameBeforeCommit, identityBeforeCommit)
-                                    throw IllegalStateException(retry)
+                                    if (result.needsFollowUpReload) {
+                                        // The page is on screen, but a live delta it may lack needs
+                                        // one more page.
+                                        throw IllegalStateException("live text may be lost")
+                                    }
+                                    backfillSplitTurnIfNeeded(
+                                        key,
+                                        stillCurrent = { mayCommit() },
+                                        emitMessages = { frame -> emitMessages(frame, isFromCache = false) },
+                                    )
+                                    healthByKey[key] = MessageSyncHealth.Fresh
+                                    return@register
                                 }
                                 val messages =
                                     when (result) {
@@ -818,6 +831,9 @@ class MessageSync(
                         notePart(partMessageId, partId)
                     }
                     "message.part.delta" -> {
+                        // Only the fields the store applies (see handleEvent) are edits.
+                        val field = props["field"]?.jsonPrimitive?.contentOrNull
+                        if (field != "text" && field != "reasoning" && field != "input") return
                         val partId = props["partID"]?.jsonPrimitive?.contentOrNull ?: return
                         notePart(messageId ?: return, partId)
                     }
@@ -1033,6 +1049,13 @@ class MessageSync(
         data class Accepted(
             val messages: List<Message>,
             val confirmedWithoutPublish: Boolean = false,
+            /**
+             * Committed under the window's live edits (#1203). Nothing was remembered as
+             * published: the caller reads and publishes the frame.
+             */
+            val underLiveEdits: Boolean = false,
+            /** Committed, but a follow-up reload must settle a live delta the page may have lost. */
+            val needsFollowUpReload: Boolean = false,
         ) : ReloadResult
 
         data class Discarded(
@@ -1170,48 +1193,81 @@ class MessageSync(
         // The session's own events changed the store while the page was in flight (queued, or
         // applied by the event consumer meanwhile). The page still commits; their edits are kept
         // on top (#1203).
-        val committed = commitTail(storeSlot, loaded.messages, edits)
+        // Nothing is remembered as published here: the caller publishes the frame, or retries.
+        val outcome = commitTail(storeSlot, loaded.messages, edits)
         val merged = engine.messages(storeSlot)
-        rememberPublishedFrame(storeSlot, merged)
         logI(
             "fullReload session=${key.sessionId} reason=$reason count=${merged.size} ms=$elapsedMs " +
-                "liveEdits=${edits.messageIds.size} committed=$committed",
+                "liveEdits=${edits.messageIds.size} outcome=$outcome",
         )
         MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
-        return if (committed) ReloadResult.Accepted(merged) else ReloadResult.Discarded(merged, mustReload = true)
+        return when (outcome) {
+            LiveCommitOutcome.Committed -> ReloadResult.Accepted(merged, underLiveEdits = true)
+            LiveCommitOutcome.CommittedNeedsReload ->
+                ReloadResult.Accepted(merged, underLiveEdits = true, needsFollowUpReload = true)
+            LiveCommitOutcome.Discarded -> ReloadResult.Discarded(merged, mustReload = true)
+        }
+    }
+
+    private enum class LiveCommitOutcome {
+        Committed,
+
+        /** Committed, but a follow-up reload must settle a live delta the page may have lost. */
+        CommittedNeedsReload,
+
+        /** Not committed: a follow-up reload must settle the transcript. */
+        Discarded,
+    }
+
+    /** The store's transcript and the revision it belongs to, read without a write in between. */
+    private fun consistentFrame(storeSlot: String): Pair<List<Message>, Long> {
+        while (true) {
+            val revision = engine.revision(storeSlot)
+            val messages = engine.messages(storeSlot)
+            if (engine.revision(storeSlot) == revision) return messages to revision
+        }
     }
 
     /**
      * Commits a REST page underneath the edits the session's own stream made while the page was
      * in flight (#1203). The merge is recomputed from the current store on every attempt, so a
-     * write that lands in between only costs a retry. False when the page could not be
-     * committed and a follow-up reload must settle the transcript. Mirrors iOS `commitTail`.
+     * write that lands in between only costs a retry. Mirrors iOS `commitTail`.
      */
     private fun commitTail(
         storeSlot: String,
         page: List<Message>,
         liveEdits: MessageLiveEdits,
-    ): Boolean {
-        repeat(8) {
+    ): LiveCommitOutcome {
+        repeat(8) { attempt ->
             // Read in this order. Edits are noted before they reach the store, so every edit
             // already in `revision` is in `edits`; a later one fails the commit and is picked up
             // on the retry.
             val revision = engine.revision(storeSlot)
             val edits = liveEdits.snapshot()
-            if (edits.requiresReload) return false
+            if (edits.requiresReload) return LiveCommitOutcome.Discarded
             val local = engine.messages(storeSlot)
             // Rows the stream edited are reconciled part by part; only the rest may make the page
             // look behind the store (then the store is ahead and stays).
             val untouchedLocal = local.filter { it.id !in edits.messageIds }
             val untouchedPage = page.filter { it.id !in edits.messageIds }
-            if (!MessageWindowMerge.isTailAcceptable(remote = untouchedPage, local = untouchedLocal)) return true
+            if (!MessageWindowMerge.isTailAcceptable(remote = untouchedPage, local = untouchedLocal)) {
+                return LiveCommitOutcome.Committed
+            }
             val merged = MessageWindowMerge.reconcileTail(local, page, edits)
-            if (engine.mergeAuthoritativeIfRevision(storeSlot, merged, revision, edits)) {
-                edits.infoUpdates.forEach { engine.apply(storeSlot, MessagePatch.InfoUpdated(it)) }
-                return true
+            liveCommitObserver?.invoke(LiveCommitStage.Attempt(attempt))
+            when (engine.mergeAuthoritativeIfRevision(storeSlot, merged, revision, edits)) {
+                LiveMergeOutcome.RevisionChanged -> Unit
+                LiveMergeOutcome.Merged -> {
+                    liveCommitObserver?.invoke(LiveCommitStage.Merged)
+                    return LiveCommitOutcome.Committed
+                }
+                LiveMergeOutcome.MergedLosingLiveText -> {
+                    liveCommitObserver?.invoke(LiveCommitStage.Merged)
+                    return LiveCommitOutcome.CommittedNeedsReload
+                }
             }
         }
-        return false
+        return LiveCommitOutcome.Discarded
     }
 
     private fun requiresFullReloadForRestSeededPartUpdate(
@@ -1250,15 +1306,6 @@ class MessageSync(
     ) {
         lastPublishedFrames[storeSlot] = messages
         lastIdentities[storeSlot] = frameIdentity(storeSlot, messages, revision)
-    }
-
-    private fun restorePublishedFrame(
-        storeSlot: String,
-        frame: List<Message>?,
-        identity: MessageFrameIdentity?,
-    ) {
-        if (frame == null) lastPublishedFrames.remove(storeSlot) else lastPublishedFrames[storeSlot] = frame
-        if (identity == null) lastIdentities.remove(storeSlot) else lastIdentities[storeSlot] = identity
     }
 
     private fun markChanged(

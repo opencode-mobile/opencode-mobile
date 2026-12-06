@@ -19,7 +19,7 @@ protocol MessageStore: AnyObject {
         messages: [Message],
         expectedRevision: UInt64,
         preserving edits: MessageLiveEdits
-    ) -> Bool
+    ) -> LiveMergeOutcome
     /// Prepends unseen older rows from the current store snapshot. No-op when
     /// `expectedRevision` is stale so a live SSE revision cannot be overwritten.
     func prependOlderIfRevision(sessionID: String, older: [Message], expectedRevision: UInt64) -> Bool

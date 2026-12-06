@@ -12,7 +12,7 @@ nonisolated struct MessageLiveEdits: Sendable {
     private(set) var messageIDs: Set<String> = []
     /// The infos the stream delivered, in order. Live infos are partial projections (a v2 step
     /// info has no times or model), so the page stays the info authority and these are applied
-    /// onto it again after the commit, the way the live path merges any info.
+    /// onto it again in the same locked commit, the way the live path merges any info.
     private(set) var infoUpdates: [[String: AnySendable]] = []
     private(set) var partIDsByMessage: [String: Set<String>] = [:]
     private(set) var removedMessageIDs: Set<String> = []
@@ -44,6 +44,10 @@ nonisolated struct MessageLiveEdits: Sendable {
         messageIDs.insert(messageID)
         partIDsByMessage[messageID, default: []].insert(partID)
         removedPartIDsByMessage[messageID]?.remove(partID)
+    }
+
+    func touchesAnyPart(messageID: String) -> Bool {
+        partIDsByMessage[messageID]?.isEmpty == false
     }
 
     func isNewPart(messageID: String, partID: String) -> Bool {
@@ -93,4 +97,22 @@ nonisolated struct MessageLiveEdits: Sendable {
     func removedPart(messageID: String, partID: String) -> Bool {
         removedPartIDsByMessage[messageID]?.contains(partID) == true
     }
+}
+
+/// How a page commit under live edits went (#1203).
+nonisolated enum LiveMergeOutcome: Sendable, Equatable {
+    /// The store changed since the revision the merge was computed for; nothing was written.
+    case revisionChanged
+    case merged
+    /// Merged, but a touched text part took the page over a live copy that is neither a prefix
+    /// nor an extension of it, so a live delta may be lost: a follow-up reload must settle it.
+    case mergedLosingLiveText
+}
+
+/// Test seam for `MessageSync.commitTail`: a hook runs at each commit attempt, after the
+/// revision was read and before the compare-and-set, and right after a successful merge, so a
+/// test can change the store at exactly those points.
+nonisolated enum LiveCommitStage: Sendable, Equatable {
+    case attempt(Int)
+    case merged
 }

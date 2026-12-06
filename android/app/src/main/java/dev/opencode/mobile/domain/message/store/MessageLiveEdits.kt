@@ -32,7 +32,7 @@ class MessageLiveEdits private constructor(
     /**
      * The infos the stream delivered, in order. Live infos are partial projections (a v2 step info
      * has no times or model), so the page stays the info authority and these are applied onto it
-     * again after the commit, the way the live path merges any info.
+     * again in the same locked commit, the way the live path merges any info.
      */
     val infoUpdates: List<JsonObject>
         @Synchronized get() = infos.toList()
@@ -82,6 +82,9 @@ class MessageLiveEdits private constructor(
         parts.getOrPut(messageId) { mutableSetOf() } += partId
         removedParts[messageId]?.remove(partId)
     }
+
+    @Synchronized
+    fun touchesAnyPart(messageId: String): Boolean = parts[messageId]?.isNotEmpty() == true
 
     @Synchronized
     fun isNewPart(
@@ -150,4 +153,30 @@ class MessageLiveEdits private constructor(
             partId: String,
         ) = "$messageId\u0000$partId"
     }
+}
+
+/** How a page commit under live edits went (#1203). Mirrors iOS `LiveMergeOutcome`. */
+enum class LiveMergeOutcome {
+    /** The store changed since the revision the merge was computed for; nothing was written. */
+    RevisionChanged,
+    Merged,
+
+    /**
+     * Merged, but a touched text part took the page over a live copy that is neither a prefix nor
+     * an extension of it, so a live delta may be lost: a follow-up reload must settle it.
+     */
+    MergedLosingLiveText,
+}
+
+/**
+ * Test seam for `MessageSync.commitTail`: a hook runs at each commit attempt, after the revision
+ * was read and before the compare-and-set, and right after a successful merge, so a test can
+ * change the store at exactly those points. Mirrors iOS `LiveCommitStage`.
+ */
+sealed interface LiveCommitStage {
+    data class Attempt(
+        val index: Int,
+    ) : LiveCommitStage
+
+    data object Merged : LiveCommitStage
 }

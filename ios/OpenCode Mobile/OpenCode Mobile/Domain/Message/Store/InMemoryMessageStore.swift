@@ -230,12 +230,11 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         messages: [Message],
         expectedRevision: UInt64,
         preserving edits: MessageLiveEdits
-    ) -> Bool {
+    ) -> LiveMergeOutcome {
         lock.lock()
         defer { lock.unlock() }
-        guard (revisions[sessionID] ?? 0) == expectedRevision else { return false }
-        mergeAuthoritativeLocked(sessionID: sessionID, messages: messages, preserving: edits)
-        return true
+        guard (revisions[sessionID] ?? 0) == expectedRevision else { return .revisionChanged }
+        return mergeAuthoritativeLocked(sessionID: sessionID, messages: messages, preserving: edits)
     }
 
     func hydrateMedia(sessionID: String, from messages: [Message]) -> Bool {
@@ -1143,11 +1142,12 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         bumpRevision(sessionID: sessionID)
     }
 
+    @discardableResult
     private func mergeAuthoritativeLocked(
         sessionID: String,
         messages: [Message],
         preserving edits: MessageLiveEdits = MessageLiveEdits()
-    ) {
+    ) -> LiveMergeOutcome {
         ensureCaches(sessionID: sessionID)
         let previousStarts = toolStartTimesLocked(sessionID: sessionID)
         let incomingIDs = Set(messages.map(\.id))
@@ -1158,6 +1158,10 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         var nextOrders: [String: [String]] = [:]
         // Chunk keys of live parts kept as they are; their unflushed deltas stay with them.
         var keptLive: Set<String> = []
+        // Page text that already holds a live copy's shown text: deltas still on their way
+        // replay that copy, so they are absorbed up to its length.
+        var absorbFrom: [String: Int] = [:]
+        var lostLiveText = false
 
         for message in messages {
             var restByID: [(String, MessagePart)] = []
@@ -1175,7 +1179,10 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
                 ))
             }
             let prior = existingParts[message.id] ?? [:]
-            if edits.messageIDs.contains(message.id) {
+            // A message the window touched only through its info, whose page copy has no parts,
+            // keeps the plain path below (its prior parts finish against the page).
+            if edits.messageIDs.contains(message.id),
+               edits.touchesAnyPart(messageID: message.id) || !restByID.isEmpty {
                 // The window's stream edited this message: its touched parts stay live,
                 // the page supplies the rest (#1203).
                 var merged: [String: MessagePart] = [:]
@@ -1191,9 +1198,11 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
                             base: edits.baseText(messageID: message.id, partID: partID)
                         )
                         merged[partID] = reconciled.part
-                        if reconciled.keptLive, let key = chunkKey(messageID: message.id, partID: partID) {
-                            keptLive.insert(key)
+                        if let key = chunkKey(messageID: message.id, partID: partID) {
+                            if reconciled.keptLive { keptLive.insert(key) }
+                            if let absorb = reconciled.absorb { absorbFrom[key] = absorb }
                         }
+                        lostLiveText = lostLiveText || reconciled.lostLiveText
                     } else {
                         merged[partID] = mergePart(existing: prior[partID], incoming: incoming)
                     }
@@ -1232,7 +1241,8 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         // REST is the authority for message info: a live info cached before
         // the reload (a v2 prompt still `waiting`, a partial v2 assistant info
         // without times) must not shadow the reloaded message. Infos the stream
-        // delivered while a page was in flight are applied onto it again by the caller.
+        // delivered while the page was in flight are applied onto it below, under
+        // this same lock, so a newer info cannot land in between and be overwritten.
         infoCache[sessionID] = [:]
         if var ignored = ignoredPartIDs[sessionID] {
             ignored = ignored.filter { incomingIDs.contains($0.key) }
@@ -1245,14 +1255,23 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         // Streamed text a kept live part has not flushed yet stays with it.
         deltaChunks[sessionID] = deltaChunks[sessionID]?.filter { keptLive.contains($0.key) } ?? [:]
         absorbedReplayChars[sessionID] = absorbedReplayChars[sessionID]?.filter { keptLive.contains($0.key) } ?? [:]
+        absorbedReplayChars[sessionID, default: [:]].merge(absorbFrom) { _, new in new }
+        for info in edits.infoUpdates {
+            _ = applyInfoUpdated(sessionID: sessionID, infoDict: info)
+        }
         bumpRevision(sessionID: sessionID)
+        return lostLiveText ? .mergedLosingLiveText : .merged
     }
 
     /// A part the stream touched while the page was in flight, against the page's copy (#1203).
     ///
-    /// Text and reasoning follow `MessageLiveEdits.keepsLiveText`. Other parts (tools, files)
-    /// are field updates, often partial (v2 `tool.success` names neither the tool nor its
-    /// input): the live update applies onto the page's copy, as it would onto any known part.
+    /// Text and reasoning follow `MessageLiveEdits.keepsLiveText`. When the page wins and
+    /// already holds the live copy's text, deltas still on their way repeat that copy, so they
+    /// are absorbed up to its length (`absorb`). When the page wins over a live copy that is
+    /// neither a prefix nor an extension of it, a live delta may be lost (`lostLiveText`).
+    /// Other parts (tools, files) are field updates, often partial (v2 `tool.success` names
+    /// neither the tool nor its input): the live update applies onto the page's copy, as it
+    /// would onto any known part.
     private func reconcileLivePart(
         sessionID: String,
         messageID: String,
@@ -1260,12 +1279,20 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         live: MessagePart,
         page: MessagePart,
         base: String
-    ) -> (part: MessagePart, keptLive: Bool) {
+    ) -> (part: MessagePart, keptLive: Bool, absorb: Int?, lostLiveText: Bool) {
+        func text(shown: String, page pageText: String) -> (part: MessagePart, keptLive: Bool, absorb: Int?, lostLiveText: Bool) {
+            if MessageLiveEdits.keepsLiveText(shown: shown, page: pageText, base: base) {
+                return (live, true, nil, false)
+            }
+            if pageText.hasPrefix(shown) {
+                return (page, false, shown.isEmpty ? nil : shown.count, false)
+            }
+            return (page, false, nil, true)
+        }
         switch (live, page) {
         case (.text(let liveText), .text(let pageText)):
             let shown = flattenedText(sessionID: sessionID, messageID: messageID, part: liveText)
-            return MessageLiveEdits.keepsLiveText(shown: shown, page: pageText.text, base: base)
-                ? (live, true) : (page, false)
+            return text(shown: shown, page: pageText.text)
         case (.reasoning(let liveReasoning), .reasoning(let pageReasoning)):
             let shown = flattenedText(
                 sessionID: sessionID,
@@ -1273,10 +1300,9 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
                 partID: partID,
                 baseText: liveReasoning.text
             )
-            return MessageLiveEdits.keepsLiveText(shown: shown, page: pageReasoning.text, base: base)
-                ? (live, true) : (page, false)
+            return text(shown: shown, page: pageReasoning.text)
         default:
-            return (mergePart(existing: page, incoming: live), false)
+            return (mergePart(existing: page, incoming: live), false, nil, false)
         }
     }
 

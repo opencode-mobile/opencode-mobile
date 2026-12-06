@@ -40,7 +40,7 @@ class SessionMessageEngine
             messages: List<Message>,
             expectedRevision: Long,
             preserving: MessageLiveEdits,
-        ): Boolean = store.mergeAuthoritativeIfRevision(sessionId, messages, expectedRevision, preserving)
+        ): LiveMergeOutcome = store.mergeAuthoritativeIfRevision(sessionId, messages, expectedRevision, preserving)
 
         fun applyTailIfRevision(
             sessionId: String,

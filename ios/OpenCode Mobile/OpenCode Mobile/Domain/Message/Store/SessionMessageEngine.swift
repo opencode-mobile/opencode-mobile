@@ -46,7 +46,7 @@ nonisolated final class SessionMessageEngine: @unchecked Sendable {
         messages: [Message],
         expectedRevision: UInt64,
         preserving edits: MessageLiveEdits
-    ) -> Bool {
+    ) -> LiveMergeOutcome {
         store.mergeAuthoritativeIfRevision(
             sessionID: sessionID,
             messages: messages,

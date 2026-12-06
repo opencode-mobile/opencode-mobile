@@ -4,6 +4,7 @@ import dev.opencode.mobile.domain.event.EventStreamConnectionState
 import dev.opencode.mobile.domain.event.FakeForegroundEventStream
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.live.LiveStoreScope
+import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
 import dev.opencode.mobile.domain.sessioncache.SessionActivityCacheEntry
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sessioncache.SessionMessageCacheHandle
@@ -32,6 +33,10 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageSyncOpenLoadLiveEditsTest {
+    private companion object {
+        const val SLOT = "local\u001f/repo\u001fses-1"
+    }
+
     private val testDispatcher = StandardTestDispatcher()
 
     @Test
@@ -214,31 +219,268 @@ class MessageSyncOpenLoadLiveEditsTest {
             job.cancel()
         }
 
+    // #1203 review follow-ups.
+
+    @Test
+    fun pageAheadOfLiveText_inFlightDeltasAfterCommit_areNotDoubled() =
+        runTest(testDispatcher) {
+            val run =
+                openFromStaleCache(page = pageWithRunning("Working")) { events ->
+                    events.emit(infoEvent("msg-4", "assistant"))
+                    events.emit(textPartEvent("prt-4", "msg-4", ""))
+                    events.emit(deltaEvent("prt-4", "msg-4", "Wo"))
+                }
+            assertEquals("Working", run.frames.last().last().text)
+            // Deltas the page already holds arrive after the commit, then one new delta.
+            run.emit(deltaEvent("prt-4", "msg-4", "rk"), deltaEvent("prt-4", "msg-4", "ing"), deltaEvent("prt-4", "msg-4", "!"))
+            assertEquals("Working!", run.frames.last().last().text)
+            run.stop()
+        }
+
+    @Test
+    fun pageAheadOfLiveReasoning_inFlightDeltasAfterCommit_areNotDoubled() =
+        runTest(testDispatcher) {
+            val page =
+                staleCache() +
+                    Message(
+                        id = "msg-4",
+                        role = MessageRole.Assistant,
+                        text = "",
+                        parts = listOf(MessagePart.Reasoning(text = "Thinking", isStreaming = true, id = "prt-r")),
+                        sentAtEpochMs = 5,
+                    )
+            val run =
+                openFromStaleCache(page = page) { events ->
+                    events.emit(infoEvent("msg-4", "assistant"))
+                    events.emit(reasoningPartEvent("prt-r", "msg-4", ""))
+                    events.emit(deltaEvent("prt-r", "msg-4", "Thi", field = "reasoning"))
+                }
+            assertEquals("Thinking", reasoning(run.frames.last().last()))
+            run.emit(
+                deltaEvent("prt-r", "msg-4", "nk", field = "reasoning"),
+                deltaEvent("prt-r", "msg-4", "ing", field = "reasoning"),
+                deltaEvent("prt-r", "msg-4", "!", field = "reasoning"),
+            )
+            assertEquals("Thinking!", reasoning(run.frames.last().last()))
+            run.stop()
+        }
+
+    /** v1 sends `message.part.updated` with the part's text so far plus the `delta`. */
+    @Test
+    fun v1PartUpdatedCarryingDeltas_aroundTheCommit_endWithTheStreamedText() =
+        runTest(testDispatcher) {
+            val run =
+                openFromStaleCache(page = pageWithRunning("Working")) { events ->
+                    events.emit(infoEvent("msg-4", "assistant"))
+                    events.emit(textPartEvent("prt-4", "msg-4", "Wo", delta = "Wo"))
+                }
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            run.emit(
+                textPartEvent("prt-4", "msg-4", "Work", delta = "rk"),
+                textPartEvent("prt-4", "msg-4", "Working", delta = "ing"),
+                textPartEvent("prt-4", "msg-4", "Working!", delta = "!"),
+            )
+            assertEquals("Working!", run.frames.last().last().text)
+            run.stop()
+        }
+
+    /**
+     * The cached copy "Wo" missed deltas; "g" arrives during the load; the page reads "Workin".
+     * The page wins, so the live "g" may be lost: a follow-up page must settle it.
+     */
+    @Test
+    fun pageNeitherPrefixNorExtensionOfLiveText_reloads() =
+        runTest(testDispatcher) {
+            val cachedRunning = textMessage("msg-4", MessageRole.Assistant, "prt-4", "Wo", sentAt = 5, streaming = true)
+            val run =
+                openFromStaleCache(
+                    page = pageWithRunning("Workin"),
+                    cache = staleCache() + cachedRunning,
+                    laterPage = pageWithRunning("Working"),
+                ) { events ->
+                    events.emit(deltaEvent("prt-4", "msg-4", "g"))
+                }
+            assertTrue("loads=${run.loads()}", run.loads() >= 2)
+            assertEquals("Working", run.frames.last().last().text)
+            run.stop()
+        }
+
+    /** A message touched only through its info keeps its prior parts, finished against the page. */
+    @Test
+    fun infoOnlyTouch_pageWithoutParts_keepsAndFinishesThePriorParts() =
+        runTest(testDispatcher) {
+            val cachedRunning = textMessage("msg-4", MessageRole.Assistant, "prt-4", "Done", sentAt = 5, streaming = true)
+            val page = staleCache() + Message(id = "msg-4", role = MessageRole.Assistant, text = "Done", parts = emptyList(), sentAtEpochMs = 5)
+            val run =
+                openFromStaleCache(page = page, cache = staleCache() + cachedRunning) { events ->
+                    events.emit(infoEvent("msg-4", "assistant"))
+                }
+            val part =
+                run.frames
+                    .last()
+                    .first { it.id == "msg-4" }
+                    .parts
+                    .single() as MessagePart.Text
+            assertEquals("Done", part.text)
+            assertEquals(false, part.isStreaming)
+            run.stop()
+        }
+
+    @Test
+    fun partRemovedDuringTheLoad_staysRemovedFromThePage() =
+        runTest(testDispatcher) {
+            val page =
+                staleCache() +
+                    Message(
+                        id = "msg-2",
+                        role = MessageRole.Assistant,
+                        text = "AB",
+                        parts =
+                            listOf(
+                                MessagePart.Text(text = "A", isStreaming = false, id = "prt-2a"),
+                                MessagePart.Text(text = "B", isStreaming = false, id = "prt-2b"),
+                            ),
+                        sentAtEpochMs = 2,
+                        completedAtEpochMs = 3,
+                    )
+            val run =
+                openFromStaleCache(page = page) { events ->
+                    events.emit(partRemovedEvent("prt-2b", "msg-2"))
+                }
+            val parts = run.frames.last().first { it.id == "msg-2" }.parts
+            assertEquals(listOf("prt-2a"), parts.map { (it as MessagePart.Text).id })
+            run.stop()
+        }
+
+    @Test
+    fun commitRetriesWhenTheStoreChangesBetweenReadAndCommit() =
+        runTest(testDispatcher) {
+            var attempts = 0
+            val run =
+                openFromStaleCache(
+                    page = pageWithRunning("Working"),
+                    onCommit = { stage, engine ->
+                        if (stage is LiveCommitStage.Attempt) {
+                            attempts += 1
+                            // Two writes land between the read and the compare-and-set.
+                            if (attempts <= 2) bumpRevision(engine)
+                        }
+                    },
+                    duringLoad = { events -> streamingWindow().forEach(events::emit) },
+                )
+            assertEquals(3, attempts)
+            assertEquals(1, run.loads())
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            assertEquals("Working", run.frames.last().last().text)
+            run.stop()
+        }
+
+    @Test
+    fun commitThatNeverLandsEndsDiscardedAndReloads() =
+        runTest(testDispatcher) {
+            var attempts = 0
+            var loads: () -> Int = { 0 }
+            val run =
+                openFromStaleCache(
+                    page = pageWithRunning("Working"),
+                    onCommit = { stage, engine ->
+                        if (stage is LiveCommitStage.Attempt && loads() == 1) {
+                            attempts += 1
+                            bumpRevision(engine)
+                        }
+                    },
+                    exposeLoads = { loads = it },
+                    duringLoad = { events -> streamingWindow().forEach(events::emit) },
+                )
+            assertEquals(8, attempts)
+            assertTrue("loads=${run.loads()}", run.loads() >= 2)
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            run.stop()
+        }
+
+    @Test
+    fun newerInfoAppliedRightAfterTheCommit_isNotOverwrittenByAnOlderWindowInfo() =
+        runTest(testDispatcher) {
+            val run =
+                openFromStaleCache(
+                    page = pageWithRunning("Working"),
+                    onCommit = { stage, engine ->
+                        // The event consumer applies a newer, complete info for the same message.
+                        if (stage == LiveCommitStage.Merged) {
+                            engine.apply(SLOT, MessagePatch.InfoUpdated(infoJson("msg-4", "assistant", created = 5, completed = 9)))
+                        }
+                    },
+                ) { events ->
+                    events.emit(infoEvent("msg-4", "assistant", created = 5))
+                    events.emit(textPartEvent("prt-4", "msg-4", ""))
+                    events.emit(deltaEvent("prt-4", "msg-4", "Working"))
+                }
+            assertEquals(9L, run.engine.message(SLOT, "msg-4")?.completedAtEpochMs)
+            run.stop()
+        }
+
+    /** A page the window set aside on the coordinator path (pull-to-refresh) reloads at once. */
+    @Test
+    fun revertDuringPullToRefresh_reloadsInsteadOfReportingFresh() =
+        runTest(testDispatcher) {
+            val pages = mutableMapOf(1 to staleCache(), 2 to staleCache())
+            val run = open(cache = null, pageFor = { pages[it] ?: (staleCache() + completed("msg-2", "After the revert")) })
+            assertEquals(listOf("msg-1"), run.frames.last().map { it.id })
+            val held = run.hold(2)
+            val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
+            runCurrent()
+            assertEquals(2, run.loads())
+            // The event consumer applies the revert while the refresh's page is in flight.
+            run.emit(revertEvent("msg-1"))
+            assertEquals(emptyList<String>(), run.frames.last().map { it.id })
+            held.complete(Unit)
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertTrue("loads=${run.loads()}", run.loads() >= 3)
+            assertEquals(listOf("msg-1", "msg-2"), run.frames.last().map { it.id })
+            refresh.cancel()
+            run.stop()
+        }
+
     private class Run(
         val frames: List<List<Message>>,
         val loads: () -> Int,
+        val events: FakeForegroundEventStream,
+        val engine: SessionMessageEngine,
+        val sync: MessageSync,
+        val hold: (load: Int) -> CompletableDeferred<Unit>,
+        val release: (load: Int) -> Unit,
+        val settle: () -> Unit,
         val stop: () -> Unit,
-    )
+    ) {
+        fun emit(vararg events: OpencodeEvent) {
+            events.forEach(this.events::emit)
+            settle()
+        }
+    }
 
-    private suspend fun TestScope.openFromStaleCache(
-        page: List<Message>,
-        cache: List<Message> = staleCache(),
-        duringLoad: (FakeForegroundEventStream) -> Unit,
+    private suspend fun TestScope.open(
+        cache: List<Message>?,
+        pageFor: (load: Int) -> List<Message>,
+        holds: Set<Int> = emptySet(),
+        onCommit: ((LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
     ): Run {
-        val gate = CompletableDeferred<Unit>()
+        val gates = holds.associateWith { CompletableDeferred<Unit>() }.toMutableMap()
         var loads = 0
         val eventStream = FakeForegroundEventStream()
         eventStream.setConnectionState(EventStreamConnectionState.Connected)
         val scope = LiveStoreScope(CoroutineScope(SupervisorJob() + testDispatcher))
+        val engine = SessionMessageEngine(InMemoryMessageStore(MessageDomainAdapter()))
         val sync =
             MessageSync(
                 listMessageTail = { _, _ ->
                     loads += 1
-                    if (loads == 1) gate.await()
-                    MessagePage(messages = page, olderCursor = null, hasOlder = false)
+                    val load = loads
+                    gates[load]?.await()
+                    MessagePage(messages = pageFor(load), olderCursor = null, hasOlder = false)
                 },
                 listOlderMessages = { _, _, _ -> MessagePage(emptyList(), null, false) },
-                engine = SessionMessageEngine(InMemoryMessageStore(MessageDomainAdapter())),
+                engine = engine,
                 eventStream = eventStream,
                 liveStoreScope = scope,
                 syncCoordinator =
@@ -249,7 +491,8 @@ class MessageSyncOpenLoadLiveEditsTest {
                         wait = { delay(1) },
                     ),
                 nowMs = { testDispatcher.scheduler.currentTime },
-                sessionCache = SeedOnlySessionCache(cache),
+                sessionCache = cache?.let(::SeedOnlySessionCache) ?: NoOpSessionCache,
+                liveCommitObserver = onCommit?.let { hook -> { stage -> hook(stage, engine) } },
             )
         val frames = mutableListOf<List<Message>>()
         val job =
@@ -260,13 +503,38 @@ class MessageSyncOpenLoadLiveEditsTest {
             }
         advanceTimeBy(1)
         runCurrent()
-        assertEquals(1, loads)
-        duringLoad(eventStream)
+        val settle = {
+            advanceTimeBy(50)
+            runCurrent()
+        }
+        return Run(
+            frames = frames,
+            loads = { loads },
+            events = eventStream,
+            engine = engine,
+            sync = sync,
+            hold = { load -> CompletableDeferred<Unit>().also { gates[load] = it } },
+            release = { load -> gates[load]?.complete(Unit) },
+            settle = settle,
+        ) { job.cancel() }
+    }
+
+    private suspend fun TestScope.openFromStaleCache(
+        page: List<Message>,
+        cache: List<Message> = staleCache(),
+        laterPage: List<Message> = page,
+        onCommit: ((LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
+        exposeLoads: ((() -> Int) -> Unit)? = null,
+        duringLoad: (FakeForegroundEventStream) -> Unit,
+    ): Run {
+        val run = open(cache = cache, pageFor = { if (it == 1) page else laterPage }, holds = setOf(1), onCommit = onCommit)
+        exposeLoads?.invoke(run.loads)
+        assertEquals(1, run.loads())
+        duringLoad(run.events)
         runCurrent()
-        gate.complete(Unit)
-        advanceTimeBy(50)
-        runCurrent()
-        return Run(frames, { loads }) { job.cancel() }
+        run.release(1)
+        run.settle()
+        return run
     }
 
     private fun staleCache() = listOf(textMessage("msg-1", MessageRole.User, "prt-1", "Hello", sentAt = 1))
@@ -279,6 +547,28 @@ class MessageSyncOpenLoadLiveEditsTest {
                 textMessage("msg-3", MessageRole.User, "prt-3", "Next", sentAt = 4),
                 textMessage("msg-4", MessageRole.Assistant, "prt-4", "Work", sentAt = 5, streaming = true),
             )
+
+    private fun pageWithRunning(text: String) =
+        serverPageMidStream().dropLast(1) +
+            textMessage("msg-4", MessageRole.Assistant, "prt-4", text, sentAt = 5, streaming = true)
+
+    private fun completed(
+        id: String,
+        text: String,
+    ) = textMessage(id, MessageRole.Assistant, "$id-text", text, sentAt = 2, completedAt = 3)
+
+    private fun streamingWindow() =
+        listOf(
+            infoEvent("msg-4", "assistant"),
+            textPartEvent("prt-4", "msg-4", ""),
+            deltaEvent("prt-4", "msg-4", "Wo"),
+        )
+
+    private fun bumpRevision(engine: SessionMessageEngine) {
+        engine.apply(SLOT, MessagePatch.InfoUpdated(infoJson("msg-1", "user")))
+    }
+
+    private fun reasoning(message: Message) = message.parts.filterIsInstance<MessagePart.Reasoning>().firstOrNull()?.text
 
     private fun textMessage(
         id: String,
@@ -297,29 +587,42 @@ class MessageSyncOpenLoadLiveEditsTest {
         completedAtEpochMs = completedAt,
     )
 
+    private fun infoJson(
+        id: String,
+        role: String,
+        created: Long? = null,
+        completed: Long? = null,
+    ) = buildJsonObject {
+        put("id", id)
+        put("role", role)
+        put("sessionID", "ses-1")
+        if (created != null || completed != null) {
+            put(
+                "time",
+                buildJsonObject {
+                    created?.let { put("created", it) }
+                    completed?.let { put("completed", it) }
+                },
+            )
+        }
+    }
+
     private fun infoEvent(
         id: String,
         role: String,
+        created: Long? = null,
     ) = OpencodeEvent(
         type = "message.updated",
         sessionId = "ses-1",
-        rawProperties =
-            buildJsonObject {
-                put(
-                    "info",
-                    buildJsonObject {
-                        put("id", id)
-                        put("role", role)
-                        put("sessionID", "ses-1")
-                    },
-                )
-            },
+        rawProperties = buildJsonObject { put("info", infoJson(id, role, created)) },
     )
 
     private fun textPartEvent(
         partId: String,
         messageId: String,
         text: String,
+        delta: String? = null,
+        type: String = "text",
     ) = OpencodeEvent(
         type = "message.part.updated",
         sessionId = "ses-1",
@@ -331,10 +634,31 @@ class MessageSyncOpenLoadLiveEditsTest {
                         put("id", partId)
                         put("messageID", messageId)
                         put("sessionID", "ses-1")
-                        put("type", "text")
+                        put("type", type)
                         put("text", text)
                     },
                 )
+                delta?.let { put("delta", it) }
+            },
+    )
+
+    private fun reasoningPartEvent(
+        partId: String,
+        messageId: String,
+        text: String,
+    ) = textPartEvent(partId, messageId, text, type = "reasoning")
+
+    private fun partRemovedEvent(
+        partId: String,
+        messageId: String,
+    ) = OpencodeEvent(
+        type = "message.part.removed",
+        sessionId = "ses-1",
+        rawProperties =
+            buildJsonObject {
+                put("sessionID", "ses-1")
+                put("messageID", messageId)
+                put("partID", partId)
             },
     )
 
@@ -342,6 +666,7 @@ class MessageSyncOpenLoadLiveEditsTest {
         partId: String,
         messageId: String,
         delta: String,
+        field: String = "text",
     ) = OpencodeEvent(
         type = "message.part.delta",
         sessionId = "ses-1",
@@ -350,7 +675,7 @@ class MessageSyncOpenLoadLiveEditsTest {
                 put("sessionID", "ses-1")
                 put("messageID", messageId)
                 put("partID", partId)
-                put("field", "text")
+                put("field", field)
                 put("delta", delta)
             },
     )
