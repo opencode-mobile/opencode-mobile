@@ -458,6 +458,7 @@
     <string name="terminal_key_down">Niður</string>
     <string name="terminal_key_left">Vinstra</string>
     <string name="terminal_key_right">Høgra</string>
+    <string name="terminal_paste">Set inn</string>
     <string name="terminal_select_text">Vel tekst</string>
     <string name="session_chat_loading">Heintar setu</string>
     <string name="session_chat_more_options">Fleiri møguleikar</string>

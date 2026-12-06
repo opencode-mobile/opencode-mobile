@@ -94,6 +94,15 @@
         if (fitAddon) fitAddon.fit();
       };
 
+      // Pastes text from the native Paste action. xterm turns newlines into Enter and wraps the
+      // text in bracketed-paste markers when the running program asked for them, then hands
+      // it back through onData like typed input.
+      window.terminalPaste = function (text) {
+        if (!term || !text) return;
+        term.paste(text);
+        term.focus();
+      };
+
       // Everything in the terminal, scrollback included, for the native Select text sheet.
       window.terminalText = function () {
         if (!term) return "";

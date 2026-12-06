@@ -493,6 +493,8 @@
     <string name="terminal_key_down">Down</string>
     <string name="terminal_key_left">Left</string>
     <string name="terminal_key_right">Right</string>
+    <!-- Button in the terminal's top bar that pastes the clipboard text into the shell. -->
+    <string name="terminal_paste">Paste</string>
     <!-- Button in the terminal's top bar that opens the terminal output as selectable text. -->
     <string name="terminal_select_text">Select text</string>
     <!-- Session Chat screen and timeline -->

@@ -458,6 +458,7 @@
     <string name="terminal_key_down">तल</string>
     <string name="terminal_key_left">बायाँ</string>
     <string name="terminal_key_right">दायाँ</string>
+    <string name="terminal_paste">टाँस्नुहोस्</string>
     <string name="terminal_select_text">पाठ चयन गर्नुहोस्</string>
     <string name="session_chat_loading">सत्र लोड हुँदैछ</string>
     <string name="session_chat_more_options">थप विकल्पहरू</string>

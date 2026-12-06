@@ -43,6 +43,9 @@ icons:
   - name: content_copy
     lucide: copy
     notes: Copy action
+  - name: content_paste
+    lucide: clipboard-paste
+    notes: Terminal top bar Paste
   - name: text_select
     lucide: text-select
     notes: Message sheet Select text

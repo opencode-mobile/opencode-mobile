@@ -458,6 +458,7 @@
     <string name="terminal_key_down">Κάτω</string>
     <string name="terminal_key_left">Αριστερά</string>
     <string name="terminal_key_right">Δεξιά</string>
+    <string name="terminal_paste">Επικόλληση</string>
     <string name="terminal_select_text">Επιλογή κειμένου</string>
     <string name="session_chat_loading">Φόρτωση συνεδρίας</string>
     <string name="session_chat_more_options">Περισσότερες επιλογές</string>

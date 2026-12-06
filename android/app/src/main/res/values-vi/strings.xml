@@ -445,6 +445,7 @@
     <string name="terminal_key_down">Xuống</string>
     <string name="terminal_key_left">Trái</string>
     <string name="terminal_key_right">Phải</string>
+    <string name="terminal_paste">Dán</string>
     <string name="terminal_select_text">Chọn văn bản</string>
     <string name="session_chat_loading">Đang tải phiên</string>
     <string name="session_chat_more_options">Thêm tùy chọn</string>

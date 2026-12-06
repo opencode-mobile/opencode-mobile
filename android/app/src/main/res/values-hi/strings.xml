@@ -458,6 +458,7 @@
     <string name="terminal_key_down">नीचे</string>
     <string name="terminal_key_left">बाएँ</string>
     <string name="terminal_key_right">दाएँ</string>
+    <string name="terminal_paste">चिपकाएँ</string>
     <string name="terminal_select_text">टेक्स्ट चुनें</string>
     <string name="session_chat_loading">सेशन लोड हो रहा है</string>
     <string name="session_chat_more_options">और विकल्प</string>

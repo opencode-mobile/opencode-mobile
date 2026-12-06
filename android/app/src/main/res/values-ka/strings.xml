@@ -458,6 +458,7 @@
     <string name="terminal_key_down">ქვემოთ</string>
     <string name="terminal_key_left">მარცხნივ</string>
     <string name="terminal_key_right">მარჯვნივ</string>
+    <string name="terminal_paste">ჩასმა</string>
     <string name="terminal_select_text">ტექსტის მონიშვნა</string>
     <string name="session_chat_loading">სესია იტვირთება</string>
     <string name="session_chat_more_options">მეტი ვარიანტი</string>
