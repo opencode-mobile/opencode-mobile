@@ -214,6 +214,41 @@ class MessageSyncTest {
         }
 
     @Test
+    fun observeMessages_otherSessionBurstDuringInitialRest_neitherOverflowsNorLeaks() =
+        runTest(testDispatcher) {
+            // #1199: another session streaming while this one opens.
+            val initialLoadGate = CompletableDeferred<Unit>()
+            val repository = FakeMessageRepository(holdLoadUntil = initialLoadGate)
+            repository.messages =
+                listOf(
+                    Message(id = "msg-rest", role = MessageRole.Assistant, text = "from-rest"),
+                )
+            val eventStream = FakeForegroundEventStream()
+            val sync = createMessageSync(repository, eventStream, eventStagingCapacity = 2)
+            val emissions = mutableListOf<List<Message>>()
+            val collectJob =
+                launch {
+                    sync.observeMessages("ses-1", "/repo").collect { update ->
+                        if (update is MessageListUpdate.Messages) emissions.add(update.messages)
+                    }
+                }
+            advanceTimeBy(1)
+
+            repeat(4) { index ->
+                eventStream.emit(messageUpdatedEvent("msg-busy-$index", "assistant", sessionId = "ses-busy"))
+            }
+            initialLoadGate.complete(Unit)
+            advanceTimeBy(10)
+            runCurrent()
+
+            assertEquals(1, repository.listMessagesCallCount)
+            assertEquals("from-rest", emissions.last().single().text)
+            assertTrue(emissions.none { frame -> frame.any { it.id.startsWith("msg-busy") } })
+            collectJob.cancel()
+            advanceTimeBy(LiveStoreRefreshPolicy.SUBSCRIBER_STOP_TIMEOUT_MS)
+        }
+
+    @Test
     fun observeMessages_overflowRecoveryFailureKeepsRecoveringAndLastFrame() =
         runTest(testDispatcher) {
             val repository = FakeMessageRepository()
@@ -1889,16 +1924,17 @@ class MessageSyncTest {
     private fun messageUpdatedEvent(
         messageId: String,
         role: String,
+        sessionId: String = "ses-1",
     ): OpencodeEvent {
         val infoJson =
             buildJsonObject {
                 put("id", messageId)
                 put("role", role)
-                put("sessionID", "ses-1")
+                put("sessionID", sessionId)
             }
         return OpencodeEvent(
             type = "message.updated",
-            sessionId = "ses-1",
+            sessionId = sessionId,
             rawProperties = buildJsonObject { put("info", infoJson) },
         )
     }

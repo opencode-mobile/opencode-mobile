@@ -626,6 +626,70 @@ struct MessageSyncTests {
         #expect(collector.emissions.count == 2)
     }
 
+    /// #1199: opening a finished session while another session streams. The other session's
+    /// events queued during the open-time REST load must neither land in this transcript nor
+    /// make it drop the REST tail and keep the stale cache.
+    @Test func otherSessionEventsDuringCachedOpenLoad_doNotLeakOrDropTheRestTail() async {
+        let repo = FakeLiveMessageRepository()
+        repo.holdNextListMessages()
+        let eventStream = FakeForegroundEventStream()
+        eventStream.setConnectionState(.connected)
+        let cached = [
+            Message(
+                id: "msg-1",
+                role: .user,
+                text: "Hello",
+                parts: [.text(TextPart(text: "Hello", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 1
+            ),
+        ]
+        repo.messages = cached + [
+            Message(
+                id: "msg-2",
+                role: .assistant,
+                text: "Finished while away",
+                parts: [.text(TextPart(text: "Finished while away", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 2,
+                completedAtEpochMs: 3
+            ),
+        ]
+        let sync = MessageSync(
+            listMessages: { sessionID, directory in
+                try await repo.listMessages(sessionID: sessionID, directory: directory)
+            },
+            store: SessionMessageEngine(store: InMemoryMessageStore()),
+            eventStream: eventStream,
+            connectionProfileIDProvider: { "local" },
+            recoveryDelay: { _ in try? await Task.sleep(for: .milliseconds(1)) },
+            sessionCache: SeedingSessionCache(messages: cached)
+        )
+        let collector = CacheConfirmAwareCollector()
+        let task = Task {
+            await collector.collect(sync.observeMessages(sessionID: "ses-done", directory: "/repo"))
+        }
+        let ready = await waitUntil {
+            collector.latest()?.first?.text == "Hello" && repo.isListBlocked && eventStream.hasEventSubscriber
+        }
+        #expect(ready)
+
+        eventStream.emit(eventWithInfo(id: "msg-busy", role: "assistant", sessionID: "ses-busy"))
+        eventStream.emit(eventWithReasoningPart(partID: "prt-busy", messageID: "msg-busy", text: "", sessionID: "ses-busy"))
+        try? await Task.sleep(for: .milliseconds(40))
+        repo.resumeListMessages()
+
+        let current = await waitUntil {
+            collector.latest()?.contains(where: { $0.id == "msg-2" }) == true
+        }
+        try? await Task.sleep(for: .milliseconds(40))
+        task.cancel()
+        #expect(current, "the REST tail with the finished reply was dropped")
+        #expect(collector.latest()?.contains(where: { $0.id == "msg-busy" }) == false)
+    }
+
     @Test func cachedRevertedTurn_restTailWithoutIt_dropsTheRevertedRows() async {
         // Cold start: the cache still holds a turn the server reverted and removed.
         func row(_ id: String, _ role: MessageRole, _ text: String, at: Int64) -> Message {

@@ -57,6 +57,9 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
 
     func enqueue(_ event: OpencodeEvent, sessionID: String) {
         guard MessageEventRouter.shouldStageForMessageSync(event) else { return }
+        // Another session's events never apply here; staging them only risks a spurious
+        // overflow, or a leak into this transcript when the queue is replayed (#1199).
+        if let eventSessionID = event.sessionID, eventSessionID != sessionID { return }
         let resume: (CheckedContinuation<Item?, Never>, Item)?
         lock.lock()
         if isFinished {
