@@ -72,6 +72,7 @@ class MessageSync(
     private val connectionProfileIdProvider: () -> String = { "local" },
     private val nowMs: () -> Long = { System.currentTimeMillis() },
     private val sessionCache: SessionCache = NoOpSessionCache,
+    private val liveCommitObserver: ((LiveCommitStage) -> Unit)? = null,
 ) {
     private val listTail: MessageTailFetcher =
         listMessageTail
@@ -601,6 +602,10 @@ class MessageSync(
 
             var handleEventFn: (suspend (OpencodeEvent) -> Unit)? = null
 
+            // Set while a REST page for this session is in flight: the event consumer and the
+            // queued replay both note this session's edits here (#1203).
+            val collectingEdits = AtomicReference<MessageLiveEdits?>(null)
+
             suspend fun applyQueuedIncrementalEvents() {
                 val leftover = ArrayDeque<StagedItem.Event>()
                 while (true) {
@@ -646,6 +651,8 @@ class MessageSync(
                         applyQueuedIncrementalEvents()
                         val previous = lastIdentities[storeSlot]
                         val previousFrame = lastPublishedFrames[storeSlot]
+                        val windowEdits = MessageLiveEdits()
+                        collectingEdits.set(windowEdits)
                         when (
                             val result =
                                 fullReloadResult(
@@ -657,6 +664,7 @@ class MessageSync(
                                             applyQueuedIncrementalEvents()
                                         }
                                     },
+                                    liveEdits = { windowEdits },
                                     stillCurrent = { syncCoordinator.isCurrent(loadStamp) && mayCommit() },
                                 )
                         ) {
@@ -666,6 +674,34 @@ class MessageSync(
                                 if (!syncCoordinator.isCurrent(loadStamp)) return@register
                                 if (overflowed.getAndSet(false)) {
                                     throw IllegalStateException("event staging overflow")
+                                }
+                                // Never report a set-aside page as loaded: the coordinator reloads at
+                                // once. The live edits are already on screen.
+                                if (result is ReloadResult.Discarded && result.mustReload) {
+                                    throw IllegalStateException("authority page discarded")
+                                }
+                                if (result is ReloadResult.Accepted && result.underLiveEdits) {
+                                    // Read the frame and its revision together, and publish it only
+                                    // if the event consumer has not already published a newer one.
+                                    val (frame, revision) = consistentFrame(storeSlot)
+                                    val published = lastIdentities[storeSlot]?.engineRevision
+                                    if (published == null || published <= revision) {
+                                        val changed = frame != lastPublishedFrames[storeSlot]
+                                        rememberPublishedFrame(storeSlot, frame, revision)
+                                        if (changed) emitMessages(frame) else confirmCacheSyncIfAwaiting()
+                                    }
+                                    if (result.needsFollowUpReload) {
+                                        // The page is on screen, but a live delta it may lack needs
+                                        // one more page.
+                                        throw IllegalStateException("live text may be lost")
+                                    }
+                                    backfillSplitTurnIfNeeded(
+                                        key,
+                                        stillCurrent = { mayCommit() },
+                                        emitMessages = { frame -> emitMessages(frame, isFromCache = false) },
+                                    )
+                                    healthByKey[key] = MessageSyncHealth.Fresh
+                                    return@register
                                 }
                                 val messages =
                                     when (result) {
@@ -704,6 +740,7 @@ class MessageSync(
                             }
                         }
                     } finally {
+                        collectingEdits.set(null)
                         authorityWindowOpen.set(false)
                     }
                 }
@@ -755,11 +792,67 @@ class MessageSync(
                     }
                 }
 
+            /**
+             * Notes this session's edit while a page is in flight, before it reaches the store, so
+             * a commit never runs on a store holding an edit the notes do not name (#1203).
+             */
+            fun noteEdit(event: OpencodeEvent) {
+                val edits = collectingEdits.get() ?: return
+                val props = event.rawProperties ?: return
+                val messageId = props["messageID"]?.jsonPrimitive?.contentOrNull
+                fun notePart(
+                    partMessageId: String,
+                    partId: String,
+                ) {
+                    val base =
+                        if (edits.isNewPart(partMessageId, partId)) {
+                            engine.message(storeSlot, partMessageId)?.parts?.firstNotNullOfOrNull { part ->
+                                when {
+                                    part is MessagePart.Text && part.id == partId -> part.text
+                                    part is MessagePart.Reasoning && part.id == partId -> part.text
+                                    else -> null
+                                }
+                            }
+                        } else {
+                            null
+                        }
+                    edits.notePart(partMessageId, partId, base)
+                }
+                when (event.type) {
+                    "message.updated" -> {
+                        val info = props["info"] as? JsonObject ?: return
+                        val id = info["id"]?.jsonPrimitive?.contentOrNull ?: return
+                        edits.noteInfo(id, info)
+                    }
+                    "message.part.updated" -> {
+                        val part = props["part"] as? JsonObject ?: return
+                        val partMessageId = part["messageID"]?.jsonPrimitive?.contentOrNull ?: return
+                        val partId = part["id"]?.jsonPrimitive?.contentOrNull ?: return
+                        notePart(partMessageId, partId)
+                    }
+                    "message.part.delta" -> {
+                        // Only the fields the store applies (see handleEvent) are edits.
+                        val field = props["field"]?.jsonPrimitive?.contentOrNull
+                        if (field != "text" && field != "reasoning" && field != "input") return
+                        val partId = props["partID"]?.jsonPrimitive?.contentOrNull ?: return
+                        notePart(messageId ?: return, partId)
+                    }
+                    // A removal counts even when the store never held the row: an in-flight page may.
+                    "message.removed" -> edits.noteRemovedMessage(messageId ?: return)
+                    "message.part.removed" -> {
+                        val partId = props["partID"]?.jsonPrimitive?.contentOrNull ?: return
+                        edits.noteRemovedPart(messageId ?: return, partId)
+                    }
+                    "session.revert.committed" -> edits.noteRevert()
+                }
+            }
+
             suspend fun handleEvent(event: OpencodeEvent) {
                 assertOffMainThread()
                 if (!observationStillCurrent()) return
                 if (event.sessionId != key.sessionId) return
                 MessagePipelineProbe.emit(MessagePipelineProbe.Marker.EventAccepted)
+                noteEdit(event)
 
                 var applyResult: MessageStoreApplyResult? = null
                 when (event.type) {
@@ -956,10 +1049,19 @@ class MessageSync(
         data class Accepted(
             val messages: List<Message>,
             val confirmedWithoutPublish: Boolean = false,
+            /**
+             * Committed under the window's live edits (#1203). Nothing was remembered as
+             * published: the caller reads and publishes the frame.
+             */
+            val underLiveEdits: Boolean = false,
+            /** Committed, but a follow-up reload must settle a live delta the page may have lost. */
+            val needsFollowUpReload: Boolean = false,
         ) : ReloadResult
 
         data class Discarded(
             val messages: List<Message>,
+            /** The page was set aside and only a follow-up reload can settle the transcript. */
+            val mustReload: Boolean = false,
         ) : ReloadResult
 
         data class Failure(
@@ -1017,6 +1119,7 @@ class MessageSync(
         mergeExisting: Boolean = false,
         beforeCommit: suspend () -> Unit = {},
         stillCurrent: () -> Boolean = { true },
+        liveEdits: () -> MessageLiveEdits? = { null },
     ): ReloadResult {
         var page: MessagePage? = null
         var failure: Throwable? = null
@@ -1063,27 +1166,108 @@ class MessageSync(
             }
             return ReloadResult.Accepted(local, confirmedWithoutPublish = true)
         }
-        val acceptRemote =
-            engine.revision(storeSlot) == expectedRevision &&
-                MessageWindowMerge.isTailAcceptable(remote = loaded.messages, local = local)
-        val applied =
-            acceptRemote &&
-                if (mergeExisting) {
-                    engine.mergeTailAuthoritativeIfRevision(storeSlot, loaded.messages, expectedRevision)
-                } else {
-                    engine.applyTailIfRevision(storeSlot, loaded.messages, expectedRevision)
-                }
+        val edits = liveEdits()
+        if (edits == null || (edits.isEmpty && engine.revision(storeSlot) == expectedRevision)) {
+            val acceptRemote =
+                engine.revision(storeSlot) == expectedRevision &&
+                    MessageWindowMerge.isTailAcceptable(remote = loaded.messages, local = local)
+            val applied =
+                acceptRemote &&
+                    if (mergeExisting) {
+                        engine.mergeTailAuthoritativeIfRevision(storeSlot, loaded.messages, expectedRevision)
+                    } else {
+                        engine.applyTailIfRevision(storeSlot, loaded.messages, expectedRevision)
+                    }
+            // Within a page's window a lost revision race means live edits landed meanwhile:
+            // reconcile below instead of setting the page aside (#1203).
+            if (edits == null || applied || engine.revision(storeSlot) == expectedRevision) {
+                val merged = engine.messages(storeSlot)
+                rememberPublishedFrame(storeSlot, merged)
+                logI(
+                    "fullReload session=${key.sessionId} reason=$reason count=${merged.size} ms=$elapsedMs",
+                )
+                MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
+                return if (applied) ReloadResult.Accepted(merged) else ReloadResult.Discarded(merged)
+            }
+        }
+        // The session's own events changed the store while the page was in flight (queued, or
+        // applied by the event consumer meanwhile). The page still commits; their edits are kept
+        // on top (#1203).
+        // Nothing is remembered as published here: the caller publishes the frame, or retries.
+        val outcome = commitTail(storeSlot, loaded.messages, edits)
         val merged = engine.messages(storeSlot)
-        rememberPublishedFrame(storeSlot, merged)
         logI(
-            "fullReload session=${key.sessionId} reason=$reason count=${merged.size} ms=$elapsedMs",
+            "fullReload session=${key.sessionId} reason=$reason count=${merged.size} ms=$elapsedMs " +
+                "liveEdits=${edits.messageIds.size} outcome=$outcome",
         )
         MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
-        return if (applied) {
-            ReloadResult.Accepted(merged)
-        } else {
-            ReloadResult.Discarded(merged)
+        return when (outcome) {
+            LiveCommitOutcome.Committed -> ReloadResult.Accepted(merged, underLiveEdits = true)
+            LiveCommitOutcome.CommittedNeedsReload ->
+                ReloadResult.Accepted(merged, underLiveEdits = true, needsFollowUpReload = true)
+            LiveCommitOutcome.Discarded -> ReloadResult.Discarded(merged, mustReload = true)
         }
+    }
+
+    private enum class LiveCommitOutcome {
+        Committed,
+
+        /** Committed, but a follow-up reload must settle a live delta the page may have lost. */
+        CommittedNeedsReload,
+
+        /** Not committed: a follow-up reload must settle the transcript. */
+        Discarded,
+    }
+
+    /** The store's transcript and the revision it belongs to, read without a write in between. */
+    private fun consistentFrame(storeSlot: String): Pair<List<Message>, Long> {
+        while (true) {
+            val revision = engine.revision(storeSlot)
+            val messages = engine.messages(storeSlot)
+            if (engine.revision(storeSlot) == revision) return messages to revision
+        }
+    }
+
+    /**
+     * Commits a REST page underneath the edits the session's own stream made while the page was
+     * in flight (#1203). The merge is recomputed from the current store on every attempt, so a
+     * write that lands in between only costs a retry. Mirrors iOS `commitTail`.
+     */
+    private fun commitTail(
+        storeSlot: String,
+        page: List<Message>,
+        liveEdits: MessageLiveEdits,
+    ): LiveCommitOutcome {
+        repeat(8) { attempt ->
+            // Read in this order. Edits are noted before they reach the store, so every edit
+            // already in `revision` is in `edits`; a later one fails the commit and is picked up
+            // on the retry.
+            val revision = engine.revision(storeSlot)
+            val edits = liveEdits.snapshot()
+            if (edits.requiresReload) return LiveCommitOutcome.Discarded
+            val local = engine.messages(storeSlot)
+            // Rows the stream edited are reconciled part by part; only the rest may make the page
+            // look behind the store (then the store is ahead and stays).
+            val untouchedLocal = local.filter { it.id !in edits.messageIds }
+            val untouchedPage = page.filter { it.id !in edits.messageIds }
+            if (!MessageWindowMerge.isTailAcceptable(remote = untouchedPage, local = untouchedLocal)) {
+                return LiveCommitOutcome.Committed
+            }
+            val merged = MessageWindowMerge.reconcileTail(local, page, edits)
+            liveCommitObserver?.invoke(LiveCommitStage.Attempt(attempt))
+            when (engine.mergeAuthoritativeIfRevision(storeSlot, merged, revision, edits)) {
+                LiveMergeOutcome.RevisionChanged -> Unit
+                LiveMergeOutcome.Merged -> {
+                    liveCommitObserver?.invoke(LiveCommitStage.Merged)
+                    return LiveCommitOutcome.Committed
+                }
+                LiveMergeOutcome.MergedLosingLiveText -> {
+                    liveCommitObserver?.invoke(LiveCommitStage.Merged)
+                    return LiveCommitOutcome.CommittedNeedsReload
+                }
+            }
+        }
+        return LiveCommitOutcome.Discarded
     }
 
     private fun requiresFullReloadForRestSeededPartUpdate(

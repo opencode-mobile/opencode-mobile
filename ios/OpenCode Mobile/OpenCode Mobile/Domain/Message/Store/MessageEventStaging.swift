@@ -23,6 +23,7 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     private var buffer: [Item?]
     private var head = 0
     private var count = 0
+    private var accepted = 0
     private var queuedBytes = 0
     private var waiters: [CheckedContinuation<Item?, Never>] = []
     private(set) var health: MessageSyncHealth = .healthy
@@ -33,6 +34,13 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     private var racedDuringAuthorityWindow = false
     private var pendingRecoveryWhileIdle = false
     private var pendingEvaluate: String?
+
+    /// This session's events offered to staging so far (a test signal; see `MessageSync`).
+    var acceptedCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return accepted
+    }
 
     var needsAuthoritativeRecovery: Bool {
         lock.lock()
@@ -66,6 +74,7 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
             lock.unlock()
             return
         }
+        accepted += 1
         let relevant = isAuthorityRace(event, sessionID: sessionID)
         if health.requiresAuthoritativeRecovery {
             if relevant {

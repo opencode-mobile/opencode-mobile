@@ -690,6 +690,396 @@ struct MessageSyncTests {
         #expect(collector.latest()?.contains(where: { $0.id == "msg-busy" }) == false)
     }
 
+    // MARK: - #1203: own live events during the open-time load
+
+    private func staleCache() -> [Message] {
+        [
+            Message(
+                id: "msg-1",
+                role: .user,
+                text: "Hello",
+                parts: [.text(TextPart(id: "prt-1", text: "Hello", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 1
+            ),
+        ]
+    }
+
+    /// What the server holds when the page is read: two turns the cache never saw, and the
+    /// running reply part-way through its text.
+    private func serverPageMidStream() -> [Message] {
+        staleCache() + [
+            Message(
+                id: "msg-2",
+                role: .assistant,
+                text: "Earlier reply",
+                parts: [.text(TextPart(id: "prt-2", text: "Earlier reply", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 2,
+                completedAtEpochMs: 3
+            ),
+            Message(
+                id: "msg-3",
+                role: .user,
+                text: "Next",
+                parts: [.text(TextPart(id: "prt-3", text: "Next", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 4
+            ),
+            Message(
+                id: "msg-4",
+                role: .assistant,
+                text: "Work",
+                parts: [.text(TextPart(id: "prt-4", text: "Work", isStreaming: true))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 5
+            ),
+        ]
+    }
+
+    private func openFromStaleCache(
+        sessionID: String,
+        page: [Message],
+        cache: [Message]? = nil,
+        duringLoad: (StagingEmitter) -> Void
+    ) async -> (CacheConfirmAwareCollector, Task<Void, Never>, FakeLiveMessageRepository) {
+        let repo = FakeLiveMessageRepository()
+        repo.holdNextListMessages()
+        repo.messages = page
+        let eventStream = FakeForegroundEventStream()
+        eventStream.setConnectionState(.connected)
+        let sync = MessageSync(
+            listMessages: { sessionID, directory in
+                try await repo.listMessages(sessionID: sessionID, directory: directory)
+            },
+            store: SessionMessageEngine(store: InMemoryMessageStore()),
+            eventStream: eventStream,
+            connectionProfileIDProvider: { "local" },
+            recoveryDelay: { _ in try? await Task.sleep(for: .milliseconds(1)) },
+            sessionCache: SeedingSessionCache(messages: cache ?? staleCache())
+        )
+        let collector = CacheConfirmAwareCollector()
+        let task = Task {
+            await collector.collect(sync.observeMessages(sessionID: sessionID, directory: "/repo"))
+        }
+        let ready = await waitUntil {
+            collector.latest()?.first?.text == "Hello" && repo.isListBlocked && eventStream.hasEventSubscriber
+        }
+        #expect(ready)
+        let emitter = StagingEmitter(stream: eventStream, sessionID: sessionID)
+        let before = sync.stagedEventCount(sessionID: sessionID, directory: "/repo")
+        duringLoad(emitter)
+        // The page is released only once the loop has staged every event emitted during it.
+        #expect(await waitUntil {
+            sync.stagedEventCount(sessionID: sessionID, directory: "/repo") >= before + emitter.stagedCount
+        })
+        repo.resumeListMessages()
+        return (collector, task, repo)
+    }
+
+    /// The reply streams while the page is in flight. The page is read after "Work"; the
+    /// queued events carry the part from its start. The history the cache lacked must land,
+    /// and the running text must be neither cut back nor doubled.
+    @Test func ownStreamingDeltasDuringStaleCacheOpen_keepRestHistoryAndLiveText() async {
+        let (collector, task, _) = await openFromStaleCache(
+            sessionID: "ses-1",
+            page: serverPageMidStream()
+        ) { events in
+            events.emit(eventWithInfo(id: "msg-4", role: "assistant", sessionID: "ses-1"))
+            events.emit(eventWithTextPart(partID: "prt-4", messageID: "msg-4", text: "", sessionID: "ses-1"))
+            events.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "Work", sessionID: "ses-1"))
+            events.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "ing", sessionID: "ses-1"))
+        }
+        let complete = await waitUntil {
+            collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"]
+                && collector.latest()?.last?.text == "Working"
+        }
+        task.cancel()
+        #expect(complete, "frame=\(collector.latest()?.map { "\($0.id):\($0.text)" } ?? [])")
+        // The live info is a partial projection (no times); the page's stay.
+        #expect(collector.latest()?.last?.sentAtEpochMs == 5)
+    }
+
+    /// A prompt the live stream delivers after the page was read is kept after the page, and
+    /// a message the live stream removed does not come back from the older page.
+    @Test func ownLiveInsertAndRemovalDuringStaleCacheOpen_reconcileOnTopOfRestPage() async {
+        let (collector, task, _) = await openFromStaleCache(
+            sessionID: "ses-1",
+            page: serverPageMidStream()
+        ) { events in
+            events.emit(eventWithInfo(id: "msg-5", role: "user", sessionID: "ses-1"))
+            events.emit(eventWithTextPart(partID: "prt-5", messageID: "msg-5", text: "More", sessionID: "ses-1"))
+            events.emit(eventWithMessageRemoved(messageID: "msg-2", sessionID: "ses-1"))
+        }
+        let reconciled = await waitUntil {
+            collector.latest()?.map(\.id) == ["msg-1", "msg-3", "msg-4", "msg-5"]
+        }
+        task.cancel()
+        #expect(reconciled, "ids=\(collector.latest()?.map(\.id) ?? [])")
+    }
+
+    /// A live tool update can be a partial projection (v2 `tool.success` carries the state, not
+    /// the call). The page's fuller copy merges into it instead of being dropped.
+    @Test func ownPartialToolUpdateDuringStaleCacheOpen_mergesThePagesToolFields() async {
+        let page = staleCache() + [
+            Message(
+                id: "msg-2",
+                role: .assistant,
+                text: "",
+                // Read while the call still waited on its permission.
+                parts: [.tool(ToolPart(
+                    id: "prt-t",
+                    toolName: "bash",
+                    status: .running,
+                    title: "npm test",
+                    input: ["command": .string("npm test")]
+                ))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 2
+            ),
+        ]
+        let (collector, task, _) = await openFromStaleCache(sessionID: "ses-1", page: page) { events in
+            events.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
+            // v2 `tool.success` names neither the tool nor its input.
+            events.emit(eventWithToolPart(partID: "prt-t", messageID: "msg-2", tool: "", status: "completed", sessionID: "ses-1"))
+        }
+        let merged = await waitUntil {
+            guard let message = collector.latest()?.first(where: { $0.id == "msg-2" }),
+                  case .tool(let tool)? = message.parts.first
+            else { return false }
+            return tool.toolName == "bash" && tool.title == "npm test" && tool.status == .completed
+                && tool.input?["command"]?.stringValue == "npm test"
+        }
+        task.cancel()
+        #expect(merged, "parts=\(String(describing: collector.latest()?.first(where: { $0.id == "msg-2" })?.parts))")
+    }
+
+    /// The v2 sequence seen in the scenario harness: the page is read while a shell call waits
+    /// on its permission, then the answer runs it and the next step starts during the load.
+    @Test func v2ShellCompletingDuringStaleCacheOpen_keepsTheShellStepAndTheNextStep() async {
+        let page = staleCache() + [
+            Message(
+                id: "msg-shell",
+                role: .assistant,
+                text: "",
+                parts: [.tool(ToolPart(
+                    id: "call_6",
+                    toolName: "shell",
+                    status: .running,
+                    callID: "call_6",
+                    input: ["command": .string("npm test")]
+                ))],
+                model: nil,
+                mode: "build",
+                sentAtEpochMs: 2
+            ),
+        ]
+        func v2(_ type: String, _ fields: String) -> String {
+            #"{"id":"evt_\#(type)","created":10,"type":"\#(type)","data":{"sessionID":"ses-1",\#(fields)}}"#
+        }
+        let lines = [
+            v2("session.tool.progress", #""assistantMessageID":"msg-shell","id":"call_6","metadata":{"shellID":"sh_1"}"#),
+            v2(
+                "session.tool.success",
+                #""assistantMessageID":"msg-shell","id":"call_6","content":[{"type":"text","text":"pass 4"}],"metadata":{"status":"completed","exit":0},"executed":false"#
+            ),
+            v2("session.step.ended", #""assistantMessageID":"msg-shell","finish":"tool-calls","cost":0"#),
+            v2("session.step.started", #""assistantMessageID":"msg-next","agent":"build","started":11"#),
+            v2("session.text.started", #""assistantMessageID":"msg-next","ordinal":0"#),
+        ]
+        let events = lines.flatMap { EventDomainAdapter().parseEvents(dataLine: $0) }
+        let (collector, task, _) = await openFromStaleCache(sessionID: "ses-1", page: page) { stream in
+            events.forEach { stream.emit($0) }
+        }
+        let settled = await waitUntil {
+            guard let frame = collector.latest(),
+                  let shell = frame.first(where: { $0.id == "msg-shell" }),
+                  case .tool(let tool)? = shell.parts.first
+            else { return false }
+            return tool.toolName == "shell" && tool.status == .completed && frame.last?.id == "msg-next"
+        }
+        task.cancel()
+        #expect(
+            settled,
+            "frame=\(collector.latest()?.map { "\($0.id):\($0.text):\($0.parts.map { part -> String in if case .tool(let t) = part { return "tool(\(t.toolName),\(t.status))" }; return "part" })" } ?? [])"
+        )
+    }
+
+    /// A coordinator-driven reload (foreground catch-up, pull-to-refresh) runs while the event
+    /// loop keeps applying the session's live events, so nothing is queued. Those concurrent edits must survive the page
+    /// just like queued ones, and the history the store missed must still land.
+    @Test func ownLiveEditsAppliedConcurrentlyDuringCoordinatorReload_surviveThePage() async {
+        let repo = FakeLiveMessageRepository()
+        repo.messages = staleCache()
+        let eventStream = FakeForegroundEventStream()
+        let sync = makeMessageSync(repo: repo, eventStream: eventStream)
+        let collector = MessageCollector()
+        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
+        #expect(await waitUntil { collector.latest()?.first?.text == "Hello" })
+        #expect(await waitUntil { eventStream.hasCoordinatorSubscribers })
+        eventStream.emit(eventWithInfo(id: "msg-4", role: "assistant", sessionID: "ses-1"))
+        eventStream.emit(eventWithTextPart(partID: "prt-4", messageID: "msg-4", text: "", sessionID: "ses-1"))
+        eventStream.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "Wo", sessionID: "ses-1"))
+        #expect(await waitUntil { collector.latest()?.last?.text == "Wo" })
+
+        repo.messages = serverPageMidStream()
+        repo.holdNextListMessages()
+        // A coordinator-driven reload (here pull-to-refresh) leaves the event loop running.
+        let refresh = Task { _ = try? await sync.refreshMessages(sessionID: "ses-1", directory: "/repo") }
+        #expect(await waitUntil { repo.isListBlocked })
+        eventStream.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "rk", sessionID: "ses-1"))
+        eventStream.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "ing", sessionID: "ses-1"))
+        #expect(await waitUntil { collector.latest()?.last?.text == "Working" })
+        repo.resumeListMessages()
+
+        let complete = await waitUntil {
+            collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"]
+                && collector.latest()?.last?.text == "Working"
+        }
+        _ = await refresh.value
+        try? await Task.sleep(for: .milliseconds(60))
+        task.cancel()
+        #expect(complete, "frame=\(collector.latest()?.map { "\($0.id):\($0.text)" } ?? [])")
+        #expect(collector.latest()?.last?.text == "Working")
+    }
+
+    /// The order seen on return from the background in the scenario harness: the steps up to a
+    /// permission ask arrive live, the stream reconnects, and the answer runs the shell while
+    /// the reconnect reload is in flight.
+    @Test func v2ShellCompletingDuringReconnectReload_keepsTheShellStep() async {
+        func v2(_ type: String, _ fields: String) -> OpencodeEvent {
+            let line = #"{"id":"evt_\#(type)","created":10,"type":"\#(type)","data":{"sessionID":"ses-1",\#(fields)}}"#
+            return EventDomainAdapter().parseEvents(dataLine: line)[0]
+        }
+        let repo = FakeLiveMessageRepository()
+        repo.messages = staleCache()
+        let eventStream = FakeForegroundEventStream()
+        let sync = makeMessageSync(repo: repo, eventStream: eventStream)
+        let collector = MessageCollector()
+        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
+        #expect(await waitUntil { collector.latest()?.first?.text == "Hello" })
+        #expect(await waitUntil { eventStream.hasCoordinatorSubscribers })
+
+        let input = #"{"command":"npm test"}"#
+        for event in [
+            v2("session.step.started", #""assistantMessageID":"msg-shell","agent":"build","started":2"#),
+            v2("session.tool.input.started", #""assistantMessageID":"msg-shell","id":"call_6","name":"shell""#),
+            v2("session.tool.input.ended", #""assistantMessageID":"msg-shell","id":"call_6","text":"{\"command\":\"npm test\"}""#),
+            v2("session.tool.called", #""assistantMessageID":"msg-shell","id":"call_6","input":\#(input),"executed":false"#),
+            v2("session.step.streamed", #""assistantMessageID":"msg-shell""#),
+        ] {
+            eventStream.emit(event)
+        }
+        #expect(await waitUntil { collector.latest()?.contains { $0.id == "msg-shell" } == true })
+
+        repo.messages = staleCache() + [
+            Message(
+                id: "msg-shell",
+                role: .assistant,
+                text: "",
+                parts: [.tool(ToolPart(
+                    id: "call_6",
+                    toolName: "shell",
+                    status: .pending,
+                    callID: "call_6",
+                    input: ["command": .string("npm test")]
+                ))],
+                model: nil,
+                mode: "build",
+                sentAtEpochMs: 2
+            ),
+        ]
+        repo.holdNextListMessages()
+        eventStream.setConnectionState(.connected)
+        eventStream.openGap()
+        eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: "ses-1", rawProperties: nil))
+        #expect(await waitUntil { repo.isListBlocked })
+        let stagedBefore = sync.stagedEventCount(sessionID: "ses-1", directory: "/repo")
+        let windowEvents = [
+            v2("session.tool.progress", #""assistantMessageID":"msg-shell","id":"call_6","metadata":{"shellID":"sh_1"}"#),
+            v2(
+                "session.tool.success",
+                #""assistantMessageID":"msg-shell","id":"call_6","content":[{"type":"text","text":"pass"}],"metadata":{"status":"completed","exit":0},"executed":false"#
+            ),
+            v2("session.step.ended", #""assistantMessageID":"msg-shell","finish":"tool-calls","cost":0"#),
+            v2("session.step.started", #""assistantMessageID":"msg-next","agent":"build","started":11"#),
+            v2("session.text.started", #""assistantMessageID":"msg-next","ordinal":0"#),
+        ]
+        windowEvents.forEach { eventStream.emit($0) }
+        #expect(await waitUntil {
+            sync.stagedEventCount(sessionID: "ses-1", directory: "/repo") >= stagedBefore + windowEvents.count
+        })
+        repo.resumeListMessages()
+
+        let settled = await waitUntil {
+            guard let shell = collector.latest()?.first(where: { $0.id == "msg-shell" }),
+                  case .tool(let tool)? = shell.parts.first
+            else { return false }
+            return ToolPartIdentity.isVisibleOnTimeline(tool) && tool.status == .completed && shell.parts.count == 1
+        }
+        task.cancel()
+        #expect(
+            settled,
+            "shell=\(String(describing: collector.latest()?.first(where: { $0.id == "msg-shell" })?.parts))"
+        )
+    }
+
+    /// The cached copy of the running part missed deltas (the app was away), so the delta that
+    /// arrives during the load extends a stale prefix. The page's text wins over that copy.
+    @Test func ownDeltaOnStaleCachedPartDuringOpen_takesThePagesText() async {
+        let cachedRunning = Message(
+            id: "msg-4",
+            role: .assistant,
+            text: "Wo",
+            parts: [.text(TextPart(id: "prt-4", text: "Wo", isStreaming: true))],
+            model: nil,
+            mode: nil,
+            sentAtEpochMs: 5
+        )
+        var page = serverPageMidStream()
+        page[page.count - 1] = Message(
+            id: "msg-4",
+            role: .assistant,
+            text: "Working",
+            parts: [.text(TextPart(id: "prt-4", text: "Working", isStreaming: true))],
+            model: nil,
+            mode: nil,
+            sentAtEpochMs: 5
+        )
+        let (collector, task, _) = await openFromStaleCache(
+            sessionID: "ses-1",
+            page: page,
+            cache: staleCache() + [cachedRunning]
+        ) { events in
+            events.emit(eventWithPartDelta(partID: "prt-4", messageID: "msg-4", delta: "ing", sessionID: "ses-1"))
+        }
+        let current = await waitUntil {
+            collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"]
+                && collector.latest()?.last?.text == "Working"
+        }
+        task.cancel()
+        #expect(current, "frame=\(collector.latest()?.map { "\($0.id):\($0.text)" } ?? [])")
+    }
+
+    /// A revert cannot be placed against a page read at an unknown moment. The load must not
+    /// end as loaded with that page set aside: it reloads at once and settles on the server.
+    @Test func ownRevertDuringStaleCacheOpen_reloadsInsteadOfKeepingStaleCache() async {
+        let page = Array(serverPageMidStream().prefix(3))
+        let (collector, task, repo) = await openFromStaleCache(sessionID: "ses-1", page: page) { events in
+            events.emit(eventWithRevertCommitted(messageID: "msg-1", sessionID: "ses-1"))
+        }
+        let settled = await waitUntil {
+            repo.listMessagesCallCount >= 2 && collector.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3"]
+        }
+        task.cancel()
+        #expect(settled, "loads=\(repo.listMessagesCallCount) ids=\(collector.latest()?.map(\.id) ?? [])")
+    }
+
     @Test func cachedRevertedTurn_restTailWithoutIt_dropsTheRevertedRows() async {
         // Cold start: the cache still holds a turn the server reverted and removed.
         func row(_ id: String, _ role: MessageRole, _ text: String, at: Int64) -> Message {
@@ -2222,6 +2612,20 @@ struct MessageSyncTests {
         return predicate()
     }
 
+    private func eventWithRevertCommitted(messageID: String, sessionID: String) -> OpencodeEvent {
+        let json = """
+        {"payload":{"type":"session.revert.committed","properties":{"sessionID":"\(sessionID)","messageID":"\(messageID)"}}}
+        """
+        return EventDomainAdapter().parseEvent(dataLine: json)!
+    }
+
+    private func eventWithMessageRemoved(messageID: String, sessionID: String) -> OpencodeEvent {
+        let json = """
+        {"payload":{"type":"message.removed","properties":{"sessionID":"\(sessionID)","messageID":"\(messageID)"}}}
+        """
+        return EventDomainAdapter().parseEvent(dataLine: json)!
+    }
+
     private func eventWithInfo(id: String, role: String, sessionID: String) -> OpencodeEvent {
         let json = """
         {"payload":{"type":"message.updated","properties":{"info":{"id":"\(id)","role":"\(role)","sessionID":"\(sessionID)"}}}}
@@ -2490,4 +2894,24 @@ private final class SeedingSessionMessageCacheHandle: SessionMessageCacheHandle,
     func note(messages: [Message]) {}
     func flush() async {}
     func close() {}
+}
+
+/// Forwards events to the fake stream and counts the ones this session's loop will stage, so a
+/// test can wait until they are staged instead of sleeping.
+final class StagingEmitter: @unchecked Sendable {
+    let stream: FakeForegroundEventStream
+    let sessionID: String
+    private(set) var stagedCount = 0
+
+    init(stream: FakeForegroundEventStream, sessionID: String) {
+        self.stream = stream
+        self.sessionID = sessionID
+    }
+
+    func emit(_ event: OpencodeEvent) {
+        if MessageEventRouter.shouldStageForMessageSync(event), event.sessionID == nil || event.sessionID == sessionID {
+            stagedCount += 1
+        }
+        stream.emit(event)
+    }
 }
