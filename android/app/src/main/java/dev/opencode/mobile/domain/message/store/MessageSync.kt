@@ -995,6 +995,7 @@ class MessageSync(
                     }
                 if (!engine.shouldPublishLive(changeSet)) return
                 MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
+                liveCommitObserver?.invoke(LiveCommitStage.LiveFraming)
                 publishMutex(storeSlot).withLock {
                     val frame =
                         engine.frameAfterChange(
@@ -1009,6 +1010,7 @@ class MessageSync(
                     )
                     emitMessages(frame)
                 }
+                liveCommitObserver?.invoke(LiveCommitStage.LivePublished)
                 MessagePipelineProbe.emit(MessagePipelineProbe.Marker.DisplayFramePublished)
             }
 
@@ -1276,12 +1278,16 @@ class MessageSync(
     private suspend fun <T> withStoreFrame(
         storeSlot: String,
         block: suspend (List<Message>, Long) -> T,
-    ): T =
-        publishMutex(storeSlot).withLock {
-            val (frame, revision) = consistentFrame(storeSlot)
-            liveCommitObserver?.invoke(LiveCommitStage.Framed)
-            block(frame, revision)
-        }
+    ): T {
+        liveCommitObserver?.invoke(LiveCommitStage.Publishing)
+        val result =
+            publishMutex(storeSlot).withLock {
+                val (frame, revision) = consistentFrame(storeSlot)
+                block(frame, revision)
+            }
+        liveCommitObserver?.invoke(LiveCommitStage.Published)
+        return result
+    }
 
     /** The store's transcript and the revision it belongs to, read without a write in between. */
     private fun consistentFrame(storeSlot: String): Pair<List<Message>, Long> {

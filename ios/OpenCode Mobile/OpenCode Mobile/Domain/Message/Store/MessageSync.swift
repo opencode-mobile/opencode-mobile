@@ -1348,11 +1348,12 @@ nonisolated final class MessageSync: @unchecked Sendable {
         for storeSlot: String,
         _ publish: ([Message], UInt64) -> Void
     ) -> [Message] {
+        liveCommitObserver?(.publishing)
         publishLock.lock()
-        defer { publishLock.unlock() }
         let (messages, revision) = consistentFrame(for: storeSlot)
-        liveCommitObserver?(.framed)
         publish(messages, revision)
+        publishLock.unlock()
+        liveCommitObserver?(.published)
         return messages
     }
 
@@ -1760,8 +1761,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
     ) {
         // Info-only / empty-slot inserts carry no part, removal, or streaming signal.
         guard store.shouldPublishLive(changeSet) else { return }
+        liveCommitObserver?(.liveFraming)
         publishLock.lock()
-        defer { publishLock.unlock() }
         let previous = publishedFrame(for: key.storeSlot)
         let frame = store.frameAfterChange(
             sessionID: key.storeSlot,
@@ -1770,6 +1771,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         )
         // No whole-history identity gate on the live SSE path.
         publishMessages(frame)
+        publishLock.unlock()
+        liveCommitObserver?(.livePublished)
     }
 
     private func markChanged(key: MessageSessionKey, messages: [Message]) -> Bool {

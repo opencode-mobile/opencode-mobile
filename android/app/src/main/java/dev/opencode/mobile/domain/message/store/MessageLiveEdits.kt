@@ -171,9 +171,10 @@ enum class LiveMergeOutcome {
 
 /**
  * Test-only seam for `MessageSync`: a hook runs at each commit attempt (after the revision was
- * read, before the compare-and-set), right after a successful merge, and once the loader has read
- * the frame it publishes, so a test can change the store or the stream at exactly those points.
- * Production passes no hook. Mirrors iOS `LiveCommitStage`.
+ * read, before the compare-and-set), right after a successful merge, and on both sides of every
+ * publish of the frame (a page or older history, and a live frame). It never runs while the
+ * publish lock is held, so a test can wait in it for a signal from the other side. Production
+ * passes no hook. Mirrors iOS `LiveCommitStage`.
  */
 @VisibleForTesting
 sealed interface LiveCommitStage {
@@ -183,6 +184,15 @@ sealed interface LiveCommitStage {
 
     data object Merged : LiveCommitStage
 
-    /** The loader has read the frame it is about to publish (under the publish lock). */
-    data object Framed : LiveCommitStage
+    /** About to read the store and publish it (a page, older history, backfill). */
+    data object Publishing : LiveCommitStage
+
+    /** That publish is done and the publish lock released. */
+    data object Published : LiveCommitStage
+
+    /** The event consumer applied a live change and is about to build its frame. */
+    data object LiveFraming : LiveCommitStage
+
+    /** That live frame is published and the publish lock released. */
+    data object LivePublished : LiveCommitStage
 }

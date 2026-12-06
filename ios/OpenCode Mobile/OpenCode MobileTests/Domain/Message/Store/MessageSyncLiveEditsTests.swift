@@ -299,38 +299,80 @@ import Testing
 
     // MARK: - Round 2: publishing the committed page
 
-    /// A: the event loop publishes while the loader publishes its committed page. A live frame
-    /// builds on the published one, so it must neither hide the page's rows nor be overwritten.
-    @Test func livePublishWhileTheLoaderPublishesItsPage_keepsThePagesRows() async {
+    /// A: a live frame published after the commit but before the loader publishes its page is
+    /// built on the frame from before the commit, so it lacks the page's rows. The loader must
+    /// still publish the store as it is (the old code skipped it as superseded).
+    @Test func livePublishBeforeThePageIsPublished_isReplacedByTheCompletePage() async {
         let box = HookBox()
-        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false) { stage, engine in
-            guard stage == .framed, let harness = box.harness, harness.pages.calls >= 2, box.fire() else { return }
-            // The event loop applies "!" while the loader holds the frame it read.
-            harness.stream.emit(delta("prt-4", in: "msg-4", "!"))
-            box.waitBlocking { engine.messages(sessionID: Self.slot).last?.text == "Work!" }
-            // Without the publish lock, the loop publishes now: give it the chance.
-            box.waitBlocking(timeout: 0.3) { harness.frames.latest()?.last?.text == "Work!" }
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false) { stage, _ in
+            guard box.armed, let harness = box.harness else { return }
+            switch stage {
+            case .publishing where box.fire():
+                // The loader waits, holding no lock, until the event loop has published "!".
+                harness.stream.emit(delta("prt-4", in: "msg-4", "!"))
+                #expect(box.livePublished.wait())
+            case .livePublished:
+                box.livePublished.send()
+            default:
+                break
+            }
         }
         box.harness = harness
-        await harness.open()
-        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
-        harness.emit(streamingWindow())
-        #expect(await harness.waitFor { $0.last?.text == "Wo" })
-        harness.pages.page = page(lastText: "Work")
-        harness.pages.hold(call: 2)
-        let refresh = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
-        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 2) })
-        harness.emit([delta("prt-4", in: "msg-4", "rk")])
-        #expect(await harness.waitFor { $0.last?.text == "Work" })
+        await openWithStreamingReplyAndHeldRefresh(harness)
+        box.arm()
         harness.pages.release(call: 2)
-        _ = await refresh.value
-        #expect(box.fired)
+        #expect(await harness.waitUntil { box.fired })
         #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"] && $0.last?.text == "Work!" })
         // Later live frames keep building on the complete one.
         harness.emit([delta("prt-4", in: "msg-4", "?")])
         #expect(await harness.waitFor { $0.last?.text == "Work!?" })
         #expect(harness.frames.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"])
         harness.close()
+    }
+
+    /// A: a live change applied before the loader publishes its page, whose frame is built only
+    /// after that publish, must build on the page's frame (the publish lock orders the two).
+    @Test func liveFrameBuiltAfterThePageIsPublished_buildsOnThePage() async {
+        let box = HookBox()
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false) { stage, _ in
+            guard box.armed else { return }
+            switch stage {
+            case .liveFraming where box.fire():
+                // The event loop waits, holding no lock, until the loader has published its page.
+                #expect(box.published.wait())
+            case .published:
+                box.published.send()
+            default:
+                break
+            }
+        }
+        box.harness = harness
+        await openWithStreamingReplyAndHeldRefresh(harness)
+        box.arm()
+        harness.emit([delta("prt-4", in: "msg-4", "!")])
+        #expect(await harness.waitUntil { box.fired })
+        harness.pages.release(call: 2)
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"] && $0.last?.text == "Work!" })
+        harness.emit([delta("prt-3", in: "msg-3", "?")])
+        #expect(await harness.waitFor { $0.first(where: { $0.id == "msg-3" })?.text == "Next?" })
+        #expect(harness.frames.latest()?.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"])
+        #expect(harness.frames.latest()?.last?.text == "Work!")
+        harness.close()
+    }
+
+    /// Opens with a reply streaming "Wo", then starts a pull-to-refresh whose page ("Work" plus
+    /// two missed turns) is held while "rk" streams in.
+    private func openWithStreamingReplyAndHeldRefresh(_ harness: Harness) async {
+        await harness.open()
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
+        harness.emit(streamingWindow())
+        #expect(await harness.waitFor { $0.last?.text == "Wo" })
+        harness.pages.page = page(lastText: "Work")
+        harness.pages.hold(call: 2)
+        Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 2) })
+        harness.emit([delta("prt-4", in: "msg-4", "rk")])
+        #expect(await harness.waitFor { $0.last?.text == "Work" })
     }
 
     /// C: a page committed under live edits confirms the cache, even after live frames.
@@ -419,8 +461,8 @@ import Testing
         #expect(kinds == ["recovery", "a", "b"])
     }
 
-    /// 2: an older-page load publishes under the same lock as live frames, so a live delta that
-    /// lands meanwhile is neither hidden by nor hides the older rows.
+    /// 2: an older-page load publishes under the same lock as live frames. A live change applied
+    /// before it whose frame is built after it must build on the frame with the older rows.
     @Test func livePublishWhileAnOlderPageLoads_keepsBoth() async {
         let box = HookBox()
         let tail = [
@@ -448,18 +490,27 @@ import Testing
             page: tail,
             holdFirst: false,
             olderPage: staleCache() + [completed("msg-2", "Earlier reply")]
-        ) { stage, engine in
-            guard stage == .framed, box.armed, let harness = box.harness, box.fire() else { return }
-            harness.stream.emit(delta("prt-4", in: "msg-4", "!"))
-            box.waitBlocking { engine.messages(sessionID: Self.slot).last?.text == "Wo!" }
-            box.waitBlocking(timeout: 0.3) { harness.frames.latest()?.last?.text == "Wo!" }
+        ) { stage, _ in
+            guard box.armed else { return }
+            switch stage {
+            case .liveFraming where box.fire():
+                // The event loop waits, holding no lock, until the older page is published.
+                #expect(box.published.wait())
+            case .published:
+                box.published.send()
+            default:
+                break
+            }
         }
         box.harness = harness
         await harness.open()
         #expect(await harness.waitFor { $0.map(\.id) == ["msg-3", "msg-4"] })
         box.arm()
+        // "!" is applied and its frame waits; the older page is published first.
+        harness.emit([delta("prt-4", in: "msg-4", "!")])
+        #expect(await harness.waitUntil { box.fired })
         _ = try? await harness.sync.loadOlderMessages(sessionID: Self.session, directory: Self.directory)
-        #expect(box.fired)
+        #expect(await harness.waitFor { $0.last?.text == "Wo!" })
         // A live change to another existing message is spliced onto the published frame, which
         // must hold both the older rows and the "!".
         harness.emit([delta("prt-3", in: "msg-3", "?")])
@@ -796,13 +847,15 @@ private final class FrameCollector: @unchecked Sendable {
     }
 }
 
-/// Lets a synchronous commit hook reach the harness, fire once, and wait on a condition.
+/// Lets a synchronous commit hook reach the harness, fire once, and signal the other side. Hooks
+/// run outside every lock (see `LiveCommitStage`), so one side may wait for the other's signal.
 private final class HookBox: @unchecked Sendable {
     private let lock = NSLock()
     private var _fired = false
-    var harness: Harness?
-
     private var _armed = false
+    var harness: Harness?
+    let livePublished = Signal()
+    let published = Signal()
 
     var fired: Bool { lock.withLock { _fired } }
     var armed: Bool { lock.withLock { _armed } }
@@ -818,13 +871,19 @@ private final class HookBox: @unchecked Sendable {
             return true
         }
     }
+}
 
-    /// Blocks the hook's thread (the loader's), never the event loop's, until `predicate` holds.
-    func waitBlocking(timeout: TimeInterval = 2, _ predicate: () -> Bool) {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline, !predicate() {
-            Thread.sleep(forTimeInterval: 0.002)
-        }
+/// A signal one side of an interleaving sends from a hook and the other waits on.
+private final class Signal: @unchecked Sendable {
+    private let semaphore = DispatchSemaphore(value: 0)
+
+    func send() {
+        semaphore.signal()
+    }
+
+    /// Waits for `send()`; the timeout only bounds a broken test.
+    func wait(timeout: TimeInterval = 5) -> Bool {
+        semaphore.wait(timeout: .now() + timeout) == .success
     }
 }
 

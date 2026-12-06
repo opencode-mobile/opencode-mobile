@@ -443,40 +443,33 @@ class MessageSyncOpenLoadLiveEditsTest {
         }
 
     /**
-     * A: the event consumer publishes between the loader's frame read and its publish. Its frame
-     * builds on the published one, so it must not hide the page's new rows.
+     * A: a live frame published after the commit but before the loader publishes its page is built
+     * on the frame from before the commit, so it lacks the page's rows. The loader must still
+     * publish the store as it is.
      */
     @Test
-    fun livePublishWhileTheLoaderPublishesItsPage_keepsThePagesRows() =
+    fun livePublishBeforeThePageIsPublished_isReplacedByTheCompletePage() =
         runTest(testDispatcher) {
             lateinit var run: Run
-            var armed = false
-            var fired = false
+            val race = Interleaving()
             run =
                 open(
                     cache = null,
                     pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
-                    onCommit = { stage, _ ->
-                        if (stage == LiveCommitStage.Framed && armed && !fired) {
-                            fired = true
-                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
-                            // Lets the event consumer run before the loader publishes.
-                            delay(10)
-                        }
-                    },
+                    onCommit = { stage, _ -> race.loaderWaitsForALivePublish(stage) { run.events.emit(deltaEvent("prt-4", "msg-4", "!")) } },
                 )
             streamingWindow().forEach(run.events::emit)
             run.settle()
             assertEquals("Wo", run.frames.last().last().text)
-            armed = true
             val held = run.hold(2)
             val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
             runCurrent()
             run.emit(deltaEvent("prt-4", "msg-4", "rk"))
             assertEquals("Work", run.frames.last().last().text)
+            race.armed = true
             held.complete(Unit)
             run.settle()
-            assertTrue(fired)
+            assertTrue(race.fired)
             assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
             assertEquals("Work!", run.frames.last().last().text)
             // Later live frames keep building on the complete one.
@@ -487,27 +480,51 @@ class MessageSyncOpenLoadLiveEditsTest {
             run.stop()
         }
 
-    /** C: a page committed under live edits confirms the cache, even when a live frame went first. */
+    /**
+     * A: a live change applied before the loader publishes its page, whose frame is built only after
+     * that publish, must build on the page's frame (the publish lock orders the two).
+     */
+    @Test
+    fun liveFrameBuiltAfterThePageIsPublished_buildsOnThePage() =
+        runTest(testDispatcher) {
+            val race = Interleaving()
+            val run =
+                open(
+                    cache = null,
+                    pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
+                    onCommit = { stage, _ -> race.liveFrameWaitsForAPublish(stage) },
+                )
+            streamingWindow().forEach(run.events::emit)
+            run.settle()
+            val held = run.hold(2)
+            val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
+            runCurrent()
+            run.emit(deltaEvent("prt-4", "msg-4", "rk"))
+            race.armed = true
+            // "!" is applied, and its frame waits until the page is published.
+            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
+            runCurrent()
+            assertTrue(race.fired)
+            held.complete(Unit)
+            run.settle()
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            assertEquals("Work!", run.frames.last().last().text)
+            run.emit(deltaEvent("prt-3", "msg-3", "?"))
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            assertEquals("Work!", run.frames.last().last().text)
+            refresh.cancel()
+            run.stop()
+        }
+
+    /** C: a page committed under live edits confirms the cache, even after live frames went out. */
     @Test
     fun committedPageUnderLiveEdits_confirmsTheCache() =
         runTest(testDispatcher) {
-            var fired = false
-            lateinit var events: FakeForegroundEventStream
+            // The window's live frames (non-cache) go out before the page commits.
             val run =
-                openFromStaleCache(
-                    page = pageWithRunning("Working"),
-                    onCommit = { stage, _ ->
-                        if (stage == LiveCommitStage.Framed && !fired) {
-                            fired = true
-                            events.emit(deltaEvent("prt-4", "msg-4", "!"))
-                            delay(10)
-                        }
-                    },
-                ) { stream ->
-                    events = stream
+                openFromStaleCache(page = pageWithRunning("Working")) { stream ->
                     streamingWindow().forEach(stream::emit)
                 }
-            assertTrue(fired)
             val lastFromCache = run.updates.indexOfLast { it == "cache" }
             val confirmed = run.updates.indexOfLast { it == "confirmed" }
             assertTrue("updates=${run.updates}", lastFromCache >= 0 && confirmed > lastFromCache)
@@ -544,30 +561,26 @@ class MessageSyncOpenLoadLiveEditsTest {
             run.stop()
         }
 
-    /** 2: the no-edits fast path also publishes under the lock a live frame builds on. */
+    /**
+     * 2: the no-edits fast path publishes the store as it is too, so a live frame published before
+     * it (built on the frame from before the commit) is replaced by the complete page.
+     */
     @Test
     fun livePublishWhileAPlainPageIsPublished_keepsBoth() =
         runTest(testDispatcher) {
             lateinit var run: Run
-            var armed = false
-            var fired = false
+            val race = Interleaving()
             run =
                 open(
                     cache = null,
                     pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
-                    onCommit = { stage, _ ->
-                        if (stage == LiveCommitStage.Framed && armed && !fired) {
-                            fired = true
-                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
-                            delay(10)
-                        }
-                    },
+                    onCommit = { stage, _ -> race.loaderWaitsForALivePublish(stage) { run.events.emit(deltaEvent("prt-4", "msg-4", "!")) } },
                 )
             assertEquals(listOf("msg-1"), run.frames.last().map { it.id })
-            armed = true
+            race.armed = true
             val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
             run.settle()
-            assertTrue(fired)
+            assertTrue(race.fired)
             // A live change to another existing message is spliced onto the published frame.
             run.emit(deltaEvent("prt-3", "msg-3", "?"))
             val frame = run.frames.last()
@@ -578,36 +591,34 @@ class MessageSyncOpenLoadLiveEditsTest {
             run.stop()
         }
 
-    /** 2: an older-page load publishes under the same lock as live frames. */
+    /**
+     * 2: an older-page load publishes under the same lock as live frames. A live change applied
+     * before it whose frame is built after it must build on the frame with the older rows.
+     */
     @Test
     fun livePublishWhileAnOlderPageLoads_keepsBoth() =
         runTest(testDispatcher) {
-            lateinit var run: Run
-            var armed = false
-            var fired = false
+            val race = Interleaving()
             val tail =
                 listOf(
                     textMessage("msg-3", MessageRole.User, "prt-3", "Next", sentAt = 4),
                     textMessage("msg-4", MessageRole.Assistant, "prt-4", "Wo", sentAt = 5, streaming = true),
                 )
-            run =
+            val run =
                 open(
                     cache = null,
                     pageFor = { tail },
                     olderPage = staleCache() + completed("msg-2", "Earlier reply"),
-                    onCommit = { stage, _ ->
-                        if (stage == LiveCommitStage.Framed && armed && !fired) {
-                            fired = true
-                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
-                            delay(10)
-                        }
-                    },
+                    onCommit = { stage, _ -> race.liveFrameWaitsForAPublish(stage) },
                 )
             assertEquals(listOf("msg-3", "msg-4"), run.frames.last().map { it.id })
-            armed = true
+            race.armed = true
+            // "!" is applied, and its frame waits until the older page is published.
+            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
+            runCurrent()
+            assertTrue(race.fired)
             val older = run.sync.loadOlderMessages("ses-1", "/repo")
             run.settle()
-            assertTrue(fired)
             assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), older.messages.map { it.id })
             run.emit(deltaEvent("prt-3", "msg-3", "?"))
             val frame = run.frames.last()
@@ -634,6 +645,51 @@ class MessageSyncOpenLoadLiveEditsTest {
             refresh.cancel()
             run.stop()
         }
+
+    /**
+     * Drives one interleaving of a live publish and a page publish through the commit hook. The
+     * hook runs outside the publish lock, so one side suspends on a signal the other side sends;
+     * nothing waits while holding the lock, and nothing depends on timing.
+     */
+    private class Interleaving {
+        var armed = false
+        var fired = false
+        private var livePublished: CompletableDeferred<Unit>? = null
+        private val published = CompletableDeferred<Unit>()
+
+        /** The loader, about to publish, applies [liveChange] and waits for its live frame. */
+        suspend fun loaderWaitsForALivePublish(
+            stage: LiveCommitStage,
+            liveChange: () -> Unit,
+        ) {
+            if (!armed) return
+            when (stage) {
+                LiveCommitStage.Publishing ->
+                    if (!fired) {
+                        fired = true
+                        val signal = CompletableDeferred<Unit>().also { livePublished = it }
+                        liveChange()
+                        signal.await()
+                    }
+                LiveCommitStage.LivePublished -> livePublished?.complete(Unit)
+                else -> Unit
+            }
+        }
+
+        /** The event consumer, about to build a live frame, waits until a page is published. */
+        suspend fun liveFrameWaitsForAPublish(stage: LiveCommitStage) {
+            if (!armed) return
+            when (stage) {
+                LiveCommitStage.LiveFraming ->
+                    if (!fired) {
+                        fired = true
+                        published.await()
+                    }
+                LiveCommitStage.Published -> published.complete(Unit)
+                else -> Unit
+            }
+        }
+    }
 
     private class Run(
         val frames: List<List<Message>>,
