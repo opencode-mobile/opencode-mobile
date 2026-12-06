@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Τα ανοιχτά αρχεία παραμένουν ως καρτέλες</string>
     <string name="files_path_copied">Η διαδρομή αντιγράφηκε</string>
     <string name="file_viewer_copy_path">Αντιγραφή διαδρομής</string>
+    <string name="file_viewer_copy_contents">Αντιγραφή περιεχομένου</string>
+    <string name="file_viewer_contents_copied">Το περιεχόμενο αντιγράφηκε</string>
+    <string name="file_viewer_copy_too_large">Πολύ μεγάλο για αντιγραφή. Κοινοποιήστε ή αποθηκεύστε το αρχείο.</string>
+    <string name="file_viewer_share_file">Κοινοποίηση αρχείου</string>
+    <string name="file_viewer_save_to_device">Αποθήκευση στη συσκευή</string>
+    <string name="file_viewer_downloading">Λήψη αρχείου…</string>
+    <string name="file_viewer_download_too_large">Πολύ μεγάλο για λήψη. Μπορείτε να κοινοποιήσετε ή να αποθηκεύσετε αρχεία έως %1$s.</string>
+    <string name="file_viewer_download_unavailable">Αυτός ο διακομιστής δεν στέλνει το περιεχόμενο αυτού του αρχείου.</string>
+    <string name="file_viewer_download_failed">Δεν ήταν δυνατή η λήψη του αρχείου.</string>
+    <string name="file_viewer_saved">Το αρχείο αποθηκεύτηκε</string>
+    <string name="file_viewer_save_failed">Δεν ήταν δυνατή η αποθήκευση του αρχείου.</string>
     <string name="file_viewer_wrap_lines">Αναδίπλωση γραμμών</string>
     <string name="file_viewer_wrap_lines_on">Αναδίπλωση γραμμών, ενεργή</string>
     <string name="file_viewer_wrap_lines_off">Αναδίπλωση γραμμών, ανενεργή</string>

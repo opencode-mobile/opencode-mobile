@@ -387,6 +387,17 @@
     <string name="files_no_file_message">열린 파일은 탭으로 유지돼요</string>
     <string name="files_path_copied">경로 복사됨</string>
     <string name="file_viewer_copy_path">경로 복사</string>
+    <string name="file_viewer_copy_contents">내용 복사</string>
+    <string name="file_viewer_contents_copied">내용 복사됨</string>
+    <string name="file_viewer_copy_too_large">복사하기에 너무 커요. 대신 파일을 공유하거나 저장하세요.</string>
+    <string name="file_viewer_share_file">파일 공유</string>
+    <string name="file_viewer_save_to_device">기기에 저장</string>
+    <string name="file_viewer_downloading">파일 다운로드 중…</string>
+    <string name="file_viewer_download_too_large">다운로드하기에 너무 커요. %1$s 이하의 파일만 공유하거나 저장할 수 있어요.</string>
+    <string name="file_viewer_download_unavailable">이 서버는 이 파일의 내용을 보내지 않아요.</string>
+    <string name="file_viewer_download_failed">파일을 다운로드할 수 없어요.</string>
+    <string name="file_viewer_saved">파일 저장됨</string>
+    <string name="file_viewer_save_failed">파일을 저장할 수 없어요.</string>
     <string name="file_viewer_wrap_lines">줄 바꿈</string>
     <string name="file_viewer_wrap_lines_on">줄 바꿈, 켜짐</string>
     <string name="file_viewer_wrap_lines_off">줄 바꿈, 꺼짐</string>

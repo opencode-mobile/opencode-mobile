@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Otwarte pliki pozostają jako karty</string>
     <string name="files_path_copied">Skopiowano ścieżkę</string>
     <string name="file_viewer_copy_path">Kopiuj ścieżkę</string>
+    <string name="file_viewer_copy_contents">Kopiuj zawartość</string>
+    <string name="file_viewer_contents_copied">Skopiowano zawartość</string>
+    <string name="file_viewer_copy_too_large">Za duży do skopiowania. Zamiast tego udostępnij lub zapisz plik.</string>
+    <string name="file_viewer_share_file">Udostępnij plik</string>
+    <string name="file_viewer_save_to_device">Zapisz na urządzeniu</string>
+    <string name="file_viewer_downloading">Pobieranie pliku…</string>
+    <string name="file_viewer_download_too_large">Za duży do pobrania. Udostępnić lub zapisać można pliki do %1$s.</string>
+    <string name="file_viewer_download_unavailable">Ten serwer nie wysyła zawartości tego pliku.</string>
+    <string name="file_viewer_download_failed">Nie udało się pobrać pliku.</string>
+    <string name="file_viewer_saved">Zapisano plik</string>
+    <string name="file_viewer_save_failed">Nie udało się zapisać pliku.</string>
     <string name="file_viewer_wrap_lines">Zawijaj wiersze</string>
     <string name="file_viewer_wrap_lines_on">Zawijaj wiersze, włączone</string>
     <string name="file_viewer_wrap_lines_off">Zawijaj wiersze, wyłączone</string>

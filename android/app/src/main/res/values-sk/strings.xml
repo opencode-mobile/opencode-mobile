@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Otvorené súbory zostanú ako karty</string>
     <string name="files_path_copied">Cesta skopírovaná</string>
     <string name="file_viewer_copy_path">Kopírovať cestu</string>
+    <string name="file_viewer_copy_contents">Kopírovať obsah</string>
+    <string name="file_viewer_contents_copied">Obsah skopírovaný</string>
+    <string name="file_viewer_copy_too_large">Príliš veľký na kopírovanie. Namiesto toho súbor zdieľajte alebo uložte.</string>
+    <string name="file_viewer_share_file">Zdieľať súbor</string>
+    <string name="file_viewer_save_to_device">Uložiť do zariadenia</string>
+    <string name="file_viewer_downloading">Sťahuje sa súbor…</string>
+    <string name="file_viewer_download_too_large">Príliš veľký na stiahnutie. Zdieľať alebo uložiť môžete súbory do %1$s.</string>
+    <string name="file_viewer_download_unavailable">Tento server neposiela obsah tohto súboru.</string>
+    <string name="file_viewer_download_failed">Súbor sa nepodarilo stiahnuť.</string>
+    <string name="file_viewer_saved">Súbor uložený</string>
+    <string name="file_viewer_save_failed">Súbor sa nepodarilo uložiť.</string>
     <string name="file_viewer_wrap_lines">Zalamovať riadky</string>
     <string name="file_viewer_wrap_lines_on">Zalamovať riadky, zapnuté</string>
     <string name="file_viewer_wrap_lines_off">Zalamovať riadky, vypnuté</string>

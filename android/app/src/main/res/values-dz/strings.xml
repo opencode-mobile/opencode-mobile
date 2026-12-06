@@ -387,6 +387,17 @@
     <string name="files_no_file_message">ཁ་ཕྱེ་ཡོད་པའི་ཡིག་སྣོད་ཚུ་ཐེམ་ཀ་སྦེ་སྡོད།</string>
     <string name="files_path_copied">ལམ་ཐིག་འདྲ་བཤུས་འབད་ཡོདཔ།</string>
     <string name="file_viewer_copy_path">ལམ་ཐིག་འདྲ་བཤུས།</string>
+    <string name="file_viewer_copy_contents">ནང་དོན་འདྲ་བཤུས་འབད།</string>
+    <string name="file_viewer_contents_copied">ནང་དོན་འདྲ་བཤུས་འབད་ཡོདཔ།</string>
+    <string name="file_viewer_copy_too_large">འདྲ་བཤུས་འབད་ནི་ལུ་ལེ་ཤ་ཆེ། དེའི་ཚབ་ལུ་ཡིག་སྣོད་བརྗེ་སོར་འབད་ ཡང་ན་ སྲུང་བཞག་འབད།</string>
+    <string name="file_viewer_share_file">ཡིག་སྣོད་བརྗེ་སོར་འབད།</string>
+    <string name="file_viewer_save_to_device">ཐབས་འཕྲུལ་ནང་སྲུང་བཞག་འབད།</string>
+    <string name="file_viewer_downloading">ཡིག་སྣོད་ཕབ་ལེན་འབད་དོ…</string>
+    <string name="file_viewer_download_too_large">ཕབ་ལེན་འབད་ནི་ལུ་ལེ་ཤ་ཆེ། %1$s ཚུན་གྱི་ཡིག་སྣོད་ཚུ་བརྗེ་སོར་ ཡང་ན་ སྲུང་བཞག་འབད་ཚུགས།</string>
+    <string name="file_viewer_download_unavailable">སར་བར་འདི་གིས་ཡིག་སྣོད་འདི་གི་ནང་དོན་མི་གཏང་།</string>
+    <string name="file_viewer_download_failed">ཡིག་སྣོད་ཕབ་ལེན་འབད་མ་ཚུགས།</string>
+    <string name="file_viewer_saved">ཡིག་སྣོད་སྲུང་བཞག་འབད་ཡོདཔ།</string>
+    <string name="file_viewer_save_failed">ཡིག་སྣོད་སྲུང་བཞག་འབད་མ་ཚུགས།</string>
     <string name="file_viewer_wrap_lines">ཐིག་ཚུ་བསྒྲིལ།</string>
     <string name="file_viewer_wrap_lines_on">ཐིག་ཚུ་བསྒྲིལ་ནི་ཁ་ཕྱེ་ཡོད།</string>
     <string name="file_viewer_wrap_lines_off">ཐིག་ཚུ་བསྒྲིལ་ནི་ཁ་བསྒོ་ཡོད།</string>

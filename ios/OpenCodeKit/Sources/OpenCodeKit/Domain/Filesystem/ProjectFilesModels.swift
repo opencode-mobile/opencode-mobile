@@ -33,6 +33,16 @@ public nonisolated enum ProjectFileContent: Equatable, Sendable {
     case empty
 }
 
+/// A whole project file read for sharing or saving to the device.
+public nonisolated enum ProjectFileDownload: Equatable, Sendable {
+    /// The file's bytes and the server's type, when it sent one.
+    case file(Data, mimeType: String?)
+    /// Past `ProjectFileLimits.maxDownloadBytes`; `byteCount` is the file size when known.
+    case tooLarge(byteCount: Int?)
+    /// The server does not send this file's bytes (v1 answers non-image binaries without content).
+    case unavailable
+}
+
 public nonisolated enum ProjectFilesError: Error, Equatable, Sendable {
     case noConnection
     case notFound
@@ -50,6 +60,13 @@ public nonisolated enum ProjectFileLimits {
     public static let maxV1ResponseBytes = 16 * 1024 * 1024
     /// v2 text detection: a NUL byte in this prefix means binary.
     public static let binarySniffBytes = 8 * 1024
+    /// Largest file the viewer shares or saves to the device (25 MB, as the message says).
+    public static let maxDownloadBytes = 25_000_000
+    /// v1 download body cap: base64 grows a file by a third, plus the JSON around it.
+    public static let maxV1DownloadResponseBytes = maxDownloadBytes / 3 * 4 + 64 * 1024
+    /// Largest text Copy contents puts on the clipboard (UTF-8 bytes); shared with Android,
+    /// whose clipboard fails past about 1 MB of UTF-16.
+    public static let maxCopyBytes = 256 * 1024
     public static let findLimit = 50
 
     public static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp"]

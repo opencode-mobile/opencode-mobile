@@ -68,3 +68,5 @@ lucide/wrench/wrench:lucide_wrench
 lucide/languages/language:lucide_language
 lucide/smartphone/smartphone:lucide_smartphone
 lucide/message-square/message_square:lucide_message_square:mirrors-in-rtl
+lucide/share/share:lucide_share
+lucide/download/download:lucide_download

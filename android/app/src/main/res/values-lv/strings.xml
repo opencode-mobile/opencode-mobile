@@ -409,6 +409,17 @@
     <string name="files_no_file_message">Atvērtie faili paliek kā cilnes</string>
     <string name="files_path_copied">Ceļš nokopēts</string>
     <string name="file_viewer_copy_path">Kopēt ceļu</string>
+    <string name="file_viewer_copy_contents">Kopēt saturu</string>
+    <string name="file_viewer_contents_copied">Saturs nokopēts</string>
+    <string name="file_viewer_copy_too_large">Pārāk liels, lai kopētu. Tā vietā kopīgo vai saglabā failu.</string>
+    <string name="file_viewer_share_file">Kopīgot failu</string>
+    <string name="file_viewer_save_to_device">Saglabāt ierīcē</string>
+    <string name="file_viewer_downloading">Lejupielādē failu…</string>
+    <string name="file_viewer_download_too_large">Pārāk liels lejupielādei. Var kopīgot vai saglabāt failus līdz %1$s.</string>
+    <string name="file_viewer_download_unavailable">Šis serveris nesūta šī faila saturu.</string>
+    <string name="file_viewer_download_failed">Neizdevās lejupielādēt failu.</string>
+    <string name="file_viewer_saved">Fails saglabāts</string>
+    <string name="file_viewer_save_failed">Neizdevās saglabāt failu.</string>
     <string name="file_viewer_wrap_lines">Aplauzt rindas</string>
     <string name="file_viewer_wrap_lines_on">Aplauzt rindas, ieslēgts</string>
     <string name="file_viewer_wrap_lines_off">Aplauzt rindas, izslēgts</string>

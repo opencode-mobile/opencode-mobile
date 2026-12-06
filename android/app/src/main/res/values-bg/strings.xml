@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Отворените файлове остават като раздели</string>
     <string name="files_path_copied">Пътят е копиран</string>
     <string name="file_viewer_copy_path">Копиране на пътя</string>
+    <string name="file_viewer_copy_contents">Копиране на съдържанието</string>
+    <string name="file_viewer_contents_copied">Съдържанието е копирано</string>
+    <string name="file_viewer_copy_too_large">Твърде голям за копиране. Вместо това споделете или запазете файла.</string>
+    <string name="file_viewer_share_file">Споделяне на файла</string>
+    <string name="file_viewer_save_to_device">Запазване на устройството</string>
+    <string name="file_viewer_downloading">Файлът се изтегля…</string>
+    <string name="file_viewer_download_too_large">Твърде голям за изтегляне. Могат да се споделят или запазват файлове до %1$s.</string>
+    <string name="file_viewer_download_unavailable">Този сървър не изпраща съдържанието на този файл.</string>
+    <string name="file_viewer_download_failed">Файлът не можа да бъде изтеглен.</string>
+    <string name="file_viewer_saved">Файлът е запазен</string>
+    <string name="file_viewer_save_failed">Файлът не можа да бъде запазен.</string>
     <string name="file_viewer_wrap_lines">Пренасяне на редовете</string>
     <string name="file_viewer_wrap_lines_on">Пренасяне на редовете, включено</string>
     <string name="file_viewer_wrap_lines_off">Пренасяне на редовете, изключено</string>

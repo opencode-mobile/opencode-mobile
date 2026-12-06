@@ -398,6 +398,17 @@
     <string name="files_no_file_message">გახსნილი ფაილები ჩანართებად დარჩება</string>
     <string name="files_path_copied">ბილიკი კოპირებულია</string>
     <string name="file_viewer_copy_path">ბილიკის კოპირება</string>
+    <string name="file_viewer_copy_contents">შიგთავსის კოპირება</string>
+    <string name="file_viewer_contents_copied">შიგთავსი კოპირებულია</string>
+    <string name="file_viewer_copy_too_large">კოპირებისთვის ზედმეტად დიდია. სანაცვლოდ გააზიარეთ ან შეინახეთ ფაილი.</string>
+    <string name="file_viewer_share_file">ფაილის გაზიარება</string>
+    <string name="file_viewer_save_to_device">მოწყობილობაში შენახვა</string>
+    <string name="file_viewer_downloading">ფაილი იტვირთება…</string>
+    <string name="file_viewer_download_too_large">ჩამოსატვირთად ზედმეტად დიდია. %1$s-მდე ფაილების გაზიარება ან შენახვა შეიძლება.</string>
+    <string name="file_viewer_download_unavailable">ეს სერვერი ამ ფაილის შიგთავსს არ აგზავნის.</string>
+    <string name="file_viewer_download_failed">ფაილის ჩამოტვირთვა ვერ მოხერხდა.</string>
+    <string name="file_viewer_saved">ფაილი შენახულია</string>
+    <string name="file_viewer_save_failed">ფაილის შენახვა ვერ მოხერხდა.</string>
     <string name="file_viewer_wrap_lines">სტრიქონების გადატანა</string>
     <string name="file_viewer_wrap_lines_on">სტრიქონების გადატანა, ჩართულია</string>
     <string name="file_viewer_wrap_lines_off">სტრიქონების გადატანა, გამორთულია</string>

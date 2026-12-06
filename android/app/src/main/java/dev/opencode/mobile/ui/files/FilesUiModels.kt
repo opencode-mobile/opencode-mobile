@@ -145,6 +145,12 @@ data class FilesUiState(
     val activePath: String? = null,
     val viewers: Map<String, FilesViewerState> = emptyMap(),
     val wrapLines: Boolean = false,
+    /** The file being prepared for Share or Save, while the server sends it. */
+    val exportingPath: String? = null,
+    /** Platform work for the screen to do once, then [FilesViewModel.consumeEffect]. */
+    val effect: FilesViewerEffect? = null,
+    /** A snackbar message, cleared with [FilesViewModel.consumeMessage]. */
+    val message: UiText? = null,
 ) {
     val isFinding: Boolean get() = query.isNotBlank()
 

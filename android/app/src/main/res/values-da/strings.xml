@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Åbne filer forbliver som faner</string>
     <string name="files_path_copied">Sti kopieret</string>
     <string name="file_viewer_copy_path">Kopier sti</string>
+    <string name="file_viewer_copy_contents">Kopier indhold</string>
+    <string name="file_viewer_contents_copied">Indhold kopieret</string>
+    <string name="file_viewer_copy_too_large">For stor til at kopiere. Del eller gem filen i stedet.</string>
+    <string name="file_viewer_share_file">Del fil</string>
+    <string name="file_viewer_save_to_device">Gem på enhed</string>
+    <string name="file_viewer_downloading">Henter fil…</string>
+    <string name="file_viewer_download_too_large">For stor til at hente. Filer på op til %1$s kan deles eller gemmes.</string>
+    <string name="file_viewer_download_unavailable">Denne server sender ikke indholdet af denne fil.</string>
+    <string name="file_viewer_download_failed">Filen kunne ikke hentes.</string>
+    <string name="file_viewer_saved">Fil gemt</string>
+    <string name="file_viewer_save_failed">Filen kunne ikke gemmes.</string>
     <string name="file_viewer_wrap_lines">Ombryd linjer</string>
     <string name="file_viewer_wrap_lines_on">Ombryd linjer, til</string>
     <string name="file_viewer_wrap_lines_off">Ombryd linjer, fra</string>

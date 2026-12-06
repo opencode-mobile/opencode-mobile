@@ -442,6 +442,17 @@
     <string name="files_no_file_message">تبقى الملفات المفتوحة كعلامات تبويب</string>
     <string name="files_path_copied">تم نسخ المسار</string>
     <string name="file_viewer_copy_path">نسخ المسار</string>
+    <string name="file_viewer_copy_contents">نسخ المحتوى</string>
+    <string name="file_viewer_contents_copied">تم نسخ المحتوى</string>
+    <string name="file_viewer_copy_too_large">الملف كبير جدًا للنسخ. شاركه أو احفظه بدلاً من ذلك.</string>
+    <string name="file_viewer_share_file">مشاركة الملف</string>
+    <string name="file_viewer_save_to_device">حفظ على الجهاز</string>
+    <string name="file_viewer_downloading">جارٍ تنزيل الملف…</string>
+    <string name="file_viewer_download_too_large">الملف كبير جدًا للتنزيل. يمكن مشاركة الملفات أو حفظها حتى %1$s.</string>
+    <string name="file_viewer_download_unavailable">الخادم لا يرسل محتوى هذا الملف.</string>
+    <string name="file_viewer_download_failed">تعذّر تنزيل الملف.</string>
+    <string name="file_viewer_saved">تم حفظ الملف</string>
+    <string name="file_viewer_save_failed">تعذّر حفظ الملف.</string>
     <string name="file_viewer_wrap_lines">التفاف الأسطر</string>
     <string name="file_viewer_wrap_lines_on">التفاف الأسطر، مفعّل</string>
     <string name="file_viewer_wrap_lines_off">التفاف الأسطر، متوقف</string>

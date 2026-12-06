@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Opnaðar skrár verða verandi sum flipar</string>
     <string name="files_path_copied">Slóð avritað</string>
     <string name="file_viewer_copy_path">Avrita slóð</string>
+    <string name="file_viewer_copy_contents">Avrita innihald</string>
+    <string name="file_viewer_contents_copied">Innihald avritað</string>
+    <string name="file_viewer_copy_too_large">Ov stór at avrita. Deil ella goym heldur skránna.</string>
+    <string name="file_viewer_share_file">Deil skrá</string>
+    <string name="file_viewer_save_to_device">Goym á eind</string>
+    <string name="file_viewer_downloading">Tekur skrá niður…</string>
+    <string name="file_viewer_download_too_large">Ov stór at taka niður. Skrár upp til %1$s kunnu deilast ella goymast.</string>
+    <string name="file_viewer_download_unavailable">Hesin ambætarin sendir ikki innihaldið í hesi skránni.</string>
+    <string name="file_viewer_download_failed">Skráin kundi ikki takast niður.</string>
+    <string name="file_viewer_saved">Skrá goymd</string>
+    <string name="file_viewer_save_failed">Skráin kundi ikki goymast.</string>
     <string name="file_viewer_wrap_lines">Linjubrot</string>
     <string name="file_viewer_wrap_lines_on">Linjubrot, tendrað</string>
     <string name="file_viewer_wrap_lines_off">Linjubrot, sløkt</string>

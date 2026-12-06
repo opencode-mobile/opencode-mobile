@@ -32,6 +32,12 @@ interface ProjectFilesRepository {
         worktree: String,
         relativePath: String,
     ): ProjectFileContent
+
+    /** The whole file, up to [ProjectFileLimits.DOWNLOAD_BYTES], for sharing or saving to the device. */
+    suspend fun downloadFile(
+        worktree: String,
+        relativePath: String,
+    ): ProjectFileDownload
 }
 
 class DefaultProjectFilesRepository
@@ -84,6 +90,30 @@ class DefaultProjectFilesRepository
             request("Couldn't open file") {
                 val path = relativePath.trim('/')
                 if (isV2()) readV2(worktree, path) else readV1(worktree, path)
+            }
+
+        override suspend fun downloadFile(
+            worktree: String,
+            relativePath: String,
+        ): ProjectFileDownload =
+            request("Couldn't download file") {
+                val path = relativePath.trim('/')
+                if (isV2()) {
+                    // No Range: the whole file, stopped past the download cap.
+                    val read = api.readProjectFileV2(worktree, path, byteLimit = ProjectFileLimits.DOWNLOAD_BYTES, rangeBytes = null)
+                    ProjectFileContentDecoder.downloadV2(read.bytes, read.exceededLimit, read.totalBytes, read.contentType)
+                } else {
+                    when (val response = api.readProjectFile(worktree, path, ProjectFileLimits.V1_DOWNLOAD_BODY_BYTES)) {
+                        V1FileContentResponse.TooLarge -> ProjectFileDownload.TooLarge()
+                        is V1FileContentResponse.Content ->
+                            ProjectFileContentDecoder.downloadV1(
+                                type = response.dto.type,
+                                content = response.dto.content,
+                                encoding = response.dto.encoding,
+                                mimeType = response.dto.mimeType,
+                            )
+                    }
+                }
             }
 
         private suspend fun readV1(

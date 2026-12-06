@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Нээсэн файлууд табаар үлдэнэ</string>
     <string name="files_path_copied">Зам хуулсан</string>
     <string name="file_viewer_copy_path">Замыг хуулбарлах</string>
+    <string name="file_viewer_copy_contents">Агуулгыг хуулбарлах</string>
+    <string name="file_viewer_contents_copied">Агуулгыг хуулсан</string>
+    <string name="file_viewer_copy_too_large">Хуулбарлахад хэт том байна. Оронд нь файлыг хуваалцах эсвэл хадгална уу.</string>
+    <string name="file_viewer_share_file">Файл хуваалцах</string>
+    <string name="file_viewer_save_to_device">Төхөөрөмжид хадгалах</string>
+    <string name="file_viewer_downloading">Файлыг татаж байна…</string>
+    <string name="file_viewer_download_too_large">Татахад хэт том байна. %1$s хүртэлх файлыг хуваалцах эсвэл хадгалах боломжтой.</string>
+    <string name="file_viewer_download_unavailable">Энэ сервер энэ файлын агуулгыг илгээдэггүй.</string>
+    <string name="file_viewer_download_failed">Файлыг татаж чадсангүй.</string>
+    <string name="file_viewer_saved">Файлыг хадгалсан</string>
+    <string name="file_viewer_save_failed">Файлыг хадгалж чадсангүй.</string>
     <string name="file_viewer_wrap_lines">Мөр таслах</string>
     <string name="file_viewer_wrap_lines_on">Мөр таслах, асаалттай</string>
     <string name="file_viewer_wrap_lines_off">Мөр таслах, унтраалттай</string>

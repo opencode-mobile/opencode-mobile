@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Ochilgan fayllar tab sifatida qoladi</string>
     <string name="files_path_copied">Yo‘l nusxalandi</string>
     <string name="file_viewer_copy_path">Yo‘lni nusxalash</string>
+    <string name="file_viewer_copy_contents">Tarkibni nusxalash</string>
+    <string name="file_viewer_contents_copied">Tarkib nusxalandi</string>
+    <string name="file_viewer_copy_too_large">Nusxalash uchun juda katta. Uning oʻrniga faylni ulashing yoki saqlang.</string>
+    <string name="file_viewer_share_file">Faylni ulashish</string>
+    <string name="file_viewer_save_to_device">Qurilmaga saqlash</string>
+    <string name="file_viewer_downloading">Fayl yuklab olinmoqda…</string>
+    <string name="file_viewer_download_too_large">Yuklab olish uchun juda katta. %1$s gacha boʻlgan fayllarni ulashish yoki saqlash mumkin.</string>
+    <string name="file_viewer_download_unavailable">Bu server ushbu fayl tarkibini yubormaydi.</string>
+    <string name="file_viewer_download_failed">Faylni yuklab olib boʻlmadi.</string>
+    <string name="file_viewer_saved">Fayl saqlandi</string>
+    <string name="file_viewer_save_failed">Faylni saqlab boʻlmadi.</string>
     <string name="file_viewer_wrap_lines">Qatorlarni o‘rash</string>
     <string name="file_viewer_wrap_lines_on">Qatorlarni o‘rash, yoqilgan</string>
     <string name="file_viewer_wrap_lines_off">Qatorlarni o‘rash, o‘chirilgan</string>

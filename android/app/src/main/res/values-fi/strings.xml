@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Avatut tiedostot pysyvät välilehtinä</string>
     <string name="files_path_copied">Polku kopioitu</string>
     <string name="file_viewer_copy_path">Kopioi polku</string>
+    <string name="file_viewer_copy_contents">Kopioi sisältö</string>
+    <string name="file_viewer_contents_copied">Sisältö kopioitu</string>
+    <string name="file_viewer_copy_too_large">Liian suuri kopioitavaksi. Jaa tai tallenna tiedosto sen sijaan.</string>
+    <string name="file_viewer_share_file">Jaa tiedosto</string>
+    <string name="file_viewer_save_to_device">Tallenna laitteeseen</string>
+    <string name="file_viewer_downloading">Ladataan tiedostoa…</string>
+    <string name="file_viewer_download_too_large">Liian suuri ladattavaksi. Enintään %1$s tiedostoja voi jakaa tai tallentaa.</string>
+    <string name="file_viewer_download_unavailable">Tämä palvelin ei lähetä tämän tiedoston sisältöä.</string>
+    <string name="file_viewer_download_failed">Tiedoston lataaminen epäonnistui.</string>
+    <string name="file_viewer_saved">Tiedosto tallennettu</string>
+    <string name="file_viewer_save_failed">Tiedoston tallentaminen epäonnistui.</string>
     <string name="file_viewer_wrap_lines">Rivitä pitkät rivit</string>
     <string name="file_viewer_wrap_lines_on">Rivitä pitkät rivit, päällä</string>
     <string name="file_viewer_wrap_lines_off">Rivitä pitkät rivit, pois päältä</string>

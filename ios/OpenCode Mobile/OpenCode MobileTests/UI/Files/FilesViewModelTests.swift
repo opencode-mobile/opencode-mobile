@@ -349,14 +349,222 @@ struct FilesViewModelTests {
         #expect(viewModel.state.viewers["LICENSE"]?.lineSpans.isEmpty == true)
     }
 
+    // MARK: Copy contents, Share, Save (#1200)
+
+    @Test func copyContentsCopiesTheWholeTextFile() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["README.md"] = .text("# Demo\n\nHello", isTruncated: false, totalBytes: 14)
+        var copied: [String] = []
+        let viewModel = makeViewModel(repository, copyToPasteboard: { copied.append($0) })
+        await open(viewModel, "README.md")
+
+        viewModel.copyContents("README.md")
+
+        #expect(copied == ["# Demo\n\nHello"])
+        #expect(viewModel.state.snackbar?.text == "Contents copied")
+    }
+
+    @Test func copyContentsRefusesCutOrOversizedText() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["cut.log"] = .text("a\nb", isTruncated: true, totalBytes: 5_000_000)
+        repository.contents["wide.txt"] = .text(
+            String(repeating: "x", count: ProjectFileLimits.maxCopyBytes + 1),
+            isTruncated: false,
+            totalBytes: nil
+        )
+        var copied: [String] = []
+        let viewModel = makeViewModel(repository, copyToPasteboard: { copied.append($0) })
+        await open(viewModel, "cut.log")
+        await open(viewModel, "wide.txt")
+
+        viewModel.copyContents("cut.log")
+        #expect(viewModel.state.snackbar?.text == "Too large to copy. Share or save the file instead.")
+        viewModel.consumeSnackbar()
+        viewModel.copyContents("wide.txt")
+        #expect(viewModel.state.snackbar?.text == "Too large to copy. Share or save the file instead.")
+        #expect(copied.isEmpty)
+    }
+
+    @Test func exportWholeTextStagesLoadedTextWithoutDownloading() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["src/a.swift"] = .text("let x = 1\n", isTruncated: false, totalBytes: 10)
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        await open(viewModel, "src/a.swift")
+
+        viewModel.exportFile("src/a.swift", target: .share)
+        await waitUntil { viewModel.state.export != nil }
+
+        #expect(repository.downloadCalls.isEmpty)
+        #expect(staging.staged.map(\.filename) == ["a.swift"])
+        #expect(staging.staged.first?.data == Data("let x = 1\n".utf8))
+        #expect(viewModel.state.export?.target == .share)
+        #expect(viewModel.state.exportingPath == nil)
+    }
+
+    @Test func exportImageStagesLoadedBytes() async {
+        let repository = FakeProjectFilesRepository()
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        repository.contents["logo.png"] = .image(png, mimeType: "image/png")
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        await open(viewModel, "logo.png")
+
+        viewModel.exportFile("logo.png", target: .save)
+        await waitUntil { viewModel.state.export != nil }
+
+        #expect(repository.downloadCalls.isEmpty)
+        #expect(staging.staged.first?.data == png)
+        #expect(viewModel.state.export?.target == .save)
+    }
+
+    @Test func exportCutPreviewAndBinaryDownloadTheWholeFile() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["cut.log"] = .text("a\nb", isTruncated: true, totalBytes: 2_000_000)
+        repository.contents["app.bin"] = .binary(mimeType: "application/x-thing", byteCount: 10)
+        let full = Data(repeating: 0x61, count: 2_000_000)
+        repository.downloads["cut.log"] = .file(full, mimeType: "text/plain")
+        repository.downloads["app.bin"] = .file(Data(count: 10), mimeType: "application/x-thing")
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        await open(viewModel, "cut.log")
+        await open(viewModel, "app.bin")
+
+        viewModel.exportFile("cut.log", target: .share)
+        #expect(viewModel.state.exportingPath == "cut.log")
+        #expect(viewModel.state.snackbar?.text == "Downloading file…")
+        await waitUntil { viewModel.state.export != nil }
+        #expect(staging.staged.first?.data.count == full.count)
+        #expect(viewModel.state.snackbar == nil)
+
+        viewModel.finishExport(saved: false)
+        await waitUntil { staging.releases == 1 }
+        viewModel.exportFile("app.bin", target: .save)
+        await waitUntil { viewModel.state.export != nil }
+        #expect(repository.downloadCalls == ["cut.log", "app.bin"])
+        #expect(staging.staged.last?.filename == "app.bin")
+    }
+
+    @Test func exportExplainsTooLargeUnavailableAndFailure() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["huge.png"] = .tooLarge(byteCount: 40_000_000)
+        repository.contents["build.log"] = .tooLarge(byteCount: nil)
+        repository.contents["old.bin"] = .binary(mimeType: nil, byteCount: nil)
+        repository.contents["gone.bin"] = .binary(mimeType: nil, byteCount: nil)
+        repository.downloads["build.log"] = .tooLarge(byteCount: nil)
+        repository.downloads["old.bin"] = .unavailable
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        for path in ["huge.png", "build.log", "old.bin", "gone.bin"] {
+            await open(viewModel, path)
+        }
+
+        viewModel.exportFile("huge.png", target: .share)
+        #expect(viewModel.state.snackbar?.text == "Too large to download. Files up to 25 MB can be shared or saved.")
+        #expect(repository.downloadCalls.isEmpty)
+
+        viewModel.exportFile("build.log", target: .share)
+        await waitUntil { viewModel.state.exportingPath == nil }
+        #expect(viewModel.state.snackbar?.text == "Too large to download. Files up to 25 MB can be shared or saved.")
+
+        viewModel.exportFile("old.bin", target: .share)
+        await waitUntil { viewModel.state.exportingPath == nil }
+        #expect(viewModel.state.snackbar?.text == "This server doesn't send this file's contents.")
+
+        viewModel.exportFile("gone.bin", target: .save)
+        await waitUntil { viewModel.state.exportingPath == nil }
+        #expect(viewModel.state.snackbar?.text == "Couldn't download the file.")
+        #expect(staging.staged.isEmpty)
+        #expect(viewModel.state.export == nil)
+    }
+
+    @Test func exportIgnoresLoadingAndFailedFiles() async {
+        let repository = FakeProjectFilesRepository()
+        repository.failingFiles = ["broken.swift"]
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        viewModel.openFile("broken.swift")
+        await waitUntil { viewModel.state.viewers["broken.swift"]?.body == .failed }
+
+        viewModel.exportFile("broken.swift", target: .share)
+
+        #expect(viewModel.state.exportingPath == nil)
+        #expect(staging.staged.isEmpty)
+    }
+
+    @Test func finishExportReleasesAndConfirmsSave() async {
+        let repository = FakeProjectFilesRepository()
+        repository.contents["a.txt"] = .text("a", isTruncated: false, totalBytes: 1)
+        let staging = FakeFileExportStaging()
+        let viewModel = makeViewModel(repository, staging: staging)
+        await open(viewModel, "a.txt")
+        viewModel.exportFile("a.txt", target: .save)
+        await waitUntil { viewModel.state.export != nil }
+
+        viewModel.finishExport(saved: true)
+        viewModel.finishExport(saved: true)
+
+        #expect(viewModel.state.export == nil)
+        #expect(viewModel.state.snackbar?.text == "File saved")
+        await waitUntil { staging.releases == 1 }
+        #expect(staging.releases == 1)
+    }
+
+    @Test func exportRulesMatchAndroid() {
+        #expect(FileExportRules.safeFilename("README.md") == "README.md")
+        #expect(FileExportRules.safeFilename(".env") == ".env")
+        #expect(FileExportRules.safeFilename("Ünïcode name.txt") == "Ünïcode name.txt")
+        #expect(FileExportRules.safeFilename("a:b?c.txt") == "a_b_c.txt")
+        #expect(FileExportRules.safeFilename("..") == "file")
+        #expect(FileExportRules.safeFilename("   ") == "file")
+        #expect(FileExportRules.safeFilename(String(repeating: "x", count: 300)).count == 120)
+        #expect(FileExportRules.canExport(.binary(mimeType: nil)))
+        #expect(FileExportRules.canExport(.empty))
+        #expect(!FileExportRules.canExport(.loading))
+        #expect(!FileExportRules.canExport(.failed))
+        #expect(!FileExportRules.canCopy(.image(Data([1]), mimeType: "image/png")))
+        #expect(FileExportRules.localData(.empty) == Data())
+        #expect(FileExportRules.localData(.binary(mimeType: nil)) == nil)
+        #expect(FileExportRules.knownTooLarge(.tooLarge(byteCount: ProjectFileLimits.maxDownloadBytes + 1)))
+        #expect(!FileExportRules.knownTooLarge(.tooLarge(byteCount: 12_000_000)))
+        #expect(!FileExportRules.knownTooLarge(.tooLarge(byteCount: nil)))
+    }
+
+    @Test func temporaryStagingKeepsOneFileAndReleasesIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("file-exports-test-\(UUID().uuidString)")
+        let staging = TemporaryFileExportStaging(root: root)
+
+        let first = try await staging.stage(Data("one".utf8), filename: "a.md")
+        let second = try await staging.stage(Data("two".utf8), filename: "b.md")
+
+        #expect(second.lastPathComponent == "b.md")
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+        #expect(try Data(contentsOf: second) == Data("two".utf8))
+        await staging.release()
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
+
     // MARK: Helpers
 
-    private func makeViewModel(_ repository: FakeProjectFilesRepository) -> FilesViewModel {
+    private func open(_ viewModel: FilesViewModel, _ path: String) async {
+        viewModel.openFile(path)
+        await waitUntil {
+            guard let body = viewModel.state.viewers[path]?.body else { return false }
+            return body != .loading
+        }
+    }
+
+    private func makeViewModel(
+        _ repository: FakeProjectFilesRepository,
+        copyToPasteboard: @escaping (String) -> Void = { _ in },
+        staging: FakeFileExportStaging = FakeFileExportStaging()
+    ) -> FilesViewModel {
         FilesViewModel(
             worktree: "/Users/demo/repo",
             repository: repository,
             findDebounce: .milliseconds(20),
-            copyToPasteboard: { _ in }
+            copyToPasteboard: copyToPasteboard,
+            exportStaging: staging
         )
     }
 
@@ -590,6 +798,8 @@ private final class FakeProjectFilesRepository: ProjectFilesRepository, @uncheck
     private(set) var findQueries: [String] = []
     private(set) var findLimits: [Int] = []
     private(set) var readCalls: [String] = []
+    var downloads: [String: ProjectFileDownload] = [:]
+    private(set) var downloadCalls: [String] = []
 
     func listEntries(worktree _: String, relativeDirectory: String) async throws -> [ProjectEntry] {
         await MainActor.run { listCalls.append(relativeDirectory) }
@@ -610,5 +820,30 @@ private final class FakeProjectFilesRepository: ProjectFilesRepository, @uncheck
         await MainActor.run { readCalls.append(relativePath) }
         if failingFiles.contains(relativePath) { throw ProjectFilesError.notFound }
         return contents[relativePath] ?? .empty
+    }
+
+    func downloadFile(worktree _: String, relativePath: String) async throws -> ProjectFileDownload {
+        await MainActor.run { downloadCalls.append(relativePath) }
+        guard let download = downloads[relativePath] else { throw ProjectFilesError.notFound }
+        return download
+    }
+}
+
+private final class FakeFileExportStaging: FileExportStaging, @unchecked Sendable {
+    struct Staged {
+        let data: Data
+        let filename: String
+    }
+
+    private(set) var staged: [Staged] = []
+    private(set) var releases = 0
+
+    func stage(_ data: Data, filename: String) async throws -> URL {
+        await MainActor.run { staged.append(Staged(data: data, filename: filename)) }
+        return URL(fileURLWithPath: "/tmp/file-exports/\(filename)")
+    }
+
+    func release() async {
+        await MainActor.run { releases += 1 }
     }
 }

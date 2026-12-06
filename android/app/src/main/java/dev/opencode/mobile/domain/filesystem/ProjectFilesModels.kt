@@ -36,6 +36,29 @@ sealed interface ProjectFileContent {
     ) : ProjectFileContent
 }
 
+/** A whole project file read for sharing or saving to the device. */
+sealed interface ProjectFileDownload {
+    class File(
+        val bytes: ByteArray,
+        /** The server's type, when it sent one. */
+        val mimeType: String?,
+    ) : ProjectFileDownload {
+        override fun equals(other: Any?): Boolean = other is File && other.mimeType == mimeType && other.bytes.contentEquals(bytes)
+
+        override fun hashCode(): Int = 31 * bytes.contentHashCode() + (mimeType?.hashCode() ?: 0)
+
+        override fun toString(): String = "File(bytes=${bytes.size}, mimeType=$mimeType)"
+    }
+
+    /** Past [ProjectFileLimits.DOWNLOAD_BYTES]; [byteCount] is the file size when known. */
+    data class TooLarge(
+        val byteCount: Long? = null,
+    ) : ProjectFileDownload
+
+    /** The server does not send this file's bytes (v1 answers non-image binaries without content). */
+    data object Unavailable : ProjectFileDownload
+}
+
 /** A File Browser request that failed (HTTP error, transport, or undecodable body). */
 class ProjectFilesException(
     message: String,
@@ -63,6 +86,15 @@ object ProjectFileLimits {
 
     /** A NUL byte in this prefix marks a v2 file as binary. */
     const val BINARY_SNIFF_BYTES: Int = 8 * 1024
+
+    /** Largest file the viewer shares or saves to the device (25 MB, as the message says); bigger files are refused with the reason. */
+    const val DOWNLOAD_BYTES: Int = 25_000_000
+
+    /** v1 download body cap: base64 grows a file by a third, plus the JSON around it. */
+    const val V1_DOWNLOAD_BODY_BYTES: Int = DOWNLOAD_BYTES / 3 * 4 + 64 * 1024
+
+    /** Largest text Copy contents puts on the clipboard (UTF-8 bytes); Android's clipboard fails past about 1 MB of UTF-16. */
+    const val COPY_BYTES: Int = 256 * 1024
 
     const val FIND_LIMIT: Int = 50
 }

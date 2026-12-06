@@ -387,6 +387,17 @@
     <string name="files_no_file_message">開啟的檔案會保留為分頁</string>
     <string name="files_path_copied">已複製路徑</string>
     <string name="file_viewer_copy_path">複製路徑</string>
+    <string name="file_viewer_copy_contents">複製內容</string>
+    <string name="file_viewer_contents_copied">已複製內容</string>
+    <string name="file_viewer_copy_too_large">檔案太大，無法複製。請改為分享或儲存檔案。</string>
+    <string name="file_viewer_share_file">分享檔案</string>
+    <string name="file_viewer_save_to_device">儲存到裝置</string>
+    <string name="file_viewer_downloading">正在下載檔案…</string>
+    <string name="file_viewer_download_too_large">檔案太大，無法下載。只能分享或儲存不超過 %1$s 的檔案。</string>
+    <string name="file_viewer_download_unavailable">此伺服器不會傳送這個檔案的內容。</string>
+    <string name="file_viewer_download_failed">無法下載檔案。</string>
+    <string name="file_viewer_saved">檔案已儲存</string>
+    <string name="file_viewer_save_failed">無法儲存檔案。</string>
     <string name="file_viewer_wrap_lines">自動換行</string>
     <string name="file_viewer_wrap_lines_on">自動換行，已開啟</string>
     <string name="file_viewer_wrap_lines_off">自動換行，已關閉</string>

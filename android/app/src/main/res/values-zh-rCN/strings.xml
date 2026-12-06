@@ -387,6 +387,17 @@
     <string name="files_no_file_message">已打开的文件会保留为标签页</string>
     <string name="files_path_copied">路径已复制</string>
     <string name="file_viewer_copy_path">复制路径</string>
+    <string name="file_viewer_copy_contents">复制内容</string>
+    <string name="file_viewer_contents_copied">已复制内容</string>
+    <string name="file_viewer_copy_too_large">文件太大，无法复制。请改为共享或保存文件。</string>
+    <string name="file_viewer_share_file">共享文件</string>
+    <string name="file_viewer_save_to_device">保存到设备</string>
+    <string name="file_viewer_downloading">正在下载文件…</string>
+    <string name="file_viewer_download_too_large">文件太大，无法下载。只能共享或保存不超过 %1$s 的文件。</string>
+    <string name="file_viewer_download_unavailable">此服务器不发送该文件的内容。</string>
+    <string name="file_viewer_download_failed">无法下载文件。</string>
+    <string name="file_viewer_saved">文件已保存</string>
+    <string name="file_viewer_save_failed">无法保存文件。</string>
     <string name="file_viewer_wrap_lines">自动换行</string>
     <string name="file_viewer_wrap_lines_on">自动换行，已开启</string>
     <string name="file_viewer_wrap_lines_off">自动换行，已关闭</string>

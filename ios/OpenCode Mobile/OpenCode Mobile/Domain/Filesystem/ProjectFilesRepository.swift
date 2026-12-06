@@ -7,6 +7,8 @@ protocol ProjectFilesRepository: Sendable {
     /// Server fuzzy find, files only.
     func findFiles(worktree: String, query: String, limit: Int) async throws -> [ProjectEntry]
     func readFile(worktree: String, relativePath: String) async throws -> ProjectFileContent
+    /// The whole file, up to `ProjectFileLimits.maxDownloadBytes`, for sharing or saving to the device.
+    func downloadFile(worktree: String, relativePath: String) async throws -> ProjectFileDownload
 }
 
 /// Routes v1 (`file`, `file/content`, `find/file`) and v2 (`api/fs/*`) behind one product API.
@@ -55,6 +57,47 @@ nonisolated struct DefaultProjectFilesRepository: ProjectFilesRepository, Sendab
 
     func readFile(worktree: String, relativePath: String) async throws -> ProjectFileContent {
         try await Self.read(api: api, protocolProvider: protocolProvider, worktree: worktree, relativePath: relativePath)
+    }
+
+    func downloadFile(worktree: String, relativePath: String) async throws -> ProjectFileDownload {
+        try await Self.download(api: api, protocolProvider: protocolProvider, worktree: worktree, relativePath: relativePath)
+    }
+
+    /// Off the caller's actor and cancelled with the caller, like `read`.
+    @concurrent
+    private static func download(
+        api: FilesystemAPIClient,
+        protocolProvider: @Sendable () async -> ServerProtocol,
+        worktree: String,
+        relativePath: String
+    ) async throws -> ProjectFileDownload {
+        let path = ProjectPaths.normalize(relativePath)
+        return try await mapErrors {
+            if await protocolProvider() == .v2 {
+                // No Range: the whole file, stopped past the download cap.
+                let body = try await api.readProjectFileV2(
+                    worktree: worktree,
+                    relativePath: path,
+                    rangeEnd: nil,
+                    limit: ProjectFileLimits.maxDownloadBytes
+                )
+                return ProjectFileContentDecoder.download(
+                    fromBytes: body.data,
+                    exceededLimit: body.exceededLimit,
+                    totalBytes: body.expectedContentLength,
+                    mimeType: ProjectFileContentDecoder.normalizedMimeType(body.contentType)
+                )
+            }
+            let body = try await api.readProjectFile(
+                worktree: worktree,
+                relativePath: path,
+                limit: ProjectFileLimits.maxV1DownloadResponseBytes
+            )
+            if body.exceededLimit { return .tooLarge(byteCount: nil) }
+            try Task.checkCancellation()
+            let dto = try JSONDecoder().decode(FileContentDTO.self, from: body.data)
+            return ProjectFileContentDecoder.download(fromV1: dto)
+        }
     }
 
     /// `@concurrent` keeps streaming and decoding off the caller's actor (the Files Screen Model

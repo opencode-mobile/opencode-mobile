@@ -372,6 +372,7 @@ private struct FilesTabbedViewer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpenCodeColors.backgroundBase)
+        .fileExportPresenter(viewModel: viewModel)
     }
 }
 

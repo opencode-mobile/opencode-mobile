@@ -387,6 +387,17 @@
     <string name="files_no_file_message">Các tệp đã mở được giữ dưới dạng tab</string>
     <string name="files_path_copied">Đã sao chép đường dẫn</string>
     <string name="file_viewer_copy_path">Sao chép đường dẫn</string>
+    <string name="file_viewer_copy_contents">Sao chép nội dung</string>
+    <string name="file_viewer_contents_copied">Đã sao chép nội dung</string>
+    <string name="file_viewer_copy_too_large">Quá lớn để sao chép. Hãy chia sẻ hoặc lưu tệp thay vào đó.</string>
+    <string name="file_viewer_share_file">Chia sẻ tệp</string>
+    <string name="file_viewer_save_to_device">Lưu vào thiết bị</string>
+    <string name="file_viewer_downloading">Đang tải tệp xuống…</string>
+    <string name="file_viewer_download_too_large">Quá lớn để tải xuống. Có thể chia sẻ hoặc lưu tệp tối đa %1$s.</string>
+    <string name="file_viewer_download_unavailable">Máy chủ này không gửi nội dung của tệp này.</string>
+    <string name="file_viewer_download_failed">Không thể tải tệp xuống.</string>
+    <string name="file_viewer_saved">Đã lưu tệp</string>
+    <string name="file_viewer_save_failed">Không thể lưu tệp.</string>
     <string name="file_viewer_wrap_lines">Ngắt dòng</string>
     <string name="file_viewer_wrap_lines_on">Ngắt dòng, bật</string>
     <string name="file_viewer_wrap_lines_off">Ngắt dòng, tắt</string>

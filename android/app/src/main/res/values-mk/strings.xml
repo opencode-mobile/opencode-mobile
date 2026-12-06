@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Отворените датотеки остануваат како јазичиња</string>
     <string name="files_path_copied">Патеката е копирана</string>
     <string name="file_viewer_copy_path">Копирај патека</string>
+    <string name="file_viewer_copy_contents">Копирај содржина</string>
+    <string name="file_viewer_contents_copied">Содржината е копирана</string>
+    <string name="file_viewer_copy_too_large">Преголемо за копирање. Наместо тоа, споделете ја или зачувајте ја датотеката.</string>
+    <string name="file_viewer_share_file">Сподели датотека</string>
+    <string name="file_viewer_save_to_device">Зачувај на уредот</string>
+    <string name="file_viewer_downloading">Се презема датотеката…</string>
+    <string name="file_viewer_download_too_large">Преголемо за преземање. Може да се споделуваат или зачувуваат датотеки до %1$s.</string>
+    <string name="file_viewer_download_unavailable">Овој сервер не ја испраќа содржината на оваа датотека.</string>
+    <string name="file_viewer_download_failed">Датотеката не можеше да се преземе.</string>
+    <string name="file_viewer_saved">Датотеката е зачувана</string>
+    <string name="file_viewer_save_failed">Датотеката не можеше да се зачува.</string>
     <string name="file_viewer_wrap_lines">Преломи редови</string>
     <string name="file_viewer_wrap_lines_on">Преломи редови, вклучено</string>
     <string name="file_viewer_wrap_lines_off">Преломи редови, исклучено</string>

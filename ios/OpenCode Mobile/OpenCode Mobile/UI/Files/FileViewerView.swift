@@ -39,6 +39,7 @@ struct FileViewerScreen: View {
         .overlay {
             OpenCodeSnackbarHost(message: viewModel.state.snackbar, onDismissed: viewModel.consumeSnackbar)
         }
+        .fileExportPresenter(viewModel: viewModel)
         .onAppear {
             ProductAnalytics.logScreenView(
                 screenId: ProductAnalytics.Screen.filesViewer,
@@ -56,11 +57,13 @@ enum FileViewerMenu {
         dismissMenu: @escaping () -> Void
     ) -> [OpenCodeOverflowMenuEntry] {
         let wraps = viewModel.state.wrapLines
-        let entries = [
+        let body = viewModel.state.viewers[relativePath]?.body ?? .loading
+        let entries = fileEntries(viewModel: viewModel, relativePath: relativePath, body: body, dismissMenu: dismissMenu) + [
             OpenCodeOverflowMenuEntry(
                 id: "files-copy-path",
                 title: "file_viewer.copy_path",
                 icon: .contentCopy,
+                dividerAbove: FileExportRules.canExport(body),
                 action: {
                     log(ProductAnalytics.Action.filesViewerCopyPath)
                     dismissMenu()
@@ -98,10 +101,99 @@ enum FileViewerMenu {
         #endif
     }
 
+    /// Copy contents for text files; Share and Save once the file loaded.
+    @MainActor
+    private static func fileEntries(
+        viewModel: FilesViewModel,
+        relativePath: String,
+        body: ProjectFileViewerBody,
+        dismissMenu: @escaping () -> Void
+    ) -> [OpenCodeOverflowMenuEntry] {
+        var entries: [OpenCodeOverflowMenuEntry] = []
+        if FileExportRules.canCopy(body) {
+            entries.append(OpenCodeOverflowMenuEntry(
+                id: "files-copy-contents",
+                title: "file_viewer.copy_contents",
+                icon: .contentCopy,
+                action: {
+                    log(ProductAnalytics.Action.filesViewerCopyContents)
+                    dismissMenu()
+                    viewModel.copyContents(relativePath)
+                }
+            ))
+        }
+        if FileExportRules.canExport(body) {
+            let isExporting = viewModel.state.exportingPath != nil
+            entries.append(OpenCodeOverflowMenuEntry(
+                id: "files-share-file",
+                title: "file_viewer.share_file",
+                icon: .share,
+                enabled: !isExporting,
+                action: {
+                    log(ProductAnalytics.Action.filesViewerShareFile)
+                    dismissMenu()
+                    viewModel.exportFile(relativePath, target: .share)
+                }
+            ))
+            entries.append(OpenCodeOverflowMenuEntry(
+                id: "files-save-file",
+                title: "file_viewer.save_to_files",
+                icon: .download,
+                enabled: !isExporting,
+                action: {
+                    log(ProductAnalytics.Action.filesViewerSaveFile)
+                    dismissMenu()
+                    viewModel.exportFile(relativePath, target: .save)
+                }
+            ))
+        }
+        return entries
+    }
+
     /// The viewed file path is never reported.
     @MainActor
     static func log(_ actionId: String) {
         ProductAnalytics.logUserAction(screenId: ProductAnalytics.Screen.filesViewer, actionId: actionId)
+    }
+}
+
+extension View {
+    /// Presents a staged file export: the share sheet, or the Files picker for Save to Files.
+    /// Closing either releases the staged file.
+    func fileExportPresenter(viewModel: FilesViewModel) -> some View {
+        modifier(FileExportPresenter(viewModel: viewModel))
+    }
+}
+
+private struct FileExportPresenter: ViewModifier {
+    let viewModel: FilesViewModel
+
+    func body(content: Content) -> some View {
+        let export = viewModel.state.export
+        content
+            .sheet(
+                item: Binding(
+                    get: { export?.target == .share ? export : nil },
+                    set: { if $0 == nil { viewModel.finishExport(saved: false) } }
+                )
+            ) { export in
+                ActivityShareView(items: [export.url])
+            }
+            .fileMover(
+                isPresented: Binding(
+                    get: { export?.target == .save },
+                    // onCompletion or onCancellation always follows and finishes the export.
+                    set: { _ in }
+                ),
+                file: export?.target == .save ? export?.url : nil,
+                onCompletion: { result in
+                    if case let .failure(error) = result {
+                        DiagnosticLog.warning(.connection, "files save failed error=\(type(of: error))")
+                    }
+                    viewModel.finishExport(saved: (try? result.get()) != nil)
+                },
+                onCancellation: { viewModel.finishExport(saved: false) }
+            )
     }
 }
 

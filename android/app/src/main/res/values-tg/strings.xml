@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Файлҳои кушодашуда ҳамчун ҷадвалак мемонанд</string>
     <string name="files_path_copied">Масир нусха шуд</string>
     <string name="file_viewer_copy_path">Нусхабардории масир</string>
+    <string name="file_viewer_copy_contents">Нусхабардории мӯҳтаво</string>
+    <string name="file_viewer_contents_copied">Мӯҳтаво нусхабардорӣ шуд</string>
+    <string name="file_viewer_copy_too_large">Барои нусхабардорӣ хеле калон аст. Ба ҷои он файлро мубодила ё захира кунед.</string>
+    <string name="file_viewer_share_file">Мубодилаи файл</string>
+    <string name="file_viewer_save_to_device">Захира дар дастгоҳ</string>
+    <string name="file_viewer_downloading">Файл боргирӣ мешавад…</string>
+    <string name="file_viewer_download_too_large">Барои боргирӣ хеле калон аст. Файлҳои то %1$s-ро мубодила ё захира кардан мумкин аст.</string>
+    <string name="file_viewer_download_unavailable">Ин сервер мӯҳтавои ин файлро намефиристад.</string>
+    <string name="file_viewer_download_failed">Файл боргирӣ нашуд.</string>
+    <string name="file_viewer_saved">Файл захира шуд</string>
+    <string name="file_viewer_save_failed">Файл захира нашуд.</string>
     <string name="file_viewer_wrap_lines">Ба сатри нав гузарондан</string>
     <string name="file_viewer_wrap_lines_on">Ба сатри нав гузарондан, фаъол</string>
     <string name="file_viewer_wrap_lines_off">Ба сатри нав гузарондан, ғайрифаъол</string>

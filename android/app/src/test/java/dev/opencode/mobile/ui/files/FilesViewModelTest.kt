@@ -3,8 +3,10 @@ package dev.opencode.mobile.ui.files
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.filesystem.ProjectEntry
 import dev.opencode.mobile.domain.filesystem.ProjectFileContent
+import dev.opencode.mobile.domain.filesystem.ProjectFileDownload
 import dev.opencode.mobile.domain.filesystem.ProjectFileHighlightSession
 import dev.opencode.mobile.domain.filesystem.ProjectFileHighlighter
+import dev.opencode.mobile.domain.filesystem.ProjectFileLimits
 import dev.opencode.mobile.domain.filesystem.ProjectFileLineSpans
 import dev.opencode.mobile.domain.filesystem.ProjectFilesException
 import dev.opencode.mobile.domain.filesystem.ProjectFilesRepository
@@ -25,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,7 +46,267 @@ class FilesViewModelTest {
     private fun viewModel(
         repository: FakeFilesRepository,
         highlighter: ProjectFileHighlighter = FakeHighlighter(),
-    ) = FilesViewModel(repository, highlighter, dispatcher)
+        staging: FakeExportStaging = FakeExportStaging(),
+    ) = FilesViewModel(repository, highlighter, staging, dispatcher)
+
+    // Copy contents, Share file, Save to device (#1200)
+
+    @Test
+    fun copyContents_textFile_emitsWholeSource() =
+        runTest(dispatcher) {
+            val viewModel = openedViewModel(FakeFilesRepository(), "README.md")
+
+            viewModel.copyContents("README.md")
+
+            assertEquals(FilesViewerEffect.CopyText("# Demo\n\nHello **world**."), viewModel.uiState.value.effect)
+            viewModel.consumeEffect()
+            assertNull(viewModel.uiState.value.effect)
+        }
+
+    @Test
+    fun copyContents_cutPreviewOrPastClipboardLimit_explainsInsteadOfCopying() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val viewModel = openedViewModel(repository, "cut.log")
+
+            viewModel.copyContents("cut.log")
+
+            assertNull(viewModel.uiState.value.effect)
+            assertEquals(
+                "Too large to copy. Share or save the file instead.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+            viewModel.consumeMessage()
+
+            viewModel.openFile("wide.txt")
+            advanceUntilIdle()
+            viewModel.copyContents("wide.txt")
+            assertNull(viewModel.uiState.value.effect)
+            assertEquals(
+                "Too large to copy. Share or save the file instead.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+        }
+
+    @Test
+    fun copyContents_nonText_doesNothing() =
+        runTest(dispatcher) {
+            val viewModel = openedViewModel(FakeFilesRepository(), "logo.png")
+
+            viewModel.copyContents("logo.png")
+
+            assertNull(viewModel.uiState.value.effect)
+            assertNull(viewModel.uiState.value.message)
+        }
+
+    @Test
+    fun exportFile_wholeTextFile_stagesLoadedTextWithoutDownloading() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "src/main.kt", staging)
+
+            viewModel.exportFile("src/main.kt", FilesExportTarget.Share)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), repository.downloadRequests)
+            val staged = staging.staged.single()
+            assertEquals("main.kt", staged.filename)
+            assertEquals("text/plain", staged.mimeType)
+            assertArrayEquals("fun main() {\n}\n".encodeToByteArray(), staged.bytes)
+            val effect = viewModel.uiState.value.effect as FilesViewerEffect.Export
+            assertEquals(FilesExportTarget.Share, effect.target)
+            assertEquals("main.kt", effect.file.filename)
+            assertNull(viewModel.uiState.value.exportingPath)
+        }
+
+    @Test
+    fun exportFile_image_stagesLoadedBytesWithItsType() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "logo.png", staging)
+
+            viewModel.exportFile("logo.png", FilesExportTarget.Save)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), repository.downloadRequests)
+            assertArrayEquals(byteArrayOf(1, 2, 3), staging.staged.single().bytes)
+            assertEquals("image/png", staging.staged.single().mimeType)
+            assertEquals(FilesExportTarget.Save, (viewModel.uiState.value.effect as FilesViewerEffect.Export).target)
+        }
+
+    @Test
+    fun exportFile_cutPreview_downloadsTheWholeFile() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "cut.log", staging)
+
+            viewModel.exportFile("cut.log", FilesExportTarget.Share)
+            assertEquals("cut.log", viewModel.uiState.value.exportingPath)
+            assertEquals(
+                "Downloading file…",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+            advanceUntilIdle()
+
+            assertEquals(listOf("cut.log"), repository.downloadRequests)
+            assertEquals(
+                FULL_LOG.size,
+                staging.staged
+                    .single()
+                    .bytes.size,
+            )
+            assertEquals("text/plain", staging.staged.single().mimeType)
+            assertNull(viewModel.uiState.value.exportingPath)
+            assertTrue(viewModel.uiState.value.effect is FilesViewerEffect.Export)
+        }
+
+    @Test
+    fun exportFile_binary_downloadsWithServerType() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "app.bin", staging)
+
+            viewModel.exportFile("app.bin", FilesExportTarget.Save)
+            advanceUntilIdle()
+
+            assertEquals(listOf("app.bin"), repository.downloadRequests)
+            assertEquals("application/x-thing", staging.staged.single().mimeType)
+        }
+
+    @Test
+    fun exportFile_knownPastCap_refusesWithoutDownloading() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "huge.png", staging)
+
+            viewModel.exportFile("huge.png", FilesExportTarget.Share)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), repository.downloadRequests)
+            assertTrue(staging.staged.isEmpty())
+            assertEquals(
+                "Too large to download. Files up to 25 MB can be shared or saved.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+        }
+
+    @Test
+    fun exportFile_serverSaysTooLargeOrUnavailable_explains() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "build.log", staging)
+
+            viewModel.exportFile("build.log", FilesExportTarget.Share)
+            advanceUntilIdle()
+            assertEquals(
+                "Too large to download. Files up to 25 MB can be shared or saved.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+
+            viewModel.openFile("old.bin")
+            advanceUntilIdle()
+            viewModel.exportFile("old.bin", FilesExportTarget.Share)
+            advanceUntilIdle()
+            assertEquals(
+                "This server doesn't send this file's contents.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+            assertTrue(staging.staged.isEmpty())
+            assertNull(viewModel.uiState.value.effect)
+        }
+
+    @Test
+    fun exportFile_downloadFails_explainsAndClearsProgress() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository()
+            val viewModel = openedViewModel(repository, "cut.log")
+            repository.failingDownloads += "cut.log"
+
+            viewModel.exportFile("cut.log", FilesExportTarget.Share)
+            advanceUntilIdle()
+
+            assertEquals(
+                "Couldn't download the file.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+            assertNull(viewModel.uiState.value.exportingPath)
+            assertNull(viewModel.uiState.value.effect)
+        }
+
+    @Test
+    fun exportFile_whileLoadingOrFailed_doesNothing() =
+        runTest(dispatcher) {
+            val repository = FakeFilesRepository(failingFiles = mutableSetOf("broken.kt"))
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(repository, "broken.kt", staging)
+
+            viewModel.exportFile("broken.kt", FilesExportTarget.Share)
+            advanceUntilIdle()
+
+            assertTrue(staging.staged.isEmpty())
+            assertNull(viewModel.uiState.value.effect)
+            assertNull(viewModel.uiState.value.exportingPath)
+        }
+
+    @Test
+    fun finishSave_writesThenReleases_orReleasesWhenCancelled() =
+        runTest(dispatcher) {
+            val staging = FakeExportStaging()
+            val viewModel = openedViewModel(FakeFilesRepository(), "src/main.kt", staging)
+            viewModel.exportFile("src/main.kt", FilesExportTarget.Save)
+            advanceUntilIdle()
+            val file = (viewModel.uiState.value.effect as FilesViewerEffect.Export).file
+            viewModel.consumeEffect()
+
+            viewModel.finishSave(file, "content://example/doc")
+            advanceUntilIdle()
+            assertEquals(listOf("content://example/doc"), staging.saved)
+            assertEquals(1, staging.releases)
+            assertEquals(
+                "File saved",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+
+            viewModel.finishSave(file, null)
+            assertEquals(2, staging.releases)
+
+            staging.failSave = true
+            viewModel.finishSave(file, "content://example/other")
+            advanceUntilIdle()
+            assertEquals(
+                "Couldn't save the file.",
+                viewModel.uiState.value.message!!
+                    .english(),
+            )
+            assertEquals(3, staging.releases)
+        }
+
+    private fun kotlinx.coroutines.test.TestScope.openedViewModel(
+        repository: FakeFilesRepository,
+        path: String,
+        staging: FakeExportStaging = FakeExportStaging(),
+    ): FilesViewModel {
+        val viewModel = viewModel(repository, staging = staging)
+        viewModel.bind("/repo")
+        advanceUntilIdle()
+        viewModel.openFile(path)
+        advanceUntilIdle()
+        return viewModel
+    }
 
     @Test
     fun bind_loadsRootAndHidesDotEntriesUntilToggled() =
@@ -394,7 +657,9 @@ class FilesViewModelTest {
             viewModel.openFile("notes.txt")
             advanceUntilIdle()
 
-            val failed = viewModel.uiState.value.activeViewer?.content as FilesViewerContent.Failed
+            val failed =
+                viewModel.uiState.value.activeViewer
+                    ?.content as FilesViewerContent.Failed
             assertEquals(UiText.resource(R.string.files_error_check_server_connection), failed.message)
             assertEquals("Check the connection to the server and try again.", failed.message.english())
         }
@@ -533,6 +798,8 @@ private class FakeFilesRepository(
     val listRequests = mutableListOf<String>()
     val findRequests = mutableListOf<String>()
     val readRequests = mutableListOf<String>()
+    val downloadRequests = mutableListOf<String>()
+    val failingDownloads = mutableSetOf<String>()
 
     private val tree =
         mapOf(
@@ -585,7 +852,25 @@ private class FakeFilesRepository(
             "empty.txt" -> ProjectFileContent.Empty
             "build.log" -> ProjectFileContent.TooLarge(byteCount = null)
             "huge.png" -> ProjectFileContent.TooLarge(byteCount = 40_000_000)
+            "cut.log" -> ProjectFileContent.Text("line 1\nline 2", isTruncated = true, totalBytes = FULL_LOG.size.toLong())
+            "wide.txt" -> ProjectFileContent.Text("x".repeat(ProjectFileLimits.COPY_BYTES + 1))
+            "old.bin" -> ProjectFileContent.Binary(mimeType = null)
             else -> ProjectFileContent.Text("plain notes")
+        }
+    }
+
+    override suspend fun downloadFile(
+        worktree: String,
+        relativePath: String,
+    ): ProjectFileDownload {
+        downloadRequests += relativePath
+        if (relativePath in failingDownloads) throw ProjectFilesException("Couldn't download file", "Server said no.")
+        return when (relativePath) {
+            "cut.log" -> ProjectFileDownload.File(FULL_LOG, "text/plain")
+            "app.bin" -> ProjectFileDownload.File(ByteArray(10), "application/x-thing")
+            "build.log" -> ProjectFileDownload.TooLarge(byteCount = null)
+            "old.bin" -> ProjectFileDownload.Unavailable
+            else -> ProjectFileDownload.File("plain notes".encodeToByteArray(), null)
         }
     }
 
@@ -643,5 +928,41 @@ private class SessionHighlighter : ProjectFileHighlighter {
                 return ProjectFileLineSpans(startLine, endLine, spans)
             }
         }
+    }
+}
+
+private val FULL_LOG = ByteArray(2_000_000) { 'a'.code.toByte() }
+
+private class FakeExportStaging : ProjectFileExportStaging {
+    class Staged(
+        val bytes: ByteArray,
+        val filename: String,
+        val mimeType: String,
+    )
+
+    val staged = mutableListOf<Staged>()
+    val saved = mutableListOf<String>()
+    var releases = 0
+    var failSave = false
+
+    override suspend fun stage(
+        bytes: ByteArray,
+        filename: String,
+        mimeType: String,
+    ): StagedProjectFile {
+        staged += Staged(bytes, filename, mimeType)
+        return StagedProjectFile(filename, mimeType, "content://example/shared-files/$filename")
+    }
+
+    override suspend fun save(
+        file: StagedProjectFile,
+        destinationUri: String,
+    ) {
+        if (failSave) throw java.io.IOException("disk full")
+        saved += destinationUri
+    }
+
+    override fun release() {
+        releases++
     }
 }

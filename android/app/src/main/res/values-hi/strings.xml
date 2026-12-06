@@ -398,6 +398,17 @@
     <string name="files_no_file_message">खोली गई फ़ाइलें टैब के रूप में रहती हैं</string>
     <string name="files_path_copied">पाथ कॉपी किया गया</string>
     <string name="file_viewer_copy_path">पाथ कॉपी करें</string>
+    <string name="file_viewer_copy_contents">सामग्री कॉपी करें</string>
+    <string name="file_viewer_contents_copied">सामग्री कॉपी की गई</string>
+    <string name="file_viewer_copy_too_large">कॉपी करने के लिए बहुत बड़ी है। इसके बजाय फ़ाइल शेयर करें या सहेजें।</string>
+    <string name="file_viewer_share_file">फ़ाइल शेयर करें</string>
+    <string name="file_viewer_save_to_device">डिवाइस पर सहेजें</string>
+    <string name="file_viewer_downloading">फ़ाइल डाउनलोड हो रही है…</string>
+    <string name="file_viewer_download_too_large">डाउनलोड के लिए बहुत बड़ी है। %1$s तक की फ़ाइलें शेयर की या सहेजी जा सकती हैं।</string>
+    <string name="file_viewer_download_unavailable">यह सर्वर इस फ़ाइल की सामग्री नहीं भेजता।</string>
+    <string name="file_viewer_download_failed">फ़ाइल डाउनलोड नहीं हो सकी।</string>
+    <string name="file_viewer_saved">फ़ाइल सहेजी गई</string>
+    <string name="file_viewer_save_failed">फ़ाइल सहेजी नहीं जा सकी।</string>
     <string name="file_viewer_wrap_lines">पंक्तियाँ रैप करें</string>
     <string name="file_viewer_wrap_lines_on">पंक्तियाँ रैप करें, चालू</string>
     <string name="file_viewer_wrap_lines_off">पंक्तियाँ रैप करें, बंद</string>

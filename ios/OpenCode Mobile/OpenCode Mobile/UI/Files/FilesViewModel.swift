@@ -125,6 +125,10 @@ struct FilesUiState: Equatable {
     var activePath: String?
     var viewers: [String: ProjectFileViewerState] = [:]
     var snackbar: OpenCodeSnackbarMessage?
+    /// The file being prepared for Share or Save, while the server sends it.
+    var exportingPath: String?
+    /// A staged file for the share sheet or the Files picker; `finishExport` releases it.
+    var export: FileExport?
 
     var isFinding: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -140,12 +144,46 @@ final class FilesViewModel {
         String(localized: "files.path_copied", defaultValue: "Path copied")
     }
 
+    static var contentsCopiedMessage: String {
+        String(localized: "file_viewer.contents_copied", defaultValue: "Contents copied")
+    }
+
+    static var copyTooLargeMessage: String {
+        String(localized: "file_viewer.copy_too_large", defaultValue: "Too large to copy. Share or save the file instead.")
+    }
+
+    static var downloadingMessage: String {
+        String(localized: "file_viewer.downloading", defaultValue: "Downloading file…")
+    }
+
+    static var downloadTooLargeMessage: String {
+        let size = FileViewerCopy.fileSize(ProjectFileLimits.maxDownloadBytes)
+        return String(
+            localized: "file_viewer.download_too_large",
+            defaultValue: "Too large to download. Files up to \(size) can be shared or saved."
+        )
+    }
+
+    static var downloadUnavailableMessage: String {
+        String(localized: "file_viewer.download_unavailable", defaultValue: "This server doesn't send this file's contents.")
+    }
+
+    static var downloadFailedMessage: String {
+        String(localized: "file_viewer.download_failed", defaultValue: "Couldn't download the file.")
+    }
+
+    static var savedMessage: String {
+        String(localized: "file_viewer.saved", defaultValue: "File saved")
+    }
+
     private(set) var state: FilesUiState
 
     let worktree: String
     @ObservationIgnored private let repository: any ProjectFilesRepository
     @ObservationIgnored private let findDebounce: Duration
     @ObservationIgnored private let copyToPasteboard: (String) -> Void
+    @ObservationIgnored private let exportStaging: any FileExportStaging
+    @ObservationIgnored private var exportTask: Task<Void, Never>?
 
     @ObservationIgnored private var folders: [String: FolderLoad] = [:]
     @ObservationIgnored private var expanded: Set<String> = []
@@ -167,12 +205,14 @@ final class FilesViewModel {
         worktree: String,
         repository: any ProjectFilesRepository,
         findDebounce: Duration = .milliseconds(250),
-        copyToPasteboard: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }
+        copyToPasteboard: @escaping (String) -> Void = { UIPasteboard.general.string = $0 },
+        exportStaging: any FileExportStaging = TemporaryFileExportStaging()
     ) {
         self.worktree = worktree
         self.repository = repository
         self.findDebounce = findDebounce
         self.copyToPasteboard = copyToPasteboard
+        self.exportStaging = exportStaging
         state = FilesUiState(projectName: ProjectPaths.projectName(worktree: worktree))
     }
 
@@ -389,6 +429,90 @@ final class FilesViewModel {
 
     func consumeSnackbar() {
         state.snackbar = nil
+    }
+
+    // MARK: Copy contents, Share, Save
+
+    /// Copies the whole text file. A cut preview or a file past `ProjectFileLimits.maxCopyBytes`
+    /// is not copied; the message points to Share or Save instead.
+    func copyContents(_ relativePath: String) {
+        guard let document = state.viewers[relativePath]?.textDocument else { return }
+        switch FileExportRules.copy(document) {
+        case let .text(text):
+            copyToPasteboard(text)
+            showMessage(Self.contentsCopiedMessage)
+        case .tooLarge:
+            showMessage(Self.copyTooLargeMessage)
+        }
+    }
+
+    /// Writes the whole file to the device for the share sheet or the Files picker. Content the
+    /// viewer holds whole is used as is; a cut preview, a binary, or a file too large to preview
+    /// is read again in full, up to `ProjectFileLimits.maxDownloadBytes`.
+    func exportFile(_ relativePath: String, target: FileExportTarget) {
+        guard exportTask == nil, state.export == nil, let viewer = state.viewers[relativePath] else { return }
+        let body = viewer.body
+        guard FileExportRules.canExport(body) else { return }
+        if FileExportRules.knownTooLarge(body) {
+            showMessage(Self.downloadTooLargeMessage)
+            return
+        }
+        let local = FileExportRules.localData(body)
+        let filename = FileExportRules.safeFilename(viewer.name)
+        let worktree = worktree
+        let repository = repository
+        let staging = exportStaging
+        state.exportingPath = relativePath
+        if local == nil { showMessage(Self.downloadingMessage) }
+        exportTask = Task { [weak self] in
+            defer {
+                self?.exportTask = nil
+                self?.state.exportingPath = nil
+            }
+            do {
+                let data: Data
+                if let local {
+                    data = local
+                } else {
+                    switch try await repository.downloadFile(worktree: worktree, relativePath: relativePath) {
+                    case let .file(bytes, _):
+                        data = bytes
+                    case .tooLarge:
+                        self?.showMessage(Self.downloadTooLargeMessage)
+                        return
+                    case .unavailable:
+                        self?.showMessage(Self.downloadUnavailableMessage)
+                        return
+                    }
+                }
+                let url = try await staging.stage(data, filename: filename)
+                guard !Task.isCancelled, let self else {
+                    await staging.release()
+                    return
+                }
+                // The downloading note goes away once the sheet or picker is up.
+                self.state.snackbar = nil
+                self.state.export = FileExport(url: url, target: target)
+            } catch is CancellationError {
+                return
+            } catch {
+                DiagnosticLog.warning(.connection, "files export failed error=\(type(of: error))")
+                self?.showMessage(Self.downloadFailedMessage)
+            }
+        }
+    }
+
+    /// The share sheet or the Files picker closed; `saved` when the picker wrote the file.
+    func finishExport(saved: Bool) {
+        guard state.export != nil else { return }
+        state.export = nil
+        if saved { showMessage(Self.savedMessage) }
+        let staging = exportStaging
+        Task { await staging.release() }
+    }
+
+    private func showMessage(_ text: String) {
+        state.snackbar = OpenCodeSnackbarMessage(text: text)
     }
 
     private func loadFile(_ path: String) {

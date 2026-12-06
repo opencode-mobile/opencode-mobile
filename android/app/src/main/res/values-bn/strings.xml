@@ -398,6 +398,17 @@
     <string name="files_no_file_message">খোলা ফাইলগুলো ট্যাব হিসেবে থাকে</string>
     <string name="files_path_copied">পাথ কপি করা হয়েছে</string>
     <string name="file_viewer_copy_path">পাথ কপি করুন</string>
+    <string name="file_viewer_copy_contents">কনটেন্ট কপি করুন</string>
+    <string name="file_viewer_contents_copied">কনটেন্ট কপি করা হয়েছে</string>
+    <string name="file_viewer_copy_too_large">কপি করার জন্য খুব বড়। এর বদলে ফাইলটি শেয়ার বা সেভ করুন।</string>
+    <string name="file_viewer_share_file">ফাইল শেয়ার করুন</string>
+    <string name="file_viewer_save_to_device">ডিভাইসে সেভ করুন</string>
+    <string name="file_viewer_downloading">ফাইল ডাউনলোড হচ্ছে…</string>
+    <string name="file_viewer_download_too_large">ডাউনলোডের জন্য খুব বড়। %1$s পর্যন্ত ফাইল শেয়ার বা সেভ করা যায়।</string>
+    <string name="file_viewer_download_unavailable">এই সার্ভার এই ফাইলের কনটেন্ট পাঠায় না।</string>
+    <string name="file_viewer_download_failed">ফাইল ডাউনলোড করা যায়নি।</string>
+    <string name="file_viewer_saved">ফাইল সেভ হয়েছে</string>
+    <string name="file_viewer_save_failed">ফাইল সেভ করা যায়নি।</string>
     <string name="file_viewer_wrap_lines">লাইন র‍্যাপ করুন</string>
     <string name="file_viewer_wrap_lines_on">লাইন র‍্যাপ করুন, চালু</string>
     <string name="file_viewer_wrap_lines_off">লাইন র‍্যাপ করুন, বন্ধ</string>

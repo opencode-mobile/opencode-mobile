@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Відкриті файли залишаються вкладками</string>
     <string name="files_path_copied">Шлях скопійовано</string>
     <string name="file_viewer_copy_path">Копіювати шлях</string>
+    <string name="file_viewer_copy_contents">Копіювати вміст</string>
+    <string name="file_viewer_contents_copied">Вміст скопійовано</string>
+    <string name="file_viewer_copy_too_large">Завеликий для копіювання. Поділіться файлом або збережіть його.</string>
+    <string name="file_viewer_share_file">Поділитися файлом</string>
+    <string name="file_viewer_save_to_device">Зберегти на пристрій</string>
+    <string name="file_viewer_downloading">Завантаження файлу…</string>
+    <string name="file_viewer_download_too_large">Завеликий для завантаження. Ділитися й зберігати можна файли до %1$s.</string>
+    <string name="file_viewer_download_unavailable">Цей сервер не надсилає вміст цього файлу.</string>
+    <string name="file_viewer_download_failed">Не вдалося завантажити файл.</string>
+    <string name="file_viewer_saved">Файл збережено</string>
+    <string name="file_viewer_save_failed">Не вдалося зберегти файл.</string>
     <string name="file_viewer_wrap_lines">Переносити рядки</string>
     <string name="file_viewer_wrap_lines_on">Переносити рядки, увімкнено</string>
     <string name="file_viewer_wrap_lines_off">Переносити рядки, вимкнено</string>

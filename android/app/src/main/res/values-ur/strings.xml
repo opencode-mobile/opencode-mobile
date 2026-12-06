@@ -398,6 +398,17 @@
     <string name="files_no_file_message">کھولی گئی فائلیں ٹیبز کے طور پر رہتی ہیں</string>
     <string name="files_path_copied">پاتھ کاپی ہو گیا</string>
     <string name="file_viewer_copy_path">پاتھ کاپی کریں</string>
+    <string name="file_viewer_copy_contents">مواد کاپی کریں</string>
+    <string name="file_viewer_contents_copied">مواد کاپی ہو گیا</string>
+    <string name="file_viewer_copy_too_large">کاپی کرنے کے لیے بہت بڑی ہے۔ اس کے بجائے فائل شیئر کریں یا محفوظ کریں۔</string>
+    <string name="file_viewer_share_file">فائل شیئر کریں</string>
+    <string name="file_viewer_save_to_device">آلے میں محفوظ کریں</string>
+    <string name="file_viewer_downloading">فائل ڈاؤن لوڈ ہو رہی ہے…</string>
+    <string name="file_viewer_download_too_large">ڈاؤن لوڈ کے لیے بہت بڑی ہے۔ %1$s تک کی فائلیں شیئر یا محفوظ کی جا سکتی ہیں۔</string>
+    <string name="file_viewer_download_unavailable">یہ سرور اس فائل کا مواد نہیں بھیجتا۔</string>
+    <string name="file_viewer_download_failed">فائل ڈاؤن لوڈ نہیں ہو سکی۔</string>
+    <string name="file_viewer_saved">فائل محفوظ ہو گئی</string>
+    <string name="file_viewer_save_failed">فائل محفوظ نہیں ہو سکی۔</string>
     <string name="file_viewer_wrap_lines">لائنیں ریپ کریں</string>
     <string name="file_viewer_wrap_lines_on">لائنیں ریپ کریں، آن</string>
     <string name="file_viewer_wrap_lines_off">لائنیں ریپ کریں، آف</string>

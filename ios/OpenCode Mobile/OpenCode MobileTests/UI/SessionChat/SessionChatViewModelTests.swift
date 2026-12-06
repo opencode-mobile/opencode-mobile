@@ -6654,6 +6654,10 @@ private nonisolated struct StubProjectFilesRepository: ProjectFilesRepository, S
     func readFile(worktree _: String, relativePath _: String) async throws -> ProjectFileContent {
         throw ProjectFilesError.notFound
     }
+
+    func downloadFile(worktree _: String, relativePath _: String) async throws -> ProjectFileDownload {
+        throw ProjectFilesError.notFound
+    }
 }
 
 @MainActor

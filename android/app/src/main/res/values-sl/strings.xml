@@ -420,6 +420,17 @@
     <string name="files_no_file_message">Odprte datoteke ostanejo kot zavihki</string>
     <string name="files_path_copied">Pot kopirana</string>
     <string name="file_viewer_copy_path">Kopiraj pot</string>
+    <string name="file_viewer_copy_contents">Kopiraj vsebino</string>
+    <string name="file_viewer_contents_copied">Vsebina kopirana</string>
+    <string name="file_viewer_copy_too_large">Preveliko za kopiranje. Namesto tega datoteko delite ali shranite.</string>
+    <string name="file_viewer_share_file">Deli datoteko</string>
+    <string name="file_viewer_save_to_device">Shrani v napravo</string>
+    <string name="file_viewer_downloading">Prenašanje datoteke…</string>
+    <string name="file_viewer_download_too_large">Preveliko za prenos. Deliti ali shraniti je mogoče datoteke do %1$s.</string>
+    <string name="file_viewer_download_unavailable">Ta strežnik ne pošilja vsebine te datoteke.</string>
+    <string name="file_viewer_download_failed">Datoteke ni bilo mogoče prenesti.</string>
+    <string name="file_viewer_saved">Datoteka shranjena</string>
+    <string name="file_viewer_save_failed">Datoteke ni bilo mogoče shraniti.</string>
     <string name="file_viewer_wrap_lines">Prelomi vrstice</string>
     <string name="file_viewer_wrap_lines_on">Prelomi vrstice, vklopljeno</string>
     <string name="file_viewer_wrap_lines_off">Prelomi vrstice, izklopljeno</string>

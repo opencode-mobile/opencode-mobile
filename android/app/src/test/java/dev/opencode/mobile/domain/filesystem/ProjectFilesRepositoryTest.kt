@@ -496,6 +496,95 @@ class ProjectFilesRepositoryTest {
             }
         }
 
+    // Download (#1200)
+
+    @Test
+    fun v1DownloadText_isTheServerTextAsUtf8() =
+        runTest {
+            val requests = mutableListOf<HttpRequestData>()
+            val repository =
+                repository(ServerProtocol.V1) { request ->
+                    requests += request
+                    respondJson("""{"type":"text","content":"héllo\nworld","mimeType":"text/plain"}""")
+                }
+
+            val download = repository.downloadFile("/repo", "notes/a.md") as ProjectFileDownload.File
+
+            assertArrayEquals("héllo\nworld".encodeToByteArray(), download.bytes)
+            assertEquals("text/plain", download.mimeType)
+            val request = requests.single()
+            assertTrue(request.url.encodedPath.endsWith("/file/content"))
+            assertEquals("notes/a.md", request.url.parameters["path"])
+        }
+
+    @Test
+    fun v1DownloadBase64_decodesBytes() =
+        runTest {
+            val bytes = byteArrayOf(0, 1, 2, -1)
+            val repository =
+                repository(ServerProtocol.V1) {
+                    respondJson(
+                        """{"type":"binary","content":"${Base64.Default.encode(
+                            bytes,
+                        )}","encoding":"base64","mimeType":"application/pdf"}""",
+                    )
+                }
+
+            val download = repository.downloadFile("/repo", "doc.pdf") as ProjectFileDownload.File
+
+            assertArrayEquals(bytes, download.bytes)
+            assertEquals("application/pdf", download.mimeType)
+        }
+
+    @Test
+    fun v1DownloadBinaryWithoutContent_isUnavailable() =
+        runTest {
+            val repository = repository(ServerProtocol.V1) { respondJson("""{"type":"binary","content":""}""") }
+
+            assertEquals(ProjectFileDownload.Unavailable, repository.downloadFile("/repo", "app.bin"))
+        }
+
+    @Test
+    fun v1DownloadBodyPastCap_isTooLarge() =
+        runTest {
+            val text = "a".repeat(ProjectFileLimits.V1_DOWNLOAD_BODY_BYTES)
+            val repository = repository(ServerProtocol.V1) { respondJson("""{"type":"text","content":"$text"}""") }
+
+            assertEquals(ProjectFileDownload.TooLarge(null), repository.downloadFile("/repo", "big.log"))
+        }
+
+    @Test
+    fun v2Download_readsWholeFileWithoutRange() =
+        runTest {
+            val requests = mutableListOf<HttpRequestData>()
+            val bytes = ByteArray(ProjectFileLimits.TEXT_PREVIEW_BYTES + 10) { 'x'.code.toByte() }
+            val repository =
+                repository(ServerProtocol.V2) { request ->
+                    requests += request
+                    respondBytes(bytes, contentType = "text/plain; charset=utf-8")
+                }
+
+            val download = repository.downloadFile("/repo", "logs/big file.txt") as ProjectFileDownload.File
+
+            assertArrayEquals(bytes, download.bytes)
+            assertEquals("text/plain", download.mimeType)
+            val request = requests.single()
+            assertNull(request.headers[HttpHeaders.Range])
+            assertTrue(request.url.encodedPath.endsWith("/api/fs/read/logs/big%20file.txt"))
+        }
+
+    @Test
+    fun v2DownloadPastCap_isTooLargeWithServerSize() =
+        runTest {
+            val bytes = ByteArray(ProjectFileLimits.DOWNLOAD_BYTES + 1)
+            val repository = repository(ServerProtocol.V2) { respondBytes(bytes) }
+
+            assertEquals(
+                ProjectFileDownload.TooLarge(byteCount = bytes.size.toLong()),
+                repository.downloadFile("/repo", "video.mp4"),
+            )
+        }
+
     // Decoder edge cases
 
     @Test

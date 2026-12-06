@@ -2667,4 +2667,10 @@ internal object EmptyProjectFilesRepository : dev.opencode.mobile.domain.filesys
         relativePath: String,
     ): dev.opencode.mobile.domain.filesystem.ProjectFileContent =
         throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("No project files", detail = "No project files")
+
+    override suspend fun downloadFile(
+        worktree: String,
+        relativePath: String,
+    ): dev.opencode.mobile.domain.filesystem.ProjectFileDownload =
+        throw dev.opencode.mobile.domain.filesystem.ProjectFilesException("No project files", detail = "No project files")
 }

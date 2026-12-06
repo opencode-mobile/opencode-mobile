@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Opnar skrár haldast sem flipar</string>
     <string name="files_path_copied">Slóð afrituð</string>
     <string name="file_viewer_copy_path">Afrita slóð</string>
+    <string name="file_viewer_copy_contents">Afrita efni</string>
+    <string name="file_viewer_contents_copied">Efni afritað</string>
+    <string name="file_viewer_copy_too_large">Of stór til að afrita. Deildu skránni eða vistaðu hana í staðinn.</string>
+    <string name="file_viewer_share_file">Deila skrá</string>
+    <string name="file_viewer_save_to_device">Vista á tæki</string>
+    <string name="file_viewer_downloading">Sæki skrá…</string>
+    <string name="file_viewer_download_too_large">Of stór til að sækja. Hægt er að deila eða vista skrár allt að %1$s.</string>
+    <string name="file_viewer_download_unavailable">Þessi netþjónn sendir ekki efni þessarar skrár.</string>
+    <string name="file_viewer_download_failed">Ekki tókst að sækja skrána.</string>
+    <string name="file_viewer_saved">Skrá vistuð</string>
+    <string name="file_viewer_save_failed">Ekki tókst að vista skrána.</string>
     <string name="file_viewer_wrap_lines">Brjóta línur</string>
     <string name="file_viewer_wrap_lines_on">Brjóta línur, kveikt</string>
     <string name="file_viewer_wrap_lines_off">Brjóta línur, slökkt</string>

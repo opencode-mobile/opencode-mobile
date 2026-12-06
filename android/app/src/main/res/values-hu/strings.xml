@@ -398,6 +398,17 @@
     <string name="files_no_file_message">A megnyitott fájlok lapként maradnak meg</string>
     <string name="files_path_copied">Elérési út másolva</string>
     <string name="file_viewer_copy_path">Elérési út másolása</string>
+    <string name="file_viewer_copy_contents">Tartalom másolása</string>
+    <string name="file_viewer_contents_copied">Tartalom másolva</string>
+    <string name="file_viewer_copy_too_large">Túl nagy a másoláshoz. Oszd meg vagy mentsd el inkább a fájlt.</string>
+    <string name="file_viewer_share_file">Fájl megosztása</string>
+    <string name="file_viewer_save_to_device">Mentés az eszközre</string>
+    <string name="file_viewer_downloading">Fájl letöltése…</string>
+    <string name="file_viewer_download_too_large">Túl nagy a letöltéshez. Legfeljebb %1$s méretű fájlok oszthatók meg vagy menthetők.</string>
+    <string name="file_viewer_download_unavailable">Ez a kiszolgáló nem küldi el a fájl tartalmát.</string>
+    <string name="file_viewer_download_failed">Nem sikerült letölteni a fájlt.</string>
+    <string name="file_viewer_saved">Fájl mentve</string>
+    <string name="file_viewer_save_failed">Nem sikerült menteni a fájlt.</string>
     <string name="file_viewer_wrap_lines">Sortörés</string>
     <string name="file_viewer_wrap_lines_on">Sortörés, bekapcsolva</string>
     <string name="file_viewer_wrap_lines_off">Sortörés, kikapcsolva</string>

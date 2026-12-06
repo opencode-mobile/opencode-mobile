@@ -398,6 +398,17 @@
     <string name="files_no_file_message">खोलिएका फाइलहरू ट्याबका रूपमा रहन्छन्</string>
     <string name="files_path_copied">पथ प्रतिलिपि गरियो</string>
     <string name="file_viewer_copy_path">पथ प्रतिलिपि गर्नुहोस्</string>
+    <string name="file_viewer_copy_contents">सामग्री प्रतिलिपि गर्नुहोस्</string>
+    <string name="file_viewer_contents_copied">सामग्री प्रतिलिपि गरियो</string>
+    <string name="file_viewer_copy_too_large">प्रतिलिपि गर्न धेरै ठूलो छ। बरु फाइल सेयर वा सेभ गर्नुहोस्।</string>
+    <string name="file_viewer_share_file">फाइल सेयर गर्नुहोस्</string>
+    <string name="file_viewer_save_to_device">डिभाइसमा सेभ गर्नुहोस्</string>
+    <string name="file_viewer_downloading">फाइल डाउनलोड हुँदैछ…</string>
+    <string name="file_viewer_download_too_large">डाउनलोड गर्न धेरै ठूलो छ। %1$s सम्मका फाइलहरू सेयर वा सेभ गर्न सकिन्छ।</string>
+    <string name="file_viewer_download_unavailable">यो सर्भरले यो फाइलको सामग्री पठाउँदैन।</string>
+    <string name="file_viewer_download_failed">फाइल डाउनलोड गर्न सकिएन।</string>
+    <string name="file_viewer_saved">फाइल सेभ भयो</string>
+    <string name="file_viewer_save_failed">फाइल सेभ गर्न सकिएन।</string>
     <string name="file_viewer_wrap_lines">लाइनहरू र्‍याप गर्नुहोस्</string>
     <string name="file_viewer_wrap_lines_on">लाइनहरू र्‍याप गर्नुहोस्, अन</string>
     <string name="file_viewer_wrap_lines_off">लाइनहरू र्‍याप गर्नुहोस्, अफ</string>

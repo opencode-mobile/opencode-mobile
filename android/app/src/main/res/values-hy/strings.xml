@@ -398,6 +398,17 @@
     <string name="files_no_file_message">Բացված ֆայլերը մնում են որպես ներդիրներ</string>
     <string name="files_path_copied">Ուղին պատճենված է</string>
     <string name="file_viewer_copy_path">Պատճենել ուղին</string>
+    <string name="file_viewer_copy_contents">Պատճենել բովանդակությունը</string>
+    <string name="file_viewer_contents_copied">Բովանդակությունը պատճենված է</string>
+    <string name="file_viewer_copy_too_large">Պատճենելու համար չափազանց մեծ է։ Փոխարենը կիսվեք ֆայլով կամ պահեք այն։</string>
+    <string name="file_viewer_share_file">Կիսվել ֆայլով</string>
+    <string name="file_viewer_save_to_device">Պահել սարքում</string>
+    <string name="file_viewer_downloading">Ֆայլը ներբեռնվում է…</string>
+    <string name="file_viewer_download_too_large">Ներբեռնելու համար չափազանց մեծ է։ Մինչև %1$s ֆայլերով կարելի է կիսվել կամ պահել։</string>
+    <string name="file_viewer_download_unavailable">Այս սերվերը չի ուղարկում այս ֆայլի բովանդակությունը։</string>
+    <string name="file_viewer_download_failed">Չհաջողվեց ներբեռնել ֆայլը։</string>
+    <string name="file_viewer_saved">Ֆայլը պահված է</string>
+    <string name="file_viewer_save_failed">Չհաջողվեց պահել ֆայլը։</string>
     <string name="file_viewer_wrap_lines">Տողադարձ</string>
     <string name="file_viewer_wrap_lines_on">Տողադարձ՝ միացված</string>
     <string name="file_viewer_wrap_lines_off">Տողադարձ՝ անջատված</string>
