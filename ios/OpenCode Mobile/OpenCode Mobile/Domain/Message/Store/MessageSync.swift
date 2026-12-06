@@ -75,6 +75,13 @@ nonisolated final class MessageSync: @unchecked Sendable {
     /// the newest published frame, and the loader always publishes the store as it is (#1203).
     private let publishLock = NSLock()
     private let retentionSleep: @Sendable (Int) async -> Void
+    /// Paces repeated follow-up reloads (see `requestFollowUpReload`); injected so tests are
+    /// deterministic.
+    private let recoveryDelay: @Sendable (Int) async -> Void
+    /// Pages set aside in a row per slot; a committed page resets it (#1203).
+    private var discardStreakBySlot: [String: Int] = [:]
+    /// A follow-up wake waiting out its backoff, per slot.
+    private var followUpWakeBySlot: [String: Task<Void, Never>] = [:]
 
     init(
         listMessages: @escaping MessageListFetcher,
@@ -87,7 +94,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         eventStagingByteCapacity: Int = messageEventStagingByteCapacity,
         subscriberStopTimeoutMs: Int = LiveStoreRefreshPolicy.subscriberStopTimeoutMs,
         connectionProfileIDProvider: @escaping @Sendable () -> String = { "local" },
-        recoveryDelay _: @escaping @Sendable (Int) async -> Void = { ms in
+        recoveryDelay: @escaping @Sendable (Int) async -> Void = { ms in
             try? await Task.sleep(for: .milliseconds(ms))
         },
         nowMs: @escaping @Sendable () -> Int64 = {
@@ -101,6 +108,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         liveCommitObserver: (@Sendable (LiveCommitStage) -> Void)? = nil
     ) {
         self.retentionSleep = retentionSleep
+        self.recoveryDelay = recoveryDelay
         self.liveCommitObserver = liveCommitObserver
         self.listMessages = listMessages
         self.listMessagePage = listMessagePage ?? { sessionID, directory, query in
@@ -290,6 +298,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lastPublishedFrame.removeValue(forKey: slot)
         lastPublishedRevision.removeValue(forKey: slot)
         followUpPendingBySlot.remove(slot)
+        discardStreakBySlot.removeValue(forKey: slot)
+        let pendingWake = followUpWakeBySlot.removeValue(forKey: slot)
         seedUnconfirmedSlots.remove(slot)
         healthByKey.removeValue(forKey: key)
         catchUpSlots.remove(slot)
@@ -302,6 +312,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         let handlers = transcriptReleaseHandlers
         lock.unlock()
         grace?.cancel()
+        pendingWake?.cancel()
         observation?.finish()
         closeMessageCacheHandle(for: key)
         store.release(sessionID: slot)
@@ -378,6 +389,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lastPublishedFrame.removeAll()
         lastPublishedRevision.removeAll()
         followUpPendingBySlot.removeAll()
+        discardStreakBySlot.removeAll()
+        let pendingWakes = Array(followUpWakeBySlot.values)
+        followUpWakeBySlot.removeAll()
         seedUnconfirmedSlots.removeAll()
         healthByKey.removeAll()
         catchUpSlots.removeAll()
@@ -393,6 +407,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         graceTasks.removeAll()
         lock.unlock()
         graces.forEach { $0.cancel() }
+        pendingWakes.forEach { $0.cancel() }
         stale.forEach { $0.finish() }
         store.clear()
         syncCoordinator.invalidate(nil)
@@ -832,6 +847,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         cacheHandle.note(messages: store.messages(sessionID: key.storeSlot))
                         setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
                         _ = takeSeedUnconfirmed(for: key.storeSlot)
+                        resetDiscardStreak(for: key.storeSlot)
                         yield(.cacheSyncConfirmed)
                         setHealth(.healthy, for: key)
                         DiagnosticLog.info(
@@ -908,12 +924,17 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     }
                 }
                 if pageDiscarded {
-                    // Never report a discarded page as loaded: one more page is fetched now, even
-                    // for a follow-up (as Android's coordinator retries). The live edits are
-                    // already on screen. This repeats only while each page is set aside again (a
-                    // revert in its window, or the compare-and-set running out), one round trip
-                    // per page.
-                    requestFollowUpReload(staging, for: key.storeSlot)
+                    // Never report a discarded page as loaded: one more page is fetched, even for
+                    // a follow-up (as Android's coordinator retries). The live edits are already
+                    // on screen. From the second page set aside in a row, the follow-up waits one
+                    // backoff step, Android's coordinator schedule, so a stream that keeps
+                    // setting pages aside is not re-fetched once per round trip.
+                    let streak = noteDiscard(for: key.storeSlot)
+                    requestFollowUpReload(
+                        staging,
+                        for: key.storeSlot,
+                        afterMs: streak >= 2 ? SyncRetryBackoff.delayMs(attempt: streak - 1) : 0
+                    )
                     return
                 }
                 // The store is the authority once the page is in it: publish it as it is now,
@@ -942,6 +963,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         }
                     }
                 }
+                resetDiscardStreak(for: key.storeSlot)
                 DiagnosticLog.info(
                     .chat,
                     "fullReload session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe) count=\(merged.count) ms=\(elapsedMs(since: started))"
@@ -1213,15 +1235,42 @@ nonisolated final class MessageSync: @unchecked Sendable {
         noteLiveEdit(for: storeSlot) { $0.notePart(messageID: messageID, partID: partID, baseText: base) }
     }
 
-    /// Ends a page's window as discarded and wakes the event loop to reload now, even when this
-    /// load ran on the coordinator while the loop was parked (#1203). Queued events are kept:
-    /// the reload applies them, so the live copy it reconciles has no gaps.
-    private func requestFollowUpReload(_ staging: MessageEventStaging, for storeSlot: String) {
+    /// Ends a page's window and wakes the event loop to reload, even when this load ran on the
+    /// coordinator while the loop was parked (#1203). Queued events are kept: the reload applies
+    /// them, so the live copy it reconciles has no gaps. With `afterMs`, the wake waits that long
+    /// first; a load that starts meanwhile takes over as the follow-up and cancels it.
+    private func requestFollowUpReload(_ staging: MessageEventStaging, for storeSlot: String, afterMs delay: Int = 0) {
+        _ = staging.completeAuthorityWindow(.followUp)
+        let recoveryDelay = self.recoveryDelay
         lock.lock()
         followUpPendingBySlot.insert(storeSlot)
+        let replaced = followUpWakeBySlot.removeValue(forKey: storeSlot)
+        if delay > 0 {
+            followUpWakeBySlot[storeSlot] = Task {
+                await recoveryDelay(delay)
+                guard !Task.isCancelled else { return }
+                staging.requestRecoveryKeepingQueue()
+            }
+        }
         lock.unlock()
-        _ = staging.completeAuthorityWindow(.followUp)
-        staging.requestRecoveryKeepingQueue()
+        replaced?.cancel()
+        if delay <= 0 {
+            staging.requestRecoveryKeepingQueue()
+        }
+    }
+
+    private func noteDiscard(for storeSlot: String) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        let streak = (discardStreakBySlot[storeSlot] ?? 0) + 1
+        discardStreakBySlot[storeSlot] = streak
+        return streak
+    }
+
+    private func resetDiscardStreak(for storeSlot: String) {
+        lock.lock()
+        discardStreakBySlot.removeValue(forKey: storeSlot)
+        lock.unlock()
     }
 
     private func takeSeedUnconfirmed(for storeSlot: String) -> Bool {
@@ -1230,10 +1279,15 @@ nonisolated final class MessageSync: @unchecked Sendable {
         return seedUnconfirmedSlots.remove(storeSlot) != nil
     }
 
+    /// Takes the slot's follow-up: the load starting now is it, so a wake still waiting out its
+    /// backoff is no longer needed.
     private func takeFollowUp(for storeSlot: String) -> Bool {
         lock.lock()
-        defer { lock.unlock() }
-        return followUpPendingBySlot.remove(storeSlot) != nil
+        let wake = followUpWakeBySlot.removeValue(forKey: storeSlot)
+        let isFollowUp = followUpPendingBySlot.remove(storeSlot) != nil
+        lock.unlock()
+        wake?.cancel()
+        return isFollowUp
     }
 
     private enum LiveCommitOutcome {

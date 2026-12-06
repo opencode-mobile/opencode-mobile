@@ -506,6 +506,43 @@ import Testing
         harness.close()
     }
 
+    /// From the second discard in a row on, the follow-up waits one backoff step (as Android's
+    /// coordinator retry does), so a stream that keeps setting pages aside is not re-fetched once
+    /// per round trip. A committed page resets the count.
+    @Test func consecutiveDiscardedFollowUps_backOff_andACommitResetsTheCount() async {
+        let delays = DelayLog()
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false, recoveryDelay: delays.record)
+        await harness.open()
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
+
+        // Three pages in a row are set aside by a revert in their window.
+        for call in 2...4 { harness.pages.hold(call: call) }
+        let refresh = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
+        for call in 2...4 {
+            #expect(await harness.waitUntil { harness.pages.isWaiting(call: call) })
+            await harness.duringLoad([revert("msg-1")])
+            harness.pages.release(call: call)
+        }
+        // The fourth page commits.
+        harness.pages.page = staleCache() + [completed("msg-2", "After the reverts")]
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2"] })
+        #expect(harness.pages.calls == 5)
+        #expect(delays.values == [500, 1_000])
+        _ = await refresh.value
+
+        // After the commit, the next discard follows up at once again.
+        harness.pages.hold(call: 6)
+        let again = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 6) })
+        await harness.duringLoad([revert("msg-1")])
+        harness.pages.page = staleCache() + [completed("msg-2", "After the reverts"), completed("msg-3", "Later")]
+        harness.pages.release(call: 6)
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3"] })
+        #expect(delays.values == [500, 1_000])
+        _ = await again.value
+        harness.close()
+    }
+
     // MARK: - Fixtures
 
     private func staleCache() -> [Message] {
@@ -579,11 +616,19 @@ private final class Harness: @unchecked Sendable {
         holdFirst: Bool = true,
         stopTimeoutMs: Int = LiveStoreRefreshPolicy.subscriberStopTimeoutMs,
         olderPage: [Message]? = nil,
+        recoveryDelay: (@Sendable (Int) async -> Void)? = nil,
         onCommit: (@Sendable (LiveCommitStage, SessionMessageEngine) -> Void)? = nil
     ) {
         let pages = GatedPages(page: page)
         if holdFirst { pages.hold(call: 1) }
-        self.init(cache: cache, pages: pages, stopTimeoutMs: stopTimeoutMs, olderPage: olderPage, onCommit: onCommit)
+        self.init(
+            cache: cache,
+            pages: pages,
+            stopTimeoutMs: stopTimeoutMs,
+            olderPage: olderPage,
+            recoveryDelay: recoveryDelay,
+            onCommit: onCommit
+        )
     }
 
     /// `olderPage`, when set, is served behind a cursor on the newest page.
@@ -592,6 +637,7 @@ private final class Harness: @unchecked Sendable {
         pages: GatedPages,
         stopTimeoutMs: Int = LiveStoreRefreshPolicy.subscriberStopTimeoutMs,
         olderPage: [Message]? = nil,
+        recoveryDelay: (@Sendable (Int) async -> Void)? = nil,
         onCommit: (@Sendable (LiveCommitStage, SessionMessageEngine) -> Void)? = nil
     ) {
         self.pages = pages
@@ -614,6 +660,7 @@ private final class Harness: @unchecked Sendable {
             eventStream: stream,
             subscriberStopTimeoutMs: stopTimeoutMs,
             connectionProfileIDProvider: { "local" },
+            recoveryDelay: recoveryDelay ?? { ms in try? await Task.sleep(for: .milliseconds(ms)) },
             sessionCache: cache.map { SeedOnlyCache(messages: $0) } ?? NoOpSessionCache.shared,
             liveCommitObserver: onCommit.map { hook in { stage in hook(stage, engine) } }
         )
@@ -778,6 +825,18 @@ private final class HookBox: @unchecked Sendable {
         while Date() < deadline, !predicate() {
             Thread.sleep(forTimeInterval: 0.002)
         }
+    }
+}
+
+/// Records the delays asked of an injected clock and returns at once.
+private final class DelayLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [Int] = []
+
+    var values: [Int] { lock.withLock { recorded } }
+
+    @Sendable func record(_ ms: Int) async {
+        lock.withLock { recorded.append(ms) }
     }
 }
 
