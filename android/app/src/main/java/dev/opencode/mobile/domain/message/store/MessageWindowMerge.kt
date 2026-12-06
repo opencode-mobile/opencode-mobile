@@ -30,6 +30,25 @@ object MessageWindowMerge {
         return prefix + tail + suffix
     }
 
+    /**
+     * The newest page with this session's live edits from the same window on top (#1203): rows
+     * the stream removed stay gone, and rows the stream added that the page does not have yet
+     * stay after it, in the order they arrived. Mirrors iOS `MessageHistoryMerge.reconcileTail`.
+     */
+    fun reconcileTail(
+        local: List<Message>,
+        tail: List<Message>,
+        edits: MessageLiveEdits,
+    ): List<Message> {
+        val page = tail.filter { it.id !in edits.removedMessageIds }
+        val merged = applyTail(local, page).toMutableList()
+        val present = merged.map { it.id }.toHashSet()
+        for (message in local) {
+            if (message.id in edits.messageIds && present.add(message.id)) merged += message
+        }
+        return merged.filter { it.id !in edits.removedMessageIds }
+    }
+
     fun hasOverlap(
         local: List<Message>,
         tail: List<Message>,

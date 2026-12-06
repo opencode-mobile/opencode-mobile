@@ -34,6 +34,20 @@ nonisolated enum MessageHistoryMerge {
         return olderPrefix + tail + newerSuffix
     }
 
+    /// The newest page with this session's live edits from the same window on top (#1203):
+    /// rows the stream removed stay gone, and rows the stream added that the page does not
+    /// have yet stay after it, in the order they arrived.
+    static func reconcileTail(local: [Message], tail: [Message], edits: MessageLiveEdits) -> [Message] {
+        let page = tail.filter { !edits.removedMessageIDs.contains($0.id) }
+        var merged = applyTail(local: local, tail: page)
+        var present = Set(merged.map(\.id))
+        for message in local where edits.messageIDs.contains(message.id) && !present.contains(message.id) {
+            merged.append(message)
+            present.insert(message.id)
+        }
+        return merged.filter { !edits.removedMessageIDs.contains($0.id) }
+    }
+
     static func applyOlder(local: [Message], older: [Message]) -> [Message] {
         let localIDs = Set(local.map(\.id))
         let uniqueOlder = older.filter { !localIDs.contains($0.id) }

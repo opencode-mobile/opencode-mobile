@@ -212,6 +212,18 @@ class InMemoryMessageStore
         }
 
         @Synchronized
+        override fun mergeAuthoritativeIfRevision(
+            sessionId: String,
+            messages: List<Message>,
+            expectedRevision: Long,
+            preserving: MessageLiveEdits,
+        ): Boolean {
+            if (revision(sessionId) != expectedRevision) return false
+            mergeAuthoritativeLocked(sessionId, messages, preserving)
+            return true
+        }
+
+        @Synchronized
         override fun applyTailIfRevision(
             sessionId: String,
             tail: List<Message>,
@@ -1043,6 +1055,7 @@ class InMemoryMessageStore
         private fun mergeAuthoritativeLocked(
             sessionId: String,
             messages: List<Message>,
+            edits: MessageLiveEdits = MessageLiveEdits(),
         ) {
             ensureCaches(sessionId)
             val previousStarts = toolStartTimesLocked(sessionId)
@@ -1052,14 +1065,47 @@ class InMemoryMessageStore
             val now = System.currentTimeMillis()
             val nextParts = mutableMapOf<String, MutableMap<String, MessagePart>>()
             val nextOrders = mutableMapOf<String, MutableList<String>>()
+            // Chunk keys of live parts kept as they are; their unflushed deltas stay with them.
+            val keptLive = mutableSetOf<String>()
 
             for (message in messages) {
                 val restById = linkedMapOf<String, MessagePart>()
                 for (part in message.parts) {
                     val partId = part.stablePartId() ?: continue
+                    if (edits.removedPart(message.id, partId)) continue
                     restById[partId] = resolveSeededTool(part, partId, previousStarts, now)
                 }
                 val prior = existingParts[message.id].orEmpty()
+                if (message.id in edits.messageIds) {
+                    // The window's stream edited this message: its touched parts stay live,
+                    // the page supplies the rest (#1203).
+                    val merged = linkedMapOf<String, MessagePart>()
+                    val order = mutableListOf<String>()
+                    for ((partId, incoming) in restById) {
+                        val live = prior[partId]
+                        merged[partId] =
+                            if (live != null && edits.touchesPart(message.id, partId)) {
+                                val (part, kept) =
+                                    reconcileLivePart(sessionId, message.id, partId, live, incoming, edits.baseText(message.id, partId))
+                                if (kept) chunkKey(message.id, partId)?.let(keptLive::add)
+                                part
+                            } else {
+                                mergePart(live, incoming)
+                            }
+                        order.add(partId)
+                    }
+                    for (partId in existingOrders[message.id] ?: prior.keys.toList()) {
+                        if (partId in merged || !edits.touchesPart(message.id, partId)) continue
+                        val live = prior[partId] ?: continue
+                        merged[partId] = live
+                        order.add(partId)
+                        chunkKey(message.id, partId)?.let(keptLive::add)
+                    }
+                    if (merged.isEmpty()) continue
+                    nextParts[message.id] = merged
+                    nextOrders[message.id] = order
+                    continue
+                }
                 if (restById.isEmpty()) {
                     if (prior.isEmpty()) continue
                     val finished = finishPartsAgainstRest(prior, message)
@@ -1082,16 +1128,46 @@ class InMemoryMessageStore
             partOrders[sessionId] = nextOrders
             // REST is the authority for message info: a live info cached before
             // the reload (a v2 prompt still `waiting`, a partial v2 assistant
-            // info without times) must not shadow the reloaded message.
+            // info without times) must not shadow the reloaded message. Infos the stream
+            // delivered while a page was in flight are applied onto it again by the caller.
             infoCaches[sessionId]!!.clear()
             ignoredPartIds[sessionId]!!.keys.retainAll(incomingIds)
             messageOrders[sessionId] = messages.map { it.id }.toMutableList()
             baseMessages[sessionId] = messages
             reseedRunningContext(sessionId, messages)
-            deltaChunks[sessionId]!!.clear()
-            absorbedReplayChars[sessionId]!!.clear()
+            // Streamed text a kept live part has not flushed yet stays with it.
+            deltaChunks[sessionId]!!.keys.retainAll(keptLive)
+            absorbedReplayChars[sessionId]!!.keys.retainAll(keptLive)
             bumpRevision(sessionId)
         }
+
+        /**
+         * A part the stream touched while the page was in flight, against the page's copy (#1203).
+         *
+         * Text and reasoning follow [MessageLiveEdits.keepsLiveText]. Other parts (tools, files)
+         * are field updates, often partial (v2 `tool.success` names neither the tool nor its
+         * input): the live update applies onto the page's copy, as it would onto any known part.
+         * Mirrors iOS `reconcileLivePart`. Returns the part and whether the live copy stayed.
+         */
+        private fun reconcileLivePart(
+            sessionId: String,
+            messageId: String,
+            partId: String,
+            live: MessagePart,
+            page: MessagePart,
+            base: String,
+        ): Pair<MessagePart, Boolean> =
+            when {
+                live is MessagePart.Text && page is MessagePart.Text -> {
+                    val shown = flattenedText(sessionId, messageId, live)
+                    if (MessageLiveEdits.keepsLiveText(shown, page.text, base)) live to true else page to false
+                }
+                live is MessagePart.Reasoning && page is MessagePart.Reasoning -> {
+                    val shown = flattenedText(sessionId, messageId, partId = partId, baseText = live.text)
+                    if (MessageLiveEdits.keepsLiveText(shown, page.text, base)) live to true else page to false
+                }
+                else -> mergePart(page, live) to false
+            }
 
         private fun finishPartsAgainstRest(
             existing: Map<String, MessagePart>,

@@ -54,6 +54,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
     /// must not commit a late REST page.
     private var runTokenByKey: [MessageSessionKey: UUID] = [:]
     private var transcriptReleaseHandlers: [@Sendable (MessageSessionKey) -> Void] = []
+    /// What each session's own events changed while its REST page is in flight, by store slot.
+    /// Queued and concurrently applied events both land here (#1203).
+    private var windowEditsBySlot: [String: MessageLiveEdits] = [:]
     private let retentionSleep: @Sendable (Int) async -> Void
 
     init(
@@ -758,6 +761,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         @Sendable func loadTail() async throws {
             let generation = syncCoordinator.profileGeneration
             staging.beginAuthorityWindow()
+            beginLiveEdits(for: key.storeSlot)
+            defer { endLiveEdits(for: key.storeSlot) }
             do {
                 let identityBeforeReload = frameIdentity(for: key.storeSlot)
                 let expectedRevision = store.revision(sessionID: key.storeSlot)
@@ -821,6 +826,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     _ = staging.completeAuthorityWindow(.accepted)
                     return
                 }
+                var pageDiscarded = false
                 let overflowed = staging.needsAuthoritativeRecovery
                 if overflowed {
                     OpenCodeLog.messageContent.info(
@@ -837,13 +843,33 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         }
                     }
                 } else {
-                    _ = store.revision(sessionID: key.storeSlot) == expectedRevision &&
-                        applyTailMessages(
+                    var committed = false
+                    if liveEdits(for: key.storeSlot).isEmpty,
+                       store.revision(sessionID: key.storeSlot) == expectedRevision {
+                        committed = applyTailMessages(
                             sessionID: key.storeSlot,
                             tail: page.messages,
                             expectedRevision: expectedRevision,
                             mergeExisting: identityBeforeReload != nil
+                        ) || store.revision(sessionID: key.storeSlot) == expectedRevision
+                    }
+                    // The session's own events changed the store while the page was in flight
+                    // (queued, or applied by the event loop meanwhile). The page still commits;
+                    // their edits are kept on top (#1203).
+                    if !committed {
+                        pageDiscarded = !commitTail(page.messages, sessionID: key.storeSlot)
+                    }
+                    if pageDiscarded {
+                        OpenCodeLog.messageContent.info(
+                            "fullReload page discarded session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe)"
                         )
+                    }
+                }
+                if pageDiscarded {
+                    // Never report a discarded page as loaded: recovery reloads right away.
+                    // The live edits are already on screen.
+                    _ = staging.completeAuthorityWindow(.discarded)
+                    return
                 }
                 let merged = store.messages(sessionID: key.storeSlot)
                 let nextIdentity = MessageFrameIdentity.of(
@@ -1075,6 +1101,88 @@ nonisolated final class MessageSync: @unchecked Sendable {
             olderCursorBySlot.removeValue(forKey: storeSlot)
         }
         hasOlderBySlot[storeSlot] = page.hasOlder
+    }
+
+    private func beginLiveEdits(for storeSlot: String) {
+        lock.lock()
+        windowEditsBySlot[storeSlot] = MessageLiveEdits()
+        lock.unlock()
+    }
+
+    private func liveEdits(for storeSlot: String) -> MessageLiveEdits {
+        lock.lock()
+        defer { lock.unlock() }
+        return windowEditsBySlot[storeSlot] ?? MessageLiveEdits()
+    }
+
+    private func endLiveEdits(for storeSlot: String) {
+        lock.lock()
+        windowEditsBySlot.removeValue(forKey: storeSlot)
+        lock.unlock()
+    }
+
+    /// Notes an edit from this session's stream while a page for it is in flight. Called before
+    /// the edit reaches the store (see `commitTail`).
+    private func noteLiveEdit(for storeSlot: String, _ note: (inout MessageLiveEdits) -> Void) {
+        lock.lock()
+        if var edits = windowEditsBySlot[storeSlot] {
+            note(&edits)
+            windowEditsBySlot[storeSlot] = edits
+        }
+        lock.unlock()
+    }
+
+    /// Notes a part edit, with the part's shown text before the window's first edit to it.
+    private func noteLivePart(for storeSlot: String, messageID: String, partID: String) {
+        lock.lock()
+        let isNew = windowEditsBySlot[storeSlot]?.isNewPart(messageID: messageID, partID: partID) ?? false
+        lock.unlock()
+        let base: String? = isNew
+            ? store.message(sessionID: storeSlot, messageID: messageID)?.parts.lazy.compactMap { part -> String? in
+                switch part {
+                case .text(let text) where text.id == partID: text.text
+                case .reasoning(let reasoning) where reasoning.id == partID: reasoning.text
+                default: nil
+                }
+            }.first
+            : nil
+        noteLiveEdit(for: storeSlot) { $0.notePart(messageID: messageID, partID: partID, baseText: base) }
+    }
+
+    /// Commits a REST page underneath the edits the session's own stream made while the page
+    /// was in flight (#1203). The merge is recomputed from the current store on every attempt,
+    /// so a write that lands in between only costs a retry. False when the page could not be
+    /// committed and a follow-up reload must settle the transcript.
+    private func commitTail(_ page: [Message], sessionID: String) -> Bool {
+        for _ in 0..<8 {
+            // Read in this order. Edits are noted before they reach the store, so every edit
+            // already in `revision` is in `edits`; a later one fails the commit and is picked
+            // up on the retry.
+            let revision = store.revision(sessionID: sessionID)
+            let edits = liveEdits(for: sessionID)
+            guard !edits.requiresReload else { return false }
+            let local = store.messages(sessionID: sessionID)
+            // Rows the stream edited are reconciled part by part; only the rest may make the
+            // page look behind the store (then the store is ahead and stays).
+            let untouchedLocal = local.filter { !edits.messageIDs.contains($0.id) }
+            let untouchedPage = page.filter { !edits.messageIDs.contains($0.id) }
+            guard MessageHistoryMerge.shouldAcceptTail(remote: untouchedPage, local: untouchedLocal) else {
+                return true
+            }
+            let merged = MessageHistoryMerge.reconcileTail(local: local, tail: page, edits: edits)
+            if store.mergeAuthoritativeIfRevision(
+                sessionID: sessionID,
+                messages: merged,
+                expectedRevision: revision,
+                preserving: edits
+            ) {
+                for info in edits.infoUpdates {
+                    _ = store.apply(sessionID: sessionID, patch: .infoUpdated(info))
+                }
+                return true
+            }
+        }
+        return false
     }
 
     private func applyTailMessages(
@@ -1339,67 +1447,84 @@ nonisolated final class MessageSync: @unchecked Sendable {
         _ = store.apply(sessionID: key.storeSlot, patch: patch)
     }
 
+    @discardableResult
     private func handleMessageUpdated(
         event: OpencodeEvent,
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
-    ) {
+    ) -> SessionChangeSet? {
         guard let props = event.rawProperties,
               let infoDict = props["info"]?.dictionaryValue
-        else { return }
+        else { return nil }
+        if let messageID = infoDict["id"]?.stringValue {
+            noteLiveEdit(for: key.storeSlot) { $0.noteInfo(messageID: messageID, info: infoDict) }
+        }
 
-        guard case .changed(let changeSet) = store.apply(sessionID: key.storeSlot, patch: .infoUpdated(infoDict)) else { return }
+        guard case .changed(let changeSet) = store.apply(sessionID: key.storeSlot, patch: .infoUpdated(infoDict)) else { return nil }
         MessagePipelineProbe.emit(.reducerCommitted)
         emitLiveMessages(key: key, changeSet: changeSet, publishMessages: publishMessages)
+        return changeSet
     }
 
+    @discardableResult
     private func handleMessagePartUpdated(
         event: OpencodeEvent,
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
-    ) {
+    ) -> SessionChangeSet? {
         guard let props = event.rawProperties,
               let partDict = props["part"]?.dictionaryValue
-        else { return }
+        else { return nil }
+        if let messageID = partDict["messageID"]?.stringValue, let partID = partDict["id"]?.stringValue {
+            noteLivePart(for: key.storeSlot, messageID: messageID, partID: partID)
+        }
 
         guard case .changed(let changeSet) = store.apply(
             sessionID: key.storeSlot,
             patch: .partUpdated(part: partDict, delta: props["delta"]?.stringValue)
-        ) else { return }
+        ) else { return nil }
         MessagePipelineProbe.emit(.reducerCommitted)
         emitLiveMessages(key: key, changeSet: changeSet, publishMessages: publishMessages)
+        return changeSet
     }
 
+    @discardableResult
     private func handleMessagePartDelta(
         event: OpencodeEvent,
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
-    ) {
-        guard let props = event.rawProperties else { return }
+    ) -> SessionChangeSet? {
+        guard let props = event.rawProperties else { return nil }
         let field = props["field"]?.stringValue
-        guard field == "text" || field == "reasoning" || field == "input" else { return }
+        guard field == "text" || field == "reasoning" || field == "input" else { return nil }
         guard let messageID = props["messageID"]?.stringValue,
               let partID = props["partID"]?.stringValue,
               let delta = props["delta"]?.stringValue
-        else { return }
+        else { return nil }
+        noteLivePart(for: key.storeSlot, messageID: messageID, partID: partID)
 
         guard case .changed(let changeSet) = store.apply(
             sessionID: key.storeSlot,
             patch: .partDelta(messageID: messageID, partID: partID, delta: delta)
-        ) else { return }
+        ) else { return nil }
         MessagePipelineProbe.emit(.reducerCommitted)
         emitLiveMessages(key: key, changeSet: changeSet, publishMessages: publishMessages)
+        return changeSet
     }
 
+    @discardableResult
     private func handleMessageRemoved(
         event: OpencodeEvent,
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
-    ) {
-        guard let messageID = event.rawProperties?["messageID"]?.stringValue else { return }
-        guard case .changed(let changeSet) = store.apply(sessionID: key.storeSlot, patch: .removed(messageID: messageID)) else { return }
+    ) -> SessionChangeSet? {
+        guard let messageID = event.rawProperties?["messageID"]?.stringValue else { return nil }
+        // A removal counts even when the store never held the row: an in-flight page may.
+        noteLiveEdit(for: key.storeSlot) { $0.noteRemovedMessage(messageID) }
+        guard case .changed(let changeSet) = store.apply(sessionID: key.storeSlot, patch: .removed(messageID: messageID)) else { return nil }
         MessagePipelineProbe.emit(.reducerCommitted)
         emitLiveMessages(key: key, changeSet: changeSet, publishMessages: publishMessages)
+        return changeSet
     }
 
     /// Drops the reverted message and everything after it; false when the revert
@@ -1411,6 +1536,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         publishMessages: @escaping @Sendable ([Message]) -> Void
     ) -> Bool {
         guard let messageID = event.rawProperties?["messageID"]?.stringValue else { return true }
+        noteLiveEdit(for: key.storeSlot) { $0.noteRevert() }
         guard case .changed(let changeSet) = store.apply(
             sessionID: key.storeSlot,
             patch: .removedFrom(messageID: messageID)
@@ -1420,22 +1546,25 @@ nonisolated final class MessageSync: @unchecked Sendable {
         return true
     }
 
+    @discardableResult
     private func handleMessagePartRemoved(
         event: OpencodeEvent,
         key: MessageSessionKey,
         publishMessages: @escaping @Sendable ([Message]) -> Void
-    ) {
+    ) -> SessionChangeSet? {
         guard let props = event.rawProperties,
               let messageID = props["messageID"]?.stringValue,
               let partID = props["partID"]?.stringValue
-        else { return }
+        else { return nil }
+        noteLiveEdit(for: key.storeSlot) { $0.noteRemovedPart(messageID: messageID, partID: partID) }
 
         guard case .changed(let changeSet) = store.apply(
             sessionID: key.storeSlot,
             patch: .partRemoved(messageID: messageID, partID: partID)
-        ) else { return }
+        ) else { return nil }
         MessagePipelineProbe.emit(.reducerCommitted)
         emitLiveMessages(key: key, changeSet: changeSet, publishMessages: publishMessages)
+        return changeSet
     }
 
     private func requiresFullReloadForRestSeededPartUpdate(event: OpencodeEvent, key: MessageSessionKey) -> Bool {

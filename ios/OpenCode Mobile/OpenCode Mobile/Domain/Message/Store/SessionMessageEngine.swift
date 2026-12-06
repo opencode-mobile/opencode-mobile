@@ -41,6 +41,20 @@ nonisolated final class SessionMessageEngine: @unchecked Sendable {
         )
     }
 
+    func mergeAuthoritativeIfRevision(
+        sessionID: String,
+        messages: [Message],
+        expectedRevision: UInt64,
+        preserving edits: MessageLiveEdits
+    ) -> Bool {
+        store.mergeAuthoritativeIfRevision(
+            sessionID: sessionID,
+            messages: messages,
+            expectedRevision: expectedRevision,
+            preserving: edits
+        )
+    }
+
     func prependOlderIfRevision(
         sessionID: String,
         older: [Message],
