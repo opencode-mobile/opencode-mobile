@@ -4,7 +4,11 @@ import Testing
 
 /// #1203 review follow-ups: committing the open-time (or coordinator-driven) REST page under the
 /// session's own live edits. Mirrors Android `MessageSyncOpenLoadLiveEditsTest`.
-@Suite struct MessageSyncLiveEditsTests {
+/// Serialized: three race tests hold one interleaving in place by waiting on a semaphore inside a
+/// synchronous commit hook (production calls the hook from synchronous code, outside every lock).
+/// That parks a cooperative-pool thread until the other side signals. Run in parallel, several
+/// parked threads starved the other MessageSync suites running alongside, which then timed out.
+@Suite(.serialized) struct MessageSyncLiveEditsTests {
     private static let session = "ses-1"
     private static let directory = "/repo"
     private static let slot = "local\u{1f}/repo\u{1f}ses-1"
