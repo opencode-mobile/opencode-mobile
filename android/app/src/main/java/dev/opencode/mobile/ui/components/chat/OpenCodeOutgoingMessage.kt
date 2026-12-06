@@ -113,11 +113,12 @@ private fun OutgoingLimitedTextLayout(
         val height = texts.sumOf { it.height } + (row?.height ?: 0)
         layout(width, height) {
             var y = 0
+            // The text reads from the start edge when the row is wider (#1198).
             texts.forEach { text ->
-                text.place(width - text.width, y)
+                text.placeRelative(0, y)
                 y += text.height
             }
-            row?.place(0, y)
+            row?.placeRelative(0, y)
         }
     }
 }

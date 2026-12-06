@@ -219,7 +219,7 @@ struct OpenCodeOutgoingMessage: View {
         // hugs its text; the row alone would stretch it to the full width. Rendered markdown
         // takes the full width as in an uncut bubble, so it keeps the plain stack.
         let layout = limit == nil || rendersMarkdown
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(OutgoingLimitedTextLayout(spacing: 8))
         return layout {
             if !text.isEmpty {
@@ -332,7 +332,8 @@ struct OpenCodeOutgoingMessage: View {
             Text(attributedCommandDisplayText(text))
                 .openCodeFont(.body)
                 .foregroundStyle(OpenCodeColors.textStrong)
-                .multilineTextAlignment(.trailing)
+                // The bubble sits on the trailing side; its lines read from the leading edge (#1198).
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -351,13 +352,14 @@ private struct OutgoingLimitedTextLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        // Trailing, as the bubble's text sits when the row is the wider of the two.
+        // Leading, as the bubble's text reads when the row is the wider of the two (#1198).
+        // SwiftUI mirrors a custom layout's placements for right-to-left.
         var y = bounds.minY
         for subview in subviews {
             let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             subview.place(
-                at: CGPoint(x: bounds.maxX, y: y),
-                anchor: .topTrailing,
+                at: CGPoint(x: bounds.minX, y: y),
+                anchor: .topLeading,
                 proposal: ProposedViewSize(width: bounds.width, height: size.height)
             )
             y += size.height + spacing
