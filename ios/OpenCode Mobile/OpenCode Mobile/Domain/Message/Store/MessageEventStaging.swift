@@ -34,6 +34,9 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
     private var racedDuringAuthorityWindow = false
     private var pendingRecoveryWhileIdle = false
     private var pendingEvaluate: String?
+    /// A follow-up reload was requested while the consumer was busy: the next dequeue returns
+    /// `.recoveryRequired` before anything queued.
+    private var recoveryRequestedFirst = false
 
     /// Test-only: this session's events offered to staging so far (see
     /// `MessageSync.stagedEventCount`).
@@ -105,6 +108,11 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
 
     func dequeue() async -> Item? {
         lock.lock()
+        if recoveryRequestedFirst {
+            recoveryRequestedFirst = false
+            lock.unlock()
+            return .recoveryRequired
+        }
         if let reason = pendingEvaluate {
             pendingEvaluate = nil
             lock.unlock()
@@ -169,7 +177,8 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
 
     /// Wakes the consumer to run recovery before anything still queued, without dropping the
     /// queue: the recovery reload applies those events itself (`takeQueuedIncrementalEvents`).
-    /// When the queue is full, the next dequeued event starts recovery instead.
+    /// A parked consumer is woken now; a busy one gets recovery on its next dequeue, however
+    /// full the queue is.
     func requestRecoveryKeepingQueue() {
         lock.lock()
         guard !isFinished else {
@@ -179,10 +188,8 @@ nonisolated final class MessageEventStaging: @unchecked Sendable {
         var resume: (CheckedContinuation<Item?, Never>, Item)?
         if !waiters.isEmpty {
             resume = (waiters.removeFirst(), .recoveryRequired)
-        } else if count < buffer.count {
-            head = (head - 1 + buffer.count) % buffer.count
-            buffer[head] = .recoveryRequired
-            count += 1
+        } else {
+            recoveryRequestedFirst = true
         }
         lock.unlock()
         resumeWaiter(resume)

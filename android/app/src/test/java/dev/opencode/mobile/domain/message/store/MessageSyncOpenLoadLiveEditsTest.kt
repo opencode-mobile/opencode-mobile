@@ -450,13 +450,14 @@ class MessageSyncOpenLoadLiveEditsTest {
     fun livePublishWhileTheLoaderPublishesItsPage_keepsThePagesRows() =
         runTest(testDispatcher) {
             lateinit var run: Run
+            var armed = false
             var fired = false
             run =
                 open(
                     cache = null,
                     pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
                     onCommit = { stage, _ ->
-                        if (stage == LiveCommitStage.Framed && run.loads() == 2 && !fired) {
+                        if (stage == LiveCommitStage.Framed && armed && !fired) {
                             fired = true
                             run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
                             // Lets the event consumer run before the loader publishes.
@@ -467,6 +468,7 @@ class MessageSyncOpenLoadLiveEditsTest {
             streamingWindow().forEach(run.events::emit)
             run.settle()
             assertEquals("Wo", run.frames.last().last().text)
+            armed = true
             val held = run.hold(2)
             val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
             runCurrent()
@@ -542,6 +544,97 @@ class MessageSyncOpenLoadLiveEditsTest {
             run.stop()
         }
 
+    /** 2: the no-edits fast path also publishes under the lock a live frame builds on. */
+    @Test
+    fun livePublishWhileAPlainPageIsPublished_keepsBoth() =
+        runTest(testDispatcher) {
+            lateinit var run: Run
+            var armed = false
+            var fired = false
+            run =
+                open(
+                    cache = null,
+                    pageFor = { if (it == 1) staleCache() else pageWithRunning("Work") },
+                    onCommit = { stage, _ ->
+                        if (stage == LiveCommitStage.Framed && armed && !fired) {
+                            fired = true
+                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
+                            delay(10)
+                        }
+                    },
+                )
+            assertEquals(listOf("msg-1"), run.frames.last().map { it.id })
+            armed = true
+            val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
+            run.settle()
+            assertTrue(fired)
+            // A live change to another existing message is spliced onto the published frame.
+            run.emit(deltaEvent("prt-3", "msg-3", "?"))
+            val frame = run.frames.last()
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), frame.map { it.id })
+            assertEquals("Next?", frame.first { it.id == "msg-3" }.text)
+            assertEquals("Work!", frame.first { it.id == "msg-4" }.text)
+            refresh.cancel()
+            run.stop()
+        }
+
+    /** 2: an older-page load publishes under the same lock as live frames. */
+    @Test
+    fun livePublishWhileAnOlderPageLoads_keepsBoth() =
+        runTest(testDispatcher) {
+            lateinit var run: Run
+            var armed = false
+            var fired = false
+            val tail =
+                listOf(
+                    textMessage("msg-3", MessageRole.User, "prt-3", "Next", sentAt = 4),
+                    textMessage("msg-4", MessageRole.Assistant, "prt-4", "Wo", sentAt = 5, streaming = true),
+                )
+            run =
+                open(
+                    cache = null,
+                    pageFor = { tail },
+                    olderPage = staleCache() + completed("msg-2", "Earlier reply"),
+                    onCommit = { stage, _ ->
+                        if (stage == LiveCommitStage.Framed && armed && !fired) {
+                            fired = true
+                            run.events.emit(deltaEvent("prt-4", "msg-4", "!"))
+                            delay(10)
+                        }
+                    },
+                )
+            assertEquals(listOf("msg-3", "msg-4"), run.frames.last().map { it.id })
+            armed = true
+            val older = run.sync.loadOlderMessages("ses-1", "/repo")
+            run.settle()
+            assertTrue(fired)
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), older.messages.map { it.id })
+            run.emit(deltaEvent("prt-3", "msg-3", "?"))
+            val frame = run.frames.last()
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), frame.map { it.id })
+            assertEquals("Wo!", frame.first { it.id == "msg-4" }.text)
+            run.stop()
+        }
+
+    /** A seed a plain page confirmed is not confirmed again by a later live-edits commit. */
+    @Test
+    fun seedConfirmedByAPlainPage_isNotConfirmedAgainLater() =
+        runTest(testDispatcher) {
+            val run =
+                openFromStaleCache(page = serverPageMidStream(), laterPage = pageWithRunning("Working")) { }
+            assertEquals(listOf("msg-1", "msg-2", "msg-3", "msg-4"), run.frames.last().map { it.id })
+            val held = run.hold(2)
+            val refresh = launch { runCatching { run.sync.refreshMessages("ses-1", "/repo") } }
+            runCurrent()
+            run.emit(deltaEvent("prt-4", "msg-4", "ing"))
+            held.complete(Unit)
+            run.settle()
+            assertEquals("Working", run.frames.last().last().text)
+            assertEquals("updates=${run.updates}", 0, run.updates.count { it == "confirmed" })
+            refresh.cancel()
+            run.stop()
+        }
+
     private class Run(
         val frames: List<List<Message>>,
         val updates: List<String>,
@@ -564,6 +657,7 @@ class MessageSyncOpenLoadLiveEditsTest {
         cache: List<Message>?,
         pageFor: (load: Int) -> List<Message>,
         holds: Set<Int> = emptySet(),
+        olderPage: List<Message>? = null,
         onCommit: (suspend (LiveCommitStage, SessionMessageEngine) -> Unit)? = null,
     ): Run {
         val gates = holds.associateWith { CompletableDeferred<Unit>() }.toMutableMap()
@@ -578,9 +672,13 @@ class MessageSyncOpenLoadLiveEditsTest {
                     loads += 1
                     val load = loads
                     gates[load]?.await()
-                    MessagePage(messages = pageFor(load), olderCursor = null, hasOlder = false)
+                    if (olderPage != null) {
+                        MessagePage(messages = pageFor(load), olderCursor = "older-1", hasOlder = true)
+                    } else {
+                        MessagePage(messages = pageFor(load), olderCursor = null, hasOlder = false)
+                    }
                 },
-                listOlderMessages = { _, _, _ -> MessagePage(emptyList(), null, false) },
+                listOlderMessages = { _, _, _ -> MessagePage(olderPage.orEmpty(), null, false) },
                 engine = engine,
                 eventStream = eventStream,
                 liveStoreScope = scope,

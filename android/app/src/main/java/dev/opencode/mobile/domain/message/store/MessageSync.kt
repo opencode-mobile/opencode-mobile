@@ -100,6 +100,12 @@ class MessageSync(
     private var closedCounter = 0L
     private val lastIdentities = ConcurrentHashMap<String, MessageFrameIdentity>()
     private val lastPublishedFrames = ConcurrentHashMap<String, List<Message>>()
+
+    // Held while the published frame is recorded and emitted: by the event consumer while it builds
+    // a live frame on the published one, and by every path that publishes the store's transcript
+    // (a committed page, an older page, split-turn backfill, a hydrated image, the cache seed).
+    // A live frame then either goes out first and is replaced, or builds on that frame (#1203).
+    private val publishMutexes = ConcurrentHashMap<String, Mutex>()
     private val healthByKey = ConcurrentHashMap<MessageSessionKey, MessageSyncHealth>()
     private val catchUpSlots = MutableStateFlow<Set<String>>(emptySet())
     private val messageCacheHandles = ConcurrentHashMap<MessageSessionKey, SessionMessageCacheHandle>()
@@ -261,6 +267,7 @@ class MessageSync(
         val storeSlot = key.storeSlot
         lastIdentities.remove(storeSlot)
         lastPublishedFrames.remove(storeSlot)
+        publishMutexes.remove(storeSlot)
         historyWindows.remove(storeSlot)
         extraPublishes.remove(storeSlot)
         awaitingCacheSyncConfirm.remove(storeSlot)
@@ -318,10 +325,13 @@ class MessageSync(
             while (!applied) {
                 applied = engine.prependOlderIfRevision(storeSlot, page.messages, engine.revision(storeSlot))
             }
-            val after = engine.messages(storeSlot)
-            val added = after.count { it.id !in beforeIds }
             rememberHistoryWindow(storeSlot, page)
-            rememberPublishedFrame(storeSlot, after)
+            val after =
+                withStoreFrame(storeSlot) { after, revision ->
+                    rememberPublishedFrame(storeSlot, after, revision)
+                    after
+                }
+            val added = after.count { it.id !in beforeIds }
             return OlderLoadResult(after, historyWindow(storeSlot).hasOlder, addedCount = added)
         } finally {
             olderLoadsInFlight.remove(storeSlot)
@@ -353,16 +363,18 @@ class MessageSync(
         val message = fetch(key.sessionId, key.directory.ifEmpty { null }, owner?.id ?: messageId)
         val image = message.imageWithData(imageId) ?: throw NoSuchElementException("image not in message")
         if (engine.hydrateMedia(storeSlot, listOf(message))) {
-            val merged = engine.messages(storeSlot)
-            rememberPublishedFrame(storeSlot, merged)
-            messageCacheHandles[key]?.note(merged)
-            extraPublishFlow(storeSlot).tryEmit(
-                MessageListUpdate.Messages(
-                    messages = merged,
-                    isFromCache = storeSlot in awaitingCacheSyncConfirm,
-                    hasOlder = historyWindow(storeSlot).hasOlder,
-                ),
-            )
+            publishMutex(storeSlot).withLock {
+                val (merged, revision) = consistentFrame(storeSlot)
+                rememberPublishedFrame(storeSlot, merged, revision)
+                messageCacheHandles[key]?.note(merged)
+                extraPublishFlow(storeSlot).tryEmit(
+                    MessageListUpdate.Messages(
+                        messages = merged,
+                        isFromCache = storeSlot in awaitingCacheSyncConfirm,
+                        hasOlder = historyWindow(storeSlot).hasOlder,
+                    ),
+                )
+            }
         }
         return image
     }
@@ -568,12 +580,6 @@ class MessageSync(
                 java.util.concurrent.atomic
                     .AtomicBoolean(false)
 
-            // Held while a frame is built against the published one and published: by the event
-            // consumer for live frames, and by the loader publishing a page committed under live
-            // edits. A live frame then always builds on the newest published frame, and the
-            // loader always publishes the store as it is (#1203).
-            val publishMutex = Mutex()
-
             // Set when a load asks for a follow-up page; the next load takes it. A follow-up never
             // asks for another, so lossy commits cannot chain (#1203).
             val followUpPending =
@@ -665,6 +671,26 @@ class MessageSync(
                 sendCacheSyncConfirmed()
             }
 
+            /**
+             * Publishes the store's transcript after a committed page, under the publish lock, so a
+             * live frame built on the frame from before the commit cannot hide the page's rows
+             * (#1203). Only a changed frame is emitted (a merge bumps the revision even when the
+             * tail is byte-identical). Under live edits the page confirms the cache whichever way it
+             * was published; otherwise a new frame is the confirmation, as before. Either way the
+             * seed is confirmed at most once.
+             */
+            suspend fun publishCommittedPage(underLiveEdits: Boolean) {
+                withStoreFrame(storeSlot) { frame, revision ->
+                    val awaiting = awaitingCacheSyncConfirm.remove(storeSlot)
+                    val seedPending = seedUnconfirmed.getAndSet(false)
+                    val changed = frame != lastPublishedFrames[storeSlot]
+                    rememberPublishedFrame(storeSlot, frame, revision)
+                    if (changed) emitMessages(frame)
+                    val confirm = if (underLiveEdits) awaiting || seedPending else awaiting && !changed
+                    if (confirm) sendCacheSyncConfirmed()
+                }
+            }
+
             suspend fun requestCatchUp() {
                 if (!observationStillCurrent()) return
                 syncCoordinator.invalidate(projection)
@@ -678,8 +704,6 @@ class MessageSync(
                     try {
                         val loadStamp = syncCoordinator.loadStamp()
                         applyQueuedIncrementalEvents()
-                        val previous = lastIdentities[storeSlot]
-                        val previousFrame = lastPublishedFrames[storeSlot]
                         val windowEdits = MessageLiveEdits()
                         collectingEdits.set(windowEdits)
                         when (
@@ -714,18 +738,7 @@ class MessageSync(
                                     // The store is the authority once the page is in it: publish it
                                     // as it is now, under the publish lock, so a live frame built on
                                     // the pre-commit frame cannot hide the page's rows.
-                                    publishMutex.withLock {
-                                        val (frame, revision) = consistentFrame(storeSlot)
-                                        liveCommitObserver?.invoke(LiveCommitStage.Framed)
-                                        val confirmsCache =
-                                            awaitingCacheSyncConfirm.remove(storeSlot) or seedUnconfirmed.getAndSet(false)
-                                        val changed = frame != lastPublishedFrames[storeSlot]
-                                        rememberPublishedFrame(storeSlot, frame, revision)
-                                        if (changed) emitMessages(frame)
-                                        // A committed page confirms the cache whichever way it was
-                                        // published.
-                                        if (confirmsCache) sendCacheSyncConfirmed()
-                                    }
+                                    publishCommittedPage(underLiveEdits = true)
                                     if (result.needsFollowUpReload && !isFollowUp) {
                                         // The page is on screen, but a live delta it may lack needs
                                         // one more page. A follow-up that is lossy again keeps its
@@ -741,23 +754,11 @@ class MessageSync(
                                     healthByKey[key] = MessageSyncHealth.Fresh
                                     return@register
                                 }
-                                val messages =
-                                    when (result) {
-                                        is ReloadResult.Accepted -> result.messages
-                                        is ReloadResult.Discarded -> result.messages
-                                        is ReloadResult.Failure -> error("unreachable")
-                                    }
                                 if (result is ReloadResult.Accepted && result.confirmedWithoutPublish) {
                                     confirmCacheSyncIfAwaiting()
-                                } else if (
-                                    previous != frameIdentity(storeSlot, messages) &&
-                                    messages != previousFrame
-                                ) {
-                                    // Merge bumps the engine revision even when the tail is byte-identical;
-                                    // only repaint when the frame itself changed (matches iOS).
-                                    emitMessages(messages)
+                                    seedUnconfirmed.set(false)
                                 } else {
-                                    confirmCacheSyncIfAwaiting()
+                                    publishCommittedPage(underLiveEdits = false)
                                 }
                                 backfillSplitTurnIfNeeded(
                                     key,
@@ -965,14 +966,18 @@ class MessageSync(
                     }
                     "session.idle" -> {
                         engine.finishStreamingText(storeSlot)
-                        val recovered = engine.messages(storeSlot)
-                        if (markChanged(storeSlot, recovered)) {
-                            logI(
-                                "observeMessages emit session=${key.sessionId} count=${recovered.size} " +
-                                    "source=session.idle",
-                            )
-                            emitMessages(recovered)
-                        }
+                        val recovered =
+                            publishMutex(storeSlot).withLock {
+                                val recovered = engine.messages(storeSlot)
+                                if (markChanged(storeSlot, recovered)) {
+                                    logI(
+                                        "observeMessages emit session=${key.sessionId} count=${recovered.size} " +
+                                            "source=session.idle",
+                                    )
+                                    emitMessages(recovered)
+                                }
+                                recovered
+                            }
                         if (SessionTranscriptAuthority.lastAssistantNeedsAuthority(recovered) ||
                             idleRacedAuthority.getAndSet(false)
                         ) {
@@ -990,7 +995,7 @@ class MessageSync(
                     }
                 if (!engine.shouldPublishLive(changeSet)) return
                 MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
-                publishMutex.withLock {
+                publishMutex(storeSlot).withLock {
                     val frame =
                         engine.frameAfterChange(
                             storeSlot,
@@ -1015,14 +1020,16 @@ class MessageSync(
                 if (seeded != null) {
                     val seedRevision = engine.revision(storeSlot)
                     engine.replaceAllIfRevision(storeSlot, seeded, seedRevision)
-                    val seededMerged = engine.messages(storeSlot)
-                    rememberPublishedFrame(storeSlot, seededMerged)
-                    logI(
-                        "observeMessages emit session=${key.sessionId} count=${seededMerged.size} " +
-                            "source=cache-seed",
-                    )
-                    seedUnconfirmed.set(true)
-                    emitMessages(seededMerged, isFromCache = true)
+                    publishMutex(storeSlot).withLock {
+                        val seededMerged = engine.messages(storeSlot)
+                        rememberPublishedFrame(storeSlot, seededMerged)
+                        logI(
+                            "observeMessages emit session=${key.sessionId} count=${seededMerged.size} " +
+                                "source=cache-seed",
+                        )
+                        seedUnconfirmed.set(true)
+                        emitMessages(seededMerged, isFromCache = true)
+                    }
                     MessagePipelineProbe.emit(MessagePipelineProbe.Marker.DisplayFramePublished)
                 }
 
@@ -1146,10 +1153,11 @@ class MessageSync(
                 applied = engine.prependOlderIfRevision(storeSlot, older.messages, engine.revision(storeSlot))
             }
             rememberHistoryWindow(storeSlot, older)
-            val merged = engine.messages(storeSlot)
-            rememberPublishedFrame(storeSlot, merged)
-            logI("splitTurnBackfill session=${key.sessionId} extra=${extra + 1} count=${merged.size}")
-            emitMessages(merged)
+            withStoreFrame(storeSlot) { merged, revision ->
+                rememberPublishedFrame(storeSlot, merged, revision)
+                logI("splitTurnBackfill session=${key.sessionId} extra=${extra + 1} count=${merged.size}")
+                emitMessages(merged)
+            }
             extra += 1
         }
     }
@@ -1201,9 +1209,8 @@ class MessageSync(
             )
             MessagePipelineProbe.emit(MessagePipelineProbe.Marker.ReducerCommitted)
             if (hydrated) {
-                val merged = engine.messages(storeSlot)
-                rememberPublishedFrame(storeSlot, merged)
-                return ReloadResult.Accepted(merged)
+                // The caller publishes the frame under the publish lock.
+                return ReloadResult.Accepted(engine.messages(storeSlot))
             }
             return ReloadResult.Accepted(local, confirmedWithoutPublish = true)
         }
@@ -1222,8 +1229,8 @@ class MessageSync(
             // Within a page's window a lost revision race means live edits landed meanwhile:
             // reconcile below instead of setting the page aside (#1203).
             if (edits == null || applied || engine.revision(storeSlot) == expectedRevision) {
+                // The caller publishes the frame under the publish lock.
                 val merged = engine.messages(storeSlot)
-                rememberPublishedFrame(storeSlot, merged)
                 logI(
                     "fullReload session=${key.sessionId} reason=$reason count=${merged.size} ms=$elapsedMs",
                 )
@@ -1259,6 +1266,22 @@ class MessageSync(
         /** Not committed: a follow-up reload must settle the transcript. */
         Discarded,
     }
+
+    private fun publishMutex(storeSlot: String): Mutex = publishMutexes.computeIfAbsent(storeSlot) { Mutex() }
+
+    /**
+     * Reads the store's transcript and hands it to [block] under the publish lock, for a path that
+     * records or emits it as the published frame (#1203). [block] must not take the lock again.
+     */
+    private suspend fun <T> withStoreFrame(
+        storeSlot: String,
+        block: suspend (List<Message>, Long) -> T,
+    ): T =
+        publishMutex(storeSlot).withLock {
+            val (frame, revision) = consistentFrame(storeSlot)
+            liveCommitObserver?.invoke(LiveCommitStage.Framed)
+            block(frame, revision)
+        }
 
     /** The store's transcript and the revision it belongs to, read without a write in between. */
     private fun consistentFrame(storeSlot: String): Pair<List<Message>, Long> {

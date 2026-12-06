@@ -399,6 +399,113 @@ import Testing
         #expect(kinds == ["recovery", "a", "b"])
     }
 
+    // MARK: - Round 3
+
+    /// 1: a wake requested while the consumer is busy and the queue is full is not lost.
+    @Test func recoveryWakeWithAFullQueue_isNotLost() async {
+        let staging = MessageEventStaging(capacity: 2, byteCapacity: 1 << 20)
+        staging.enqueue(delta("prt-4", in: "msg-4", "a"), sessionID: "ses-1")
+        staging.enqueue(delta("prt-4", in: "msg-4", "b"), sessionID: "ses-1")
+        staging.requestRecoveryKeepingQueue()
+        staging.finish()
+        var kinds: [String] = []
+        while let item = await staging.dequeue() {
+            switch item {
+            case .recoveryRequired: kinds.append("recovery")
+            case .event(let event, _): kinds.append(event.rawProperties?["delta"]?.stringValue ?? "?")
+            default: kinds.append("other")
+            }
+        }
+        #expect(kinds == ["recovery", "a", "b"])
+    }
+
+    /// 2: an older-page load publishes under the same lock as live frames, so a live delta that
+    /// lands meanwhile is neither hidden by nor hides the older rows.
+    @Test func livePublishWhileAnOlderPageLoads_keepsBoth() async {
+        let box = HookBox()
+        let tail = [
+            Message(
+                id: "msg-3",
+                role: .user,
+                text: "Next",
+                parts: [.text(TextPart(id: "prt-3", text: "Next", isStreaming: false))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 4
+            ),
+            Message(
+                id: "msg-4",
+                role: .assistant,
+                text: "Wo",
+                parts: [.text(TextPart(id: "prt-4", text: "Wo", isStreaming: true))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: 5
+            ),
+        ]
+        let harness = Harness(
+            cache: nil,
+            page: tail,
+            holdFirst: false,
+            olderPage: staleCache() + [completed("msg-2", "Earlier reply")]
+        ) { stage, engine in
+            guard stage == .framed, box.armed, let harness = box.harness, box.fire() else { return }
+            harness.stream.emit(delta("prt-4", in: "msg-4", "!"))
+            box.waitBlocking { engine.messages(sessionID: Self.slot).last?.text == "Wo!" }
+            box.waitBlocking(timeout: 0.3) { harness.frames.latest()?.last?.text == "Wo!" }
+        }
+        box.harness = harness
+        await harness.open()
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-3", "msg-4"] })
+        box.arm()
+        _ = try? await harness.sync.loadOlderMessages(sessionID: Self.session, directory: Self.directory)
+        #expect(box.fired)
+        // A live change to another existing message is spliced onto the published frame, which
+        // must hold both the older rows and the "!".
+        harness.emit([delta("prt-3", in: "msg-3", "?")])
+        #expect(await harness.waitFor { $0.first(where: { $0.id == "msg-3" })?.text == "Next?" })
+        let frame = harness.frames.latest() ?? []
+        #expect(frame.map(\.id) == ["msg-1", "msg-2", "msg-3", "msg-4"])
+        #expect(frame.first(where: { $0.id == "msg-4" })?.text == "Wo!", "frame=\(frame.map { "\($0.id):\($0.text)" })")
+        harness.close()
+    }
+
+    /// 3: a follow-up whose own page is set aside again reloads once more without waiting for
+    /// another session event, and that reload still commits under its live edits: it is not
+    /// sent down the overflow path, and its window's events do not force yet another reload.
+    @Test func followUpThatIsDiscardedAgain_reloadsWithoutAnotherEvent() async {
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false)
+        await harness.open()
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
+        harness.pages.hold(call: 2)
+        harness.pages.hold(call: 3)
+        let refresh = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 2) })
+        harness.emit([revert("msg-1")])
+        #expect(await harness.waitFor { $0.isEmpty })
+        harness.pages.release(call: 2)
+        // The follow-up is in flight; another revert lands in its window.
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 3) })
+        await harness.duringLoad([revert("msg-1")])
+        harness.pages.page = staleCache() + [completed("msg-2", "After the reverts")]
+        harness.pages.hold(call: 4)
+        harness.pages.release(call: 3)
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 4) })
+        // A new reply starts streaming while that reload is in flight.
+        await harness.duringLoad([
+            info("msg-3", role: "assistant"),
+            textPart("prt-3", in: "msg-3", text: ""),
+            delta("prt-3", in: "msg-3", "Hi"),
+        ])
+        harness.pages.release(call: 4)
+        #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2", "msg-3"] && $0.last?.text == "Hi" })
+        harness.emit([delta("prt-3", in: "msg-3", "!")])
+        #expect(await harness.waitFor { $0.last?.text == "Hi!" })
+        #expect(harness.pages.calls == 4)
+        _ = await refresh.value
+        harness.close()
+    }
+
     // MARK: - Fixtures
 
     private func staleCache() -> [Message] {
@@ -471,24 +578,38 @@ private final class Harness: @unchecked Sendable {
         page: [Message],
         holdFirst: Bool = true,
         stopTimeoutMs: Int = LiveStoreRefreshPolicy.subscriberStopTimeoutMs,
+        olderPage: [Message]? = nil,
         onCommit: (@Sendable (LiveCommitStage, SessionMessageEngine) -> Void)? = nil
     ) {
         let pages = GatedPages(page: page)
         if holdFirst { pages.hold(call: 1) }
-        self.init(cache: cache, pages: pages, stopTimeoutMs: stopTimeoutMs, onCommit: onCommit)
+        self.init(cache: cache, pages: pages, stopTimeoutMs: stopTimeoutMs, olderPage: olderPage, onCommit: onCommit)
     }
 
+    /// `olderPage`, when set, is served behind a cursor on the newest page.
     init(
         cache: [Message]?,
         pages: GatedPages,
         stopTimeoutMs: Int = LiveStoreRefreshPolicy.subscriberStopTimeoutMs,
+        olderPage: [Message]? = nil,
         onCommit: (@Sendable (LiveCommitStage, SessionMessageEngine) -> Void)? = nil
     ) {
         self.pages = pages
         stream.setConnectionState(.connected)
         let engine = self.engine
+        let pageFetcher: MessagePageFetcher? = olderPage.map { older in
+            { _, _, query in
+                switch query {
+                case .newest:
+                    MessageHistoryPage(messages: await pages.list(), olderCursor: "older-1", hasOlder: true)
+                case .older:
+                    MessageHistoryPage(messages: older, olderCursor: nil, hasOlder: false)
+                }
+            }
+        }
         sync = MessageSync(
             listMessages: { _, _ in await pages.list() },
+            listMessagePage: pageFetcher,
             store: engine,
             eventStream: stream,
             subscriberStopTimeoutMs: stopTimeoutMs,
@@ -634,7 +755,14 @@ private final class HookBox: @unchecked Sendable {
     private var _fired = false
     var harness: Harness?
 
+    private var _armed = false
+
     var fired: Bool { lock.withLock { _fired } }
+    var armed: Bool { lock.withLock { _armed } }
+
+    func arm() {
+        lock.withLock { _armed = true }
+    }
 
     func fire() -> Bool {
         lock.withLock {

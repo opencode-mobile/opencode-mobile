@@ -474,12 +474,10 @@ nonisolated final class MessageSync: @unchecked Sendable {
             )
         }
         rememberWindow(page, for: key.storeSlot, update: .replace)
-        let result = store.messages(sessionID: key.storeSlot)
-        setPublishedFrame(result, revision: store.revision(sessionID: key.storeSlot), for: key.storeSlot)
-        setIdentity(
-            MessageFrameIdentity.of(messages: result, engineRevision: store.revision(sessionID: key.storeSlot)),
-            for: key.storeSlot
-        )
+        let result = publishStoreFrame(for: key.storeSlot) { result, revision in
+            setPublishedFrame(result, revision: revision, for: key.storeSlot)
+            setIdentity(MessageFrameIdentity.of(messages: result, engineRevision: revision), for: key.storeSlot)
+        }
         return result
     }
 
@@ -824,7 +822,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         // The cache keeps tool images as metadata + thumbnail only; take the
                         // full pictures (and blanked file data URLs) from the fetched page.
                         if store.hydrateMedia(sessionID: key.storeSlot, from: page.messages) {
-                            publishMessages(store.messages(sessionID: key.storeSlot), false)
+                            publishStoreFrame(for: key.storeSlot) { messages, _ in publishMessages(messages, false) }
                         }
                         await applyQueuedIncrementalEvents(
                             staging.takeQueuedIncrementalEvents(),
@@ -910,44 +908,40 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     }
                 }
                 if pageDiscarded {
-                    // Never report a discarded page as loaded. The live edits are already on
-                    // screen. A first discard reloads right away; a follow-up's discard waits for
-                    // the next event's recovery, so reloads cannot chain.
-                    if isFollowUp {
-                        _ = staging.completeAuthorityWindow(.discarded)
-                    } else {
-                        requestFollowUpReload(staging, for: key.storeSlot)
-                    }
+                    // Never report a discarded page as loaded: one more page is fetched now, even
+                    // for a follow-up (as Android's coordinator retries). The live edits are
+                    // already on screen. This repeats only while each page is set aside again (a
+                    // revert in its window, or the compare-and-set running out), one round trip
+                    // per page.
+                    requestFollowUpReload(staging, for: key.storeSlot)
                     return
                 }
                 // The store is the authority once the page is in it: publish it as it is now,
                 // under the publish lock, so a live frame built on the pre-commit frame cannot
                 // land in between and hide the page's rows (#1203).
-                publishLock.lock()
-                let (merged, mergedRevision) = consistentFrame(for: key.storeSlot)
-                liveCommitObserver?(.framed)
-                setIdentity(
-                    MessageFrameIdentity.of(messages: merged, engineRevision: mergedRevision),
-                    for: key.storeSlot
-                )
-                let confirmsCache = takeSeedUnconfirmed(for: key.storeSlot)
-                    || isAwaitingCacheSyncConfirm(for: key.storeSlot)
-                let previous = publishedFrame(for: key.storeSlot)
-                if let previous, previous == merged, !awaitingCache {
-                    setPublishedFrame(merged, revision: mergedRevision, for: key.storeSlot)
-                    cacheHandle.note(messages: merged)
-                    setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
-                    yield(.cacheSyncConfirmed)
-                    setHealth(.healthy, for: key)
-                } else {
-                    publishMessages(merged, false)
-                    if confirmsCache {
-                        // A committed page confirms the cache whichever way it was published.
+                let merged = publishStoreFrame(for: key.storeSlot) { merged, mergedRevision in
+                    setIdentity(
+                        MessageFrameIdentity.of(messages: merged, engineRevision: mergedRevision),
+                        for: key.storeSlot
+                    )
+                    let confirmsCache = takeSeedUnconfirmed(for: key.storeSlot)
+                        || isAwaitingCacheSyncConfirm(for: key.storeSlot)
+                    let previous = publishedFrame(for: key.storeSlot)
+                    if let previous, previous == merged, !awaitingCache {
+                        setPublishedFrame(merged, revision: mergedRevision, for: key.storeSlot)
+                        cacheHandle.note(messages: merged)
+                        setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
                         yield(.cacheSyncConfirmed)
                         setHealth(.healthy, for: key)
+                    } else {
+                        publishMessages(merged, false)
+                        if confirmsCache {
+                            // A committed page confirms the cache whichever way it was published.
+                            yield(.cacheSyncConfirmed)
+                            setHealth(.healthy, for: key)
+                        }
                     }
                 }
-                publishLock.unlock()
                 DiagnosticLog.info(
                     .chat,
                     "fullReload session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe) count=\(merged.count) ms=\(elapsedMs(since: started))"
@@ -1005,9 +999,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
                 messages: seeded,
                 expectedRevision: seedRevision
             )
-            let seededMerged = store.messages(sessionID: key.storeSlot)
             ResumeTiming.shared.markCachePainted()
-            publishMessages(seededMerged, true)
+            publishStoreFrame(for: key.storeSlot) { seededMerged, _ in publishMessages(seededMerged, true) }
         }
 
         await syncCoordinator.ensureFresh(projection)
@@ -1119,20 +1112,15 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     )
                 }
                 rememberWindow(older, for: key.storeSlot, update: .replace)
-                let merged = store.messages(sessionID: key.storeSlot)
-                setPublishedFrame(merged, revision: store.revision(sessionID: key.storeSlot), for: key.storeSlot)
-                setIdentity(
-                    MessageFrameIdentity.of(
-                        messages: merged,
-                        engineRevision: store.revision(sessionID: key.storeSlot)
-                    ),
-                    for: key.storeSlot
-                )
+                let merged = publishStoreFrame(for: key.storeSlot) { merged, revision in
+                    setPublishedFrame(merged, revision: revision, for: key.storeSlot)
+                    setIdentity(MessageFrameIdentity.of(messages: merged, engineRevision: revision), for: key.storeSlot)
+                    publishMessages(merged)
+                }
                 DiagnosticLog.info(
                     .chat,
                     "splitTurnBackfill session=\(key.sessionID) extra=\(extra + 1) count=\(merged.count)"
                 )
-                publishMessages(merged)
                 extra += 1
             } catch {
                 DiagnosticLog.warning(.chat, "splitTurnBackfill failed session=\(key.sessionID)")
@@ -1296,6 +1284,24 @@ nonisolated final class MessageSync: @unchecked Sendable {
         return .discarded
     }
 
+    /// Reads the store's transcript and hands it to `publish` under the publish lock, the lock the
+    /// event loop holds while it builds a live frame on the published one (#1203). Every place
+    /// that records or emits the published frame goes through here or holds that lock, so a
+    /// live frame either goes out first and is replaced, or builds on this one. `publish` must
+    /// not take the publish lock again.
+    @discardableResult
+    private func publishStoreFrame(
+        for storeSlot: String,
+        _ publish: ([Message], UInt64) -> Void
+    ) -> [Message] {
+        publishLock.lock()
+        defer { publishLock.unlock() }
+        let (messages, revision) = consistentFrame(for: storeSlot)
+        liveCommitObserver?(.framed)
+        publish(messages, revision)
+        return messages
+    }
+
     /// The store's transcript and the revision it belongs to, read without a write in between.
     private func consistentFrame(for storeSlot: String) -> (messages: [Message], revision: UInt64) {
         while true {
@@ -1364,15 +1370,10 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     expectedRevision: expectedRevision,
                     mergeExisting: mergeExisting
                 )
-            let merged = store.messages(sessionID: key.storeSlot)
-            setPublishedFrame(merged, revision: store.revision(sessionID: key.storeSlot), for: key.storeSlot)
-            setIdentity(
-                MessageFrameIdentity.of(
-                    messages: merged,
-                    engineRevision: store.revision(sessionID: key.storeSlot)
-                ),
-                for: key.storeSlot
-            )
+            let merged = publishStoreFrame(for: key.storeSlot) { merged, revision in
+                setPublishedFrame(merged, revision: revision, for: key.storeSlot)
+                setIdentity(MessageFrameIdentity.of(messages: merged, engineRevision: revision), for: key.storeSlot)
+            }
             SessionPerformanceProbe.emit("history_request_finished")
             MessagePipelineProbe.emit(.reducerCommitted)
             DiagnosticLog.info(
@@ -1406,17 +1407,17 @@ nonisolated final class MessageSync: @unchecked Sendable {
             staging.beginAuthorityWindow()
         }
         switch await fullReloadResult(key: key, reason: reason) {
-        case .accepted(let messages):
+        case .accepted:
             if let staging {
                 _ = staging.completeAuthorityWindow(.accepted)
             }
-            publishMessages(messages)
+            publishStoreFrame(for: key.storeSlot) { messages, _ in publishMessages(messages) }
             await backfillSplitTurnIfNeeded(key: key, publishMessages: publishMessages)
-        case .discarded(let messages):
+        case .discarded:
             if let staging {
                 _ = staging.completeAuthorityWindow(.discarded)
             }
-            publishMessages(messages)
+            publishStoreFrame(for: key.storeSlot) { messages, _ in publishMessages(messages) }
         case .failure:
             if let staging {
                 _ = staging.completeAuthorityWindow(.failed)
@@ -1525,9 +1526,10 @@ nonisolated final class MessageSync: @unchecked Sendable {
             handleMessagePartRemoved(event: event, key: key, publishMessages: publishMessages)
         case "session.idle":
             store.finishStreamingText(sessionID: key.storeSlot)
-            let recovered = store.messages(sessionID: key.storeSlot)
-            if markChanged(key: key, messages: recovered) {
-                publishMessages(recovered)
+            let recovered = publishStoreFrame(for: key.storeSlot) { recovered, _ in
+                if markChanged(key: key, messages: recovered) {
+                    publishMessages(recovered)
+                }
             }
             guard SessionTranscriptAuthority.lastAssistantNeedsAuthority(recovered) else {
                 setHealth(.healthy, for: key)
