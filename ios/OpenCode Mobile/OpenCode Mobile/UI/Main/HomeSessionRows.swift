@@ -25,6 +25,15 @@ nonisolated struct HomeSessionRowsResult: Sendable, Equatable {
     let items: [SessionListItem]
     /// Busy sessions whose root is not known; resolving them may mark or add a row.
     let unresolvedBusyIDs: [String]
+    /// Sessions with a pending permission or question whose root is not known; resolving them may
+    /// mark or add a row (#1217).
+    var unresolvedPendingInputIDs: [String] = []
+
+    /// Every id whose root Home should look up.
+    var unresolvedIDs: [String] {
+        var seen: Set<String> = []
+        return (unresolvedBusyIDs + unresolvedPendingInputIDs).filter { seen.insert($0).inserted }
+    }
 }
 
 /// Home rows of one section: the window's roots, newest first, each showing its own activity or a
@@ -36,8 +45,20 @@ nonisolated enum HomeSessionRows {
         let rollup = input.activity?.homeActivityRollup { id in
             input.ancestry.root(of: id, loadedRoots: rootIDs)
         } ?? HomeActivityRollup()
+        // Pending requests mark their root; a root outside the window joins like a busy one, and
+        // an id whose ancestry is not known yet goes to the same lookup as busy children.
+        var needsInputRoots: Set<String> = []
+        var unresolvedPendingInputIDs: [String] = []
+        for id in input.pendingInputSessionIDs.sorted() {
+            if let root = rootIDs.contains(id) ? id : input.ancestry.root(of: id, loadedRoots: rootIDs) {
+                needsInputRoots.insert(root)
+            } else if input.ancestry.firstUnknown(from: id, loadedRoots: rootIDs) != nil {
+                unresolvedPendingInputIDs.append(id)
+            }
+        }
         let worktree = ServerPathPolicy.canonical(input.worktree)
-        for rootID in rollup.sourceByRoot.keys.sorted() where !rootIDs.contains(rootID) {
+        let joiningRootIDs = Set(rollup.sourceByRoot.keys).union(needsInputRoots).subtracting(rootIDs)
+        for rootID in joiningRootIDs.sorted() {
             guard let root = input.ancestry.sessions[rootID], root.parentID == nil, !root.isArchived else { continue }
             let inDirectory = root.directory.map { ServerPathPolicy.canonical($0) == worktree } ?? false
             let inProject = input.projectID != nil && root.projectID == input.projectID
@@ -48,10 +69,6 @@ nonisolated enum HomeSessionRows {
         roots.sort { ($0.updatedAtEpochMs ?? 0) > ($1.updatedAtEpochMs ?? 0) }
         let adapter = SessionDomainAdapter()
         let seeded = input.activity?.seeded == true
-        let listedRootIDs = Set(roots.map(\.id))
-        let needsInputRoots = Set(input.pendingInputSessionIDs.compactMap { id in
-            listedRootIDs.contains(id) ? id : input.ancestry.root(of: id, loadedRoots: listedRootIDs)
-        })
         let items = roots.map { session in
             let sourceID = rollup.sourceByRoot[session.id] ?? session.id
             let busyStatus = input.activity?.busyStatus(for: sourceID)
@@ -68,7 +85,11 @@ nonisolated enum HomeSessionRows {
             item.finishedAtEpochMs = outcome == nil ? nil : session.idleAtEpochMs
             return item
         }
-        return HomeSessionRowsResult(items: items, unresolvedBusyIDs: rollup.unresolved)
+        return HomeSessionRowsResult(
+            items: items,
+            unresolvedBusyIDs: rollup.unresolved,
+            unresolvedPendingInputIDs: unresolvedPendingInputIDs
+        )
     }
 
     /// Same seeding gate as Ready, so a session the status snapshot has not confirmed idle never

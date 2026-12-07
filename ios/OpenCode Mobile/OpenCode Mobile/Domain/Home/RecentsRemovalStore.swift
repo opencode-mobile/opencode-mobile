@@ -78,7 +78,7 @@ final class RecentsRemovalStore {
         self.persistence = persistence
     }
 
-    /// Loads `profileKey`'s removals; nil (no server) clears them.
+    /// Loads `profileKey`'s removals; switching to nil (no server) clears them.
     func bind(profileKey: String?) {
         guard profileKey != self.profileKey else { return }
         self.profileKey = profileKey
@@ -92,9 +92,9 @@ final class RecentsRemovalStore {
         removals[sessionId] != nil
     }
 
-    /// Removes the session from Recents now, even while it runs.
+    /// Removes the session from Recents now, even while it runs. Without a bound profile the
+    /// removal is kept in memory only, until a profile is bound.
     func remove(_ candidate: RecentsCandidate, nowEpochMs: Int64) {
-        guard profileKey != nil else { return }
         removals[candidate.id] = RecentsRemoval(
             sessionId: candidate.id,
             updatedAtMs: candidate.updatedAtEpochMs,
@@ -153,6 +153,9 @@ final class RecentsRemovalStore {
         let previous = lastSeen ?? Sighting(isBusy: current.isBusy, isUnseen: current.isUnseen)
         if current.isBusy, !previous.isBusy { return nil }
         if current.isUnseen, !previous.isUnseen { return nil }
+        // The run it was removed in (or a later one) ended: it returns whether or not the finish
+        // moved `time.updated` or left it unseen (v2 may mark it seen elsewhere).
+        if previous.isBusy, !current.isBusy { return nil }
         var kept = removal
         if current.isBusy, previous.isBusy, let updated = current.updatedAtEpochMs {
             // Still the run it was removed in: its own updates do not bring it back.

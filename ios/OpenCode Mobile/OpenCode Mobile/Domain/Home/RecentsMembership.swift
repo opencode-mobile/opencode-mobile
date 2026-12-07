@@ -73,6 +73,12 @@ nonisolated enum RecentsMembership {
         return !hasReturned(candidate, removal: removal)
     }
 
+    /// All sessions' "Removed from Recents" label: removed, not back yet, and updated inside the
+    /// window. Attention alone (running, unseen) does not show it.
+    static func showsRemovedLabel(_ candidate: RecentsCandidate, removal: RecentsRemoval?, cutoffEpochMs: Int64) -> Bool {
+        isHidden(candidate, removal: removal) && (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
+    }
+
     /// The Recent rows of `items` (one scope, children already rolled up), newest update first.
     /// With fewer than ``minimumCount`` qualifying, the most recently updated others fill up to
     /// it; removed sessions never fill.

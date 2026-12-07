@@ -108,4 +108,63 @@ struct RecentsMembershipTests {
     @Test func notRemovedIsNeverHidden() {
         #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 1), removal: nil))
     }
+
+    @Test func removedLabelShowsOnlyInsideTheWindow() {
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: 24, nowEpochMs: now)
+        let inWindow = candidate("a", hoursAgo: 2)
+        let removedInWindow = RecentsRemoval(sessionId: "a", updatedAtMs: now - 2 * hour, removedAtMs: now)
+        #expect(RecentsMembership.showsRemovedLabel(inWindow, removal: removedInWindow, cutoffEpochMs: cutoff))
+        #expect(!RecentsMembership.showsRemovedLabel(inWindow, removal: nil, cutoffEpochMs: cutoff))
+
+        // Old and only attention (running since before the removal): no label.
+        let oldBusy = candidate("b", hoursAgo: 30, busy: true)
+        let removedOld = RecentsRemoval(sessionId: "b", updatedAtMs: now - 30 * hour, removedAtMs: now)
+        #expect(!RecentsMembership.showsRemovedLabel(oldBusy, removal: removedOld, cutoffEpochMs: cutoff))
+        let oldUnseen = candidate("b", hoursAgo: 30, unseen: true, finishedHoursAgo: 30)
+        #expect(!RecentsMembership.showsRemovedLabel(oldUnseen, removal: removedOld, cutoffEpochMs: cutoff))
+    }
+}
+
+struct RecentsWindowPagingTests {
+    private let cutoff: Int64 = 1_000_000
+
+    private func needsMore(
+        hasMore: Bool = true,
+        loadFailed: Bool = false,
+        oldest: Int64? = 1_000_000,
+        count: Int = HomeSessionPaging.pageSize,
+        previous: Int? = nil
+    ) -> Bool {
+        HomeSessionPaging.recentsWindowNeedsMore(
+            hasMore: hasMore,
+            loadFailed: loadFailed,
+            oldestUpdatedAtEpochMs: oldest,
+            loadedCount: count,
+            previousFillCount: previous,
+            cutoffEpochMs: cutoff
+        )
+    }
+
+    @Test func loadsAnotherPageWhileTheOldestLoadedSessionIsInsideTheWindow() {
+        #expect(needsMore())
+        #expect(needsMore(oldest: cutoff + 1))
+    }
+
+    @Test func stopsOnceTheWindowReachesPastTheCutoff() {
+        #expect(!needsMore(oldest: cutoff - 1))
+        #expect(!needsMore(oldest: nil))
+    }
+
+    @Test func stopsWithoutMoreOrAfterAFailedLoad() {
+        #expect(!needsMore(hasMore: false))
+        #expect(!needsMore(loadFailed: true))
+    }
+
+    @Test func stopsAtTheMaxPagesAndWhenAFillDidNotGrowTheWindow() {
+        let max = HomeSessionPaging.pageSize * HomeSessionPaging.maxSeededPages
+        #expect(needsMore(count: max - 1))
+        #expect(!needsMore(count: max))
+        #expect(!needsMore(count: 100, previous: 100))
+        #expect(needsMore(count: 100, previous: 50))
+    }
 }

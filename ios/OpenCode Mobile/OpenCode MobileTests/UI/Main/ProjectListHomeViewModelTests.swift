@@ -2768,6 +2768,7 @@ private func makeViewModel(
     questionLiveStore: (any QuestionLiveStore)? = nil,
     recentsRemovalStore: RecentsRemovalStore? = nil,
     homeDisplayPreferences: HomeDisplayPreferences? = nil,
+    nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
     onCoordinator: (ConnectionSessionCoordinator) -> Void = { _ in }
 ) -> ProjectListHomeViewModel {
     let eventStream = eventStream ?? FakeForegroundEventStream()
@@ -2814,6 +2815,7 @@ private func makeViewModel(
         questionLiveStore: questionLiveStore,
         recentsRemovalStore: recentsRemovalStore ?? RecentsRemovalStore(persistence: InMemoryRecentsRemovalPersistence()),
         homeDisplayPreferences: homeDisplayPreferences,
+        nowEpochMs: nowEpochMs,
         sessionCache: sessionCache,
         addProjectListingDebounce: .zero,
         projectLoadTiming: projectLoadTiming,
@@ -3910,6 +3912,49 @@ struct ProjectListHomeRecentsTests {
             homeSession(viewModel, id: "ses-1")?.needsInput == false && homeSession(viewModel, id: "ses-2")?.needsInput == false
         }
         #expect(waited5)
+    }
+
+    @Test func watchedDirectoriesFollowTheInjectedClockAndWindow() async {
+        let name = "ProjectListHomeRecentsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = HomeDisplayPreferences(defaults: defaults)
+        preferences.setRecentWindowHours(24)
+        let realNow = Int64(Date().timeIntervalSince1970 * 1000)
+        let hour: Int64 = 3_600_000
+        // Home's clock is two days ahead: /repo's sessions are outside the 24 h window, /fresh's
+        // session is inside it.
+        let fresh = Session(id: "ses-fresh", title: "Fresh", slug: nil, projectID: nil, directory: "/fresh",
+                            parentID: nil, updatedAtEpochMs: realNow + 47 * hour)
+        let sessionLive = ControllableSessionLiveStore()
+        let statusLive = ControllableStatusLiveStore()
+        let readyLive = ControllableReadyStore()
+        for (directory, listed) in [("/repo", sessions), ("/fresh", [fresh])] {
+            sessionLive.emit(directory: directory, sessions: listed)
+            readyLive.emit(directory: directory, ids: [])
+            statusLive.emit(directory: directory, snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
+        }
+        let permissions = ControllablePermissionLiveStore()
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            sessionRepository: FakeSessionRepository(sessions: sessions + [fresh]),
+            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo", "/fresh"]),
+            sessionLiveStoreOverride: sessionLive,
+            sessionStatusLiveStoreOverride: statusLive,
+            sessionReadyStoreOverride: readyLive,
+            permissionLiveStore: permissions,
+            questionLiveStore: ControllableQuestionLiveStore(),
+            homeDisplayPreferences: preferences,
+            nowEpochMs: { realNow + 48 * hour }
+        )
+        await viewModel.refresh()
+        let loaded = await waitUntil {
+            homeSession(viewModel, id: "ses-1") != nil && homeSession(viewModel, id: "ses-fresh") != nil
+        }
+        #expect(loaded)
+        let observed = await waitUntil { permissions.observedDirectories.contains("/fresh") }
+        #expect(observed)
+        #expect(!permissions.observedDirectories.contains("/repo"))
     }
 
     @Test func pullToRefreshRefetchesPendingRequests() async {

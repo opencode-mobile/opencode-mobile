@@ -139,10 +139,43 @@ struct RecentsRemovalStoreTests {
         #expect(store.isRemoved("s\(RecentsRemovalStore.capacity + 19)"))
     }
 
-    @Test func unboundStoreRemovesNothing() {
-        let store = RecentsRemovalStore(persistence: InMemoryRecentsRemovalPersistence())
+    @Test func removingARunningSessionReturnsWhenItFinishesSeenElsewhereWithoutAnUpdate() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
+        // v2: the run ended, another client already viewed it, and time.updated did not move.
+        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        #expect(!store.isRemoved("s"))
+    }
+
+    @Test func removingARunningSessionReturnsWhenItFinishesAfterItsOwnUpdates() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
+        store.reconcile([session(updated: now + 5_000, busy: true)], windowHours: 24, nowEpochMs: now + 5_000)
+        #expect(store.isRemoved("s"))
+        // Finished without a further update and not unseen.
+        store.reconcile([session(updated: now + 5_000)], windowHours: 24, nowEpochMs: now + 6_000)
+        #expect(!store.isRemoved("s"))
+    }
+
+    @Test func removingAnIdleSessionStaysOutWhileItStaysIdle() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour), nowEpochMs: now)
+        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 2_000)
+        #expect(store.isRemoved("s"))
+    }
+
+    @Test func unboundStoreKeepsRemovalsInMemoryOnly() {
+        let persistence = InMemoryRecentsRemovalPersistence()
+        let store = RecentsRemovalStore(persistence: persistence)
         store.remove(session(updated: now), nowEpochMs: now)
-        #expect(store.removals.isEmpty)
+        #expect(store.isRemoved("s"))
+        #expect(store.restore("s"))
+        store.remove(session(updated: now), nowEpochMs: now)
+        // Binding a profile replaces the in-memory removals with that profile's.
+        store.bind(profileKey: "profile-a")
+        #expect(!store.isRemoved("s"))
+        #expect(persistence.load(profileKey: "profile-a").isEmpty)
     }
 
     @Test func userDefaultsPersistenceRoundTripsAndClears() {

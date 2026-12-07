@@ -863,16 +863,18 @@ struct SessionList<EmptyContent: View>: View {
         }
     }
 
-    /// All sessions marks a removed session that Recent would otherwise list by its age.
+    /// All sessions marks a removed session that is still inside the Recent window.
     private func showsRemovedLabel(_ session: SessionListSession) -> Bool {
-        guard case let .allSessions(removals) = mode, let removal = removals[session.id] else { return false }
-        let candidate = session.recentsCandidate
+        guard case let .allSessions(removals) = mode else { return false }
         let cutoff = RecentWindow.cutoffEpochMs(
             windowHours: homeDisplayPreferences.recentWindowHours,
             nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
-        return RecentsMembership.isHidden(candidate, removal: removal)
-            && RecentsMembership.qualifies(candidate, cutoffEpochMs: cutoff)
+        return RecentsMembership.showsRemovedLabel(
+            session.recentsCandidate,
+            removal: removals[session.id],
+            cutoffEpochMs: cutoff
+        )
     }
 
     private var effectiveRowStyle: HomeSessionRowStyle {

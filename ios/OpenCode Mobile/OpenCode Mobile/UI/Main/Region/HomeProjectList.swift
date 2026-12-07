@@ -75,6 +75,8 @@ final class HomeProjectList {
     private let currentProfile: @MainActor () -> ConnectionProfile?
     private let readsServerUnread: @MainActor () -> Bool
     private let addressCheckRunning: @MainActor () -> Bool
+    private let homeDisplayPreferences: HomeDisplayPreferences
+    private let nowEpochMs: () -> Int64
 
     private var projectLoads: [String: ProjectLoadTracker] = [:]
     private var projectLoadAttempt = 0
@@ -87,11 +89,14 @@ final class HomeProjectList {
     }
     private var liveStatusesByWorktree: [String: SessionActivitySnapshot] = [:]
     private var liveReadyIdsByWorktree: [String: Set<String>] = [:]
-    /// Session ids with a pending permission, and with a pending question, per added path.
-    private var livePendingPermissionsByWorktree: [String: Set<String>] = [:]
-    private var livePendingQuestionsByWorktree: [String: Set<String>] = [:]
-    /// Pending-input observations, only for added paths with running or recently updated sessions.
+    /// Session ids with a pending permission, and with a pending question, per observed directory.
+    private var livePendingPermissionsByDirectory: [String: Set<String>] = [:]
+    private var livePendingQuestionsByDirectory: [String: Set<String>] = [:]
+    /// Pending-input observations by session directory, only for directories with running or
+    /// recently updated sessions.
     private var pendingInputTasks: [String: Task<Void, Never>] = [:]
+    /// The added paths whose rows each observed directory's requests mark.
+    private var pendingInputWorktreesByDirectory: [String: Set<String>] = [:]
     /// Latest row build per worktree; a build that finishes after a newer one started is dropped.
     private var rowBuildSerial = 0
     private var latestRowBuild: [String: Int] = [:]
@@ -101,6 +106,8 @@ final class HomeProjectList {
     private var ancestryTasks: [String: Task<Void, Never>] = [:]
     private var ancestryPending: [String: Set<String>] = [:]
     private var loadMoreTask: Task<Void, Never>?
+    /// Recents style: loaded roots of each directory when its last in-window fill started.
+    private var recentsFillCounts: [String: Int] = [:]
     private var lastHomeHiddenAtEpochMs: Int64?
     /// Serial of the newest load; an older one stops at its next check.
     private var loadSerial = 0
@@ -129,7 +136,9 @@ final class HomeProjectList {
         isConnected: @escaping @MainActor () -> Bool,
         currentProfile: @escaping @MainActor () -> ConnectionProfile?,
         readsServerUnread: @escaping @MainActor () -> Bool,
-        addressCheckRunning: @escaping @MainActor () -> Bool
+        addressCheckRunning: @escaping @MainActor () -> Bool,
+        homeDisplayPreferences: HomeDisplayPreferences = .shared,
+        nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
         self.projectRepository = projectRepository
         self.sessionRepository = sessionRepository
@@ -148,7 +157,9 @@ final class HomeProjectList {
         self.currentProfile = currentProfile
         self.readsServerUnread = readsServerUnread
         self.addressCheckRunning = addressCheckRunning
-        lastHomeHiddenAtEpochMs = HomeDisplayPreferences.shared.lastHomeHiddenAtEpochMs()
+        self.homeDisplayPreferences = homeDisplayPreferences
+        self.nowEpochMs = nowEpochMs
+        lastHomeHiddenAtEpochMs = homeDisplayPreferences.lastHomeHiddenAtEpochMs()
     }
 
     /// The added paths of the loaded sections, in Home's order.
@@ -611,7 +622,7 @@ final class HomeProjectList {
     func markHidden(nowEpochMs: Int64) {
         guard lastHomeHiddenAtEpochMs == nil else { return }
         lastHomeHiddenAtEpochMs = nowEpochMs
-        HomeDisplayPreferences.shared.setLastHomeHiddenAtEpochMs(nowEpochMs)
+        homeDisplayPreferences.setLastHomeHiddenAtEpochMs(nowEpochMs)
     }
 
     func onRevealed(nowEpochMs: Int64) {
@@ -622,7 +633,7 @@ final class HomeProjectList {
             state.revealNewestToken += 1
         }
         lastHomeHiddenAtEpochMs = nil
-        HomeDisplayPreferences.shared.setLastHomeHiddenAtEpochMs(nil)
+        homeDisplayPreferences.setLastHomeHiddenAtEpochMs(nil)
     }
 
     // MARK: - Reorder and remove
@@ -713,8 +724,9 @@ final class HomeProjectList {
         liveReadyIdsByWorktree = [:]
         pendingInputTasks.values.forEach { $0.cancel() }
         pendingInputTasks = [:]
-        livePendingPermissionsByWorktree = [:]
-        livePendingQuestionsByWorktree = [:]
+        pendingInputWorktreesByDirectory = [:]
+        livePendingPermissionsByDirectory = [:]
+        livePendingQuestionsByDirectory = [:]
         latestRowBuild = [:]
         projectLoadsAwaitingRows = []
         ancestryTasks.values.forEach { $0.cancel() }
@@ -722,6 +734,7 @@ final class HomeProjectList {
         ancestryPending = [:]
         loadMoreTask?.cancel()
         loadMoreTask = nil
+        recentsFillCounts = [:]
         state.isLoadingMoreSessions = false
     }
 
@@ -933,8 +946,9 @@ final class HomeProjectList {
             let result = await Task.detached(priority: .userInitiated) { HomeSessionRows.build(input) }.value
             guard let self, self.latestRowBuild[worktree] == serial else { return }
             self.applyRows(result.items, worktree: worktree, snapshot: snapshot)
-            if !result.unresolvedBusyIDs.isEmpty {
-                self.resolveBusyRoots(result.unresolvedBusyIDs, worktree: worktree)
+            let unresolved = result.unresolvedIDs
+            if !unresolved.isEmpty {
+                self.resolveBusyRoots(unresolved, worktree: worktree)
             }
         }
     }
@@ -954,65 +968,99 @@ final class HomeProjectList {
 
     // MARK: - Needs input
 
+    /// Pending sessions of every directory observed for the added path `worktree`.
     private func pendingInputSessionIDs(worktree: String) -> Set<String> {
-        (livePendingPermissionsByWorktree[worktree] ?? []).union(livePendingQuestionsByWorktree[worktree] ?? [])
+        var ids: Set<String> = []
+        for (directory, worktrees) in pendingInputWorktreesByDirectory where worktrees.contains(worktree) {
+            ids.formUnion(livePendingPermissionsByDirectory[directory] ?? [])
+            ids.formUnion(livePendingQuestionsByDirectory[directory] ?? [])
+        }
+        return ids
     }
 
-    /// Observes pending permissions and questions of the added paths whose sessions are running,
-    /// need input, or were updated within the Recent window; stops the others. The live stores
-    /// refetch on every reconnect and follow `permission.*`, `question.*` and v2 `form.*` events.
+    /// Directories whose pending requests Home observes, each with the added paths whose rows
+    /// they mark: the directory of every running, needs-input, or recently updated session
+    /// (falling back to the added path it is listed under), so worktree and extra-directory
+    /// sessions are covered on v1. Paths that differ only in form are asked for once.
+    static func pendingInputDirectories(
+        sections: [ProjectSectionItem],
+        observedWorktrees: Set<String>,
+        cutoffEpochMs: Int64
+    ) -> [String: Set<String>] {
+        var byCanonical: [String: (directory: String, worktrees: Set<String>)] = [:]
+        for section in sections where observedWorktrees.contains(section.worktree) {
+            for session in section.allSessions
+                where session.busyStatus != nil || session.needsInput || (session.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs {
+                let directory = session.directory.flatMap { $0.isEmpty ? nil : $0 } ?? section.worktree
+                let key = ServerPathPolicy.canonical(directory)
+                byCanonical[key, default: (directory, [])].worktrees.insert(section.worktree)
+            }
+        }
+        return Dictionary(uniqueKeysWithValues: byCanonical.values.map { ($0.directory, $0.worktrees) })
+    }
+
+    /// Observes pending permissions and questions of ``pendingInputDirectories(sections:observedWorktrees:cutoffEpochMs:)``
+    /// and stops the others. The live stores refetch on every reconnect and follow
+    /// `permission.*`, `question.*` and v2 `form.*` events.
     private func syncPendingInputObservations(sections: [ProjectSectionItem]) {
         guard permissionLiveStore != nil || questionLiveStore != nil else { return }
         let cutoff = RecentWindow.cutoffEpochMs(
-            windowHours: HomeDisplayPreferences.shared.recentWindowHours,
-            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: nowEpochMs()
         )
-        let wanted = Set(sections.filter { section in
-            observedWorktrees.contains(section.worktree) && section.allSessions.contains { session in
-                session.busyStatus != nil || session.needsInput || (session.updatedAtEpochMs ?? Int64.min) >= cutoff
-            }
-        }.map(\.worktree))
-        for (worktree, task) in pendingInputTasks where !wanted.contains(worktree) {
+        let wanted = Self.pendingInputDirectories(
+            sections: sections,
+            observedWorktrees: Set(observedWorktrees),
+            cutoffEpochMs: cutoff
+        )
+        guard wanted != pendingInputWorktreesByDirectory else { return }
+        let affected = Set(wanted.values.joined()).union(pendingInputWorktreesByDirectory.values.joined())
+        let before = Dictionary(uniqueKeysWithValues: affected.map { ($0, pendingInputSessionIDs(worktree: $0)) })
+        for (directory, task) in pendingInputTasks where wanted[directory] == nil {
             task.cancel()
-            pendingInputTasks[worktree] = nil
-            let hadPending = !pendingInputSessionIDs(worktree: worktree).isEmpty
-            livePendingPermissionsByWorktree[worktree] = nil
-            livePendingQuestionsByWorktree[worktree] = nil
-            if hadPending { applyLiveUpdate(worktree: worktree) }
+            pendingInputTasks[directory] = nil
+            livePendingPermissionsByDirectory[directory] = nil
+            livePendingQuestionsByDirectory[directory] = nil
         }
-        for worktree in wanted where pendingInputTasks[worktree] == nil {
-            pendingInputTasks[worktree] = Task { await self.observePendingInput(worktree) }
+        pendingInputWorktreesByDirectory = wanted
+        for directory in wanted.keys where pendingInputTasks[directory] == nil {
+            pendingInputTasks[directory] = Task { await self.observePendingInput(directory) }
+        }
+        for worktree in affected.sorted() where pendingInputSessionIDs(worktree: worktree) != before[worktree] {
+            applyLiveUpdate(worktree: worktree)
         }
     }
 
-    private func observePendingInput(_ worktree: String) async {
+    private func observePendingInput(_ directory: String) async {
         let permissions = permissionLiveStore
         let questions = questionLiveStore
         await withTaskGroup(of: Void.self) { group in
             if let permissions {
                 group.addTask { @MainActor in
-                    for await requests in permissions.observePermissions(directory: worktree) {
-                        self.applyPendingInput(worktree: worktree, permissions: Set(requests.map(\.sessionID)))
+                    for await requests in permissions.observePermissions(directory: directory) {
+                        self.applyPendingInput(directory: directory, permissions: Set(requests.map(\.sessionID)))
                     }
                 }
             }
             if let questions {
                 group.addTask { @MainActor in
-                    for await requests in questions.observeQuestions(directory: worktree) {
-                        self.applyPendingInput(worktree: worktree, questions: Set(requests.map(\.sessionID)))
+                    for await requests in questions.observeQuestions(directory: directory) {
+                        self.applyPendingInput(directory: directory, questions: Set(requests.map(\.sessionID)))
                     }
                 }
             }
         }
     }
 
-    private func applyPendingInput(worktree: String, permissions: Set<String>? = nil, questions: Set<String>? = nil) {
-        guard !Task.isCancelled, pendingInputTasks[worktree] != nil else { return }
-        let before = pendingInputSessionIDs(worktree: worktree)
-        if let permissions { livePendingPermissionsByWorktree[worktree] = permissions }
-        if let questions { livePendingQuestionsByWorktree[worktree] = questions }
-        guard pendingInputSessionIDs(worktree: worktree) != before else { return }
-        applyLiveUpdate(worktree: worktree)
+    private func applyPendingInput(directory: String, permissions: Set<String>? = nil, questions: Set<String>? = nil) {
+        guard !Task.isCancelled, pendingInputTasks[directory] != nil else { return }
+        let worktrees = (pendingInputWorktreesByDirectory[directory] ?? []).sorted()
+        let before = worktrees.map { pendingInputSessionIDs(worktree: $0) }
+        if let permissions { livePendingPermissionsByDirectory[directory] = permissions }
+        if let questions { livePendingQuestionsByDirectory[directory] = questions }
+        for (worktree, previous) in zip(worktrees, before) where pendingInputSessionIDs(worktree: worktree) != previous {
+            applyLiveUpdate(worktree: worktree)
+        }
     }
 
     /// Looks up the roots of busy sessions Home cannot place yet, then rebuilds the section when
@@ -1049,6 +1097,7 @@ final class HomeProjectList {
             if projectLoadsAwaitingRows.remove(worktree) != nil {
                 completeProjectLoad(worktree)
             }
+            fillRecentWindow()
         }
         guard case let .loaded(sections, showAdd, addProjectSheet, createError) = state.content else { return }
         guard let section = sections.first(where: { $0.worktree == worktree }) else { return }
@@ -1090,8 +1139,11 @@ final class HomeProjectList {
     /// more. `scopeId` is the selected filter (All, a project, or a worktree scope).
     func loadMore(scopeId: String) {
         guard loadMoreTask == nil else { return }
-        let directories = observedDirectories(inScope: scopeId).filter(windowCanLoadMore)
-        guard !directories.isEmpty else { return }
+        startLoadMore(directories: observedDirectories(inScope: scopeId).filter(windowCanLoadMore))
+    }
+
+    private func startLoadMore(directories: [String]) {
+        guard loadMoreTask == nil, !directories.isEmpty else { return }
         state.isLoadingMoreSessions = true
         let store = sessionLiveStore
         loadMoreTask = Task { [weak self] in
@@ -1103,7 +1155,35 @@ final class HomeProjectList {
             guard !Task.isCancelled, let self else { return }
             self.loadMoreTask = nil
             self.state.isLoadingMoreSessions = false
+            self.fillRecentWindow()
         }
+    }
+
+    /// Recents style: grows each observed directory's window while its oldest loaded session is
+    /// still inside the Recent window, so Recent lists every in-window session without the user
+    /// scrolling (Recent has no load-more footer). See
+    /// ``HomeSessionPaging/recentsWindowNeedsMore(hasMore:loadFailed:oldestUpdatedAtEpochMs:loadedCount:previousFillCount:cutoffEpochMs:)``.
+    func fillRecentWindow() {
+        guard homeDisplayPreferences.homeStyle == .recents, loadMoreTask == nil else { return }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: nowEpochMs()
+        )
+        let directories = observedWorktrees.filter { directory in
+            guard let snapshot = liveSessionsByWorktree[directory], !snapshot.isFromCache else { return false }
+            return HomeSessionPaging.recentsWindowNeedsMore(
+                hasMore: snapshot.hasMore,
+                loadFailed: snapshot.loadFailed,
+                oldestUpdatedAtEpochMs: snapshot.sessions.compactMap(\.updatedAtEpochMs).min(),
+                loadedCount: snapshot.sessions.count,
+                previousFillCount: recentsFillCounts[directory],
+                cutoffEpochMs: cutoff
+            )
+        }
+        for directory in directories {
+            recentsFillCounts[directory] = liveSessionsByWorktree[directory]?.sessions.count
+        }
+        startLoadMore(directories: directories)
     }
 
     /// The loading footer under Home's list: a load more runs and the scope still has more.

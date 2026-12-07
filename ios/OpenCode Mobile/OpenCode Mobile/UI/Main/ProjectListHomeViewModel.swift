@@ -276,7 +276,9 @@ final class ProjectListHomeViewModel {
             isConnected: { activeConnectionManager.connection != nil },
             currentProfile: { activeConnectionManager.currentProfile() },
             readsServerUnread: { activeConnectionManager.capabilities.supportsSessionViewed },
-            addressCheckRunning: { connectionSessionCoordinator.addressCheck.state == .running }
+            addressCheckRunning: { connectionSessionCoordinator.addressCheck.state == .running },
+            homeDisplayPreferences: self.homeDisplayPreferences,
+            nowEpochMs: nowEpochMs
         )
         self.connectionSessionCoordinator = connectionSessionCoordinator
         self.sessionActionsRegion = HomeSessionActions(
