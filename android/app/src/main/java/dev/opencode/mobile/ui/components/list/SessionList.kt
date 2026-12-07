@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,8 @@ import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.home.HomeSessionLadderKind
 import dev.opencode.mobile.domain.home.HomeSessionLadderSection
 import dev.opencode.mobile.domain.home.HomeSessionOrderStabilizer
+import dev.opencode.mobile.domain.home.RecentsMembership
+import dev.opencode.mobile.domain.home.RecentsRowFacts
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
@@ -75,15 +78,21 @@ enum class SessionListStatus {
 
     /** Server-tracked unread run that was interrupted (v2). */
     Stopped,
+
+    /**
+     * A pending permission or question waits on the user (#1217). Outranks every other status:
+     * Needs input, then Running/Retrying, then Ready/unseen, then Idle.
+     */
+    NeedsInput,
     ;
 
     /** Finished work the user has not opened yet (local Ready or server unread). */
     val isUnreadFinish: Boolean
         get() = this == Ready || this == Done || this == Failed || this == Stopped
 
-    /** Rows that belong in the attention band: live work or unseen finished work. */
+    /** Rows that belong in the attention band: input wanted, live work, or unseen finished work. */
     val needsAttention: Boolean
-        get() = this == Running || this == Retrying || isUnreadFinish
+        get() = this == NeedsInput || this == Running || this == Retrying || isUnreadFinish
 }
 
 data class SessionListSession(
@@ -116,6 +125,14 @@ data class SessionListSession(
     val compactWorktree: String? = null,
     /** [compactWorktree] was removed from the server. */
     val compactWorktreeRemoved: Boolean = false,
+    /** Running or Retrying underneath a higher-ranked status such as Needs input (#1217). */
+    val isBusy: Boolean = status == SessionListStatus.Running || status == SessionListStatus.Retrying,
+    /** Finished and not seen, even while a higher-ranked status shows (#1217). */
+    val isUnseenFinish: Boolean = status.isUnreadFinish,
+    /** When the session last went idle (v2 `time.idle`); null when unknown. */
+    val finishedAtEpochMs: Long? = null,
+    /** Removed from Recents on this device; All sessions labels it while it is in the window (#1217). */
+    val removedFromRecents: Boolean = false,
 ) {
     /**
      * Line 2 of the compact row: the project name (else the folder), then [compactWorktree],
@@ -301,6 +318,68 @@ object SessionListWorktreeEmptyCopy {
     @StringRes val EVERY_PROJECT = R.string.session_list_worktree_empty_every_project
 }
 
+/** How [SessionList] groups its rows (#1217). */
+sealed interface SessionListGrouping {
+    /** Today's Home: a Recent section, then days and weeks. */
+    data object TimeLadder : SessionListGrouping
+
+    /** All sessions of the Recents style: days and weeks, no Recent section. */
+    data object AllSessions : SessionListGrouping
+
+    /**
+     * The Recents style: only Recent rows ([RecentsMembership]), then Show all sessions. Rows are
+     * kept by session id, so a swipe or a reorder animates the row itself. [clockEpochMs] is the
+     * moment the Recent window ends at; it moves on refresh and foreground, never on a timer, so
+     * rows do not vanish while visible.
+     */
+    data class Recents(
+        val removedIds: Set<String>,
+        val clockEpochMs: Long,
+        val onShowAllSessions: () -> Unit,
+        val onRemoveFromRecents: (SessionListSession) -> Unit,
+    ) : SessionListGrouping
+}
+
+/** What Recent needs to know about a row (#1217). */
+fun SessionListSession.recentsFacts(): RecentsRowFacts =
+    RecentsRowFacts(
+        id = id,
+        updatedAtEpochMs = updatedAtEpochMs,
+        isRunning = isBusy,
+        isUnseenFinish = isUnseenFinish,
+        finishedAtEpochMs = finishedAtEpochMs,
+        needsInput = status == SessionListStatus.NeedsInput,
+    )
+
+/** The Recents style's one section: Recent rows of [sessions] (one scope), or none. */
+internal fun recentsSections(
+    sessions: List<SessionListSession>,
+    windowHours: Int,
+    clockEpochMs: Long,
+    removedIds: Set<String>,
+): List<HomeSessionLadderSection<SessionListSession>> {
+    val rows =
+        RecentsMembership.select(
+            rows = sessions,
+            facts = SessionListSession::recentsFacts,
+            windowHours = windowHours,
+            nowEpochMs = clockEpochMs,
+            removedIds = removedIds,
+        )
+    if (rows.isEmpty()) return emptyList()
+    return listOf(
+        HomeSessionLadderSection(
+            id = RECENTS_SECTION_ID,
+            kind = HomeSessionLadderKind.Recent,
+            title = UiText.resource(R.string.recents_title),
+            items = rows,
+        ),
+    )
+}
+
+internal const val RECENTS_SECTION_ID = "recents"
+private const val RECENTS_SHOW_ALL_KEY = "recents-show-all"
+
 @Composable
 fun SessionList(
     sessions: List<SessionListSession>,
@@ -336,6 +415,7 @@ fun SessionList(
      * while [canLoadMore] (#981).
      */
     onNearEnd: (() -> Unit)? = null,
+    grouping: SessionListGrouping = SessionListGrouping.TimeLadder,
 ) {
     val background = openCodeColor("background-base")
     val density = LocalDensity.current
@@ -386,6 +466,7 @@ fun SessionList(
                     loadingMore = loadingMore && filterId == selectedFilterId,
                     canLoadMore = canLoadMore && filterId == selectedFilterId,
                     onNearEnd = onNearEnd.takeIf { filterId == selectedFilterId },
+                    grouping = grouping,
                 )
             }
 
@@ -440,21 +521,28 @@ private fun SessionListFeedPage(
     loadingMore: Boolean,
     canLoadMore: Boolean,
     onNearEnd: (() -> Unit)?,
+    grouping: SessionListGrouping,
 ) {
     val recentWindowHours = HomeDisplayPreferences.recentWindowHours
     val visibleSessions =
         remember(sessions, filterId) {
             sessions.visibleForFilter(filterId)
         }
+    val recents = grouping as? SessionListGrouping.Recents
     val desiredSections =
-        remember(visibleSessions, recentWindowHours) {
-            HomeSessionLadder.group(
-                sessions = visibleSessions,
-                updatedAtEpochMs = { it.updatedAtEpochMs },
-                isAttention = { it.status.needsAttention },
-                recentWindowHours = recentWindowHours,
-                nowEpochMs = System.currentTimeMillis(),
-            )
+        remember(visibleSessions, recentWindowHours, grouping::class, recents?.removedIds, recents?.clockEpochMs) {
+            if (recents != null) {
+                recentsSections(visibleSessions, recentWindowHours, recents.clockEpochMs, recents.removedIds)
+            } else {
+                HomeSessionLadder.group(
+                    sessions = visibleSessions,
+                    updatedAtEpochMs = { it.updatedAtEpochMs },
+                    isAttention = { it.status.needsAttention },
+                    recentWindowHours = recentWindowHours,
+                    nowEpochMs = System.currentTimeMillis(),
+                    includeRecent = grouping != SessionListGrouping.AllSessions,
+                )
+            }
         }
     val ladderSections = rememberStabilizedLadder(filterId, desiredSections)
     val listState = rememberLazyListState()
@@ -585,6 +673,7 @@ private fun SessionListFeedPage(
         rowStyle = rowStyle,
         loadingMore = loadingMore,
         canLoadMore = canLoadMore,
+        grouping = grouping,
         modifier =
             Modifier
                 .fillMaxSize()
@@ -609,6 +698,7 @@ private fun SessionListFeed(
     rowStyle: HomeSessionRowStyle,
     loadingMore: Boolean,
     canLoadMore: Boolean,
+    grouping: SessionListGrouping,
     modifier: Modifier = Modifier,
 ) {
     // A loading or failed scope shows its placeholder only while it has no rows to show. A
@@ -688,6 +778,7 @@ private fun SessionListFeed(
                         onSessionLongPress = onSessionLongPress,
                         rowStyle = rowStyle,
                         loadingMore = loadingMore,
+                        grouping = grouping,
                     )
                 }
             }
@@ -707,8 +798,10 @@ private fun SessionListFeedRows(
     onSessionLongPress: ((SessionListSession) -> Unit)?,
     rowStyle: HomeSessionRowStyle,
     loadingMore: Boolean,
+    grouping: SessionListGrouping,
     modifier: Modifier = Modifier,
 ) {
+    val recents = grouping as? SessionListGrouping.Recents
     if (visibleSessions.isEmpty() && emptyContent != null) {
         Box(
             modifier =
@@ -719,6 +812,26 @@ private fun SessionListFeedRows(
         ) {
             emptyContent()
         }
+    } else if (recents != null && ladderSections.isEmpty()) {
+        Box(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(bottom = listBottomFadeHeight),
+            contentAlignment = Alignment.Center,
+        ) {
+            OpenCodeEmptyState(
+                title = stringResource(R.string.recents_empty_title),
+                message = stringResource(R.string.recents_empty_message),
+                icon = OpenCodeIcons.List,
+                primaryAction =
+                    OpenCodeEmptyStateAction(
+                        title = stringResource(R.string.recents_show_all_sessions),
+                        onClick = recents.onShowAllSessions,
+                    ),
+                modifier = Modifier.testTag(SessionListRecentsTags.EMPTY),
+            )
+        }
     } else {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
@@ -726,8 +839,30 @@ private fun SessionListFeedRows(
             contentPadding = PaddingValues(bottom = listBottomFadeHeight),
         ) {
             ladderSections.forEach { section ->
-                when (section.kind) {
-                    HomeSessionLadderKind.Recent -> {
+                when {
+                    recents != null -> {
+                        item(key = "header-${section.id}") {
+                            OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
+                        }
+                        // Keyed by session id alone, so a swipe or reorder moves the row itself.
+                        items(section.items, key = { session -> session.id }) { session ->
+                            OpenCodeSwipeToRemove(
+                                label = stringResource(R.string.recents_remove),
+                                onRemove = { recents.onRemoveFromRecents(session) },
+                                modifier = Modifier.animateItem(),
+                            ) {
+                                SessionListRow(
+                                    session = session,
+                                    showStatusDot = true,
+                                    selected = session.id == selectedSessionId,
+                                    onSessionSelected = onSessionSelected,
+                                    onSessionLongPress = onSessionLongPress,
+                                    rowStyle = rowStyle,
+                                )
+                            }
+                        }
+                    }
+                    section.kind == HomeSessionLadderKind.Recent -> {
                         item(key = "header-${section.id}") {
                             OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
                         }
@@ -745,9 +880,7 @@ private fun SessionListFeedRows(
                             )
                         }
                     }
-                    HomeSessionLadderKind.Day,
-                    HomeSessionLadderKind.Week,
-                    -> {
+                    else -> {
                         item(key = "header-${section.id}") {
                             OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
                         }
@@ -762,9 +895,24 @@ private fun SessionListFeedRows(
                                 onSessionSelected = onSessionSelected,
                                 onSessionLongPress = onSessionLongPress,
                                 rowStyle = rowStyle,
+                                showsRemovedFromRecents = grouping == SessionListGrouping.AllSessions,
                             )
                         }
                     }
+                }
+            }
+            if (recents != null) {
+                // No count: the server returns no total.
+                item(key = RECENTS_SHOW_ALL_KEY) {
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.recents_show_all_sessions)),
+                        contrast = OpenCodeButtonContrast.Low,
+                        onClick = recents.onShowAllSessions,
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .testTag(SessionListRecentsTags.SHOW_ALL),
+                    )
                 }
             }
             if (loadingMore) {
@@ -775,6 +923,12 @@ private fun SessionListFeedRows(
             }
         }
     }
+}
+
+/** Test tags of the Recents style's list (#1217). */
+object SessionListRecentsTags {
+    const val SHOW_ALL = "recentsShowAllSessions"
+    const val EMPTY = "recentsEmpty"
 }
 
 /** When Home's list asks for older sessions (#981). */
@@ -818,10 +972,13 @@ internal fun SessionListRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    /** All sessions (#1217): an Idle row removed from Recents says so where its status goes. */
+    showsRemovedFromRecents: Boolean = false,
 ) {
     // Home list text size (#1044), also where Archived sessions and session search reuse the row.
     OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
         SessionListRowContent(
+            showsRemovedFromRecents = showsRemovedFromRecents,
             session = session,
             showStatusDot = showStatusDot,
             selected = selected,
@@ -846,6 +1003,7 @@ private fun SessionListRowContent(
     titleHighlight: IntRange?,
     showsStatus: Boolean,
     trailing: (@Composable () -> Unit)?,
+    showsRemovedFromRecents: Boolean = false,
 ) {
     val status =
         session.status.toListItemStatus(
@@ -853,10 +1011,16 @@ private fun SessionListRowContent(
             stale = session.statusStale,
             text = ResourcesUiTextLookup(LocalResources.current),
         )
+    val removedLabel =
+        OpenCodeListItemStatus(
+            text = stringResource(R.string.recents_removed_label),
+            tone = OpenCodeListItemStatusTone.Info,
+        ).takeIf { showsRemovedFromRecents && session.removedFromRecents && session.status == SessionListStatus.Idle }
     if (rowStyle == HomeSessionRowStyle.Compact) {
         SessionListCompactRow(
             session = session,
             status = status,
+            removedLabel = removedLabel,
             selected = selected,
             onSessionSelected = onSessionSelected,
             onSessionLongPress = onSessionLongPress,
@@ -874,7 +1038,7 @@ private fun SessionListRowContent(
         subtitleReadsLeftToRight = true,
         subtitleSegments = lines?.subtitle,
         detailSegments = lines?.detail,
-        status = status.takeIf { showsStatus },
+        status = (removedLabel ?: status).takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
         startDecorator =
             StartDecorator.Letter(
@@ -900,6 +1064,7 @@ private fun SessionListCompactRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    removedLabel: OpenCodeListItemStatus? = null,
 ) {
     val active = session.compactStatus(text = ResourcesUiTextLookup(LocalResources.current), status = status).takeIf { showsStatus }
     OpenCodeListItem(
@@ -908,7 +1073,7 @@ private fun SessionListCompactRow(
         variant = OpenCodeListItemVariant.Compact,
         path = session.compactPath(removedNote = stringResource(R.string.session_list_worktree_removed)),
         titleEmphasized = session.status.isUnreadFinish,
-        status = active,
+        status = active ?: removedLabel?.takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
         startDecorator =
             StartDecorator.Tile(
@@ -1064,6 +1229,7 @@ internal fun SessionListStatus.label(retryAttempt: Int? = null): UiText =
         SessionListStatus.Done -> UiText.resource(R.string.session_list_status_done)
         SessionListStatus.Failed -> UiText.resource(R.string.session_list_status_failed)
         SessionListStatus.Stopped -> UiText.resource(R.string.session_list_status_stopped)
+        SessionListStatus.NeedsInput -> UiText.resource(R.string.session_list_status_needs_input)
     }
 
 internal fun SessionListStatus.toListItemStatus(
@@ -1083,6 +1249,7 @@ internal fun SessionListStatus.toListItemStatus(
                 SessionListStatus.Done -> OpenCodeListItemStatusTone.Success
                 SessionListStatus.Failed -> OpenCodeListItemStatusTone.Error
                 SessionListStatus.Stopped -> OpenCodeListItemStatusTone.Warning
+                SessionListStatus.NeedsInput -> OpenCodeListItemStatusTone.Warning
             }
         }
     return OpenCodeListItemStatus(text = label(retryAttempt).resolve(text), tone = tone)

@@ -35,6 +35,7 @@ import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.text.UiText
@@ -88,6 +89,8 @@ fun SettingsScreen(
     onShowsWorktreesChange: (Boolean) -> Unit = {},
     sessionRowStyle: HomeSessionRowStyle = HomeSessionRowStyle.DEFAULT,
     onSessionRowStyleChange: (HomeSessionRowStyle) -> Unit = {},
+    homeStyle: HomeStyle = HomeStyle.DEFAULT,
+    onHomeStyleChange: (HomeStyle) -> Unit = {},
     recentWindowHours: Int,
     onRecentWindowHoursChange: (Int) -> Unit,
     collapseConsecutiveToolCalls: Boolean,
@@ -112,6 +115,7 @@ fun SettingsScreen(
     var showFollowUpPicker by remember { mutableStateOf(false) }
     var showTimelineStylePicker by remember { mutableStateOf(false) }
     var showSessionRowStylePicker by remember { mutableStateOf(false) }
+    var showHomeStylePicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val currentTheme = ThemeManager.currentTheme
     val currentSyntax = ThemeManager.currentSyntaxPreset
@@ -340,6 +344,17 @@ fun SettingsScreen(
                 }
 
                 OpenCodeSectionHeader(title = stringResource(R.string.settings_section_home))
+
+                val homeStyleTitle = stringResource(R.string.settings_home_style_title)
+                OpenCodeListItem(
+                    title = homeStyleTitle,
+                    subtitle = stringResource(homeStyle.settingsTitleRes()),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, homeStyleTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
+                    onClick = { showHomeStylePicker = true },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(SettingsHomeStyleTags.ROW),
+                )
 
                 val worktreesTitle = stringResource(R.string.settings_worktrees_title)
                 OpenCodeListItem(
@@ -667,6 +682,25 @@ fun SettingsScreen(
     }
 
     OpenCodeBottomSheet(
+        visible = showHomeStylePicker,
+        title = stringResource(R.string.settings_home_style_title),
+        onDismissRequest = { showHomeStylePicker = false },
+    ) {
+        HomeStyle.entries.forEach { style ->
+            OpenCodeBottomSheetEntry(
+                title = stringResource(style.settingsTitleRes()),
+                subtitle = stringResource(style.settingsSubtitleRes()),
+                selected = style == homeStyle,
+                modifier = Modifier.testTag(SettingsHomeStyleTags.option(style)),
+                onClick = {
+                    onHomeStyleChange(style)
+                    showHomeStylePicker = false
+                },
+            )
+        }
+    }
+
+    OpenCodeBottomSheet(
         visible = showFollowUpPicker,
         title = stringResource(R.string.settings_follow_up_title),
         onDismissRequest = { showFollowUpPicker = false },
@@ -770,6 +804,25 @@ private fun HomeSessionRowStyle.settingsSubtitleRes(): Int =
         HomeSessionRowStyle.Classic -> R.string.settings_session_rows_classic_subtitle
     }
 
+private fun HomeStyle.settingsTitleRes(): Int =
+    when (this) {
+        HomeStyle.TimeLadder -> R.string.settings_home_style_time_ladder_title
+        HomeStyle.Recents -> R.string.settings_home_style_recents_title
+    }
+
+private fun HomeStyle.settingsSubtitleRes(): Int =
+    when (this) {
+        HomeStyle.TimeLadder -> R.string.settings_home_style_time_ladder_subtitle
+        HomeStyle.Recents -> R.string.settings_home_style_recents_subtitle
+    }
+
+/** Test tags of the Home style setting (#1217). */
+object SettingsHomeStyleTags {
+    const val ROW = "settingsHomeStyle"
+
+    fun option(style: HomeStyle): String = "settingsHomeStyle-${style.wireValue}"
+}
+
 internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
     when (this) {
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_title
@@ -784,10 +837,15 @@ internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_subtitle
     }
 
-/** "4 hours" for the Recent Window picker and its row. */
+/** "4 hours" or "3 days" for the Recent Window picker and its row. */
 internal fun recentWindowHoursLabel(hours: Int): UiText {
     val sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
-    return UiText.plural(R.plurals.settings_recent_window_hours, sanitized)
+    // Whole days past one day read as days; 24 hours stays "24 hours".
+    return if (sanitized > 24 && sanitized % 24 == 0) {
+        UiText.plural(R.plurals.settings_recent_window_days, sanitized / 24)
+    } else {
+        UiText.plural(R.plurals.settings_recent_window_hours, sanitized)
+    }
 }
 
 private fun logSettingsAction(actionId: String) {

@@ -23,8 +23,9 @@ struct SettingsTextTests {
 
     @Test func recentWindowHours_isSanitizedAndPlural() {
         #expect(SettingsView.recentWindowHoursLabel(4).resolved == "4 hours")
-        // 1 is not an allowed window and sanitizes to the nearest one.
-        #expect(SettingsView.recentWindowHoursLabel(1).resolved == "2 hours")
+        // 1 is not an option and becomes the default.
+        #expect(SettingsView.recentWindowHoursLabel(1).resolved == "24 hours")
+        #expect(SettingsView.recentWindowHoursLabel(72).resolved == "3 days")
     }
 
     @Test func presetText_keysMatchThemeAndBuiltInBlurbs() {

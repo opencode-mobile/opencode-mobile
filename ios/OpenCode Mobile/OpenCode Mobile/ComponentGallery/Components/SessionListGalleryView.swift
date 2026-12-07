@@ -6,6 +6,18 @@ struct SessionListGalleryView: View {
     @State private var rowStyle: HomeSessionRowStyle = .compact
     @State private var showProjectPicker = false
     @State private var load: SessionListDockGalleryLoad = .none
+    /// Home style and screen the list draws (#1217).
+    @State private var listMode: SessionListGalleryMode = .timeLadder
+    /// Sessions swiped out of Recents in this gallery.
+    @State private var removals: [String: RecentsRemoval] = [:]
+
+    private var mode: SessionListMode {
+        switch listMode {
+        case .timeLadder: .timeLadder
+        case .recents: .recents(removals: removals)
+        case .allSessions: .allSessions(removals: removals)
+        }
+    }
 
     /// The loading project stands in for one just added: it has no sessions yet.
     private static let loadingWorktree = "/Users/demo/opencode"
@@ -28,7 +40,16 @@ struct SessionListGalleryView: View {
                 onAddProject: {},
                 onNewSession: {},
                 onRetryScopeLoad: { _ in load = .loading },
-                rowStyle: rowStyle
+                rowStyle: rowStyle,
+                mode: mode,
+                onRemoveFromRecents: { session in
+                    removals[session.id] = RecentsRemoval(
+                        sessionId: session.id,
+                        updatedAtMs: session.updatedAtEpochMs,
+                        removedAtMs: Int64(Date().timeIntervalSince1970 * 1000)
+                    )
+                },
+                onShowAllSessions: { listMode = .allSessions }
             )
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
@@ -48,6 +69,18 @@ struct SessionListGalleryView: View {
                             selected: rowStyle == style,
                             action: { rowStyle = style }
                         )
+                    }
+                }
+                HStack(spacing: 8) {
+                    ForEach(SessionListGalleryMode.allCases, id: \.self) { option in
+                        OpenCodeChoiceBadge(
+                            label: .verbatim(option.label),
+                            selected: listMode == option,
+                            action: { listMode = option }
+                        )
+                    }
+                    if !removals.isEmpty {
+                        OpenCodeChoiceBadge(label: .verbatim("Reset"), selected: false, action: { removals = [:] })
                     }
                 }
                 HStack(spacing: 8) {
@@ -87,9 +120,35 @@ struct SessionListGalleryView: View {
     }
 }
 
+private enum SessionListGalleryMode: CaseIterable {
+    case timeLadder
+    case recents
+    case allSessions
+
+    var label: String {
+        switch self {
+        case .timeLadder: "Ladder"
+        case .recents: "Recents"
+        case .allSessions: "All sessions"
+        }
+    }
+}
+
 private let sessionListGallerySamples: [SessionListSession] = {
     let now = Int64(Date().timeIntervalSince1970 * 1000)
     return [
+        SessionListSession(
+            id: "session-needs-input",
+            title: "Approve Migration Script",
+            worktree: "/Users/demo/api-client",
+            letter: "A",
+            letterAccent: .amber,
+            subtitle: "/Users/demo/api-client",
+            status: .needsInput,
+            caption: "2m ago",
+            updatedAtEpochMs: now - 2 * 60_000,
+            projectName: "api-client"
+        ),
         SessionListSession(
             id: "session-1",
             title: "Refactor Navigation",

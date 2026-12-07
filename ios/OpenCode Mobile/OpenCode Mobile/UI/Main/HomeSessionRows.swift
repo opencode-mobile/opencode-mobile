@@ -16,6 +16,9 @@ nonisolated struct HomeSessionRowsInput: Sendable {
     var projectID: String? = nil
     /// v2: unread Done / Failed / Stopped come from the server. v1 uses the local Ready ids.
     let readsServerUnread: Bool
+    /// Sessions with a pending permission or question in this directory (#1217). A child's
+    /// marks its root.
+    var pendingInputSessionIDs: Set<String> = []
 }
 
 nonisolated struct HomeSessionRowsResult: Sendable, Equatable {
@@ -45,17 +48,25 @@ nonisolated enum HomeSessionRows {
         roots.sort { ($0.updatedAtEpochMs ?? 0) > ($1.updatedAtEpochMs ?? 0) }
         let adapter = SessionDomainAdapter()
         let seeded = input.activity?.seeded == true
+        let listedRootIDs = Set(roots.map(\.id))
+        let needsInputRoots = Set(input.pendingInputSessionIDs.compactMap { id in
+            listedRootIDs.contains(id) ? id : input.ancestry.root(of: id, loadedRoots: listedRootIDs)
+        })
         let items = roots.map { session in
             let sourceID = rollup.sourceByRoot[session.id] ?? session.id
             let busyStatus = input.activity?.busyStatus(for: sourceID)
-            return adapter.listItem(
+            let outcome = unreadOutcome(session, seeded: seeded, readsServerUnread: input.readsServerUnread)
+            var item = adapter.listItem(
                 from: session,
                 worktree: input.worktree,
                 busyStatus: busyStatus,
                 isReady: !input.readsServerUnread && seeded && input.readyIDs.contains(session.id),
-                unreadOutcome: unreadOutcome(session, seeded: seeded, readsServerUnread: input.readsServerUnread),
+                unreadOutcome: outcome,
                 statusIsStale: input.activity?.statusIsStale(for: sourceID) ?? false
             )
+            item.needsInput = needsInputRoots.contains(session.id)
+            item.finishedAtEpochMs = outcome == nil ? nil : session.idleAtEpochMs
+            return item
         }
         return HomeSessionRowsResult(items: items, unresolvedBusyIDs: rollup.unresolved)
     }

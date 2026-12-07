@@ -796,6 +796,8 @@ extension Container {
                 sessionStatusLiveStore: self.sessionStatusLiveStore(),
                 sessionReadyStore: self.sessionReadyStore(),
                 connectionSessionCoordinator: self.connectionSessionCoordinator(),
+                permissionLiveStore: self.permissionLiveStore(),
+                questionLiveStore: self.questionLiveStore(),
                 sessionCache: self.sessionCache(),
                 liveUpdates: self.liveUpdates(),
                 worktreeRepository: self.worktreeRepository(),

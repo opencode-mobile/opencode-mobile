@@ -1,0 +1,103 @@
+import Foundation
+
+/// One session as Recent reads it (#1217).
+nonisolated struct RecentsCandidate: Equatable, Sendable {
+    let id: String
+    let updatedAtEpochMs: Int64?
+    /// Running or Retrying, itself or through a busy child.
+    let isBusy: Bool
+    /// Finished and not seen yet: v2 server unread, v1 local Ready.
+    let isUnseen: Bool
+    /// A permission or question waits on the user.
+    let needsInput: Bool
+    /// When the unseen run finished, where the server says (v2 `time.idle`). Nil on v1.
+    let finishedAtEpochMs: Int64?
+
+    init(
+        id: String,
+        updatedAtEpochMs: Int64?,
+        isBusy: Bool = false,
+        isUnseen: Bool = false,
+        needsInput: Bool = false,
+        finishedAtEpochMs: Int64? = nil
+    ) {
+        self.id = id
+        self.updatedAtEpochMs = updatedAtEpochMs
+        self.isBusy = isBusy
+        self.isUnseen = isUnseen
+        self.needsInput = needsInput
+        self.finishedAtEpochMs = finishedAtEpochMs
+    }
+
+    /// Keeps a session in Recent whatever its age.
+    var isAttention: Bool { isBusy || isUnseen || needsInput }
+}
+
+/// A session the user removed from Recents on this device, with its `time.updated` then.
+nonisolated struct RecentsRemoval: Codable, Hashable, Sendable {
+    let sessionId: String
+    /// The session's `time.updated` at removal. A running session's value follows its updates
+    /// until the run ends, so its own progress does not bring it back.
+    var updatedAtMs: Int64?
+    let removedAtMs: Int64
+}
+
+/// Which sessions the Recents Home style lists, in order (#1217).
+nonisolated enum RecentsMembership {
+    /// Recent fills up to this many rows with the most recently updated sessions.
+    static let minimumCount = 5
+
+    /// In Recent on its own: updated within the window, or attention.
+    static func qualifies(_ candidate: RecentsCandidate, cutoffEpochMs: Int64) -> Bool {
+        candidate.isAttention || (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
+    }
+
+    /// The return rules that read only the session as it is now: it needs input, its
+    /// `time.updated` moved past the stored value, or its unseen run finished after the removal.
+    /// Becoming Running or unseen since the removal is a change over time that
+    /// ``RecentsRemovalStore`` tracks, as is the user opening the session.
+    static func hasReturned(_ candidate: RecentsCandidate, removal: RecentsRemoval) -> Bool {
+        if candidate.needsInput { return true }
+        if let updated = candidate.updatedAtEpochMs, updated > (removal.updatedAtMs ?? Int64.min) {
+            return true
+        }
+        if candidate.isUnseen, let finished = candidate.finishedAtEpochMs, finished > removal.removedAtMs {
+            return true
+        }
+        return false
+    }
+
+    /// Removed from Recents and not back yet.
+    static func isHidden(_ candidate: RecentsCandidate, removal: RecentsRemoval?) -> Bool {
+        guard let removal else { return false }
+        return !hasReturned(candidate, removal: removal)
+    }
+
+    /// The Recent rows of `items` (one scope, children already rolled up), newest update first.
+    /// With fewer than ``minimumCount`` qualifying, the most recently updated others fill up to
+    /// it; removed sessions never fill.
+    static func members<Item>(
+        _ items: [Item],
+        candidate: (Item) -> RecentsCandidate,
+        removals: [String: RecentsRemoval],
+        windowHours: Int,
+        nowEpochMs: Int64
+    ) -> [Item] {
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: windowHours, nowEpochMs: nowEpochMs)
+        let shown = items.enumerated()
+            .map { (index: $0.offset, item: $0.element, candidate: candidate($0.element)) }
+            .filter { !isHidden($0.candidate, removal: removals[$0.candidate.id]) }
+            .sorted { lhs, rhs in
+                let left = lhs.candidate.updatedAtEpochMs ?? Int64.min
+                let right = rhs.candidate.updatedAtEpochMs ?? Int64.min
+                return left != right ? left > right : lhs.index < rhs.index
+            }
+        var fill = max(0, minimumCount - shown.filter { qualifies($0.candidate, cutoffEpochMs: cutoff) }.count)
+        return shown.compactMap { entry in
+            if qualifies(entry.candidate, cutoffEpochMs: cutoff) { return entry.item }
+            guard fill > 0 else { return nil }
+            fill -= 1
+            return entry.item
+        }
+    }
+}

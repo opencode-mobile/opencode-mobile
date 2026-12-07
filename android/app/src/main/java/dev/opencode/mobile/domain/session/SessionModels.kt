@@ -82,6 +82,8 @@ data class SessionSummary(
     val unreadOutcome: SessionIdleOutcome? = null,
     /** Directory the session runs in. Null when the row should use the added project path. */
     val directory: String? = null,
+    /** v2 `time.idle`: when the last run ended; null on v1 or before the first run ends. */
+    val idleAtEpochMs: Long? = null,
 )
 
 data class SessionStatus(

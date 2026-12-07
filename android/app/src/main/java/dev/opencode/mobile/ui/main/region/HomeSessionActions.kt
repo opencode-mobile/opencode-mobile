@@ -11,6 +11,7 @@ import dev.opencode.mobile.domain.session.ServerErrorMessage
 import dev.opencode.mobile.domain.session.SessionError
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.ui.main.HomeRecentsSheetAction
 import dev.opencode.mobile.ui.main.HomeSessionActionTarget
 import dev.opencode.mobile.ui.main.HomeSessionActionsUiState
 import dev.opencode.mobile.ui.main.SessionOpenTarget
@@ -33,6 +34,8 @@ class HomeSessionActions(
     private val onLifecycleError: (UiText) -> Unit,
     /** Reports every state change synchronously, in the same call as the write. */
     private val onChange: (HomeSessionActionsUiState) -> Unit = {},
+    /** The session was archived or deleted; local state about it can go (#1217). */
+    private val onSessionGone: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(HomeSessionActionsUiState())
     val state: StateFlow<HomeSessionActionsUiState> = _state.asStateFlow()
@@ -45,6 +48,7 @@ class HomeSessionActions(
         title: String,
         worktree: String,
         canArchive: Boolean,
+        recentsAction: HomeRecentsSheetAction? = null,
     ) {
         forkCheckJob?.cancel()
         forkCheckJob = null
@@ -59,8 +63,17 @@ class HomeSessionActions(
                     ),
                 sheetVisible = true,
                 canArchive = canArchive,
+                recentsAction = recentsAction,
             ),
         )
+    }
+
+    /** The sheet's Recents entry was chosen: the sheet closes and the screen model acts on it. */
+    fun takeRecentsTarget(): HomeSessionActionTarget? {
+        val target = _state.value.target ?: return null
+        if (_state.value.recentsAction == null) return null
+        clear()
+        return target
     }
 
     fun dismissSheet() {
@@ -257,6 +270,7 @@ class HomeSessionActions(
                 .onSuccess {
                     logI("archive success session=${target.sessionId}")
                     clear(target.sessionId)
+                    onSessionGone(target.sessionId)
                 }.onFailure { error ->
                     logW("archive failed session=${target.sessionId} message=${error.message}")
                     clear(target.sessionId)
@@ -287,6 +301,7 @@ class HomeSessionActions(
                     clear(target.sessionId)
                     if (deleted) {
                         logI("delete success session=${target.sessionId}")
+                        onSessionGone(target.sessionId)
                     } else {
                         logW("delete rejected session=${target.sessionId}")
                         onLifecycleError(DELETE_ERROR)

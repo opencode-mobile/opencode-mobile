@@ -23,6 +23,8 @@ struct ProjectListHomeView: View {
     @State private var projectPickerState = HomeProjectPickerState()
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
     @State private var selectedSessionFilterId = SessionListFilterTab.allId
+    /// Recents Home style: the All sessions screen is showing in Home's pane (#1217).
+    @State private var showsAllSessions = false
     /// Trailing-pane chat in the regular-width split view. Unused on compact.
     @State private var splitSelection: SplitSessionSelection?
     /// Session ids from the last fully loaded Home list; detects a selected session disappearing.
@@ -92,7 +94,8 @@ struct ProjectListHomeView: View {
                     message: viewModel.uiState.snackbar,
                     onDismissed: {
                         viewModel.consumeProjectRemovalSnackbar()
-                    }
+                    },
+                    onAction: { message in viewModel.onSnackbarAction(message) }
                 )
             }
             .navigationDestination(isPresented: $showSettings) {
@@ -352,6 +355,22 @@ struct ProjectListHomeView: View {
                 isPresented: sessionActionsSheetBinding,
                 title: "home.session_actions.title"
             ) {
+                switch viewModel.uiState.sessionActions.recentsAction {
+                case .remove:
+                    OpenCodeBottomSheetEntry(
+                        title: SessionListRecentsCopy.remove,
+                        startDecorator: .icon(.close),
+                        action: { viewModel.chooseSessionRecentsAction() }
+                    )
+                case .show:
+                    OpenCodeBottomSheetEntry(
+                        title: "recents.show_in_recents",
+                        startDecorator: .icon(.clock),
+                        action: { viewModel.chooseSessionRecentsAction() }
+                    )
+                case nil:
+                    EmptyView()
+                }
                 OpenCodeBottomSheetEntry(
                     title: "home.session_actions.rename",
                     startDecorator: .icon(.edit),
@@ -713,6 +732,8 @@ struct ProjectListHomeView: View {
     }
 
     private func openSession(_ session: SessionListItem) {
+        // Opening a session brings it back to Recent (#1217).
+        viewModel.noteSessionOpened(sessionId: session.id)
         if isSplitLayout {
             withAnimation(.easeInOut(duration: 0.2)) {
                 selectedSession = session
@@ -816,18 +837,34 @@ struct ProjectListHomeView: View {
         .animation(.easeInOut(duration: 0.18), value: sessionSearch.isPresented)
     }
 
+    /// The All sessions screen of the Recents Home style is showing.
+    private var allSessionsShown: Bool {
+        showsAllSessions && homeDisplayPreferences.homeStyle == .recents
+    }
+
     private var homeListPane: some View {
         VStack(spacing: 0) {
-            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
+            if allSessionsShown {
                 OpenCodeTopBar(
-                    title: viewModel.uiState.servers.title,
-                    subtitleAccessory: showsLiveUpdatesStatus
-                        ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
-                        : nil,
-                    actions: homeTopBarActions,
-                    onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
-                    titleMenuExpanded: viewModel.uiState.servers.sheetVisible
+                    title: "recents.all_sessions_title",
+                    leading: .back(consumesInteractivePop: true, action: closeAllSessions),
+                    actions: homeLoaded ? [
+                        .icon(.search, accessibilityLabel: "session_search.title", action: openSearch),
+                    ] : []
                 )
+                .transition(.opacity)
+            } else {
+                OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
+                    OpenCodeTopBar(
+                        title: viewModel.uiState.servers.title,
+                        subtitleAccessory: showsLiveUpdatesStatus
+                            ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
+                            : nil,
+                        actions: homeTopBarActions,
+                        onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
+                        titleMenuExpanded: viewModel.uiState.servers.sheetVisible
+                    )
+                }
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -835,6 +872,32 @@ struct ProjectListHomeView: View {
                 .transition(.opacity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Esc on All sessions goes back to Recent.
+    private var allSessionsEscape: (() -> Void)? {
+        guard allSessionsShown, isHomeVisible, !sessionSearch.isPresented else { return nil }
+        return { closeAllSessions() }
+    }
+
+    private func openAllSessions() {
+        withAnimation(.easeInOut(duration: 0.18)) { showsAllSessions = true }
+    }
+
+    private func closeAllSessions() {
+        sessionSearch.close()
+        withAnimation(.easeInOut(duration: 0.18)) { showsAllSessions = false }
+    }
+
+    /// What Home's list shows for the Home style.
+    private var sessionListMode: SessionListMode {
+        switch homeDisplayPreferences.homeStyle {
+        case .timeLadder: .timeLadder
+        case .recents:
+            showsAllSessions
+                ? .allSessions(removals: viewModel.uiState.recentsRemovals)
+                : .recents(removals: viewModel.uiState.recentsRemovals)
+        }
     }
 
     /// Trailing pane root. Its own stack keeps chat pushes (context, changes,
@@ -1391,6 +1454,8 @@ struct ProjectListHomeView: View {
             projects: projects,
             worktreesEnabled: worktreesEnabled
         )
+        let mode = sessionListMode
+        let loadMore: (() -> Void)? = mode.isRecents ? nil : { viewModel.loadMoreSessions(scopeId: selectedFilterId) }
         SessionList(
             sessions: sessions,
             filterTabs: filterTabs,
@@ -1454,12 +1519,22 @@ struct ProjectListHomeView: View {
             onVisibleSessionsChange: { visible in
                 viewModel.showBranches(.homeRows, visible.map(\.directory))
             },
-            onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
-            showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
-            canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
+            // Recent is about the newest sessions; older ones page in on All sessions.
+            onNearEnd: loadMore,
+            showsLoadingFooter: !mode.isRecents && viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
+            canLoadMore: !mode.isRecents && viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
             showsEmptyContent: sections.isEmpty,
+            mode: mode,
+            onRemoveFromRecents: { session in
+                viewModel.removeFromRecents(sessionId: session.id, title: session.title)
+            },
+            onShowAllSessions: { openAllSessions() },
             emptyContent: { NoProjectsEmptyState() }
         )
+        .openCodeScreenEscape(allSessionsEscape)
+        .onChange(of: homeDisplayPreferences.homeStyle) { _, style in
+            if style == .timeLadder { showsAllSessions = false }
+        }
         .openCodeTextScale(.homeList)
         .onChange(of: selectedFilterId, initial: true) { _, resolved in
             if selectedSessionFilterId != resolved {
@@ -1499,6 +1574,10 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
     let parentID: String?
     /// Directory the session runs in. Nil when the row should use the added project path.
     let directory: String?
+    /// A permission or question for this session (or a child rolled up to it) waits on the user.
+    var needsInput: Bool
+    /// v2: when the unseen run finished (`time.idle`). Nil when read, and on v1.
+    var finishedAtEpochMs: Int64?
 
     init(
         id: String,
@@ -1511,7 +1590,9 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
         statusIsStale: Bool = false,
         optimisticNavigationInstanceID: UUID? = nil,
         parentID: String? = nil,
-        directory: String? = nil
+        directory: String? = nil,
+        needsInput: Bool = false,
+        finishedAtEpochMs: Int64? = nil
     ) {
         self.id = id
         self.title = title
@@ -1524,12 +1605,27 @@ nonisolated struct SessionListItem: Identifiable, Hashable {
         self.optimisticNavigationInstanceID = optimisticNavigationInstanceID
         self.parentID = parentID
         self.directory = directory
+        self.needsInput = needsInput
+        self.finishedAtEpochMs = finishedAtEpochMs
     }
 }
 
 extension SessionListItem {
+    /// The session as Recent membership and the removal store read it (#1217).
+    var recentsCandidate: RecentsCandidate {
+        RecentsCandidate(
+            id: id,
+            updatedAtEpochMs: updatedAtEpochMs,
+            isBusy: busyStatus != nil,
+            isUnseen: sessionListStatus(hasPendingPermission: needsInput).isReady,
+            needsInput: needsInput,
+            finishedAtEpochMs: finishedAtEpochMs
+        )
+    }
+
+    /// Needs input > Running / Retrying > Ready or unseen > Idle (#1217).
     func sessionListStatus(hasPendingPermission: Bool = false) -> SessionListStatus {
-        _ = hasPendingPermission // Reserved for a future home Needs approval pill.
+        if hasPendingPermission { return .needsInput }
         switch busyStatus {
         case .running:
             return SessionListStatus.running
@@ -1659,7 +1755,7 @@ extension Array where Element == ProjectSectionItem {
                 letter: project.map { letterCharacter(for: $0.displayName) } ?? section.letter,
                 letterAccent: project.map { letterAccent(for: $0.primaryPath) } ?? section.letterAccent,
                 subtitle: section.pathSubtitle,
-                status: session.sessionListStatus(),
+                status: session.sessionListStatus(hasPendingPermission: session.needsInput),
                 statusIsStale: session.statusIsStale,
                 caption: session.updatedAtEpochMs.map { RelativeTimeFormatting.format(epochMs: $0) } ?? "",
                 updatedAtEpochMs: session.updatedAtEpochMs,
@@ -1685,7 +1781,8 @@ extension Array where Element == ProjectSectionItem {
                 worktreeRemoved: project.map { project in
                     let canonical = ServerPathPolicy.canonical(directory)
                     return project.worktree(at: canonical) == nil && HomeRowLocation.isRemoved(canonical, in: removedDirectories)
-                } ?? false
+                } ?? false,
+                finishedAtEpochMs: session.finishedAtEpochMs
             )
         }
     }

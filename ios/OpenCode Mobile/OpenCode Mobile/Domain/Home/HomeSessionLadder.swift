@@ -29,48 +29,36 @@ struct HomeSessionLadderSection<Item>: Hashable where Item: Hashable {
 }
 
 enum HomeSessionLadder {
-    static let allowedWindowHours = [2, 4, 8, 12, 24]
-    static let defaultWindowHours = 4
+    /// The Recent window options, shared with the Recents Home style (#1217).
+    static let allowedWindowHours = RecentWindow.optionsHours
+    static let defaultWindowHours = RecentWindow.defaultHours
     private static let dayWindowCount = 7
 
+    /// A value that is still an option stays; any other becomes the default (24 h).
     static func sanitizeWindowHours(_ hours: Int) -> Int {
-        if allowedWindowHours.contains(hours) {
-            return hours
-        }
-        // Nearest allowed; ties prefer closer to default 4, then the larger value.
-        return allowedWindowHours.min { lhs, rhs in
-            let lhsDistance = abs(lhs - hours)
-            let rhsDistance = abs(rhs - hours)
-            if lhsDistance != rhsDistance {
-                return lhsDistance < rhsDistance
-            }
-            let lhsToDefault = abs(lhs - defaultWindowHours)
-            let rhsToDefault = abs(rhs - defaultWindowHours)
-            if lhsToDefault != rhsToDefault {
-                return lhsToDefault < rhsToDefault
-            }
-            return lhs > rhs
-        } ?? defaultWindowHours
+        RecentWindow.migrate(savedHours: hours)
     }
 
+    /// `includesRecent` false is the All sessions screen (#1217): every session goes in its day
+    /// or week, with no Recent section on top.
     static func group<Item: Hashable>(
         sessions: [Item],
         updatedAtEpochMs: (Item) -> Int64?,
         isAttention: (Item) -> Bool,
         recentWindowHours: Int,
         nowEpochMs: Int64,
+        includesRecent: Bool = true,
         calendar: Calendar = .current,
         locale: Locale = .current
     ) -> [HomeSessionLadderSection<Item>] {
         guard !sessions.isEmpty else { return [] }
 
-        let windowHours = sanitizeWindowHours(recentWindowHours)
-        let cutoff = nowEpochMs - Int64(windowHours) * 3_600_000
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: recentWindowHours, nowEpochMs: nowEpochMs)
         let sorted = sessions.sorted {
             (updatedAtEpochMs($0) ?? Int64.min) > (updatedAtEpochMs($1) ?? Int64.min)
         }
 
-        let recent = sorted.filter { session in
+        let recent = !includesRecent ? [] : sorted.filter { session in
             isAttention(session) || (updatedAtEpochMs(session) ?? Int64.min) >= cutoff
         }
         let recentIdentity = Set(recent)

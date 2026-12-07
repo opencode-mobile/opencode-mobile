@@ -31,6 +31,22 @@ nonisolated enum HomeSessionRowStyle: String, CaseIterable, Sendable {
     }
 }
 
+/// Which Home the app shows (#1217). Wire values are stored.
+nonisolated enum HomeStyle: String, CaseIterable, Sendable {
+    /// Every session in a time ladder: Recent, then days and weeks.
+    case timeLadder = "time_ladder"
+    /// Only recent sessions and the ones waiting on the user; All sessions is one tap away.
+    case recents
+
+    static let defaultStyle: HomeStyle = .timeLadder
+
+    var wireValue: String { rawValue }
+
+    static func fromWire(_ value: String?) -> HomeStyle? {
+        value.flatMap(HomeStyle.init(rawValue:))
+    }
+}
+
 @Observable
 final class HomeDisplayPreferences {
     static let shared = HomeDisplayPreferences()
@@ -43,6 +59,7 @@ final class HomeDisplayPreferences {
         static let sessionListProjectPickerEnabled = "sessionListProjectPickerEnabled"
         static let showsWorktrees = "showsWorktrees"
         static let sessionRowStyle = "sessionRowStyle"
+        static let homeStyle = "homeStyle"
     }
 
     private let defaults: UserDefaults
@@ -54,6 +71,7 @@ final class HomeDisplayPreferences {
     /// Off changes presentation only: sessions of every worktree stay under their project.
     private(set) var showsWorktrees: Bool
     private(set) var sessionRowStyle: HomeSessionRowStyle
+    private(set) var homeStyle: HomeStyle
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -69,13 +87,22 @@ final class HomeDisplayPreferences {
         }
         sessionRowStyle = HomeSessionRowStyle.fromWire(defaults.string(forKey: StorageKeys.sessionRowStyle))
             ?? HomeSessionRowStyle.defaultStyle
+        homeStyle = HomeStyle.fromWire(defaults.string(forKey: StorageKeys.homeStyle)) ?? HomeStyle.defaultStyle
         if defaults.object(forKey: StorageKeys.recentWindowHours) == nil {
-            recentWindowHours = HomeSessionLadder.defaultWindowHours
+            recentWindowHours = RecentWindow.defaultHours
         } else {
-            recentWindowHours = HomeSessionLadder.sanitizeWindowHours(
-                defaults.integer(forKey: StorageKeys.recentWindowHours)
-            )
+            let saved = defaults.integer(forKey: StorageKeys.recentWindowHours)
+            recentWindowHours = RecentWindow.migrate(savedHours: saved)
+            // An option this app no longer offers is replaced once, so it is not read again.
+            if recentWindowHours != saved {
+                defaults.set(recentWindowHours, forKey: StorageKeys.recentWindowHours)
+            }
         }
+    }
+
+    func setHomeStyle(_ value: HomeStyle) {
+        homeStyle = value
+        defaults.set(value.wireValue, forKey: StorageKeys.homeStyle)
     }
 
     func setHideUserDirectoryPrefix(_ value: Bool) {
@@ -123,9 +150,11 @@ final class HomeDisplayPreferences {
         defaults.removeObject(forKey: StorageKeys.sessionListProjectPickerEnabled)
         defaults.removeObject(forKey: StorageKeys.showsWorktrees)
         defaults.removeObject(forKey: StorageKeys.sessionRowStyle)
+        defaults.removeObject(forKey: StorageKeys.homeStyle)
         hideUserDirectoryPrefix = true
         showsWorktrees = true
         sessionRowStyle = HomeSessionRowStyle.defaultStyle
-        recentWindowHours = HomeSessionLadder.defaultWindowHours
+        homeStyle = HomeStyle.defaultStyle
+        recentWindowHours = RecentWindow.defaultHours
     }
 }

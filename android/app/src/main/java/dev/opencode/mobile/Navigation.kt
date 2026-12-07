@@ -684,6 +684,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onShowsWorktreesChange = settingsViewModel::setShowsWorktrees,
                                                     sessionRowStyle = HomeDisplayPreferences.sessionRowStyle,
                                                     onSessionRowStyleChange = settingsViewModel::setSessionRowStyle,
+                                                    homeStyle = HomeDisplayPreferences.homeStyle,
+                                                    onHomeStyleChange = settingsViewModel::setHomeStyle,
                                                     recentWindowHours = HomeDisplayPreferences.recentWindowHours,
                                                     onRecentWindowHoursChange =
                                                         settingsViewModel::setRecentWindowHours,

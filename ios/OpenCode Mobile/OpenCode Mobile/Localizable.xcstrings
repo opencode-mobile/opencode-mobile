@@ -329907,6 +329907,126 @@
         }
       }
     },
+    "recents.all_sessions_title" : {
+      "comment" : "Title of the screen that lists every session, opened from Show all sessions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All sessions"
+          }
+        }
+      }
+    },
+    "recents.empty_message" : {
+      "comment" : "Message under No recent sessions on Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions updated lately or waiting on you show here."
+          }
+        }
+      }
+    },
+    "recents.empty_title" : {
+      "comment" : "Title of the Recent list on Home when it lists no sessions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent sessions"
+          }
+        }
+      }
+    },
+    "recents.remove" : {
+      "comment" : "Swipe and session-sheet action that hides a session from the Recent list on this device. It does not archive or delete.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Recents"
+          }
+        }
+      }
+    },
+    "recents.removed_label" : {
+      "comment" : "Small label on a session row in All sessions that the user removed from the Recent list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from Recents"
+          }
+        }
+      }
+    },
+    "recents.removed_snackbar" : {
+      "comment" : "Snackbar after Remove from Recents. %@ is the session title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed “%@”"
+          }
+        }
+      }
+    },
+    "recents.show_all_sessions" : {
+      "comment" : "Button at the end of the Recent list on Home; opens All sessions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all sessions"
+          }
+        }
+      }
+    },
+    "recents.show_in_recents" : {
+      "comment" : "Session-sheet action that puts a removed session back in the Recent list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Recents"
+          }
+        }
+      }
+    },
+    "recents.title" : {
+      "comment" : "Title of the Recent list on Home in the Recents style.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        }
+      }
+    },
+    "recents.undo" : {
+      "comment" : "Snackbar button that undoes Remove from Recents.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
     "relative_time.days_ago" : {
       "comment" : "Short relative time, days.",
       "extractionState" : "manual",
@@ -523753,6 +523873,18 @@
         }
       }
     },
+    "session_list.status.needs_input" : {
+      "comment" : "Session status: a permission or question waits on the user.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs input"
+          }
+        }
+      }
+    },
     "session_list.status.ready" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -546458,6 +546590,64 @@
         }
       }
     },
+    "settings.home_style.recents.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent sessions and sessions waiting on you, with All sessions a tap away"
+          }
+        }
+      }
+    },
+    "settings.home_style.recents.title" : {
+      "comment" : "Home style that lists only recent sessions and sessions waiting on the user.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recents"
+          }
+        }
+      }
+    },
+    "settings.home_style.time_ladder.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every session, grouped under Recent, Today, Yesterday and earlier days"
+          }
+        }
+      }
+    },
+    "settings.home_style.time_ladder.title" : {
+      "comment" : "Home style that lists every session grouped by date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By date"
+          }
+        }
+      }
+    },
+    "settings.home_style.title" : {
+      "comment" : "Settings row and sheet title: how Home lists sessions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home style"
+          }
+        }
+      }
+    },
     "settings.privacy_policy.subtitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -547986,6 +548176,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 App Store 上評分"
+          }
+        }
+      }
+    },
+    "settings.recent_window.days" : {
+      "comment" : "Recent Window option. %lld is a number of days.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
           }
         }
       }

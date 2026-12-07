@@ -1,7 +1,7 @@
 package dev.opencode.mobile.ui.main
 
-import dev.opencode.mobile.domain.home.HomeProjectAdded
-import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.composer.ComposerDraft
 import dev.opencode.mobile.domain.connection.ConnectionProbing
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileCatalog
@@ -21,12 +21,15 @@ import dev.opencode.mobile.domain.filesystem.DirectoryNode
 import dev.opencode.mobile.domain.filesystem.DirectoryNotFoundException
 import dev.opencode.mobile.domain.filesystem.FilesystemRepository
 import dev.opencode.mobile.domain.filesystem.ServerPaths
+import dev.opencode.mobile.domain.home.HomeProjectAdded
+import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
-import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.DefaultSessionReadyStore
 import dev.opencode.mobile.domain.live.DefaultSessionStatusLiveStore
 import dev.opencode.mobile.domain.live.InMemorySessionReadyPersistence
 import dev.opencode.mobile.domain.live.LiveStoreScope
+import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionReadyClock
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
@@ -46,7 +49,6 @@ import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.project.Project
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
-import dev.opencode.mobile.domain.composer.ComposerDraft
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
@@ -65,7 +67,6 @@ import dev.opencode.mobile.domain.session.SessionStatus
 import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.session.SessionWindow
 import dev.opencode.mobile.domain.session.VcsInfo
-import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.sessioncache.DefaultSessionCache
 import dev.opencode.mobile.domain.sessioncache.InMemorySessionCacheStore
 import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
@@ -318,6 +319,78 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
             assertEquals(emptyList<String>(), store.added(serverUrl))
             assertTrue(viewModel.uiState.value.content is MainScreenUiState.Empty)
+        }
+
+    @Test
+    fun recents_pendingPermissionMarksTheRowNeedsInputAndBringsARemovedSessionBack() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val pending = kotlinx.coroutines.flow.MutableStateFlow<List<dev.opencode.mobile.domain.session.PermissionRequest>>(emptyList())
+            val observed = mutableListOf<String>()
+            val permissions =
+                object : dev.opencode.mobile.domain.live.PermissionLiveStore {
+                    override fun observePermissions(directory: String) = pending.also { observed += directory }
+
+                    override fun clearCache() = Unit
+                }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree =
+                        mapOf(
+                            "/repo" to
+                                listOf(
+                                    Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    Session(id = "ses-old", title = "Old", updatedAtEpochMs = now - 30L * 86_400_000L, directory = "/repo"),
+                                ),
+                        ),
+                    permissionLiveStore = permissions,
+                )
+            viewModel.clock = { now }
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            // Only the directory with a recent session is watched.
+            assertEquals(listOf("/repo"), observed.distinct())
+
+            viewModel.removeFromRecents("ses-1")
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_removed_snackbar, "Fix login"), snackbar.text)
+            assertTrue(snackbar.action is HomeSnackbarAction.UndoRecentsRemoval)
+
+            viewModel.onSnackbarAction(snackbar.id)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+
+            viewModel.removeFromRecents("ses-1")
+            pending.value =
+                listOf(
+                    dev.opencode.mobile.domain.session.PermissionRequest(
+                        id = "per-1",
+                        sessionId = "ses-1",
+                        permission = "bash",
+                        patterns = emptyList(),
+                        metadata = kotlinx.serialization.json.buildJsonObject { },
+                        always = emptyList(),
+                        toolMessageId = null,
+                        toolCallId = null,
+                    ),
+                )
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.needsInputIds)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+            val loaded = viewModel.uiState.value.content as MainScreenUiState.Loaded
+            val rows = loaded.homeSessions(needsInputIds = viewModel.uiState.value.recents.needsInputIds).associateBy { it.id }
+            assertEquals(SessionListStatus.NeedsInput, rows.getValue("ses-1").status)
+            assertEquals(SessionListStatus.Idle, rows.getValue("ses-old").status)
+
+            // Opening a removed session brings it back.
+            pending.value = emptyList()
+            advanceUntilIdle()
+            viewModel.removeFromRecents("ses-old")
+            viewModel.onSessionOpened("ses-old")
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
         }
 
     @Test
@@ -3308,6 +3381,11 @@ class MainScreenViewModelTest {
                 .WorktreeInventoryCache(),
         newSessionDraftStore: NewSessionDraftStore = NewSessionDraftStore(),
         homeProjectsSnapshot: HomeProjectsSnapshot = HomeProjectsSnapshot(),
+        permissionLiveStore: dev.opencode.mobile.domain.live.PermissionLiveStore =
+            dev.opencode.mobile.domain.live.IdlePermissionLiveStore,
+        recentsRemovalStore: dev.opencode.mobile.domain.home.RecentsRemovalStore =
+            dev.opencode.mobile.domain.home
+                .InMemoryRecentsRemovalStore(),
     ): MainScreenViewModel {
         val activeConnectionManager = ActiveConnectionManager(connectionProfileStore, connectionProbing)
         runBlocking {
@@ -3385,6 +3463,8 @@ class MainScreenViewModelTest {
             worktreeInventoryCache = worktreeInventoryCache,
             newSessionDraftStore = newSessionDraftStore,
             homeProjectsSnapshot = homeProjectsSnapshot,
+            permissionLiveStore = permissionLiveStore,
+            recentsRemovalStore = recentsRemovalStore,
         ).apply { homeRowsDispatcher = testDispatcher }
     }
 }

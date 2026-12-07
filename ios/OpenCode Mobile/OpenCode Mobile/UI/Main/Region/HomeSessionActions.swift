@@ -1,10 +1,18 @@
 import Foundation
 
+/// The sheet's Recents entry (#1217): Remove from Recents, or Show in Recents for a removed one.
+enum HomeRecentsSheetAction: Equatable {
+    case remove
+    case show
+}
+
 /// Long-press session actions on home: sheet, rename / fork dialogs, archive, delete.
 struct HomeSessionActionsState: Equatable {
     var target: HomeSessionActionTarget?
     var sheetVisible = false
     var canArchive = true
+    /// Nil in the time-ladder Home style.
+    var recentsAction: HomeRecentsSheetAction?
     var renameDialog = HomeSessionTitleDialogState()
     var forkDialog = HomeSessionTitleDialogState()
     var forkResult = HomeSessionForkResultState()
@@ -38,11 +46,18 @@ final class HomeSessionActions {
         self.messageRepository = messageRepository
     }
 
-    func begin(sessionId: String, title: String, worktree: String, canArchive: Bool) {
+    func begin(
+        sessionId: String,
+        title: String,
+        worktree: String,
+        canArchive: Bool,
+        recentsAction: HomeRecentsSheetAction? = nil
+    ) {
         let next = HomeSessionActionTarget(sessionId: sessionId, title: title, worktree: worktree)
         state.target = next
         state.sheetVisible = true
         state.canArchive = canArchive
+        state.recentsAction = recentsAction
         forkCheckTask?.cancel()
         forkCheckTask = nil
     }
@@ -190,8 +205,10 @@ final class HomeSessionActions {
         clear()
     }
 
-    func chooseArchive() async {
-        guard let target = state.target, state.canArchive, !state.actionInFlight else { return }
+    /// The archived session's id, or nil when nothing was archived.
+    @discardableResult
+    func chooseArchive() async -> String? {
+        guard let target = state.target, state.canArchive, !state.actionInFlight else { return nil }
         state.sheetVisible = false
         state.actionInFlight = true
         OpenCodeLog.sessionChat.info("home archive start session=\(target.sessionId)")
@@ -200,6 +217,7 @@ final class HomeSessionActions {
             OpenCodeLog.sessionChat.info("home archive success session=\(target.sessionId)")
             state.actionInFlight = false
             clear()
+            return target.sessionId
         } catch {
             OpenCodeLog.sessionChat.warning(
                 "home archive failed session=\(target.sessionId) error=\(error.localizedDescription)"
@@ -207,7 +225,15 @@ final class HomeSessionActions {
             state.actionInFlight = false
             clear()
             onLifecycleError?(Self.archiveError)
+            return nil
         }
+    }
+
+    /// Closes the sheet for its Recents entry and hands back the session it was for.
+    func chooseRecentsAction() -> HomeSessionActionTarget? {
+        guard let target = state.target, state.recentsAction != nil else { return nil }
+        clear()
+        return target
     }
 
     func chooseDelete() {
@@ -222,8 +248,10 @@ final class HomeSessionActions {
         clear()
     }
 
-    func confirmDelete() async {
-        guard let target = state.target, !state.actionInFlight else { return }
+    /// The deleted session's id, or nil when nothing was deleted.
+    @discardableResult
+    func confirmDelete() async -> String? {
+        guard let target = state.target, !state.actionInFlight else { return nil }
         state.deleteConfirmVisible = false
         state.actionInFlight = true
         OpenCodeLog.sessionChat.info("home delete start session=\(target.sessionId)")
@@ -233,9 +261,11 @@ final class HomeSessionActions {
             clear()
             if deleted {
                 OpenCodeLog.sessionChat.info("home delete success session=\(target.sessionId)")
+                return target.sessionId
             } else {
                 OpenCodeLog.sessionChat.info("home delete rejected session=\(target.sessionId)")
                 onLifecycleError?(Self.deleteError)
+                return nil
             }
         } catch {
             OpenCodeLog.sessionChat.warning(
@@ -244,6 +274,7 @@ final class HomeSessionActions {
             state.actionInFlight = false
             clear()
             onLifecycleError?(Self.deleteError)
+            return nil
         }
     }
 
@@ -289,6 +320,7 @@ final class HomeSessionActions {
         state.target = nil
         state.sheetVisible = false
         state.canArchive = true
+        state.recentsAction = nil
     }
 
     /// Server and system text stays verbatim; the app's own fallbacks are keyed.

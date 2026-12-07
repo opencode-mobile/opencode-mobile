@@ -1,0 +1,111 @@
+import Foundation
+import Testing
+@testable import OpenCode_Mobile
+
+struct RecentsMembershipTests {
+    private let now: Int64 = 1_785_967_200_000
+    private let hour: Int64 = 3_600_000
+
+    private func candidate(
+        _ id: String,
+        hoursAgo: Int64,
+        busy: Bool = false,
+        unseen: Bool = false,
+        needsInput: Bool = false,
+        finishedHoursAgo: Int64? = nil
+    ) -> RecentsCandidate {
+        RecentsCandidate(
+            id: id,
+            updatedAtEpochMs: now - hoursAgo * hour,
+            isBusy: busy,
+            isUnseen: unseen,
+            needsInput: needsInput,
+            finishedAtEpochMs: finishedHoursAgo.map { now - $0 * hour }
+        )
+    }
+
+    private func members(
+        _ candidates: [RecentsCandidate],
+        removals: [RecentsRemoval] = [],
+        windowHours: Int = 24
+    ) -> [String] {
+        RecentsMembership.members(
+            candidates,
+            candidate: { $0 },
+            removals: Dictionary(uniqueKeysWithValues: removals.map { ($0.sessionId, $0) }),
+            windowHours: windowHours,
+            nowEpochMs: now
+        ).map(\.id)
+    }
+
+    @Test func listsSessionsUpdatedWithinTheWindowNewestFirst() {
+        let rows = (0 ..< 8).map { candidate("in-\($0)", hoursAgo: Int64($0) * 2) }
+            + [candidate("old", hoursAgo: 30)]
+        #expect(members(rows) == (0 ..< 8).map { "in-\($0)" })
+    }
+
+    @Test func attentionKeepsOldSessionsIn() {
+        let rows = [
+            candidate("a", hoursAgo: 1), candidate("b", hoursAgo: 2), candidate("c", hoursAgo: 3),
+            candidate("d", hoursAgo: 4), candidate("e", hoursAgo: 5),
+            candidate("running", hoursAgo: 100, busy: true),
+            candidate("unseen", hoursAgo: 90, unseen: true),
+            candidate("asks", hoursAgo: 80, needsInput: true),
+            candidate("idle-old", hoursAgo: 70),
+        ]
+        #expect(members(rows) == ["a", "b", "c", "d", "e", "asks", "unseen", "running"])
+    }
+
+    @Test func fillsUpToFiveWithTheMostRecentlyUpdated() {
+        let rows = [
+            candidate("fresh", hoursAgo: 1),
+            candidate("old-1", hoursAgo: 40),
+            candidate("old-2", hoursAgo: 50),
+            candidate("old-3", hoursAgo: 60),
+            candidate("old-4", hoursAgo: 70),
+            candidate("old-5", hoursAgo: 80),
+        ]
+        #expect(members(rows) == ["fresh", "old-1", "old-2", "old-3", "old-4"])
+    }
+
+    @Test func showsEverySessionWhenTheScopeHasFewerThanFive() {
+        let rows = [candidate("x", hoursAgo: 100), candidate("y", hoursAgo: 200)]
+        #expect(members(rows) == ["x", "y"])
+    }
+
+    @Test func windowOptionsChangeMembership() {
+        let rows = (0 ..< 6).map { candidate("s\($0)", hoursAgo: Int64($0 * 10 + 1)) }
+        // 1, 11, 21, 31, 41, 51 hours ago.
+        #expect(members(rows, windowHours: 72) == ["s0", "s1", "s2", "s3", "s4", "s5"])
+        #expect(members(rows, windowHours: 4).count == RecentsMembership.minimumCount)
+        #expect(members(rows, windowHours: 24) == ["s0", "s1", "s2", "s3", "s4"])
+    }
+
+    @Test func removedSessionsAreHiddenAndNeverFill() {
+        let rows = [candidate("a", hoursAgo: 1), candidate("b", hoursAgo: 50)]
+        let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - hour, removedAtMs: now)
+        #expect(members(rows, removals: [removal]) == ["b"])
+    }
+
+    @Test func removedSessionReturnsWhenUpdatedPastTheStoredValue() {
+        let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - 2 * hour, removedAtMs: now - hour)
+        #expect(RecentsMembership.isHidden(candidate("a", hoursAgo: 2), removal: removal))
+        #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 0), removal: removal))
+    }
+
+    @Test func removedSessionReturnsWhenItNeedsInput() {
+        let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - 2 * hour, removedAtMs: now - hour)
+        #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 2, needsInput: true), removal: removal))
+    }
+
+    @Test func removedSessionReturnsWhenItFinishesUnseenAfterTheRemoval() {
+        let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - 3 * hour, removedAtMs: now - 2 * hour)
+        // Finished before the removal: the user removed it already unseen.
+        #expect(RecentsMembership.isHidden(candidate("a", hoursAgo: 3, unseen: true, finishedHoursAgo: 3), removal: removal))
+        #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 3, unseen: true, finishedHoursAgo: 1), removal: removal))
+    }
+
+    @Test func notRemovedIsNeverHidden() {
+        #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 1), removal: nil))
+    }
+}

@@ -35,8 +35,12 @@ class SettingsTextTest {
     fun recentWindowHours_pluralAndSanitized() {
         assertEquals(UiText.plural(R.plurals.settings_recent_window_hours, 4), recentWindowHoursLabel(4))
         assertEquals("4 hours", recentWindowHoursLabel(4).english())
-        // 1 is not an allowed window and sanitizes to the nearest one.
-        assertEquals("2 hours", recentWindowHoursLabel(1).english())
+        // 1 is not an allowed window and reads as the 24 h default (#1217).
+        assertEquals("24 hours", recentWindowHoursLabel(1).english())
+        assertEquals("12 hours", recentWindowHoursLabel(12).english())
+        // Three days reads as days.
+        assertEquals(UiText.plural(R.plurals.settings_recent_window_days, 3), recentWindowHoursLabel(72))
+        assertEquals("3 days", recentWindowHoursLabel(72).english())
         assertEquals("1 hour", UiText.plural(R.plurals.settings_recent_window_hours, 1).english())
     }
 

@@ -143,6 +143,8 @@ struct HomeUiState: Equatable {
     var revealNewestToken = 0
     /// Inputs of the load-more footer and trigger; see ``HomeSessionPagingState``.
     var paging = HomeSessionPagingState()
+    /// Sessions removed from Recents on this device for the active server, by id (#1217).
+    var recentsRemovals: [String: RecentsRemoval] = [:]
 }
 
 struct HomeWorktreesUiState: Equatable {
@@ -189,6 +191,11 @@ final class ProjectListHomeViewModel {
     /// Title-edit Analytics fires once per dialog so keystrokes are not events.
     @ObservationIgnored private var loggedRenameTitleEdit = false
     @ObservationIgnored private var loggedForkTitleEdit = false
+    @ObservationIgnored private let recentsRemovalStore: RecentsRemovalStore
+    @ObservationIgnored private let homeDisplayPreferences: HomeDisplayPreferences
+    @ObservationIgnored private let nowEpochMs: () -> Int64
+    /// The session the shown Removed snackbar's Undo puts back, by snackbar id.
+    @ObservationIgnored private var recentsUndo: (snackbarID: UInt64, sessionId: String)?
 
     init(
         projectRepository: any ProjectRepository,
@@ -201,6 +208,11 @@ final class ProjectListHomeViewModel {
         sessionStatusLiveStore: any SessionStatusLiveStore,
         sessionReadyStore: any SessionReadyStore,
         connectionSessionCoordinator: ConnectionSessionCoordinator,
+        permissionLiveStore: (any PermissionLiveStore)? = nil,
+        questionLiveStore: (any QuestionLiveStore)? = nil,
+        recentsRemovalStore: RecentsRemovalStore? = nil,
+        homeDisplayPreferences: HomeDisplayPreferences? = nil,
+        nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sessionCache: any SessionCache = NoOpSessionCache.shared,
         liveUpdates: any LiveUpdates = FixedLiveUpdates(),
         addProjectListingDebounce: Duration = .milliseconds(250),
@@ -215,6 +227,9 @@ final class ProjectListHomeViewModel {
         self.connectionProfileStore = connectionProfileStore
         self.activeConnectionManager = activeConnectionManager
         self.liveUpdates = liveUpdates
+        self.recentsRemovalStore = recentsRemovalStore ?? RecentsRemovalStore()
+        self.homeDisplayPreferences = homeDisplayPreferences ?? .shared
+        self.nowEpochMs = nowEpochMs
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
         self.sessionSearch = SessionSearchModel(
@@ -251,6 +266,8 @@ final class ProjectListHomeViewModel {
             sessionLiveStore: sessionLiveStore,
             sessionStatusLiveStore: sessionStatusLiveStore,
             sessionReadyStore: sessionReadyStore,
+            permissionLiveStore: permissionLiveStore,
+            questionLiveStore: questionLiveStore,
             sessionCache: sessionCache,
             newSessionDraftStore: newSessionDraftStore ?? NewSessionDraftStore(),
             worktrees: worktrees,
@@ -426,12 +443,102 @@ final class ProjectListHomeViewModel {
         next.pendingScopeRequest = projectListState.pendingScopeRequest
         next.revealNewestToken = projectListState.revealNewestToken
         next.paging = projectListState.paging
+        next.recentsRemovals = reconciledRecentsRemovals(content: projectListState.content)
         if next != uiState {
             uiState = next
         }
     }
 
     private var content: ProjectListHomeState { projectList.state.content }
+
+    // MARK: - Recents (#1217)
+
+    /// Removals are kept per Connection Profile; a profile saved before ids existed uses its address.
+    private var recentsProfileKey: String? {
+        guard let profile = activeConnectionManager.currentProfile() else { return nil }
+        return profile.id.isEmpty ? profile.baseURL : profile.id
+    }
+
+    /// Binds the active profile's removals and applies the return and prune rules to the listed
+    /// sessions.
+    private func reconciledRecentsRemovals(content: ProjectListHomeState) -> [String: RecentsRemoval] {
+        recentsRemovalStore.bind(profileKey: recentsProfileKey)
+        if case let .loaded(sections, _, _, _) = content {
+            recentsRemovalStore.reconcile(
+                Self.recentsCandidates(sections),
+                windowHours: homeDisplayPreferences.recentWindowHours,
+                nowEpochMs: nowEpochMs()
+            )
+        }
+        return recentsRemovalStore.removals
+    }
+
+    static func recentsCandidates(_ sections: [ProjectSectionItem]) -> [RecentsCandidate] {
+        var seen: Set<String> = []
+        var candidates: [RecentsCandidate] = []
+        for section in sections {
+            for session in section.allSessions where seen.insert(session.id).inserted {
+                candidates.append(session.recentsCandidate)
+            }
+        }
+        return candidates
+    }
+
+    private func recentsCandidate(sessionId: String) -> RecentsCandidate? {
+        guard case let .loaded(sections, _, _, _) = content else { return nil }
+        return sections.lazy.flatMap(\.allSessions).first { $0.id == sessionId }?.recentsCandidate
+    }
+
+    /// Swipe on a Recent row, or Remove from Recents in the session sheet. Shows Undo.
+    func removeFromRecents(sessionId: String, title: String) {
+        let candidate = recentsCandidate(sessionId: sessionId)
+            ?? RecentsCandidate(id: sessionId, updatedAtEpochMs: nil)
+        recentsRemovalStore.remove(candidate, nowEpochMs: nowEpochMs())
+        let message = OpenCodeSnackbarMessage(
+            text: String(localized: LocalizedStringResource(
+                "recents.removed_snackbar",
+                defaultValue: "Removed \u{201C}\(title)\u{201D}"
+            )),
+            actionLabel: String(localized: "recents.undo", defaultValue: "Undo")
+        )
+        recentsUndo = (message.id, sessionId)
+        setSnackbar(message)
+    }
+
+    /// Show in Recents (All sessions' sheet), Undo, or opening the session.
+    func showInRecents(sessionId: String) {
+        guard recentsRemovalStore.restore(sessionId) else { return }
+        publishUiState()
+    }
+
+    /// The user opened a session: a removed one comes back to Recent.
+    func noteSessionOpened(sessionId: String) {
+        showInRecents(sessionId: sessionId)
+    }
+
+    /// The snackbar's action button: Undo after Remove from Recents.
+    func onSnackbarAction(_ message: OpenCodeSnackbarMessage) {
+        guard let undo = recentsUndo, undo.snackbarID == message.id else { return }
+        recentsUndo = nil
+        showInRecents(sessionId: undo.sessionId)
+    }
+
+    /// The sheet's Recents entry: Remove from Recents, or Show in Recents.
+    func chooseSessionRecentsAction() {
+        let action = sessionActionsState.recentsAction
+        guard let target = sessionActionsRegion.chooseRecentsAction() else { return }
+        switch action {
+        case .remove: removeFromRecents(sessionId: target.sessionId, title: target.title)
+        case .show: showInRecents(sessionId: target.sessionId)
+        case nil: break
+        }
+    }
+
+    /// Archived or deleted sessions leave the removal store.
+    private func forgetRecentsRemoval(_ sessionId: String?) {
+        guard let sessionId else { return }
+        showInRecents(sessionId: sessionId)
+    }
 
     /// Added paths grouped into Home projects: worktrees of one repository are one project.
     private var homeProjects: [HomeProject] { projectList.projects }
@@ -809,6 +916,7 @@ final class ProjectListHomeViewModel {
 
     func consumeProjectRemovalSnackbar() {
         guard snackbar != nil else { return }
+        if recentsUndo?.snackbarID == snackbar?.id { recentsUndo = nil }
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.home,
             actionId: ProductAnalytics.Action.homeDismissRemovalSnackbar
@@ -826,11 +934,16 @@ final class ProjectListHomeViewModel {
             presentation: ProductAnalytics.Presentation.sheet,
             trigger: ProductAnalytics.Trigger.present
         )
+        let recentsAction: HomeRecentsSheetAction? = switch homeDisplayPreferences.homeStyle {
+        case .timeLadder: nil
+        case .recents: recentsRemovalStore.isRemoved(sessionId) ? .show : .remove
+        }
         sessionActionsRegion.begin(
             sessionId: sessionId,
             title: title,
             worktree: worktree,
-            canArchive: activeConnectionManager.capabilities.supportsSessionArchive
+            canArchive: activeConnectionManager.capabilities.supportsSessionArchive,
+            recentsAction: recentsAction
         )
     }
 
@@ -976,7 +1089,7 @@ final class ProjectListHomeViewModel {
             screenId: ProductAnalytics.Screen.homeSessionActions,
             actionId: ProductAnalytics.Action.sessionActionsArchive
         )
-        await sessionActionsRegion.chooseArchive()
+        forgetRecentsRemoval(await sessionActionsRegion.chooseArchive())
     }
 
     func requestDeleteSessionAction() {
@@ -1010,7 +1123,7 @@ final class ProjectListHomeViewModel {
             screenId: ProductAnalytics.Screen.homeDeleteSessionConfirm,
             actionId: ProductAnalytics.Action.homeDeleteConfirm
         )
-        await sessionActionsRegion.confirmDelete()
+        forgetRecentsRemoval(await sessionActionsRegion.confirmDelete())
     }
 
     /// Recounts the ⋯ menu's Archived sessions entry for Home scope `scopeID`; the view calls it

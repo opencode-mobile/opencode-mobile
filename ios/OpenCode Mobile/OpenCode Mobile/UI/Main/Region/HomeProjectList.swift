@@ -63,6 +63,9 @@ final class HomeProjectList {
     private let sessionLiveStore: any SessionLiveStore
     private let sessionStatusLiveStore: any SessionStatusLiveStore
     private let sessionReadyStore: any SessionReadyStore
+    /// Pending permissions and questions per added path, for Needs input (#1217). Nil observes none.
+    private let permissionLiveStore: (any PermissionLiveStore)?
+    private let questionLiveStore: (any QuestionLiveStore)?
     private let sessionCache: any SessionCache
     private let newSessionDraftStore: NewSessionDraftStore
     private let worktrees: HomeWorktrees
@@ -84,6 +87,11 @@ final class HomeProjectList {
     }
     private var liveStatusesByWorktree: [String: SessionActivitySnapshot] = [:]
     private var liveReadyIdsByWorktree: [String: Set<String>] = [:]
+    /// Session ids with a pending permission, and with a pending question, per added path.
+    private var livePendingPermissionsByWorktree: [String: Set<String>] = [:]
+    private var livePendingQuestionsByWorktree: [String: Set<String>] = [:]
+    /// Pending-input observations, only for added paths with running or recently updated sessions.
+    private var pendingInputTasks: [String: Task<Void, Never>] = [:]
     /// Latest row build per worktree; a build that finishes after a newer one started is dropped.
     private var rowBuildSerial = 0
     private var latestRowBuild: [String: Int] = [:]
@@ -111,6 +119,8 @@ final class HomeProjectList {
         sessionLiveStore: any SessionLiveStore,
         sessionStatusLiveStore: any SessionStatusLiveStore,
         sessionReadyStore: any SessionReadyStore,
+        permissionLiveStore: (any PermissionLiveStore)? = nil,
+        questionLiveStore: (any QuestionLiveStore)? = nil,
         sessionCache: any SessionCache,
         newSessionDraftStore: NewSessionDraftStore,
         worktrees: HomeWorktrees,
@@ -127,6 +137,8 @@ final class HomeProjectList {
         self.sessionLiveStore = sessionLiveStore
         self.sessionStatusLiveStore = sessionStatusLiveStore
         self.sessionReadyStore = sessionReadyStore
+        self.permissionLiveStore = permissionLiveStore
+        self.questionLiveStore = questionLiveStore
         self.sessionCache = sessionCache
         self.newSessionDraftStore = newSessionDraftStore
         self.worktrees = worktrees
@@ -161,6 +173,8 @@ final class HomeProjectList {
     func invalidateAll() async {
         await sessionLiveStore.invalidate(directory: nil)
         await sessionStatusLiveStore.invalidate(directory: nil)
+        permissionLiveStore?.invalidate(directory: nil)
+        questionLiveStore?.invalidate(directory: nil)
     }
 
     /// Writes the Add project sheet into Home's content when it changed.
@@ -697,6 +711,10 @@ final class HomeProjectList {
         liveSessionsByWorktree = [:]
         liveStatusesByWorktree = [:]
         liveReadyIdsByWorktree = [:]
+        pendingInputTasks.values.forEach { $0.cancel() }
+        pendingInputTasks = [:]
+        livePendingPermissionsByWorktree = [:]
+        livePendingQuestionsByWorktree = [:]
         latestRowBuild = [:]
         projectLoadsAwaitingRows = []
         ancestryTasks.values.forEach { $0.cancel() }
@@ -929,8 +947,72 @@ final class HomeProjectList {
             readyIDs: readyIds,
             ancestry: sessionLiveStore.ancestry.snapshot(),
             projectID: worktrees.rowScopeProjectID(worktree),
-            readsServerUnread: readsServerUnread()
+            readsServerUnread: readsServerUnread(),
+            pendingInputSessionIDs: pendingInputSessionIDs(worktree: worktree)
         )
+    }
+
+    // MARK: - Needs input
+
+    private func pendingInputSessionIDs(worktree: String) -> Set<String> {
+        (livePendingPermissionsByWorktree[worktree] ?? []).union(livePendingQuestionsByWorktree[worktree] ?? [])
+    }
+
+    /// Observes pending permissions and questions of the added paths whose sessions are running,
+    /// need input, or were updated within the Recent window; stops the others. The live stores
+    /// refetch on every reconnect and follow `permission.*`, `question.*` and v2 `form.*` events.
+    private func syncPendingInputObservations(sections: [ProjectSectionItem]) {
+        guard permissionLiveStore != nil || questionLiveStore != nil else { return }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: HomeDisplayPreferences.shared.recentWindowHours,
+            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        let wanted = Set(sections.filter { section in
+            observedWorktrees.contains(section.worktree) && section.allSessions.contains { session in
+                session.busyStatus != nil || session.needsInput || (session.updatedAtEpochMs ?? Int64.min) >= cutoff
+            }
+        }.map(\.worktree))
+        for (worktree, task) in pendingInputTasks where !wanted.contains(worktree) {
+            task.cancel()
+            pendingInputTasks[worktree] = nil
+            let hadPending = !pendingInputSessionIDs(worktree: worktree).isEmpty
+            livePendingPermissionsByWorktree[worktree] = nil
+            livePendingQuestionsByWorktree[worktree] = nil
+            if hadPending { applyLiveUpdate(worktree: worktree) }
+        }
+        for worktree in wanted where pendingInputTasks[worktree] == nil {
+            pendingInputTasks[worktree] = Task { await self.observePendingInput(worktree) }
+        }
+    }
+
+    private func observePendingInput(_ worktree: String) async {
+        let permissions = permissionLiveStore
+        let questions = questionLiveStore
+        await withTaskGroup(of: Void.self) { group in
+            if let permissions {
+                group.addTask { @MainActor in
+                    for await requests in permissions.observePermissions(directory: worktree) {
+                        self.applyPendingInput(worktree: worktree, permissions: Set(requests.map(\.sessionID)))
+                    }
+                }
+            }
+            if let questions {
+                group.addTask { @MainActor in
+                    for await requests in questions.observeQuestions(directory: worktree) {
+                        self.applyPendingInput(worktree: worktree, questions: Set(requests.map(\.sessionID)))
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyPendingInput(worktree: String, permissions: Set<String>? = nil, questions: Set<String>? = nil) {
+        guard !Task.isCancelled, pendingInputTasks[worktree] != nil else { return }
+        let before = pendingInputSessionIDs(worktree: worktree)
+        if let permissions { livePendingPermissionsByWorktree[worktree] = permissions }
+        if let questions { livePendingQuestionsByWorktree[worktree] = questions }
+        guard pendingInputSessionIDs(worktree: worktree) != before else { return }
+        applyLiveUpdate(worktree: worktree)
     }
 
     /// Looks up the roots of busy sessions Home cannot place yet, then rebuilds the section when
@@ -985,7 +1067,10 @@ final class HomeProjectList {
             hasMoreSessions: snapshot.hasMore,
             oldestWindowUpdatedAtEpochMs: snapshot.sessions.compactMap(\.updatedAtEpochMs).min()
         )
-        guard updatedSection != section else { return }
+        guard updatedSection != section else {
+            syncPendingInputObservations(sections: sections)
+            return
+        }
         let updatedSections =
             sections.map { current in
                 current.worktree == worktree ? updatedSection : current
@@ -996,6 +1081,7 @@ final class HomeProjectList {
             addProjectSheet: addProjectSheet,
             projectSessionCreateError: createError
         )
+        syncPendingInputObservations(sections: updatedSections)
     }
 
     // MARK: - Load more
