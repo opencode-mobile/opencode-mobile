@@ -41,5 +41,8 @@
     "puppeteer-core": "25.19.0",
     "svg2vectordrawable": "^2.9.1",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6"
   }
 }
