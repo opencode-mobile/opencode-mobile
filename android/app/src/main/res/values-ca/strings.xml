@@ -1284,6 +1284,16 @@
     <string name="settings_session_rows_compact_subtitle">Dues línies: títol i hora, i després projecte / worktree</string>
     <string name="settings_session_rows_classic_title">Clàssic</string>
     <string name="settings_session_rows_classic_subtitle">Projecte i worktree en línies separades</string>
+    <string name="settings_home_style_title">Estil de l’inici</string>
+    <string name="settings_home_style_time_ladder_title">Per data</string>
+    <string name="settings_home_style_time_ladder_subtitle">Totes les sessions, agrupades a Recents, Avui, Ahir i dies anteriors</string>
+    <string name="settings_home_style_recents_title">Recents</string>
+    <string name="settings_home_style_recents_subtitle">Sessions recents i sessions que t’esperen, amb totes les sessions a un toc</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d de dies</item>
+        <item quantity="other">%1$d dies</item>
+    </plurals>
     <string name="settings_session_cache_size">Mida</string>
     <string name="settings_session_cache_size_label">Mida de la memòria cau de sessions</string>
     <string name="settings_session_cache_empty">Buida</string>
@@ -1852,6 +1862,17 @@
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
     <string name="component_outgoing_message_label">Missatge enviat</string>
     <string name="session_list_status_stopped">Aturada</string>
+    <string name="session_list_status_needs_input">Espera resposta</string>
+    <string name="recents_title">Recents</string>
+    <string name="recents_show_all_sessions">Mostra totes les sessions</string>
+    <string name="recents_all_sessions_title">Totes les sessions</string>
+    <string name="recents_remove">Treu de Recents</string>
+    <string name="recents_removed_label">Tret de Recents</string>
+    <string name="recents_show_in_recents">Mostra a Recents</string>
+    <string name="recents_empty_title">No hi ha sessions recents</string>
+    <string name="recents_empty_message">Aquí apareixen les sessions actualitzades fa poc o que t’esperen.</string>
+    <string name="recents_removed_snackbar">S’ha tret «%1$s»</string>
+    <string name="recents_undo">Desfés</string>
     <string name="component_attachment_cancel_upload">Cancel·la la pujada de %1$s</string>
     <string name="dictation_cancel_description">Cancel·la el dictat</string>
     <string name="component_composer_shell_mode">Mode shell</string>

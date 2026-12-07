@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Tvær línur: titill og tími, svo verkefni / worktree</string>
     <string name="settings_session_rows_classic_title">Klassískt</string>
     <string name="settings_session_rows_classic_subtitle">Verkefni og worktree á sínum eigin línum</string>
+    <string name="settings_home_style_title">Stíll heimaskjás</string>
+    <string name="settings_home_style_time_ladder_title">Eftir dagsetningu</string>
+    <string name="settings_home_style_time_ladder_subtitle">Allar lotur, flokkaðar undir Nýlegt, Í dag, Í gær og fyrri daga</string>
+    <string name="settings_home_style_recents_title">Nýlegt</string>
+    <string name="settings_home_style_recents_subtitle">Nýlegar lotur og lotur sem bíða eftir þér, með allar lotur í einu ýti</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dagur</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
     <string name="settings_session_cache_size">Stærð</string>
     <string name="settings_session_cache_size_label">Stærð skyndiminnis lota</string>
     <string name="settings_session_cache_empty">Tómt</string>
@@ -1754,6 +1763,17 @@
     <string name="component_truncation_row_full_message_hint">Opnar öll skilaboðin</string>
     <string name="component_outgoing_message_label">Útsend skilaboð</string>
     <string name="session_list_status_stopped">Stöðvað</string>
+    <string name="session_list_status_needs_input">Bíður eftir svari</string>
+    <string name="recents_title">Nýlegt</string>
+    <string name="recents_show_all_sessions">Sýna allar lotur</string>
+    <string name="recents_all_sessions_title">Allar lotur</string>
+    <string name="recents_remove">Fjarlægja úr Nýlegt</string>
+    <string name="recents_removed_label">Fjarlægð úr Nýlegt</string>
+    <string name="recents_show_in_recents">Sýna í Nýlegt</string>
+    <string name="recents_empty_title">Engar nýlegar lotur</string>
+    <string name="recents_empty_message">Lotur sem voru nýlega uppfærðar eða bíða eftir þér birtast hér.</string>
+    <string name="recents_removed_snackbar">„%1$s“ fjarlægð</string>
+    <string name="recents_undo">Afturkalla</string>
     <string name="component_attachment_cancel_upload">Hætta við upphleðslu á %1$s</string>
     <string name="dictation_cancel_description">Hætta við raddinnslátt</string>
     <string name="component_composer_shell_mode">Shell-hamur</string>

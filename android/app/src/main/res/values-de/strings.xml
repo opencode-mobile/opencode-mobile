@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Zwei Zeilen: Titel und Zeit, dann Projekt / Worktree</string>
     <string name="settings_session_rows_classic_title">Klassisch</string>
     <string name="settings_session_rows_classic_subtitle">Projekt und Worktree in eigenen Zeilen</string>
+    <string name="settings_home_style_title">Startseiten-Stil</string>
+    <string name="settings_home_style_time_ladder_title">Nach Datum</string>
+    <string name="settings_home_style_time_ladder_subtitle">Alle Sitzungen, gruppiert nach Zuletzt, Heute, Gestern und früheren Tagen</string>
+    <string name="settings_home_style_recents_title">Zuletzt</string>
+    <string name="settings_home_style_recents_subtitle">Aktuelle Sitzungen und Sitzungen, die auf dich warten – alle Sitzungen nur einen Tipp entfernt</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
     <string name="settings_session_cache_size">Größe</string>
     <string name="settings_session_cache_size_label">Größe des Sitzungs-Caches</string>
     <string name="settings_session_cache_empty">Leer</string>
@@ -1754,6 +1763,17 @@
     <string name="component_truncation_row_full_message_hint">Öffnet die ganze Nachricht</string>
     <string name="component_outgoing_message_label">Ausgehende Nachricht</string>
     <string name="session_list_status_stopped">Gestoppt</string>
+    <string name="session_list_status_needs_input">Wartet auf Eingabe</string>
+    <string name="recents_title">Zuletzt</string>
+    <string name="recents_show_all_sessions">Alle Sitzungen anzeigen</string>
+    <string name="recents_all_sessions_title">Alle Sitzungen</string>
+    <string name="recents_remove">Aus „Zuletzt“ entfernen</string>
+    <string name="recents_removed_label">Aus „Zuletzt“ entfernt</string>
+    <string name="recents_show_in_recents">In „Zuletzt“ anzeigen</string>
+    <string name="recents_empty_title">Keine aktuellen Sitzungen</string>
+    <string name="recents_empty_message">Kürzlich aktualisierte Sitzungen und Sitzungen, die auf dich warten, erscheinen hier.</string>
+    <string name="recents_removed_snackbar">„%1$s“ entfernt</string>
+    <string name="recents_undo">Rückgängig</string>
     <string name="component_attachment_cancel_upload">Upload von %1$s abbrechen</string>
     <string name="dictation_cancel_description">Diktat abbrechen</string>
     <string name="component_composer_shell_mode">Shell-Modus</string>

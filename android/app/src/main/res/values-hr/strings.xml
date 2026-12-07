@@ -1284,6 +1284,16 @@
     <string name="settings_session_rows_compact_subtitle">Dva retka: naslov i vrijeme, zatim projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klasično</string>
     <string name="settings_session_rows_classic_subtitle">Projekt i worktree u zasebnim redovima</string>
+    <string name="settings_home_style_title">Stil početnog zaslona</string>
+    <string name="settings_home_style_time_ladder_title">Po datumu</string>
+    <string name="settings_home_style_time_ladder_subtitle">Sve sesije, grupirane pod Nedavno, Danas, Jučer i ranije dane</string>
+    <string name="settings_home_style_recents_title">Nedavno</string>
+    <string name="settings_home_style_recents_subtitle">Nedavne sesije i sesije koje te čekaju, a sve sesije na jedan dodir</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dan</item>
+        <item quantity="few">%1$d dana</item>
+        <item quantity="other">%1$d dana</item>
+    </plurals>
     <string name="settings_session_cache_size">Veličina</string>
     <string name="settings_session_cache_size_label">Veličina predmemorije sesija</string>
     <string name="settings_session_cache_empty">Prazna</string>
@@ -1852,6 +1862,17 @@
     <string name="component_truncation_row_full_message_hint">Otvara cijelu poruku</string>
     <string name="component_outgoing_message_label">Odlazna poruka</string>
     <string name="session_list_status_stopped">Zaustavljeno</string>
+    <string name="session_list_status_needs_input">Čeka unos</string>
+    <string name="recents_title">Nedavno</string>
+    <string name="recents_show_all_sessions">Prikaži sve sesije</string>
+    <string name="recents_all_sessions_title">Sve sesije</string>
+    <string name="recents_remove">Ukloni iz „Nedavno”</string>
+    <string name="recents_removed_label">Uklonjeno iz „Nedavno”</string>
+    <string name="recents_show_in_recents">Prikaži u „Nedavno”</string>
+    <string name="recents_empty_title">Nema nedavnih sesija</string>
+    <string name="recents_empty_message">Ovdje se prikazuju sesije koje su nedavno ažurirane ili te čekaju.</string>
+    <string name="recents_removed_snackbar">Uklonjeno: „%1$s”</string>
+    <string name="recents_undo">Poništi</string>
     <string name="component_attachment_cancel_upload">Otkaži prijenos datoteke %1$s</string>
     <string name="dictation_cancel_description">Otkaži diktiranje</string>
     <string name="component_composer_shell_mode">Shell način</string>

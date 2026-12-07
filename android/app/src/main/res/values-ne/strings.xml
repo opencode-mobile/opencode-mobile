@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">दुई लाइन: शीर्षक र समय, अनि परियोजना / वर्कट्री</string>
     <string name="settings_session_rows_classic_title">क्लासिक</string>
     <string name="settings_session_rows_classic_subtitle">परियोजना र वर्कट्री आफ्नै लाइनमा</string>
+    <string name="settings_home_style_title">होमको शैली</string>
+    <string name="settings_home_style_time_ladder_title">मितिअनुसार</string>
+    <string name="settings_home_style_time_ladder_subtitle">सबै सत्रहरू, हालैका, आज, हिजो र अघिल्ला दिनहरूमा समूहबद्ध</string>
+    <string name="settings_home_style_recents_title">हालैका</string>
+    <string name="settings_home_style_recents_subtitle">हालैका सत्रहरू र तपाईंलाई पर्खिरहेका सत्रहरू, सबै सत्रहरू एक ट्यापमै</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
     <string name="settings_session_cache_size">आकार</string>
     <string name="settings_session_cache_size_label">सत्र क्यासको आकार</string>
     <string name="settings_session_cache_empty">खाली</string>
@@ -1754,6 +1763,17 @@
     <string name="component_truncation_row_full_message_hint">पूरा सन्देश खोल्छ</string>
     <string name="component_outgoing_message_label">पठाइएको सन्देश</string>
     <string name="session_list_status_stopped">रोकिएको</string>
+    <string name="session_list_status_needs_input">इनपुट चाहिन्छ</string>
+    <string name="recents_title">हालैका</string>
+    <string name="recents_show_all_sessions">सबै सत्रहरू देखाउनुहोस्</string>
+    <string name="recents_all_sessions_title">सबै सत्रहरू</string>
+    <string name="recents_remove">“हालैका” बाट हटाउनुहोस्</string>
+    <string name="recents_removed_label">“हालैका” बाट हटाइयो</string>
+    <string name="recents_show_in_recents">“हालैका” मा देखाउनुहोस्</string>
+    <string name="recents_empty_title">हालैका सत्रहरू छैनन्</string>
+    <string name="recents_empty_message">हालै अद्यावधिक भएका वा तपाईंलाई पर्खिरहेका सत्रहरू यहाँ देखिन्छन्।</string>
+    <string name="recents_removed_snackbar">“%1$s” हटाइयो</string>
+    <string name="recents_undo">पूर्ववत गर्नुहोस्</string>
     <string name="component_attachment_cancel_upload">%1$s को अपलोड रद्द गर्नुहोस्</string>
     <string name="dictation_cancel_description">डिक्टेसन रद्द गर्नुहोस्</string>
     <string name="component_composer_shell_mode">शेल मोड</string>

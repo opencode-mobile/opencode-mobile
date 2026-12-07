@@ -1356,6 +1356,17 @@
     <string name="settings_session_rows_compact_subtitle">Dva řádky: název a čas, pak projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klasické</string>
     <string name="settings_session_rows_classic_subtitle">Projekt a worktree na samostatných řádcích</string>
+    <string name="settings_home_style_title">Styl domovské obrazovky</string>
+    <string name="settings_home_style_time_ladder_title">Podle data</string>
+    <string name="settings_home_style_time_ladder_subtitle">Všechny relace seskupené pod Nedávné, Dnes, Včera a dřívější dny</string>
+    <string name="settings_home_style_recents_title">Nedávné</string>
+    <string name="settings_home_style_recents_subtitle">Nedávné relace a relace, které na vás čekají, a všechny relace na jedno klepnutí</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d den</item>
+        <item quantity="few">%1$d dny</item>
+        <item quantity="many">%1$d dne</item>
+        <item quantity="other">%1$d dní</item>
+    </plurals>
     <string name="settings_session_cache_size">Velikost</string>
     <string name="settings_session_cache_size_label">Velikost mezipaměti relací</string>
     <string name="settings_session_cache_empty">Prázdná</string>
@@ -1950,6 +1961,17 @@
     <string name="component_truncation_row_full_message_hint">Otevře celou zprávu</string>
     <string name="component_outgoing_message_label">Odchozí zpráva</string>
     <string name="session_list_status_stopped">Zastaveno</string>
+    <string name="session_list_status_needs_input">Čeká na vstup</string>
+    <string name="recents_title">Nedávné</string>
+    <string name="recents_show_all_sessions">Zobrazit všechny relace</string>
+    <string name="recents_all_sessions_title">Všechny relace</string>
+    <string name="recents_remove">Odebrat z Nedávných</string>
+    <string name="recents_removed_label">Odebráno z Nedávných</string>
+    <string name="recents_show_in_recents">Zobrazit v Nedávných</string>
+    <string name="recents_empty_title">Žádné nedávné relace</string>
+    <string name="recents_empty_message">Zde se zobrazují relace, které se nedávno změnily nebo na vás čekají.</string>
+    <string name="recents_removed_snackbar">Odebráno: „%1$s“</string>
+    <string name="recents_undo">Vrátit zpět</string>
     <string name="component_attachment_cancel_upload">Zrušit nahrávání souboru %1$s</string>
     <string name="dictation_cancel_description">Zrušit diktování</string>
     <string name="component_composer_shell_mode">Režim shellu</string>

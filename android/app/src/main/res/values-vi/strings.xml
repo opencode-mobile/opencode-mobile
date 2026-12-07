@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">Hai dòng: tiêu đề và thời gian, rồi dự án / worktree</string>
     <string name="settings_session_rows_classic_title">Cổ điển</string>
     <string name="settings_session_rows_classic_subtitle">Dự án và worktree trên các dòng riêng</string>
+    <string name="settings_home_style_title">Kiểu màn hình chính</string>
+    <string name="settings_home_style_time_ladder_title">Theo ngày</string>
+    <string name="settings_home_style_time_ladder_subtitle">Mọi phiên, nhóm theo Gần đây, Hôm nay, Hôm qua và các ngày trước</string>
+    <string name="settings_home_style_recents_title">Gần đây</string>
+    <string name="settings_home_style_recents_subtitle">Phiên gần đây và phiên đang chờ bạn, mở tất cả phiên chỉ với một lần chạm</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
     <string name="settings_session_cache_size">Kích thước</string>
     <string name="settings_session_cache_size_label">Kích thước bộ nhớ đệm phiên</string>
     <string name="settings_session_cache_empty">Trống</string>
@@ -1656,6 +1664,17 @@
     <string name="component_truncation_row_full_message_hint">Mở toàn bộ tin nhắn</string>
     <string name="component_outgoing_message_label">Tin nhắn đã gửi</string>
     <string name="session_list_status_stopped">Đã dừng</string>
+    <string name="session_list_status_needs_input">Cần nhập liệu</string>
+    <string name="recents_title">Gần đây</string>
+    <string name="recents_show_all_sessions">Hiện tất cả phiên</string>
+    <string name="recents_all_sessions_title">Tất cả phiên</string>
+    <string name="recents_remove">Bỏ khỏi Gần đây</string>
+    <string name="recents_removed_label">Đã bỏ khỏi Gần đây</string>
+    <string name="recents_show_in_recents">Hiện trong Gần đây</string>
+    <string name="recents_empty_title">Không có phiên gần đây</string>
+    <string name="recents_empty_message">Các phiên vừa được cập nhật hoặc đang chờ bạn sẽ hiện ở đây.</string>
+    <string name="recents_removed_snackbar">Đã bỏ “%1$s”</string>
+    <string name="recents_undo">Hoàn tác</string>
     <string name="component_attachment_cancel_upload">Hủy tải lên %1$s</string>
     <string name="dictation_cancel_description">Hủy nhập bằng giọng nói</string>
     <string name="component_composer_shell_mode">Chế độ shell</string>

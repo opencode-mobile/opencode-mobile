@@ -1356,6 +1356,17 @@
     <string name="settings_session_rows_compact_subtitle">Dwa wiersze: tytuł i czas, potem projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klasyczny</string>
     <string name="settings_session_rows_classic_subtitle">Projekt i worktree w osobnych wierszach</string>
+    <string name="settings_home_style_title">Styl ekranu głównego</string>
+    <string name="settings_home_style_time_ladder_title">Według daty</string>
+    <string name="settings_home_style_time_ladder_subtitle">Wszystkie sesje pogrupowane w Ostatnie, Dzisiaj, Wczoraj i wcześniejsze dni</string>
+    <string name="settings_home_style_recents_title">Ostatnie</string>
+    <string name="settings_home_style_recents_subtitle">Ostatnie sesje i sesje czekające na Ciebie, a wszystkie sesje jedno stuknięcie dalej</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
     <string name="settings_session_cache_size">Rozmiar</string>
     <string name="settings_session_cache_size_label">Rozmiar pamięci podręcznej sesji</string>
     <string name="settings_session_cache_empty">Pusta</string>
@@ -1950,6 +1961,17 @@
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
     <string name="component_outgoing_message_label">Wysłana wiadomość</string>
     <string name="session_list_status_stopped">Zatrzymana</string>
+    <string name="session_list_status_needs_input">Czeka na odpowiedź</string>
+    <string name="recents_title">Ostatnie</string>
+    <string name="recents_show_all_sessions">Pokaż wszystkie sesje</string>
+    <string name="recents_all_sessions_title">Wszystkie sesje</string>
+    <string name="recents_remove">Usuń z Ostatnich</string>
+    <string name="recents_removed_label">Usunięto z Ostatnich</string>
+    <string name="recents_show_in_recents">Pokaż w Ostatnich</string>
+    <string name="recents_empty_title">Brak ostatnich sesji</string>
+    <string name="recents_empty_message">Tutaj pojawiają się sesje niedawno zaktualizowane lub czekające na Ciebie.</string>
+    <string name="recents_removed_snackbar">Usunięto „%1$s”</string>
+    <string name="recents_undo">Cofnij</string>
     <string name="component_attachment_cancel_upload">Anuluj przesyłanie: %1$s</string>
     <string name="dictation_cancel_description">Anuluj dyktowanie</string>
     <string name="component_composer_shell_mode">Tryb terminala</string>

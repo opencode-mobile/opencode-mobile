@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">두 줄: 제목과 시간, 그다음 프로젝트 / worktree</string>
     <string name="settings_session_rows_classic_title">클래식</string>
     <string name="settings_session_rows_classic_subtitle">프로젝트와 worktree를 각각 한 줄로 표시</string>
+    <string name="settings_home_style_title">홈 스타일</string>
+    <string name="settings_home_style_time_ladder_title">날짜별</string>
+    <string name="settings_home_style_time_ladder_subtitle">모든 세션을 최근, 오늘, 어제 및 이전 날짜별로 묶어 표시</string>
+    <string name="settings_home_style_recents_title">최근</string>
+    <string name="settings_home_style_recents_subtitle">최근 세션과 응답을 기다리는 세션, 모든 세션은 탭 한 번으로</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
     <string name="settings_session_cache_size">크기</string>
     <string name="settings_session_cache_size_label">세션 캐시 크기</string>
     <string name="settings_session_cache_empty">비어 있음</string>
@@ -1656,6 +1664,17 @@
     <string name="component_truncation_row_full_message_hint">전체 메시지를 열어요</string>
     <string name="component_outgoing_message_label">보낸 메시지</string>
     <string name="session_list_status_stopped">중지됨</string>
+    <string name="session_list_status_needs_input">입력 필요</string>
+    <string name="recents_title">최근</string>
+    <string name="recents_show_all_sessions">모든 세션 보기</string>
+    <string name="recents_all_sessions_title">모든 세션</string>
+    <string name="recents_remove">최근에서 제거</string>
+    <string name="recents_removed_label">최근에서 제거됨</string>
+    <string name="recents_show_in_recents">최근에 표시</string>
+    <string name="recents_empty_title">최근 세션 없음</string>
+    <string name="recents_empty_message">최근에 업데이트되었거나 응답을 기다리는 세션이 여기에 표시돼요.</string>
+    <string name="recents_removed_snackbar">“%1$s” 제거됨</string>
+    <string name="recents_undo">실행 취소</string>
     <string name="component_attachment_cancel_upload">%1$s 업로드 취소</string>
     <string name="dictation_cancel_description">받아쓰기 취소</string>
     <string name="component_composer_shell_mode">셸 모드</string>

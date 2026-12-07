@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">İki satır: başlık ve zaman, ardından proje / worktree</string>
     <string name="settings_session_rows_classic_title">Klasik</string>
     <string name="settings_session_rows_classic_subtitle">Proje ve worktree ayrı satırlarda</string>
+    <string name="settings_home_style_title">Ana ekran stili</string>
+    <string name="settings_home_style_time_ladder_title">Tarihe göre</string>
+    <string name="settings_home_style_time_ladder_subtitle">Tüm oturumlar Son, Bugün, Dün ve önceki günler altında gruplanır</string>
+    <string name="settings_home_style_recents_title">Son</string>
+    <string name="settings_home_style_recents_subtitle">Son oturumlar ve seni bekleyen oturumlar, tüm oturumlar bir dokunuş uzağında</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
     <string name="settings_session_cache_size">Boyut</string>
     <string name="settings_session_cache_size_label">Oturum Önbelleği Boyutu</string>
     <string name="settings_session_cache_empty">Boş</string>
@@ -1754,6 +1763,17 @@
     <string name="component_truncation_row_full_message_hint">Mesajın tamamını açar</string>
     <string name="component_outgoing_message_label">Giden mesaj</string>
     <string name="session_list_status_stopped">Durdu</string>
+    <string name="session_list_status_needs_input">Yanıt bekliyor</string>
+    <string name="recents_title">Son</string>
+    <string name="recents_show_all_sessions">Tüm oturumları göster</string>
+    <string name="recents_all_sessions_title">Tüm oturumlar</string>
+    <string name="recents_remove">Son listesinden kaldır</string>
+    <string name="recents_removed_label">Son listesinden kaldırıldı</string>
+    <string name="recents_show_in_recents">Son listesinde göster</string>
+    <string name="recents_empty_title">Son oturum yok</string>
+    <string name="recents_empty_message">Yakın zamanda güncellenen veya seni bekleyen oturumlar burada görünür.</string>
+    <string name="recents_removed_snackbar">“%1$s” kaldırıldı</string>
+    <string name="recents_undo">Geri al</string>
     <string name="component_attachment_cancel_upload">%1$s yüklemesini iptal et</string>
     <string name="dictation_cancel_description">Dikteyi iptal et</string>
     <string name="component_composer_shell_mode">Shell modu</string>

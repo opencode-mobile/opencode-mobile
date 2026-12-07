@@ -1284,6 +1284,16 @@
     <string name="settings_session_rows_compact_subtitle">Deux lignes : titre et heure, puis projet / worktree</string>
     <string name="settings_session_rows_classic_title">Classique</string>
     <string name="settings_session_rows_classic_subtitle">Projet et worktree sur des lignes séparées</string>
+    <string name="settings_home_style_title">Style de l’accueil</string>
+    <string name="settings_home_style_time_ladder_title">Par date</string>
+    <string name="settings_home_style_time_ladder_subtitle">Toutes les sessions, regroupées sous Récentes, Aujourd’hui, Hier et les jours précédents</string>
+    <string name="settings_home_style_recents_title">Récentes</string>
+    <string name="settings_home_style_recents_subtitle">Les sessions récentes et celles qui vous attendent, toutes les sessions à portée d’un toucher</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d de jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
     <string name="settings_session_cache_size">Taille</string>
     <string name="settings_session_cache_size_label">Taille du cache des sessions</string>
     <string name="settings_session_cache_empty">Vide</string>
@@ -1852,6 +1862,17 @@
     <string name="component_truncation_row_full_message_hint">Ouvre le message en entier</string>
     <string name="component_outgoing_message_label">Message sortant</string>
     <string name="session_list_status_stopped">Arrêtée</string>
+    <string name="session_list_status_needs_input">Réponse requise</string>
+    <string name="recents_title">Récentes</string>
+    <string name="recents_show_all_sessions">Afficher toutes les sessions</string>
+    <string name="recents_all_sessions_title">Toutes les sessions</string>
+    <string name="recents_remove">Retirer des Récentes</string>
+    <string name="recents_removed_label">Retirée des Récentes</string>
+    <string name="recents_show_in_recents">Afficher dans Récentes</string>
+    <string name="recents_empty_title">Aucune session récente</string>
+    <string name="recents_empty_message">Les sessions mises à jour récemment ou qui vous attendent s’affichent ici.</string>
+    <string name="recents_removed_snackbar">« %1$s » retirée</string>
+    <string name="recents_undo">Annuler</string>
     <string name="component_attachment_cancel_upload">Annuler l’envoi de %1$s</string>
     <string name="dictation_cancel_description">Annuler la dictée</string>
     <string name="component_composer_shell_mode">Mode shell</string>
