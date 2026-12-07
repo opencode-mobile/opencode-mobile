@@ -375,23 +375,6 @@ struct SettingsView: View {
             .padding(.horizontal, 16)
 
             OpenCodeListItem(
-                title: "settings.recent_window.title",
-                subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
-                style: .card,
-                startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showRecentWindowPicker = true
-                }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
                 title: "settings.collapse_tool_calls.title",
                 subtitle: "settings.collapse_tool_calls.subtitle",
                 style: .card,
@@ -459,6 +442,25 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsHomeStyle")
+
+            // Next to Home style: the window sets what Recent (and the ladder's Recent) holds.
+            OpenCodeListItem(
+                title: "settings.recent_window.title",
+                subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
+                style: .card,
+                startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
+                    ProductAnalytics.logScreenView(
+                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
+                        presentation: ProductAnalytics.Presentation.sheet,
+                        trigger: ProductAnalytics.Trigger.present
+                    )
+                    showRecentWindowPicker = true
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsRecentWindow")
 
             OpenCodeListItem(
                 title: "settings.worktrees.title",

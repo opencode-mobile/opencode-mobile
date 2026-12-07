@@ -34,6 +34,8 @@ struct ProjectListHomeView: View {
     @State private var displayedSessions: [SessionListSession] = []
     /// Bumped when a keyboard shortcut selects a row so the list scrolls it into view.
     @State private var revealSelectedSessionToken = 0
+    /// Height of the list's floating dock; Home's snackbar sits above it.
+    @State private var homeDockHeight: CGFloat = 0
     /// The split's sidebar control, so ⌘F can reopen a collapsed sidebar to show search.
     @State private var splitSidebar = HomeSplitSidebarHandle()
     /// What's new sheet (#1027): shown once over an idle Home after an update.
@@ -89,6 +91,10 @@ struct ProjectListHomeView: View {
             // Custom OpenCodeTopBar owns chrome; keep the system bar out of this stack
             // so pushes do not animate in the Liquid Glass back button.
             .toolbar(.hidden, for: .navigationBar)
+            .onPreferenceChange(SessionListDockHeightKey.self) { height in
+                guard abs(homeDockHeight - height) > 0.5 else { return }
+                homeDockHeight = height
+            }
             .overlay(alignment: .bottom) {
                 OpenCodeSnackbarHost(
                     message: viewModel.uiState.snackbar,
@@ -97,6 +103,8 @@ struct ProjectListHomeView: View {
                     },
                     onAction: { message in viewModel.onSnackbarAction(message) }
                 )
+                // Above the floating dock (Add project, New session) while Home's list shows.
+                .padding(.bottom, snackbarDockLift)
             }
             .navigationDestination(isPresented: $showSettings) {
                 SettingsView(
@@ -611,6 +619,11 @@ struct ProjectListHomeView: View {
 
     private var isHomeVisible: Bool {
         homeRoutes.isEmpty && !showSettings && scenePhase == .active
+    }
+
+    /// How far Home's snackbar rises to clear the list's dock; 0 over a pushed screen or search.
+    private var snackbarDockLift: CGFloat {
+        homeRoutes.isEmpty && !showSettings && !sessionSearch.isPresented ? homeDockHeight : 0
     }
 
     /// Home is the visible screen with nothing over it: no connection setup or

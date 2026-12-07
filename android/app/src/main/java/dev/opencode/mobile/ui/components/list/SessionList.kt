@@ -6,9 +6,7 @@ import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -420,6 +419,11 @@ fun SessionList(
      */
     onNearEnd: (() -> Unit)? = null,
     grouping: SessionListGrouping = SessionListGrouping.TimeLadder,
+    /**
+     * Height of the floating dock (Add project, New session) above the navigation bar, so the
+     * screen can keep its snackbar above it.
+     */
+    onDockHeightChange: (Dp) -> Unit = {},
 ) {
     val background = openCodeColor("background-base")
     val density = LocalDensity.current
@@ -498,7 +502,9 @@ fun SessionList(
                             if (height != dockBlockHeight) {
                                 dockBlockHeight = height
                             }
-                        }.navigationBarsPadding(),
+                        }.navigationBarsPadding()
+                        // The dock itself, above the navigation bar, for a snackbar to clear.
+                        .onSizeChanged { size -> onDockHeightChange(with(density) { size.height.toDp() }) },
             )
         }
     }
@@ -933,7 +939,6 @@ private fun SessionListFeedRows(
 object SessionListRecentsTags {
     const val SHOW_ALL = "recentsShowAllSessions"
     const val EMPTY = "recentsEmpty"
-    const val REMOVED = "recentsRemovedFromRecents"
 }
 
 /** When Home's list asks for older sessions (#981). */
@@ -979,7 +984,8 @@ internal fun SessionListRow(
     trailing: (@Composable () -> Unit)? = null,
     /**
      * All sessions (#1217): a row removed from Recents (and still in the window) carries a small
-     * "Removed from Recents" tag after its text, whatever its status, as on iOS.
+     * "Removed from Recents" tag on its project / path line after the status, whatever its
+     * status, as on iOS.
      */
     showsRemovedFromRecents: Boolean = false,
 ) {
@@ -1019,25 +1025,10 @@ private fun SessionListRowContent(
             stale = session.statusStale,
             text = ResourcesUiTextLookup(LocalResources.current),
         )
-    // A tag in the trailing slot rather than the status: the status keeps saying Running, Needs
-    // input or Ready, and the tag fits both row styles without a second status line.
-    val removedTag = showsRemovedFromRecents && session.removedFromRecents
-    val removedLabel = stringResource(R.string.recents_removed_label)
-    val rowTrailing: (@Composable () -> Unit)? =
-        if (removedTag) {
-            {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OpenCodeTag(
-                        title = removedLabel,
-                        size = OpenCodeTagSize.Small,
-                        modifier = Modifier.testTag(SessionListRecentsTags.REMOVED),
-                    )
-                    trailing?.invoke()
-                }
-            }
-        } else {
-            trailing
-        }
+    // On the project / path line after the status, as on iOS: the status keeps saying Running,
+    // Needs input or Ready, and the title keeps its width; the tag is cut first.
+    val removedTag =
+        stringResource(R.string.recents_removed_label).takeIf { showsRemovedFromRecents && session.removedFromRecents }
     if (rowStyle == HomeSessionRowStyle.Compact) {
         SessionListCompactRow(
             session = session,
@@ -1047,7 +1038,8 @@ private fun SessionListRowContent(
             onSessionLongPress = onSessionLongPress,
             titleHighlight = titleHighlight,
             showsStatus = showsStatus,
-            trailing = rowTrailing,
+            trailing = trailing,
+            secondaryTag = removedTag,
         )
         return
     }
@@ -1061,6 +1053,7 @@ private fun SessionListRowContent(
         detailSegments = lines?.detail,
         status = status.takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
+        secondaryTag = removedTag,
         startDecorator =
             StartDecorator.Letter(
                 character = session.letter,
@@ -1070,7 +1063,7 @@ private fun SessionListRowContent(
         selected = selected,
         onClick = { onSessionSelected(session) },
         onLongPress = onSessionLongPress?.let { handler -> { handler(session) } },
-        trailing = rowTrailing,
+        trailing = trailing,
     )
 }
 
@@ -1085,6 +1078,7 @@ private fun SessionListCompactRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    secondaryTag: String? = null,
 ) {
     val active = session.compactStatus(text = ResourcesUiTextLookup(LocalResources.current), status = status).takeIf { showsStatus }
     OpenCodeListItem(
@@ -1095,6 +1089,7 @@ private fun SessionListCompactRow(
         titleEmphasized = session.status.isUnreadFinish,
         status = active,
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
+        secondaryTag = secondaryTag,
         startDecorator =
             StartDecorator.Tile(
                 character = session.letter,

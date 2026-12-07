@@ -209,6 +209,11 @@ fun OpenCodeListItem(
     caption: String? = null,
     /** Small tag after the title, such as "git". The title truncates; the tag never does. */
     titleTag: String? = null,
+    /**
+     * Small tag at the end of the second line, after the status, such as "Removed from Recents".
+     * It is cut before the line's text and status; the title never gives way to it.
+     */
+    secondaryTag: String? = null,
     /** Accent "New" tag after the title (and [titleTag]), for a feature this install has not opened yet. */
     isNew: Boolean = false,
     selected: Boolean = false,
@@ -401,6 +406,7 @@ fun OpenCodeListItem(
                         startDecorator = startDecorator,
                         enabled = enabled,
                         trailing = trailing,
+                        secondaryTag = secondaryTag,
                     )
                 } else {
                     Row(
@@ -447,18 +453,32 @@ fun OpenCodeListItem(
                                     }
                                 }
                             }
-                            if (subtitleSegments != null) {
-                                ListItemSegmentsText(subtitleSegments, enabled)
-                            } else if (subtitle != null) {
-                                Text(
-                                    text = subtitle,
-                                    style =
-                                        MaterialTheme.typography.labelMedium.let {
-                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
-                                        },
-                                    color = if (enabled) textBase else textWeaker,
-                                    maxLines = textMaxLines,
-                                    overflow = TextOverflow.Ellipsis,
+                            val subtitleLine = @Composable {
+                                if (subtitleSegments != null) {
+                                    ListItemSegmentsText(subtitleSegments, enabled)
+                                } else if (subtitle != null) {
+                                    Text(
+                                        text = subtitle,
+                                        style =
+                                            MaterialTheme.typography.labelMedium.let {
+                                                if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                            },
+                                        color = if (enabled) textBase else textWeaker,
+                                        maxLines = textMaxLines,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (secondaryTag.isNullOrBlank()) {
+                                subtitleLine()
+                            } else {
+                                // Standard rows keep the status in the meta column; the tag follows the subtitle.
+                                ListItemSecondLine(
+                                    spacing = ListItemTitleTagSpacing,
+                                    fillsWidth = false,
+                                    line = subtitleLine,
+                                    status = null,
+                                    tag = secondaryTag,
                                 )
                             }
                             if (!detailSegments.isNullOrEmpty()) {

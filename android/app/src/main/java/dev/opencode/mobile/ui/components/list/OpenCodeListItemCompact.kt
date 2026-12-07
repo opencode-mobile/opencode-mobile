@@ -173,6 +173,7 @@ internal fun CompactListItemContent(
     startDecorator: StartDecorator,
     enabled: Boolean,
     trailing: (@Composable () -> Unit)? = null,
+    secondaryTag: String? = null,
 ) {
     val textStrong = openCodeColor("text-strong")
     val textBase = openCodeColor("text-base")
@@ -217,11 +218,7 @@ internal fun CompactListItemContent(
                     )
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val lineModifier = Modifier.weight(1f)
+            val secondLine = @Composable { lineModifier: Modifier ->
                 when {
                     path != null -> ListItemPathText(path = path, enabled = enabled, modifier = lineModifier)
                     !subtitle.isNullOrEmpty() ->
@@ -238,9 +235,26 @@ internal fun CompactListItemContent(
                         )
                     else -> Box(lineModifier)
                 }
-                if (status != null) {
-                    ListItemCompactStatusLabel(status = status, enabled = enabled)
+            }
+            if (secondaryTag.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    secondLine(Modifier.weight(1f))
+                    if (status != null) {
+                        ListItemCompactStatusLabel(status = status, enabled = enabled)
+                    }
                 }
+            } else {
+                // The status and tag sit at the end of the line, as the status does alone.
+                ListItemSecondLine(
+                    spacing = 8.dp,
+                    fillsWidth = true,
+                    line = { secondLine(Modifier) },
+                    status = status?.let { { ListItemCompactStatusLabel(status = it, enabled = enabled) } },
+                    tag = secondaryTag,
+                )
             }
         }
         if (trailing != null) {

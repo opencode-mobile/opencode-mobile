@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.OpenCodePillShape
 import dev.opencode.mobile.theme.openCodeColor
@@ -18,7 +19,10 @@ enum class OpenCodeTagSize {
     /** Standalone label, such as the onboarding "Unofficial" tag. */
     Regular,
 
-    /** Inline marker on a title line, such as a list row's "git". */
+    /**
+     * Inline marker on a title line, such as a list row's "git", or on a row's second line, such
+     * as "Removed from Recents". Cut with an ellipsis when given less than its width.
+     */
     Small,
 }
 
@@ -83,6 +87,8 @@ fun OpenCodeTag(
                     text = title,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
+                    // Cut when a layout gives it less than its width (a list row's second line).
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
                 )
             }

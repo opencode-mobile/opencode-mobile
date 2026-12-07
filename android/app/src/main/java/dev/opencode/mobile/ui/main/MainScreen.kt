@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -381,6 +382,9 @@ internal fun MainScreen(
     var projectPickerShown by rememberSaveable { mutableStateOf(false) }
     // Recents style (#1217): All sessions opens over Home and shares its scope, dock and actions.
     var allSessionsShown by rememberSaveable { mutableStateOf(false) }
+
+    /** Height of Home's floating dock (Add project, New session); the snackbar sits above it. */
+    var homeDockHeight by remember { mutableStateOf(0.dp) }
     val recentsStyle = homeStyle == HomeStyle.Recents
     LaunchedEffect(recentsStyle) { if (!recentsStyle) allSessionsShown = false }
     val homeIdle =
@@ -691,6 +695,7 @@ internal fun MainScreen(
                         selectedSessionId = selectedSessionId,
                         sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
                         onProjectPickerShownChange = { projectPickerShown = it },
+                        onDockHeightChange = { homeDockHeight = it },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -746,6 +751,7 @@ internal fun MainScreen(
                     selectedSessionId = selectedSessionId,
                     sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
                     onProjectPickerShownChange = { projectPickerShown = it },
+                    onDockHeightChange = { homeDockHeight = it },
                     modifier = Modifier.weight(1f).fillMaxSize(),
                 )
             }
@@ -781,7 +787,16 @@ internal fun MainScreen(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    // Above the floating dock while Home's list shows, as on iOS.
+                    .padding(
+                        bottom =
+                            if ((uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) && !search.state.open) {
+                                homeDockHeight
+                            } else {
+                                0.dp
+                            },
+                    ),
         )
     }
 
@@ -1127,6 +1142,8 @@ private fun HomeProjectsContent(
     sessionKeyboardNavigationEnabled: Boolean = false,
     worktreesEnabled: Boolean = true,
     onProjectPickerShownChange: (Boolean) -> Unit = {},
+    /** Height of the list's floating dock, so Home's snackbar sits above it. */
+    onDockHeightChange: (Dp) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Rows exactly as the list renders them for the selected filter; read by Ctrl+Tab stepping.
@@ -1305,6 +1322,7 @@ private fun HomeProjectsContent(
             canLoadMore = grouping !is SessionListGrouping.Recents && canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
             onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
             grouping = grouping,
+            onDockHeightChange = onDockHeightChange,
             modifier = Modifier.fillMaxSize(),
             emptyContent =
                 if (sections.isEmpty()) {

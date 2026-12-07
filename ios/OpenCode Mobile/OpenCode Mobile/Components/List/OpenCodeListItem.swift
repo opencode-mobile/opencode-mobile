@@ -31,6 +31,8 @@ private func listItemCompactPathFont(_ scale: CGFloat) -> Font { Font.system(siz
 private let listItemCompactPathSpacing: CGFloat = 5
 /// Same size as the path beside it, one weight up.
 private func listItemCompactStatusFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .semibold) }
+/// The shortest a `secondaryTag` is cut to while the line has room for that much.
+private let listItemSecondaryTagMinimumWidth: CGFloat = 32
 private let listItemPulseDuration: Double = 1.2
 private let listItemPulseMinOpacity: Double = 0.3
 private let listItemPressedScale: CGFloat = 0.965
@@ -65,6 +67,29 @@ struct OpenCodeListItemPath: Equatable {
         self.primary = primary
         self.secondary = secondary?.isEmpty == true ? nil : secondary
         self.secondaryRemovedNote = secondaryRemovedNote
+    }
+}
+
+/// Accessibility identifiers of `OpenCodeListItem` parts.
+enum OpenCodeListItemIdentifiers {
+    static let secondaryTag = "listItemSecondaryTag"
+}
+
+/// Width sharing of a row's second line when it carries a `secondaryTag`: the status keeps its
+/// width, the line text keeps its width up to what the status and the tag's shortest cut leave,
+/// and the tag takes the rest, so the tag is cut before anything else.
+nonisolated enum OpenCodeListItemSecondLineSplit {
+    struct Widths: Equatable {
+        let line: CGFloat
+        let tag: CGFloat
+    }
+
+    /// `available` excludes the gaps between the parts.
+    static func widths(line: CGFloat, status: CGFloat, tag: CGFloat, tagMinimum: CGFloat, available: CGFloat) -> Widths {
+        let floor = min(tagMinimum, tag)
+        let lineWidth = min(line, max(0, available - status - floor))
+        let tagWidth = min(tag, max(0, available - status - lineWidth))
+        return Widths(line: lineWidth, tag: tagWidth)
     }
 }
 
@@ -169,6 +194,9 @@ struct OpenCodeListItem<Trailing: View>: View {
     let caption: OpenCodeText?
     /// Small tag after the title, such as "git". The title truncates first; the tag stays.
     let titleTag: OpenCodeText?
+    /// Small tag at the end of the second line, after the status, such as "Removed from
+    /// Recents". It is cut before the line's text and status; the title never gives way to it.
+    let secondaryTag: OpenCodeText?
     /// Accent "New" badge after the title, for a feature the person has not opened yet.
     let isNew: Bool
     let selected: Bool
@@ -202,6 +230,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         status: OpenCodeListItemStatus? = nil,
         caption: OpenCodeText? = nil,
         titleTag: OpenCodeText? = nil,
+        secondaryTag: OpenCodeText? = nil,
         isNew: Bool = false,
         selected: Bool = false,
         enabled: Bool = true,
@@ -226,6 +255,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.status = status
         self.caption = caption
         self.titleTag = titleTag?.isEmpty == true ? nil : titleTag
+        self.secondaryTag = secondaryTag?.isEmpty == true ? nil : secondaryTag
         self.isNew = isNew
         self.selected = selected
         self.enabled = enabled
@@ -450,12 +480,23 @@ struct OpenCodeListItem<Trailing: View>: View {
                     }
                 }
 
-                HStack(spacing: 8) {
-                    compactSecondLine
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let status {
-                        compactStatusLabel(status)
-                            .fixedSize()
+                if let secondaryTag {
+                    // The status and tag sit at the end of the line, as the status does alone.
+                    OpenCodeListItemSecondLineLayout(spacing: 8, hasStatus: status != nil, fillsWidth: true) {
+                        compactSecondLine
+                        if let status {
+                            compactStatusLabel(status)
+                        }
+                        secondaryTagView(secondaryTag)
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        compactSecondLine
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let status {
+                            compactStatusLabel(status)
+                                .fixedSize()
+                        }
                     }
                 }
             }
@@ -480,6 +521,9 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .font(listItemCompactPathFont(textScale))
                 .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
                 .lineLimit(1)
+        } else {
+            // Keeps a `secondaryTag` in its slot when there is no path or subtitle.
+            Color.clear.frame(width: 0, height: 0)
         }
     }
 
@@ -506,16 +550,14 @@ struct OpenCodeListItem<Trailing: View>: View {
                     }
                 }
 
-                if let subtitleSegments {
-                    semanticSubtitle(subtitleSegments)
-                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                        .lineLimit(1)
-                } else if let subtitle {
-                    Text(openCode: subtitle)
-                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                        .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                        .lineLimit(textLineLimit)
-                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
+                if let secondaryTag {
+                    // Standard rows keep the status in the meta column; the tag follows the subtitle.
+                    OpenCodeListItemSecondLineLayout(spacing: 6, hasStatus: false, fillsWidth: false) {
+                        standardSubtitle
+                        secondaryTagView(secondaryTag)
+                    }
+                } else {
+                    standardSubtitle
                 }
 
                 if let detailSegments {
@@ -536,6 +578,29 @@ struct OpenCodeListItem<Trailing: View>: View {
 
             accessoryView
         }
+    }
+
+    @ViewBuilder
+    private var standardSubtitle: some View {
+        if let subtitleSegments {
+            semanticSubtitle(subtitleSegments)
+                .font(OpenCodeTypography.Style.caption.font(scale: textScale))
+                .lineLimit(1)
+        } else if let subtitle {
+            Text(openCode: subtitle)
+                .font(OpenCodeTypography.Style.caption.font(scale: textScale))
+                .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
+                .lineLimit(textLineLimit)
+                .fixedSize(horizontal: false, vertical: textLineLimit == nil)
+        } else {
+            // Keeps the tag at the end of the line when there is no subtitle.
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    private func secondaryTagView(_ tag: OpenCodeText) -> some View {
+        OpenCodeTag(tag, size: .small)
+            .accessibilityIdentifier(OpenCodeListItemIdentifiers.secondaryTag)
     }
 
     private var metaColumn: some View {
@@ -852,6 +917,83 @@ private struct OpenCodeListItemPathLayout: Layout {
             at: CGPoint(x: x, y: bounds.midY),
             anchor: .leading,
             proposal: ProposedViewSize(width: max(0, bounds.maxX - x), height: bounds.height)
+        )
+    }
+}
+
+/// Lays out a second line of line text, an optional status and a tag, with widths from
+/// `OpenCodeListItemSecondLineSplit`. `fillsWidth` takes the whole line and puts the status
+/// and tag at its end; otherwise the tag follows the text.
+private struct OpenCodeListItemSecondLineLayout: Layout {
+    let spacing: CGFloat
+    let hasStatus: Bool
+    let fillsWidth: Bool
+
+    private struct Frames {
+        var line: CGSize
+        var status: CGSize
+        var tag: CGSize
+        var width: CGFloat
+    }
+
+    private func frames(proposal: ProposedViewSize, subviews: Subviews) -> Frames? {
+        guard subviews.count == (hasStatus ? 3 : 2) else { return nil }
+        let line = subviews[0]
+        let status = hasStatus ? subviews[1] : nil
+        let tag = subviews[subviews.count - 1]
+        let lineIdeal = line.sizeThatFits(.unspecified).width
+        let statusIdeal = status?.sizeThatFits(.unspecified) ?? .zero
+        let tagIdeal = tag.sizeThatFits(.unspecified).width
+        let tagMinimum = listItemSecondaryTagMinimumWidth
+        let gaps = spacing * (hasStatus ? 2 : 1)
+        let idealWidth = lineIdeal + statusIdeal.width + tagIdeal + gaps
+        let proposed = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let available = max(0, (proposed ?? idealWidth) - gaps)
+        let widths = OpenCodeListItemSecondLineSplit.widths(
+            line: lineIdeal,
+            status: statusIdeal.width,
+            tag: tagIdeal,
+            tagMinimum: tagMinimum,
+            available: available
+        )
+        let lineSize = line.sizeThatFits(ProposedViewSize(width: widths.line, height: nil))
+        let tagSize = tag.sizeThatFits(ProposedViewSize(width: widths.tag, height: nil))
+        let usedWidth = min(lineSize.width, widths.line) + statusIdeal.width + min(tagSize.width, widths.tag) + gaps
+        return Frames(
+            line: CGSize(width: min(lineSize.width, widths.line), height: lineSize.height),
+            status: statusIdeal,
+            tag: CGSize(width: min(tagSize.width, widths.tag), height: tagSize.height),
+            width: fillsWidth ? (proposed ?? idealWidth) : min(proposed ?? usedWidth, usedWidth)
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let frames = frames(proposal: proposal, subviews: subviews) else { return .zero }
+        return CGSize(width: frames.width, height: max(frames.line.height, frames.status.height, frames.tag.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let frames = frames(proposal: ProposedViewSize(width: bounds.width, height: bounds.height), subviews: subviews) else { return }
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: frames.line.width, height: nil)
+        )
+        let tagX = fillsWidth
+            ? bounds.maxX - frames.tag.width
+            : bounds.minX + frames.line.width + spacing + (hasStatus ? frames.status.width + spacing : 0)
+        if hasStatus {
+            let statusX = fillsWidth ? tagX - spacing - frames.status.width : bounds.minX + frames.line.width + spacing
+            subviews[1].place(
+                at: CGPoint(x: statusX, y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: frames.status.width, height: nil)
+            )
+        }
+        subviews[subviews.count - 1].place(
+            at: CGPoint(x: tagX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: frames.tag.width, height: nil)
         )
     }
 }

@@ -258,19 +258,6 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
 
-                val recentWindowTitle = stringResource(R.string.settings_recent_window_title)
-                OpenCodeListItem(
-                    title = recentWindowTitle,
-                    subtitle = recentWindowHoursLabel(recentWindowHours).resolve(),
-                    style = OpenCodeListItemStyle.Card,
-                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, recentWindowTitle),
-                    onClick = {
-                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_RECENT_WINDOW_PICKER)
-                        showRecentWindowPicker = true
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-
                 val collapseToolCallsTitle = stringResource(R.string.settings_collapse_tool_calls_title)
                 OpenCodeListItem(
                     title = collapseToolCallsTitle,
@@ -354,6 +341,20 @@ fun SettingsScreen(
                     accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = { showHomeStylePicker = true },
                     modifier = Modifier.padding(horizontal = 16.dp).testTag(SettingsHomeStyleTags.ROW),
+                )
+
+                // Next to Home style: the window sets what Recent (and the ladder's Recent) holds.
+                val recentWindowTitle = stringResource(R.string.settings_recent_window_title)
+                OpenCodeListItem(
+                    title = recentWindowTitle,
+                    subtitle = recentWindowHoursLabel(recentWindowHours).resolve(),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, recentWindowTitle),
+                    onClick = {
+                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_RECENT_WINDOW_PICKER)
+                        showRecentWindowPicker = true
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(SettingsHomeStyleTags.RECENT_WINDOW),
                 )
 
                 val worktreesTitle = stringResource(R.string.settings_worktrees_title)
@@ -819,6 +820,7 @@ private fun HomeStyle.settingsSubtitleRes(): Int =
 /** Test tags of the Home style setting (#1217). */
 object SettingsHomeStyleTags {
     const val ROW = "settingsHomeStyle"
+    const val RECENT_WINDOW = "settingsRecentWindow"
 
     fun option(style: HomeStyle): String = "settingsHomeStyle-${style.wireValue}"
 }
