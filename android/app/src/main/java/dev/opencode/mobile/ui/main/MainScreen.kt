@@ -178,6 +178,7 @@ fun MainScreen(
         onSnackbarAction = viewModel::onSnackbarAction,
         recents = home.recents,
         onRemoveFromRecents = viewModel::removeFromRecents,
+        onRecentsReorderTick = viewModel::onRecentsReorderTick,
         sessionActions = home.sessionActions,
         revealNewestToken = home.revealNewestToken,
         pendingScopeRequest = home.pendingScopeRequest,
@@ -352,6 +353,7 @@ internal fun MainScreen(
     homeStyle: HomeStyle = HomeDisplayPreferences.homeStyle,
     recents: HomeRecentsUiState = HomeRecentsUiState(clockEpochMs = System.currentTimeMillis()),
     onRemoveFromRecents: (String) -> Unit = {},
+    onRecentsReorderTick: () -> Unit = {},
 ) {
     val pendingOpenSession = (uiState as? MainScreenUiState.Loaded)?.pendingOpenSession
     LaunchedEffect(pendingOpenSession) {
@@ -650,6 +652,7 @@ internal fun MainScreen(
                                     clockEpochMs = recents.clockEpochMs,
                                     onShowAllSessions = { allSessionsShown = true },
                                     onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
+                                    onReorderTick = onRecentsReorderTick,
                                 )
                             } else {
                                 SessionListGrouping.TimeLadder
@@ -934,16 +937,7 @@ private fun HomeSessionActions(
         title = stringResource(R.string.home_session_actions_title),
         onDismissRequest = callbacks.onDismissSheet,
     ) {
-        OpenCodeBottomSheetEntry(
-            title = stringResource(R.string.home_session_actions_rename),
-            startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Edit),
-            onClick = callbacks.onChooseRename,
-        )
-        OpenCodeBottomSheetEntry(
-            title = stringResource(R.string.home_session_actions_fork),
-            startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ContentCopy),
-            onClick = callbacks.onChooseFork,
-        )
+        // Recents (#1217): the first entry, as on iOS.
         state.recentsAction?.let { action ->
             OpenCodeBottomSheetEntry(
                 title =
@@ -957,12 +951,22 @@ private fun HomeSessionActions(
                     BottomSheetEntryDecorator.Icon(
                         when (action) {
                             HomeRecentsSheetAction.RemoveFromRecents -> OpenCodeIcons.Close
-                            HomeRecentsSheetAction.ShowInRecents -> OpenCodeIcons.Undo
+                            HomeRecentsSheetAction.ShowInRecents -> OpenCodeIcons.Clock
                         },
                     ),
                 onClick = callbacks.onChooseRecentsAction,
             )
         }
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.home_session_actions_rename),
+            startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Edit),
+            onClick = callbacks.onChooseRename,
+        )
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.home_session_actions_fork),
+            startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ContentCopy),
+            onClick = callbacks.onChooseFork,
+        )
         if (state.canArchive) {
             OpenCodeBottomSheetEntry(
                 title = stringResource(R.string.home_session_actions_archive),

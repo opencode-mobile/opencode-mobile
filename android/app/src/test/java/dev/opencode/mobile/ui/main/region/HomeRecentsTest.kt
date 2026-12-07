@@ -64,26 +64,52 @@ class HomeRecentsTest {
     fun reconcile_seesChangesAcrossCalls() {
         val updated = now - 1_000L
         val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = updated)
-        recents.reconcile(listOf(idle))
+        recents.reconcile(listOf(idle), now)
         recents.remove("ses-1", updatedAtEpochMs = updated)
 
-        recents.reconcile(listOf(idle))
+        recents.reconcile(listOf(idle), now)
         assertTrue(recents.isRemoved("ses-1"))
 
         // v1 `session.status` busy: the session becomes Running and comes back.
-        recents.reconcile(listOf(idle.copy(isRunning = true)))
+        recents.reconcile(listOf(idle.copy(isRunning = true)), now)
         assertFalse(recents.isRemoved("ses-1"))
+    }
+
+    @Test
+    fun reconcile_prunesWithTheClockItIsGiven_notItsOwn() {
+        val hour = 3_600_000L
+        val old = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 30 * hour)
+        recents.remove("ses-1", updatedAtEpochMs = old.updatedAtEpochMs)
+
+        // The membership clock 25 h on: the removal is outside the window too and is dropped,
+        // even though the region's own `now` has not moved.
+        recents.reconcile(listOf(old), now)
+        assertTrue(recents.isRemoved("ses-1"))
+        recents.reconcile(listOf(old), now + 25 * hour)
+        assertFalse(recents.isRemoved("ses-1"))
+    }
+
+    @Test
+    fun removedIds_isAReadThatNeitherLoadsNorReports() {
+        store.save("profile-a", listOf(RecentsRemoval("ses-1", 1L, now)))
+
+        assertEquals(emptySet<String>(), recents.removedIds)
+        assertTrue(reported.isEmpty())
+
+        recents.forget("unknown")
+        assertEquals(setOf("ses-1"), recents.removedIds)
+        assertEquals(listOf(setOf("ses-1")), reported)
     }
 
     @Test
     fun reconcile_forgetsWhatItSawWhenTheProfileChanges() {
         val running = RecentsRowFacts("ses-1", updatedAtEpochMs = now, isRunning = true)
-        recents.reconcile(listOf(running.copy(isRunning = false)))
+        recents.reconcile(listOf(running.copy(isRunning = false)), now)
         profile = "profile-b"
         recents.remove("ses-1", updatedAtEpochMs = now)
 
         // profile-b never saw it idle, so Running is not a change it saw.
-        recents.reconcile(listOf(running))
+        recents.reconcile(listOf(running), now)
         assertTrue(recents.isRemoved("ses-1"))
     }
 }

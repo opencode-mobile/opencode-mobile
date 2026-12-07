@@ -394,6 +394,56 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun recents_membershipAndPruningShareOneClock_movedByTheReorderTick() =
+        runTest(testDispatcher) {
+            val hour = 3_600_000L
+            var now = 1_785_967_200_000L
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree =
+                        mapOf(
+                            "/repo" to listOf(Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo")),
+                        ),
+                )
+            viewModel.clock = { now }
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(now, viewModel.uiState.value.recents.clockEpochMs)
+
+            viewModel.removeFromRecents("ses-1")
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+
+            // Time passes with nothing else happening: neither clock moves on its own.
+            now += 25 * hour
+            advanceUntilIdle()
+            assertEquals(now - 25 * hour, viewModel.uiState.value.recents.clockEpochMs)
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+
+            // The reorder tick rebuilds membership with a fresh clock, and pruning uses that value.
+            viewModel.onRecentsReorderTick()
+            assertEquals(now, viewModel.uiState.value.recents.clockEpochMs)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+        }
+
+    @Test
+    fun recents_removingASessionHomeDoesNotListShowsNoSnackbar() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                    sessionsByWorktree = mapOf("/repo" to listOf(Session(id = "ses-1", title = "Fix login", directory = "/repo"))),
+                )
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            viewModel.removeFromRecents("ses-missing")
+
+            assertNull(viewModel.uiState.value.snackbar)
+            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+        }
+
+    @Test
     fun uiState_excludesArchivedSessionsFromActiveLists() =
         runTest(testDispatcher) {
             val sessions =

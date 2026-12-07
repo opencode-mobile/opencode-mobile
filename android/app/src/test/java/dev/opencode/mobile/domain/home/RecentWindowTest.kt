@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.InMemoryPreferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
@@ -60,6 +61,24 @@ class RecentWindowTest {
 
         HomeDisplayPreferences.initialize(InMemoryPreferences())
         assertEquals(24, HomeDisplayPreferences.recentWindowHours)
+    }
+
+    @Test
+    fun preferences_writeTheMigratedRecentWindowBack() {
+        val oldOption = InMemoryPreferences()
+        oldOption.edit().putInt("recent_window_hours", 8).apply()
+        HomeDisplayPreferences.initialize(oldOption)
+        assertEquals(24, oldOption.getInt("recent_window_hours", -1))
+
+        val keptOption = InMemoryPreferences()
+        keptOption.edit().putInt("recent_window_hours", 12).apply()
+        HomeDisplayPreferences.initialize(keptOption)
+        assertEquals(12, keptOption.getInt("recent_window_hours", -1))
+
+        // Nothing saved: nothing written.
+        val empty = InMemoryPreferences()
+        HomeDisplayPreferences.initialize(empty)
+        assertFalse(empty.contains("recent_window_hours"))
     }
 
     @Test

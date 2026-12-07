@@ -2,6 +2,8 @@ package dev.opencode.mobile.data.local
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.home.RecentsRemoval
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +50,14 @@ class SharedPreferencesRecentsRemovalStore
         private fun read(profileId: String): List<RecentsRemoval> {
             val raw = prefs.getString(key(profileId), null) ?: return emptyList()
             return runCatching { json.decodeFromString<List<StoredRemoval>>(raw).map { it.toDomain() } }
-                .getOrDefault(emptyList())
+                .getOrElse { error ->
+                    // The type only: the stored text holds session ids and the error may quote it.
+                    DiagnosticLog.warning(
+                        DiagnosticLogArea.Session,
+                        "Recents removals unreadable (${error::class.simpleName}); starting with none",
+                    )
+                    emptyList()
+                }
         }
 
         private fun write(

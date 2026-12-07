@@ -87,7 +87,12 @@ object HomeDisplayPreferences {
                 true
             }
         // A saved window that is no longer an option (2 or 8 hours) becomes the default (#1217).
-        recentWindowHours = RecentWindow.migrate(prefs.getInt(KEY_RECENT_WINDOW_HOURS, RecentWindow.DEFAULT_HOURS))
+        val savedWindowHours = prefs.getInt(KEY_RECENT_WINDOW_HOURS, RecentWindow.DEFAULT_HOURS)
+        recentWindowHours = RecentWindow.migrate(savedWindowHours)
+        if (prefs.contains(KEY_RECENT_WINDOW_HOURS) && savedWindowHours != recentWindowHours) {
+            // Saved back, as on iOS, so the old value is migrated once.
+            prefs.edit().putInt(KEY_RECENT_WINDOW_HOURS, recentWindowHours).apply()
+        }
         homeStyle = HomeStyle.fromWire(prefs.getString(KEY_HOME_STYLE, null)) ?: HomeStyle.DEFAULT
         showsWorktrees = prefs.getBoolean(KEY_SHOWS_WORKTREES, true)
         sessionRowStyle = HomeSessionRowStyle.fromWire(prefs.getString(KEY_SESSION_ROW_STYLE, null)) ?: HomeSessionRowStyle.DEFAULT

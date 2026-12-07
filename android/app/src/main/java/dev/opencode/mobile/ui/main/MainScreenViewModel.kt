@@ -260,6 +260,7 @@ class MainScreenViewModel
                 },
                 switchPending = { serversRegion.pendingId != null },
                 onProbed = archivedMenuRegion::recheck,
+                now = { clock() },
                 onChange = { list ->
                     _uiState.update {
                         it.copy(
@@ -296,7 +297,6 @@ class MainScreenViewModel
             )
 
         init {
-            advanceRecentsClock()
             refresh()
             viewModelScope.launch {
                 // Recents (#1217): removals come back or expire, and Needs input follows the rows.
@@ -384,7 +384,7 @@ class MainScreenViewModel
         }
 
         fun refresh() {
-            advanceRecentsClock()
+            moveRecentsClock()
             viewModelScope.launch {
                 refreshSuspending()
             }
@@ -424,7 +424,7 @@ class MainScreenViewModel
                     viewModelScope.launch {
                         if (_uiState.value.isRefreshing) return@launch
                         _uiState.update { it.copy(isRefreshing = true) }
-                        advanceRecentsClock()
+                        moveRecentsClock()
                         // A stream backing off (e.g. after a rejected credential) retries now.
                         foregroundEventStream.onReconnectWake()
                         needsInputSource.directories.forEach { directory ->
@@ -605,8 +605,10 @@ class MainScreenViewModel
         }
 
         fun onHomeRevealed(nowEpochMs: Long = System.currentTimeMillis()) {
-            advanceRecentsClock()
+            moveRecentsClock()
             projectList.onRevealed(nowEpochMs)
+            // The Home style or Recent window may have changed in Settings.
+            projectList.fillRecentWindow()
         }
 
         /**
@@ -694,11 +696,12 @@ class MainScreenViewModel
          * at once even while the session runs, with Undo on the snackbar.
          */
         fun removeFromRecents(sessionId: String) {
-            val row = currentHomeRows().firstOrNull { it.id == sessionId }
-            val replaced = recentsRegion.remove(sessionId, updatedAtEpochMs = row?.updatedAtEpochMs)
+            // A row Home no longer lists (gone in a refresh) has nothing to remove or name.
+            val row = currentHomeRows().firstOrNull { it.id == sessionId } ?: return
+            val replaced = recentsRegion.remove(sessionId, updatedAtEpochMs = row.updatedAtEpochMs)
             setSnackbar(
                 HomeSnackbar(
-                    text = HomeText.removedFromRecents(row?.title.orEmpty()),
+                    text = HomeText.removedFromRecents(row.title),
                     action = HomeSnackbarAction.UndoRecentsRemoval(sessionId = sessionId, replaced = replaced),
                 ),
             )
@@ -718,9 +721,28 @@ class MainScreenViewModel
             recentsRegion.forget(sessionId)
         }
 
-        private fun advanceRecentsClock() {
+        /**
+         * Moves the Recents clock (#1217): on refresh, foreground, a new list of rows, and the
+         * list's reorder tick ([onRecentsReorderTick]). Membership and removal pruning both read
+         * the returned value, so a row and its removal leave the window at the same moment.
+         */
+        private fun advanceRecentsClock(): Long {
             val now = clock()
             _uiState.update { it.copy(recents = it.recents.copy(clockEpochMs = now)) }
+            return now
+        }
+
+        /** The Recents list applies a held reorder: membership is rebuilt with a fresh clock. */
+        fun onRecentsReorderTick() {
+            moveRecentsClock()
+        }
+
+        /** Moves the Recents clock and prunes removals with that same value. */
+        private fun moveRecentsClock() {
+            val now = advanceRecentsClock()
+            val loaded = content as? MainScreenUiState.Loaded ?: return
+            val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, _uiState.value.recents.needsInputIds)
+            recentsRegion.reconcile(rows.map { it.recentsFacts() }, now)
         }
 
         private fun currentHomeRows(): List<SessionListSession> {
@@ -740,14 +762,16 @@ class MainScreenViewModel
             }
             val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, needsInputIds)
             val facts = rows.map { it.recentsFacts() }
-            recentsRegion.reconcile(facts)
+            // The list is rebuilt from these rows: one clock for membership and pruning.
+            val now = advanceRecentsClock()
+            recentsRegion.reconcile(facts, now)
             needsInputSource.track(
                 HomeNeedsInput.watchedDirectories(
                     rows = rows,
                     directory = { it.directory },
                     facts = { it.recentsFacts() },
                     windowHours = HomeDisplayPreferences.recentWindowHours,
-                    nowEpochMs = clock(),
+                    nowEpochMs = now,
                 ),
             )
         }
@@ -1028,7 +1052,9 @@ sealed interface HomeSnackbarAction {
 /**
  * Recents (#1217) state shared by both Home styles: removed session ids of the active Connection
  * Profile, root sessions that Need input, and the moment the Recent window ends at. The clock
- * moves on refresh and foreground only, so rows never leave Recent on a timer.
+ * moves when the list is rebuilt (new rows, refresh, foreground, the reorder tick), never on a
+ * timer of its own, so rows do not leave Recent while nothing changes. Removal pruning uses the
+ * same value.
  */
 data class HomeRecentsUiState(
     val removedIds: Set<String> = emptySet(),

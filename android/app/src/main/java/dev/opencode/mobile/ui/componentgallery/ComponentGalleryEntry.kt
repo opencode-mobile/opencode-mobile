@@ -487,7 +487,9 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.SessionList,
             title = "Session List",
-            description = "Cross-project recent sessions with status and relative time.",
+            description =
+                "Cross-project sessions with status and relative time: time ladder, Recents with swipe to " +
+                    "remove (OpenCodeSwipeToRemove), and All sessions.",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(

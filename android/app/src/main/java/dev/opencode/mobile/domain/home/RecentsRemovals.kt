@@ -102,6 +102,9 @@ object RecentsRemovals {
             // session removed while running stays removed until it finishes or needs input.
             return previous != null && !previous.isRunning
         }
+        // A run that ends after the removal brings the session back, even when the finish was
+        // already seen elsewhere and `time.updated` did not move past the stored value.
+        if (previous?.isRunning == true) return true
         if ((row.updatedAtEpochMs ?: Long.MIN_VALUE) > removal.updatedAtEpochMs) return true
         if (row.isUnseenFinish) {
             val finishedAt = row.finishedAtEpochMs

@@ -6,7 +6,9 @@ import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -329,14 +331,16 @@ sealed interface SessionListGrouping {
     /**
      * The Recents style: only Recent rows ([RecentsMembership]), then Show all sessions. Rows are
      * kept by session id, so a swipe or a reorder animates the row itself. [clockEpochMs] is the
-     * moment the Recent window ends at; it moves on refresh and foreground, never on a timer, so
-     * rows do not vanish while visible.
+     * moment the Recent window ends at; it moves when the list is rebuilt (new rows, refresh,
+     * foreground, and the reorder tick, reported through [onReorderTick]), never on a timer of its
+     * own, so rows do not vanish while nothing changes.
      */
     data class Recents(
         val removedIds: Set<String>,
         val clockEpochMs: Long,
         val onShowAllSessions: () -> Unit,
         val onRemoveFromRecents: (SessionListSession) -> Unit,
+        val onReorderTick: () -> Unit = {},
     ) : SessionListGrouping
 }
 
@@ -544,7 +548,7 @@ private fun SessionListFeedPage(
                 )
             }
         }
-    val ladderSections = rememberStabilizedLadder(filterId, desiredSections)
+    val ladderSections = rememberStabilizedLadder(filterId, desiredSections, onReorderTick = recents?.onReorderTick)
     val listState = rememberLazyListState()
     var followingTop by remember { mutableStateOf(true) }
     var seenIds by remember(filterId) { mutableStateOf(emptySet<String>()) }
@@ -823,7 +827,7 @@ private fun SessionListFeedRows(
             OpenCodeEmptyState(
                 title = stringResource(R.string.recents_empty_title),
                 message = stringResource(R.string.recents_empty_message),
-                icon = OpenCodeIcons.List,
+                icon = OpenCodeIcons.Clock,
                 primaryAction =
                     OpenCodeEmptyStateAction(
                         title = stringResource(R.string.recents_show_all_sessions),
@@ -929,6 +933,7 @@ private fun SessionListFeedRows(
 object SessionListRecentsTags {
     const val SHOW_ALL = "recentsShowAllSessions"
     const val EMPTY = "recentsEmpty"
+    const val REMOVED = "recentsRemovedFromRecents"
 }
 
 /** When Home's list asks for older sessions (#981). */
@@ -972,7 +977,10 @@ internal fun SessionListRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
-    /** All sessions (#1217): an Idle row removed from Recents says so where its status goes. */
+    /**
+     * All sessions (#1217): a row removed from Recents (and still in the window) carries a small
+     * "Removed from Recents" tag after its text, whatever its status, as on iOS.
+     */
     showsRemovedFromRecents: Boolean = false,
 ) {
     // Home list text size (#1044), also where Archived sessions and session search reuse the row.
@@ -1011,22 +1019,35 @@ private fun SessionListRowContent(
             stale = session.statusStale,
             text = ResourcesUiTextLookup(LocalResources.current),
         )
-    val removedLabel =
-        OpenCodeListItemStatus(
-            text = stringResource(R.string.recents_removed_label),
-            tone = OpenCodeListItemStatusTone.Info,
-        ).takeIf { showsRemovedFromRecents && session.removedFromRecents && session.status == SessionListStatus.Idle }
+    // A tag in the trailing slot rather than the status: the status keeps saying Running, Needs
+    // input or Ready, and the tag fits both row styles without a second status line.
+    val removedTag = showsRemovedFromRecents && session.removedFromRecents
+    val removedLabel = stringResource(R.string.recents_removed_label)
+    val rowTrailing: (@Composable () -> Unit)? =
+        if (removedTag) {
+            {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OpenCodeTag(
+                        title = removedLabel,
+                        size = OpenCodeTagSize.Small,
+                        modifier = Modifier.testTag(SessionListRecentsTags.REMOVED),
+                    )
+                    trailing?.invoke()
+                }
+            }
+        } else {
+            trailing
+        }
     if (rowStyle == HomeSessionRowStyle.Compact) {
         SessionListCompactRow(
             session = session,
             status = status,
-            removedLabel = removedLabel,
             selected = selected,
             onSessionSelected = onSessionSelected,
             onSessionLongPress = onSessionLongPress,
             titleHighlight = titleHighlight,
             showsStatus = showsStatus,
-            trailing = trailing,
+            trailing = rowTrailing,
         )
         return
     }
@@ -1038,7 +1059,7 @@ private fun SessionListRowContent(
         subtitleReadsLeftToRight = true,
         subtitleSegments = lines?.subtitle,
         detailSegments = lines?.detail,
-        status = (removedLabel ?: status).takeIf { showsStatus },
+        status = status.takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
         startDecorator =
             StartDecorator.Letter(
@@ -1049,7 +1070,7 @@ private fun SessionListRowContent(
         selected = selected,
         onClick = { onSessionSelected(session) },
         onLongPress = onSessionLongPress?.let { handler -> { handler(session) } },
-        trailing = trailing,
+        trailing = rowTrailing,
     )
 }
 
@@ -1064,7 +1085,6 @@ private fun SessionListCompactRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
-    removedLabel: OpenCodeListItemStatus? = null,
 ) {
     val active = session.compactStatus(text = ResourcesUiTextLookup(LocalResources.current), status = status).takeIf { showsStatus }
     OpenCodeListItem(
@@ -1073,7 +1093,7 @@ private fun SessionListCompactRow(
         variant = OpenCodeListItemVariant.Compact,
         path = session.compactPath(removedNote = stringResource(R.string.session_list_worktree_removed)),
         titleEmphasized = session.status.isUnreadFinish,
-        status = active ?: removedLabel?.takeIf { showsStatus },
+        status = active,
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
         startDecorator =
             StartDecorator.Tile(
@@ -1159,8 +1179,10 @@ private class HomeSessionOrderHold {
 private fun rememberStabilizedLadder(
     filterId: String,
     desired: List<HomeSessionLadderSection<SessionListSession>>,
+    onReorderTick: (() -> Unit)? = null,
 ): List<HomeSessionLadderSection<SessionListSession>> {
     val hold = remember(filterId) { HomeSessionOrderHold() }
+    val currentOnReorderTick by rememberUpdatedState(onReorderTick)
     var flushTick by remember(filterId) { mutableIntStateOf(0) }
     val result =
         remember(desired, flushTick) {
@@ -1173,6 +1195,7 @@ private fun rememberStabilizedLadder(
                     isAttention = { it.status.needsAttention },
                     isReady = { it.status.isUnreadFinish },
                     nowEpochMs = System.currentTimeMillis(),
+                    needsInput = { it.status == SessionListStatus.NeedsInput },
                 )
             hold.sections = next.sections
             hold.lastAppliedAtEpochMs = next.lastAppliedAtEpochMs
@@ -1183,6 +1206,8 @@ private fun rememberStabilizedLadder(
         val wait = nextAt - System.currentTimeMillis()
         if (wait > 0) delay(wait)
         flushTick++
+        // Recents rebuilds its membership with a fresh clock on this tick (#1217).
+        currentOnReorderTick?.invoke()
     }
     return result.sections
 }

@@ -23,12 +23,12 @@ internal class HomeRecents(
     /** What the last [reconcile] saw, so changes are told apart from states held at removal. */
     private var previousFacts: Map<String, RecentsRowFacts> = emptyMap()
 
-    /** Removed session ids of the active profile. */
+    /**
+     * Removed session ids of the profile loaded last. A read only: it neither loads another
+     * profile nor reports a change; the next write or [reconcile] does.
+     */
     val removedIds: Set<String>
-        get() {
-            ensureProfile()
-            return removals.mapTo(HashSet()) { it.sessionId }
-        }
+        get() = if (loadedProfileId == profileId()) removals.mapTo(HashSet()) { it.sessionId } else emptySet()
 
     fun isRemoved(sessionId: String): Boolean = sessionId in removedIds
 
@@ -69,8 +69,14 @@ internal class HomeRecents(
         write(RecentsRemovals.forget(removals, sessionId))
     }
 
-    /** Applies the return and pruning rules to the rows Home lists now. */
-    fun reconcile(rows: List<RecentsRowFacts>) {
+    /**
+     * Applies the return and pruning rules to the rows Home lists now. [nowEpochMs] is the same
+     * clock Recent membership is built with, so a row and its removal leave the window together.
+     */
+    fun reconcile(
+        rows: List<RecentsRowFacts>,
+        nowEpochMs: Long,
+    ) {
         ensureProfile()
         val byId = rows.associateBy { it.id }
         val next =
@@ -79,7 +85,7 @@ internal class HomeRecents(
                 rows = byId,
                 previous = previousFacts,
                 windowHours = windowHours(),
-                nowEpochMs = now(),
+                nowEpochMs = nowEpochMs,
             )
         previousFacts = byId
         if (next != removals) write(next)

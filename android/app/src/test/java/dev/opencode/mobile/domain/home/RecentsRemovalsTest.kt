@@ -107,6 +107,16 @@ class RecentsRemovalsTest {
     }
 
     @Test
+    fun runningAtRemoval_returnsWhenItFinishes_alreadySeenElsewhere_noUpdateSinceRemoval() {
+        val running = row(running = true)
+        // Finished, the finish already seen on another device, `time.updated` unchanged.
+        val finishedSeen = row(updated = updatedAt, unseen = false)
+
+        assertTrue(RecentsRemovals.returns(removal, finishedSeen, previous = running))
+        assertTrue(reconcile(listOf(removal), listOf(finishedSeen), previous = listOf(running)).isEmpty())
+    }
+
+    @Test
     fun runningAtRemoval_returnsWhenItNeedsInput() {
         val running = row(running = true)
         assertTrue(reconcile(listOf(removal), listOf(row(running = true, needsInput = true)), previous = listOf(running)).isEmpty())
