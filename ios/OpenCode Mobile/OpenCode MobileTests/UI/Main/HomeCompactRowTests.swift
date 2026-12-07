@@ -39,24 +39,39 @@ struct HomeCompactRowTests {
         tag: CGFloat,
         available: CGFloat
     ) -> OpenCodeListItemSecondLineSplit.Widths {
-        OpenCodeListItemSecondLineSplit.widths(line: line, status: status, tag: tag, tagMinimum: 32, available: available)
+        OpenCodeListItemSecondLineSplit.widths(
+            line: line,
+            status: status,
+            tag: tag,
+            tagGap: 8,
+            lineMinimum: 48,
+            available: available
+        )
     }
 
     @Test func secondLineKeepsEveryWidthWhenAllFit() {
         #expect(secondLine(line: 100, status: 50, tag: 80, available: 300) == .init(line: 100, tag: 80))
     }
 
-    @Test func secondLineCutsTheTagBeforeTheLine() {
-        #expect(secondLine(line: 100, status: 50, tag: 120, available: 200) == .init(line: 100, tag: 50))
+    @Test func secondLineCutsTheLineBeforeTheTag() {
+        // 300 - 50 status - 8 gap - 120 tag = 122 for the line; the tag stays whole.
+        #expect(secondLine(line: 300, status: 50, tag: 120, available: 300) == .init(line: 122, tag: 120))
     }
 
-    @Test func longLineLeavesTheTagItsShortestCut() {
-        // 200 - 50 status - 32 minimum = 118 for the line; the tag keeps 32.
-        #expect(secondLine(line: 300, status: 50, tag: 120, available: 200) == .init(line: 118, tag: 32))
+    @Test func lineAtTheMinimumKeepsTheWholeTag() {
+        // 50 status + 8 gap + 120 tag + 48 line = 226.
+        #expect(secondLine(line: 300, status: 50, tag: 120, available: 226) == .init(line: 48, tag: 120))
     }
 
-    @Test func tagNarrowerThanTheMinimumKeepsItsOwnWidth() {
-        #expect(secondLine(line: 300, status: 0, tag: 20, available: 200) == .init(line: 180, tag: 20))
+    @Test func lineBelowTheMinimumDropsTheTagAndGivesTheLineItsRoom() {
+        let widths = secondLine(line: 300, status: 50, tag: 120, available: 225)
+        #expect(!widths.showsTag)
+        #expect(widths == .init(line: 175, tag: 0))
+    }
+
+    @Test func lineShorterThanTheMinimumKeepsTheTagWhileItsOwnWidthFits() {
+        #expect(secondLine(line: 30, status: 50, tag: 120, available: 208) == .init(line: 30, tag: 120))
+        #expect(secondLine(line: 30, status: 50, tag: 120, available: 207) == .init(line: 30, tag: 0))
     }
 
     @Test func secondLineWithNoRoomGivesNoWidth() {

@@ -3,8 +3,7 @@ import SwiftUI
 enum OpenCodeTagSize {
     /// Standalone label, such as the onboarding "Unofficial" tag.
     case regular
-    /// Inline metadata next to a title, such as a folder's "git" tag, or on a list row's second
-    /// line, such as "Removed from Recents". Cut with an ellipsis when given less than its width.
+    /// Inline metadata next to a title, such as a folder's "git" tag.
     case small
 }
 
@@ -66,14 +65,10 @@ struct OpenCodeTag: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(textColor(neutral: OpenCodeColors.textWeak))
                 .lineLimit(1)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: false, vertical: true)
+                .fixedSize()
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background(fill, in: Capsule())
-                // Beside a title the tag keeps its width and the title truncates; a layout that
-                // gives it less (a list row's second line) cuts it with an ellipsis.
-                .layoutPriority(1)
         }
     }
 }

@@ -31,8 +31,8 @@ private func listItemCompactPathFont(_ scale: CGFloat) -> Font { Font.system(siz
 private let listItemCompactPathSpacing: CGFloat = 5
 /// Same size as the path beside it, one weight up.
 private func listItemCompactStatusFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .semibold) }
-/// The shortest a `secondaryTag` is cut to while the line has room for that much.
-private let listItemSecondaryTagMinimumWidth: CGFloat = 32
+/// The shortest the line text is cut to before a `secondaryTag` is dropped instead.
+private let listItemSecondLineMinimumWidth: CGFloat = 48
 private let listItemPulseDuration: Double = 1.2
 private let listItemPulseMinOpacity: Double = 0.3
 private let listItemPressedScale: CGFloat = 0.965
@@ -76,20 +76,33 @@ enum OpenCodeListItemIdentifiers {
 }
 
 /// Width sharing of a row's second line when it carries a `secondaryTag`: the status keeps its
-/// width, the line text keeps its width up to what the status and the tag's shortest cut leave,
-/// and the tag takes the rest, so the tag is cut before anything else.
+/// width, the tag keeps its whole width, and the line text is cut first. When the line text would
+/// be cut below `lineMinimum` (or its own width, if shorter), the tag is dropped instead of cut.
 nonisolated enum OpenCodeListItemSecondLineSplit {
+    /// A `tag` of 0 means the tag is dropped and the line text takes its room.
     struct Widths: Equatable {
         let line: CGFloat
         let tag: CGFloat
+
+        var showsTag: Bool { tag > 0 }
     }
 
-    /// `available` excludes the gaps between the parts.
-    static func widths(line: CGFloat, status: CGFloat, tag: CGFloat, tagMinimum: CGFloat, available: CGFloat) -> Widths {
-        let floor = min(tagMinimum, tag)
-        let lineWidth = min(line, max(0, available - status - floor))
-        let tagWidth = min(tag, max(0, available - status - lineWidth))
-        return Widths(line: lineWidth, tag: tagWidth)
+    /// `available` excludes the gaps between the parts except the tag's `tagGap`; `line` is the
+    /// most the line text takes.
+    static func widths(
+        line: CGFloat,
+        status: CGFloat,
+        tag: CGFloat,
+        tagGap: CGFloat,
+        lineMinimum: CGFloat,
+        available: CGFloat
+    ) -> Widths {
+        let room = max(0, available - status)
+        let lineBeside = room - tagGap - tag
+        if tag > 0, lineBeside >= min(lineMinimum, line) {
+            return Widths(line: min(line, lineBeside), tag: tag)
+        }
+        return Widths(line: min(line, room), tag: 0)
     }
 }
 
@@ -481,23 +494,21 @@ struct OpenCodeListItem<Trailing: View>: View {
                 }
 
                 if let secondaryTag {
-                    // The status and tag sit at the end of the line, as the status does alone.
-                    OpenCodeListItemSecondLineLayout(spacing: 8, hasStatus: status != nil, fillsWidth: true) {
-                        compactSecondLine
-                        if let status {
-                            compactStatusLabel(status)
+                    // The status and tag sit at the end of the line, as the status does alone. The
+                    // line text is cut first; below its minimum the tag is dropped, never cut.
+                    ViewThatFits(in: .horizontal) {
+                        OpenCodeListItemSecondLineLayout(spacing: 8, hasStatus: status != nil, fillsWidth: true) {
+                            compactSecondLine
+                            if let status {
+                                compactStatusLabel(status)
+                            }
+                            secondaryTagView(secondaryTag)
                         }
-                        secondaryTagView(secondaryTag)
+                        compactSecondLineRow
+                            .overlay(alignment: .trailing) { droppedSecondaryTag(secondaryTag) }
                     }
                 } else {
-                    HStack(spacing: 8) {
-                        compactSecondLine
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if let status {
-                            compactStatusLabel(status)
-                                .fixedSize()
-                        }
-                    }
+                    compactSecondLineRow
                 }
             }
 
@@ -505,6 +516,17 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .foregroundStyle(OpenCodeColors.iconStrongBase)
 
             accessoryView
+        }
+    }
+
+    private var compactSecondLineRow: some View {
+        HStack(spacing: 8) {
+            compactSecondLine
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let status {
+                compactStatusLabel(status)
+                    .fixedSize()
+            }
         }
     }
 
@@ -551,10 +573,15 @@ struct OpenCodeListItem<Trailing: View>: View {
                 }
 
                 if let secondaryTag {
-                    // Standard rows keep the status in the meta column; the tag follows the subtitle.
-                    OpenCodeListItemSecondLineLayout(spacing: 6, hasStatus: false, fillsWidth: false) {
+                    // Standard rows keep the status in the meta column; the tag follows the subtitle,
+                    // which is cut first. Below its minimum the tag is dropped, never cut.
+                    ViewThatFits(in: .horizontal) {
+                        OpenCodeListItemSecondLineLayout(spacing: 6, hasStatus: false, fillsWidth: false) {
+                            standardSubtitle
+                            secondaryTagView(secondaryTag)
+                        }
                         standardSubtitle
-                        secondaryTagView(secondaryTag)
+                            .overlay(alignment: .trailing) { droppedSecondaryTag(secondaryTag) }
                     }
                 } else {
                     standardSubtitle
@@ -600,6 +627,15 @@ struct OpenCodeListItem<Trailing: View>: View {
 
     private func secondaryTagView(_ tag: OpenCodeText) -> some View {
         OpenCodeTag(tag, size: .small)
+            .accessibilityIdentifier(OpenCodeListItemIdentifiers.secondaryTag)
+    }
+
+    /// A tag with no room on the line: not drawn, but VoiceOver still reads it after the line.
+    private func droppedSecondaryTag(_ tag: OpenCodeText) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement()
+            .accessibilityLabel(Text(openCode: tag))
             .accessibilityIdentifier(OpenCodeListItemIdentifiers.secondaryTag)
     }
 
@@ -923,7 +959,8 @@ private struct OpenCodeListItemPathLayout: Layout {
 
 /// Lays out a second line of line text, an optional status and a tag, with widths from
 /// `OpenCodeListItemSecondLineSplit`. `fillsWidth` takes the whole line and puts the status
-/// and tag at its end; otherwise the tag follows the text.
+/// and tag at its end; otherwise the tag follows the text. Its ideal width is the narrowest that
+/// keeps the whole tag, so a `ViewThatFits` falls back to a line without it when that does not fit.
 private struct OpenCodeListItemSecondLineLayout: Layout {
     let spacing: CGFloat
     let hasStatus: Bool
@@ -943,28 +980,29 @@ private struct OpenCodeListItemSecondLineLayout: Layout {
         let tag = subviews[subviews.count - 1]
         let lineIdeal = line.sizeThatFits(.unspecified).width
         let statusIdeal = status?.sizeThatFits(.unspecified) ?? .zero
-        let tagIdeal = tag.sizeThatFits(.unspecified).width
-        let tagMinimum = listItemSecondaryTagMinimumWidth
-        let gaps = spacing * (hasStatus ? 2 : 1)
-        let idealWidth = lineIdeal + statusIdeal.width + tagIdeal + gaps
+        let tagIdeal = tag.sizeThatFits(.unspecified)
+        let statusGap = hasStatus ? spacing : 0
+        let rest = statusGap + statusIdeal.width + spacing + tagIdeal.width
+        let narrowest = min(lineIdeal, listItemSecondLineMinimumWidth) + rest
         let proposed = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        let available = max(0, (proposed ?? idealWidth) - gaps)
         let widths = OpenCodeListItemSecondLineSplit.widths(
             line: lineIdeal,
             status: statusIdeal.width,
-            tag: tagIdeal,
-            tagMinimum: tagMinimum,
-            available: available
+            tag: tagIdeal.width,
+            tagGap: spacing,
+            lineMinimum: listItemSecondLineMinimumWidth,
+            available: max(0, (proposed ?? narrowest) - statusGap)
         )
-        let lineSize = line.sizeThatFits(ProposedViewSize(width: widths.line, height: nil))
-        let tagSize = tag.sizeThatFits(ProposedViewSize(width: widths.tag, height: nil))
-        let usedWidth = min(lineSize.width, widths.line) + statusIdeal.width + min(tagSize.width, widths.tag) + gaps
-        return Frames(
-            line: CGSize(width: min(lineSize.width, widths.line), height: lineSize.height),
-            status: statusIdeal,
-            tag: CGSize(width: min(tagSize.width, widths.tag), height: tagSize.height),
-            width: fillsWidth ? (proposed ?? idealWidth) : min(proposed ?? usedWidth, usedWidth)
-        )
+        // Only drawn when the tag fits; otherwise the line text takes whatever is left.
+        let lineWidth = widths.showsTag ? widths.line : max(0, (proposed ?? narrowest) - rest)
+        let lineSize = line.sizeThatFits(ProposedViewSize(width: lineWidth, height: nil))
+        let placedLine = CGSize(width: min(lineSize.width, lineWidth), height: lineSize.height)
+        let width: CGFloat = if let proposed {
+            fillsWidth ? proposed : min(proposed, placedLine.width + rest)
+        } else {
+            narrowest
+        }
+        return Frames(line: placedLine, status: statusIdeal, tag: tagIdeal, width: width)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -983,9 +1021,8 @@ private struct OpenCodeListItemSecondLineLayout: Layout {
             ? bounds.maxX - frames.tag.width
             : bounds.minX + frames.line.width + spacing + (hasStatus ? frames.status.width + spacing : 0)
         if hasStatus {
-            let statusX = fillsWidth ? tagX - spacing - frames.status.width : bounds.minX + frames.line.width + spacing
             subviews[1].place(
-                at: CGPoint(x: statusX, y: bounds.midY),
+                at: CGPoint(x: tagX - spacing - frames.status.width, y: bounds.midY),
                 anchor: .leading,
                 proposal: ProposedViewSize(width: frames.status.width, height: nil)
             )
@@ -993,7 +1030,7 @@ private struct OpenCodeListItemSecondLineLayout: Layout {
         subviews[subviews.count - 1].place(
             at: CGPoint(x: tagX, y: bounds.midY),
             anchor: .leading,
-            proposal: ProposedViewSize(width: frames.tag.width, height: nil)
+            proposal: ProposedViewSize(frames.tag)
         )
     }
 }

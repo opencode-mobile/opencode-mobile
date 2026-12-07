@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The shortest a list row's `secondaryTag` is cut to while the line has room for that much. */
-private val SecondaryTagMinimumWidth = 32.dp
+/** The shortest the line text is cut to before a list row's `secondaryTag` is dropped instead. */
+private val SecondLineMinimumWidth = 48.dp
 
 /** Test tags of [OpenCodeListItem] parts. */
 object OpenCodeListItemTags {
@@ -18,34 +18,45 @@ object OpenCodeListItemTags {
 
 /**
  * Width sharing of a row's second line when it carries a `secondaryTag`: the status keeps its
- * width, the line text keeps its width up to what the status and the tag's shortest cut leave,
- * and the tag takes the rest, so the tag is cut before anything else.
+ * width, the tag keeps its whole width, and the line text is cut first. When the line text would
+ * be cut below [lineMinimum] (or its own width, if shorter), the tag is dropped instead of cut.
  */
 internal object OpenCodeListItemSecondLineSplit {
+    /** A [tag] of 0 means the tag is dropped and the line text takes its room. */
     data class Widths(
         val line: Int,
         val tag: Int,
-    )
+    ) {
+        val showsTag: Boolean get() = tag > 0
+    }
 
-    /** [available] excludes the gaps between the parts; [line] is the most the line text takes. */
+    /**
+     * [available] excludes the gaps between the parts except the tag's [tagGap]; [line] is the
+     * most the line text takes.
+     */
     fun widths(
         line: Int,
         status: Int,
         tag: Int,
-        tagMinimum: Int,
+        tagGap: Int,
+        lineMinimum: Int,
         available: Int,
     ): Widths {
-        val floor = minOf(tagMinimum, tag)
-        val lineWidth = minOf(line, (available - status - floor).coerceAtLeast(0))
-        val tagWidth = minOf(tag, (available - status - lineWidth).coerceAtLeast(0))
-        return Widths(lineWidth, tagWidth)
+        val room = (available - status).coerceAtLeast(0)
+        val lineBeside = room - tagGap - tag
+        return if (tag > 0 && lineBeside >= minOf(lineMinimum, line)) {
+            Widths(minOf(line, lineBeside), tag)
+        } else {
+            Widths(minOf(line, room), 0)
+        }
     }
 }
 
 /**
  * A second line of [line] text, an optional [status] and a small [tag], with widths from
  * [OpenCodeListItemSecondLineSplit]. [fillsWidth] takes the whole line and puts the status and
- * tag at its end; otherwise the tag follows the text.
+ * tag at its end; otherwise the tag follows the text. A dropped tag is still placed, invisible,
+ * so accessibility services keep reading it.
  */
 @Composable
 internal fun ListItemSecondLine(
@@ -76,37 +87,35 @@ internal fun ListItemSecondLine(
         val loose = Constraints(maxWidth = if (bounded) constraints.maxWidth else Constraints.Infinity)
         val statusPlaceable = statusMeasurables.firstOrNull()?.measure(loose)
         val statusWidth = statusPlaceable?.width ?: 0
-        val gaps = if (statusPlaceable != null) gap * 2 else gap
-        val tagMeasurable = tagMeasurables.first()
-        val tagIdeal = tagMeasurable.maxIntrinsicWidth(Constraints.Infinity)
-        val tagMinimum = SecondaryTagMinimumWidth.roundToPx()
-        val available = if (bounded) (constraints.maxWidth - gaps).coerceAtLeast(0) else Int.MAX_VALUE / 2
+        val statusGap = if (statusPlaceable != null) gap else 0
+        val tagPlaceable = tagMeasurables.first().measure(Constraints())
+        val lineMinimum = SecondLineMinimumWidth.roundToPx()
+        val available = if (bounded) (constraints.maxWidth - statusGap).coerceAtLeast(0) else Int.MAX_VALUE / 2
+
+        fun split(line: Int) =
+            OpenCodeListItemSecondLineSplit.widths(line, statusWidth, tagPlaceable.width, gap, lineMinimum, available)
         // The line wraps its text, so measuring it against its share gives its own width or the cut.
-        val lineShare = OpenCodeListItemSecondLineSplit.widths(Int.MAX_VALUE / 2, statusWidth, tagIdeal, tagMinimum, available).line
-        val linePlaceable = lineMeasurables.first().measure(Constraints(maxWidth = lineShare))
-        val widths = OpenCodeListItemSecondLineSplit.widths(linePlaceable.width, statusWidth, tagIdeal, tagMinimum, available)
-        val tagPlaceable = tagMeasurable.measure(Constraints(maxWidth = widths.tag))
-        val used = linePlaceable.width + statusWidth + tagPlaceable.width + gaps
+        // A line narrower than the minimum keeps the tag in the second split, never needing more room.
+        val linePlaceable = lineMeasurables.first().measure(Constraints(maxWidth = split(Int.MAX_VALUE / 2).line))
+        val widths = split(linePlaceable.width)
+        val tagSpan = if (widths.showsTag) gap + tagPlaceable.width else 0
+        val used = linePlaceable.width + statusGap + statusWidth + tagSpan
         val width =
             (if (fillsWidth && bounded) constraints.maxWidth else used)
                 .coerceIn(constraints.minWidth, if (bounded) constraints.maxWidth else Int.MAX_VALUE)
         val height =
-            maxOf(linePlaceable.height, statusPlaceable?.height ?: 0, tagPlaceable.height)
+            maxOf(linePlaceable.height, statusPlaceable?.height ?: 0, if (widths.showsTag) tagPlaceable.height else 0)
                 .coerceAtLeast(constraints.minHeight)
         layout(width, height) {
             fun centered(h: Int) = (height - h) / 2
             linePlaceable.placeRelative(0, centered(linePlaceable.height))
-            val tagX =
-                if (fillsWidth) {
-                    width - tagPlaceable.width
-                } else {
-                    linePlaceable.width + gap + (if (statusPlaceable != null) statusWidth + gap else 0)
-                }
-            statusPlaceable?.let {
-                val statusX = if (fillsWidth) tagX - gap - statusWidth else linePlaceable.width + gap
-                it.placeRelative(statusX, centered(it.height))
+            val statusX = if (fillsWidth) width - tagSpan - statusWidth else linePlaceable.width + statusGap
+            statusPlaceable?.placeRelative(statusX, centered(statusPlaceable.height))
+            if (widths.showsTag) {
+                tagPlaceable.placeRelative(statusX + statusWidth + gap, centered(tagPlaceable.height))
+            } else {
+                tagPlaceable.placeRelativeWithLayer(0, centered(tagPlaceable.height)) { alpha = 0f }
             }
-            tagPlaceable.placeRelative(tagX, centered(tagPlaceable.height))
         }
     }
 }

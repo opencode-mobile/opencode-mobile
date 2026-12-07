@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.components
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** A row's second line with a tag, such as Removed from Recents (#1217). */
@@ -10,7 +11,7 @@ class OpenCodeListItemSecondLineSplitTest {
         status: Int,
         tag: Int,
         available: Int,
-    ) = OpenCodeListItemSecondLineSplit.widths(line, status, tag, tagMinimum = 32, available = available)
+    ) = OpenCodeListItemSecondLineSplit.widths(line, status, tag, tagGap = 8, lineMinimum = 48, available = available)
 
     @Test
     fun allFit_keepEveryWidth() {
@@ -18,19 +19,28 @@ class OpenCodeListItemSecondLineSplitTest {
     }
 
     @Test
-    fun tagIsCutBeforeTheLine() {
-        assertEquals(OpenCodeListItemSecondLineSplit.Widths(100, 50), widths(100, 50, 120, available = 200))
+    fun lineIsCutBeforeTheTag() {
+        // 300 - 50 status - 8 gap - 120 tag = 122 for the line; the tag stays whole.
+        assertEquals(OpenCodeListItemSecondLineSplit.Widths(122, 120), widths(300, 50, 120, available = 300))
     }
 
     @Test
-    fun longLine_leavesTheTagItsShortestCut() {
-        // 200 - 50 status - 32 minimum = 118 for the line; the tag keeps 32.
-        assertEquals(OpenCodeListItemSecondLineSplit.Widths(118, 32), widths(300, 50, 120, available = 200))
+    fun lineAtTheMinimum_keepsTheWholeTag() {
+        // 50 status + 8 gap + 120 tag + 48 line = 226.
+        assertEquals(OpenCodeListItemSecondLineSplit.Widths(48, 120), widths(300, 50, 120, available = 226))
     }
 
     @Test
-    fun tagNarrowerThanTheMinimum_keepsItsOwnWidth() {
-        assertEquals(OpenCodeListItemSecondLineSplit.Widths(180, 20), widths(300, 0, 20, available = 200))
+    fun lineBelowTheMinimum_dropsTheTagAndGivesTheLineItsRoom() {
+        val result = widths(300, 50, 120, available = 225)
+        assertFalse(result.showsTag)
+        assertEquals(OpenCodeListItemSecondLineSplit.Widths(175, 0), result)
+    }
+
+    @Test
+    fun lineShorterThanTheMinimum_keepsTheTagWhileItsOwnWidthFits() {
+        assertEquals(OpenCodeListItemSecondLineSplit.Widths(30, 120), widths(30, 50, 120, available = 208))
+        assertEquals(OpenCodeListItemSecondLineSplit.Widths(30, 0), widths(30, 50, 120, available = 207))
     }
 
     @Test

@@ -350,6 +350,7 @@ fun SettingsScreen(
                     subtitle = recentWindowHoursLabel(recentWindowHours).resolve(),
                     style = OpenCodeListItemStyle.Card,
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.List, recentWindowTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = {
                         logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_RECENT_WINDOW_PICKER)
                         showRecentWindowPicker = true

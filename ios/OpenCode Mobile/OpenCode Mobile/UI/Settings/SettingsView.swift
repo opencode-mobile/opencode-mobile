@@ -449,6 +449,7 @@ struct SettingsView: View {
                 subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
                 style: .card,
                 startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
+                accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
                     ProductAnalytics.logScreenView(
