@@ -62,6 +62,60 @@ struct SessionChatPillSlotsTests {
         #expect(SessionChatActivityItem.sideQuestionsRunning(count: 1).priority == .running)
     }
 
+    // MARK: Screen activity items
+
+    @Test func screenActivityItemsListCollapsedRequestsWorkSideQuestionsAndQueueInOrder() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        state.permissionDockHidden = true
+        state.questionDockHidden = true
+        state.backgroundWorkPill = runningSubagents
+        state.sideQuestions.failedCount = 1
+        state.sideQuestions.readyCount = 2
+        state.sideQuestions.pendingCount = 3
+        state.pendingPrompts = [PendingPrompt(id: "msg-1", text: "Next", delivery: .queue)]
+
+        #expect(
+            SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt) == [
+                .reviewPermission,
+                .answerQuestion,
+                .subagents(runningSubagents),
+                .sideQuestionsFailed(count: 1),
+                .sideQuestionsReady(count: 2),
+                .sideQuestionsRunning(count: 3),
+                .queued(count: 1),
+            ]
+        )
+    }
+
+    @Test func screenActivityItemsShowQueuedPromptsOnlyBesideThePromptComposer() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        state.pendingPrompts = [PendingPrompt(id: "msg-1", text: "Next", delivery: .steer)]
+
+        #expect(SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt) == [.queued(count: 1)])
+        for kind in [SessionChatComposerKind.permission, .question, .childLockout] {
+            #expect(SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: kind).isEmpty)
+        }
+    }
+
+    @Test func composerKindFromStateTreatsACollapsedRequestAsAbsent() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        state.permissionRequest = PermissionRequest(
+            id: "per-1",
+            sessionID: "ses-1",
+            permission: "bash",
+            patterns: ["git status"],
+            metadata: [:],
+            always: [],
+            toolMessageID: nil,
+            toolCallID: nil
+        )
+        #expect(SessionChatComposerKind.resolve(isChildSession: false, uiState: state) == .permission)
+
+        state.permissionDockHidden = true
+        #expect(SessionChatComposerKind.resolve(isChildSession: false, uiState: state) == .prompt)
+        #expect(SessionChatComposerKind.resolve(isChildSession: true, uiState: state) == .childLockout)
+    }
+
     // MARK: Background work (subagents)
 
     private let runningSubagents = SessionChatBackgroundWorkPill(

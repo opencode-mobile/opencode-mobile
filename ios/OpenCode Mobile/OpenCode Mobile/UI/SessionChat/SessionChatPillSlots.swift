@@ -163,6 +163,39 @@ enum SessionChatNavigationPill: Equatable {
 enum SessionChatPillSlots {
     static let maxContextPills = 3
 
+    /// Bottom-left activity the screen owns. Collapsed requests and a waiting subagent feed the
+    /// turn pill; the rest (`/btw` side questions, background work, queued prompts) are secondary
+    /// pills. Queued prompts show only beside the prompt composer.
+    static func screenActivityItems(
+        uiState: SessionChatUiState,
+        composerKind: SessionChatComposerKind
+    ) -> [SessionChatActivityItem] {
+        var items: [SessionChatActivityItem] = []
+        if uiState.permissionDockHidden {
+            items.append(.reviewPermission)
+        }
+        if uiState.questionDockHidden {
+            items.append(.answerQuestion)
+        }
+        if let pill = uiState.backgroundWorkPill {
+            items.append(.subagents(pill))
+        }
+        let sideQuestions = uiState.sideQuestions
+        if sideQuestions.failedCount > 0 {
+            items.append(.sideQuestionsFailed(count: sideQuestions.failedCount))
+        }
+        if sideQuestions.readyCount > 0 {
+            items.append(.sideQuestionsReady(count: sideQuestions.readyCount))
+        }
+        if sideQuestions.pendingCount > 0 {
+            items.append(.sideQuestionsRunning(count: sideQuestions.pendingCount))
+        }
+        if composerKind == .prompt, !uiState.pendingPrompts.isEmpty {
+            items.append(.queued(count: uiState.pendingPrompts.count))
+        }
+        return items
+    }
+
     /// The secondary pills: everything the turn pill does not carry. A subagents item that
     /// needs input keeps only its still-running count.
     static func secondaryItems(_ items: [SessionChatActivityItem]) -> [SessionChatActivityItem] {

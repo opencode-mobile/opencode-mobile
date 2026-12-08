@@ -635,6 +635,15 @@ enum SessionChatComposerKind: Equatable {
         if isChildSession { return .childLockout }
         return .prompt
     }
+
+    /// What the composer shows now: an open (not collapsed) request panel wins over the prompt.
+    static func resolve(isChildSession: Bool, uiState: SessionChatUiState) -> SessionChatComposerKind {
+        resolve(
+            isChildSession: isChildSession,
+            hasPermission: uiState.permissionRequest != nil && !uiState.permissionDockHidden,
+            hasQuestion: uiState.questionRequest != nil && !uiState.questionDockHidden
+        )
+    }
 }
 
 enum ReviewChangesPillVisibility {
