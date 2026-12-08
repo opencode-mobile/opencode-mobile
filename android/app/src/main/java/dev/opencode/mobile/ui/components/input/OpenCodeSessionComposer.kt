@@ -116,6 +116,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.CutGuardedTextField
 import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
@@ -802,7 +803,8 @@ private fun PromptEntryContent(
     // Cap growth so chips/send stay above the keyboard; further text scrolls
     // inside the field (OPE-127). Matches iOS OpenCodeMentionTextView (~5 body lines).
     ComposerKeyboardContentInsertion(enabled = state.attachEnabled, onPaste = onPasteContent) {
-        BasicTextField(
+        // A Cut the clipboard refuses as too long leaves the text in place (#1223).
+        CutGuardedTextField(
             value = textFieldValue,
             onValueChange = { newValue ->
                 val rebased = rebaseAppendedComposerInput(shown = lastImeText, typed = newValue.text, current = state.text)
@@ -811,16 +813,16 @@ private fun PromptEntryContent(
                     lastImeText = rebased
                     textFieldValue = TextFieldValue(text = rebased, selection = TextRange(rebased.length))
                     onAction(OpenCodeSessionComposerAction.TextChanged(text = rebased, selectionStart = rebased.length))
-                    return@BasicTextField
+                    return@CutGuardedTextField
                 }
                 if (newValue.text != state.text && textFieldValue.text != state.text) {
-                    return@BasicTextField
+                    return@CutGuardedTextField
                 }
                 if (suppressImeEcho) {
                     suppressImeEcho = false
                     val typedOntoDroppedPrefix =
                         typedOntoDroppedComposerPrefix(shown = lastImeText, typed = newValue.text, current = state.text)
-                    if (newValue.text != state.text && !typedOntoDroppedPrefix) return@BasicTextField
+                    if (newValue.text != state.text && !typedOntoDroppedPrefix) return@CutGuardedTextField
                 }
                 textFieldValue = newValue
                 lastImeText = newValue.text
@@ -832,125 +834,130 @@ private fun PromptEntryContent(
                     ),
                 )
             },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = bodyColor),
-            onTextLayout = { promptTextLayout = it },
-            cursorBrush = SolidColor(bodyColor),
-            visualTransformation = mentionTransformation,
-            // A shell command must reach the server as typed: no autocorrect or auto-capitalization.
-            keyboardOptions =
-                if (state.shellMode) {
-                    KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
-                } else {
-                    KeyboardOptions.Default
-                },
-            maxLines = PromptMaxVisibleLines,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-                    .focusRequester(focus.requester)
-                    .onFocusChanged {
-                        focus.updateFocused(it.isFocused)
-                        reportFocus(it.isFocused)
-                    }.composerAttachmentPasteMenu(
-                        attachmentPaste,
-                        enabled = state.attachEnabled,
-                        pasteLabel = stringResource(android.R.string.paste),
-                        onPaste = onPasteContent,
-                    )
-                    // Before the IME: a soft keyboard that handles hardware keys (Gboard) would otherwise turn
-                    // Return into a new line. Return sends, like the Send button; Shift+Return adds a line.
-                    .onInterceptKeyBeforeSoftKeyboard { event ->
-                        if (focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)) return@onInterceptKeyBeforeSoftKeyboard true
-                        if (recall.handleKey(event, state, textFieldValue, promptTextLayout, hardwareKeyboard, onAction)) {
-                            return@onInterceptKeyBeforeSoftKeyboard true
-                        }
-                        val returnAction =
-                            KeyboardNavigationRules.composerReturn(
-                                isReturn = event.key == Key.Enter || event.key == Key.NumPadEnter,
-                                fromHardwareKeyboard =
-                                    KeyboardNavigationRules.fromHardwareKeyboard(hardwareKeyboard, event.nativeKeyEvent.flags),
-                                shift = event.isShiftPressed,
-                                ctrl = event.isCtrlPressed,
-                                alt = event.isAltPressed,
-                                meta = event.isMetaPressed,
-                                composing = textFieldValue.composition != null,
-                                sendEnabled =
-                                    KeyboardNavigationRules.liveSendEnabled(
-                                        stateSendEnabled = state.sendEnabled,
-                                        stateText = state.text,
-                                        liveText = textFieldValue.text,
-                                    ),
-                                suggestionsOpen = state.suggestionsOpen,
-                            )
-                        when (returnAction) {
-                            ComposerReturnAction.Send -> {
-                                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
-                                    // Return is read before the IME: hand the field's text to the screen
-                                    // first, then send on the next frame once Send reflects it.
-                                    val live = textFieldValue
-                                    if (live.text != state.text) {
-                                        onAction(
-                                            OpenCodeSessionComposerAction.TextChanged(
-                                                text = live.text,
-                                                selectionStart = live.selection.start,
-                                                selectionEnd = live.selection.end,
-                                            ),
-                                        )
-                                    }
-                                    returnSendScope.launch {
-                                        withFrameNanos { }
-                                        if (latestSendEnabled) onAction(OpenCodeSessionComposerAction.Send)
-                                    }
-                                }
-                                true
-                            }
-                            ComposerReturnAction.Ignore -> true
-                            ComposerReturnAction.PassThrough -> false
-                        }
-                    }.onPreviewKeyEvent { event ->
-                        if (state.attachEnabled && attachmentPaste.handleKey(event, onPasteContent)) return@onPreviewKeyEvent true
-                        // Delete on an empty field changes no text; in side-question mode it leaves the mode.
-                        val leavesMode =
-                            state.sideQuestionMode &&
-                                state.text.isEmpty() &&
-                                event.key == Key.Backspace &&
-                                event.type == KeyEventType.KeyDown
-                        if (leavesMode) onAction(OpenCodeSessionComposerAction.ExitSideQuestionMode)
-                        leavesMode
+        ) { guardedOnValueChange ->
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = guardedOnValueChange,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = bodyColor),
+                onTextLayout = { promptTextLayout = it },
+                cursorBrush = SolidColor(bodyColor),
+                visualTransformation = mentionTransformation,
+                // A shell command must reach the server as typed: no autocorrect or auto-capitalization.
+                keyboardOptions =
+                    if (state.shellMode) {
+                        KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
+                    } else {
+                        KeyboardOptions.Default
                     },
-            decorationBox = { innerTextField ->
-                Box {
-                    if (state.text.isBlank()) {
-                        Text(
-                            text =
-                                when {
-                                    state.sideQuestionMode -> stringResource(R.string.component_composer_side_question_placeholder)
-                                    state.placeholder != null -> state.placeholder
-                                    else -> stringResource(R.string.component_composer_placeholder)
-                                },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = openCodeColor("text-weak"),
+                maxLines = PromptMaxVisibleLines,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .focusRequester(focus.requester)
+                        .onFocusChanged {
+                            focus.updateFocused(it.isFocused)
+                            reportFocus(it.isFocused)
+                        }.composerAttachmentPasteMenu(
+                            attachmentPaste,
+                            enabled = state.attachEnabled,
+                            pasteLabel = stringResource(android.R.string.paste),
+                            onPaste = onPasteContent,
                         )
-                    } else if (state.argumentHint != null) {
-                        // The draft drawn invisibly, so the hint starts where the typed text ends.
-                        Text(
-                            text =
-                                buildAnnotatedString {
-                                    withStyle(SpanStyle(color = Color.Transparent)) { append(state.text) }
-                                    append(state.argumentHint)
-                                },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = openCodeColor("text-weak"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
+                        // Before the IME: a soft keyboard that handles hardware keys (Gboard) would otherwise turn
+                        // Return into a new line. Return sends, like the Send button; Shift+Return adds a line.
+                        .onInterceptKeyBeforeSoftKeyboard { event ->
+                            if (focusManager.moveFocusOnHardwareTab(event, hardwareKeyboard)) return@onInterceptKeyBeforeSoftKeyboard true
+                            if (recall.handleKey(event, state, textFieldValue, promptTextLayout, hardwareKeyboard, onAction)) {
+                                return@onInterceptKeyBeforeSoftKeyboard true
+                            }
+                            val returnAction =
+                                KeyboardNavigationRules.composerReturn(
+                                    isReturn = event.key == Key.Enter || event.key == Key.NumPadEnter,
+                                    fromHardwareKeyboard =
+                                        KeyboardNavigationRules.fromHardwareKeyboard(hardwareKeyboard, event.nativeKeyEvent.flags),
+                                    shift = event.isShiftPressed,
+                                    ctrl = event.isCtrlPressed,
+                                    alt = event.isAltPressed,
+                                    meta = event.isMetaPressed,
+                                    composing = textFieldValue.composition != null,
+                                    sendEnabled =
+                                        KeyboardNavigationRules.liveSendEnabled(
+                                            stateSendEnabled = state.sendEnabled,
+                                            stateText = state.text,
+                                            liveText = textFieldValue.text,
+                                        ),
+                                    suggestionsOpen = state.suggestionsOpen,
+                                )
+                            when (returnAction) {
+                                ComposerReturnAction.Send -> {
+                                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                                        // Return is read before the IME: hand the field's text to the screen
+                                        // first, then send on the next frame once Send reflects it.
+                                        val live = textFieldValue
+                                        if (live.text != state.text) {
+                                            onAction(
+                                                OpenCodeSessionComposerAction.TextChanged(
+                                                    text = live.text,
+                                                    selectionStart = live.selection.start,
+                                                    selectionEnd = live.selection.end,
+                                                ),
+                                            )
+                                        }
+                                        returnSendScope.launch {
+                                            withFrameNanos { }
+                                            if (latestSendEnabled) onAction(OpenCodeSessionComposerAction.Send)
+                                        }
+                                    }
+                                    true
+                                }
+                                ComposerReturnAction.Ignore -> true
+                                ComposerReturnAction.PassThrough -> false
+                            }
+                        }.onPreviewKeyEvent { event ->
+                            if (state.attachEnabled && attachmentPaste.handleKey(event, onPasteContent)) return@onPreviewKeyEvent true
+                            // Delete on an empty field changes no text; in side-question mode it leaves the mode.
+                            val leavesMode =
+                                state.sideQuestionMode &&
+                                    state.text.isEmpty() &&
+                                    event.key == Key.Backspace &&
+                                    event.type == KeyEventType.KeyDown
+                            if (leavesMode) onAction(OpenCodeSessionComposerAction.ExitSideQuestionMode)
+                            leavesMode
+                        },
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (state.text.isBlank()) {
+                            Text(
+                                text =
+                                    when {
+                                        state.sideQuestionMode -> stringResource(R.string.component_composer_side_question_placeholder)
+                                        state.placeholder != null -> state.placeholder
+                                        else -> stringResource(R.string.component_composer_placeholder)
+                                    },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = openCodeColor("text-weak"),
+                            )
+                        } else if (state.argumentHint != null) {
+                            // The draft drawn invisibly, so the hint starts where the typed text ends.
+                            Text(
+                                text =
+                                    buildAnnotatedString {
+                                        withStyle(SpanStyle(color = Color.Transparent)) { append(state.text) }
+                                        append(state.argumentHint)
+                                    },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = openCodeColor("text-weak"),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
-                }
-            },
-        )
+                },
+            )
+        }
         state.note?.let { note ->
             Text(
                 text = note.text,

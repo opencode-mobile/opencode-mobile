@@ -78,7 +78,7 @@ fun FilesScreen(
     val pathCopied = stringResource(R.string.files_path_copied)
     val copyPath: (String) -> Unit = { path ->
         logFilesAction(ProductAnalytics.Action.FILES_VIEWER_COPY_PATH, viewer = true)
-        if (AppClipboard.copyText(context, label = "File path", text = path)) {
+        if (AppClipboard.copyText(context, path)) {
             snackbar = OpenCodeSnackbarMessage(pathCopied)
         }
     }
@@ -152,7 +152,7 @@ fun FilesScreen(
         when (effect) {
             null -> return@LaunchedEffect
             is FilesViewerEffect.CopyText -> {
-                if (AppClipboard.copyText(context, label = "File contents", text = effect.text)) {
+                if (AppClipboard.copyText(context, effect.text)) {
                     snackbar = OpenCodeSnackbarMessage(contentsCopied)
                 }
             }

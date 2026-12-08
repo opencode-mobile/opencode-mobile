@@ -229,5 +229,5 @@ internal fun copyFeedbackLink(
     context: Context,
     url: String,
 ) {
-    AppClipboard.copyText(context, label = "GitHub", text = url)
+    AppClipboard.copyText(context, url)
 }

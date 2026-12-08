@@ -86,7 +86,7 @@ internal fun SessionChatShellOutputSheet(
                     sheet = sheet,
                     onCopy = {
                         val output = sheet.output?.text.orEmpty()
-                        if (AppClipboard.copyText(context, label = "Shell output", text = output)) onCopy()
+                        if (AppClipboard.copyText(context, output)) onCopy()
                     },
                     onStop = { onStop(sheet.shell.id) },
                 )

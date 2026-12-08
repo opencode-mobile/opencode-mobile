@@ -85,7 +85,7 @@ fun copySessionIdToClipboard(
     context: Context,
     sessionId: String,
 ) {
-    AppClipboard.copyText(context, label = "Session ID", text = sessionId)
+    AppClipboard.copyText(context, sessionId)
 }
 
 @Preview(showBackground = true)

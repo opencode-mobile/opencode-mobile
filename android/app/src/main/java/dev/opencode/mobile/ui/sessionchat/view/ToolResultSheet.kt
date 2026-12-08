@@ -256,7 +256,7 @@ private fun PullRequestBody(presentation: ToolResultPresentation.PullRequest) {
             text = presentation.url,
             modifier =
                 Modifier
-                    .clickable { AppClipboard.copyText(context, label = "Pull request", text = presentation.url) }
+                    .clickable { AppClipboard.copyText(context, presentation.url) }
                     .semantics { contentDescription = copyLinkDescription },
             style = MaterialTheme.typography.bodyMedium,
             color = openCodeColor("interactive"),

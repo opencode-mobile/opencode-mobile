@@ -221,7 +221,7 @@ fun OpenCodeSessionBranchPill(
                 },
                 onCopyBranchName = {
                     expanded = false
-                    if (AppClipboard.copyText(context, label = "Branch", text = summary.branch)) onBranchNameCopied()
+                    if (AppClipboard.copyText(context, summary.branch)) onBranchNameCopied()
                 },
             )
         }

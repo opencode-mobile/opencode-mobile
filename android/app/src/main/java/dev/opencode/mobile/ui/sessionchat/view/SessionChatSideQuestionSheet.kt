@@ -55,7 +55,7 @@ internal fun SessionChatSideQuestionSheet(
                     contrast = OpenCodeButtonContrast.Low,
                     onClick = {
                         val text = answer?.answer ?: return@OpenCodeButton
-                        if (AppClipboard.copyText(context, label = "Answer", text = text)) onCopy()
+                        if (AppClipboard.copyText(context, text)) onCopy()
                     },
                     modifier = Modifier.weight(1f),
                 )

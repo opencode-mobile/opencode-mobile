@@ -154,7 +154,7 @@ internal fun SessionChatToolDetailSheet(
                 {
                     OpenCodeButton(
                         variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.session_chat_sheet_copy_output)),
-                        onClick = { AppClipboard.copyText(context, label = "Tool output", text = presentation.raw) },
+                        onClick = { AppClipboard.copyText(context, presentation.raw) },
                     )
                 }
             } else if (hasAction || hasLink) {
@@ -166,7 +166,7 @@ internal fun SessionChatToolDetailSheet(
                                 onClick = {
                                     when (action) {
                                         SessionFailureSheetAction.CopyCaption ->
-                                            AppClipboard.copyText(context, label = "Error", text = caption)
+                                            AppClipboard.copyText(context, caption)
                                         SessionFailureSheetAction.PickModel -> {
                                             onDismiss()
                                             onFailureAction(FailureAction.PickModel)
@@ -266,7 +266,7 @@ private fun SessionChatToolDetailBodyContent(target: SessionChatToolDetailTarget
             target.monospace && body.isNotBlank() ->
                 SessionProviderResponseBody(
                     body = body,
-                    onCopy = { AppClipboard.copyText(context, label = "Response", text = body) },
+                    onCopy = { AppClipboard.copyText(context, body) },
                 )
             body.isNotBlank() ->
                 Text(
