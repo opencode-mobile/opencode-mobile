@@ -1,5 +1,6 @@
 package dev.opencode.mobile.platform
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -11,10 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.AndroidClipboard
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.nativeClipboardManager
 import dev.opencode.mobile.R
 
 /**
@@ -77,13 +80,19 @@ internal fun ClipData.textChars(): Long {
  * A Compose [Clipboard] that writes through [ClipboardWriteGuard]. A clip that is too long is
  * not written, and [onRefused] runs instead with the clip's text, on the main thread. Reads go
  * straight to [platform].
+ *
+ * It is an [AndroidClipboard] because Foundation reads the platform clipboard through
+ * `Clipboard.nativeClipboardManager` (to decide whether a text field offers Paste), and that
+ * throws for any other [Clipboard]. Compose marks the interface `@VisibleForTesting`, but it is the
+ * only way to hand Foundation a wrapped clipboard, hence the lint suppression.
  */
+@SuppressLint("VisibleForTests")
 internal class GuardedClipboard(
     val platform: Clipboard,
     private val onRefused: (text: CharSequence?) -> Unit,
-) : Clipboard {
-    override val nativeClipboard: ClipboardManager
-        get() = platform.nativeClipboard
+) : AndroidClipboard {
+    override val clipboardManager: ClipboardManager
+        get() = platform.nativeClipboardManager
 
     override suspend fun getClipEntry(): ClipEntry? = platform.getClipEntry()
 
