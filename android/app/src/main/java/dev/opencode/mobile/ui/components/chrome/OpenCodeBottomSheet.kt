@@ -137,6 +137,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.core.view.ViewCompat
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.ProvideGuardedClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -1261,7 +1262,8 @@ internal fun BottomSheetWindowOverlay(
             ComposeView(activity).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setParentCompositionContext(parentComposition)
-                setContent { currentContent.value() }
+                // A child ComposeView re-provides the platform clipboard; guard it again (#1223).
+                setContent { ProvideGuardedClipboard { currentContent.value() } }
                 elevation = 8f
                 // Focusable, so a keyboard focus search leaving the sheet content ends here (the
                 // sheet then pulls focus back in; see BottomSheetKeyFocus). No grey default

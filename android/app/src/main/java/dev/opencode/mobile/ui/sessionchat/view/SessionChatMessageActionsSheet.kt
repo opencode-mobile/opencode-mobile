@@ -1,8 +1,5 @@
 package dev.opencode.mobile.ui.sessionchat.view
 
-import android.content.ClipData
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -11,6 +8,7 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.app.NewFeature
 import dev.opencode.mobile.domain.app.NewFeatures
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
@@ -80,7 +78,7 @@ internal fun SessionChatMessageActionsSheet(
                 startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Code),
                 onClick = {
                     logMessageActionsAction(ProductAnalytics.Action.MESSAGE_ACTIONS_COPY_CODE_BLOCK)
-                    context.copyToClipboard(label = codeLabel, text = code)
+                    AppClipboard.copyText(context, label = codeLabel, text = code)
                     onDismiss()
                 },
             )
@@ -90,7 +88,7 @@ internal fun SessionChatMessageActionsSheet(
             startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ContentCopy),
             onClick = {
                 logMessageActionsAction(ProductAnalytics.Action.MESSAGE_ACTIONS_COPY)
-                target?.text?.let { text -> context.copyToClipboard(label = messageLabel, text = text) }
+                target?.text?.let { text -> AppClipboard.copyText(context, label = messageLabel, text = text) }
                 onDismiss()
             },
         )
@@ -105,23 +103,6 @@ internal fun SessionChatMessageActionsSheet(
                 onDismiss()
             },
         )
-    }
-}
-
-/** Copies [text]; false when it was too long to copy, after telling the user so. */
-internal fun Context.copyToClipboard(
-    label: String,
-    text: String,
-): Boolean {
-    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    return try {
-        clipboardManager.setPrimaryClip(ClipData.newPlainText(label, text))
-        true
-    } catch (error: RuntimeException) {
-        // A clip goes to the system in one Binder call; a text of a few MB (a pasted log) exceeds
-        // its buffer and throws TransactionTooLargeException wrapped in a RuntimeException (#1043).
-        Toast.makeText(this, R.string.session_chat_copy_too_long, Toast.LENGTH_LONG).show()
-        false
     }
 }
 
