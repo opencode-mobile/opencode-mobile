@@ -203,9 +203,6 @@ jobs:
           keychain_password="$(tr -d '\n' < "$IOS_RELEASE_KEYCHAIN_PASSWORD_PATH")"
           # Keep the persistent signing keychain unlocked for the long archive.
           security unlock-keychain -p "$keychain_password" "$IOS_RELEASE_KEYCHAIN_PATH"
-          # Xcode 26.x Release WMO crashes the Swift frontend on this target
-          # (SILPerformanceInliner). Keep Release configuration/signing, but
-          # compile without WMO until Apple fixes the optimizer.
           # Gate Crashlytics verification via app Info.plist only. Do not pass
           # SWIFT_ACTIVE_COMPILATION_CONDITIONS project-wide — that leaks into
           # Firebase SPM packages and breaks GoogleUtilities module resolution.
@@ -231,9 +228,7 @@ jobs:
             MARKETING_VERSION="$IOS_MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
             DEVELOPMENT_TEAM="$EXPECTED_TEAM_ID" \
-            PUSH_RELAY_URL="${PUSH_RELAY_URL:-}" \
-            SWIFT_OPTIMIZATION_LEVEL=-Onone \
-            SWIFT_COMPILATION_MODE=singlefile
+            PUSH_RELAY_URL="${PUSH_RELAY_URL:-}"
           security set-key-partition-list \
             -S apple-tool:,apple:,codesign: \
             -s -k "$keychain_password" \
