@@ -459,8 +459,6 @@ jobs:
         run: bash ../../.github/scripts/resolve-ios-packages.sh "Hex Code.xcodeproj" "Hex Code"
 
       - name: Archive for iOS device
-        # Unlike OpenCode Mobile's archive, no -Onone workaround: Hex Code's Release
-        # (whole-module, optimized) builds with this Xcode.
         run: |
           set -euo pipefail
           archive_path="$RUNNER_TEMP/Hex-Code-AppDistribution.xcarchive"
