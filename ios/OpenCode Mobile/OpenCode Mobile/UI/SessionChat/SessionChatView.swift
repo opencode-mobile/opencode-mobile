@@ -321,33 +321,35 @@ struct SessionChatView: View {
     }
 
     private var sessionChatLayout: some View {
-        VStack(spacing: 0) {
+        // One read of the Screen Model state per pass: each read copies the whole state (#1224).
+        let ui = viewModel.uiState
+        return VStack(spacing: 0) {
             OpenCodeTopBarOverflowHost(
                 isPresented: $menuExpanded,
                 entries: sessionOverflowMenuEntries
             ) {
                 OpenCodeTopBar(
-                    title: isDraft
+                    title: ui.draft != nil
                         ? OpenCodeText(NewSessionDraftCopy.title)
                         : .verbatim(
                             titleMenu?.title
-                                ?? (viewModel.uiState.sessionTitle.isEmpty ? session.title : viewModel.uiState.sessionTitle)
+                                ?? (ui.sessionTitle.isEmpty ? session.title : ui.sessionTitle)
                         ),
-                    subtitle: isDraft
+                    subtitle: ui.draft != nil
                         ? OpenCodeText(NewSessionDraftCopy.draftSubtitle)
-                        : .verbatim(ifPresent: viewModel.uiState.projectLabel),
+                        : .verbatim(ifPresent: ui.projectLabel),
                     subtitleLeading: {
-                        if isDraft { return nil }
-                        if viewModel.uiState.worktreeCheckout {
+                        if ui.draft != nil { return nil }
+                        if ui.worktreeCheckout {
                             return .worktree
                         }
-                        if let letter = viewModel.uiState.projectLetter,
-                           let accent = viewModel.uiState.projectLetterAccent {
+                        if let letter = ui.projectLetter,
+                           let accent = ui.projectLetterAccent {
                             return .letter(letter, accent)
                         }
                         return nil
                     }(),
-                    subtitleAccessory: .statusDot(viewModel.uiState.connectionStatus.openCodeStatus),
+                    subtitleAccessory: .statusDot(ui.connectionStatus.openCodeStatus),
                     leading: OpenCodeSplitPane.detailLeading(detailControl, back: {
                         logChatAction(ProductAnalytics.Action.chatBack)
                         leaveSession()
@@ -372,7 +374,7 @@ struct SessionChatView: View {
             // Session context remains available from the overflow menu.
             if Self.showsSessionStatusBar {
                 OpenCodeSessionStatusBar(
-                    contextUsageFraction: viewModel.uiState.contextUsageFraction,
+                    contextUsageFraction: ui.contextUsageFraction,
                     onContextClick: {
                         logChatAction(ProductAnalytics.Action.chatOpenSessionContext)
                         showSessionContext = true
@@ -380,14 +382,14 @@ struct SessionChatView: View {
                 )
             }
 
-            if let archivedAt = viewModel.uiState.archivedAtEpochMs {
+            if let archivedAt = ui.archivedAtEpochMs {
                 OpenCodeInlineNotice(
                     message: OpenCodeText(LocalizedStringResource(
                         "session_chat.archived_banner",
                         defaultValue: "Archived \(RelativeTimeFormatting.format(epochMs: archivedAt))"
                     )),
                     variant: .banner,
-                    action: viewModel.uiState.supportsArchivedSessions
+                    action: ui.supportsArchivedSessions
                         ? OpenCodeInlineNoticeAction(title: "archived_sessions.unarchive") {
                             viewModel.unarchiveSession()
                         }
@@ -399,7 +401,7 @@ struct SessionChatView: View {
                 .openCodeReadableColumn()
             }
 
-            if let notice = viewModel.uiState.composer.modelNotice {
+            if let notice = ui.composer.modelNotice {
                 OpenCodeInlineNotice(message: OpenCodeText(notice))
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
@@ -433,8 +435,9 @@ struct SessionChatView: View {
     }
 
     private var sessionChatTimelineArea: some View {
-        ZStack(alignment: .bottom) {
-            if let draft = viewModel.uiState.draft {
+        let ui = viewModel.uiState
+        return ZStack(alignment: .bottom) {
+            if let draft = ui.draft {
                 NewSessionDraftContent(
                     draft: draft,
                     keyboardVisible: keyboardOverlap > 0,
@@ -453,7 +456,7 @@ struct SessionChatView: View {
             switch composerStyle {
             case .outlineFade:
                 // The timeline draws its own scrim under its floating pills.
-                if viewModel.uiState.draft != nil {
+                if ui.draft != nil {
                     OpenCodeSessionComposerScrim(solidHeight: composerScrimSolidHeight)
                 }
             case .docked:
@@ -461,7 +464,7 @@ struct SessionChatView: View {
             }
 
             OpenCodeSnackbarHost(
-                message: viewModel.uiState.snackbar.mapToOpenCodeSnackbarMessage(),
+                message: ui.snackbar.mapToOpenCodeSnackbarMessage(),
                 onDismissed: { viewModel.consumeSnackbar() },
                 onAction: { message in
                     guard message.id == viewModel.uiState.snackbar?.id else { return }
@@ -486,14 +489,11 @@ struct SessionChatView: View {
             .padding(.bottom, (composerOverlayHeight > 0 ? composerOverlayHeight : 168) + composerHomeIndicatorLift)
 
             VStack(spacing: 0) {
-                if SessionChatComposerKind.resolve(
-                    isChildSession: session.parentID != nil,
-                    hasPermission: viewModel.uiState.permissionRequest != nil && !viewModel.uiState.permissionDockHidden,
-                    hasQuestion: viewModel.uiState.questionRequest != nil && !viewModel.uiState.questionDockHidden
-                ) == .prompt, viewModel.uiState.dictation == nil {
-                    if viewModel.uiState.atSuggestionsVisible {
+                if SessionChatComposerKind.resolve(isChildSession: session.parentID != nil, uiState: ui) == .prompt,
+                   ui.dictation == nil {
+                    if ui.atSuggestionsVisible {
                         OpenCodeComposerSuggestionOverlay(
-                            items: viewModel.uiState.atSuggestions.map { suggestion in
+                            items: ui.atSuggestions.map { suggestion in
                                 OpenCodeComposerSuggestionItem(
                                     id: suggestion.id,
                                     title: suggestion.title,
@@ -508,9 +508,9 @@ struct SessionChatView: View {
                         )
                         .padding(.horizontal, 12)
                         .padding(.bottom, 4)
-                    } else if viewModel.uiState.slashSuggestionsVisible {
+                    } else if ui.slashSuggestionsVisible {
                         OpenCodeComposerSuggestionOverlay(
-                            items: viewModel.uiState.slashSuggestions.map { suggestion in
+                            items: ui.slashSuggestions.map { suggestion in
                                 OpenCodeComposerSuggestionItem(
                                     id: suggestion.id,
                                     title: suggestion.title,
@@ -532,13 +532,13 @@ struct SessionChatView: View {
                 VStack(spacing: 0) {
                     // Suggestions float above this stack. Corner pills float over the
                     // timeline, which reserves their row (`SessionChatCornerSlotsLayout`).
-                    if let notice = viewModel.uiState.sideQuestions.unsupportedNotice {
+                    if let notice = ui.sideQuestions.unsupportedNotice {
                         OpenCodeInlineNotice(message: OpenCodeText(notice), variant: .banner)
                             .padding(.horizontal, 12)
                             .padding(.bottom, 6)
                     }
                     composer
-                        .sessionChatPanelPulse(trigger: viewModel.uiState.inboxPanelPulse)
+                        .sessionChatPanelPulse(trigger: ui.inboxPanelPulse)
                 }
                 // Match home SessionList dock measurement — preference keys from a
                 // background GeometryReader were staying at 0, so timeline clearance
@@ -573,40 +573,18 @@ struct SessionChatView: View {
             // this the frame jumps to the new height and the old content animates inside it
             // from the top. Animating it here keeps the bottom edge still and grows the top.
             .animation(OpenCodeSessionComposer.morphAnimation, value: composerKind)
-            .animation(OpenCodeSessionComposer.morphAnimation, value: viewModel.uiState.dictation != nil)
+            .animation(OpenCodeSessionComposer.morphAnimation, value: ui.dictation != nil)
             .padding(.bottom, composerHomeIndicatorLift)
         }
     }
 
+    /// The timeline is a child view, so its body runs in its own pass (#1224). Only what the
+    /// screen owns is handed in; the pane reads the Screen Model itself.
     private var sessionChatTimeline: some View {
-        SessionChatTimelineView(
-            props: SessionChatTimelineViewProps(
-                timeline: viewModel.uiState.timeline,
-                messages: viewModel.uiState.messages,
-                timelineFrame: viewModel.uiState.timelineFrame,
-                isRefreshing: viewModel.uiState.isRefreshing,
-                hasOlder: viewModel.uiState.hasOlder,
-                isLoadingOlder: viewModel.uiState.isLoadingOlder,
-                errorMessage: viewModel.uiState.errorMessage,
-                sessionBranchPill: viewModel.uiState.sessionBranchPill,
-                syncingIndicatorLabel: viewModel.uiState.syncingIndicatorLabel,
-                workingIndicatorLabel: viewModel.uiState.workingIndicatorLabel,
-                workingIndicatorFading: viewModel.uiState.workingIndicatorFading,
-                isThinking: viewModel.uiState.liveThoughtPartID != nil,
-                isTurnWorking: viewModel.uiState.isTurnWorking,
-                isTurnActive: viewModel.uiState.sessionStatusLabel != nil,
-                isAwaitingUser: viewModel.uiState.permissionRequest != nil
-                    || viewModel.uiState.questionRequest != nil,
-                sessionTodosVisible: sessionTodosPillVisible,
-                sessionTodoCompletedCount: viewModel.uiState.sessionTodoCompletedCount,
-                sessionTodoTotalCount: viewModel.uiState.sessionTodoTotalCount,
-                sessionTodoActivePreview: viewModel.uiState.sessionTodoActivePreview?.content,
-                hideFloatStack: showSessionTodosSheet || showSubagentsSheet
-                    || viewModel.uiState.shellOutput != nil,
-                hideLiveRetryFailures: viewModel.uiState.retryCard != nil,
-                hideRetryCountdown: viewModel.uiState.isRetrying,
-                // Composer (+ shown snackbar) + 16 end-pin gap; Scroll to end
-                // uses this as-is (no extra scrollToEndPillBottomPadding).
+        SessionChatTimelinePane(
+            viewModel: viewModel,
+            isChildSession: session.parentID != nil,
+            layout: SessionChatTimelinePane.Layout(
                 bottomOverlayInset: sessionChatTimelineBottomInset(composerOverlayHeight)
                     + snackbarOverlayHeight
                     + composerHomeIndicatorLift
@@ -614,133 +592,79 @@ struct SessionChatView: View {
                 bottomOverlayAnimation: composerMorphing
                     ? OpenCodeSessionComposer.morphAnimation
                     : keyboardGlideAnimation,
-                // Same origin as `bottomOverlayInset`, which counts the keyboard.
                 composerScrimHeight: composerStyle == .outlineFade
                     ? composerScrimSolidHeight + keyboardOverlap
                     : nil,
-                activityItems: sessionChatActivityItems,
                 keyboardVisible: keyboardOverlap > 0,
-                onActivityTap: handleActivityTap,
-                onActivityClose: handleActivityClose,
-                onRefresh: { await viewModel.refreshMessages() },
-                onRetry: { await viewModel.retryFailedTimeline() },
-                onLoadOlder: { Task { await viewModel.loadOlderMessages() } },
-                onSessionBranchTap: {
-                    logChatAction(ProductAnalytics.Action.chatOpenChanges)
-                    changesTarget = viewModel.uiState.changesNavigationTarget(worktree: boundSession.worktree)
-                },
-                onSessionBranchCopied: { viewModel.branchNameCopied() },
-                onSessionTodosTap: {
-                    guard !blocksSessionTodosSheet else { return }
-                    logChatAction(ProductAnalytics.Action.chatOpenTodos)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.sessionTodos,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showSessionTodosSheet = true
-                },
-                onMessageActionsTap: { target in
-                    logChatAction(ProductAnalytics.Action.chatOpenMessageActions)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.sessionMessageActions,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    messageActionsTarget = target
-                },
-                onToolDetailTap: { target in
-                    logChatAction(ProductAnalytics.Action.chatOpenToolDetail)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.sessionToolDetail,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    toolDetailTarget = target
-                },
-                onToolGroupTap: { target in
-                    logChatAction(ProductAnalytics.Action.chatOpenToolGroup)
-                    toolGroupTarget = target
-                },
-                onChildSessionTap: { sessionID, title in
-                    logChatAction(ProductAnalytics.Action.chatOpenChildSession)
-                    childSessionTarget = ChildSessionNavigationTarget(
-                        sessionID: sessionID,
-                        sessionTitle: title,
-                        worktree: boundSession.worktree,
-                        optimisticNavigationInstanceID: nil,
-                        parentID: session.id
-                    )
-                },
-                onChangesReviewTap: { assistantMessageID, initialFilePath in
-                    logChatAction(ProductAnalytics.Action.chatOpenChangesFromTool)
-                    openLastTurnChanges(
-                        assistantMessageID: assistantMessageID,
-                        initialFilePath: initialFilePath
-                    )
-                },
-                onUserScrollDismissKeyboard: {
-                    // Composer UITextView is outside the timeline collection
-                    // view; keyboardDismissMode alone does not resign it.
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder.resignFirstResponder),
-                        to: nil,
-                        from: nil,
-                        for: nil
-                    )
-                },
-                supportsSessionMessageDiff: viewModel.uiState.supportsSessionMessageDiff,
-                unfoldedStepRails: viewModel.uiState.unfoldedStepRails,
-                onToggleStepRailFold: { railID in viewModel.toggleStepRailFold(railID) },
-                presentedActivityCard: viewModel.uiState.presentedActivityCard,
-                activityCardDetailStepId: viewModel.uiState.activityCardDetailStepId,
-                childActivities: viewModel.uiState.childActivities,
-                activityCardFooters: viewModel.uiState.activityCardFooters,
-                debouncedStepIDs: viewModel.uiState.debouncedStepIDs,
-                onOpenActivityCard: { cardID in viewModel.openActivityCard(cardID) },
-                onDismissActivityCard: { viewModel.dismissActivityCard() },
-                onOpenActivityCardStep: { stepID in viewModel.openActivityCardStep(stepID) },
-                onCloseActivityCardStep: { viewModel.closeActivityCardStep() },
-                noticeModelNames: TimelineNoticeModelNames(options: viewModel.uiState.composer.modelOptions),
-                goal: goalTimelineContext
-            )
+                holdingFinishedTodos: holdingFinishedTodos,
+                sheetHidesFloatStack: showSessionTodosSheet || showSubagentsSheet
+            ),
+            actions: sessionChatTimelineActions
         )
-        .openCodeTextScale(.sessionChat)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(edges: .bottom)
     }
 
-    /// Bottom-left activity the screen owns. Collapsed requests and a waiting subagent feed the
-    /// turn pill; the rest (`/btw` side questions, background work, queued prompts) are secondary pills.
-    private var sessionChatActivityItems: [SessionChatActivityItem] {
-        var items: [SessionChatActivityItem] = []
-        if viewModel.uiState.permissionDockHidden {
-            items.append(.reviewPermission)
-        }
-        if viewModel.uiState.questionDockHidden {
-            items.append(.answerQuestion)
-        }
-        if let pill = viewModel.uiState.backgroundWorkPill {
-            items.append(.subagents(pill))
-        }
-        let sideQuestions = viewModel.uiState.sideQuestions
-        if sideQuestions.failedCount > 0 {
-            items.append(.sideQuestionsFailed(count: sideQuestions.failedCount))
-        }
-        if sideQuestions.readyCount > 0 {
-            items.append(.sideQuestionsReady(count: sideQuestions.readyCount))
-        }
-        if sideQuestions.pendingCount > 0 {
-            items.append(.sideQuestionsRunning(count: sideQuestions.pendingCount))
-        }
-        if SessionChatComposerKind.resolve(
-            isChildSession: session.parentID != nil,
-            hasPermission: viewModel.uiState.permissionRequest != nil && !viewModel.uiState.permissionDockHidden,
-            hasQuestion: viewModel.uiState.questionRequest != nil && !viewModel.uiState.questionDockHidden
-        ) == .prompt, !viewModel.uiState.pendingPrompts.isEmpty {
-            items.append(.queued(count: viewModel.uiState.pendingPrompts.count))
-        }
-        return items
+    private var sessionChatTimelineActions: SessionChatTimelinePane.Actions {
+        SessionChatTimelinePane.Actions(
+            onActivityTap: handleActivityTap,
+            onActivityClose: handleActivityClose,
+            onSessionBranchTap: {
+                logChatAction(ProductAnalytics.Action.chatOpenChanges)
+                changesTarget = viewModel.uiState.changesNavigationTarget(worktree: boundSession.worktree)
+            },
+            onSessionTodosTap: {
+                guard !blocksSessionTodosSheet else { return }
+                logChatAction(ProductAnalytics.Action.chatOpenTodos)
+                ProductAnalytics.logScreenView(
+                    screenId: ProductAnalytics.Screen.sessionTodos,
+                    presentation: ProductAnalytics.Presentation.sheet,
+                    trigger: ProductAnalytics.Trigger.present
+                )
+                showSessionTodosSheet = true
+            },
+            onMessageActionsTap: { target in
+                logChatAction(ProductAnalytics.Action.chatOpenMessageActions)
+                ProductAnalytics.logScreenView(
+                    screenId: ProductAnalytics.Screen.sessionMessageActions,
+                    presentation: ProductAnalytics.Presentation.sheet,
+                    trigger: ProductAnalytics.Trigger.present
+                )
+                messageActionsTarget = target
+            },
+            onToolDetailTap: { target in
+                logChatAction(ProductAnalytics.Action.chatOpenToolDetail)
+                ProductAnalytics.logScreenView(
+                    screenId: ProductAnalytics.Screen.sessionToolDetail,
+                    presentation: ProductAnalytics.Presentation.sheet,
+                    trigger: ProductAnalytics.Trigger.present
+                )
+                toolDetailTarget = target
+            },
+            onToolGroupTap: { target in
+                logChatAction(ProductAnalytics.Action.chatOpenToolGroup)
+                toolGroupTarget = target
+            },
+            onChildSessionTap: { sessionID, title in
+                logChatAction(ProductAnalytics.Action.chatOpenChildSession)
+                childSessionTarget = ChildSessionNavigationTarget(
+                    sessionID: sessionID,
+                    sessionTitle: title,
+                    worktree: boundSession.worktree,
+                    optimisticNavigationInstanceID: nil,
+                    parentID: session.id
+                )
+            },
+            onChangesReviewTap: { assistantMessageID, initialFilePath in
+                logChatAction(ProductAnalytics.Action.chatOpenChangesFromTool)
+                openLastTurnChanges(
+                    assistantMessageID: assistantMessageID,
+                    initialFilePath: initialFilePath
+                )
+            },
+            onNewGoal: {
+                viewModel.startNewGoal()
+                composerFocusRequest += 1
+            }
+        )
     }
 
     private func handleActivityTap(_ item: SessionChatActivityItem) {
@@ -1384,37 +1308,27 @@ struct SessionChatView: View {
         session.parentID == nil ? viewModel.uiState.goal : nil
     }
 
-    private var goalTimelineContext: SessionChatGoalTimelineContext {
-        SessionChatGoalTimelineContext(
-            state: shownGoal,
-            onOpen: { viewModel.openGoalSheet() },
-            onAction: { viewModel.performGoalAction($0) },
-            onNewGoal: {
-                viewModel.startNewGoal()
-                composerFocusRequest += 1
-            }
-        )
-    }
-
     /// A `/goal …` draft's hint, count and Send rule; nil for any other draft.
     private var goalDraft: SessionChatGoalDraftUiState? {
         guard session.parentID == nil else { return nil }
+        let state = viewModel.uiState
         return SessionChatGoalDraftUiState.resolve(
-            text: viewModel.uiState.composer.text,
-            goalCommandAvailable: viewModel.uiState.goalCommandAvailable
+            text: state.composer.text,
+            goalCommandAvailable: state.goalCommandAvailable
         )
     }
 
     private var viewSheetOpen: Bool {
-        shownGoal?.sheetOpen == true
+        let state = viewModel.uiState
+        return (session.parentID == nil && state.goal?.sheetOpen == true)
             || messageActionsTarget != nil
             || selectTextTarget != nil
             || showPendingPromptsSheet
             || toolDetailTarget != nil
-            || viewModel.uiState.presentedThought != nil
+            || state.presentedThought != nil
             || showSessionTodosSheet
             || showSubagentsSheet
-            || viewModel.uiState.shellOutput != nil
+            || state.shellOutput != nil
             || showAttachmentSources
             || activePicker != nil
             || showDeleteConfirmation
@@ -1426,11 +1340,8 @@ struct SessionChatView: View {
     }
 
     private var blocksSessionTodosSheet: Bool {
-        viewModel.uiState.permissionRequest != nil || viewModel.uiState.questionRequest != nil
-    }
-
-    private var sessionTodosPillVisible: Bool {
-        viewModel.uiState.sessionTodosVisible || holdingFinishedTodos
+        let state = viewModel.uiState
+        return state.permissionRequest != nil || state.questionRequest != nil
     }
 
     private func dismissSessionTodosSheetIfBlocked() {
@@ -1890,21 +1801,18 @@ struct SessionChatView: View {
     }
 
     private var composerKind: SessionChatComposerKind {
-        SessionChatComposerKind.resolve(
-            isChildSession: session.parentID != nil,
-            hasPermission: viewModel.uiState.permissionRequest != nil && !viewModel.uiState.permissionDockHidden,
-            hasQuestion: viewModel.uiState.questionRequest != nil && !viewModel.uiState.questionDockHidden
-        )
+        SessionChatComposerKind.resolve(isChildSession: session.parentID != nil, uiState: viewModel.uiState)
     }
 
     /// The prompt takes attachments: the Attach button, paste of images and files, and drops.
     private var promptAttachEnabled: Bool {
-        let composer = viewModel.uiState.composer
+        let state = viewModel.uiState
+        let composer = state.composer
         return composerAttachmentSources.isAttachEnabled &&
-            (isDraft || !OptimisticSessionCreate.isPlaceholder(viewModel.uiState.sessionID)) &&
+            (state.draft != nil || !OptimisticSessionCreate.isPlaceholder(state.sessionID)) &&
             composer.isModelSelectionReady &&
             !composer.isShellMode &&
-            !viewModel.uiState.sideQuestions.composerMode
+            !state.sideQuestions.composerMode
     }
 
     /// Drops attach only where the Attach button would: a prompt composer that takes attachments,
@@ -1933,12 +1841,14 @@ struct SessionChatView: View {
 
     /// The composer as it shows now. Prompt chords read it when they fire.
     private var composerState: OpenCodeSessionComposerState {
-        let composer = viewModel.uiState.composer
-        let isSending = viewModel.uiState.isSending
-        let kind = composerKind
+        // One read of the Screen Model state: each read copies the whole state (#1224).
+        let ui = viewModel.uiState
+        let composer = ui.composer
+        let isSending = ui.isSending
+        let kind = SessionChatComposerKind.resolve(isChildSession: session.parentID != nil, uiState: ui)
         let state: OpenCodeSessionComposerState
 
-        if kind == .permission, let request = viewModel.uiState.permissionRequest {
+        if kind == .permission, let request = ui.permissionRequest {
             state = .permission(
                 .init(
                     requestID: request.id,
@@ -1949,9 +1859,9 @@ struct SessionChatView: View {
                         .init(path: $0.path, additions: $0.additions, deletions: $0.deletions)
                     },
                     alwaysPatterns: request.always,
-                    queuePosition: viewModel.uiState.permissionQueuePosition,
-                    queueCount: viewModel.uiState.permissionQueueCount,
-                    attribution: viewModel.uiState.permissionAttribution.map {
+                    queuePosition: ui.permissionQueuePosition,
+                    queueCount: ui.permissionQueueCount,
+                    attribution: ui.permissionAttribution.map {
                         composerAttribution(
                             $0,
                             summary: $0.permissionSummary(
@@ -1960,25 +1870,24 @@ struct SessionChatView: View {
                             )
                         )
                     },
-                    submitting: viewModel.uiState.permissionSubmitting,
-                    actionsEnabled: viewModel.uiState.canMutate,
-                    errorMessage: viewModel.uiState.permissionErrorMessage,
-                    note: viewModel.uiState.permissionNote.flatMap { $0.requestID == request.id ? $0.text : nil },
-                    otherPendingInSessionCount: viewModel.uiState.permissionOtherPendingInSessionCount
+                    submitting: ui.permissionSubmitting,
+                    actionsEnabled: ui.canMutate,
+                    errorMessage: ui.permissionErrorMessage,
+                    note: ui.permissionNote.flatMap { $0.requestID == request.id ? $0.text : nil },
+                    otherPendingInSessionCount: ui.permissionOtherPendingInSessionCount
                 )
             )
-        } else if kind == .question, let request = viewModel.uiState.questionRequest {
-            let draft = viewModel.uiState
+        } else if kind == .question, let request = ui.questionRequest {
             let questionCount = max(request.questions.count, 1)
-            let index = min(max(draft.questionWizardIndex, 0), questionCount - 1)
+            let index = min(max(ui.questionWizardIndex, 0), questionCount - 1)
             let question = request.questions.indices.contains(index) ? request.questions[index] : nil
             let isValid = question.map {
                 isQuestionAnswerValid(
                     question: $0,
                     draft: QuestionAnswerDraft(
-                        selectedLabels: draft.questionSelectedLabels,
-                        customText: draft.questionCustomText,
-                        customSelected: draft.questionCustomSelected
+                        selectedLabels: ui.questionSelectedLabels,
+                        customText: ui.questionCustomText,
+                        customSelected: ui.questionCustomSelected
                     )
                 )
             } ?? false
@@ -1995,18 +1904,18 @@ struct SessionChatView: View {
                     minSelections: question?.minSelections,
                     maxSelections: question?.maxSelections,
                     customAllowed: question?.custom ?? true,
-                    selectedLabels: draft.questionSelectedLabels,
-                    customText: draft.questionCustomText,
-                    customSelected: draft.questionCustomSelected,
-                    backEnabled: index > 0 && !draft.questionSubmitting,
-                    nextEnabled: isValid && index < questionCount - 1 && !draft.questionSubmitting,
-                    submitEnabled: isValid && index == questionCount - 1 && !draft.questionSubmitting &&
-                        viewModel.uiState.canMutate,
-                    submitting: draft.questionSubmitting,
-                    errorMessage: draft.questionErrorMessage,
-                    requestPosition: draft.questionQueuePosition,
-                    requestCount: draft.questionQueueCount,
-                    attribution: draft.questionAttribution.map {
+                    selectedLabels: ui.questionSelectedLabels,
+                    customText: ui.questionCustomText,
+                    customSelected: ui.questionCustomSelected,
+                    backEnabled: index > 0 && !ui.questionSubmitting,
+                    nextEnabled: isValid && index < questionCount - 1 && !ui.questionSubmitting,
+                    submitEnabled: isValid && index == questionCount - 1 && !ui.questionSubmitting &&
+                        ui.canMutate,
+                    submitting: ui.questionSubmitting,
+                    errorMessage: ui.questionErrorMessage,
+                    requestPosition: ui.questionQueuePosition,
+                    requestCount: ui.questionQueueCount,
+                    attribution: ui.questionAttribution.map {
                         composerAttribution($0, summary: $0.questionSummary)
                     }
                 )
@@ -2020,7 +1929,7 @@ struct SessionChatView: View {
                 )
             )
         } else {
-            let sideQuestions = viewModel.uiState.sideQuestions
+            let sideQuestions = ui.sideQuestions
             let sideQuestionMode = sideQuestions.composerMode
             let blockedSideQuestion = !sideQuestions.supported && SideQuestion.question(inDraft: composer.text) != nil
             let goalDraft = goalDraft
@@ -2037,14 +1946,14 @@ struct SessionChatView: View {
                 !composer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             // A New session draft sends too: its first send creates the session.
             let sessionReady =
-                (isDraft || !OptimisticSessionCreate.isPlaceholder(viewModel.uiState.sessionID)) &&
-                viewModel.uiState.timeline != .creating &&
-                viewModel.uiState.composerEnabled &&
-                viewModel.uiState.pendingSend == nil
+                (ui.draft != nil || !OptimisticSessionCreate.isPlaceholder(ui.sessionID)) &&
+                ui.timeline != .creating &&
+                ui.composerEnabled &&
+                ui.pendingSend == nil
             let sendEnabled = (sideQuestionMode ? sideQuestionSendEnabled : promptSendEnabled) && sessionReady
             // Return does not send over an open @ or / suggestion list. The draft text is
             // checked live when Return arrives; the model's copy can lag queued keys.
-            let suggestionsOpen = viewModel.uiState.atSuggestionsVisible || viewModel.uiState.slashSuggestionsVisible
+            let suggestionsOpen = ui.atSuggestionsVisible || ui.slashSuggestionsVisible
             let returnKeyRule: OpenCodeReturnKeyRule = if composer.isShellMode && !sideQuestionMode {
                 .fixed(sendEnabled && !suggestionsOpen)
             } else {
@@ -2067,7 +1976,7 @@ struct SessionChatView: View {
                     selectionEnd: composer.cursor,
                     selectionRevision: composer.selectionRevision,
                     attachments: composer.attachments.map(attachmentPresentation),
-                    showPendingRevert: viewModel.uiState.hasPendingRevert,
+                    showPendingRevert: ui.hasPendingRevert,
                     selectedModelLabel: composer.selectedModelLabel,
                     selectedModeLabel: composer.selectedModeLabel,
                     selectedVariantLabel: composer.selectedVariantLabel,
@@ -2075,14 +1984,14 @@ struct SessionChatView: View {
                     sendEnabled: sendEnabled,
                     returnKeyRule: returnKeyRule,
                     attachEnabled: promptAttachEnabled,
-                    showStop: viewModel.uiState.sessionStatusLabel != nil,
-                    stopEnabled: !viewModel.uiState.isAborting &&
-                        viewModel.uiState.canMutate,
+                    showStop: ui.sessionStatusLabel != nil,
+                    stopEnabled: !ui.isAborting &&
+                        ui.canMutate,
                     followUpDelivery: composer.supportsFollowUpDelivery && !sideQuestionMode ? composer.followUpDelivery : nil,
                     showDictationButton: dictationSupport.showsMic,
                     shellMode: composer.isShellMode && !sideQuestionMode,
                     sideQuestionMode: sideQuestionMode,
-                    history: OpenCodePromptHistory.entries(viewModel.uiState.messages.map { row in
+                    history: OpenCodePromptHistory.entries(ui.messages.map { row in
                         OpenCodePromptHistory.Message(isUser: row.role == .user, text: row.text, isPending: row.isPending)
                     }),
                     placeholder: SessionChatGoalCopy.resumesAfterReply(shownGoal) ? SessionChatGoalCopy.resumePlaceholder : nil,
@@ -2096,11 +2005,12 @@ struct SessionChatView: View {
     }
 
     private var composer: some View {
-        let kind = composerKind
+        let ui = viewModel.uiState
+        let kind = SessionChatComposerKind.resolve(isChildSession: session.parentID != nil, uiState: ui)
         let state = composerState
-        let liveRetry = viewModel.uiState.retryCard
+        let liveRetry = ui.retryCard
         let liveBody = SessionChatTimelineBlocks.newestLiveRetryProviderBody(
-            in: viewModel.uiState.messages
+            in: ui.messages
         )
         let status = liveRetry.map { card in
             AnyView(
@@ -2127,7 +2037,7 @@ struct SessionChatView: View {
         return OpenCodeSessionComposer(
             state: state,
             focusRequestToken: composerFocusRequest,
-            dictation: kind == .prompt ? viewModel.uiState.dictation.map(composerDictation) : nil,
+            dictation: kind == .prompt ? ui.dictation.map(composerDictation) : nil,
             attachmentDragActive: attachmentDropSummary != nil,
             interruptHintVisible: OpenCodeEscapeRouter.shared.interruptArmedAt != nil && keyboardInterruptAvailable,
             style: composerStyle,
