@@ -22,7 +22,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +43,7 @@ import dev.opencode.mobile.domain.session.FileDiff
 import dev.opencode.mobile.domain.session.FileDiffStatus
 import dev.opencode.mobile.markdown.CodeSpan
 import dev.opencode.mobile.markdown.OpenCodeHighlightCoreCodeHighlighter
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -240,7 +241,7 @@ private fun FileResultRow(
 
 @Composable
 private fun PullRequestBody(presentation: ToolResultPresentation.PullRequest) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val copyLinkDescription = stringResource(R.string.session_chat_sheet_tool_result_copy_link, presentation.url)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -255,7 +256,7 @@ private fun PullRequestBody(presentation: ToolResultPresentation.PullRequest) {
             text = presentation.url,
             modifier =
                 Modifier
-                    .clickable { clipboard.setText(AnnotatedString(presentation.url)) }
+                    .clickable { AppClipboard.copyText(context, presentation.url) }
                     .semantics { contentDescription = copyLinkDescription },
             style = MaterialTheme.typography.bodyMedium,
             color = openCodeColor("interactive"),

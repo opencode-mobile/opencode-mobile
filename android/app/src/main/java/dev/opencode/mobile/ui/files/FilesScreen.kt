@@ -32,6 +32,7 @@ import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.backwardRouteTransition
 import dev.opencode.mobile.forwardRouteTransition
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeFileTab
 import dev.opencode.mobile.ui.components.OpenCodeFileTabs
@@ -77,8 +78,9 @@ fun FilesScreen(
     val pathCopied = stringResource(R.string.files_path_copied)
     val copyPath: (String) -> Unit = { path ->
         logFilesAction(ProductAnalytics.Action.FILES_VIEWER_COPY_PATH, viewer = true)
-        copyFilePathToClipboard(context, path)
-        snackbar = OpenCodeSnackbarMessage(pathCopied)
+        if (AppClipboard.copyText(context, path)) {
+            snackbar = OpenCodeSnackbarMessage(pathCopied)
+        }
     }
     val treeActions =
         FilesTreeActions(
@@ -150,8 +152,9 @@ fun FilesScreen(
         when (effect) {
             null -> return@LaunchedEffect
             is FilesViewerEffect.CopyText -> {
-                copyTextToClipboard(context, "File contents", effect.text)
-                snackbar = OpenCodeSnackbarMessage(contentsCopied)
+                if (AppClipboard.copyText(context, effect.text)) {
+                    snackbar = OpenCodeSnackbarMessage(contentsCopied)
+                }
             }
             is FilesViewerEffect.Export ->
                 when (effect.target) {
@@ -331,22 +334,6 @@ private fun logFilesAction(
         screenId = if (viewer) ProductAnalytics.Screen.FILES_VIEWER else ProductAnalytics.Screen.FILES,
         actionId = actionId,
     )
-}
-
-private fun copyFilePathToClipboard(
-    context: Context,
-    path: String,
-) {
-    copyTextToClipboard(context, "File path", path)
-}
-
-private fun copyTextToClipboard(
-    context: Context,
-    label: String,
-    text: String,
-) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
 /** The system share sheet for a staged project file, readable by the app the user picks. */

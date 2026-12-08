@@ -27,13 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,6 +40,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.UiTextLookup
 import dev.opencode.mobile.domain.text.resolve
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -188,7 +188,7 @@ fun OpenCodeSessionBranchPill(
     var expanded by remember { mutableStateOf(false) }
     var anchorLeftPx by remember { mutableIntStateOf(0) }
     var anchorRightPx by remember { mutableIntStateOf(0) }
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val windowWidthPx = LocalWindowInfo.current.containerSize.width
     val text = rememberUiTextLookup()
 
@@ -221,8 +221,7 @@ fun OpenCodeSessionBranchPill(
                 },
                 onCopyBranchName = {
                     expanded = false
-                    clipboard.setText(AnnotatedString(summary.branch))
-                    onBranchNameCopied()
+                    if (AppClipboard.copyText(context, summary.branch)) onBranchNameCopied()
                 },
             )
         }

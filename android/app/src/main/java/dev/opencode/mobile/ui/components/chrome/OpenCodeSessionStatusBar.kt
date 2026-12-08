@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import android.content.ClipData
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 
@@ -85,8 +85,7 @@ fun copySessionIdToClipboard(
     context: Context,
     sessionId: String,
 ) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Session ID", sessionId))
+    AppClipboard.copyText(context, sessionId)
 }
 
 @Preview(showBackground = true)

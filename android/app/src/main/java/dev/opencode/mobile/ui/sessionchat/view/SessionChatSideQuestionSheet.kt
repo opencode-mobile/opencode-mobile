@@ -11,16 +11,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.OpenCodeHighlightCoreCodeHighlighter
 import dev.opencode.mobile.markdown.OpenCodeMarkdownParser
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeButton
@@ -43,7 +43,7 @@ internal fun SessionChatSideQuestionSheet(
     onCopy: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     OpenCodeBottomSheet(
         visible = answer != null,
         title = SIDE_QUESTION_COMMAND,
@@ -55,8 +55,7 @@ internal fun SessionChatSideQuestionSheet(
                     contrast = OpenCodeButtonContrast.Low,
                     onClick = {
                         val text = answer?.answer ?: return@OpenCodeButton
-                        clipboard.setText(AnnotatedString(text))
-                        onCopy()
+                        if (AppClipboard.copyText(context, text)) onCopy()
                     },
                     modifier = Modifier.weight(1f),
                 )

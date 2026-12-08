@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.settings
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,6 +38,7 @@ import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.openCodeColor
@@ -824,8 +824,7 @@ private fun copyAboutValueToClipboard(
     label: String,
     value: String,
 ) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+    AppClipboard.copyText(context, label = label, text = value)
 }
 
 private fun logSettingsToggle(

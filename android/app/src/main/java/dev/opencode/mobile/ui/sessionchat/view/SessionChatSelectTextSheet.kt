@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.LocalOpenCodeBottomSheetBodyHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
@@ -109,7 +110,7 @@ internal fun SessionChatSelectTextSheet(
                 onClick = {
                     logSelectTextAction(ProductAnalytics.Action.SELECT_TEXT_COPY_ALL)
                     // A text too long to copy keeps the sheet open, so the user can select a part.
-                    val copied = target?.text?.let { text -> context.copyToClipboard(label = clipLabel, text = text) } ?: true
+                    val copied = target?.text?.let { text -> AppClipboard.copyText(context, label = clipLabel, text = text) } ?: true
                     if (copied) onDismiss()
                 },
             )

@@ -1,8 +1,6 @@
 package dev.opencode.mobile.ui.feedback
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
 import dev.opencode.mobile.domain.feedback.FeedbackKind
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.openCodeColor
@@ -230,6 +229,5 @@ internal fun copyFeedbackLink(
     context: Context,
     url: String,
 ) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("GitHub", url))
+    AppClipboard.copyText(context, url)
 }

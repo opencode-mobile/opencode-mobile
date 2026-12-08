@@ -14,12 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -29,6 +28,7 @@ import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
+import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.theme.openCodeColor
@@ -71,7 +71,7 @@ internal fun SessionChatShellOutputSheet(
         visible = sheet != null,
     )
 
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     OpenCodeBottomSheet(
         visible = sheet != null,
         title = stringResource(R.string.session_chat_sheet_shell_title),
@@ -85,8 +85,8 @@ internal fun SessionChatShellOutputSheet(
                 SessionChatShellOutputActions(
                     sheet = sheet,
                     onCopy = {
-                        clipboard.setText(AnnotatedString(sheet.output?.text.orEmpty()))
-                        onCopy()
+                        val output = sheet.output?.text.orEmpty()
+                        if (AppClipboard.copyText(context, output)) onCopy()
                     },
                     onStop = { onStop(sheet.shell.id) },
                 )

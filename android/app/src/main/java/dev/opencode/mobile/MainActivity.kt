@@ -39,6 +39,7 @@ import dev.opencode.mobile.domain.security.AppLockPolicy
 import dev.opencode.mobile.domain.serverhealth.ServerHealthMonitor
 import dev.opencode.mobile.platform.AndroidAppLanguageSettings
 import dev.opencode.mobile.platform.LegacyAppLanguage
+import dev.opencode.mobile.platform.ProvideGuardedClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
 import dev.opencode.mobile.ui.components.LocalOpenCodeInputFocusRegistry
@@ -130,22 +131,25 @@ class MainActivity : FragmentActivity() {
                 LocalKeyboardShortcutHost provides keyboardShortcuts,
                 LocalOpenCodeInputFocusRegistry provides keyboardShortcuts.inputFocus,
             ) {
-                val cover = privacyCover.value
-                Box {
-                    // Hidden from accessibility services while covered, like it is from touch.
-                    Box(
-                        if (cover.covered || cover.locked) {
-                            Modifier.fillMaxSize().clearAndSetSemantics {}
-                        } else {
-                            Modifier.fillMaxSize()
-                        },
-                    ) {
-                        KeyboardFocusRoot { MainNavigation(appCovered = cover.covered || cover.locked) }
-                        PerformanceOverlayHost()
-                    }
-                    // MainNavigation applies the theme inside itself; the cover sits beside it.
-                    OpenCodeTheme {
-                        PrivacyCover(state = cover, onUnlock = ::promptUnlock)
+                // Every copy in the activity's window goes through the guarded clipboard (#1223).
+                ProvideGuardedClipboard {
+                    val cover = privacyCover.value
+                    Box {
+                        // Hidden from accessibility services while covered, like it is from touch.
+                        Box(
+                            if (cover.covered || cover.locked) {
+                                Modifier.fillMaxSize().clearAndSetSemantics {}
+                            } else {
+                                Modifier.fillMaxSize()
+                            },
+                        ) {
+                            KeyboardFocusRoot { MainNavigation(appCovered = cover.covered || cover.locked) }
+                            PerformanceOverlayHost()
+                        }
+                        // MainNavigation applies the theme inside itself; the cover sits beside it.
+                        OpenCodeTheme {
+                            PrivacyCover(state = cover, onUnlock = ::promptUnlock)
+                        }
                     }
                 }
             }

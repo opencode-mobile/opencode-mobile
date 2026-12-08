@@ -60,7 +60,7 @@ const ANDROID_ONLY = new Set([
   "app_name", // launcher label; iOS uses CFBundleDisplayName
   "file_viewer_save_to_device", // Android saves through the system document picker; iOS names the Files app (file_viewer.save_to_files)
   "file_viewer_save_failed", // Android writes the picked document itself; the iOS Files picker writes and reports its own errors
-  "session_chat_copy_too_long", // Android's clipboard rejects a clip of a few MB; iOS copies any length
+  "session_chat_copy_too_long", // Android caps a clip below its ~1 MB Binder limit (#1223); iOS copies any length
   "session_chat_send_timed_out", // Android times out a queued send; iOS refuses it while offline (session_chat.send_failed_offline)
   "dictation_microphone_failed", // Android SpeechRecognizer error; iOS shows the system error
   "dictation_busy", // Android SpeechRecognizer error; iOS shows the system error
