@@ -1236,8 +1236,9 @@ private class BottomSheetKeyFocus {
 internal fun BottomSheetWindowOverlay(
     paneTitle: String,
     /**
-     * Keeps Tab and Shift+Tab inside the overlay: the window content behind cannot take focus
-     * while it shows, so Compose wraps around within the overlay instead of leaving it.
+     * Keeps Tab and Shift+Tab inside the overlay: while it is the newest overlay in the window,
+     * the content behind cannot take focus, so Compose wraps around within the overlay instead
+     * of leaving it (see [WindowOverlayStack]).
      */
     trapFocus: Boolean = false,
     /** Runs once the overlay has left the window (posted, so focus can move again). */
@@ -1249,6 +1250,7 @@ internal fun BottomSheetWindowOverlay(
     val parentComposition = rememberCompositionContext()
     val currentContent = rememberUpdatedState(content)
     val currentOnRemoved = rememberUpdatedState(onRemoved)
+    val currentTrapFocus = rememberUpdatedState(trapFocus)
     val overlayHolder = remember { arrayOfNulls<View>(1) }
 
     if (activity == null) {
@@ -1280,7 +1282,6 @@ internal fun BottomSheetWindowOverlay(
             insets
         }
         val root = activity.window.decorView as ViewGroup
-        val hiddenSiblings = hideDecorSiblingsFromAccessibility(root, overlay)
         root.addView(
             overlay,
             ViewGroup.LayoutParams(
@@ -1288,70 +1289,36 @@ internal fun BottomSheetWindowOverlay(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
+        // The window's overlay stack hides everything else from accessibility and, while this
+        // overlay traps focus, keeps focus search out of it. Shared by every overlay in the
+        // window, so a sheet opening while another is still exiting cannot strand the app blocked.
+        val stack = decorOverlayStack(root)
+        stack.push(overlay, trapFocus = currentTrapFocus.value)
         overlay.requestFocus()
         overlayHolder[0] = overlay
         onDispose {
             overlayHolder[0] = null
-            restoreDecorSiblingAccessibility(hiddenSiblings)
+            stack.remove(overlay)
+            releaseDecorOverlayStackIfEmpty(root)
             // Removing the focused overlay makes Android hand focus to the first
             // focusable view; Compose forwards it to the first text field (the
             // Session Chat composer) and opens the keyboard. Block that handoff.
             val descendantFocusability = root.descendantFocusability
             root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            root.removeView(overlay)
-            root.descendantFocusability = descendantFocusability
+            try {
+                root.removeView(overlay)
+            } finally {
+                root.descendantFocusability = descendantFocusability
+            }
             root.post { currentOnRemoved.value() }
         }
     }
 
-    // Declared after the overlay effect, so it starts after the overlay is added and is
-    // disposed before the overlay is removed.
-    DisposableEffect(activity, trapFocus) {
-        val overlay = overlayHolder[0]
-        val root = activity.window.decorView as ViewGroup
-        val blocked =
-            if (trapFocus && overlay != null) blockDecorSiblingFocus(root, overlay) else emptyList()
-        onDispose { restoreDecorSiblingFocus(blocked) }
-    }
-}
-
-/** Siblings of [overlay] stop offering focus, so keyboard focus search cannot leave the overlay. */
-private fun blockDecorSiblingFocus(
-    root: ViewGroup,
-    overlay: View,
-): List<Pair<ViewGroup, Int>> {
-    val blocked = mutableListOf<Pair<ViewGroup, Int>>()
-    for (index in 0 until root.childCount) {
-        val child = root.getChildAt(index)
-        if (child === overlay || child !is ViewGroup) continue
-        blocked += child to child.descendantFocusability
-        child.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-    }
-    return blocked
-}
-
-private fun restoreDecorSiblingFocus(blocked: List<Pair<ViewGroup, Int>>) {
-    blocked.forEach { (group, focusability) -> group.descendantFocusability = focusability }
-}
-
-private fun hideDecorSiblingsFromAccessibility(
-    root: ViewGroup,
-    overlay: View,
-): List<Pair<View, Int>> {
-    val hidden = mutableListOf<Pair<View, Int>>()
-    for (index in 0 until root.childCount) {
-        val child = root.getChildAt(index)
-        if (child !== overlay) {
-            hidden += child to child.importantForAccessibility
-            child.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        }
-    }
-    return hidden
-}
-
-private fun restoreDecorSiblingAccessibility(hiddenSiblings: List<Pair<View, Int>>) {
-    hiddenSiblings.forEach { (child, importance) ->
-        child.importantForAccessibility = importance
+    // A sheet that switches keyboard policy while shown only changes its own entry; the first
+    // composition already pushed the overlay with the current policy.
+    SideEffect {
+        val overlay = overlayHolder[0] ?: return@SideEffect
+        decorOverlayStack(activity.window.decorView as ViewGroup).setTrapFocus(overlay, trapFocus)
     }
 }
 
