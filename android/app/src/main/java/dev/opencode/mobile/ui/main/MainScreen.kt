@@ -87,6 +87,7 @@ import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSessionConnectionStatus
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
+import dev.opencode.mobile.ui.components.refreshPullAxisGuard
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackReveal
@@ -1084,133 +1085,63 @@ internal fun HomeProjectsContent(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
-        val text = ResourcesUiTextLookup(LocalResources.current)
-        val filterTabs =
-            SessionListHomeChrome.filterTabs(
-                projects = chromeProjects,
-                text = text,
-                worktreesEnabled = worktreesEnabled,
-            )
-        val worktreeTabs = SessionListHomeChrome.worktreeTabs(chromeProjects, text, worktreesEnabled)
-        var showProjectPicker by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(showProjectPicker) { onProjectPickerShownChange(showProjectPicker) }
-        // An empty Recent opens the Recent window picker over Home (#1217).
-        var showRecentWindowPicker by rememberSaveable { mutableStateOf(false) }
-        val listGrouping =
-            (grouping as? SessionListGrouping.Recents)?.copy(onChangeRecentWindow = { showRecentWindowPicker = true }) ?: grouping
-        var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
-        // An older scope id (an added path) reads as the project that path now belongs to, and
-        // so does a worktree scope while worktrees are off.
-        val resolvedFilterId =
-            SessionListHomeChrome.resolvedFilterId(
-                selectedId = homeScopeId(selectedFilterId, projects, worktreesEnabled),
-                tabs = filterTabs,
-                worktreeTabs = worktreeTabs,
-            )
-        LaunchedEffect(resolvedFilterId) {
-            if (selectedFilterId != resolvedFilterId) {
-                onSelectedFilterIdChange(resolvedFilterId)
-            }
-        }
-        val currentOnShowBranches by rememberUpdatedState(onShowBranches)
-        val pickerBranchDirectories =
-            SessionListHomeChrome.shownBranchDirectories(
-                projects = chromeProjects,
-                state = pickerState,
-                pickerShown = showProjectPicker,
-                selectedFilterId = resolvedFilterId,
-                worktreesEnabled = worktreesEnabled,
-            )
-        LaunchedEffect(pickerBranchDirectories) {
-            currentOnShowBranches(HomeBranchLookups.Source.Picker, pickerBranchDirectories)
-        }
-        DisposableEffect(Unit) {
-            onDispose {
-                currentOnShowBranches(HomeBranchLookups.Source.Picker, emptyList())
-                currentOnShowBranches(HomeBranchLookups.Source.HomeRows, emptyList())
-            }
-        }
-        // Ctrl+N: the dock's New session for the current scope. A Session Chat open beside Home
-        // registers its own Ctrl+N (its project) and, being newer, takes over.
-        KeyboardShortcutHandler(
-            KeyboardShortcutAction.NewSession,
-            // All sessions has no dock, so no New session either (#1217).
-            enabled =
-                grouping.showsDock &&
-                    KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
-        ) {
-            onNewSessionAction(
-                SessionListHomeChrome.newSessionAction(
+        // A swipe on a Recent row (Remove from Recents) never pulls to refresh (#1217).
+        Box(modifier = Modifier.fillMaxSize().refreshPullAxisGuard()) {
+            val text = ResourcesUiTextLookup(LocalResources.current)
+            val filterTabs =
+                SessionListHomeChrome.filterTabs(
                     projects = chromeProjects,
+                    text = text,
+                    worktreesEnabled = worktreesEnabled,
+                )
+            val worktreeTabs = SessionListHomeChrome.worktreeTabs(chromeProjects, text, worktreesEnabled)
+            var showProjectPicker by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(showProjectPicker) { onProjectPickerShownChange(showProjectPicker) }
+            // An empty Recent opens the Recent window picker over Home (#1217).
+            var showRecentWindowPicker by rememberSaveable { mutableStateOf(false) }
+            val listGrouping =
+                (grouping as? SessionListGrouping.Recents)?.copy(onChangeRecentWindow = { showRecentWindowPicker = true }) ?: grouping
+            var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
+            // An older scope id (an added path) reads as the project that path now belongs to, and
+            // so does a worktree scope while worktrees are off.
+            val resolvedFilterId =
+                SessionListHomeChrome.resolvedFilterId(
+                    selectedId = homeScopeId(selectedFilterId, projects, worktreesEnabled),
+                    tabs = filterTabs,
+                    worktreeTabs = worktreeTabs,
+                )
+            LaunchedEffect(resolvedFilterId) {
+                if (selectedFilterId != resolvedFilterId) {
+                    onSelectedFilterIdChange(resolvedFilterId)
+                }
+            }
+            val currentOnShowBranches by rememberUpdatedState(onShowBranches)
+            val pickerBranchDirectories =
+                SessionListHomeChrome.shownBranchDirectories(
+                    projects = chromeProjects,
+                    state = pickerState,
+                    pickerShown = showProjectPicker,
                     selectedFilterId = resolvedFilterId,
                     worktreesEnabled = worktreesEnabled,
-                    sessions = sessions,
-                ),
-            )
-        }
-        // Ctrl+1…Ctrl+9: the Nth project in the dock's order.
-        val dockProjects = filterTabs.filterNot { it.isAll || it.isWorktree }
-        val dockProjectIds = dockProjects.map { it.id }
-        KeyboardShortcutAction.projects.forEachIndexed { index, action ->
-            val projectId = KeyboardShortcutRules.projectForShortcut(dockProjectIds, index + 1)
-            KeyboardShortcutHandler(
-                action,
-                enabled = projectId != null,
-                title = dockProjects.getOrNull(index)?.let { KeyboardShortcutRules.projectShortcutTitle(it.title) } ?: action.title,
-            ) {
-                projectId?.let(onSelectedFilterIdChange)
+                )
+            LaunchedEffect(pickerBranchDirectories) {
+                currentOnShowBranches(HomeBranchLookups.Source.Picker, pickerBranchDirectories)
             }
-        }
-        LaunchedEffect(pendingScopeRequest) {
-            pendingScopeRequest?.let { request ->
-                if (request.evenFromAll || resolvedFilterId != SessionListFilterTab.ALL_ID) {
-                    onSelectedFilterIdChange(homeScopeId(request.filterId, projects, worktreesEnabled))
+            DisposableEffect(Unit) {
+                onDispose {
+                    currentOnShowBranches(HomeBranchLookups.Source.Picker, emptyList())
+                    currentOnShowBranches(HomeBranchLookups.Source.HomeRows, emptyList())
                 }
-                onConsumePendingScopeRequest()
             }
-        }
-        LaunchedEffect(removalSnackbar) {
-            if (removalSnackbar != null) {
-                showProjectPicker = false
-            }
-        }
-        ProductPresentedScreenViewEffect(
-            screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
-            presentation = ProductAnalytics.Presentation.SHEET,
-            visible = showProjectPicker,
-        )
-        SessionList(
-            sessions = sessions,
-            filterTabs = filterTabs,
-            selectedFilterId = resolvedFilterId,
-            createError = projectSessionCreateError?.resolve(),
-            onOpenProjectPicker = {
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME,
-                    actionId = ProductAnalytics.Action.HOME_OPEN_PROJECT_PICKER,
-                )
-                // Fresh each time: a worktree scope opens with its project expanded.
-                pickerState =
-                    HomeProjectPickerState.initial(
-                        selectedScope = HomeScope.resolve(resolvedFilterId, projects, worktreesEnabled),
-                        projects = projects,
-                    )
-                showProjectPicker = true
-            },
-            onFilterSelected = { filterId ->
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME,
-                    actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
-                )
-                onSelectedFilterIdChange(filterId)
-            },
-            onSessionSelected = openSession,
-            onDisplayedSessionsChange = { displayedSessions.value = it },
-            onVisibleSessionsChange = { visible ->
-                currentOnShowBranches(HomeBranchLookups.Source.HomeRows, visible.map { it.directory })
-            },
-            onAddProject = onBrowseProjectsClick,
-            onNewSession = {
+            // Ctrl+N: the dock's New session for the current scope. A Session Chat open beside Home
+            // registers its own Ctrl+N (its project) and, being newer, takes over.
+            KeyboardShortcutHandler(
+                KeyboardShortcutAction.NewSession,
+                // All sessions has no dock, so no New session either (#1217).
+                enabled =
+                    grouping.showsDock &&
+                        KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
+            ) {
                 onNewSessionAction(
                     SessionListHomeChrome.newSessionAction(
                         projects = chromeProjects,
@@ -1219,78 +1150,151 @@ internal fun HomeProjectsContent(
                         sessions = sessions,
                     ),
                 )
-            },
-            onSessionLongPress = onSessionLongPress,
-            revealNewestToken = revealNewestToken,
-            selectedSessionId = selectedSessionId,
-            onRetryScopeLoad = onRetryProjectLoad,
-            scopeTabs = worktreeTabs,
-            // Recent lists only what is recent, so it never pages older sessions in; All sessions does.
-            loadingMore = grouping !is SessionListGrouping.Recents && loadingMoreScopeId == resolvedFilterId,
-            canLoadMore = grouping !is SessionListGrouping.Recents && canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
-            onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
-            grouping = listGrouping,
-            onDockHeightChange = onDockHeightChange,
-            modifier = Modifier.fillMaxSize(),
-            emptyContent =
-                if (sections.isEmpty()) {
-                    { NoProjectsEmptyState() }
-                } else {
-                    null
-                },
-        )
-        RecentWindowPickerSheet(
-            visible = showRecentWindowPicker,
-            selectedHours = HomeDisplayPreferences.recentWindowHours,
-            analyticsScreenId = ProductAnalytics.Screen.HOME,
-            onSelect = onRecentWindowHoursChange,
-            onDismiss = { showRecentWindowPicker = false },
-        )
-        OpenCodeBottomSheet(
-            visible = showProjectPicker,
-            title = stringResource(R.string.home_filter_sheet_title),
-            // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
-            // natural for this list (#680).
-            height = OpenCodeBottomSheetHeight.Half,
-            keyboard = OpenCodeBottomSheetKeyboard.Keep,
-            headerTrailingAction =
-                OpenCodeBottomSheetHeaderTextAction(
-                    title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
-                    // Reordering needs two projects; the control stays visible either way.
-                    enabled = chromeProjects.size >= 2 || pickerState.isEditing,
-                    onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
-                    testTag = SessionListProjectPickerTags.EDIT,
-                ),
-            onDismissRequest = {
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
-                    actionId = ProductAnalytics.Action.PROJECT_PICKER_DISMISS,
-                )
-                showProjectPicker = false
-            },
-        ) {
-            SessionListProjectPickerRows(
-                rows =
-                    SessionListHomeChrome.pickerRows(
-                        projects = chromeProjects,
-                        state = pickerState,
-                        text = text,
-                        worktreesEnabled = worktreesEnabled,
-                    ),
-                isEditing = pickerState.isEditing,
-                onToggleWorktrees = { projectId -> pickerState = pickerState.toggleExpanded(projectId) },
-                onToggleShowAll = { projectId -> pickerState = pickerState.toggleShowAll(projectId) },
-                onSelect = { filterId ->
+            }
+            // Ctrl+1…Ctrl+9: the Nth project in the dock's order.
+            val dockProjects = filterTabs.filterNot { it.isAll || it.isWorktree }
+            val dockProjectIds = dockProjects.map { it.id }
+            KeyboardShortcutAction.projects.forEachIndexed { index, action ->
+                val projectId = KeyboardShortcutRules.projectForShortcut(dockProjectIds, index + 1)
+                KeyboardShortcutHandler(
+                    action,
+                    enabled = projectId != null,
+                    title = dockProjects.getOrNull(index)?.let { KeyboardShortcutRules.projectShortcutTitle(it.title) } ?: action.title,
+                ) {
+                    projectId?.let(onSelectedFilterIdChange)
+                }
+            }
+            LaunchedEffect(pendingScopeRequest) {
+                pendingScopeRequest?.let { request ->
+                    if (request.evenFromAll || resolvedFilterId != SessionListFilterTab.ALL_ID) {
+                        onSelectedFilterIdChange(homeScopeId(request.filterId, projects, worktreesEnabled))
+                    }
+                    onConsumePendingScopeRequest()
+                }
+            }
+            LaunchedEffect(removalSnackbar) {
+                if (removalSnackbar != null) {
+                    showProjectPicker = false
+                }
+            }
+            ProductPresentedScreenViewEffect(
+                screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                presentation = ProductAnalytics.Presentation.SHEET,
+                visible = showProjectPicker,
+            )
+            SessionList(
+                sessions = sessions,
+                filterTabs = filterTabs,
+                selectedFilterId = resolvedFilterId,
+                createError = projectSessionCreateError?.resolve(),
+                onOpenProjectPicker = {
                     ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                        screenId = ProductAnalytics.Screen.HOME,
+                        actionId = ProductAnalytics.Action.HOME_OPEN_PROJECT_PICKER,
+                    )
+                    // Fresh each time: a worktree scope opens with its project expanded.
+                    pickerState =
+                        HomeProjectPickerState.initial(
+                            selectedScope = HomeScope.resolve(resolvedFilterId, projects, worktreesEnabled),
+                            projects = projects,
+                        )
+                    showProjectPicker = true
+                },
+                onFilterSelected = { filterId ->
+                    ProductAnalytics.logUserAction(
+                        screenId = ProductAnalytics.Screen.HOME,
                         actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
                     )
                     onSelectedFilterIdChange(filterId)
+                },
+                onSessionSelected = openSession,
+                onDisplayedSessionsChange = { displayedSessions.value = it },
+                onVisibleSessionsChange = { visible ->
+                    currentOnShowBranches(HomeBranchLookups.Source.HomeRows, visible.map { it.directory })
+                },
+                onAddProject = onBrowseProjectsClick,
+                onNewSession = {
+                    onNewSessionAction(
+                        SessionListHomeChrome.newSessionAction(
+                            projects = chromeProjects,
+                            selectedFilterId = resolvedFilterId,
+                            worktreesEnabled = worktreesEnabled,
+                            sessions = sessions,
+                        ),
+                    )
+                },
+                onSessionLongPress = onSessionLongPress,
+                revealNewestToken = revealNewestToken,
+                selectedSessionId = selectedSessionId,
+                onRetryScopeLoad = onRetryProjectLoad,
+                scopeTabs = worktreeTabs,
+                // Recent lists only what is recent, so it never pages older sessions in; All sessions does.
+                loadingMore = grouping !is SessionListGrouping.Recents && loadingMoreScopeId == resolvedFilterId,
+                canLoadMore = grouping !is SessionListGrouping.Recents && canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
+                onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
+                grouping = listGrouping,
+                onDockHeightChange = onDockHeightChange,
+                modifier = Modifier.fillMaxSize(),
+                emptyContent =
+                    if (sections.isEmpty()) {
+                        { NoProjectsEmptyState() }
+                    } else {
+                        null
+                    },
+            )
+            RecentWindowPickerSheet(
+                visible = showRecentWindowPicker,
+                selectedHours = HomeDisplayPreferences.recentWindowHours,
+                analyticsScreenId = ProductAnalytics.Screen.HOME,
+                onSelect = onRecentWindowHoursChange,
+                onDismiss = { showRecentWindowPicker = false },
+            )
+            OpenCodeBottomSheet(
+                visible = showProjectPicker,
+                title = stringResource(R.string.home_filter_sheet_title),
+                // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
+                // natural for this list (#680).
+                height = OpenCodeBottomSheetHeight.Half,
+                keyboard = OpenCodeBottomSheetKeyboard.Keep,
+                headerTrailingAction =
+                    OpenCodeBottomSheetHeaderTextAction(
+                        title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
+                        // Reordering needs two projects; the control stays visible either way.
+                        enabled = chromeProjects.size >= 2 || pickerState.isEditing,
+                        onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
+                        testTag = SessionListProjectPickerTags.EDIT,
+                    ),
+                onDismissRequest = {
+                    ProductAnalytics.logUserAction(
+                        screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                        actionId = ProductAnalytics.Action.PROJECT_PICKER_DISMISS,
+                    )
                     showProjectPicker = false
                 },
-                onRemoveProject = onRemoveProject,
-                onReorderProjects = onReorderProjects,
-            )
+            ) {
+                SessionListProjectPickerRows(
+                    rows =
+                        SessionListHomeChrome.pickerRows(
+                            projects = chromeProjects,
+                            state = pickerState,
+                            text = text,
+                            worktreesEnabled = worktreesEnabled,
+                        ),
+                    isEditing = pickerState.isEditing,
+                    onToggleWorktrees = { projectId -> pickerState = pickerState.toggleExpanded(projectId) },
+                    onToggleShowAll = { projectId -> pickerState = pickerState.toggleShowAll(projectId) },
+                    onSelect = { filterId ->
+                        ProductAnalytics.logUserAction(
+                            screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                            actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
+                        )
+                        onSelectedFilterIdChange(filterId)
+                        showProjectPicker = false
+                    },
+                    onRemoveProject = onRemoveProject,
+                    onReorderProjects = onReorderProjects,
+                )
+            }
         }
     }
 }
