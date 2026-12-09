@@ -1,9 +1,11 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -12,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.OpenCodeTheme
@@ -22,11 +25,13 @@ private val ChipRowsRowSpacing = 8.dp
 private val ChipRowsContentPadding = 16.dp
 
 /**
- * Chips, such as project filters, in [rows] rows that scroll sideways together. The children keep
- * their order and split into contiguous runs whose widths are as even as they can be
+ * Menu Chips, such as project filters, in up to [rows] rows that scroll sideways together. They
+ * take one row while it fits the width, and more only when it does not. The children keep their
+ * order and split into contiguous runs whose widths are as even as they can be
  * ([OpenCodeChipRowsSplit]). The first chip lines up with the screen's 16 dp content edge and the
- * scroll reaches the screen edges. [selectedIndex] is scrolled into view, centred where it can be,
- * when the rows first show and whenever it changes.
+ * scroll reaches the screen edges. Rows are 8 dp apart as drawn: the chips' taller touch targets
+ * overlap in the gap. [selectedIndex] is scrolled into view, centred where it can be, when the rows
+ * first show and whenever it changes.
  */
 @Composable
 fun OpenCodeChipRows(
@@ -35,6 +40,22 @@ fun OpenCodeChipRows(
     rows: Int = 2,
     content: @Composable () -> Unit,
 ) {
+    BoxWithConstraints(modifier = modifier) {
+        val available = if (constraints.hasBoundedWidth) constraints.maxWidth else null
+        ChipRowsScroll(selectedIndex = selectedIndex, rows = rows, availableWidth = available, content = content)
+    }
+}
+
+@Composable
+private fun ChipRowsScroll(
+    selectedIndex: Int?,
+    rows: Int,
+    availableWidth: Int?,
+    content: @Composable () -> Unit,
+) {
+    // A Menu Chip's touch target is taller than the chip; the rows overlap by that much.
+    val touchTarget = LocalMinimumInteractiveComponentSize.current
+    val touchSlack = if (touchTarget == Dp.Unspecified) 0.dp else (touchTarget - MenuChipMinHeight).coerceAtLeast(0.dp)
     val scrollState = rememberScrollState()
     val positions = remember { ChipRowsPositions() }
     LaunchedEffect(selectedIndex) {
@@ -53,23 +74,29 @@ fun OpenCodeChipRows(
     Layout(
         content = content,
         modifier =
-            modifier
+            Modifier
                 .selectableGroup()
                 .horizontalScroll(scrollState)
                 .padding(horizontal = ChipRowsContentPadding),
     ) { measurables, constraints ->
         val itemSpacing = ChipRowsItemSpacing.roundToPx()
-        val rowSpacing = ChipRowsRowSpacing.roundToPx()
+        val rowSpacing = (ChipRowsRowSpacing - touchSlack).roundToPx()
+        val padding = ChipRowsContentPadding.roundToPx()
         val childConstraints = Constraints(maxHeight = constraints.maxHeight)
         val placeables = measurables.map { it.measure(childConstraints) }
-        val split = OpenCodeChipRowsSplit.rows(placeables.map { it.width }, itemSpacing, rows)
+        val split =
+            OpenCodeChipRowsSplit.fitting(
+                widths = placeables.map { it.width },
+                spacing = itemSpacing,
+                maxRows = rows,
+                available = availableWidth?.let { it - 2 * padding },
+            )
         val rowHeights = split.map { range -> range.maxOfOrNull { placeables[it].height } ?: 0 }
         val rowWidths = split.map { range -> OpenCodeChipRowsSplit.rowWidth(range.map { placeables[it].width }, itemSpacing) }
         val width = (rowWidths.maxOrNull() ?: 0).coerceAtLeast(constraints.minWidth)
         val height =
             (rowHeights.sum() + rowSpacing * (split.size - 1).coerceAtLeast(0))
                 .coerceIn(constraints.minHeight, constraints.maxHeight)
-        val padding = ChipRowsContentPadding.roundToPx()
         val spans = arrayOfNulls<IntRange>(placeables.size)
         layout(width, height) {
             var y = 0
@@ -143,6 +170,25 @@ object OpenCodeChipRowsSplit {
             end = start
         }
         return ranges.reversed()
+    }
+
+    /**
+     * [rows] for the fewest rows, up to [maxRows], whose widest row fits [available]; [maxRows]
+     * rows when none fits or [available] is unknown.
+     */
+    fun fitting(
+        widths: List<Int>,
+        spacing: Int,
+        maxRows: Int,
+        available: Int?,
+    ): List<IntRange> {
+        if (available != null) {
+            for (count in 1 until maxRows.coerceAtLeast(1)) {
+                val split = rows(widths, spacing, count)
+                if (split.all { range -> rowWidth(range.map { widths[it] }, spacing) <= available }) return split
+            }
+        }
+        return rows(widths, spacing, maxRows)
     }
 
     /** Width of one row of chips of [widths] separated by [spacing]. */

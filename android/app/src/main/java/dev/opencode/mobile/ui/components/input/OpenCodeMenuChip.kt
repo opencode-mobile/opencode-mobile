@@ -40,7 +40,8 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 private val MenuChipShape = RoundedCornerShape(percent = 50)
-private val MenuChipMinHeight = 32.dp
+/** Visible height of a Menu Chip; its touch target can be taller. */
+internal val MenuChipMinHeight = 32.dp
 private val MenuChipPaddingStart = 10.dp
 private val MenuChipPaddingEnd = 8.dp
 private val MenuChipSpacing = 6.dp

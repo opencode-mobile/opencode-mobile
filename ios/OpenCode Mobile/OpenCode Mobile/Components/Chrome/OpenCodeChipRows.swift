@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Chips in a fixed number of rows (two by default) that scroll sideways together, such as the
-/// project filter on All sessions (#1217). The chips keep their order: the first run fills the
-/// first row, the next run the second, split so the rows are about equally wide. On appear and
-/// whenever `selectedID` changes, the chip carrying that `.id(_:)` scrolls into view.
+/// Chips in up to `rows` rows (two by default) that scroll sideways together, such as the project
+/// filter on All sessions (#1217). They take one row while it fits the width, and more only when it
+/// does not. The chips keep their order: the first run fills the first row, the next run the
+/// second, split so the rows are about equally wide. On appear and whenever `selectedID` changes,
+/// the chip carrying that `.id(_:)` scrolls into view.
 struct OpenCodeChipRows<SelectionID: Hashable, Content: View>: View {
     let rows: Int
     let selectedID: SelectionID?
     let content: Content
+
+    /// The scroll view's width; nil until it is laid out.
+    @State private var width: CGFloat?
 
     init(rows: Int = 2, selectedID: SelectionID?, @ViewBuilder content: () -> Content) {
         self.rows = rows
@@ -18,12 +22,18 @@ struct OpenCodeChipRows<SelectionID: Hashable, Content: View>: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                OpenCodeChipRowsLayout(rows: rows, spacing: 8, rowSpacing: 8) {
+                OpenCodeChipRowsLayout(
+                    rows: rows,
+                    spacing: 8,
+                    rowSpacing: 8,
+                    availableWidth: width.map { $0 - 32 }
+                ) {
                     content
                 }
                 .padding(.horizontal, 16)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .onAppear { reveal(proxy, animated: false) }
             .onChange(of: selectedID) { _, _ in reveal(proxy, animated: true) }
         }
@@ -39,13 +49,15 @@ struct OpenCodeChipRows<SelectionID: Hashable, Content: View>: View {
     }
 }
 
-/// Places subviews at their ideal size in `rows` rows, in order, with rows of about equal width.
-/// As wide as its widest row; it never wraps to the proposed width, so put it in a horizontal
-/// scroll view.
+/// Places subviews at their ideal size in up to `rows` rows, in order, with rows of about equal
+/// width: the fewest rows whose widest fits `availableWidth`. As wide as its widest row; it never
+/// wraps to the proposed width, so put it in a horizontal scroll view.
 struct OpenCodeChipRowsLayout: Layout {
     var rows: Int = 2
     var spacing: CGFloat = 8
     var rowSpacing: CGFloat = 8
+    /// Width the rows should fit; nil uses `rows` rows.
+    var availableWidth: CGFloat?
 
     func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         arrange(subviews).size
@@ -63,7 +75,12 @@ struct OpenCodeChipRowsLayout: Layout {
 
     private func arrange(_ subviews: Subviews) -> (frames: [CGRect], size: CGSize) {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let runs = OpenCodeChipRowsSplit.rows(widths: sizes.map(\.width), rows: rows, spacing: spacing)
+        let runs = OpenCodeChipRowsSplit.fitting(
+            widths: sizes.map(\.width),
+            maxRows: rows,
+            spacing: spacing,
+            available: availableWidth
+        )
         var frames = [CGRect](repeating: .zero, count: sizes.count)
         var y: CGFloat = 0
         var width: CGFloat = 0
@@ -85,6 +102,21 @@ struct OpenCodeChipRowsLayout: Layout {
 
 /// Splits items, in order, into rows of about equal width.
 enum OpenCodeChipRowsSplit {
+    /// `rows(widths:rows:spacing:)` for the fewest rows, up to `maxRows`, whose widest row fits
+    /// `available`; `maxRows` rows when none fits or `available` is nil.
+    static func fitting(widths: [CGFloat], maxRows: Int, spacing: CGFloat, available: CGFloat?) -> [Range<Int>] {
+        if let available {
+            for count in stride(from: 1, to: max(maxRows, 1), by: 1) {
+                let split = rows(widths: widths, rows: count, spacing: spacing)
+                let fits = split.allSatisfy { range in
+                    range.map { widths[$0] }.reduce(0, +) + spacing * CGFloat(range.count - 1) <= available
+                }
+                if fits { return split }
+            }
+        }
+        return rows(widths: widths, rows: maxRows, spacing: spacing)
+    }
+
     /// Index ranges of each row, in order. Uses as many rows as there are items, up to `rows`;
     /// among the splits into that many non-empty rows it picks the one whose widest row (items
     /// plus `spacing` between them) is narrowest, preferring a longer first row on ties.

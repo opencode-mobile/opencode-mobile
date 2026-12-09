@@ -43,4 +43,18 @@ struct OpenCodeChipRowsSplitTests {
         let rows = OpenCodeChipRowsSplit.rows(widths: [10, 10], rows: 3, spacing: 0)
         #expect(rows == [0 ..< 1, 1 ..< 2])
     }
+
+    @Test func fittingUsesOneRowWhenItFits() {
+        // 100 + 8 + 100 + 8 + 100 = 316
+        #expect(OpenCodeChipRowsSplit.fitting(widths: [100, 100, 100], maxRows: 2, spacing: 8, available: 316) == [0 ..< 3])
+    }
+
+    @Test func fittingSplitsWhenOneRowOverflows() {
+        #expect(OpenCodeChipRowsSplit.fitting(widths: [100, 100, 100], maxRows: 2, spacing: 8, available: 315) == [0 ..< 2, 2 ..< 3])
+    }
+
+    @Test func fittingUsesMaxRowsWhenUnknownOrNothingFits() {
+        #expect(OpenCodeChipRowsSplit.fitting(widths: [100, 100, 100], maxRows: 2, spacing: 8, available: nil) == [0 ..< 2, 2 ..< 3])
+        #expect(OpenCodeChipRowsSplit.fitting(widths: [300, 300, 300, 300], maxRows: 2, spacing: 8, available: 200) == [0 ..< 2, 2 ..< 4])
+    }
 }

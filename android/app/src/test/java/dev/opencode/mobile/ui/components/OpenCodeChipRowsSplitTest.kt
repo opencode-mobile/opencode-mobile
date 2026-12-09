@@ -76,4 +76,21 @@ class OpenCodeChipRowsSplitTest {
     fun threeRowsBalance() {
         assertEquals(listOf(0..1, 2..3, 4..5), OpenCodeChipRowsSplit.rows(List(6) { 100 }, spacing = 8, rows = 3))
     }
+
+    @Test
+    fun fittingUsesOneRowWhenItFits() {
+        // 100 + 8 + 100 + 8 + 100 = 316
+        assertEquals(listOf(0..2), OpenCodeChipRowsSplit.fitting(List(3) { 100 }, spacing = 8, maxRows = 2, available = 316))
+    }
+
+    @Test
+    fun fittingSplitsWhenOneRowOverflows() {
+        assertEquals(listOf(0..1, 2..2), OpenCodeChipRowsSplit.fitting(List(3) { 100 }, spacing = 8, maxRows = 2, available = 315))
+    }
+
+    @Test
+    fun fittingUsesMaxRowsWhenUnknownOrNothingFits() {
+        assertEquals(listOf(0..1, 2..2), OpenCodeChipRowsSplit.fitting(List(3) { 100 }, spacing = 8, maxRows = 2, available = null))
+        assertEquals(listOf(0..1, 2..3), OpenCodeChipRowsSplit.fitting(List(4) { 300 }, spacing = 8, maxRows = 2, available = 200))
+    }
 }
