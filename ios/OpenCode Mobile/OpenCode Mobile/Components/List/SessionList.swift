@@ -203,6 +203,14 @@ enum SessionListRecentsCopy {
     static let remove: OpenCodeText = "recents.remove"
     static let removedLabel: OpenCodeText = "recents.removed_label"
 
+    /// "Recent, Recent window: 24 hours": what VoiceOver reads for RECENT · 24h.
+    static func windowAccessibilityLabel(hours: Int) -> OpenCodeText {
+        let recent = OpenCodeText(stringLiteral: "session_list.section.recent").resolved
+        let window = OpenCodeText(stringLiteral: "settings.recent_window.title").resolved
+        let value = SettingsView.recentWindowHoursLabel(hours).resolved
+        return .verbatim("\(recent), \(window): \(value)")
+    }
+
     /// "Nothing in the last 24 hours": the placeholder row of an empty Recent.
     static func nothingRecent(windowHours: Int) -> OpenCodeText {
         let window = SettingsView.recentWindowHoursLabel(windowHours).resolved
@@ -878,7 +886,11 @@ struct SessionList<EmptyContent: View>: View {
 
     @ViewBuilder
     private func recentStack(_ section: HomeSessionLadderSection<SessionListSession>, filterId: String, nearEnd: Set<String>) -> some View {
-        OpenCodeSectionHeader(title: .localized(section.title), trailing: recentHeaderTrailing)
+        OpenCodeSectionHeader(
+            title: .localized(section.title),
+            value: mode.isRecents ? recentWindowValue : nil,
+            trailing: recentHeaderTrailing
+        )
 
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: true, filterId: filterId, nearEnd: nearEnd)
@@ -896,6 +908,17 @@ struct SessionList<EmptyContent: View>: View {
                 }
                 .onDisappear { recentsEndRowMaxY = nil }
         }
+    }
+
+    /// RECENT's window, "· 24h", which opens the Recent window picker (Recents mode).
+    private var recentWindowValue: OpenCodeSectionHeaderValue? {
+        guard let onChangeRecentWindow else { return nil }
+        let hours = homeDisplayPreferences.recentWindowHours
+        return OpenCodeSectionHeaderValue(
+            text: RecentWindowLabel.short(hours),
+            accessibilityLabel: SessionListRecentsCopy.windowAccessibilityLabel(hours: hours),
+            action: onChangeRecentWindow
+        )
     }
 
     /// RECENT's "All sessions" link, while the All sessions row would sit behind the dock.
@@ -938,7 +961,7 @@ struct SessionList<EmptyContent: View>: View {
             windowHours: windowHours,
             nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
-        OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle)
+        OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle, value: recentWindowValue)
         OpenCodeListItem(
             title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
             subtitle: widest ? SessionListRecentsCopy.changeWindow : SessionListRecentsCopy.widenWindow,

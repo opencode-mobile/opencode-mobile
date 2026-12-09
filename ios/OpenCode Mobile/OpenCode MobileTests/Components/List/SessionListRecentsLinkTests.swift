@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import OpenCode_Mobile
 
@@ -18,5 +19,12 @@ struct SessionListRecentsLinkTests {
 
     @Test func hiddenUntilTheListHasAHeight() {
         #expect(!SessionListRecentsLink.showsHeaderLink(endRowMaxY: nil, viewportHeight: 0, dockHeight: 200))
+    }
+
+    @Test func recentWindowShortLabel() {
+        let en = Locale(identifier: "en_US")
+        #expect(RecentWindowLabel.short(4, locale: en) == "4h")
+        #expect(RecentWindowLabel.short(24, locale: en) == "24h")
+        #expect(RecentWindowLabel.short(72, locale: en) == "3d")
     }
 }

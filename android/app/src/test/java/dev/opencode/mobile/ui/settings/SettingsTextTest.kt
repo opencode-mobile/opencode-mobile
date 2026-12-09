@@ -45,6 +45,18 @@ class SettingsTextTest {
     }
 
     @Test
+    fun recentWindowAmount_picksTheUnitTheHeaderShows() {
+        // android.icu is a stub on the JVM test runtime, so this checks the unit choice that
+        // recentWindowShortLabel hands to MeasureFormat ("4h", "12h", "24h", "3d" in English).
+        assertEquals(RecentWindowAmount(4, RecentWindowUnit.Hour), recentWindowAmount(4))
+        assertEquals(RecentWindowAmount(12, RecentWindowUnit.Hour), recentWindowAmount(12))
+        assertEquals(RecentWindowAmount(24, RecentWindowUnit.Hour), recentWindowAmount(24))
+        assertEquals(RecentWindowAmount(3, RecentWindowUnit.Day), recentWindowAmount(72))
+        // Not an allowed window: the 24 h default.
+        assertEquals(RecentWindowAmount(24, RecentWindowUnit.Hour), recentWindowAmount(1))
+    }
+
+    @Test
     fun diagnosticsCounts_useSingularForOne() {
         assertEquals("Last 1 minute", UiText.plural(R.plurals.diagnostics_last_minutes, 1).english())
         assertEquals("Last 15 minutes", UiText.plural(R.plurals.diagnostics_last_minutes, 15).english())

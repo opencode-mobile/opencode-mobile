@@ -45,3 +45,14 @@ private struct RecentWindowPickerSheet: ViewModifier {
         }
     }
 }
+
+/// The Recent window as shown in the Recents header (#1217): "4h", "24h", "3d", in the locale's
+/// own narrow units.
+enum RecentWindowLabel {
+    static func short(_ hours: Int, locale: Locale = .current) -> String {
+        let sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
+        let days = sanitized > 24 && sanitized % 24 == 0
+        return Duration.seconds(sanitized * 3600)
+            .formatted(.units(allowed: [days ? .days : .hours], width: .narrow).locale(locale))
+    }
+}

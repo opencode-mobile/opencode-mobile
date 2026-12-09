@@ -63,7 +63,9 @@ import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.settings.recentWindowHoursLabel
+import dev.opencode.mobile.ui.settings.recentWindowShortLabel
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -1068,13 +1070,23 @@ private fun RecentsRows(
         ladderSections.forEachIndexed { sectionIndex, section ->
             item(key = "header-${section.id}") {
                 OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
-                    OpenCodeSectionHeader(
-                        title = section.title.resolve(),
-                        trailing =
-                            OpenCodeSectionHeaderTrailing
-                                .Action(allSessionsLink, recents.onShowAllSessions)
-                                .takeIf { sectionIndex == 0 && headerShowsAllSessions },
-                    )
+                    if (section.id == RECENTS_SECTION_ID) {
+                        RecentsHeader(
+                            recents = recents,
+                            trailing =
+                                OpenCodeSectionHeaderTrailing
+                                    .Action(allSessionsLink, recents.onShowAllSessions)
+                                    .takeIf { sectionIndex == 0 && headerShowsAllSessions },
+                        )
+                    } else {
+                        OpenCodeSectionHeader(
+                            title = section.title.resolve(),
+                            trailing =
+                                OpenCodeSectionHeaderTrailing
+                                    .Action(allSessionsLink, recents.onShowAllSessions)
+                                    .takeIf { sectionIndex == 0 && headerShowsAllSessions },
+                        )
+                    }
                 }
             }
             // Keyed by session id alone, so a swipe or reorder moves the row itself.
@@ -1165,7 +1177,7 @@ private fun RecentsEmptyRows(
     ) {
         item(key = RECENTS_HEADER_KEY) {
             OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
-                OpenCodeSectionHeader(title = stringResource(R.string.recents_title))
+                RecentsHeader(recents = recents)
             }
         }
         item(key = RECENTS_NOTHING_KEY) {
@@ -1192,6 +1204,25 @@ private fun RecentsEmptyRows(
             RecentsAllSessionsRow(onClick = recents.onShowAllSessions)
         }
     }
+}
+
+/** The Recent header: `RECENT · 24h`; a tap on the title opens the Recent window picker. */
+@Composable
+private fun RecentsHeader(
+    recents: SessionListGrouping.Recents,
+    trailing: OpenCodeSectionHeaderTrailing? = null,
+) {
+    val windowHours = HomeDisplayPreferences.recentWindowHours
+    val windowTitle = stringResource(R.string.settings_recent_window_title)
+    val windowLabel = recentWindowHoursLabel(windowHours).resolve()
+    OpenCodeSectionHeader(
+        title = stringResource(R.string.recents_title),
+        value = recentWindowShortLabel(windowHours, currentLocale()),
+        valueDescription = "$windowTitle: $windowLabel",
+        onClick = recents.onChangeRecentWindow,
+        trailing = trailing,
+        modifier = Modifier.testTag(SessionListRecentsTags.HEADER),
+    )
 }
 
 /** Names the empty Recent window; a tap opens the Recent window picker. */
@@ -1244,6 +1275,9 @@ object SessionListRecentsTags {
 
     /** The row that names an empty Recent window. */
     const val EMPTY = "recentsEmpty"
+
+    /** The Recent header, which shows the Recent window and opens its picker. */
+    const val HEADER = "recentsHeader"
 }
 
 /** When Home's list asks for older sessions (#981). */
