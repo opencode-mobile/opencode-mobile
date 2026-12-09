@@ -1785,4 +1785,10 @@
     <string name="push_channel_finished_description">མཇུག་བསྡུ་མི་ཡང་ན་འཐུས་ཤོར་བྱུང་མི་ལཱ་ཡུན།</string>
     <string name="push_public_needs_you">ལཱ་ཡུན་གཅིག་ལུ་ཁྱོད་དགོ</string>
     <string name="push_public_activity">ལཱ་གཡོག་གསརཔ།</string>
+    <string name="external_open_no_handler_link">ཐབས་འཕྲུལ་འདི་ནང་ འབྲེལ་མཐུད་འདི་ཁ་ཕྱེ་ཚུགས་པའི་གློག་རིམ་མིན་འདུག</string>
+    <string name="external_open_no_app_action">ཐབས་འཕྲུལ་འདི་ནང་ འདི་འབད་ཚུགས་པའི་གློག་རིམ་མིན་འདུག</string>
+    <string name="external_open_settings_failed">སྒྲིག་སྟངས་ཚུ་ཁ་ཕྱེ་མ་ཚུགས།</string>
+    <string name="external_open_link_blocked">ཐབས་འཕྲུལ་འདི་གིས་ འབྲེལ་མཐུད་ཁ་ཕྱེ་ནི་བཀག་ཡི།</string>
+    <string name="external_open_copy_link">འབྲེལ་མཐུད་འདྲ་བཤུས་རྐྱབ།</string>
+    <string name="session_chat_image_share_chooser_title">པར་བརྒྱུད་སྐུར་འབད།</string>
 </resources>

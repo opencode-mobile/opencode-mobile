@@ -1,7 +1,5 @@
 package dev.opencode.mobile.ui.onboarding
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -45,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.ProductRouteScreenViewEffect
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeTag
@@ -308,7 +307,7 @@ private fun AppOnboardingSetupGuideScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     Column(
         modifier =
             modifier
@@ -375,9 +374,7 @@ private fun AppOnboardingSetupGuideScreen(
                                 screenId = ProductAnalytics.Screen.APP_ONBOARDING_SETUP_GUIDE,
                                 actionId = ProductAnalytics.Action.SETUP_GUIDE_OPEN_DOCS,
                             )
-                            val intent =
-                                Intent(Intent.ACTION_VIEW, Uri.parse(AppOnboardingCopy.SERVER_DOCS_URL))
-                            context.startActivity(intent)
+                            externalOpener.open(ExternalTarget.Web(AppOnboardingCopy.SERVER_DOCS_URL))
                         },
                     )
                 }

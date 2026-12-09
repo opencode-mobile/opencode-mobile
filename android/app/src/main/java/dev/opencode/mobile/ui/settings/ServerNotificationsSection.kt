@@ -1,10 +1,7 @@
 package dev.opencode.mobile.ui.settings
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.push.PushLevel
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
@@ -49,7 +47,7 @@ fun ServerNotificationsSection(
     viewModel: ServerNotificationsViewModel = hiltViewModel(key = "serverNotifications:$profileId"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             viewModel.onPermissionResult(granted)
@@ -80,15 +78,7 @@ fun ServerNotificationsSection(
         onSelect = viewModel::select,
         onRetry = viewModel::retry,
         onSetUpPlugin = viewModel::setUpPlugin,
-        onOpenSystemSettings = {
-            val intent =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                } else {
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                }
-            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        },
+        onOpenSystemSettings = { externalOpener.open(ExternalTarget.AppNotificationSettings) },
         modifier = modifier,
     )
 }

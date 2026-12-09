@@ -1,6 +1,5 @@
 package dev.opencode.mobile.lab
 
-import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +22,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.platform.ExternalOpener
+import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
@@ -186,7 +187,7 @@ private fun LabTableRow(
 
 /** Hands a report to the share sheet as text. */
 internal fun shareLabReport(
-    context: Context,
+    opener: ExternalOpener,
     subject: String,
     text: String,
 ) {
@@ -196,5 +197,5 @@ internal fun shareLabReport(
             putExtra(Intent.EXTRA_SUBJECT, subject)
             putExtra(Intent.EXTRA_TEXT, text)
         }
-    context.startActivity(Intent.createChooser(send, subject))
+    opener.open(ExternalTarget.Share(send, subject))
 }

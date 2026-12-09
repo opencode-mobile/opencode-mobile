@@ -2129,4 +2129,17 @@
     <string name="push_public_needs_you">A session needs you</string>
     <!-- Notification text on a lock screen that hides notification content, for other notifications. -->
     <string name="push_public_activity">New activity</string>
+    <!-- Opening something outside the app -->
+    <!-- Snackbar after a tap on a link when the device has no browser or other app that opens it. -->
+    <string name="external_open_no_handler_link">No app on this device can open this link</string>
+    <!-- Snackbar after Share, or picking a photo or file, when the device has no app for it. -->
+    <string name="external_open_no_app_action">No app on this device can do this</string>
+    <!-- Snackbar when the system Settings app did not open. -->
+    <string name="external_open_settings_failed">Couldn\'t open Settings</string>
+    <!-- Snackbar after a tap on a link when the device (a work profile, parental controls) did not allow opening it. -->
+    <string name="external_open_link_blocked">This device blocked opening the link</string>
+    <!-- Button on the snackbar shown when a link could not be opened: copies the link to the clipboard. -->
+    <string name="external_open_copy_link">Copy link</string>
+    <!-- Title of the system share sheet when sharing an image from a session. -->
+    <string name="session_chat_image_share_chooser_title">Share image</string>
 </resources>

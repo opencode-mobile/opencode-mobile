@@ -16,6 +16,8 @@
     "strings:translations": "node scripts/check-translations.mjs",
     "strings:translate": "node scripts/translate.mjs all",
     "strings:l10n-test": "node --test scripts/l10n/*.test.mjs",
+    "launches:check": "node scripts/check-external-launch.mjs",
+    "launches:test": "node --test scripts/check-external-launch.test.mjs",
     "api:fetch": "node scripts/fetch-openapi.mjs",
     "api:generate": "node scripts/generate-api-clients.mjs",
     "api:sync": "npm run api:fetch && npm run api:generate",

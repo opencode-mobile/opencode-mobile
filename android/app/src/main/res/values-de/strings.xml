@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Sitzungen, die beendet wurden oder fehlgeschlagen sind</string>
     <string name="push_public_needs_you">Eine Sitzung braucht dich</string>
     <string name="push_public_activity">Neue Aktivität</string>
+    <string name="external_open_no_handler_link">Keine App auf diesem Gerät kann diesen Link öffnen</string>
+    <string name="external_open_no_app_action">Keine App auf diesem Gerät kann das ausführen</string>
+    <string name="external_open_settings_failed">Einstellungen konnten nicht geöffnet werden</string>
+    <string name="external_open_link_blocked">Dieses Gerät hat das Öffnen des Links blockiert</string>
+    <string name="external_open_copy_link">Link kopieren</string>
+    <string name="session_chat_image_share_chooser_title">Bild teilen</string>
 </resources>

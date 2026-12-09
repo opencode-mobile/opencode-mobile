@@ -70,6 +70,9 @@ const ANDROID_ONLY = new Set([
   "push_channel_finished_description", // Android notification channel description (#1171)
   "push_public_needs_you", // Android lock-screen public version of a notification (#1171); iOS hides previews itself
   "push_public_activity", // Android lock-screen public version of a notification (#1171)
+  "external_open_no_app_action", // Android share sheets and pickers can find no app (#1229); the iOS share sheet and pickers are part of the system
+  "external_open_link_blocked", // Android reports a launch the system refused (#1229); iOS only knows whether a link opened
+  "session_chat_image_share_chooser_title", // Android share sheets take a title (#1229); the iOS share sheet has none
 ]);
 
 /** iOS-only catalog keys, by iOS key. */

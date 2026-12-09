@@ -1989,4 +1989,10 @@
     <string name="push_channel_finished_description">Sessões concluídas ou com falha</string>
     <string name="push_public_needs_you">Uma sessão precisa de você</string>
     <string name="push_public_activity">Nova atividade</string>
+    <string name="external_open_no_handler_link">Nenhum app neste dispositivo pode abrir este link</string>
+    <string name="external_open_no_app_action">Nenhum app neste dispositivo pode fazer isso</string>
+    <string name="external_open_settings_failed">Não foi possível abrir Configurações</string>
+    <string name="external_open_link_blocked">Este dispositivo bloqueou a abertura do link</string>
+    <string name="external_open_copy_link">Copiar link</string>
+    <string name="session_chat_image_share_chooser_title">Compartilhar imagem</string>
 </resources>

@@ -1,10 +1,7 @@
 package dev.opencode.hexcode.firstrun
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.opencode.hexcode.R
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexTheme
 import dev.opencode.hexcode.designsystem.components.HexPanel
@@ -61,6 +59,7 @@ import dev.opencode.hexcode.designsystem.components.HexPrimaryButton
 import dev.opencode.hexcode.designsystem.components.HexRoundButton
 import dev.opencode.hexcode.designsystem.components.HexSpinner
 import dev.opencode.hexcode.designsystem.hexCodeText
+import dev.opencode.mobile.platform.ExternalTarget
 
 /** Scan the pairing code. The whole screen, camera view and panel, is dark in both themes, as in the prototype. */
 @Composable
@@ -111,6 +110,7 @@ private fun ScanContent(
     askCamera: () -> Unit,
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     Box(
         Modifier
             .fillMaxSize()
@@ -137,9 +137,7 @@ private fun ScanContent(
             scan = scan,
             onScanAgain = {
                 if (scan == ScanUi.CameraDenied) {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                    )
+                    externalOpener.open(ExternalTarget.AppSettings)
                 } else if (!hasCamera) {
                     askCamera()
                 } else {

@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Tugagan yoki muvaffaqiyatsiz seanslar</string>
     <string name="push_public_needs_you">Seansga siz keraksiz</string>
     <string name="push_public_activity">Yangi faollik</string>
+    <string name="external_open_no_handler_link">Bu qurilmadagi hech bir ilova bu havolani ocha olmaydi</string>
+    <string name="external_open_no_app_action">Bu qurilmadagi hech bir ilova buni bajara olmaydi</string>
+    <string name="external_open_settings_failed">Sozlamalarni ochib bo‘lmadi</string>
+    <string name="external_open_link_blocked">Bu qurilma havolani ochishni blokladi</string>
+    <string name="external_open_copy_link">Havolani nusxalash</string>
+    <string name="session_chat_image_share_chooser_title">Rasmni ulashish</string>
 </resources>

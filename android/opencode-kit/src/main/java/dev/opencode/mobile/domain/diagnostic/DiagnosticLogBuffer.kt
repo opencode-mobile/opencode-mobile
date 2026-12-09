@@ -22,6 +22,9 @@ enum class DiagnosticLogArea(
     Hang("hang"),
     Connection("connection"),
     Push("push"),
+
+    /** Hand-offs to the system: links, settings screens, share sheets, pickers (#1229). */
+    System("system"),
 }
 
 enum class DiagnosticLogLevel(

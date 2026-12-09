@@ -64,6 +64,8 @@ import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryDetailScreen
@@ -388,7 +390,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                 SettingsDetail.DiagnosticLogs -> {
                     val diagnosticLogsViewModel: DiagnosticLogsViewModel = hiltViewModel()
                     val diagnosticLogsState by diagnosticLogsViewModel.state.collectAsStateWithLifecycle()
-                    val context = LocalContext.current
+                    val externalOpener = LocalExternalOpener.current
                     val shareSubject = stringResource(R.string.share_diagnostics_subject)
                     val shareChooserTitle = stringResource(R.string.share_diagnostics_chooser_title)
                     DiagnosticLogsScreen(
@@ -398,7 +400,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onShareViaApps = {
                             diagnosticLogsViewModel.shareViaApps { intent ->
                                 intent.putExtra(Intent.EXTRA_SUBJECT, shareSubject)
-                                context.startActivity(Intent.createChooser(intent, shareChooserTitle))
+                                externalOpener.open(ExternalTarget.Share(intent, shareChooserTitle))
                             }
                         },
                         onSaveToUri = diagnosticLogsViewModel::saveToUri,

@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Sessies die zijn voltooid of mislukt</string>
     <string name="push_public_needs_you">Een sessie heeft je nodig</string>
     <string name="push_public_activity">Nieuwe activiteit</string>
+    <string name="external_open_no_handler_link">Geen enkele app op dit apparaat kan deze link openen</string>
+    <string name="external_open_no_app_action">Geen enkele app op dit apparaat kan dit doen</string>
+    <string name="external_open_settings_failed">Kan Instellingen niet openen</string>
+    <string name="external_open_link_blocked">Dit apparaat heeft het openen van de link geblokkeerd</string>
+    <string name="external_open_copy_link">Link kopiëren</string>
+    <string name="session_chat_image_share_chooser_title">Afbeelding delen</string>
 </resources>

@@ -1,9 +1,6 @@
 package dev.opencode.mobile.ui.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +36,8 @@ import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.platform.AppClipboard
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.openCodeColor
@@ -113,6 +112,7 @@ fun SettingsScreen(
     var showTimelineStylePicker by remember { mutableStateOf(false) }
     var showSessionRowStylePicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     val currentTheme = ThemeManager.currentTheme
     val currentSyntax = ThemeManager.currentSyntaxPreset
     val themeLoadError = ThemeManager.loadError
@@ -197,7 +197,7 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_github_issue_subtitle),
                     style = OpenCodeListItemStyle.Card,
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.GitFork, gitHubIssueTitle),
-                    onClick = { openExternalLink(context, FeedbackGitHubLinks.CHOOSER_URL) },
+                    onClick = { externalOpener.open(ExternalTarget.Web(FeedbackGitHubLinks.CHOOSER_URL)) },
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsOpenGitHubIssue"),
                 )
 
@@ -432,9 +432,7 @@ fun SettingsScreen(
                     accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = {
                         logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_PRIVACY_POLICY)
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(PrivacyPolicy.URL)),
-                        )
+                        externalOpener.open(ExternalTarget.Web(PrivacyPolicy.URL))
                     },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
@@ -527,10 +525,8 @@ fun SettingsScreen(
                     style = OpenCodeListItemStyle.Card,
                     startDecorator = StartDecorator.Icon(OpenCodeIcons.Code, sourceCodeTitle),
                     accessory = OpenCodeListItemAccessory.Disclosure,
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SourceCode.URL)))
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    onClick = { externalOpener.open(ExternalTarget.Web(SourceCode.URL)) },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsSourceCode"),
                 )
 
                 val rateAppTitle = stringResource(R.string.settings_rate_app_title)
@@ -542,7 +538,7 @@ fun SettingsScreen(
                     accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = {
                         logSettingsAction(ProductAnalytics.Action.SETTINGS_RATE_APP)
-                        openPlayStoreListing(context)
+                        externalOpener.open(ExternalTarget.StoreListing(context.packageName))
                     },
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsRateApp"),
                 )
@@ -556,7 +552,7 @@ fun SettingsScreen(
                     accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = {
                         logSettingsAction(ProductAnalytics.Action.SETTINGS_STAR_ON_GITHUB)
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.GITHUB)))
+                        externalOpener.open(ExternalTarget.Web(SupportLinks.GITHUB))
                     },
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsStarOnGitHub"),
                 )
@@ -570,7 +566,7 @@ fun SettingsScreen(
                     accessory = OpenCodeListItemAccessory.Disclosure,
                     onClick = {
                         logSettingsAction(ProductAnalytics.Action.SETTINGS_FOLLOW_ON_X)
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.X_PROFILE)))
+                        externalOpener.open(ExternalTarget.Web(SupportLinks.X_PROFILE))
                     },
                     modifier = Modifier.padding(horizontal = 16.dp).testTag("settingsFollowOnX"),
                 )
@@ -795,28 +791,6 @@ private fun logSettingsAction(actionId: String) {
         screenId = ProductAnalytics.Screen.SETTINGS,
         actionId = actionId,
     )
-}
-
-/** Opens this app's Play Store page, or its web page when no store app is installed. */
-private fun openPlayStoreListing(context: Context) {
-    val packageName = context.packageName
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreMarket(packageName))))
-    } catch (_: ActivityNotFoundException) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SupportLinks.playStoreWeb(packageName))))
-    }
-}
-
-/** Opens [url] in the browser; does nothing when no app handles https links. */
-private fun openExternalLink(
-    context: Context,
-    url: String,
-) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {
-        // No browser on this device: nothing to open.
-    }
 }
 
 private fun copyAboutValueToClipboard(

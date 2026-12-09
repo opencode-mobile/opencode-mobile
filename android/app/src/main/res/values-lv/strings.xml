@@ -1989,4 +1989,10 @@
     <string name="push_channel_finished_description">Sesijas, kas pabeigtas vai neizdevās</string>
     <string name="push_public_needs_you">Sesijai esi vajadzīgs</string>
     <string name="push_public_activity">Jaunas darbības</string>
+    <string name="external_open_no_handler_link">Neviena lietotne šajā ierīcē nevar atvērt šo saiti</string>
+    <string name="external_open_no_app_action">Neviena lietotne šajā ierīcē to nevar izdarīt</string>
+    <string name="external_open_settings_failed">Neizdevās atvērt iestatījumus</string>
+    <string name="external_open_link_blocked">Šī ierīce bloķēja saites atvēršanu</string>
+    <string name="external_open_copy_link">Kopēt saiti</string>
+    <string name="session_chat_image_share_chooser_title">Kopīgot attēlu</string>
 </resources>
