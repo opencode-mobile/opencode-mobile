@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -386,6 +387,24 @@ fun OpenCodeBottomSheet(
         }
     }
 
+    // Card and scrim start hidden here, before the overlay exists, so opening animates. The
+    // overlay is first composed with sheetVisible already true, and an AnimatedVisibility or
+    // animated value first composed at its target skips the animation. The card state is fresh
+    // for each render because the overlay can leave before its exit finishes; reopening mid-exit
+    // keeps the same state and turns around.
+    val cardVisibility = remember(shouldRender) { MutableTransitionState(false) }
+    cardVisibility.targetState = sheetVisible
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (sheetVisible) BottomSheetScrimAlpha else 0f,
+        animationSpec =
+            if (sheetVisible) {
+                tween(BottomSheetEnterDurationMillis, easing = BottomSheetEnterEasing)
+            } else {
+                tween(BottomSheetExitDurationMillis, easing = BottomSheetExitEasing)
+            },
+        label = "BottomSheetScrimAlpha",
+    )
+
     // The sheet is an overlay in the activity window, so window-level key handling must be told it is up.
     OpenCodeModalSurfaceEffect(shown = visible || shouldRender)
 
@@ -402,17 +421,6 @@ fun OpenCodeBottomSheet(
         detents.flickVelocity = with(density) { BottomSheetFlickVelocityDp.dp.toPx() }
     }
     val dragState = rememberDraggableState { delta -> detents.drag(delta) }
-
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (sheetVisible) BottomSheetScrimAlpha else 0f,
-        animationSpec =
-            if (sheetVisible) {
-                tween(BottomSheetEnterDurationMillis, easing = BottomSheetEnterEasing)
-            } else {
-                tween(BottomSheetExitDurationMillis, easing = BottomSheetExitEasing)
-            },
-        label = "BottomSheetScrimAlpha",
-    )
 
     val displayCornerRadius = rememberBottomSheetCornerRadius()
     val threeButtonNav = usesThreeButtonNavigation()
@@ -484,7 +492,7 @@ fun OpenCodeBottomSheet(
                     displayCornerRadius
                 }
             AnimatedVisibility(
-                visible = sheetVisible,
+                visibleState = cardVisibility,
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
