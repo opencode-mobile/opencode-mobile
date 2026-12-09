@@ -1,5 +1,6 @@
 package dev.opencode.mobile.platform
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import dev.opencode.mobile.R
 import org.junit.Assert.assertEquals
@@ -17,7 +18,8 @@ class ExternalOpenerTest {
                 return result
             }
         }
-    private val opener = FeedbackExternalOpener(launcher, copy = copied::add, onMain = { it() })
+    private val failures = mutableListOf<ExternalLaunchFailure>()
+    private val opener = FeedbackExternalOpener(launcher, copy = copied::add, onFailure = failures::add, onMain = { it() })
 
     private val web = ExternalTarget.Web(LINK)
     private val share = ExternalTarget.Share(Intent(), "Share")
@@ -113,6 +115,33 @@ class ExternalOpenerTest {
 
         opener.copyLink()
         assertEquals(emptyList<String>(), copied)
+    }
+
+    // Activity-result launches
+
+    @Test
+    fun launchForResult_thatStarts_saysNothing() {
+        var launched = false
+        assertEquals(ExternalLaunchResult.Opened, opener.launchForResult { launched = true })
+        assertEquals(true, launched)
+        assertNull(opener.feedback)
+        assertEquals(emptyList<ExternalLaunchFailure>(), failures)
+    }
+
+    @Test
+    fun launchForResult_withNoApp_saysSoWithoutAnAction() {
+        val result = opener.launchForResult { throw ActivityNotFoundException() }
+        assertEquals(ExternalLaunchResult.NoHandler(copyable = null), result)
+        assertEquals(ExternalOpenFeedback(R.string.external_open_no_app_action), opener.feedback)
+        assertEquals(listOf(ExternalLaunchFailure("activity_result", "no_handler")), failures)
+    }
+
+    @Test
+    fun launchForResult_quiet_showsNothingButReportsTheFailure() {
+        val result = opener.launchForResult(quiet = true) { throw SecurityException() }
+        assertEquals(ExternalLaunchResult.Blocked(copyable = null), result)
+        assertNull(opener.feedback)
+        assertEquals(listOf(ExternalLaunchFailure("activity_result", "blocked")), failures)
     }
 
     private companion object {

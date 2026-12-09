@@ -3,7 +3,6 @@ package dev.opencode.hexcode.firstrun
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -52,6 +51,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.opencode.hexcode.R
 import dev.opencode.hexcode.app.LocalHexExternalOpener
+import dev.opencode.hexcode.app.rememberHexGuardedLauncher
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexTheme
 import dev.opencode.hexcode.designsystem.components.HexPanel
@@ -76,7 +76,7 @@ fun ScanScreen(
 ) {
     val context = LocalContext.current
     val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) onScanAgain() else onCameraDenied()
         }
     val hasCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED

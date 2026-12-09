@@ -6,7 +6,6 @@ import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -92,6 +91,7 @@ import dev.opencode.mobile.domain.session.SideQuestion
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
@@ -509,11 +509,11 @@ private fun SessionChatScreenBody(
     }
 
     val photoPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        rememberGuardedLauncher(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
             ingestAttachments(uris)
         }
     val documentPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        rememberGuardedLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             ingestAttachments(uris)
         }
     val dictationSession = remember(context) { SystemComposerDictationSession(context) }
@@ -602,7 +602,7 @@ private fun SessionChatScreenBody(
     }
 
     val recordAudioPermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 coroutineScope.launch {
                     applyProbedDictation(probeDictationSupport(context), startIfReady = true)

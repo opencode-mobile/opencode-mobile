@@ -52,6 +52,16 @@ interface ExternalOpener {
         quiet: Boolean = false,
         offerCopy: Boolean = true,
     ): ExternalLaunchResult
+
+    /**
+     * Runs [launch], an activity-result launcher's `launch` (a picker, a save dialog, a
+     * permission prompt). When no app takes it, a snackbar says so unless [quiet].
+     * Screens call this through [rememberGuardedLauncher].
+     */
+    fun launchForResult(
+        quiet: Boolean = false,
+        launch: () -> Unit,
+    ): ExternalLaunchResult
 }
 
 /** What the user is told after a failed launch. [copyable] adds the Copy link action. */
@@ -85,11 +95,19 @@ internal fun externalOpenFeedback(
     }
 }
 
+/** The message when an activity-result launch found no app, or null when it started. */
+internal fun activityResultFeedback(result: ExternalLaunchResult): ExternalOpenFeedback? =
+    when (result) {
+        ExternalLaunchResult.Opened, ExternalLaunchResult.Rejected -> null
+        is ExternalLaunchResult.NoHandler, is ExternalLaunchResult.Blocked -> ExternalOpenFeedback(R.string.external_open_no_app_action)
+    }
+
 /** Launches through [launcher] and keeps the one message [ExternalOpenFeedbackHost] shows. */
 @Stable
 internal class FeedbackExternalOpener(
     private val launcher: ExternalLauncher,
     private val copy: (String) -> Unit,
+    private val onFailure: (ExternalLaunchFailure) -> Unit = ::reportExternalOpenFailure,
     /** Compose state is written on the main thread; a launch may come from another one. */
     private val onMain: (() -> Unit) -> Unit = ::onMainThread,
 ) : ExternalOpener {
@@ -106,6 +124,15 @@ internal class FeedbackExternalOpener(
     ): ExternalLaunchResult {
         val result = launcher.open(target)
         if (!quiet) externalOpenFeedback(target, result, offerCopy)?.let(::show)
+        return result
+    }
+
+    override fun launchForResult(
+        quiet: Boolean,
+        launch: () -> Unit,
+    ): ExternalLaunchResult {
+        val result = GuardedLaunch.run(onFailure, launch)
+        if (!quiet) activityResultFeedback(result)?.let(::show)
         return result
     }
 
@@ -135,6 +162,11 @@ private class SilentExternalOpener(
         quiet: Boolean,
         offerCopy: Boolean,
     ): ExternalLaunchResult = launcher.open(target)
+
+    override fun launchForResult(
+        quiet: Boolean,
+        launch: () -> Unit,
+    ): ExternalLaunchResult = GuardedLaunch.run(::reportExternalOpenFailure, launch)
 }
 
 private val LocalProvidedExternalOpener = staticCompositionLocalOf<ExternalOpener?> { null }

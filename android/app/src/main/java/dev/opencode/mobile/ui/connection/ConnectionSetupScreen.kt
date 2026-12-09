@@ -2,7 +2,6 @@ package dev.opencode.mobile.ui.connection
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
@@ -76,7 +76,7 @@ fun ConnectionSetupScreen(
     val showingPairAgain = uiState.pairAgainMessage != null && uiState.usesQrLayout
     val showingAddresses = uiState.usesQrLayout && !showingPairAgain
     val cameraPermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 showPairingScanner = true
             } else {

@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.hexcode.app.LocalHexExternalOpener
+import dev.opencode.hexcode.app.rememberHexGuardedLauncher
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.voiceengine.EngineOptions
 import dev.opencode.voiceengine.LabSummary
@@ -353,7 +353,7 @@ private fun VoiceTest(
     var index by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<String?>(null) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val permission = rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { }
     val sentence = lab.clips[index % lab.clips.size].reference
     val ready = modelState == VoiceEngine.ModelState.Ready
     Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
