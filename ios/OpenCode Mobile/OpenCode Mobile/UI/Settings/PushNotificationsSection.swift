@@ -6,6 +6,7 @@ import UIKit
 /// a note when the choice can't take effect.
 struct PushNotificationsSection: View {
     @State private var model: PushNotificationsSettingsViewModel
+    @Environment(\.externalOpener) private var externalOpener
 
     init(profileID: String) {
         _model = State(initialValue: PushNotificationsSettingsViewModel(
@@ -76,8 +77,7 @@ struct PushNotificationsSection: View {
     }
 
     private func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
-        UIApplication.shared.open(url)
+        externalOpener.request(.notificationSettings)
     }
 
     static func title(for level: PushNotificationLevel) -> OpenCodeText {

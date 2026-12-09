@@ -57,12 +57,14 @@ struct OpenCodeRenderedMarkdown: View {
     let initialHeight: CGFloat
     let measuresHeight: Bool
     let onHeightChange: (CGFloat) -> Void
-    let onLinkTap: (URL) -> Void
+    /// Nil opens the link through the app's opener.
+    let onLinkTap: ((URL) -> Void)?
 
     @State private var measuredHeight: CGFloat
     /// Session Chat text scale (#1044); 1 outside a scaled region.
     @Environment(\.openCodeTextScale) private var textScale
     @Environment(\.layoutDirection) private var appLayoutDirection
+    @Environment(\.externalOpener) private var externalOpener
 
     init(
         document: NativeMarkdownDocument,
@@ -71,7 +73,7 @@ struct OpenCodeRenderedMarkdown: View {
         initialHeight: CGFloat = 1,
         measuresHeight: Bool = false,
         onHeightChange: @escaping (CGFloat) -> Void = { _ in },
-        onLinkTap: @escaping (URL) -> Void = { url in UIApplication.shared.open(url) }
+        onLinkTap: ((URL) -> Void)? = nil
     ) {
         self.document = document
         self.variant = variant
@@ -110,10 +112,14 @@ struct OpenCodeRenderedMarkdown: View {
             onHeightChange(nextHeight)
         })
         .environment(\.openURL, OpenURLAction { url in
-            guard url.scheme == "http" || url.scheme == "https" else {
+            guard ExternalLinkPolicy.isOpenable(url) else {
                 return .discarded
             }
-            onLinkTap(url)
+            if let onLinkTap {
+                onLinkTap(url)
+            } else {
+                externalOpener.request(.web(url))
+            }
             return .handled
         })
         // Keep link chrome on markdown-link tokens instead of the system accent tint.

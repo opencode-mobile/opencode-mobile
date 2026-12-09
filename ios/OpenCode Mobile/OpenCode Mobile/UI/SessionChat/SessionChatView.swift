@@ -16,13 +16,8 @@ struct SessionChatTitleMenu {
 }
 
 struct SessionChatView: View {
-    /// Server-supplied links (retry cards, failure sheets) open as web pages only.
-    static func openServerLink(_ url: URL) {
-        guard ExternalLinkPolicy.isOpenable(url) else { return }
-        UIApplication.shared.open(url)
-    }
-
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.externalOpener) private var externalOpener
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModelStorage: SessionChatViewModel?
     /// `sessionNavigationTaskID` the current `viewModelStorage` was built for.
@@ -748,7 +743,7 @@ struct SessionChatView: View {
                         break
                     }
                 },
-                onOpenLink: { SessionChatView.openServerLink($0) }
+                onOpenLink: { openServerLink($0) }
             )
             // The thought opened from the Thinking pill. The Screen Model owns it, so the text
             // keeps streaming in and settles in place (#1118). It rests at half height from the
@@ -758,7 +753,7 @@ struct SessionChatView: View {
                     get: { viewModel.uiState.presentedThought?.detailTarget },
                     set: { if $0 == nil { viewModel.closeThought() } }
                 ),
-                onOpenLink: { SessionChatView.openServerLink($0) },
+                onOpenLink: { openServerLink($0) },
                 height: .half,
                 followsBottom: viewModel.uiState.presentedThought?.isStreaming == true
             )
@@ -2016,7 +2011,7 @@ struct SessionChatView: View {
             AnyView(
                 SessionRetryCountdownCard(
                     card: card,
-                    onOpenLink: { SessionChatView.openServerLink($0) },
+                    onOpenLink: { openServerLink($0) },
                     onOpenBody: liveBody.map { body in
                         {
                             guard let target = SessionChatToolDetailTarget.failure(
@@ -2154,12 +2149,17 @@ struct SessionChatView: View {
         case .dictationInsert:
             viewModel.dictationInsert()
         case .dictationOpenSettings:
-            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+            externalOpener.request(.appSettings)
         case .dictationDownload:
             Task { await downloadDictationModel() }
         case .dictationRetry:
             Task { await beginComposerDictation() }
         }
+    }
+
+    /// Server-supplied links (retry cards, failure sheets) open as web pages only.
+    private func openServerLink(_ url: URL) {
+        externalOpener.request(.web(url))
     }
 
     private func composerAttribution(

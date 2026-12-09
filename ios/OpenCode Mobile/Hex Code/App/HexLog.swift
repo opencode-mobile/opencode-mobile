@@ -12,6 +12,8 @@ enum HexLog {
     static let summary = Logger(subsystem: subsystem, category: "summary")
     /// The server checks at setup: the address in use and the sign-in's renewal. Never the token.
     static let server = Logger(subsystem: subsystem, category: "server")
+    /// A link or Settings page the system didn't open: the kind and the reason, never the link.
+    static let links = Logger(subsystem: subsystem, category: "links")
 }
 
 /// Milliseconds between two `CACurrentMediaTime`-style uptimes.

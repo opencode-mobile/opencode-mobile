@@ -22,6 +22,7 @@ private struct FeedbackShareItems: Identifiable {
 private struct FeedbackSheetModifier: ViewModifier {
     @Binding var model: FeedbackViewModel?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.externalOpener) private var externalOpener
     @State private var dictationSession: any ComposerDictationSession = ComposerDictationSessions.make()
     @State private var dictationSupport = DictationSupport.hidden
     @State private var selectedPhoto: PhotosPickerItem?
@@ -192,7 +193,7 @@ private struct FeedbackSheetModifier: ViewModifier {
         case .insert:
             model.dictationInsert()
         case .openSettings:
-            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+            externalOpener.request(.appSettings)
         case .download:
             Task { await downloadDictationModel(model) }
         }
@@ -316,7 +317,7 @@ private struct FeedbackSheetPinnedTop: View {
 /// Error banner, attachments, message and privacy note, or the sent confirmation.
 private struct FeedbackSheetBody: View {
     let model: FeedbackViewModel
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -348,7 +349,7 @@ private struct FeedbackSheetBody: View {
                         message: "feedback.github.prompt",
                         variant: .banner,
                         action: OpenCodeInlineNoticeAction(title: "feedback.github.open") {
-                            openURL(model.githubDraftURL)
+                            externalOpener.request(.web(model.githubDraftURL))
                         }
                     )
                     .accessibilityIdentifier("feedbackOpenGitHub")
@@ -421,7 +422,8 @@ private struct FeedbackSheetBody: View {
             subtitle: .verbatim(FeedbackGitHubLinks.repositoryLabel),
             style: .card,
             startDecorator: .icon(icon),
-            action: { openURL(url) },
+            // The row's own button copies the link, so a failure offers no second copy.
+            action: { externalOpener.request(.web(url), offersCopy: false) },
             trailing: {
                 OpenCodeButton(
                     variant: .iconCircle(.contentCopy, accessibilityLabel: "feedback.sent.copy_link"),
@@ -522,7 +524,7 @@ private struct FeedbackSheetPinnedBottom: View {
     let showsMic: Bool
     let onDictationAction: (FeedbackDictationAction) -> Void
     let onDone: () -> Void
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
 
     @State private var addMenuOpen = false
 
@@ -558,7 +560,8 @@ private struct FeedbackSheetPinnedBottom: View {
                 OpenCodeButton(variant: .fullWidthText(title: "feedback.done"), contrast: .low, action: onDone)
                 OpenCodeButton(
                     variant: .fullWidthText(title: openTitle(issue)),
-                    action: { openURL(link) }
+                    // The sent page has a copy button beside each link.
+                    action: { externalOpener.request(.web(link), offersCopy: false) }
                 )
                 .accessibilityIdentifier("feedbackOpenIssue")
             }

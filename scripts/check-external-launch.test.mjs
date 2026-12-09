@@ -103,8 +103,39 @@ test("each language has its own rules and allowances", () => {
       for (const id of ids) assert.ok(language.rules.some((rule) => rule.id === id), `${name}: unknown rule ${id}`);
     }
   }
-  // A language with no rules yet finds nothing.
+  // A language with no rules finds nothing.
   assert.deepEqual(problemsIn("ios/Example.swift", "UIApplication.shared.open(url)", { ...LANGUAGES.swift, rules: [] }), []);
+});
+
+const swift = LANGUAGES.swift;
+const VIEW = "ios/OpenCode Mobile/OpenCode Mobile/UI/Example/ExampleView.swift";
+const swiftRulesHit = (source, path = VIEW) => problemsIn(path, source, swift).map((p) => p.rule);
+
+test("every Swift rule matches its call", () => {
+  assert.deepEqual(swiftRulesHit("func a(url: URL) { UIApplication.shared.open(url) }"), ["UIApplicationOpen"]);
+  assert.deepEqual(swiftRulesHit("let b = view.environment(\\.openURL, OpenURLAction { _ in .handled })"), ["OpenURLAction"]);
+  assert.deepEqual(swiftRulesHit("let c = OpenURLAction(handler: { _ in .handled })"), ["OpenURLAction"]);
+});
+
+test("the Swift calls that are fine pass, and comments are skipped", () => {
+  const source = [
+    "/// Never call UIApplication.shared.open(url) here.",
+    "// OpenURLAction { url in … } belongs to the opener.",
+    "@Environment(\\.openURL) private var openURL",
+    "@Environment(\\.externalOpener) private var externalOpener",
+    "externalOpener.request(.web(url))",
+    "let settings = UIApplication.openSettingsURLString",
+    "var action: OpenURLAction",
+    "UIApplication.shared.openSessions.count",
+  ].join("\n");
+  assert.deepEqual(swiftRulesHit(source), []);
+});
+
+test("Swift allowances cover only the rules they name", () => {
+  const [host] = Object.keys(swift.allow);
+  assert.deepEqual(swiftRulesHit("await UIApplication.shared.open(url)", host), []);
+  const markdown = Object.entries(swift.allow).find(([, ids]) => !ids.includes("UIApplicationOpen"))[0];
+  assert.deepEqual(swiftRulesHit("UIApplication.shared.open(url)", markdown), ["UIApplicationOpen"]);
 });
 
 test("the repository passes", () => {

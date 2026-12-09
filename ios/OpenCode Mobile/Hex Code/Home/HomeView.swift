@@ -1,3 +1,4 @@
+import OpenCodeKit
 import SwiftUI
 import VoiceEngineKit
 
@@ -37,7 +38,7 @@ struct HomeView: View {
     @AccessibilityFocusState private var talkFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
 
     private var drafting: Bool { home.isRecording || !home.draft.isEmpty }
 
@@ -258,6 +259,8 @@ struct HomeView: View {
         #endif
         .fullScreenCover(item: browserPresented) { token in
             BrowserScreen(model: token.model, onDone: { closeBrowser() })
+                // The cover hides the root's notice, so a link that fails to open says so here.
+                .externalOpenFeedbackHost(.hex)
         }
         .hexSheet(isPresented: Binding(get: { home.showsDraftReader }, set: { home.showsDraftReader = $0 })) {
             HexReader(
@@ -372,7 +375,7 @@ struct HomeView: View {
                 browser = BrowserModel(destination: destination, serverName: session.serverName ?? destination.shownHost)
             }
         } else {
-            openURL(destination.url)
+            externalOpener.request(.systemLink(destination.url))
         }
     }
 
