@@ -56,33 +56,30 @@ struct RecentsMembershipTests {
         #expect(members(rows) == ["a", "b", "c", "d", "e", "asks", "unseen", "running"])
     }
 
-    @Test func fillsUpToFiveWithTheMostRecentlyUpdated() {
+    @Test func neverPadsWithOlderSessions() {
         let rows = [
             candidate("fresh", hoursAgo: 1),
             candidate("old-1", hoursAgo: 40),
             candidate("old-2", hoursAgo: 50),
-            candidate("old-3", hoursAgo: 60),
-            candidate("old-4", hoursAgo: 70),
-            candidate("old-5", hoursAgo: 80),
         ]
-        #expect(members(rows) == ["fresh", "old-1", "old-2", "old-3", "old-4"])
+        #expect(members(rows) == ["fresh"])
     }
 
-    @Test func showsEverySessionWhenTheScopeHasFewerThanFive() {
+    @Test func isEmptyWhenNothingIsRecent() {
         let rows = [candidate("x", hoursAgo: 100), candidate("y", hoursAgo: 200)]
-        #expect(members(rows) == ["x", "y"])
+        #expect(members(rows).isEmpty)
     }
 
     @Test func windowOptionsChangeMembership() {
         let rows = (0 ..< 6).map { candidate("s\($0)", hoursAgo: Int64($0 * 10 + 1)) }
         // 1, 11, 21, 31, 41, 51 hours ago.
         #expect(members(rows, windowHours: 72) == ["s0", "s1", "s2", "s3", "s4", "s5"])
-        #expect(members(rows, windowHours: 4).count == RecentsMembership.minimumCount)
-        #expect(members(rows, windowHours: 24) == ["s0", "s1", "s2", "s3", "s4"])
+        #expect(members(rows, windowHours: 4) == ["s0"])
+        #expect(members(rows, windowHours: 24) == ["s0", "s1", "s2"])
     }
 
-    @Test func removedSessionsAreHiddenAndNeverFill() {
-        let rows = [candidate("a", hoursAgo: 1), candidate("b", hoursAgo: 50)]
+    @Test func removedSessionsAreHidden() {
+        let rows = [candidate("a", hoursAgo: 1), candidate("b", hoursAgo: 2)]
         let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - hour, removedAtMs: now)
         #expect(members(rows, removals: [removal]) == ["b"])
     }

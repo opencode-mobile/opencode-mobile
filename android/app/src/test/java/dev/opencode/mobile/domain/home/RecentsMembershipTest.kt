@@ -27,7 +27,6 @@ class RecentsMembershipTest {
         rows: List<RecentsRowFacts>,
         windowHours: Int = 24,
         removed: Set<String> = emptySet(),
-        minRows: Int = RecentsMembership.MIN_ROWS,
     ): List<String> =
         RecentsMembership
             .select(
@@ -36,7 +35,6 @@ class RecentsMembershipTest {
                 windowHours = windowHours,
                 nowEpochMs = now,
                 removedIds = removed,
-                minRows = minRows,
             ).map { it.id }
 
     @Test
@@ -70,46 +68,25 @@ class RecentsMembershipTest {
     }
 
     @Test
-    fun minFive_fillsWithMostRecentlyUpdatedWhenFewerQualify() {
-        val rows =
-            listOf(
-                row("recent", hoursAgo = 1),
-                row("a", hoursAgo = 50),
-                row("b", hoursAgo = 60),
-                row("c", hoursAgo = 70),
-                row("d", hoursAgo = 80),
-                row("e", hoursAgo = 90),
-            )
+    fun neverPadsWithOlderSessions() {
+        val rows = listOf(row("recent", hoursAgo = 1), row("a", hoursAgo = 50), row("b", hoursAgo = 60))
 
-        assertEquals(listOf("recent", "a", "b", "c", "d"), select(rows))
+        assertEquals(listOf("recent"), select(rows))
     }
 
     @Test
-    fun minFive_showsEveryRowWhenTheScopeHasFewer() {
+    fun empty_whenNothingIsRecent() {
         val rows = listOf(row("a", hoursAgo = 50), row("b", hoursAgo = 60))
 
-        assertEquals(listOf("a", "b"), select(rows))
+        assertTrue(select(rows).isEmpty())
     }
 
     @Test
-    fun minFive_keepsNewestFirstAcrossQualifiedAndFillRows() {
-        // An old attention row qualifies; fill rows are newer than it.
-        val rows =
-            listOf(
-                row("old-running", hoursAgo = 500, running = true),
-                row("fill-1", hoursAgo = 30),
-                row("fill-2", hoursAgo = 40),
-            )
-
-        assertEquals(listOf("fill-1", "fill-2", "old-running"), select(rows))
-    }
-
-    @Test
-    fun removed_leavesRecentAndNeverFills() {
+    fun removed_leavesRecent() {
         val rows = (1..7).map { row("s-$it", hoursAgo = it.toLong() * 10) }
 
-        // s-1, s-2 qualify (10 h, 20 h); s-1 is removed, so the fill takes s-3…s-6, never s-1.
-        assertEquals(listOf("s-2", "s-3", "s-4", "s-5", "s-6"), select(rows, removed = setOf("s-1")))
+        // s-1, s-2 qualify (10 h, 20 h); s-1 is removed.
+        assertEquals(listOf("s-2"), select(rows, removed = setOf("s-1")))
     }
 
     @Test
@@ -120,10 +97,9 @@ class RecentsMembershipTest {
     }
 
     @Test
-    fun unknownUpdateTime_neverCountsAsRecentButCanFill() {
+    fun unknownUpdateTime_neverCountsAsRecent() {
         val rows = listOf(RecentsRowFacts(id = "undated", updatedAtEpochMs = null), row("dated", hoursAgo = 1))
 
-        assertEquals(listOf("dated"), select(rows, minRows = 1))
-        assertEquals(listOf("dated", "undated"), select(rows, minRows = 2))
+        assertEquals(listOf("dated"), select(rows))
     }
 }

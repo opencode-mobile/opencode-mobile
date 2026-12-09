@@ -44,9 +44,6 @@ nonisolated struct RecentsRemoval: Codable, Hashable, Sendable {
 
 /// Which sessions the Recents Home style lists, in order (#1217).
 nonisolated enum RecentsMembership {
-    /// Recent fills up to this many rows with the most recently updated sessions.
-    static let minimumCount = 5
-
     /// In Recent on its own: updated within the window, or attention.
     static func qualifies(_ candidate: RecentsCandidate, cutoffEpochMs: Int64) -> Bool {
         candidate.isAttention || (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
@@ -79,9 +76,9 @@ nonisolated enum RecentsMembership {
         isHidden(candidate, removal: removal) && (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
     }
 
-    /// The Recent rows of `items` (one scope, children already rolled up), newest update first.
-    /// With fewer than ``minimumCount`` qualifying, the most recently updated others fill up to
-    /// it; removed sessions never fill.
+    /// The Recent rows of `items` (one scope, children already rolled up), newest update first:
+    /// only sessions that qualify and are not removed. Recent is never padded with older sessions,
+    /// so a quiet scope shows the Recents empty state.
     static func members<Item>(
         _ items: [Item],
         candidate: (Item) -> RecentsCandidate,
@@ -98,12 +95,8 @@ nonisolated enum RecentsMembership {
                 let right = rhs.candidate.updatedAtEpochMs ?? Int64.min
                 return left != right ? left > right : lhs.index < rhs.index
             }
-        var fill = max(0, minimumCount - shown.filter { qualifies($0.candidate, cutoffEpochMs: cutoff) }.count)
-        return shown.compactMap { entry in
-            if qualifies(entry.candidate, cutoffEpochMs: cutoff) { return entry.item }
-            guard fill > 0 else { return nil }
-            fill -= 1
-            return entry.item
-        }
+        return shown
+            .filter { qualifies($0.candidate, cutoffEpochMs: cutoff) }
+            .map(\.item)
     }
 }
