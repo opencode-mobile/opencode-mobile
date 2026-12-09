@@ -1968,13 +1968,20 @@
     <string name="session_list_status_stopped">Stopped</string>
     <string name="session_list_status_needs_input">Needs input</string>
     <string name="recents_title">Recent</string>
-    <string name="recents_show_all_sessions">Show all sessions</string>
     <string name="recents_all_sessions_title">All sessions</string>
+    <!-- Subtitle of the All sessions row at the end of the Recent list. -->
+    <string name="recents_all_sessions_subtitle">By day, with search</string>
+    <!-- Section header above older sessions when nothing is recent. -->
+    <string name="recents_earlier">Earlier</string>
+    <!-- Placeholder row when Recent is empty. %1$s is the Recent window, such as "24 hours" or "3 days". -->
+    <string name="recents_nothing_recent">Nothing in the last %1$s</string>
+    <!-- Subtitle of the placeholder row when Recent is empty: tapping it opens the Recent window picker to choose a longer window. -->
+    <string name="recents_widen_window">Tap to widen the Recent window</string>
+    <!-- Subtitle of the placeholder row when Recent is empty and the Recent window is already the longest option. -->
+    <string name="recents_change_window">Tap to change the Recent window</string>
     <string name="recents_remove">Remove from Recents</string>
     <string name="recents_removed_label">Removed from Recents</string>
     <string name="recents_show_in_recents">Show in Recents</string>
-    <string name="recents_empty_title">No recent sessions</string>
-    <string name="recents_empty_message">Sessions updated lately or waiting on you show here.</string>
     <string name="recents_removed_snackbar">Removed “%1$s”</string>
     <string name="recents_undo">Undo</string>
     <!-- %1$s is the file name. -->

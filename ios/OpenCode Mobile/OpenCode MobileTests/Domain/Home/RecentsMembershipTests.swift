@@ -38,6 +38,16 @@ struct RecentsMembershipTests {
         ).map(\.id)
     }
 
+    private func earlier(_ candidates: [RecentsCandidate], limit: Int = 3) -> [String] {
+        RecentsMembership.earlier(
+            candidates,
+            candidate: { $0 },
+            windowHours: 24,
+            nowEpochMs: now,
+            limit: limit
+        ).map(\.id)
+    }
+
     @Test func listsSessionsUpdatedWithinTheWindowNewestFirst() {
         let rows = (0 ..< 8).map { candidate("in-\($0)", hoursAgo: Int64($0) * 2) }
             + [candidate("old", hoursAgo: 30)]
@@ -54,6 +64,34 @@ struct RecentsMembershipTests {
             candidate("idle-old", hoursAgo: 70),
         ]
         #expect(members(rows) == ["a", "b", "c", "d", "e", "asks", "unseen", "running"])
+    }
+
+    @Test func earlierListsTheNewestOlderSessions() {
+        let rows = [
+            candidate("old-3", hoursAgo: 90),
+            candidate("fresh", hoursAgo: 1),
+            candidate("old-1", hoursAgo: 30),
+            candidate("old-4", hoursAgo: 120),
+            candidate("old-2", hoursAgo: 50),
+        ]
+        #expect(earlier(rows) == ["old-1", "old-2", "old-3"])
+        #expect(earlier(rows, limit: 1) == ["old-1"])
+    }
+
+    @Test func earlierLeavesOutAttentionAndUndatedSessions() {
+        let rows = [
+            candidate("old-running", hoursAgo: 100, busy: true),
+            candidate("old-asks", hoursAgo: 100, needsInput: true),
+            RecentsCandidate(id: "undated", updatedAtEpochMs: nil),
+            candidate("old", hoursAgo: 40),
+        ]
+        #expect(earlier(rows) == ["old"])
+    }
+
+    @Test func earlierLeavesOutRemovedSessionsInsideTheWindow() {
+        // Removed from Recents an hour ago: still inside the window, so not "earlier".
+        let rows = [candidate("removed", hoursAgo: 1), candidate("old", hoursAgo: 40)]
+        #expect(earlier(rows) == ["old"])
     }
 
     @Test func neverPadsWithOlderSessions() {

@@ -329907,6 +329907,390 @@
         }
       }
     },
+    "recents.all_sessions_subtitle" : {
+      "comment" : "Subtitle of the All sessions row at the end of the Recent list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በቀን፣ ከፍለጋ ጋር"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حسب اليوم، مع البحث"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günlərə görə, axtarışla"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По дни, с търсене"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "দিন অনুযায়ী, অনুসন্ধানসহ"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po danima, s pretragom"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per dia, amb cerca"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po dnech, s hledáním"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter dag, med søgning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Tagen, mit Suche"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ދުވަހުގެ ތަރުތީބުން، ހޯދުމާއެކު"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཉིན་རེ་བཞིན་ འཚོལ་ཞིབ་དང་བཅས།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ανά ημέρα, με αναζήτηση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By day, with search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por día, con búsqueda"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päevade kaupa, otsinguga"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بر اساس روز، با جستجو"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivittäin, haulla"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eftir degi, við leiting"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par jour, avec recherche"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לפי יום, עם חיפוש"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिन के अनुसार, खोज के साथ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po danima, s pretraživanjem"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naponként, kereséssel"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ըստ օրերի, որոնումով"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per hari, dengan pencarian"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eftir dögum, með leit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per giorno, con ricerca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日別、検索付き"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "დღეების მიხედვით, ძებნით"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "តាមថ្ងៃ មានការស្វែងរក"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜별, 검색 가능"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ຕາມມື້, ພ້ອມການຊອກຫາ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagal dienas, su paieška"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pa dienām, ar meklēšanu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По денови, со пребарување"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Өдрөөр, хайлттай"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengikut hari, dengan carian"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ရက်အလိုက်၊ ရှာဖွေမှုဖြင့်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etter dag, med søk"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिनअनुसार, खोजसहित"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per dag, met zoeken"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دن موجب، لبھن نال"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Według dni, z wyszukiwaniem"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por dia, com busca"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe zile, cu căutare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По дням, с поиском"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "දිනය අනුව, සෙවීම සමඟ"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po dňoch, s vyhľadávaním"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po dnevih, z iskanjem"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sipas ditës, me kërkim"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По данима, са претрагом"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per dag, med sökning"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аз рӯи рӯз, бо ҷустуҷӯ"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตามวัน พร้อมการค้นหา"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günler boýunça, gözleg bilen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güne göre, aramalı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За днями, з пошуком"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دن کے لحاظ سے، تلاش کے ساتھ"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunlar bo‘yicha, qidiruv bilan"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theo ngày, có tìm kiếm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按天分组，可搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依日期分組，可搜尋"
+          }
+        }
+      }
+    },
     "recents.all_sessions_title" : {
       "comment" : "Title of the screen that lists every session, opened from Show all sessions.",
       "extractionState" : "manual",
@@ -330291,770 +330675,1154 @@
         }
       }
     },
-    "recents.empty_message" : {
-      "comment" : "Message under No recent sessions on Home.",
+    "recents.change_window" : {
+      "comment" : "Subtitle of the placeholder row of an empty Recent, when the Recent window is already the largest.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "በቅርቡ የተዘመኑ ወይም እርስዎን የሚጠብቁ ክፍለ ጊዜዎች እዚህ ይታያሉ።"
+            "value" : "የቅርብ ጊዜ ክልሉን ለመቀየር ይንኩ"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تظهر هنا الجلسات المحدّثة مؤخرًا أو التي تنتظرك."
+            "value" : "انقر لتغيير فترة الحديثة"
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu yaxınlarda yenilənən və ya sizi gözləyən sessiyalar burada görünür."
+            "value" : "Son sessiyalar müddətini dəyişmək üçün toxunun"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тук се показват наскоро обновени сесии и сесии, които ви чакат."
+            "value" : "Докоснете, за да промените периода за скорошни"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সম্প্রতি আপডেট হওয়া বা আপনার অপেক্ষায় থাকা সেশন এখানে দেখা যায়।"
+            "value" : "সাম্প্রতিকের সময়সীমা বদলাতে ট্যাপ করুন"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ovdje se prikazuju sesije koje su nedavno ažurirane ili te čekaju."
+            "value" : "Dodirni da promijeniš period nedavnih sesija"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aquí apareixen les sessions actualitzades fa poc o que t’esperen."
+            "value" : "Toca per canviar la finestra de recents"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zde se zobrazují relace, které se nedávno změnily nebo na vás čekají."
+            "value" : "Klepnutím změníte okno nedávných"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessioner, der for nylig er opdateret eller venter på dig, vises her."
+            "value" : "Tryk for at ændre vinduet for seneste"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kürzlich aktualisierte Sitzungen und Sitzungen, die auf dich warten, erscheinen hier."
+            "value" : "Tippe, um den Zeitraum „Zuletzt“ zu ändern"
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ފަހުން އަޕްޑޭޓްވި ނުވަތަ ތިބާއަށް އިންތިޒާރުކުރާ ސެޝަންތައް މިތާ ފެންނާނެ."
+            "value" : "ފަހުގެ މުއްދަތު ބަދަލުކުރަން ފިތާ"
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ཉེ་ཆར་དུས་མཐུན་བཟོ་མི་ ཡང་ན་ ཁྱོད་ལུ་བསྒུག་སྡོད་མི་ལཱ་ཡུན་ཚུ་ ནཱ་ལུ་སྟོནམ་ཨིན།"
+            "value" : "ཉེ་ཆར་གྱི་དུས་ཡུན་ བསྒྱུར་བཅོས་འབད་ནི་ལུ་ ཨེབ།"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Εδώ εμφανίζονται συνεδρίες που ενημερώθηκαν πρόσφατα ή σας περιμένουν."
+            "value" : "Πατήστε για να αλλάξετε το παράθυρο πρόσφατων"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessions updated lately or waiting on you show here."
+            "value" : "Tap to change the Recent window"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aquí aparecen las sesiones actualizadas hace poco o que te esperan."
+            "value" : "Toca para cambiar la ventana de recientes"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siin kuvatakse hiljuti uuendatud või sind ootavad seansid."
+            "value" : "Puuduta, et muuta hiljutiste ajavahemikku"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جلساتی که اخیراً به‌روز شده‌اند یا منتظر شما هستند اینجا نمایش داده می‌شوند."
+            "value" : "برای تغییر بازه‌ی اخیر ضربه بزنید"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Täällä näkyvät äskettäin päivitetyt ja sinua odottavat istunnot."
+            "value" : "Napauta muuttaaksesi viimeaikaisten aikaikkunaa"
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setur, sum nýliga eru dagførdar ella bíða eftir tær, síggjast her."
+            "value" : "Trýst fyri at broyta nýliga tíðarskeiðið"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les sessions mises à jour récemment ou qui vous attendent s’affichent ici."
+            "value" : "Touchez pour modifier la période récente"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כאן מוצגות הפעלות שעודכנו לאחרונה או שממתינות לך."
+            "value" : "הקש כדי לשנות את חלון האחרונות"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हाल में अपडेट हुए या आपका इंतज़ार कर रहे सेशन यहाँ दिखते हैं।"
+            "value" : "हाल की अवधि बदलने के लिए टैप करें"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ovdje se prikazuju sesije koje su nedavno ažurirane ili te čekaju."
+            "value" : "Dodirni za promjenu razdoblja nedavnih"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Itt jelennek meg a nemrég frissült vagy rád váró munkamenetek."
+            "value" : "Koppints a legutóbbi időablak módosításához"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Այստեղ երևում են վերջերս թարմացված կամ ձեզ սպասող նիստերը։"
+            "value" : "Հպեք՝ վերջինների ժամանակահատվածը փոխելու համար"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesi yang baru diperbarui atau menunggu Anda muncul di sini."
+            "value" : "Ketuk untuk mengubah Rentang Terbaru"
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lotur sem voru nýlega uppfærðar eða bíða eftir þér birtast hér."
+            "value" : "Ýttu til að breyta tímabili nýlegra"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qui compaiono le sessioni aggiornate di recente o che ti aspettano."
+            "value" : "Tocca per cambiare la finestra dei recenti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近更新されたセッションや対応待ちのセッションがここに表示されます。"
+            "value" : "タップして最近の期間を変更"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "აქ ჩანს ახლახან განახლებული სესიები და სესიები, რომლებიც გელოდებათ."
+            "value" : "შეეხეთ „უახლესის“ პერიოდის შესაცვლელად"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សម័យដែលទើបធ្វើបច្ចុប្បន្នភាព ឬកំពុងរង់ចាំអ្នក នឹងបង្ហាញនៅទីនេះ។"
+            "value" : "ចុចដើម្បីប្ដូររយៈពេលថ្មីៗ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근에 업데이트되었거나 응답을 기다리는 세션이 여기에 표시돼요."
+            "value" : "탭하여 최근 기간 변경"
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ເຊດຊັນທີ່ຫາກໍອັບເດດ ຫຼື ລໍຖ້າທ່ານຈະສະແດງຢູ່ບ່ອນນີ້."
+            "value" : "ແຕະເພື່ອປ່ຽນຊ່ວງເວລາຫຼ້າສຸດ"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Čia rodomos neseniai atnaujintos arba jūsų laukiančios sesijos."
+            "value" : "Bakstelėkite, kad pakeistumėte naujausių laikotarpį"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Šeit redzamas nesen atjauninātās sesijas un sesijas, kas gaida tevi."
+            "value" : "Pieskaries, lai mainītu nesenības periodu"
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тука се прикажуваат сесиите што неодамна се ажурирани или ве чекаат."
+            "value" : "Допрете за да го промените периодот за неодамнешни"
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Саяхан шинэчлэгдсэн эсвэл таныг хүлээж буй сессүүд энд харагдана."
+            "value" : "Сүүлийн үеийн хугацааг өөрчлөхийн тулд товшино уу"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesi yang baru dikemas kini atau menunggu anda dipaparkan di sini."
+            "value" : "Ketik untuk menukar tempoh terkini"
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "မကြာသေးမီက အပ်ဒိတ်လုပ်ထားသော သို့မဟုတ် သင့်ကို စောင့်နေသော ဆက်ရှင်များ ဤနေရာတွင် ပေါ်ပါသည်။"
+            "value" : "မကြာသေးမီ ကာလကို ပြောင်းရန် တို့ပါ"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesjoner som nylig er oppdatert eller venter på deg, vises her."
+            "value" : "Trykk for å endre tidsvinduet for nylige"
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हालै अद्यावधिक भएका वा तपाईंलाई पर्खिरहेका सत्रहरू यहाँ देखिन्छन्।"
+            "value" : "हालको अवधि परिवर्तन गर्न ट्याप गर्नुहोस्"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessies die onlangs zijn bijgewerkt of op je wachten, verschijnen hier."
+            "value" : "Tik om de Recent-periode te wijzigen"
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حال ای وچ اپڈیٹ ہوئے یا تہاڈی اڈیک کردے سیشن ایتھے وکھائی دیندے نیں۔"
+            "value" : "حالیہ دا وقفہ بدلن لئی دباؤ"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutaj pojawiają się sesje niedawno zaktualizowane lub czekające na Ciebie."
+            "value" : "Stuknij, aby zmienić okno ostatnich"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessões atualizadas há pouco ou esperando por você aparecem aqui."
+            "value" : "Toque para alterar a janela de recentes"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aici apar sesiunile actualizate recent sau care te așteaptă."
+            "value" : "Atinge pentru a schimba fereastra Recente"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Здесь появляются сессии, которые недавно обновлялись или ждут вас."
+            "value" : "Нажмите, чтобы изменить период «Недавних»"
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "මෑතකදී යාවත්කාලීන වූ හෝ ඔබ එනතුරු සිටින සැසි මෙහි පෙන්වයි."
+            "value" : "මෑත කාල පරාසය වෙනස් කිරීමට තට්ටු කරන්න"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu sa zobrazujú relácie, ktoré sa nedávno zmenili alebo na vás čakajú."
+            "value" : "Ťuknutím zmeníte okno nedávnych"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu so prikazane seje, ki so bile nedavno posodobljene ali čakajo na vas."
+            "value" : "Tapnite za spremembo okna nedavnih"
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Këtu shfaqen sesionet e përditësuara së fundi ose që të presin."
+            "value" : "Prek për të ndryshuar dritaren e kohës së fundit"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Овде се приказују сесије које су недавно ажуриране или чекају на вас."
+            "value" : "Додирните да промените прозор недавних"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessioner som nyligen uppdaterats eller väntar på dig visas här."
+            "value" : "Tryck för att ändra tidsfönstret för senaste"
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сессияҳое, ки ба наздикӣ навсозӣ шудаанд ё шуморо интизоранд, дар ин ҷо намоиш дода мешаванд."
+            "value" : "Барои тағйир додани фосилаи охирин зер кунед"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เซสชันที่เพิ่งอัปเดตหรือรอคุณอยู่จะแสดงที่นี่"
+            "value" : "แตะเพื่อเปลี่ยนช่วงเวลาล่าสุด"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ýakynda täzelenen ýa-da sizi garaşýan sessiýalar şu ýerde görünýär."
+            "value" : "Soňky wagt aralygyny üýtgetmek üçin basyň"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yakın zamanda güncellenen veya seni bekleyen oturumlar burada görünür."
+            "value" : "Son Aralığını değiştirmek için dokun"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тут з’являються сесії, які нещодавно оновлювалися або чекають на вас."
+            "value" : "Торкніться, щоб змінити період «Нещодавніх»"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حال ہی میں اپ ڈیٹ ہونے والے یا آپ کے منتظر سیشنز یہاں دکھائی دیتے ہیں۔"
+            "value" : "حالیہ مدت تبدیل کرنے کے لیے تھپتھپائیں"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yaqinda yangilangan yoki sizni kutayotgan seanslar shu yerda chiqadi."
+            "value" : "So‘nggilar oynasini o‘zgartirish uchun bosing"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các phiên vừa được cập nhật hoặc đang chờ bạn sẽ hiện ở đây."
+            "value" : "Chạm để thay đổi khoảng thời gian gần đây"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近更新或等你处理的会话会显示在这里。"
+            "value" : "轻点以更改“最近”时间范围"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近更新或等你處理的工作階段會顯示在這裡。"
+            "value" : "輕觸以變更最近時間範圍"
           }
         }
       }
     },
-    "recents.empty_title" : {
-      "comment" : "Title of the Recent list on Home when it lists no sessions.",
+    "recents.earlier" : {
+      "comment" : "Section header above older sessions when nothing is recent.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ምንም የቅርብ ጊዜ ክፍለ ጊዜዎች የሉም"
+            "value" : "ከዚህ በፊት"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا توجد جلسات حديثة"
+            "value" : "سابقًا"
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son sessiya yoxdur"
+            "value" : "Daha əvvəl"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Няма скорошни сесии"
+            "value" : "По-рано"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কোনো সাম্প্রতিক সেশন নেই"
+            "value" : "আগের"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nema nedavnih sesija"
+            "value" : "Ranije"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hi ha sessions recents"
+            "value" : "Anteriors"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Žádné nedávné relace"
+            "value" : "Dříve"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen seneste sessioner"
+            "value" : "Tidligere"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine aktuellen Sitzungen"
+            "value" : "Früher"
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ފަހުގެ ސެޝަނެއް ނެތް"
+            "value" : "ކުރިން"
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ཉེ་ཆར་གྱི་ལཱ་ཡུན་མེད།"
+            "value" : "ཁ་སྔ་མ་"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν υπάρχουν πρόσφατες συνεδρίες"
+            "value" : "Παλαιότερα"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No recent sessions"
+            "value" : "Earlier"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay sesiones recientes"
+            "value" : "Anteriores"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiljutisi seansse pole"
+            "value" : "Varem"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هیچ جلسه‌ی اخیری نیست"
+            "value" : "قبل‌تر"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ei viimeaikaisia istuntoja"
+            "value" : "Aiemmin"
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ongar nýggjar setur"
+            "value" : "Fyrr"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune session récente"
+            "value" : "Plus tôt"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אין הפעלות אחרונות"
+            "value" : "קודם לכן"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई हाल का सेशन नहीं"
+            "value" : "इससे पहले"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nema nedavnih sesija"
+            "value" : "Ranije"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincsenek legutóbbi munkamenetek"
+            "value" : "Korábban"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Վերջին նիստեր չկան"
+            "value" : "Ավելի վաղ"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak ada sesi terbaru"
+            "value" : "Sebelumnya"
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engar nýlegar lotur"
+            "value" : "Fyrr"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessuna sessione recente"
+            "value" : "Precedenti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近のセッションはありません"
+            "value" : "それ以前"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "უახლესი სესიები არ არის"
+            "value" : "უფრო ადრე"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "គ្មានសម័យថ្មីៗទេ"
+            "value" : "មុននេះ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 세션 없음"
+            "value" : "이전"
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ບໍ່ມີເຊດຊັນຫຼ້າສຸດ"
+            "value" : "ກ່ອນໜ້ານີ້"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naujausių sesijų nėra"
+            "value" : "Anksčiau"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nav nesenu sesiju"
+            "value" : "Agrāk"
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нема неодамнешни сесии"
+            "value" : "Претходно"
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сүүлийн сесс алга"
+            "value" : "Өмнөх"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiada sesi terbaharu"
+            "value" : "Lebih awal"
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "မကြာသေးမီ ဆက်ရှင်များ မရှိပါ"
+            "value" : "ယခင်က"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen nylige sesjoner"
+            "value" : "Tidligere"
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हालैका सत्रहरू छैनन्"
+            "value" : "अघिल्लो"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen recente sessies"
+            "value" : "Eerder"
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "کوئی حالیہ سیشن نہیں"
+            "value" : "پہلاں"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak ostatnich sesji"
+            "value" : "Wcześniej"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma sessão recente"
+            "value" : "Anteriores"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicio sesiune recentă"
+            "value" : "Mai demult"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет недавних сессий"
+            "value" : "Ранее"
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "මෑත සැසි නැත"
+            "value" : "පෙර"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Žiadne nedávne relácie"
+            "value" : "Skôr"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ni nedavnih sej"
+            "value" : "Starejše"
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuk ka sesione të fundit"
+            "value" : "Më parë"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нема недавних сесија"
+            "value" : "Раније"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inga senaste sessioner"
+            "value" : "Tidigare"
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сессияҳои охирин нестанд"
+            "value" : "Пештар"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่มีเซสชันล่าสุด"
+            "value" : "ก่อนหน้านี้"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soňky sessiýa ýok"
+            "value" : "Ozalky"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son oturum yok"
+            "value" : "Daha önce"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Немає нещодавніх сесій"
+            "value" : "Раніше"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "کوئی حالیہ سیشن نہیں"
+            "value" : "پہلے"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So‘nggi seanslar yo‘q"
+            "value" : "Avvalroq"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không có phiên gần đây"
+            "value" : "Trước đó"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有最近的会话"
+            "value" : "更早"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有最近的工作階段"
+            "value" : "更早"
+          }
+        }
+      }
+    },
+    "recents.nothing_recent" : {
+      "comment" : "Placeholder row when Recent is empty. %@ is the Recent window, such as \"24 hours\" or \"3 days\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ባለፉት %@ ውስጥ ምንም የለም"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا شيء خلال آخر %@"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %@ ərzində heç nə yoxdur"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нищо през последните %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "গত %@ ধরে কিছু নেই"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ništa unazad %@"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Res des de fa %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic za %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet i de seneste %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Sitzungen der letzten %@"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ފާއިތުވި %@ ތެރޭ އެއްވެސް ކަމެއް ނެތް"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཧེ་མ་ %@ ནང་ ག་ནི་ཡང་མེད།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Τίποτα τις τελευταίες %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing in the last %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada desde hace %@"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viimased %@: mitte midagi"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "در %@ گذشته چیزی نیست"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viimeiset %@: ei mitään"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einki seinastu %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien depuis %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין כלום בטווח של %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछले %@ में कुछ नहीं"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ništa unazad %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semmi az elmúlt %@ alatt"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Վերջին %@՝ ոչինչ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada dalam %@ terakhir"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Síðustu %@: ekkert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente da %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去%@のセッションはありません"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ბოლო %@: არაფერი"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "គ្មានអ្វីក្នុងរយៈពេល %@ ចុងក្រោយ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 %@ 동안 세션이 없어요"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ບໍ່ມີຫຍັງໃນ %@ ທີ່ຜ່ານມາ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paskutinės %@: nieko"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pēdējās %@: nekā nav"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ништо во последните %@"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүүлийн %@ хугацаанд юу ч алга"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiada apa-apa dalam %@ lepas"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ပြီးခဲ့သော %@ အတွင်း ဘာမှမရှိပါ"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingenting de siste %@"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पछिल्लो %@ मा केही छैन"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niets in de afgelopen %@"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پچھلے %@ وچ کجھ نہیں"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic przez ostatnie %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada no período de %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic în ultimele %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего за последние %@"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පසුගිය %@ තුළ කිසිවක් නැත"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nič za %@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nič v zadnjem obdobju (%@)"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asgjë për %@"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ништа уназад %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inget de senaste %@"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дар давоми охирин %@ чизе нест"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีอะไรใน %@ ที่ผ่านมา"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soňky %@ içinde hiç zat ýok"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %@ içinde hiçbir şey yok"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого за останні %@"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پچھلے %@ میں کچھ نہیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So‘nggi %@ ichida hech narsa yo‘q"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có gì trong %@ qua"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 %@内没有会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去 %@內沒有工作階段"
           }
         }
       }
@@ -332211,390 +332979,6 @@
         }
       }
     },
-    "recents.show_all_sessions" : {
-      "comment" : "Button at the end of the Recent list on Home; opens All sessions.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ሁሉንም ክፍለ ጊዜዎች ያሳዩ"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "عرض كل الجلسات"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bütün sessiyaları göstər"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показване на всички сесии"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সব সেশন দেখান"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prikaži sve sesije"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra totes les sessions"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit všechny relace"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis alle sessioner"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Sitzungen anzeigen"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ހުރިހާ ސެޝަނެއް ދައްކާ"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ལཱ་ཡུན་ཆ་མཉམ་སྟོན།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εμφάνιση όλων των συνεδριών"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show all sessions"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todas las sesiones"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Näita kõiki seansse"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "نمایش همه‌ی جلسات"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Näytä kaikki istunnot"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vís allar setur"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher toutes les sessions"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הצג את כל ההפעלות"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सभी सेशन दिखाएँ"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prikaži sve sesije"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Összes munkamenet megjelenítése"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ցույց տալ բոլոր նիստերը"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tampilkan semua sesi"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sýna allar lotur"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra tutte le sessioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのセッションを表示"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ყველა სესიის ჩვენება"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បង្ហាញសម័យទាំងអស់"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 세션 보기"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ສະແດງເຊດຊັນທັງໝົດ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodyti visas sesijas"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rādīt visas sesijas"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажи ги сите сесии"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бүх сессийг харуулах"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tunjukkan semua sesi"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ဆက်ရှင်အားလုံး ပြရန်"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis alle sesjoner"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सबै सत्रहरू देखाउनुहोस्"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle sessies tonen"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سارے سیشن وکھاؤ"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż wszystkie sesje"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todas as sessões"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afișează toate sesiunile"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать все сессии"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "සියලු සැසි පෙන්වන්න"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobraziť všetky relácie"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaži vse seje"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shfaq të gjitha sesionet"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажи све сесије"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visa alla sessioner"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Намоиши ҳамаи сессияҳо"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดงเซสชันทั้งหมด"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ähli sessiýalary görkeziň"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tüm oturumları göster"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показати всі сесії"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تمام سیشنز دکھائیں"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Barcha seanslarni ko‘rsatish"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiện tất cả phiên"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示所有会话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示所有工作階段"
-          }
-        }
-      }
-    },
     "recents.show_in_recents" : {
       "comment" : "Session-sheet action that puts a removed session back in the Recent list.",
       "extractionState" : "manual",
@@ -333743,6 +334127,390 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "復原"
+          }
+        }
+      }
+    },
+    "recents.widen_window" : {
+      "comment" : "Subtitle of the placeholder row of an empty Recent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "የቅርብ ጊዜ ክልሉን ለማስፋት ይንኩ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر لتوسيع فترة الحديثة"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son sessiyalar müddətini artırmaq üçün toxunun"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Докоснете, за да увеличите периода за скорошни"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সাম্প্রতিকের সময়সীমা বাড়াতে ট্যাপ করুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodirni da proširiš period nedavnih sesija"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca per ampliar la finestra de recents"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím rozšíříte okno nedávných"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryk for at udvide vinduet for seneste"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe, um den Zeitraum „Zuletzt“ zu verlängern"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ފަހުގެ މުއްދަތު ދިގުކުރަން ފިތާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཉེ་ཆར་གྱི་དུས་ཡུན་ རྒྱ་བསྐྱེད་ནི་ལུ་ ཨེབ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πατήστε για να διευρύνετε το παράθυρο πρόσφατων"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to widen the Recent window"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para ampliar la ventana de recientes"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puuduta, et pikendada hiljutiste ajavahemikku"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای افزایش بازه‌ی اخیر ضربه بزنید"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napauta pidentääksesi viimeaikaisten aikaikkunaa"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trýst fyri at víðka nýliga tíðarskeiðið"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour élargir la période récente"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הקש כדי להרחיב את חלון האחרונות"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल की अवधि बढ़ाने के लिए टैप करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodirni za proširenje razdoblja nedavnih"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppints a legutóbbi időablak bővítéséhez"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Հպեք՝ վերջինների ժամանակահատվածը մեծացնելու համար"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk untuk memperluas Rentang Terbaru"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ýttu til að lengja tímabil nýlegra"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca per ampliare la finestra dei recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップして最近の期間を延長"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "შეეხეთ „უახლესის“ პერიოდის გასაზრდელად"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចដើម្បីពង្រីករយៈពេលថ្មីៗ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭하여 최근 기간 늘리기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ແຕະເພື່ອຂະຫຍາຍຊ່ວງເວລາຫຼ້າສຸດ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bakstelėkite, kad pailgintumėte naujausių laikotarpį"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pieskaries, lai paildzinātu nesenības periodu"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Допрете за да го зголемите периодот за неодамнешни"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сүүлийн үеийн хугацааг уртасгахын тулд товшино уу"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketik untuk melanjutkan tempoh terkini"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "မကြာသေးမီ ကာလကို တိုးရန် တို့ပါ"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trykk for å utvide tidsvinduet for nylige"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हालको अवधि बढाउन ट्याप गर्नुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik om de Recent-periode te verlengen"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالیہ دا وقفہ ودھاؤن لئی دباؤ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij, aby wydłużyć okno ostatnich"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para ampliar a janela de recentes"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atinge pentru a extinde fereastra Recente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы увеличить период «Недавних»"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මෑත කාල පරාසය දීර්ඝ කිරීමට තට්ටු කරන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťuknutím rozšírite okno nedávnych"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapnite za razširitev okna nedavnih"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prek për të zgjeruar dritaren e kohës së fundit"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додирните да проширите прозор недавних"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck för att utöka tidsfönstret för senaste"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Барои дароз кардани фосилаи охирин зер кунед"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แตะเพื่อขยายช่วงเวลาล่าสุด"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soňky wagt aralygyny giňeltmek üçin basyň"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son Aralığını genişletmek için dokun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Торкніться, щоб збільшити період «Нещодавніх»"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالیہ مدت بڑھانے کے لیے تھپتھپائیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So‘nggilar oynasini kengaytirish uchun bosing"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm để mở rộng khoảng thời gian gần đây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点以扩大“最近”时间范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕觸以擴大最近時間範圍"
           }
         }
       }

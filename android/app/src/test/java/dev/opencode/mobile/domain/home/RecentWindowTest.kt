@@ -6,6 +6,7 @@ import dev.opencode.mobile.domain.preferences.InMemoryPreferences
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
@@ -23,6 +24,14 @@ class RecentWindowTest {
         // The time-ladder's Recent section uses the same options.
         assertEquals(RecentWindow.OPTIONS_HOURS, HomeSessionLadder.ALLOWED_WINDOW_HOURS)
         assertEquals(24, HomeSessionLadder.DEFAULT_WINDOW_HOURS)
+    }
+
+    @Test
+    fun isLongest_onlyForThreeDays() {
+        assertTrue(RecentWindow.isLongest(72))
+        listOf(4, 12, 24).forEach { assertFalse(RecentWindow.isLongest(it)) }
+        // An unknown value reads as the default, 24 hours.
+        assertFalse(RecentWindow.isLongest(96))
     }
 
     @Test

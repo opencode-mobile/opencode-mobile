@@ -10,6 +10,9 @@ struct SessionListGalleryView: View {
     @State private var listMode: SessionListGalleryMode = .timeLadder
     /// Sessions swiped out of Recents in this gallery.
     @State private var removals: [String: RecentsRemoval] = [:]
+    /// Every sample is days old and idle, so Recent is empty (#1217).
+    @State private var quiet = false
+    @State private var showRecentWindowPicker = false
 
     private var mode: SessionListMode {
         switch listMode {
@@ -31,7 +34,7 @@ struct SessionListGalleryView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             SessionList(
-                sessions: sessionListGallerySamples,
+                sessions: quiet ? sessionListGalleryQuietSamples : sessionListGallerySamples,
                 filterTabs: filterTabs,
                 selectedFilterId: selectedFilterId,
                 onOpenProjectPicker: { showProjectPicker = true },
@@ -49,8 +52,10 @@ struct SessionListGalleryView: View {
                         removedAtMs: Int64(Date().timeIntervalSince1970 * 1000)
                     )
                 },
-                onShowAllSessions: { listMode = .allSessions }
+                onShowAllSessions: { listMode = .allSessions },
+                onChangeRecentWindow: { showRecentWindowPicker = true }
             )
+            .openCodeRecentWindowPicker(isPresented: $showRecentWindowPicker)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     OpenCodeChoiceBadge(
@@ -79,6 +84,7 @@ struct SessionListGalleryView: View {
                             action: { listMode = option }
                         )
                     }
+                    OpenCodeChoiceBadge(label: .verbatim("Quiet"), selected: quiet, action: { quiet.toggle() })
                     if !removals.isEmpty {
                         OpenCodeChoiceBadge(label: .verbatim("Reset"), selected: false, action: { removals = [:] })
                     }
@@ -230,3 +236,22 @@ private let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
     SessionListGalleryView()
         .openCodeTheme()
 }
+
+/// The samples days old and idle: nothing is recent.
+private let sessionListGalleryQuietSamples: [SessionListSession] = {
+    let now = Int64(Date().timeIntervalSince1970 * 1000)
+    return sessionListGallerySamples.enumerated().map { index, sample in
+        SessionListSession(
+            id: sample.id,
+            title: sample.title,
+            worktree: sample.worktree,
+            letter: sample.letter,
+            letterAccent: sample.letterAccent,
+            subtitle: sample.subtitle,
+            status: .idle,
+            caption: "\(index + 3)d ago",
+            updatedAtEpochMs: now - Int64(index + 3) * 86_400_000,
+            projectName: sample.projectName
+        )
+    }
+}()

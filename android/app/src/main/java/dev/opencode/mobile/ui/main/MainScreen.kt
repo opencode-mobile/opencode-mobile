@@ -114,6 +114,7 @@ import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutRules
 import dev.opencode.mobile.ui.keyboard.SessionStepDirection
 import dev.opencode.mobile.ui.sessionchat.SessionConnectionStatus
+import dev.opencode.mobile.ui.settings.RecentWindowPickerSheet
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.worktrees.WorktreesTags
@@ -1042,6 +1043,8 @@ internal fun HomeProjectsContent(
     onProjectPickerShownChange: (Boolean) -> Unit = {},
     /** Height of the list's floating dock, so Home's snackbar sits above it. */
     onDockHeightChange: (Dp) -> Unit = {},
+    /** A pick in the Recent window picker an empty Recent opens; the window is global (#1217). */
+    onRecentWindowHoursChange: (Int) -> Unit = HomeDisplayPreferences::updateRecentWindowHours,
     modifier: Modifier = Modifier,
 ) {
     // Rows exactly as the list renders them for the selected filter; read by Ctrl+Tab stepping.
@@ -1091,6 +1094,10 @@ internal fun HomeProjectsContent(
         val worktreeTabs = SessionListHomeChrome.worktreeTabs(chromeProjects, text, worktreesEnabled)
         var showProjectPicker by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(showProjectPicker) { onProjectPickerShownChange(showProjectPicker) }
+        // An empty Recent opens the Recent window picker over Home (#1217).
+        var showRecentWindowPicker by rememberSaveable { mutableStateOf(false) }
+        val listGrouping =
+            (grouping as? SessionListGrouping.Recents)?.copy(onChangeRecentWindow = { showRecentWindowPicker = true }) ?: grouping
         var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
         // An older scope id (an added path) reads as the project that path now belongs to, and
         // so does a worktree scope while worktrees are off.
@@ -1222,7 +1229,7 @@ internal fun HomeProjectsContent(
             loadingMore = grouping !is SessionListGrouping.Recents && loadingMoreScopeId == resolvedFilterId,
             canLoadMore = grouping !is SessionListGrouping.Recents && canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
             onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
-            grouping = grouping,
+            grouping = listGrouping,
             onDockHeightChange = onDockHeightChange,
             modifier = Modifier.fillMaxSize(),
             emptyContent =
@@ -1231,6 +1238,13 @@ internal fun HomeProjectsContent(
                 } else {
                     null
                 },
+        )
+        RecentWindowPickerSheet(
+            visible = showRecentWindowPicker,
+            selectedHours = HomeDisplayPreferences.recentWindowHours,
+            analyticsScreenId = ProductAnalytics.Screen.HOME,
+            onSelect = onRecentWindowHoursChange,
+            onDismiss = { showRecentWindowPicker = false },
         )
         OpenCodeBottomSheet(
             visible = showProjectPicker,

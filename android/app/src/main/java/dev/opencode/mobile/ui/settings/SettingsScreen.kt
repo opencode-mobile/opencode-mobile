@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +29,6 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
 import dev.opencode.mobile.SupportLinks
 import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
-import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
@@ -42,7 +39,6 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.ThemeManager
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
@@ -58,8 +54,6 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
-import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
-import dev.opencode.mobile.ui.components.openCodeBottomSheetScrollTarget
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
 
@@ -606,41 +600,13 @@ fun SettingsScreen(
         }
     }
 
-    OpenCodeBottomSheet(
+    RecentWindowPickerSheet(
         visible = showRecentWindowPicker,
-        title = stringResource(R.string.settings_recent_window_title),
-        scrollTargetKey = recentWindowHours,
-        onDismissRequest = {
-            ProductAnalytics.logUserAction(
-                screenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
-                actionId = ProductAnalytics.Action.RECENT_WINDOW_DISMISS,
-            )
-            showRecentWindowPicker = false
-        },
-    ) {
-        Text(
-            text = stringResource(R.string.settings_recent_window_message),
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-base"),
-            modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 8.dp),
-        )
-        HomeSessionLadder.ALLOWED_WINDOW_HOURS.forEach { hours ->
-            OpenCodeBottomSheetEntry(
-                title = recentWindowHoursLabel(hours).resolve(),
-                selected = hours == recentWindowHours,
-                modifier = Modifier.openCodeBottomSheetScrollTarget(hours),
-                onClick = {
-                    ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
-                        actionId = ProductAnalytics.Action.RECENT_WINDOW_SELECT_HOURS,
-                        parameters = mapOf(ProductAnalytics.Param.HOURS to hours.toString()),
-                    )
-                    onRecentWindowHoursChange(hours)
-                    showRecentWindowPicker = false
-                },
-            )
-        }
-    }
+        selectedHours = recentWindowHours,
+        analyticsScreenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
+        onSelect = onRecentWindowHoursChange,
+        onDismiss = { showRecentWindowPicker = false },
+    )
 
     OpenCodeBottomSheet(
         visible = showTimelineStylePicker,
@@ -841,16 +807,6 @@ internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
     }
 
 /** "4 hours" or "3 days" for the Recent Window picker and its row. */
-internal fun recentWindowHoursLabel(hours: Int): UiText {
-    val sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
-    // Whole days past one day read as days; 24 hours stays "24 hours".
-    return if (sanitized > 24 && sanitized % 24 == 0) {
-        UiText.plural(R.plurals.settings_recent_window_days, sanitized / 24)
-    } else {
-        UiText.plural(R.plurals.settings_recent_window_hours, sanitized)
-    }
-}
-
 private fun logSettingsAction(actionId: String) {
     ProductAnalytics.logUserAction(
         screenId = ProductAnalytics.Screen.SETTINGS,

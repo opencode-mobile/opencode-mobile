@@ -99,4 +99,27 @@ nonisolated enum RecentsMembership {
             .filter { qualifies($0.candidate, cutoffEpochMs: cutoff) }
             .map(\.item)
     }
+
+    /// What an empty Recent lists under Earlier (#1217): the newest `limit` sessions that are out
+    /// of Recent by age alone, updated before the window and not needing attention. Sessions
+    /// removed from Recents but still inside the window stay out, as do sessions with no update
+    /// time.
+    static func earlier<Item>(
+        _ items: [Item],
+        candidate: (Item) -> RecentsCandidate,
+        windowHours: Int,
+        nowEpochMs: Int64,
+        limit: Int = 3
+    ) -> [Item] {
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: windowHours, nowEpochMs: nowEpochMs)
+        return items.enumerated()
+            .compactMap { entry -> (index: Int, item: Item, updated: Int64)? in
+                let candidate = candidate(entry.element)
+                guard !candidate.isAttention, let updated = candidate.updatedAtEpochMs, updated < cutoff else { return nil }
+                return (entry.offset, entry.element, updated)
+            }
+            .sorted { $0.updated != $1.updated ? $0.updated > $1.updated : $0.index < $1.index }
+            .prefix(max(limit, 0))
+            .map(\.item)
+    }
 }

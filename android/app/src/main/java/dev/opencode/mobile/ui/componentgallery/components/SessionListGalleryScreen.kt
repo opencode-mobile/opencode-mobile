@@ -41,11 +41,14 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
     // Home style and screen the list draws (#1217), and sessions swiped out of Recents here.
     var listMode by rememberSaveable { mutableStateOf(SessionListGalleryMode.TimeLadder) }
     var removedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    val clockEpochMs = remember(listMode, removedIds) { System.currentTimeMillis() }
+    // Quiet: every sample idle and days old, so Recents shows its empty state with Earlier rows.
+    var quiet by rememberSaveable { mutableStateOf(false) }
+    val clockEpochMs = remember(listMode, removedIds, quiet) { System.currentTimeMillis() }
     val samples =
-        remember(listMode, removedIds, clockEpochMs) {
+        remember(listMode, removedIds, clockEpochMs, quiet) {
             val cutoff = RecentWindow.cutoffEpochMs(RecentWindow.DEFAULT_HOURS, clockEpochMs)
-            sessionListGallerySamples.map { session ->
+            val base = if (quiet) sessionListGallerySamples.map(::quietGallerySample) else sessionListGallerySamples
+            base.map { session ->
                 // All sessions labels a removal while the session is in the window.
                 session.copy(removedFromRecents = session.id in removedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
             }
@@ -138,6 +141,7 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
                         onClick = { listMode = option },
                     )
                 }
+                OpenCodeChoiceBadge(label = "Quiet", selected = quiet, onClick = { quiet = !quiet })
                 if (removedIds.isNotEmpty()) {
                     OpenCodeChoiceBadge(label = "Reset", selected = false, onClick = { removedIds = emptySet() })
                 }
@@ -287,6 +291,20 @@ private val sessionListGallerySamples: List<SessionListSession>
             ),
         )
     }
+
+/** [session] as a quiet scope has it: idle and four days older, so nothing is recent. */
+private fun quietGallerySample(session: SessionListSession): SessionListSession =
+    session.copy(
+        status = SessionListStatus.Idle,
+        isBusy = false,
+        isUnseenFinish = false,
+        statusStale = false,
+        retryAttempt = null,
+        updatedAtEpochMs = session.updatedAtEpochMs?.minus(GALLERY_QUIET_AGE_MS),
+        caption = UiText.verbatim("4d ago"),
+    )
+
+private const val GALLERY_QUIET_AGE_MS = 4 * 86_400_000L
 
 private val sessionListGalleryFilterTabs =
     listOf(

@@ -16,6 +16,9 @@ object RecentWindow {
      */
     fun migrate(savedHours: Int): Int = if (savedHours in OPTIONS_HOURS) savedHours else DEFAULT_HOURS
 
+    /** [hours] is the longest option, so an empty Recent offers to change the window, not widen it. */
+    fun isLongest(hours: Int): Boolean = migrate(hours) == OPTIONS_HOURS.max()
+
     /** Updates at or after this moment are inside the window ending at [nowEpochMs]. */
     fun cutoffEpochMs(
         hours: Int,

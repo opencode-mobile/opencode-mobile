@@ -19,6 +19,8 @@ struct ProjectListHomeView: View {
     /// A New session draft's Project sheet opened Add project; it takes the added path.
     @State private var draftAddProjectCallback: (@MainActor (String) -> Void)?
     @State private var showProjectPicker = false
+    /// The Recent window picker, opened from an empty Recent (#1217).
+    @State private var showRecentWindowPicker = false
     /// Expanded project, Show all and Edit in the project picker; reset on every open.
     @State private var projectPickerState = HomeProjectPickerState()
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
@@ -1639,8 +1641,10 @@ struct ProjectListHomeView: View {
                 viewModel.removeFromRecents(sessionId: session.id, title: session.title)
             },
             onShowAllSessions: { openAllSessions() },
+            onChangeRecentWindow: { showRecentWindowPicker = true },
             emptyContent: { NoProjectsEmptyState() }
         )
+        .openCodeRecentWindowPicker(isPresented: $showRecentWindowPicker)
         .onChange(of: homeDisplayPreferences.homeStyle) { _, style in
             if style == .timeLadder { closeAllSessions() }
         }

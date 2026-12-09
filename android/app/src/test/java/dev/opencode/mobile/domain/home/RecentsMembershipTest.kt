@@ -102,4 +102,53 @@ class RecentsMembershipTest {
 
         assertEquals(listOf("dated"), select(rows))
     }
+
+    private fun earlier(
+        rows: List<RecentsRowFacts>,
+        windowHours: Int = 24,
+        limit: Int = RecentsMembership.EARLIER_LIMIT,
+    ): List<String> =
+        RecentsMembership
+            .earlier(rows = rows, facts = { it }, windowHours = windowHours, nowEpochMs = now, limit = limit)
+            .map { it.id }
+
+    @Test
+    fun earlier_listsAtMostTheLimitNewestFirst() {
+        val rows = listOf(row("d", 90), row("a", 30), row("c", 70), row("b", 50), row("e", 100))
+
+        assertEquals(listOf("a", "b", "c"), earlier(rows))
+        assertEquals(listOf("a"), earlier(rows, limit = 1))
+    }
+
+    @Test
+    fun earlier_leavesOutRowsInsideTheWindow() {
+        val rows = listOf(row("in", 2), row("edge", 24), row("out", 25))
+
+        assertEquals(listOf("out"), earlier(rows, windowHours = 24))
+    }
+
+    @Test
+    fun earlier_leavesOutAttentionRows() {
+        val rows =
+            listOf(
+                row("running", 40, running = true),
+                row("unseen", 41, unseen = true),
+                row("input", 42, needsInput = true),
+                row("quiet", 50),
+            )
+
+        assertEquals(listOf("quiet"), earlier(rows))
+    }
+
+    @Test
+    fun earlier_leavesOutRowsWithNoUpdateTime() {
+        val rows = listOf(RecentsRowFacts(id = "undated", updatedAtEpochMs = null), row("old", 30))
+
+        assertEquals(listOf("old"), earlier(rows))
+    }
+
+    @Test
+    fun earlier_isEmptyWhenEverythingIsRecent() {
+        assertTrue(earlier(listOf(row("a", 1), row("b", 2))).isEmpty())
+    }
 }

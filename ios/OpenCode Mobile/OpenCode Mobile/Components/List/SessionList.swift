@@ -194,11 +194,36 @@ enum SessionListMode: Hashable {
 }
 
 enum SessionListRecentsCopy {
-    static let showAll: OpenCodeText = "recents.show_all_sessions"
-    static let empty: OpenCodeText = "recents.empty_title"
-    static let emptyMessage: OpenCodeText = "recents.empty_message"
+    static let allSessions: OpenCodeText = "recents.all_sessions_title"
+    static let recentTitle: OpenCodeText = "session_list.section.recent"
+    static let allSessionsSubtitle: OpenCodeText = "recents.all_sessions_subtitle"
+    static let earlier: OpenCodeText = "recents.earlier"
+    static let widenWindow: OpenCodeText = "recents.widen_window"
+    static let changeWindow: OpenCodeText = "recents.change_window"
     static let remove: OpenCodeText = "recents.remove"
     static let removedLabel: OpenCodeText = "recents.removed_label"
+
+    /// "Nothing in the last 24 hours": the placeholder row of an empty Recent.
+    static func nothingRecent(windowHours: Int) -> OpenCodeText {
+        let window = SettingsView.recentWindowHoursLabel(windowHours).resolved
+        return OpenCodeText(LocalizedStringResource(
+            "recents.nothing_recent",
+            defaultValue: "Nothing in the last \(window)",
+            comment: "Placeholder row when Recent is empty. The argument is the Recent window, such as \"24 hours\" or \"3 days\"."
+        ))
+    }
+}
+
+/// When the RECENT header also links to All sessions (#1217).
+enum SessionListRecentsLink {
+    /// The All sessions row at the end of Recent would sit behind the dock with the list at its
+    /// top: its bottom in list content (nil when it is not laid out, far down a long list) is
+    /// below the space above the dock. False until the list has a height.
+    static func showsHeaderLink(endRowMaxY: CGFloat?, viewportHeight: CGFloat, dockHeight: CGFloat) -> Bool {
+        guard viewportHeight > 0 else { return false }
+        guard let endRowMaxY else { return true }
+        return endRowMaxY > viewportHeight - dockHeight
+    }
 }
 
 /// When Home's list asks for older sessions (#981).
@@ -518,8 +543,10 @@ struct SessionList<EmptyContent: View>: View {
     let mode: SessionListMode
     /// Swipe left on a Recent row (Recents mode).
     let onRemoveFromRecents: ((SessionListSession) -> Void)?
-    /// The button at the end of Recent, and in its empty state (Recents mode).
+    /// The All sessions row at the end of Recent, and in its empty state (Recents mode).
     let onShowAllSessions: (() -> Void)?
+    /// The placeholder row of an empty Recent opens the Recent window picker (Recents mode).
+    let onChangeRecentWindow: (() -> Void)?
     let emptyContent: EmptyContent
 
     /// Rows from the end of the list whose appearance calls `onNearEnd`.
@@ -539,6 +566,9 @@ struct SessionList<EmptyContent: View>: View {
     /// Near-end rows on screen, by filter id and session id.
     @State private var shownNearEndRows: Set<SessionListNearEndRow> = []
     @State private var visibleRows = SessionListVisibleRows()
+    /// List height, and where the All sessions row ends in list content (#1217).
+    @State private var listHeight: CGFloat = 0
+    @State private var recentsEndRowMaxY: CGFloat?
 
     init(
         sessions: [SessionListSession],
@@ -568,6 +598,7 @@ struct SessionList<EmptyContent: View>: View {
         mode: SessionListMode = .timeLadder,
         onRemoveFromRecents: ((SessionListSession) -> Void)? = nil,
         onShowAllSessions: (() -> Void)? = nil,
+        onChangeRecentWindow: (() -> Void)? = nil,
         @ViewBuilder emptyContent: () -> EmptyContent = { EmptyView() }
     ) {
         self.sessions = sessions
@@ -597,6 +628,7 @@ struct SessionList<EmptyContent: View>: View {
         self.mode = mode
         self.onRemoveFromRecents = onRemoveFromRecents
         self.onShowAllSessions = onShowAllSessions
+        self.onChangeRecentWindow = onChangeRecentWindow
         self.emptyContent = emptyContent()
         _incomingFilterId = State(initialValue: selectedFilterId)
         _incomingScopeTab = State(initialValue: selectedScopeTab?.id == selectedFilterId ? selectedScopeTab : nil)
@@ -658,6 +690,7 @@ struct SessionList<EmptyContent: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpenCodeColors.backgroundBase)
         .preference(key: SessionListDockHeightKey.self, value: dockHeight)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { listHeight = $0 }
         .accessibilityIdentifier("homeContent")
         .onDisappear {
             onDisplayedSessionsChange?([])
@@ -743,15 +776,9 @@ struct SessionList<EmptyContent: View>: View {
                 }
             } else if mode.isRecents, recentsIsEmpty(visible) {
                 ScrollView {
-                    OpenCodeEmptyState(
-                        title: SessionListRecentsCopy.empty,
-                        message: SessionListRecentsCopy.emptyMessage,
-                        icon: .clock,
-                        primaryAction: onShowAllSessions.map { show in
-                            OpenCodeEmptyStateAction(title: SessionListRecentsCopy.showAll, action: show)
-                        }
-                    )
-                    .frame(maxWidth: .infinity, minHeight: 420)
+                    LazyVStack(spacing: 0) {
+                        recentsEmptyContent(visible, filterId: filterId)
+                    }
                     .padding(.bottom, bottomClearance)
                     .accessibilityIdentifier("sessionListRecentsEmpty")
                 }
@@ -851,7 +878,7 @@ struct SessionList<EmptyContent: View>: View {
 
     @ViewBuilder
     private func recentStack(_ section: HomeSessionLadderSection<SessionListSession>, filterId: String, nearEnd: Set<String>) -> some View {
-        OpenCodeSectionHeader(title: .localized(section.title))
+        OpenCodeSectionHeader(title: .localized(section.title), trailing: recentHeaderTrailing)
 
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: true, filterId: filterId, nearEnd: nearEnd)
@@ -862,12 +889,70 @@ struct SessionList<EmptyContent: View>: View {
                 )
         }
 
-        if mode.isRecents, let onShowAllSessions {
-            OpenCodeButton(variant: .fullWidthText(title: SessionListRecentsCopy.showAll), contrast: .low, action: onShowAllSessions)
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .accessibilityIdentifier("sessionListShowAllSessions")
+        if mode.isRecents {
+            allSessionsRow
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
+                    recentsEndRowMaxY = maxY
+                }
+                .onDisappear { recentsEndRowMaxY = nil }
         }
+    }
+
+    /// RECENT's "All sessions" link, while the All sessions row would sit behind the dock.
+    private var recentHeaderTrailing: OpenCodeSectionHeaderTrailing? {
+        guard mode.isRecents, let onShowAllSessions,
+              SessionListRecentsLink.showsHeaderLink(
+                  endRowMaxY: recentsEndRowMaxY,
+                  viewportHeight: listHeight,
+                  dockHeight: dockHeight
+              )
+        else { return nil }
+        return .action(SessionListRecentsCopy.allSessions, onShowAllSessions)
+    }
+
+    /// Ends Recent, and the empty Recent: opens All sessions.
+    @ViewBuilder
+    private var allSessionsRow: some View {
+        if let onShowAllSessions {
+            OpenCodeListItem(
+                title: SessionListRecentsCopy.allSessions,
+                subtitle: SessionListRecentsCopy.allSessionsSubtitle,
+                startDecorator: .iconCircle(.list),
+                accessory: .disclosure,
+                action: onShowAllSessions
+            )
+            .padding(.top, 8)
+            .accessibilityIdentifier("sessionListShowAllSessions")
+        }
+    }
+
+    /// An empty Recent (#1217): RECENT with a placeholder row that opens the Recent window
+    /// picker, the newest older sessions under EARLIER, then All sessions.
+    @ViewBuilder
+    private func recentsEmptyContent(_ visible: [SessionListSession], filterId: String) -> some View {
+        let windowHours = homeDisplayPreferences.recentWindowHours
+        let widest = windowHours >= (RecentWindow.optionsHours.last ?? windowHours)
+        let earlier = RecentsMembership.earlier(
+            visible,
+            candidate: \.recentsCandidate,
+            windowHours: windowHours,
+            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle)
+        OpenCodeListItem(
+            title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
+            subtitle: widest ? SessionListRecentsCopy.changeWindow : SessionListRecentsCopy.widenWindow,
+            startDecorator: .iconCircle(.clock),
+            action: onChangeRecentWindow
+        )
+        .accessibilityIdentifier("sessionListRecentsNothing")
+        if !earlier.isEmpty {
+            OpenCodeSectionHeader(title: SessionListRecentsCopy.earlier)
+            ForEach(earlier, id: \.id) { session in
+                sessionRow(session, showStatusDot: false, filterId: filterId, nearEnd: [])
+            }
+        }
+        allSessionsRow
     }
 
     @ViewBuilder
@@ -993,6 +1078,8 @@ private struct SessionListFeedLayer: Identifiable, Equatable {
 
 private let sessionListTopAnchorID = "session-list-top"
 private let sessionListViewportSpace = "session-list-viewport"
+/// The list's scrolled content, so a row's place in it does not move with the scroll.
+private let sessionListContentSpace = "session-list-content"
 
 /// Frame of the selected row in the list viewport; nil while it is not laid out.
 private struct SessionListSelectedRowFrameKey: PreferenceKey {
@@ -1291,6 +1378,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
                     }
                 }
                 .openCodeFocusGroup(.vertical)
+                .coordinateSpace(name: sessionListContentSpace)
                 Color.clear.frame(height: bottomSpacer)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

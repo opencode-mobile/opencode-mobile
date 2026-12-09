@@ -92,35 +92,7 @@ struct SettingsView: View {
             WhatsNewHistoryView()
         }
         .typeErased()
-        .openCodeBottomSheet(
-            isPresented: recentWindowPickerBinding,
-            title: "settings.recent_window.title",
-            scrollTargetID: "hours-\(homeDisplayPreferences.recentWindowHours)"
-        ) {
-            Text("settings.recent_window.message")
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .openCodeBottomSheetContentInset()
-                .padding(.bottom, 8)
-
-            ForEach(HomeSessionLadder.allowedWindowHours, id: \.self) { hours in
-                OpenCodeBottomSheetEntry(
-                    title: Self.recentWindowHoursLabel(hours),
-                    selected: hours == homeDisplayPreferences.recentWindowHours,
-                    action: {
-                        ProductAnalytics.logUserAction(
-                            screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                            actionId: ProductAnalytics.Action.recentWindowSelectHours,
-                            parameters: [ProductAnalytics.Param.hours: String(hours)]
-                        )
-                        homeDisplayPreferences.setRecentWindowHours(hours)
-                        showRecentWindowPicker = false
-                    }
-                )
-                .id("hours-\(hours)")
-            }
-        }
+        .openCodeRecentWindowPicker(isPresented: recentWindowPickerBinding)
         .openCodeBottomSheet(isPresented: $showTimelineStylePicker, title: "settings.timeline_style.title") {
             ForEach(SessionChatTimelineStyle.allCases, id: \.self) { style in
                 OpenCodeBottomSheetEntry(
