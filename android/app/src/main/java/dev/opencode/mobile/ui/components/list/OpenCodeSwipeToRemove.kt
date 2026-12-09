@@ -1,5 +1,9 @@
 package dev.opencode.mobile.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,22 +20,39 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import kotlinx.coroutines.flow.drop
+
+/** Travel at which the swipe arms; releasing beyond it removes the row. Matches iOS. */
+private val SwipeToRemoveThreshold = 96.dp
+
+/** Travel over which the action label fades in. Matches iOS. */
+private val SwipeToRemoveLabelFade = 48.dp
 
 /**
  * A row that a swipe toward the start removes from a list it does not delete from, such as Remove
  * from Recents (#1217). Only end-to-start swipes act; the revealed background names the action in
- * [label]. Screen readers get the same action as a custom action. [onRemove] runs once per swipe;
- * the row settles back so a list that keeps it (or brings it back with Undo) shows it in place.
+ * [label]. Past [SwipeToRemoveThreshold] the swipe arms: the fill cross-fades to the warning colour
+ * and a haptic marks it; releasing there (or flinging) slides the row out. Screen readers get the
+ * same action as a custom action. [onRemove] runs once per swipe; the row settles back so a list
+ * that keeps it (or brings it back with Undo) shows it in place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,13 +64,41 @@ fun OpenCodeSwipeToRemove(
     content: @Composable () -> Unit,
 ) {
     val currentOnRemove by rememberUpdatedState(onRemove)
-    val state = rememberSwipeToDismissBoxState()
+    val thresholdPx = with(LocalDensity.current) { SwipeToRemoveThreshold.toPx() }
+    val labelFadePx = with(LocalDensity.current) { SwipeToRemoveLabelFade.toPx() }
+    val state = rememberSwipeToDismissBoxState(positionalThreshold = { thresholdPx })
+    val haptic = LocalHapticFeedback.current
+
+    val armed by remember(state) {
+        derivedStateOf { state.targetValue == SwipeToDismissBoxValue.EndToStart }
+    }
+    LaunchedEffect(state) {
+        // Only while the finger drives it: not when the row slides out or settles back.
+        snapshotFlow { armed }.drop(1).collect { isArmed ->
+            if (state.currentValue != SwipeToDismissBoxValue.Settled) return@collect
+            haptic.performHapticFeedback(
+                if (isArmed) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+            )
+        }
+    }
     LaunchedEffect(state.currentValue) {
         if (state.currentValue == SwipeToDismissBoxValue.EndToStart) {
             currentOnRemove()
             state.snapTo(SwipeToDismissBoxValue.Settled)
         }
     }
+
+    val armSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+    val armProgress by animateFloatAsState(if (armed) 1f else 0f, armSpring, label = "swipeArm")
+    val fill by animateColorAsState(
+        if (armed) openCodeColor("warning") else openCodeColor("surface-raised-base"),
+        label = "swipeFill",
+    )
+    val tint by animateColorAsState(
+        if (armed) openCodeColor("icon-invert-base") else openCodeColor("text-strong"),
+        label = "swipeTint",
+    )
+
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = false,
@@ -74,21 +123,25 @@ fun OpenCodeSwipeToRemove(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(openCodeColor("surface-raised-base"))
+                        .graphicsLayer {
+                            val travel = -(runCatching { state.requireOffset() }.getOrDefault(0f))
+                            alpha = (travel / labelFadePx).coerceIn(0f, 1f)
+                        }.background(fill)
                         .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = openCodeColor("text-strong"),
-                )
                 Icon(
                     imageVector = OpenCodeIcons.Close,
                     contentDescription = null,
-                    tint = openCodeColor("icon-strong-base"),
-                    modifier = Modifier.size(18.dp),
+                    tint = tint,
+                    modifier = Modifier.size(18.dp).scale(1f + 0.15f * armProgress),
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tint,
+                    maxLines = 1,
                 )
             }
         },
