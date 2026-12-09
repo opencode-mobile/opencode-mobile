@@ -11,7 +11,7 @@ struct TerminalView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
     @State private var viewModel: TerminalViewModel
     @State private var emulatorController = TerminalEmulatorController()
     @State private var selectTextTarget: SessionChatSelectTextTarget?
@@ -108,7 +108,8 @@ struct TerminalView: View {
                 onResize: { cols, rows in
                     viewModel.resize(cols: cols, rows: rows)
                 },
-                onOpenLink: { url in openURL(url) }
+                // Terminal output is untrusted: its links open as web pages only.
+                onOpenLink: { url in externalOpener.request(.web(url)) }
             )
             .openCodeTextScale(.code)
             TerminalControlStrip(onSend: emit)

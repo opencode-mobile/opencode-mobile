@@ -8,6 +8,8 @@ public nonisolated enum DiagnosticLogArea: String, Codable, Sendable, CaseIterab
     case chat
     case hang
     case connection
+    /// Links and Settings pages handed to the system.
+    case external
 }
 
 public nonisolated enum DiagnosticLogLevel: String, Codable, Sendable, CaseIterable {

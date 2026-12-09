@@ -28,3 +28,15 @@ struct ExternalLinkPolicyTests {
         #expect(ExternalLinkPolicy.isOpenable(URL(string: "sms:5551234")!) == false)
     }
 }
+
+struct ExternalSystemLinkPolicyTests {
+    @Test(arguments: ["https://example.com", "http://example.com", "mailto:someone@example.com", "tel:5551234", "MAILTO:someone@example.com"])
+    func aPageHandsOffWebMailAndPhoneLinks(_ raw: String) throws {
+        #expect(ExternalLinkPolicy.isSystemLink(try #require(URL(string: raw))))
+    }
+
+    @Test(arguments: ["sms:5551234", "file:///etc/hosts", "shortcuts://run-shortcut?name=x", "example-app://open", "/relative"])
+    func otherSchemesAreDropped(_ raw: String) throws {
+        #expect(ExternalLinkPolicy.isSystemLink(try #require(URL(string: raw))) == false)
+    }
+}
