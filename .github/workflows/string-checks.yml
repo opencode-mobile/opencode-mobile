@@ -48,6 +48,8 @@ jobs:
             android/app/src/lab/**
             android/hexcode/src/main/**
             android/opencode-kit/src/main/**
+            # Swift that opens links or Settings, checked by check-external-launch.mjs.
+            ios/OpenCode Mobile/OpenCode Mobile Notifications/**
             scripts/check-external-launch.mjs
             scripts/check-external-launch.test.mjs
             scripts/check-string-keys.mjs

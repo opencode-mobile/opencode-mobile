@@ -8,6 +8,8 @@
 //                              rememberGuardedLauncher(contract) { … } for a picker, a save dialog, a permission prompt
 //   Android (Hex Code)         LocalHexExternalOpener.current.open(ExternalTarget.…)
 //                              rememberHexGuardedLauncher(contract) { … }
+//   iOS (both apps)            @Environment(\.externalOpener) and request(.web(url)), .appSettings or .notificationSettings;
+//                              `openURL(url)` from the environment also goes through the opener
 //
 // Each language has its own rules and its own short list of files that may break them (the launcher itself).
 // Comments are not checked. Tests are not checked: they throw these exceptions on purpose.
@@ -25,6 +27,10 @@ const KOTLIN_LAUNCHER = "android/opencode-kit/src/main/java/dev/opencode/mobile/
 const KOTLIN_OPENER = "android/app/src/main/java/dev/opencode/mobile/platform/ExternalOpener.kt";
 const KOTLIN_GUARDED_LAUNCHER = "android/app/src/main/java/dev/opencode/mobile/platform/GuardedLauncher.kt";
 const HEX_GUARDED_LAUNCHER = "android/hexcode/src/main/java/dev/opencode/hexcode/app/HexGuardedLauncher.kt";
+const SWIFT_OPENER_HOST = "ios/OpenCode Mobile/OpenCode Mobile/UI/Shared/ExternalOpenerHost.swift";
+const HEX_SWIFT_OPENER = "ios/OpenCode Mobile/Hex Code/App/HexExternalOpener.swift";
+const SWIFT_MARKDOWN = "ios/OpenCode Mobile/OpenCode Mobile/Components/Chat/OpenCodeRenderedMarkdown.swift";
+const HEX_CHUNK = "ios/OpenCode Mobile/Hex Code/DesignSystem/Components/HexChunk.swift";
 
 /**
  * Per language: where its sources are, what is not allowed, and which files may do it anyway.
@@ -58,13 +64,33 @@ export const LANGUAGES = {
       [HEX_GUARDED_LAUNCHER]: ["rememberLauncherForActivityResult"], // Hex Code's guarded launcher wraps it
     },
   },
-  // The iOS rules (`UIApplication.shared.open(`, an `OpenURLAction {` outside the opener) arrive with the iOS opener.
   swift: {
     extension: ".swift",
-    roots: ["ios/OpenCode Mobile/OpenCode Mobile", "ios/OpenCode Mobile/Hex Code", "ios/OpenCodeKit/Sources"],
+    roots: [
+      "ios/OpenCode Mobile/OpenCode Mobile",
+      "ios/OpenCode Mobile/OpenCode Mobile Notifications",
+      "ios/OpenCode Mobile/Hex Code",
+      "ios/OpenCodeKit/Sources",
+    ],
     skipDirs: ["build", ".build"],
-    rules: [],
-    allow: {},
+    rules: [
+      {
+        id: "UIApplicationOpen",
+        pattern: /\bUIApplication\s*\.\s*shared\s*\.\s*open\s*\(/,
+        hint: "use @Environment(\\.externalOpener) and request(.web(url)), .appSettings or .notificationSettings",
+      },
+      {
+        id: "OpenURLAction",
+        pattern: /\bOpenURLAction\s*(?:\{|\(\s*handler\s*:)/,
+        hint: "the root .externalOpener(_:) already routes \\.openURL through the opener; use @Environment(\\.externalOpener)",
+      },
+    ],
+    allow: {
+      [SWIFT_OPENER_HOST]: ["UIApplicationOpen", "OpenURLAction"], // the app's opener and its \.openURL override
+      [HEX_SWIFT_OPENER]: ["UIApplicationOpen", "OpenURLAction"], // Hex Code's opener, the same two
+      [SWIFT_MARKDOWN]: ["OpenURLAction"], // keeps markdown links to web pages, then hands them to the opener
+      [HEX_CHUNK]: ["OpenURLAction"], // a chunk's own link becomes a tap; any other link goes on to the opener
+    },
   },
 };
 
