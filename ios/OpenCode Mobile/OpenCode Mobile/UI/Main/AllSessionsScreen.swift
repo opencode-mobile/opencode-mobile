@@ -131,7 +131,6 @@ struct AllSessionsScreen<ListContent: View>: View {
                 .accessibilityIdentifier("allSessionsFilter:\(tab.id)")
             }
         }
-        .padding(.bottom, 10)
     }
 
     private func leading(_ tab: SessionListFilterTab) -> OpenCodeMenuChipLeading {

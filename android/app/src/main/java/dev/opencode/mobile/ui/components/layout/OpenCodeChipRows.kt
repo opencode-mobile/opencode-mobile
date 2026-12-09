@@ -30,7 +30,9 @@ private val ChipRowsContentPadding = 16.dp
  * order and split into contiguous runs whose widths are as even as they can be
  * ([OpenCodeChipRowsSplit]). The first chip lines up with the screen's 16 dp content edge and the
  * scroll reaches the screen edges. Rows are 8 dp apart as drawn: the chips' taller touch targets
- * overlap in the gap. [selectedIndex] is scrolled into view, centred where it can be, when the rows
+ * overlap in the gap. The rows' bounds are the chips as drawn, as on iOS, so neighbours sit
+ * against the chips themselves; the touch slack above the first row and below the last spills
+ * past them. [selectedIndex] is scrolled into view, centred where it can be, when the rows
  * first show and whenever it changes.
  */
 @Composable
@@ -81,6 +83,8 @@ private fun ChipRowsScroll(
     ) { measurables, constraints ->
         val itemSpacing = ChipRowsItemSpacing.roundToPx()
         val rowSpacing = (ChipRowsRowSpacing - touchSlack).roundToPx()
+        // Half the slack sits above each chip and half below it.
+        val edgeSlack = (touchSlack / 2).roundToPx()
         val padding = ChipRowsContentPadding.roundToPx()
         val childConstraints = Constraints(maxHeight = constraints.maxHeight)
         val placeables = measurables.map { it.measure(childConstraints) }
@@ -94,12 +98,14 @@ private fun ChipRowsScroll(
         val rowHeights = split.map { range -> range.maxOfOrNull { placeables[it].height } ?: 0 }
         val rowWidths = split.map { range -> OpenCodeChipRowsSplit.rowWidth(range.map { placeables[it].width }, itemSpacing) }
         val width = (rowWidths.maxOrNull() ?: 0).coerceAtLeast(constraints.minWidth)
+        val rowsHeight = rowHeights.sum() + rowSpacing * (split.size - 1).coerceAtLeast(0)
         val height =
-            (rowHeights.sum() + rowSpacing * (split.size - 1).coerceAtLeast(0))
+            (rowsHeight - 2 * edgeSlack)
+                .coerceAtLeast(0)
                 .coerceIn(constraints.minHeight, constraints.maxHeight)
         val spans = arrayOfNulls<IntRange>(placeables.size)
         layout(width, height) {
-            var y = 0
+            var y = -edgeSlack
             split.forEachIndexed { row, range ->
                 var x = 0
                 range.forEach { index ->

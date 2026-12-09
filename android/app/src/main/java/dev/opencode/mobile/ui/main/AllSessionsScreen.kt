@@ -248,7 +248,7 @@ private fun AllSessionsLoadedContent(
         if (AllSessionsFilter.showsChips(loaded.projects.size) && chips.size > 1) {
             OpenCodeChipRows(
                 selectedIndex = chips.indexOfFirst { it.id == chipId }.takeIf { it >= 0 },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(HomeAllSessionsTags.CHIPS),
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp).testTag(HomeAllSessionsTags.CHIPS),
             ) {
                 chips.forEach { chip -> AllSessionsChip(chip = chip, selected = chip.id == chipId, onClick = { selectChip(chip.id) }) }
             }
