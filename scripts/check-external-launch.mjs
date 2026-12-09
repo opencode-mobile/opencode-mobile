@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Fails when app code hands something to the system (a link, a settings screen, a share sheet) without going
+// Fails when app code hands something to the system (a link, a settings screen, a share sheet, a picker) without going
 // through the guarded launcher (#1229). A device with no app for the hand-off (no browser, a restricted
 // profile) otherwise crashes the app on Android, or does nothing at all on iOS.
 //
 // What to use instead:
 //   Android (OpenCode Mobile)  LocalExternalOpener.current.open(ExternalTarget.…)
+//                              rememberGuardedLauncher(contract) { … } for a picker, a save dialog, a permission prompt
 //   Android (Hex Code)         LocalHexExternalOpener.current.open(ExternalTarget.…)
+//                              rememberHexGuardedLauncher(contract) { … }
 //
 // Each language has its own rules and its own short list of files that may break them (the launcher itself).
 // Comments are not checked. Tests are not checked: they throw these exceptions on purpose.
@@ -21,6 +23,8 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const KOTLIN_LAUNCHER = "android/opencode-kit/src/main/java/dev/opencode/mobile/platform/ExternalLauncher.kt";
 const KOTLIN_OPENER = "android/app/src/main/java/dev/opencode/mobile/platform/ExternalOpener.kt";
+const KOTLIN_GUARDED_LAUNCHER = "android/app/src/main/java/dev/opencode/mobile/platform/GuardedLauncher.kt";
+const HEX_GUARDED_LAUNCHER = "android/hexcode/src/main/java/dev/opencode/hexcode/app/HexGuardedLauncher.kt";
 
 /**
  * Per language: where its sources are, what is not allowed, and which files may do it anyway.
@@ -37,6 +41,11 @@ export const LANGUAGES = {
       { id: "LocalUriHandler", pattern: /\bLocalUriHandler\b/, hint: "open ExternalTarget.Web with the external opener" },
       { id: "openUri", pattern: /\.\s*openUri\s*\(/, hint: "open ExternalTarget.Web with the external opener" },
       {
+        id: "rememberLauncherForActivityResult",
+        pattern: /\brememberLauncherForActivityResult\b/,
+        hint: "use rememberGuardedLauncher (rememberHexGuardedLauncher in Hex Code), also for a permission prompt",
+      },
+      {
         id: "ActivityNotFoundException",
         pattern: /\bActivityNotFoundException\b/,
         hint: "the launcher catches it and returns a result; use the result",
@@ -45,8 +54,8 @@ export const LANGUAGES = {
     allow: {
       [KOTLIN_LAUNCHER]: ["startActivity", "createChooser", "ActivityNotFoundException"], // the launcher itself
       [KOTLIN_OPENER]: ["LocalUriHandler"], // routes Compose's link taps to the opener
-      // The Files save dialog recovers on its own; it moves to the guarded activity-result launcher next (#1229).
-      "android/app/src/main/java/dev/opencode/mobile/ui/files/FilesScreen.kt": ["ActivityNotFoundException"],
+      [KOTLIN_GUARDED_LAUNCHER]: ["rememberLauncherForActivityResult"], // the guarded launcher wraps it
+      [HEX_GUARDED_LAUNCHER]: ["rememberLauncherForActivityResult"], // Hex Code's guarded launcher wraps it
     },
   },
   // The iOS rules (`UIApplication.shared.open(`, an `OpenURLAction {` outside the opener) arrive with the iOS opener.

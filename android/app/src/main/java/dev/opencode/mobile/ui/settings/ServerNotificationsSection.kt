@@ -2,7 +2,6 @@ package dev.opencode.mobile.ui.settings
 
 import android.Manifest
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.push.PushLevel
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
@@ -49,7 +49,7 @@ fun ServerNotificationsSection(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val externalOpener = LocalExternalOpener.current
     val permissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             viewModel.onPermissionResult(granted)
         }
     LaunchedEffect(viewModel, profileId) {

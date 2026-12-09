@@ -33,6 +33,7 @@ import dev.opencode.mobile.platform.ExternalLaunchFailure
 import dev.opencode.mobile.platform.ExternalLaunchResult
 import dev.opencode.mobile.platform.ExternalLauncher
 import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.GuardedLaunch
 import dev.opencode.mobile.platform.androidExternalLauncher
 
 /**
@@ -45,6 +46,15 @@ interface HexExternalOpener {
     fun open(
         target: ExternalTarget,
         quiet: Boolean = false,
+    ): ExternalLaunchResult
+
+    /**
+     * Runs [launch], an activity-result launcher's `launch` (a picker, the camera, a permission prompt). When no app
+     * takes it, a toast says so unless [quiet]. Screens call this through [rememberHexGuardedLauncher].
+     */
+    fun launchForResult(
+        quiet: Boolean = false,
+        launch: () -> Unit,
     ): ExternalLaunchResult
 }
 
@@ -78,11 +88,19 @@ internal fun hexExternalOpenFeedback(
     }
 }
 
+/** The toast when an activity-result launch found no app, or null when it started. */
+internal fun hexActivityResultFeedback(result: ExternalLaunchResult): HexExternalOpenFeedback? =
+    when (result) {
+        ExternalLaunchResult.Opened, ExternalLaunchResult.Rejected -> null
+        is ExternalLaunchResult.NoHandler, is ExternalLaunchResult.Blocked -> HexExternalOpenFeedback(R.string.external_no_app_action)
+    }
+
 /** Launches through [launcher] and keeps the one toast [ProvideHexExternalOpener] shows. */
 @Stable
 internal class ToastHexExternalOpener(
     private val launcher: ExternalLauncher,
     private val copy: (String) -> Unit,
+    private val onFailure: (ExternalLaunchFailure) -> Unit = ::reportHexExternalOpenFailure,
     /** Compose state is written on the main thread; a launch may come from another one. */
     private val onMain: (() -> Unit) -> Unit = ::onMainThread,
 ) : HexExternalOpener {
@@ -97,15 +115,24 @@ internal class ToastHexExternalOpener(
         quiet: Boolean,
     ): ExternalLaunchResult {
         val result = launcher.open(target)
-        if (!quiet) {
-            hexExternalOpenFeedback(target, result)?.let { message ->
-                onMain {
-                    feedback = message
-                    shownCount += 1
-                }
-            }
-        }
+        if (!quiet) hexExternalOpenFeedback(target, result)?.let(::show)
         return result
+    }
+
+    override fun launchForResult(
+        quiet: Boolean,
+        launch: () -> Unit,
+    ): ExternalLaunchResult {
+        val result = GuardedLaunch.run(onFailure, launch)
+        if (!quiet) hexActivityResultFeedback(result)?.let(::show)
+        return result
+    }
+
+    private fun show(message: HexExternalOpenFeedback) {
+        onMain {
+            feedback = message
+            shownCount += 1
+        }
     }
 
     /** The toast's Copy link button. */
@@ -126,6 +153,11 @@ private class SilentHexExternalOpener(
         target: ExternalTarget,
         quiet: Boolean,
     ): ExternalLaunchResult = launcher.open(target)
+
+    override fun launchForResult(
+        quiet: Boolean,
+        launch: () -> Unit,
+    ): ExternalLaunchResult = GuardedLaunch.run(::reportHexExternalOpenFailure, launch)
 }
 
 private val LocalProvidedHexExternalOpener = staticCompositionLocalOf<HexExternalOpener?> { null }

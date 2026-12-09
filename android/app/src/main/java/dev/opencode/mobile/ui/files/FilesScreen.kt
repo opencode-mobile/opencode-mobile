@@ -1,13 +1,11 @@
 package dev.opencode.mobile.ui.files
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +31,10 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.backwardRouteTransition
 import dev.opencode.mobile.forwardRouteTransition
 import dev.opencode.mobile.platform.AppClipboard
+import dev.opencode.mobile.platform.ExternalLaunchResult
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
+import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeFileTab
 import dev.opencode.mobile.ui.components.OpenCodeFileTabs
@@ -146,7 +146,7 @@ fun FilesScreen(
     }
     var pendingSave by remember { mutableStateOf<StagedProjectFile?>(null) }
     val saveLauncher =
-        rememberLauncherForActivityResult(CreateProjectFileDocument()) { uri ->
+        rememberGuardedLauncher(CreateProjectFileDocument()) { uri ->
             pendingSave?.let { viewModel.finishSave(it, uri?.toString()) }
             pendingSave = null
         }
@@ -164,9 +164,7 @@ fun FilesScreen(
                     FilesExportTarget.Share -> externalOpener.open(ExternalTarget.Share(shareSend(effect.file), shareChooserTitle))
                     FilesExportTarget.Save -> {
                         pendingSave = effect.file
-                        try {
-                            saveLauncher.launch(effect.file)
-                        } catch (_: ActivityNotFoundException) {
+                        if (saveLauncher.launch(effect.file) != ExternalLaunchResult.Opened) {
                             // No document provider: drop the staged file; Share still works.
                             viewModel.finishSave(effect.file, null)
                             pendingSave = null

@@ -33,6 +33,23 @@ test("every Kotlin rule matches its call", () => {
   assert.deepEqual(rulesHit("import android.content.ActivityNotFoundException"), ["ActivityNotFoundException"]);
 });
 
+test("a plain activity-result launcher is a problem, a guarded one is not", () => {
+  const picker = "val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> use(uri) }";
+  assert.deepEqual(rulesHit(picker), ["rememberLauncherForActivityResult"]);
+  assert.deepEqual(rulesHit("import androidx.activity.compose.rememberLauncherForActivityResult"), ["rememberLauncherForActivityResult"]);
+  // Permission prompts go through the wrapper too: there is no allowlist of screens.
+  const permission = "val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }";
+  assert.deepEqual(rulesHit(permission), ["rememberLauncherForActivityResult"]);
+  assert.deepEqual(rulesHit("val picker = rememberGuardedLauncher(ActivityResultContracts.PickVisualMedia()) { uri -> use(uri) }"), []);
+  assert.deepEqual(rulesHit("val ask = rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted = it }"), []);
+});
+
+test("only the two guarded launcher files may call rememberLauncherForActivityResult", () => {
+  const allowed = Object.entries(kotlin.allow).filter(([, ids]) => ids.includes("rememberLauncherForActivityResult"));
+  assert.deepEqual(allowed.map(([path]) => path.split("/").pop()).sort(), ["GuardedLauncher.kt", "HexGuardedLauncher.kt"]);
+  for (const [path] of allowed) assert.deepEqual(rulesHit("val l = rememberLauncherForActivityResult(contract, onResult)", path), []);
+});
+
 test("the guarded calls pass", () => {
   const source = [
     "val externalOpener = LocalExternalOpener.current",

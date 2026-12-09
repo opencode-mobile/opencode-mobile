@@ -1,7 +1,9 @@
 package dev.opencode.hexcode.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import dev.opencode.hexcode.R
+import dev.opencode.mobile.platform.ExternalLaunchFailure
 import dev.opencode.mobile.platform.ExternalLaunchResult
 import dev.opencode.mobile.platform.ExternalLauncher
 import dev.opencode.mobile.platform.ExternalTarget
@@ -16,7 +18,8 @@ class HexExternalOpenerTest {
         object : ExternalLauncher {
             override fun open(target: ExternalTarget): ExternalLaunchResult = result
         }
-    private val opener = ToastHexExternalOpener(launcher, copy = copied::add, onMain = { it() })
+    private val failures = mutableListOf<ExternalLaunchFailure>()
+    private val opener = ToastHexExternalOpener(launcher, copy = copied::add, onFailure = failures::add, onMain = { it() })
     private val link = ExternalTarget.SystemLink(LINK)
 
     @Test
@@ -62,6 +65,23 @@ class HexExternalOpenerTest {
     fun quiet_showsNothing() {
         result = ExternalLaunchResult.NoHandler(LINK)
         assertEquals(result, opener.open(link, quiet = true))
+        assertNull(opener.feedback)
+    }
+
+    @Test
+    fun launchForResult_withNoApp_showsTheToastWithoutAnAction() {
+        assertEquals(ExternalLaunchResult.Opened, opener.launchForResult {})
+        assertNull(opener.feedback)
+
+        val result = opener.launchForResult { throw ActivityNotFoundException() }
+        assertEquals(ExternalLaunchResult.NoHandler(copyable = null), result)
+        assertEquals(HexExternalOpenFeedback(R.string.external_no_app_action), opener.feedback)
+        assertEquals(listOf(ExternalLaunchFailure("activity_result", "no_handler")), failures)
+    }
+
+    @Test
+    fun launchForResult_quiet_showsNothing() {
+        opener.launchForResult(quiet = true) { throw ActivityNotFoundException() }
         assertNull(opener.feedback)
     }
 
