@@ -33,6 +33,8 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.backwardRouteTransition
 import dev.opencode.mobile.forwardRouteTransition
 import dev.opencode.mobile.platform.AppClipboard
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeFileTab
 import dev.opencode.mobile.ui.components.OpenCodeFileTabs
@@ -74,6 +76,7 @@ fun FilesScreen(
     val backStack = rememberNavBackStack(FilesTreeRoute)
     val useSplitLayout = currentOpenCodeUsesSplitLayout()
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     var snackbar by remember { mutableStateOf<OpenCodeSnackbarMessage?>(null) }
     val pathCopied = stringResource(R.string.files_path_copied)
     val copyPath: (String) -> Unit = { path ->
@@ -158,7 +161,7 @@ fun FilesScreen(
             }
             is FilesViewerEffect.Export ->
                 when (effect.target) {
-                    FilesExportTarget.Share -> context.startActivity(shareChooser(effect.file, shareChooserTitle))
+                    FilesExportTarget.Share -> externalOpener.open(ExternalTarget.Share(shareSend(effect.file), shareChooserTitle))
                     FilesExportTarget.Save -> {
                         pendingSave = effect.file
                         try {
@@ -336,21 +339,16 @@ private fun logFilesAction(
     )
 }
 
-/** The system share sheet for a staged project file, readable by the app the user picks. */
-private fun shareChooser(
-    file: StagedProjectFile,
-    title: String,
-): Intent {
+/** What the share sheet sends for a staged project file, readable by the app the user picks. */
+private fun shareSend(file: StagedProjectFile): Intent {
     val uri = Uri.parse(file.contentUri)
-    val send =
-        Intent(Intent.ACTION_SEND).apply {
-            type = file.mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TITLE, file.filename)
-            clipData = ClipData.newRawUri(file.filename, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    return Intent.createChooser(send, title)
+    return Intent(Intent.ACTION_SEND).apply {
+        type = file.mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_TITLE, file.filename)
+        clipData = ClipData.newRawUri(file.filename, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
 
 /** "Save to device": a new document named after the file, in a folder the user picks. */

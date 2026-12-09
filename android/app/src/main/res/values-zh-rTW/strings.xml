@@ -1785,4 +1785,10 @@
     <string name="push_channel_finished_description">已完成或失敗的工作階段</string>
     <string name="push_public_needs_you">有工作階段需要你</string>
     <string name="push_public_activity">新動態</string>
+    <string name="external_open_no_handler_link">此裝置上沒有可開啟此連結的應用程式</string>
+    <string name="external_open_no_app_action">此裝置上沒有可執行此操作的應用程式</string>
+    <string name="external_open_settings_failed">無法開啟設定</string>
+    <string name="external_open_link_blocked">此裝置已封鎖開啟該連結</string>
+    <string name="external_open_copy_link">複製連結</string>
+    <string name="session_chat_image_share_chooser_title">分享圖片</string>
 </resources>

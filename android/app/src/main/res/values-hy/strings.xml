@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Ավարտված կամ ձախողված նիստեր</string>
     <string name="push_public_needs_you">Նիստին պետք եք դուք</string>
     <string name="push_public_activity">Նոր գործողություն</string>
+    <string name="external_open_no_handler_link">Այս սարքում չկա հավելված, որը կարող է բացել այս հղումը</string>
+    <string name="external_open_no_app_action">Այս սարքում չկա հավելված, որը կարող է դա անել</string>
+    <string name="external_open_settings_failed">Չհաջողվեց բացել կարգավորումները</string>
+    <string name="external_open_link_blocked">Այս սարքն արգելափակեց հղման բացումը</string>
+    <string name="external_open_copy_link">Պատճենել հղումը</string>
+    <string name="session_chat_image_share_chooser_title">Կիսվել պատկերով</string>
 </resources>

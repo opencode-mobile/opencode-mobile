@@ -51,6 +51,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.opencode.hexcode.app.LocalHexExternalOpener
+import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.voiceengine.EngineOptions
 import dev.opencode.voiceengine.LabSummary
 import dev.opencode.voiceengine.SpeechLab
@@ -87,6 +89,7 @@ fun LabScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     val scope = rememberCoroutineScope()
     val active by engine.activeModel.collectAsState()
     val modelState by engine.modelState.collectAsState()
@@ -202,7 +205,7 @@ fun LabScreen(
                                 .setType("text/csv")
                                 .putExtra(Intent.EXTRA_SUBJECT, "Hex Code speech model results")
                                 .putExtra(Intent.EXTRA_TEXT, lab.csv())
-                        context.startActivity(Intent.createChooser(send, "Share results"))
+                        externalOpener.open(ExternalTarget.Share(send, "Share results"))
                     }
                 }
                 val line = running ?: message

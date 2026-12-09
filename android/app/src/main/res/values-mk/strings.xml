@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Сесии што завршиле или не успеале</string>
     <string name="push_public_needs_you">Сесија има потреба од вас</string>
     <string name="push_public_activity">Нова активност</string>
+    <string name="external_open_no_handler_link">Ниту една апликација на овој уред не може да го отвори линкот</string>
+    <string name="external_open_no_app_action">Ниту една апликација на овој уред не може да го направи ова</string>
+    <string name="external_open_settings_failed">Поставките не може да се отворат</string>
+    <string name="external_open_link_blocked">Овој уред го блокираше отворањето на линкот</string>
+    <string name="external_open_copy_link">Копирај линк</string>
+    <string name="session_chat_image_share_chooser_title">Сподели слика</string>
 </resources>

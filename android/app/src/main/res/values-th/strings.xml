@@ -1785,4 +1785,10 @@
     <string name="push_channel_finished_description">เซสชันที่เสร็จสิ้นหรือล้มเหลว</string>
     <string name="push_public_needs_you">มีเซสชันต้องการคุณ</string>
     <string name="push_public_activity">กิจกรรมใหม่</string>
+    <string name="external_open_no_handler_link">ไม่มีแอปในอุปกรณ์นี้ที่เปิดลิงก์นี้ได้</string>
+    <string name="external_open_no_app_action">ไม่มีแอปในอุปกรณ์นี้ที่ทำสิ่งนี้ได้</string>
+    <string name="external_open_settings_failed">เปิดการตั้งค่าไม่ได้</string>
+    <string name="external_open_link_blocked">อุปกรณ์นี้บล็อกการเปิดลิงก์</string>
+    <string name="external_open_copy_link">คัดลอกลิงก์</string>
+    <string name="session_chat_image_share_chooser_title">แชร์รูปภาพ</string>
 </resources>

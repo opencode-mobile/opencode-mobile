@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">Lotur sem lauk eða mistókust</string>
     <string name="push_public_needs_you">Lota þarfnast þín</string>
     <string name="push_public_activity">Ný virkni</string>
+    <string name="external_open_no_handler_link">Ekkert forrit í þessu tæki getur opnað þennan tengil</string>
+    <string name="external_open_no_app_action">Ekkert forrit í þessu tæki getur gert þetta</string>
+    <string name="external_open_settings_failed">Gat ekki opnað stillingar</string>
+    <string name="external_open_link_blocked">Þetta tæki kom í veg fyrir að tengillinn væri opnaður</string>
+    <string name="external_open_copy_link">Afrita tengil</string>
+    <string name="session_chat_image_share_chooser_title">Deila mynd</string>
 </resources>

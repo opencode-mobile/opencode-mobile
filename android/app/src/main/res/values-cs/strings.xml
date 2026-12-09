@@ -2091,4 +2091,10 @@
     <string name="push_channel_finished_description">Relace, které skončily nebo selhaly</string>
     <string name="push_public_needs_you">Relace vás potřebuje</string>
     <string name="push_public_activity">Nová aktivita</string>
+    <string name="external_open_no_handler_link">Žádná aplikace v tomto zařízení nedokáže tento odkaz otevřít</string>
+    <string name="external_open_no_app_action">Žádná aplikace v tomto zařízení to nedokáže</string>
+    <string name="external_open_settings_failed">Nastavení se nepodařilo otevřít</string>
+    <string name="external_open_link_blocked">Toto zařízení zablokovalo otevření odkazu</string>
+    <string name="external_open_copy_link">Kopírovat odkaz</string>
+    <string name="session_chat_image_share_chooser_title">Sdílet obrázek</string>
 </resources>

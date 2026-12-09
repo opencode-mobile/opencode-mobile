@@ -1785,4 +1785,10 @@
     <string name="push_channel_finished_description">完了または失敗したセッション</string>
     <string name="push_public_needs_you">セッションで対応が必要です</string>
     <string name="push_public_activity">新しいアクティビティ</string>
+    <string name="external_open_no_handler_link">このデバイスにはこのリンクを開けるアプリがありません</string>
+    <string name="external_open_no_app_action">このデバイスにはこの操作ができるアプリがありません</string>
+    <string name="external_open_settings_failed">設定を開けませんでした</string>
+    <string name="external_open_link_blocked">このデバイスによりリンクを開く操作がブロックされました</string>
+    <string name="external_open_copy_link">リンクをコピー</string>
+    <string name="session_chat_image_share_chooser_title">画像を共有</string>
 </resources>

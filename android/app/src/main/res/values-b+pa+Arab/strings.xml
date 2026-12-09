@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">سیشن جیہڑے مک گئے یا ناکام ہوئے</string>
     <string name="push_public_needs_you">اک سیشن نوں تہاڈی لوڑ اے</string>
     <string name="push_public_activity">نویں سرگرمی</string>
+    <string name="external_open_no_handler_link">ایس ڈیوائس تے کوئی ایپ ایہہ لنک نہیں کھول سکدی</string>
+    <string name="external_open_no_app_action">ایس ڈیوائس تے کوئی ایپ ایہہ کم نہیں کر سکدی</string>
+    <string name="external_open_settings_failed">ترتیبات نہیں کھل سکیاں</string>
+    <string name="external_open_link_blocked">ایس ڈیوائس نے لنک کھولن توں روک دتا</string>
+    <string name="external_open_copy_link">لنک کاپی کرو</string>
+    <string name="session_chat_image_share_chooser_title">تصویر شیئر کرو</string>
 </resources>

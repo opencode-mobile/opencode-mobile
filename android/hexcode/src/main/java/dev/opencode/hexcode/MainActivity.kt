@@ -54,6 +54,7 @@ import dev.opencode.hexcode.app.DemoSetup
 import dev.opencode.hexcode.app.HexFirstRunEnvironment
 import dev.opencode.hexcode.app.HexPrefs
 import dev.opencode.hexcode.app.HexServices
+import dev.opencode.hexcode.app.ProvideHexExternalOpener
 import dev.opencode.hexcode.app.ServerAddresses
 import dev.opencode.hexcode.designsystem.HexGallery
 import dev.opencode.hexcode.designsystem.HexMotion
@@ -237,38 +238,41 @@ class MainActivity : ComponentActivity() {
                     else -> isSystemInDarkTheme()
                 }
             HexTheme(dark = dark) {
-                var tool by remember {
-                    mutableStateOf(
-                        if (labRun != null) {
-                            Tool.Lab
-                        } else if (sample != null) {
-                            Tool.Dictation
-                        } else {
-                            null
-                        },
-                    )
-                }
-                // The lab and dictation tools have nothing to wait for.
-                if (tool != null) SideEffect { coldStart.ready() }
-                when (tool) {
-                    Tool.Lab ->
-                        LabScreen(
-                            services.voice,
-                            lab.value,
-                            onBack = { tool = null },
-                            autoRun = labRun,
-                            autoOptions = labOptions,
-                            autoSet = labSet,
+                // Every link, settings screen and share sheet goes through the external opener (#1229).
+                ProvideHexExternalOpener {
+                    var tool by remember {
+                        mutableStateOf(
+                            if (labRun != null) {
+                                Tool.Lab
+                            } else if (sample != null) {
+                                Tool.Dictation
+                            } else {
+                                null
+                            },
                         )
-                    Tool.Dictation -> {
-                        SystemBarIcons(darkScreen = true)
-                        DictationScreen(services.voice, sampleFile = sample, onOpenLab = { tool = Tool.Lab })
                     }
-                    null ->
-                        prefs?.let {
-                            val shown = if (services.demoSetup || playground) DemoSetup.prefs(it) else it
-                            HexCodeRoot(services, lab, shown, pairLink, clips, draftText, coldStart, drawn)
+                    // The lab and dictation tools have nothing to wait for.
+                    if (tool != null) SideEffect { coldStart.ready() }
+                    when (tool) {
+                        Tool.Lab ->
+                            LabScreen(
+                                services.voice,
+                                lab.value,
+                                onBack = { tool = null },
+                                autoRun = labRun,
+                                autoOptions = labOptions,
+                                autoSet = labSet,
+                            )
+                        Tool.Dictation -> {
+                            SystemBarIcons(darkScreen = true)
+                            DictationScreen(services.voice, sampleFile = sample, onOpenLab = { tool = Tool.Lab })
                         }
+                        null ->
+                            prefs?.let {
+                                val shown = if (services.demoSetup || playground) DemoSetup.prefs(it) else it
+                                HexCodeRoot(services, lab, shown, pairLink, clips, draftText, coldStart, drawn)
+                            }
+                    }
                 }
             }
         }

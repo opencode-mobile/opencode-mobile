@@ -1989,4 +1989,10 @@
     <string name="push_channel_finished_description">Сесије које су завршене или нису успеле</string>
     <string name="push_public_needs_you">Сесији сте потребни</string>
     <string name="push_public_activity">Нова активност</string>
+    <string name="external_open_no_handler_link">Ниједна апликација на овом уређају не може да отвори ову везу</string>
+    <string name="external_open_no_app_action">Ниједна апликација на овом уређају не може ово да уради</string>
+    <string name="external_open_settings_failed">Подешавања нису отворена</string>
+    <string name="external_open_link_blocked">Овај уређај је блокирао отварање везе</string>
+    <string name="external_open_copy_link">Копирај везу</string>
+    <string name="session_chat_image_share_chooser_title">Подели слику</string>
 </resources>

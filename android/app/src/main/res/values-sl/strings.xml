@@ -2091,4 +2091,10 @@
     <string name="push_channel_finished_description">Seje, ki so se končale ali niso uspele</string>
     <string name="push_public_needs_you">Seja vas potrebuje</string>
     <string name="push_public_activity">Nova dejavnost</string>
+    <string name="external_open_no_handler_link">Nobena aplikacija v tej napravi ne more odpreti te povezave</string>
+    <string name="external_open_no_app_action">Nobena aplikacija v tej napravi tega ne more narediti</string>
+    <string name="external_open_settings_failed">Nastavitev ni bilo mogoče odpreti</string>
+    <string name="external_open_link_blocked">Ta naprava je blokirala odpiranje povezave</string>
+    <string name="external_open_copy_link">Kopiraj povezavo</string>
+    <string name="session_chat_image_share_chooser_title">Deli sliko</string>
 </resources>

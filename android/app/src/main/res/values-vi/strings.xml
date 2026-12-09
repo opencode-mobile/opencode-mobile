@@ -1785,4 +1785,10 @@
     <string name="push_channel_finished_description">Các phiên đã xong hoặc thất bại</string>
     <string name="push_public_needs_you">Một phiên đang cần bạn</string>
     <string name="push_public_activity">Hoạt động mới</string>
+    <string name="external_open_no_handler_link">Không có ứng dụng nào trên thiết bị này mở được liên kết này</string>
+    <string name="external_open_no_app_action">Không có ứng dụng nào trên thiết bị này làm được việc này</string>
+    <string name="external_open_settings_failed">Không thể mở Cài đặt</string>
+    <string name="external_open_link_blocked">Thiết bị này đã chặn việc mở liên kết</string>
+    <string name="external_open_copy_link">Sao chép liên kết</string>
+    <string name="session_chat_image_share_chooser_title">Chia sẻ ảnh</string>
 </resources>

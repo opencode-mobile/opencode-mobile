@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">სესიები, რომლებიც დასრულდა ან ვერ შესრულდა</string>
     <string name="push_public_needs_you">სესიას თქვენ სჭირდებით</string>
     <string name="push_public_activity">ახალი აქტივობა</string>
+    <string name="external_open_no_handler_link">ამ მოწყობილობაზე არცერთ აპს არ შეუძლია ამ ბმულის გახსნა</string>
+    <string name="external_open_no_app_action">ამ მოწყობილობაზე არცერთ აპს არ შეუძლია ამის გაკეთება</string>
+    <string name="external_open_settings_failed">პარამეტრების გახსნა ვერ მოხერხდა</string>
+    <string name="external_open_link_blocked">ამ მოწყობილობამ ბმულის გახსნა დაბლოკა</string>
+    <string name="external_open_copy_link">ბმულის კოპირება</string>
+    <string name="session_chat_image_share_chooser_title">სურათის გაზიარება</string>
 </resources>

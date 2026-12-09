@@ -4,10 +4,7 @@ import dev.opencode.mobile.ui.main.AddProjectSheet
 import dev.opencode.mobile.ui.main.AddProjectSheetCallbacks
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -67,7 +64,6 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SessionToolGroup
 import dev.opencode.mobile.domain.command.ClientSlashAction
-import dev.opencode.mobile.domain.connection.ExternalLinkPolicy
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogAttachment
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.featureflags.FeatureFlag
@@ -94,6 +90,8 @@ import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
 import dev.opencode.mobile.domain.session.SessionTodoList
 import dev.opencode.mobile.domain.session.SideQuestion
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
@@ -310,6 +308,7 @@ private fun SessionChatScreenBody(
     viewModel: SessionChatViewModel,
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     val coroutineScope = rememberCoroutineScope()
     val attachmentIngestion = remember(context) { AttachmentIngestionService(context.contentResolver) }
 
@@ -1728,11 +1727,7 @@ private fun SessionChatScreenBody(
                                     OpenCodeSessionComposerAction.DictationCancel -> viewModel.dictationCancel()
                                     OpenCodeSessionComposerAction.DictationInsert -> viewModel.dictationInsert()
                                     OpenCodeSessionComposerAction.DictationOpenSettings -> {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                data = Uri.fromParts("package", context.packageName, null)
-                                            },
-                                        )
+                                        externalOpener.open(ExternalTarget.AppSettings)
                                     }
                                     OpenCodeSessionComposerAction.DictationDownload ->
                                         startDictationModelDownload(false)
@@ -1757,12 +1752,11 @@ private fun SessionChatScreenBody(
                             },
                             status = uiState.retryCard?.let { card ->
                                 {
-                                    val linkContext = LocalContext.current
                                     val liveBody =
                                         SessionChatTimelineBlocks.newestLiveRetryProviderBody(uiState.messages)
                                     SessionRetryCountdown(
                                         card = card,
-                                        onOpenLink = { openSessionExternalLink(linkContext, it) },
+                                        onOpenLink = { externalOpener.open(ExternalTarget.Web(it)) },
                                         onOpenBody =
                                             liveBody?.let { body ->
                                                 {
@@ -1817,7 +1811,6 @@ private fun SessionChatScreenBody(
             onClose = viewModel::closeSideQuestionAnswer,
         )
 
-        val sheetContext = LocalContext.current
         SessionChatToolDetailSheet(
             target = toolDetailTarget,
             onDismiss = { toolDetailTarget = null },
@@ -1829,7 +1822,7 @@ private fun SessionChatScreenBody(
                     FailureAction.Copy -> Unit
                 }
             },
-            onOpenLink = { openSessionExternalLink(sheetContext, it) },
+            onOpenLink = { externalOpener.open(ExternalTarget.Web(it)) },
         )
         // The thought opened from the Thinking pill. The Screen Model owns it, so the text keeps
         // streaming in and settles in place (#1118). It rests at half height from the first
@@ -1838,7 +1831,7 @@ private fun SessionChatScreenBody(
         SessionChatToolDetailSheet(
             target = uiState.presentedThought?.detailTarget(thinkingLabel, rememberUiTextLookup()),
             onDismiss = viewModel::closeThought,
-            onOpenLink = { openSessionExternalLink(sheetContext, it) },
+            onOpenLink = { externalOpener.open(ExternalTarget.Web(it)) },
             height = OpenCodeBottomSheetHeight.Half,
             followsBottom = uiState.presentedThought?.isStreaming == true,
         )
@@ -2130,15 +2123,6 @@ private fun SessionChatScreenBody(
     }
 }
 
-private fun openSessionExternalLink(
-    context: android.content.Context,
-    link: String,
-) {
-    // Server-supplied links open as web pages only (http/https), like markdown links.
-    if (!ExternalLinkPolicy.isOpenable(link)) return
-    val uri = runCatching { Uri.parse(link) }.getOrNull() ?: return
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-}
 
 @Composable
 private fun SessionStatusBar(

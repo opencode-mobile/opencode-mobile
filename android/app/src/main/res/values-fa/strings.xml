@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">جلساتی که تمام شدند یا ناموفق بودند</string>
     <string name="push_public_needs_you">یک جلسه به شما نیاز دارد</string>
     <string name="push_public_activity">فعالیت جدید</string>
+    <string name="external_open_no_handler_link">هیچ برنامه‌ای در این دستگاه نمی‌تواند این پیوند را باز کند</string>
+    <string name="external_open_no_app_action">هیچ برنامه‌ای در این دستگاه نمی‌تواند این کار را انجام دهد</string>
+    <string name="external_open_settings_failed">باز کردن تنظیمات انجام نشد</string>
+    <string name="external_open_link_blocked">این دستگاه باز کردن پیوند را مسدود کرد</string>
+    <string name="external_open_copy_link">کپی پیوند</string>
+    <string name="session_chat_image_share_chooser_title">اشتراک‌گذاری تصویر</string>
 </resources>

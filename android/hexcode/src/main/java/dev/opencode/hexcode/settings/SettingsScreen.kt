@@ -38,6 +38,7 @@ import dev.opencode.hexcode.R
 import dev.opencode.hexcode.app.Appearance
 import dev.opencode.hexcode.app.HexPrefs
 import dev.opencode.hexcode.app.HexPrivacyPolicy
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.app.ServerAddresses
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexTheme
@@ -65,6 +66,7 @@ import dev.opencode.hexcode.session.NewSessionOutcome
 import dev.opencode.hexcode.session.SetupMode
 import dev.opencode.hexcode.session.SetupStage
 import dev.opencode.mobile.domain.text.TitleCaseIdentifier
+import dev.opencode.mobile.platform.ExternalTarget
 import kotlinx.coroutines.launch
 
 /** What the Start a new session confirmation says about today's session. */
@@ -202,8 +204,10 @@ fun SettingsScreen(
                     server?.let { serverDetails(it) },
                     { if (server != null) sheet = SettingsSheet.Server },
                 )
-                val context = LocalContext.current
-                Row(HexIcons.lock, stringResource(R.string.app_privacy_policy), null, null, { HexPrivacyPolicy.open(context) })
+                val externalOpener = LocalHexExternalOpener.current
+                Row(HexIcons.lock, stringResource(R.string.app_privacy_policy), null, null, {
+                    externalOpener.open(ExternalTarget.Web(HexPrivacyPolicy.URL))
+                })
                 HexRow(
                     title = stringResource(R.string.settings_version),
                     icon = HexIcons.info,

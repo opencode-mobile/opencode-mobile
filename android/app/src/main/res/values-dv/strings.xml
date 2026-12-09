@@ -1887,4 +1887,10 @@
     <string name="push_channel_finished_description">ނިމުނު ނުވަތަ ނާކާމިޔާބު ސެޝަންތައް</string>
     <string name="push_public_needs_you">ސެޝަނަކަށް ތިބާ ބޭނުންވޭ</string>
     <string name="push_public_activity">އައު ހަރަކާތް</string>
+    <string name="external_open_no_handler_link">މި ޑިވައިސްގައި މި ލިންކް ހުޅުވޭނެ އެޕެއް ނެތް</string>
+    <string name="external_open_no_app_action">މި ޑިވައިސްގައި މިކަން ކުރެވޭނެ އެޕެއް ނެތް</string>
+    <string name="external_open_settings_failed">ސެޓިންގސް ހުޅުވައެއް ނުލެވުނު</string>
+    <string name="external_open_link_blocked">މި ޑިވައިސް ލިންކް ހުޅުވުން ބްލޮކްކުރި</string>
+    <string name="external_open_copy_link">ލިންކް ކޮޕީކުރޭ</string>
+    <string name="session_chat_image_share_chooser_title">ފޮޓޯ ހިއްސާކުރޭ</string>
 </resources>

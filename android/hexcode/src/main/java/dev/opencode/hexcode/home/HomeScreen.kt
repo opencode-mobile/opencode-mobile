@@ -96,6 +96,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.hexcode.R
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.designsystem.FullSpeed
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexMotion
@@ -191,6 +192,7 @@ fun HomeScreen(
         }
     }
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     var micAllowed by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
@@ -309,7 +311,7 @@ fun HomeScreen(
                                         now,
                                         vm,
                                         computer = computer,
-                                        onOpenLink = { url, label -> openLink(context, url, label, computer) { browser = it } },
+                                        onOpenLink = { url, label -> openLink(externalOpener, url, label, computer) { browser = it } },
                                         serverName = serverName,
                                         onPairAgain = onPairAgain,
                                         onReadYou = { reader = ReaderOpen.YouSaid },

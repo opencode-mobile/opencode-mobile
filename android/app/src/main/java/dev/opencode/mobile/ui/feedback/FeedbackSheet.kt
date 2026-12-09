@@ -8,8 +8,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -76,6 +74,8 @@ import dev.opencode.mobile.domain.feedback.FeedbackScreen
 import dev.opencode.mobile.domain.feedback.FeedbackSharePayload
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.openCodeColor
@@ -148,6 +148,8 @@ fun FeedbackSheet(
     viewModel: FeedbackViewModel = hiltViewModel(key = "feedback"),
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
+    val shareChooserTitle = stringResource(R.string.feedback_share_chooser_title)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
 
@@ -169,7 +171,7 @@ fun FeedbackSheet(
     LaunchedEffect(state.pendingShare) {
         val payload = state.pendingShare ?: return@LaunchedEffect
         // Consume last: it changes this effect's key and would cancel the file writes.
-        runCatching { shareIntent(context, payload) }.onSuccess { context.startActivity(it) }
+        runCatching { shareIntent(context, payload) }.onSuccess { externalOpener.open(ExternalTarget.Share(it, shareChooserTitle)) }
         viewModel.consumeShare()
     }
 
@@ -233,7 +235,7 @@ fun FeedbackSheet(
                         unavailableReason = listeningCard.unavailableReason,
                         onCancel = viewModel::dictationCancel,
                         onInsert = viewModel::dictationInsert,
-                        onOpenSettings = { openAppSettings(context) },
+                        onOpenSettings = { externalOpener.open(ExternalTarget.AppSettings) },
                         onDownload = dictation.download,
                         onRetry = dictation.retry,
                     )
@@ -278,7 +280,7 @@ fun FeedbackSheet(
                             FeedbackSentActions(
                                 issue = (state.status as? FeedbackSendStatus.Sent)?.issue ?: FeedbackIssueState.Posting,
                                 onDone = ::dismiss,
-                                onOpenLink = { openFeedbackLink(context, it) },
+                                onOpenLink = { externalOpener.open(ExternalTarget.Web(it), offerCopy = false) },
                             )
                     }
                 }
@@ -297,7 +299,7 @@ fun FeedbackSheet(
                     card = card,
                     onCancel = viewModel::dictationCancel,
                     onInsert = viewModel::dictationInsert,
-                    onOpenSettings = { openAppSettings(context) },
+                    onOpenSettings = { externalOpener.open(ExternalTarget.AppSettings) },
                     onDownload = dictation.download,
                     onRetry = dictation.retry,
                     modifier =
@@ -312,7 +314,7 @@ fun FeedbackSheet(
                         ComposeBody(
                             state = state,
                             viewModel = viewModel,
-                            onOpenGitHub = { openFeedbackLink(context, viewModel.gitHubIssueFormUrl()) },
+                            onOpenGitHub = { externalOpener.open(ExternalTarget.Web(viewModel.gitHubIssueFormUrl())) },
                         )
                     FeedbackPage.HideParts -> HidePartsBody(state, viewModel)
                     FeedbackPage.LogPreview -> LogPreviewBody(state)
@@ -321,7 +323,7 @@ fun FeedbackSheet(
                             FeedbackSentBody(
                                 kind = state.kind,
                                 status = sent,
-                                onOpenLink = { openFeedbackLink(context, it) },
+                                onOpenLink = { externalOpener.open(ExternalTarget.Web(it), offerCopy = false) },
                                 onCopyLink = { copyFeedbackLink(context, it) },
                             )
                         }
@@ -893,15 +895,7 @@ private fun rememberFeedbackDictation(
     )
 }
 
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        },
-    )
-}
-
-/** Writes the report files to the cache FileProvider path and builds the share chooser. */
+/** Writes the report files to the cache FileProvider path and builds the intent the share sheet sends. */
 private suspend fun shareIntent(
     context: Context,
     payload: FeedbackSharePayload,
@@ -930,7 +924,7 @@ private suspend fun shareIntent(
         }
     send.putExtra(Intent.EXTRA_SUBJECT, payload.subject.resolve(ResourcesUiTextLookup(context.resources)))
     send.putExtra(Intent.EXTRA_TEXT, payload.text)
-    return Intent.createChooser(send, context.getString(R.string.feedback_share_chooser_title))
+    return send
 }
 
 private tailrec fun Context.findActivity(): Activity? =

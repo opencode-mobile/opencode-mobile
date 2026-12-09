@@ -48,7 +48,6 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -78,6 +77,8 @@ import dev.opencode.mobile.markdown.MarkdownTableRow
 import dev.opencode.mobile.markdown.OpenCodeMarkdownDetector
 import dev.opencode.mobile.markdown.isLikelyExpandable
 import dev.opencode.mobile.markdown.plainTextFromMarkdownInlines
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
@@ -128,10 +129,10 @@ fun OpenCodeRenderedMarkdown(
     onContentHeightChange: (Dp) -> Unit = {},
 ) {
     val density = LocalDensity.current
-    val uriHandler = LocalUriHandler.current
+    val externalOpener = LocalExternalOpener.current
     val tapGate = remember { MessageTapGate() }
     tapGate.onLinkTap = onLinkTap
-    tapGate.fallbackOpen = { url -> runCatching { uriHandler.openUri(url) } }
+    tapGate.fallbackOpen = { url -> externalOpener.open(ExternalTarget.Web(url)) }
     val trackLinkTaps = onTextTap != null && variant != OpenCodeRenderedMarkdownVariant.OutgoingMessage
     tapGate.track = trackLinkTaps
     val linkTap = remember { { url: String -> tapGate.onLink(url) } }
@@ -177,7 +178,9 @@ fun OpenCodeRenderedMarkdown(
                         block = block,
                         variant = variant,
                         isStreaming = isStreaming,
-                        onLinkTap = if (trackLinkTaps || onLinkTap != null) linkTap else null,
+                        // Always the gate: with no listener, Compose opens a link through the platform
+                        // handler of whichever window the text is in, past the external opener (#1229).
+                        onLinkTap = linkTap,
                         tapGate = tapGate.takeIf { trackLinkTaps },
                     )
                 }
