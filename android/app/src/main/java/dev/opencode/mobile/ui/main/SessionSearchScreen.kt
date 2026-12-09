@@ -148,40 +148,62 @@ internal fun SessionSearchScreen(
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when (val content = state.content) {
-                SessionSearchContent.Hint ->
-                    SessionSearchMessage(stringResource(R.string.session_search_hint, scopeTitle))
-                SessionSearchContent.Searching ->
-                    SessionSearchMessage(stringResource(R.string.session_search_searching))
-                is SessionSearchContent.NoMatch -> {
-                    val offers =
-                        listOfNotNull(
-                            OpenCodeEmptyStateAction(
-                                title = stringResource(R.string.session_search_include_archived),
-                                onClick = callbacks.onIncludeArchived,
-                            ).takeIf { content.offerArchived },
-                            OpenCodeEmptyStateAction(
-                                title = stringResource(R.string.session_search_search_all_projects),
-                                onClick = callbacks.onSearchAllProjects,
-                            ).takeIf { content.offerAllProjects },
-                        )
-                    OpenCodeEmptyState(
-                        title = stringResource(R.string.session_search_no_match_title, state.query.trim()),
-                        message = stringResource(R.string.session_search_no_match_message, scopeTitle),
-                        // Each offer shows only when it would find something; Include archived first.
-                        primaryAction = offers.getOrNull(0),
-                        secondaryAction = offers.getOrNull(1),
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp),
+        SessionSearchContentPane(
+            state = state,
+            callbacks = callbacks,
+            onOpenSession = onOpenSession,
+            selectedSessionId = selectedSessionId,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+    }
+}
+
+/**
+ * What search shows below its field: the hint, Searching, no match with its offers, or the
+ * results. Also All sessions' content while its field has a query (#1217).
+ */
+@Composable
+internal fun SessionSearchContentPane(
+    state: SessionSearchUiState,
+    callbacks: SessionSearchCallbacks,
+    onOpenSession: (SessionListSession) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedSessionId: String? = null,
+) {
+    val scopeTitle = state.scope.title.resolve()
+    Box(modifier = modifier) {
+        when (val content = state.content) {
+            SessionSearchContent.Hint ->
+                SessionSearchMessage(stringResource(R.string.session_search_hint, scopeTitle))
+            SessionSearchContent.Searching ->
+                SessionSearchMessage(stringResource(R.string.session_search_searching))
+            is SessionSearchContent.NoMatch -> {
+                val offers =
+                    listOfNotNull(
+                        OpenCodeEmptyStateAction(
+                            title = stringResource(R.string.session_search_include_archived),
+                            onClick = callbacks.onIncludeArchived,
+                        ).takeIf { content.offerArchived },
+                        OpenCodeEmptyStateAction(
+                            title = stringResource(R.string.session_search_search_all_projects),
+                            onClick = callbacks.onSearchAllProjects,
+                        ).takeIf { content.offerAllProjects },
                     )
-                }
-                is SessionSearchContent.Results ->
-                    SessionSearchResults(
-                        content = content,
-                        selectedSessionId = selectedSessionId,
-                        onOpenSession = onOpenSession,
-                    )
+                OpenCodeEmptyState(
+                    title = stringResource(R.string.session_search_no_match_title, state.query.trim()),
+                    message = stringResource(R.string.session_search_no_match_message, scopeTitle),
+                    // Each offer shows only when it would find something; Include archived first.
+                    primaryAction = offers.getOrNull(0),
+                    secondaryAction = offers.getOrNull(1),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp),
+                )
             }
+            is SessionSearchContent.Results ->
+                SessionSearchResults(
+                    content = content,
+                    selectedSessionId = selectedSessionId,
+                    onOpenSession = onOpenSession,
+                )
         }
     }
 }

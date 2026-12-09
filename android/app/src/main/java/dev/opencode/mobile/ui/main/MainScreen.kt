@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.main
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -93,7 +92,6 @@ import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackReveal
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
-import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.OpenCodeTopBarOverflowHost
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleAccessory
 import dev.opencode.mobile.ui.components.SessionList
@@ -106,6 +104,7 @@ import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.showsDock
 import dev.opencode.mobile.ui.connection.ConnectionOnboardingScreen
 import dev.opencode.mobile.ui.connection.listCaption
 import dev.opencode.mobile.ui.connection.listStatus
@@ -147,6 +146,8 @@ fun MainScreen(
     onTerminalClick: () -> Unit = {},
     onArchivedSessionsClick: (scopeId: String) -> Unit = {},
     onWorktreesClick: () -> Unit = {},
+    /** Recents style's Show all sessions (#1217): pushes All sessions, starting on Home's scope. */
+    onShowAllSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnectionClick: (dev.opencode.mobile.domain.connection.ConnectionProfile?) -> Unit,
     onConnectClick: () -> Unit,
@@ -192,38 +193,14 @@ fun MainScreen(
             viewModel.canLoadMoreSessions(moreSessionDirectories, scopeId, worktreesEnabled)
         },
         serversChrome = home.servers,
-        sessionActionsCallbacks =
-            HomeSessionActionsCallbacks(
-                onSessionLongPress = { session ->
-                    viewModel.onSessionLongPress(
-                        sessionId = session.id,
-                        title = session.title,
-                        worktree = session.directory,
-                    )
-                },
-                onDismissSheet = viewModel::dismissSessionActionsSheet,
-                onChooseRename = viewModel::chooseRename,
-                onRenameDraftChange = viewModel::updateRenameDraft,
-                onCancelRename = viewModel::cancelRename,
-                onConfirmRename = viewModel::confirmRename,
-                onChooseFork = viewModel::chooseFork,
-                onForkDraftChange = viewModel::updateForkDraft,
-                onCancelFork = viewModel::cancelFork,
-                onConfirmFork = viewModel::confirmFork,
-                onForkOpen = viewModel::chooseForkOpen,
-                onForkStay = viewModel::chooseForkStay,
-                onChooseArchive = viewModel::chooseArchive,
-                onChooseDelete = viewModel::chooseDelete,
-                onConfirmDelete = viewModel::confirmDelete,
-                onDismissDeleteConfirm = viewModel::dismissDeleteConfirm,
-                onChooseRecentsAction = viewModel::chooseRecentsAction,
-            ),
+        sessionActionsCallbacks = viewModel.homeSessionActionsCallbacks(),
         onSettingsClick = onSettingsClick,
         onTerminalClick = onTerminalClick,
         archivedMenu = home.archivedMenu,
         onHomeMenuOpen = viewModel::refreshArchivedMenu,
         onArchivedSessionsClick = onArchivedSessionsClick,
         onWorktreesClick = onWorktreesClick,
+        onShowAllSessions = onShowAllSessions,
         onSessionClick = { target ->
             viewModel.onSessionOpened(target.sessionId)
             onSessionClick(target)
@@ -303,6 +280,7 @@ internal fun MainScreen(
     onSettingsClick: () -> Unit,
     onTerminalClick: () -> Unit = {},
     onWorktreesClick: () -> Unit = {},
+    onShowAllSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnection: () -> Unit,
     onConnectClick: () -> Unit,
@@ -380,13 +358,10 @@ internal fun MainScreen(
     var homeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     // Saveable like the picker it mirrors, so a restored open picker never reads as idle Home.
     var projectPickerShown by rememberSaveable { mutableStateOf(false) }
-    // Recents style (#1217): All sessions opens over Home and shares its scope, dock and actions.
-    var allSessionsShown by rememberSaveable { mutableStateOf(false) }
 
     /** Height of Home's floating dock (Add project, New session); the snackbar sits above it. */
     var homeDockHeight by remember { mutableStateOf(0.dp) }
     val recentsStyle = homeStyle == HomeStyle.Recents
-    LaunchedEffect(recentsStyle) { if (!recentsStyle) allSessionsShown = false }
     val homeIdle =
         (uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) &&
             !showAddSheet &&
@@ -397,8 +372,7 @@ internal fun MainScreen(
             pendingOpenSession == null &&
             !homeMenuExpanded &&
             !search.state.open &&
-            !projectPickerShown &&
-            !allSessionsShown
+            !projectPickerShown
     LaunchedEffect(homeIdle) { onHomeIdleChange(homeIdle) }
     // Counts only: the menu subtitle needs no session list.
     val loadedWorktrees =
@@ -428,25 +402,8 @@ internal fun MainScreen(
         }
     val worktreesEnabled = HomeDisplayPreferences.showsWorktrees
     val loaded = uiState as? MainScreenUiState.Loaded
-    val recentWindowHours = HomeDisplayPreferences.recentWindowHours
-    val homeSessions =
-        remember(loaded, worktreesEnabled, recents.needsInputIds, recents.removedIds, recents.clockEpochMs, recentWindowHours) {
-            val cutoff = RecentWindow.cutoffEpochMs(recentWindowHours, recents.clockEpochMs)
-            loaded
-                ?.homeSessions(worktreesEnabled, recents.needsInputIds, recents.removedIds)
-                ?.map { row ->
-                    // All sessions labels a removal only while the session is in the window.
-                    if (row.removedFromRecents && (row.updatedAtEpochMs ?: Long.MIN_VALUE) < cutoff) {
-                        row.copy(removedFromRecents = false)
-                    } else {
-                        row
-                    }
-                }.orEmpty()
-        }
-    val chromeProjects =
-        remember(loaded, homeSessions) {
-            loaded?.let { state -> homeChromeProjects(state.projects, homeSessions, state.projectLoads) }.orEmpty()
-        }
+    val homeSessions = rememberHomeSessionRows(loaded, worktreesEnabled, recents)
+    val chromeProjects = rememberHomeChromeProjects(loaded, homeSessions)
     val showTerminalAction =
         SessionListHomeChrome.terminalAction(chromeProjects) is SessionListHomeChrome.TerminalAction.OpenCatalog
     LaunchedEffect(loaded, worktreesEnabled) {
@@ -654,7 +611,7 @@ internal fun MainScreen(
                                 SessionListGrouping.Recents(
                                     removedIds = recents.removedIds,
                                     clockEpochMs = recents.clockEpochMs,
-                                    onShowAllSessions = { allSessionsShown = true },
+                                    onShowAllSessions = { onShowAllSessions(selectedFilterId) },
                                     onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
                                     onReorderTick = onRecentsReorderTick,
                                 )
@@ -700,60 +657,6 @@ internal fun MainScreen(
                     )
                 }
                 }
-            }
-        }
-
-        if (allSessionsShown && recentsStyle && loaded != null) {
-            BackHandler { allSessionsShown = false }
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                        .testTag(HomeAllSessionsTags.SCREEN),
-            ) {
-                OpenCodeTopBar(
-                    title = stringResource(R.string.recents_all_sessions_title),
-                    leading = OpenCodeTopBarLeading.Back(onClick = { allSessionsShown = false }),
-                    actions =
-                        listOf(
-                            OpenCodeTopBarAction.Icon(
-                                imageVector = OpenCodeIcons.Search,
-                                contentDescription = stringResource(R.string.session_search_title),
-                                onClick = openSearch,
-                            ),
-                        ),
-                )
-                HomeProjectsContent(
-                    grouping = SessionListGrouping.AllSessions,
-                    sections = loaded.sections,
-                    sessions = homeSessions,
-                    chromeProjects = chromeProjects,
-                    onRetryProjectLoad = onRetryProjectLoad,
-                    projectSessionCreateError = loaded.projectSessionCreateError,
-                    isRefreshing = isRefreshing,
-                    onRefresh = onRefresh,
-                    onBrowseProjectsClick = onAddProjectClick,
-                    onSessionClick = onSessionClick,
-                    onNewSessionAction = startNewSession,
-                    worktreesEnabled = worktreesEnabled,
-                    onRemoveProject = onRemoveProject,
-                    onReorderProjects = onReorderProjects,
-                    removalSnackbar = removalSnackbar,
-                    onSessionLongPress = sessionActionsCallbacks.onSessionLongPress,
-                    projects = loaded.projects,
-                    selectedFilterId = selectedFilterId,
-                    onSelectedFilterIdChange = { selectedFilterId = it },
-                    loadingMoreScopeId = loadingMoreScopeId,
-                    onLoadMoreSessions = onLoadMoreSessions,
-                    onShowBranches = onShowBranches,
-                    canLoadMoreSessions = canLoadMoreSessions,
-                    selectedSessionId = selectedSessionId,
-                    sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
-                    onProjectPickerShownChange = { projectPickerShown = it },
-                    onDockHeightChange = { homeDockHeight = it },
-                    modifier = Modifier.weight(1f).fillMaxSize(),
-                )
             }
         }
 
@@ -905,19 +808,14 @@ internal fun MainScreen(
 
 /** The snackbar text in the current language. */
 @Composable
-private fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
+internal fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
     OpenCodeSnackbarMessage(text = text.resolve(), variant = variant, actionLabel = action?.label?.resolve(), id = id)
-
-/** Test tags of the Recents style's All sessions screen (#1217). */
-object HomeAllSessionsTags {
-    const val SCREEN = "homeAllSessions"
-}
 
 /** Animation inspector label, not user-facing. */
 private const val SERVER_SWITCH_ANIMATION_LABEL = "serverSwitch"
 
 @Composable
-private fun HomeSessionActions(
+internal fun HomeSessionActions(
     state: HomeSessionActionsUiState,
     callbacks: HomeSessionActionsCallbacks,
 ) {
@@ -1111,7 +1009,7 @@ private fun ProbeFailedContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeProjectsContent(
+internal fun HomeProjectsContent(
     grouping: SessionListGrouping,
     sections: List<ProjectSectionUi>,
     sessions: List<SessionListSession>,
@@ -1229,7 +1127,10 @@ private fun HomeProjectsContent(
         // registers its own Ctrl+N (its project) and, being newer, takes over.
         KeyboardShortcutHandler(
             KeyboardShortcutAction.NewSession,
-            enabled = KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
+            // All sessions has no dock, so no New session either (#1217).
+            enabled =
+                grouping.showsDock &&
+                    KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
         ) {
             onNewSessionAction(
                 SessionListHomeChrome.newSessionAction(
@@ -1379,6 +1280,65 @@ private fun HomeProjectsContent(
         }
     }
 }
+
+/**
+ * Home's rows for [loaded], as Home and All sessions (#1217) list them. All sessions labels a
+ * removal from Recents only while the session is in the Recent window.
+ */
+@Composable
+internal fun rememberHomeSessionRows(
+    loaded: MainScreenUiState.Loaded?,
+    worktreesEnabled: Boolean,
+    recents: HomeRecentsUiState,
+): List<SessionListSession> {
+    val recentWindowHours = HomeDisplayPreferences.recentWindowHours
+    return remember(loaded, worktreesEnabled, recents.needsInputIds, recents.removedIds, recents.clockEpochMs, recentWindowHours) {
+        val cutoff = RecentWindow.cutoffEpochMs(recentWindowHours, recents.clockEpochMs)
+        loaded
+            ?.homeSessions(worktreesEnabled, recents.needsInputIds, recents.removedIds)
+            ?.map { row ->
+                if (row.removedFromRecents && (row.updatedAtEpochMs ?: Long.MIN_VALUE) < cutoff) {
+                    row.copy(removedFromRecents = false)
+                } else {
+                    row
+                }
+            }.orEmpty()
+    }
+}
+
+/** Dock, picker, and chip projects for [loaded]'s [sessions]. */
+@Composable
+internal fun rememberHomeChromeProjects(
+    loaded: MainScreenUiState.Loaded?,
+    sessions: List<SessionListSession>,
+): List<SessionListHomeChrome.Project> =
+    remember(loaded, sessions) {
+        loaded?.let { state -> homeChromeProjects(state.projects, sessions, state.projectLoads) }.orEmpty()
+    }
+
+/** The session actions' callbacks, one per [MainScreenViewModel] action; Home and All sessions share them. */
+internal fun MainScreenViewModel.homeSessionActionsCallbacks(): HomeSessionActionsCallbacks =
+    HomeSessionActionsCallbacks(
+        onSessionLongPress = { session ->
+            onSessionLongPress(sessionId = session.id, title = session.title, worktree = session.directory)
+        },
+        onDismissSheet = ::dismissSessionActionsSheet,
+        onChooseRename = ::chooseRename,
+        onRenameDraftChange = ::updateRenameDraft,
+        onCancelRename = ::cancelRename,
+        onConfirmRename = ::confirmRename,
+        onChooseFork = ::chooseFork,
+        onForkDraftChange = ::updateForkDraft,
+        onCancelFork = ::cancelFork,
+        onConfirmFork = ::confirmFork,
+        onForkOpen = ::chooseForkOpen,
+        onForkStay = ::chooseForkStay,
+        onChooseArchive = ::chooseArchive,
+        onChooseDelete = ::chooseDelete,
+        onConfirmDelete = ::confirmDelete,
+        onDismissDeleteConfirm = ::dismissDeleteConfirm,
+        onChooseRecentsAction = ::chooseRecentsAction,
+    )
 
 /** Plain holder: the list reports its rows on every composition, and only key handling reads them. */
 private class DisplayedSessions {

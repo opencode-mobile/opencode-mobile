@@ -8,8 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,6 +66,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val SessionListFallbackBottomSpacer = 168.dp
+
+/** End space of a list with no dock, above the navigation bar. */
+private val SessionListDocklessBottomSpacer = 16.dp
 private const val SCOPE_LOAD_CROSSFADE_MS = 220
 
 enum class SessionListStatus {
@@ -426,14 +432,16 @@ fun SessionList(
     onDockHeightChange: (Dp) -> Unit = {},
 ) {
     val background = openCodeColor("background-base")
-    val density = LocalDensity.current
 
+    // All sessions is its own screen with no dock (#1217): nothing to reserve but the navigation bar.
+    val showsDock = grouping.showsDock
     var dockBlockHeight by remember { mutableStateOf(0.dp) }
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomFadeHeight =
-        if (dockBlockHeight > 0.dp) {
-            dockBlockHeight + OpenCodeBottomFadeOverhang
-        } else {
-            SessionListFallbackBottomSpacer
+        when {
+            !showsDock -> navigationBarBottom + SessionListDocklessBottomSpacer
+            dockBlockHeight > 0.dp -> dockBlockHeight + OpenCodeBottomFadeOverhang
+            else -> SessionListFallbackBottomSpacer
         }
 
     Box(
@@ -483,31 +491,68 @@ fun SessionList(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 
-            OpenCodeSessionListDock(
-                filterTabs = filterTabs,
-                selectedFilterId = selectedFilterId,
-                createError = createError,
-                onOpenProjectPicker = onOpenProjectPicker,
-                onFilterSelected = onFilterSelected,
-                onAddProject = onAddProject,
-                onNewSession = onNewSession,
-                onNewSessionLongPress = onNewSessionLongPress,
-                scopeTabs = scopeTabs,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coordinates ->
-                            val height: Dp = with(density) { coordinates.size.height.toDp() }
-                            if (height != dockBlockHeight) {
-                                dockBlockHeight = height
-                            }
-                        }.navigationBarsPadding()
-                        // The dock itself, above the navigation bar, for a snackbar to clear.
-                        .onSizeChanged { size -> onDockHeightChange(with(density) { size.height.toDp() }) },
-            )
+            if (showsDock) {
+                SessionListDockSlot(
+                    filterTabs = filterTabs,
+                    selectedFilterId = selectedFilterId,
+                    createError = createError,
+                    onOpenProjectPicker = onOpenProjectPicker,
+                    onFilterSelected = onFilterSelected,
+                    onAddProject = onAddProject,
+                    onNewSession = onNewSession,
+                    onNewSessionLongPress = onNewSessionLongPress,
+                    scopeTabs = scopeTabs,
+                    onBlockHeightChange = { height -> if (height != dockBlockHeight) dockBlockHeight = height },
+                    onDockHeightChange = onDockHeightChange,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            } else {
+                // A dock shown before (grouping changed) leaves no space behind for a snackbar.
+                LaunchedEffect(Unit) { onDockHeightChange(0.dp) }
+            }
         }
     }
+}
+
+/** Whether [SessionList] shows its floating dock: every grouping but All sessions (#1217). */
+internal val SessionListGrouping.showsDock: Boolean
+    get() = this != SessionListGrouping.AllSessions
+
+@Composable
+private fun SessionListDockSlot(
+    filterTabs: List<SessionListFilterTab>,
+    selectedFilterId: String,
+    createError: String?,
+    onOpenProjectPicker: () -> Unit,
+    onFilterSelected: (String) -> Unit,
+    onAddProject: () -> Unit,
+    onNewSession: () -> Unit,
+    onNewSessionLongPress: (() -> Unit)?,
+    scopeTabs: List<SessionListFilterTab>,
+    onBlockHeightChange: (Dp) -> Unit,
+    onDockHeightChange: (Dp) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    OpenCodeSessionListDock(
+        filterTabs = filterTabs,
+        selectedFilterId = selectedFilterId,
+        createError = createError,
+        onOpenProjectPicker = onOpenProjectPicker,
+        onFilterSelected = onFilterSelected,
+        onAddProject = onAddProject,
+        onNewSession = onNewSession,
+        onNewSessionLongPress = onNewSessionLongPress,
+        scopeTabs = scopeTabs,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates ->
+                    onBlockHeightChange(with(density) { coordinates.size.height.toDp() })
+                }.navigationBarsPadding()
+                // The dock itself, above the navigation bar, for a snackbar to clear.
+                .onSizeChanged { size -> onDockHeightChange(with(density) { size.height.toDp() }) },
+    )
 }
 
 @Composable

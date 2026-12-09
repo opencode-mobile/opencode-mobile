@@ -23,8 +23,9 @@ struct ProjectListHomeView: View {
     @State private var projectPickerState = HomeProjectPickerState()
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
     @State private var selectedSessionFilterId = SessionListFilterTab.allId
-    /// Recents Home style: the All sessions screen is showing in Home's pane (#1217).
-    @State private var showsAllSessions = false
+    /// Filter of the All sessions screen (#1217): All or a project key. Set from Home's filter on
+    /// each push and never written back to it.
+    @State private var allSessionsFilterId = HomeScope.allID
     /// Trailing-pane chat in the regular-width split view. Unused on compact.
     @State private var splitSelection: SplitSessionSelection?
     /// Session ids from the last fully loaded Home list; detects a selected session disappearing.
@@ -97,7 +98,8 @@ struct ProjectListHomeView: View {
             }
             .overlay(alignment: .bottom) {
                 OpenCodeSnackbarHost(
-                    message: viewModel.uiState.snackbar,
+                    // All sessions shows the snackbar over itself while it is on top.
+                    message: homeRoutes.last == .allSessions ? nil : viewModel.uiState.snackbar,
                     onDismissed: {
                         viewModel.consumeProjectRemovalSnackbar()
                     },
@@ -138,6 +140,8 @@ struct ProjectListHomeView: View {
                     ArchivedSessionsView(scopeID: scopeID) { session in
                         openSession(session)
                     }
+                case .allSessions:
+                    allSessionsScreen
                 case .worktrees:
                     WorktreesView(
                         feed: viewModel.homeWorktreesFeed,
@@ -171,6 +175,10 @@ struct ProjectListHomeView: View {
                 // Popped chats release their view models.
                 let open = Set(routes.compactMap { $0.session?.navigationID })
                 stackedChatViewModels = stackedChatViewModels.filter { open.contains($0.key) }
+                // A popped All sessions ends its search.
+                if !routes.contains(.allSessions), allSessionsSearch.isPresented {
+                    allSessionsSearch.close()
+                }
             }
             .onChange(of: viewModel.uiState.servers.active?.id) { _, activeID in
                 // Clear All Data (active profile becomes nil) and profile switches
@@ -178,6 +186,7 @@ struct ProjectListHomeView: View {
                 selectedSession = nil
                 lastLoadedSessions = nil
                 sessionSearch.close()
+                closeAllSessions()
                 // A notification tap that switched servers opens its session once the switch landed.
                 if let request = pushOpenAfterSwitch, request.profileID == activeID {
                     pushOpenAfterSwitch = nil
@@ -189,6 +198,9 @@ struct ProjectListHomeView: View {
             }
             .onChange(of: searchHomeWhilePresented) { _, snapshot in
                 if let snapshot { sessionSearch.homeChanged(snapshot) }
+            }
+            .onChange(of: allSessionsSearch.isPresented ? searchHome : nil) { _, snapshot in
+                if let snapshot { allSessionsSearch.homeChanged(snapshot) }
             }
             .onChange(of: loadedSessions) { _, current in
                 guard let current else { return }
@@ -850,34 +862,18 @@ struct ProjectListHomeView: View {
         .animation(.easeInOut(duration: 0.18), value: sessionSearch.isPresented)
     }
 
-    /// The All sessions screen of the Recents Home style is showing.
-    private var allSessionsShown: Bool {
-        showsAllSessions && homeDisplayPreferences.homeStyle == .recents
-    }
-
     private var homeListPane: some View {
         VStack(spacing: 0) {
-            if allSessionsShown {
+            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
                 OpenCodeTopBar(
-                    title: "recents.all_sessions_title",
-                    leading: .back(consumesInteractivePop: true, action: closeAllSessions),
-                    actions: homeLoaded ? [
-                        .icon(.search, accessibilityLabel: "session_search.title", action: openSearch),
-                    ] : []
+                    title: viewModel.uiState.servers.title,
+                    subtitleAccessory: showsLiveUpdatesStatus
+                        ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
+                        : nil,
+                    actions: homeTopBarActions,
+                    onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
+                    titleMenuExpanded: viewModel.uiState.servers.sheetVisible
                 )
-                .transition(.opacity)
-            } else {
-                OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
-                    OpenCodeTopBar(
-                        title: viewModel.uiState.servers.title,
-                        subtitleAccessory: showsLiveUpdatesStatus
-                            ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
-                            : nil,
-                        actions: homeTopBarActions,
-                        onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
-                        titleMenuExpanded: viewModel.uiState.servers.sheetVisible
-                    )
-                }
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -887,29 +883,44 @@ struct ProjectListHomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// Esc on All sessions goes back to Recent.
-    private var allSessionsEscape: (() -> Void)? {
-        guard allSessionsShown, isHomeVisible, !sessionSearch.isPresented else { return nil }
-        return { closeAllSessions() }
-    }
-
+    /// "Show all sessions" pushes All sessions, filtered like Home to start with.
     private func openAllSessions() {
-        withAnimation(.easeInOut(duration: 0.18)) { showsAllSessions = true }
+        guard !homeRoutes.contains(.allSessions) else { return }
+        let filter = liveHomeFilter
+        let tabs = filter.tabs
+        allSessionsFilterId = AllSessionsFilter.resolvedID(
+            AllSessionsFilter.initialID(
+                homeScopeId: filter.selectedId,
+                projects: filter.projects,
+                worktreesEnabled: filter.worktreesEnabled
+            ),
+            tabs: tabs
+        )
+        allSessionsSearch.homeChanged(searchHome)
+        allSessionsSearch.open(homeScopeId: allSessionsFilterId)
+        homeRoutes.append(.allSessions)
     }
 
+    /// Back from All sessions: drops it and whatever was pushed over it.
     private func closeAllSessions() {
-        sessionSearch.close()
-        withAnimation(.easeInOut(duration: 0.18)) { showsAllSessions = false }
+        guard let index = homeRoutes.firstIndex(of: .allSessions) else { return }
+        homeRoutes = Array(homeRoutes.prefix(index))
+    }
+
+    private func selectAllSessionsFilter(_ id: String) {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.home,
+            actionId: ProductAnalytics.Action.homeSelectSessionFilter
+        )
+        allSessionsFilterId = id
+        allSessionsSearch.selectScope(id)
     }
 
     /// What Home's list shows for the Home style.
     private var sessionListMode: SessionListMode {
         switch homeDisplayPreferences.homeStyle {
         case .timeLadder: .timeLadder
-        case .recents:
-            showsAllSessions
-                ? .allSessions(removals: viewModel.uiState.recentsRemovals)
-                : .recents(removals: viewModel.uiState.recentsRemovals)
+        case .recents: .recents(removals: viewModel.uiState.recentsRemovals)
         }
     }
 
@@ -1051,6 +1062,10 @@ struct ProjectListHomeView: View {
 
     private var sessionSearch: SessionSearchModel {
         viewModel.sessionSearch
+    }
+
+    private var allSessionsSearch: SessionSearchModel {
+        viewModel.allSessionsSearch
     }
 
     /// Search needs Home's sessions: a loaded Home, visible, like Settings.
@@ -1448,6 +1463,88 @@ struct ProjectListHomeView: View {
         )
     }
 
+    /// All sessions, pushed from Recent (#1217). Reads Home's data, with its own filter.
+    private var allSessionsScreen: some View {
+        let filterTabs = liveHomeFilter.tabs
+        let selectedFilterId = AllSessionsFilter.resolvedID(allSessionsFilterId, tabs: filterTabs)
+        return AllSessionsScreen(
+            search: allSessionsSearch,
+            filterTabs: filterTabs,
+            selectedFilterId: selectedFilterId,
+            rowStyle: homeDisplayPreferences.sessionRowStyle,
+            selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
+            snackbar: homeRoutes.last == .allSessions ? viewModel.uiState.snackbar : nil,
+            onSelectFilter: selectAllSessionsFilter,
+            onOpen: { session in openListSession(session) },
+            onLongPress: { session in
+                viewModel.onSessionLongPress(
+                    sessionId: session.id,
+                    title: session.title,
+                    worktree: session.directory
+                )
+            },
+            onSnackbarDismissed: { viewModel.consumeProjectRemovalSnackbar() },
+            onSnackbarAction: { message in viewModel.onSnackbarAction(message) },
+            onBack: closeAllSessions
+        ) {
+            allSessionsList(filterTabs: filterTabs, selectedFilterId: selectedFilterId)
+        }
+        .onChange(of: selectedFilterId) { _, resolved in
+            // A removed project falls back to All; search follows.
+            if allSessionsFilterId != resolved { selectAllSessionsFilter(resolved) }
+        }
+    }
+
+    @ViewBuilder
+    private func allSessionsList(filterTabs: [SessionListFilterTab], selectedFilterId: String) -> some View {
+        switch viewModel.uiState.content {
+        case let .loaded(sections, _, _, _):
+            let worktreesEnabled = homeDisplayPreferences.showsWorktrees
+            let projects = viewModel.uiState.projects
+            SessionList(
+                sessions: sections.crossProjectSessionListSessions(
+                    projects: projects,
+                    worktreesEnabled: worktreesEnabled,
+                    removedDirectories: viewModel.uiState.worktrees.removedDirectories
+                ),
+                filterTabs: filterTabs,
+                selectedFilterId: selectedFilterId,
+                selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
+                onSessionSelected: { session in openListSession(session) },
+                onSessionLongPress: { session in
+                    viewModel.onSessionLongPress(
+                        sessionId: session.id,
+                        title: session.title,
+                        worktree: session.directory
+                    )
+                },
+                onAddProject: {},
+                onNewSession: {},
+                onRetryScopeLoad: { scopeID in
+                    let paths = projects.first { $0.key == scopeID }?.memberPaths ?? [scopeID]
+                    for path in paths where viewModel.uiState.projectLoadStates[path] != nil {
+                        Task { await viewModel.retryProjectLoad(worktree: path) }
+                    }
+                },
+                onRefresh: { await viewModel.pullToRefresh() },
+                onVisibleSessionsChange: { visible in
+                    viewModel.showBranches(.allSessionsRows, visible.map(\.directory))
+                },
+                onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
+                showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
+                canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
+                mode: .allSessions(removals: viewModel.uiState.recentsRemovals)
+            )
+            .openCodeTextScale(.homeList)
+        default:
+            OpenCodeStatusStack(
+                title: "common.loading_sessions",
+                subtitle: "common.checking_server",
+                reveal: .afterGrace
+            )
+        }
+    }
+
     @ViewBuilder
     private func homeProjectsList(
         sections: [ProjectSectionItem],
@@ -1544,9 +1641,8 @@ struct ProjectListHomeView: View {
             onShowAllSessions: { openAllSessions() },
             emptyContent: { NoProjectsEmptyState() }
         )
-        .openCodeScreenEscape(allSessionsEscape)
         .onChange(of: homeDisplayPreferences.homeStyle) { _, style in
-            if style == .timeLadder { showsAllSessions = false }
+            if style == .timeLadder { closeAllSessions() }
         }
         .openCodeTextScale(.homeList)
         .onChange(of: selectedFilterId, initial: true) { _, resolved in

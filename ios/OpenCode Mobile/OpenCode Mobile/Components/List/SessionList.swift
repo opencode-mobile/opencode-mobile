@@ -184,6 +184,13 @@ enum SessionListMode: Hashable {
         if case .recents = self { return true }
         return false
     }
+
+    /// All sessions is its own screen: it filters with chips and has no dock (Add project, New
+    /// session).
+    var showsDock: Bool {
+        if case .allSessions = self { return false }
+        return true
+    }
 }
 
 enum SessionListRecentsCopy {
@@ -615,33 +622,36 @@ struct SessionList<EmptyContent: View>: View {
                 incomingScopeTab = tab
             }
 
-            OpenCodeBottomFade(
-                height: max(dockHeight + OpenCodeBottomFade.overhang, OpenCodeBottomFade.overhang)
-                    + bottomSafeAreaInset
-            )
-            .offset(y: bottomSafeAreaInset)
-            .ignoresSafeArea(edges: .bottom)
+            if mode.showsDock {
+                OpenCodeBottomFade(
+                    height: max(dockHeight + OpenCodeBottomFade.overhang, OpenCodeBottomFade.overhang)
+                        + bottomSafeAreaInset
+                )
+                .offset(y: bottomSafeAreaInset)
+                .ignoresSafeArea(edges: .bottom)
 
-            OpenCodeSessionListDock(
-                filterTabs: filterTabs,
-                selectedFilterId: selectedFilterId,
-                selectedScopeTab: selectedScopeTab,
-                createError: createError,
-                onOpenProjectPicker: onOpenProjectPicker,
-                onFilterSelected: onFilterSelected,
-                onAddProject: onAddProject,
-                onNewSession: onNewSession,
-                onNewSessionLongPress: onNewSessionLongPress
-            )
-            .background {
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { dockHeight = geometry.size.height }
-                        .onChange(of: geometry.size.height) { _, height in
-                            guard abs(dockHeight - height) > 0.5 else { return }
-                            dockHeight = height
-                        }
+                OpenCodeSessionListDock(
+                    filterTabs: filterTabs,
+                    selectedFilterId: selectedFilterId,
+                    selectedScopeTab: selectedScopeTab,
+                    createError: createError,
+                    onOpenProjectPicker: onOpenProjectPicker,
+                    onFilterSelected: onFilterSelected,
+                    onAddProject: onAddProject,
+                    onNewSession: onNewSession,
+                    onNewSessionLongPress: onNewSessionLongPress
+                )
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear { dockHeight = geometry.size.height }
+                            .onChange(of: geometry.size.height) { _, height in
+                                guard abs(dockHeight - height) > 0.5 else { return }
+                                dockHeight = height
+                            }
+                    }
                 }
+                .onDisappear { dockHeight = 0 }
             }
         }
         .openCodeReadableColumn()
@@ -690,7 +700,7 @@ struct SessionList<EmptyContent: View>: View {
             if let loadingTab, let load = placeholderLoad {
                 ScrollView {
                     scopeLoadContent(tab: loadingTab, load: load)
-                        .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                        .padding(.bottom, bottomClearance)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(OpenCodeColors.backgroundBase)
@@ -710,7 +720,7 @@ struct SessionList<EmptyContent: View>: View {
                         }
                     )
                     .frame(maxWidth: .infinity, minHeight: 420)
-                    .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                    .padding(.bottom, bottomClearance)
                     .accessibilityIdentifier("sessionListWorktreeEmpty")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -723,7 +733,7 @@ struct SessionList<EmptyContent: View>: View {
                 ScrollView {
                     emptyContent
                         .frame(maxWidth: .infinity, minHeight: 420)
-                        .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                        .padding(.bottom, bottomClearance)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(OpenCodeColors.backgroundBase)
@@ -742,7 +752,7 @@ struct SessionList<EmptyContent: View>: View {
                         }
                     )
                     .frame(maxWidth: .infinity, minHeight: 420)
-                    .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                    .padding(.bottom, bottomClearance)
                     .accessibilityIdentifier("sessionListRecentsEmpty")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -786,6 +796,11 @@ struct SessionList<EmptyContent: View>: View {
             // row appearance alone misses.
             if isCurrent, nearEndTrigger(filterId: filterId, visible: visible).loadsMore { onNearEnd?() }
         }
+    }
+
+    /// Space under placeholder and empty content: clear of the dock, or a small margin without one.
+    private var bottomClearance: CGFloat {
+        mode.showsDock ? max(dockHeight, sessionListFallbackBottomSpacer) : 24
     }
 
     /// Recent lists nothing for these rows: none in the scope, or all removed.
@@ -1170,6 +1185,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             revealSessionToken: revealSessionToken,
             revealSessionID: revealSessionID,
             bottomObscuredHeight: bottomObscuredHeight,
+            bottomSpacer: mode.showsDock ? sessionListFallbackBottomSpacer : 24,
             followingTop: $followingTop,
             onRefresh: onRefresh,
             showsLoadingFooter: showsLoadingFooter,
@@ -1222,6 +1238,8 @@ private struct SessionListScrollView<SectionContent: View>: View {
     let revealSessionToken: Int
     let revealSessionID: String?
     let bottomObscuredHeight: CGFloat
+    /// Empty space after the last row, so it can scroll clear of the dock.
+    let bottomSpacer: CGFloat
     @Binding var followingTop: Bool
     let onRefresh: (() async -> Void)?
     let showsLoadingFooter: Bool
@@ -1237,6 +1255,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
         revealSessionToken: Int,
         revealSessionID: String?,
         bottomObscuredHeight: CGFloat,
+        bottomSpacer: CGFloat,
         followingTop: Binding<Bool>,
         onRefresh: (() async -> Void)?,
         showsLoadingFooter: Bool,
@@ -1248,6 +1267,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
         self.revealSessionToken = revealSessionToken
         self.revealSessionID = revealSessionID
         self.bottomObscuredHeight = bottomObscuredHeight
+        self.bottomSpacer = bottomSpacer
         _followingTop = followingTop
         self.onRefresh = onRefresh
         self.showsLoadingFooter = showsLoadingFooter
@@ -1271,7 +1291,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
                     }
                 }
                 .openCodeFocusGroup(.vertical)
-                Color.clear.frame(height: sessionListFallbackBottomSpacer)
+                Color.clear.frame(height: bottomSpacer)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .coordinateSpace(name: sessionListViewportSpace)

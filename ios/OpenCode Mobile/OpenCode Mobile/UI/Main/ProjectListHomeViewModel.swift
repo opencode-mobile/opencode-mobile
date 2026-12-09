@@ -178,6 +178,8 @@ final class ProjectListHomeViewModel {
     let homeWorktreesFeed: HomeWorktreesFeed
     /// Session search over Home's pane (#929).
     let sessionSearch: SessionSearchModel
+    /// The search field of the All sessions screen (#1217), scoped by its filter chips.
+    let allSessionsSearch: SessionSearchModel
     private let foregroundEventStream: (any ForegroundEventStream)?
     @ObservationIgnored private var connectionStateObservationTask: Task<Void, Never>?
     /// Profile-change handlers registered on `connectionSessionCoordinator`. Held so releasing the
@@ -233,6 +235,10 @@ final class ProjectListHomeViewModel {
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
         self.sessionSearch = SessionSearchModel(
+            repository: sessionRepository,
+            archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
+        )
+        self.allSessionsSearch = SessionSearchModel(
             repository: sessionRepository,
             archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
         )

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -63,6 +64,9 @@ enum class OpenCodeMenuChipVariant {
 
     /** Turns a filter on or off, such as "Include archived"; `selected` is on. */
     Toggle,
+
+    /** One option of a single choice, such as a project filter; `selected` is the chosen one. */
+    Choice,
 }
 
 /** What leads an [OpenCodeMenuChip]'s title. */
@@ -81,8 +85,9 @@ sealed interface OpenCodeMenuChipLeading {
 /**
  * A capsule in a row of filters, such as search's scope and "Include archived". [variant] Menu
  * shows the current choice and opens a menu of the others, with [selected] marking a choice other
- * than the default; Toggle turns its filter on and off, with [selected] as on. Both draw
- * [selected] with the interactive tint.
+ * than the default; Toggle turns its filter on and off, with [selected] as on; Choice is one
+ * option of a single choice (a row of them, such as project filters), with [selected] as the
+ * chosen one and no chevron. All draw [selected] with the interactive tint.
  */
 @Composable
 fun OpenCodeMenuChip(
@@ -120,6 +125,10 @@ fun OpenCodeMenuChip(
                         OpenCodeMenuChipVariant.Toggle -> {
                             role = Role.Switch
                             toggleableState = ToggleableState(selected)
+                        }
+                        OpenCodeMenuChipVariant.Choice -> {
+                            role = Role.RadioButton
+                            this.selected = selected
                         }
                     }
                 },
