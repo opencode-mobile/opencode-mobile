@@ -213,7 +213,7 @@ struct SessionListModeTests {
         let removal = RecentsRemoval(sessionId: "b", updatedAtMs: now - 2 * hour, removedAtMs: now)
         let sections = SessionListStabilizedOrder.sections(
             visible: rows,
-            mode: .recents(removals: ["b": removal]),
+            mode: .recents(removals: ["b": removal], clockEpochMs: now),
             recentWindowHours: 24,
             nowEpochMs: now
         )
@@ -222,11 +222,23 @@ struct SessionListModeTests {
         #expect(sections[0].items.map(\.id) == ["a", "old"])
     }
 
+    @Test func recentsMembershipReadsTheModeClock() {
+        let rows = [row("a", hoursAgo: 1)]
+        // The wall clock has moved a day on; the Screen Model's clock has not.
+        let sections = SessionListStabilizedOrder.sections(
+            visible: rows,
+            mode: .recents(removals: [:], clockEpochMs: now),
+            recentWindowHours: 24,
+            nowEpochMs: now + 24 * hour
+        )
+        #expect(sections.flatMap(\.items).map(\.id) == ["a"])
+    }
+
     @Test func allSessionsModeHasNoRecentSection() {
         let rows = [row("a", hoursAgo: 1, status: .running), row("b", hoursAgo: 2)]
         let sections = SessionListStabilizedOrder.sections(
             visible: rows,
-            mode: .allSessions(removals: [:]),
+            mode: .allSessions(removals: [:], clockEpochMs: now),
             recentWindowHours: 24,
             nowEpochMs: now
         )

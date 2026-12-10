@@ -33,8 +33,8 @@ struct AllSessionsFilterTests {
 
     @Test func allSessionsModeHasNoDock() {
         #expect(SessionListMode.timeLadder.showsDock)
-        #expect(SessionListMode.recents(removals: [:]).showsDock)
-        #expect(!SessionListMode.allSessions(removals: [:]).showsDock)
+        #expect(SessionListMode.recents(removals: [:], clockEpochMs: 0).showsDock)
+        #expect(!SessionListMode.allSessions(removals: [:], clockEpochMs: 0).showsDock)
     }
 
     private var repo: HomeProject {

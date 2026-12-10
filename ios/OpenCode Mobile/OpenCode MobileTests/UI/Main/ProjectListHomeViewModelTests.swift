@@ -2769,7 +2769,8 @@ private func makeViewModel(
     recentsRemovalStore: RecentsRemovalStore? = nil,
     homeDisplayPreferences: HomeDisplayPreferences? = nil,
     nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-    onCoordinator: (ConnectionSessionCoordinator) -> Void = { _ in }
+    onCoordinator: (ConnectionSessionCoordinator) -> Void = { _ in },
+    onManager: (ActiveConnectionManager) -> Void = { _ in }
 ) -> ProjectListHomeViewModel {
     let eventStream = eventStream ?? FakeForegroundEventStream()
     // Mutations (createSession) require Connected; default fakes start Idle.
@@ -2780,6 +2781,7 @@ private func makeViewModel(
         profileStore: connectionProbing == nil ? nil : connectionProfileStore
     )
     manager.apply(initialProfile, serverProtocol: serverProtocol)
+    onManager(manager)
     let coordinator = ConnectionSessionCoordinator(
         activeConnectionManager: manager,
         connectionProfileStore: connectionProfileStore
@@ -3860,7 +3862,11 @@ struct ProjectListHomeRecentsTests {
     private func loadedModel(
         permissions: ControllablePermissionLiveStore? = nil,
         questions: ControllableQuestionLiveStore? = nil,
-        preferences: HomeDisplayPreferences? = nil
+        preferences: HomeDisplayPreferences? = nil,
+        recentsRemovalStore: RecentsRemovalStore? = nil,
+        initialProfile: ConnectionProfile = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: ""),
+        clock: RecentsTestClock? = nil,
+        onManager: (ActiveConnectionManager) -> Void = { _ in }
     ) async -> ProjectListHomeViewModel {
         let sessionLive = ControllableSessionLiveStore()
         let statusLive = ControllableStatusLiveStore()
@@ -3871,13 +3877,17 @@ struct ProjectListHomeRecentsTests {
         let viewModel = makeViewModel(
             projectRepository: FakeProjectRepository(),
             sessionRepository: FakeSessionRepository(sessions: sessions),
-            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo"]),
+            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo"], activeProfile: initialProfile),
             sessionLiveStoreOverride: sessionLive,
             sessionStatusLiveStoreOverride: statusLive,
             sessionReadyStoreOverride: readyLive,
+            initialProfile: initialProfile,
             permissionLiveStore: permissions ?? ControllablePermissionLiveStore(),
             questionLiveStore: questions ?? ControllableQuestionLiveStore(),
-            homeDisplayPreferences: preferences
+            recentsRemovalStore: recentsRemovalStore,
+            homeDisplayPreferences: preferences,
+            nowEpochMs: clock.map { clock in { clock.nowEpochMs } } ?? { Int64(Date().timeIntervalSince1970 * 1000) },
+            onManager: onManager
         )
         await viewModel.refresh()
         _ = await waitUntil { homeSession(viewModel, id: "ses-1") != nil }
@@ -4004,7 +4014,88 @@ struct ProjectListHomeRecentsTests {
         #expect(viewModel.uiState.sessionActions.recentsAction == .show)
         viewModel.chooseSessionRecentsAction()
         #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+        viewModel.dismissSessionActions()
+
+        // A search result Home does not list has nothing to remove.
+        viewModel.onSessionLongPress(sessionId: "ses-unlisted", title: "Gamma", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.recentsAction == nil)
     }
+
+    @Test func removingASessionHomeDoesNotListDoesNothing() async {
+        let viewModel = await loadedModel()
+        viewModel.removeFromRecents(sessionId: "ses-unlisted", title: "Gamma")
+        #expect(viewModel.uiState.recentsRemovals.isEmpty)
+        #expect(viewModel.uiState.snackbar == nil)
+    }
+
+    @Test func undoPutsBackTheRemovalItReplaced() async throws {
+        let clock = RecentsTestClock()
+        let viewModel = await loadedModel(clock: clock)
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        let first = try #require(viewModel.uiState.recentsRemovals["ses-1"])
+
+        clock.nowEpochMs += 1_000
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals["ses-1"]?.removedAtMs == clock.nowEpochMs)
+        let snackbar = try #require(viewModel.uiState.snackbar)
+        viewModel.onSnackbarAction(snackbar)
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] == first)
+    }
+
+    @Test func undoIsIgnoredOnceAnotherServerIsActive() async throws {
+        let persistence = InMemoryRecentsRemovalPersistence()
+        let profileA = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "", id: "profile-a")
+        var manager: ActiveConnectionManager?
+        let viewModel = await loadedModel(
+            recentsRemovalStore: RecentsRemovalStore(persistence: persistence),
+            initialProfile: profileA,
+            onManager: { manager = $0 }
+        )
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        let snackbar = try #require(viewModel.uiState.snackbar)
+        #expect(persistence.load(profileKey: "profile-a").map(\.sessionId) == ["ses-1"])
+
+        var profileB = profileA
+        profileB.id = "profile-b"
+        try #require(manager).apply(profileB, serverProtocol: nil)
+        viewModel.onSnackbarAction(snackbar)
+
+        #expect(persistence.load(profileKey: "profile-a").map(\.sessionId) == ["ses-1"])
+        #expect(persistence.load(profileKey: "profile-b").isEmpty)
+    }
+
+    @Test func removalsWithoutAProfileIdStayInMemory() async {
+        let persistence = InMemoryRecentsRemovalPersistence()
+        let viewModel = await loadedModel(recentsRemovalStore: RecentsRemovalStore(persistence: persistence))
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
+        #expect(persistence.load(profileKey: "http://127.0.0.1:4096/").isEmpty)
+    }
+
+    @Test func membershipAndPruningShareOneClockThatTheReorderTickMoves() async {
+        let clock = RecentsTestClock()
+        let viewModel = await loadedModel(clock: clock)
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsClockEpochMs == clock.nowEpochMs)
+        let published = viewModel.uiState.recentsClockEpochMs
+
+        // Two days on: an unrelated publish keeps the clock, so the removal stays.
+        clock.nowEpochMs += 48 * 3_600_000
+        viewModel.consumeProjectRemovalSnackbar()
+        #expect(viewModel.uiState.recentsClockEpochMs == published)
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
+
+        // The tick moves the clock, and pruning reads that same value.
+        viewModel.onRecentsReorderTick()
+        #expect(viewModel.uiState.recentsClockEpochMs == clock.nowEpochMs)
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+    }
+}
+
+/// A clock the test moves by hand.
+@MainActor
+private final class RecentsTestClock {
+    var nowEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
 }
 
 @MainActor

@@ -159,15 +159,24 @@ enum SessionListMode: Hashable {
     /// Time-ladder Home: Recent, then days and weeks.
     case timeLadder
     /// Recents Home: only Recent, minus sessions removed from it, then Show all sessions.
-    case recents(removals: [String: RecentsRemoval])
+    /// `clockEpochMs` is the Screen Model's Recents clock; membership never reads the wall clock.
+    case recents(removals: [String: RecentsRemoval], clockEpochMs: Int64)
     /// All sessions: days and weeks without Recent. A removed session still in the window is
-    /// labeled Removed from Recents.
-    case allSessions(removals: [String: RecentsRemoval])
+    /// labeled Removed from Recents, by the same clock as Recent.
+    case allSessions(removals: [String: RecentsRemoval], clockEpochMs: Int64)
 
     var removals: [String: RecentsRemoval] {
         switch self {
         case .timeLadder: [:]
-        case let .recents(removals), let .allSessions(removals): removals
+        case let .recents(removals, _), let .allSessions(removals, _): removals
+        }
+    }
+
+    /// The Recents clock; nil on the time ladder, which has no removals.
+    var clockEpochMs: Int64? {
+        switch self {
+        case .timeLadder: nil
+        case let .recents(_, clock), let .allSessions(_, clock): clock
         }
     }
 
@@ -551,6 +560,8 @@ struct SessionList<EmptyContent: View>: View {
     let mode: SessionListMode
     /// Swipe left on a Recent row (Recents mode).
     let onRemoveFromRecents: ((SessionListSession) -> Void)?
+    /// The list applied a held reorder (Recents and All sessions): the Recents clock should move.
+    let onRecentsReorderTick: (() -> Void)?
     /// The All sessions row at the end of Recent, and in its empty state (Recents mode).
     let onShowAllSessions: (() -> Void)?
     /// The placeholder row of an empty Recent opens the Recent window picker (Recents mode).
@@ -605,6 +616,7 @@ struct SessionList<EmptyContent: View>: View {
         rowStyle: HomeSessionRowStyle? = nil,
         mode: SessionListMode = .timeLadder,
         onRemoveFromRecents: ((SessionListSession) -> Void)? = nil,
+        onRecentsReorderTick: (() -> Void)? = nil,
         onShowAllSessions: (() -> Void)? = nil,
         onChangeRecentWindow: (() -> Void)? = nil,
         @ViewBuilder emptyContent: () -> EmptyContent = { EmptyView() }
@@ -635,6 +647,7 @@ struct SessionList<EmptyContent: View>: View {
         self.rowStyle = rowStyle
         self.mode = mode
         self.onRemoveFromRecents = onRemoveFromRecents
+        self.onRecentsReorderTick = onRecentsReorderTick
         self.onShowAllSessions = onShowAllSessions
         self.onChangeRecentWindow = onChangeRecentWindow
         self.emptyContent = emptyContent()
@@ -811,6 +824,7 @@ struct SessionList<EmptyContent: View>: View {
                     followingTop: isCurrent ? $followingTop : .constant(true),
                     onRefresh: isCurrent ? onRefresh : nil,
                     onDisplayedSessionsChange: isCurrent ? onDisplayedSessionsChange : nil,
+                    onReorderTick: isCurrent ? onRecentsReorderTick : nil,
                     showsLoadingFooter: isCurrent && showsLoadingFooter
                 ) { section in
                     switch section.kind {
@@ -840,12 +854,13 @@ struct SessionList<EmptyContent: View>: View {
 
     /// Recent lists nothing for these rows: none in the scope, or all removed.
     private func recentsIsEmpty(_ visible: [SessionListSession]) -> Bool {
-        RecentsMembership.members(
+        guard let clock = mode.clockEpochMs else { return false }
+        return RecentsMembership.members(
             visible,
             candidate: \.recentsCandidate,
             removals: mode.removals,
             windowHours: homeDisplayPreferences.recentWindowHours,
-            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
+            nowEpochMs: clock
         ).isEmpty
     }
 
@@ -955,12 +970,14 @@ struct SessionList<EmptyContent: View>: View {
     private func recentsEmptyContent(_ visible: [SessionListSession], filterId: String) -> some View {
         let windowHours = homeDisplayPreferences.recentWindowHours
         let widest = windowHours >= (RecentWindow.optionsHours.last ?? windowHours)
-        let earlier = RecentsMembership.earlier(
-            visible,
-            candidate: \.recentsCandidate,
-            windowHours: windowHours,
-            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
-        )
+        let earlier = mode.clockEpochMs.map { clock in
+            RecentsMembership.earlier(
+                visible,
+                candidate: \.recentsCandidate,
+                windowHours: windowHours,
+                nowEpochMs: clock
+            )
+        } ?? []
         OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle, value: recentWindowValue)
         OpenCodeListItem(
             title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
@@ -989,10 +1006,10 @@ struct SessionList<EmptyContent: View>: View {
 
     /// All sessions marks a removed session that is still inside the Recent window.
     private func showsRemovedLabel(_ session: SessionListSession) -> Bool {
-        guard case let .allSessions(removals) = mode else { return false }
+        guard case let .allSessions(removals, clock) = mode else { return false }
         let cutoff = RecentWindow.cutoffEpochMs(
             windowHours: homeDisplayPreferences.recentWindowHours,
-            nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
+            nowEpochMs: clock
         )
         return RecentsMembership.showsRemovedLabel(
             session.recentsCandidate,
@@ -1195,13 +1212,14 @@ enum SessionListStabilizedOrder {
                 nowEpochMs: nowEpochMs,
                 includesRecent: mode == .timeLadder
             )
-        case let .recents(removals):
+        case let .recents(removals, clock):
+            // The hold timing reads `nowEpochMs`; membership reads the Screen Model's clock.
             let members = RecentsMembership.members(
                 visible,
                 candidate: \.recentsCandidate,
                 removals: removals,
                 windowHours: recentWindowHours,
-                nowEpochMs: nowEpochMs
+                nowEpochMs: clock
             )
             guard !members.isEmpty else { return [] }
             return [
@@ -1234,6 +1252,8 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     @Binding var followingTop: Bool
     let onRefresh: (() async -> Void)?
     let onDisplayedSessionsChange: (([SessionListSession]) -> Void)?
+    /// A held reorder came due; the next ingest follows the Recents clock it moves.
+    let onReorderTick: (() -> Void)?
     let showsLoadingFooter: Bool
     let sectionContent: (HomeSessionLadderSection<SessionListSession>) -> SectionContent
 
@@ -1255,6 +1275,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         followingTop: Binding<Bool>,
         onRefresh: (() async -> Void)?,
         onDisplayedSessionsChange: (([SessionListSession]) -> Void)?,
+        onReorderTick: (() -> Void)?,
         showsLoadingFooter: Bool,
         @ViewBuilder sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent
     ) {
@@ -1268,6 +1289,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         _followingTop = followingTop
         self.onRefresh = onRefresh
         self.onDisplayedSessionsChange = onDisplayedSessionsChange
+        self.onReorderTick = onReorderTick
         self.showsLoadingFooter = showsLoadingFooter
         self.sectionContent = sectionContent
         let seeded = SessionListStabilizedOrder.apply(
@@ -1318,6 +1340,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             }
             guard !Task.isCancelled else { return }
             ingest()
+            if mode.clockEpochMs != nil { onReorderTick?() }
         }
     }
 
@@ -1722,10 +1745,10 @@ private struct SessionListRefreshableModifier: ViewModifier {
             SessionListSession(
                 id: "1",
                 title: "Refactor Navigation",
-                worktree: "/Users/demo/opencode-mobile",
+                worktree: "/Users/example/opencode-mobile",
                 letter: "O",
                 letterAccent: .violet,
-                subtitle: "/Users/demo/opencode-mobile",
+                subtitle: "/Users/example/opencode-mobile",
                 status: .running,
                 caption: "now",
                 updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
@@ -1733,10 +1756,10 @@ private struct SessionListRefreshableModifier: ViewModifier {
             SessionListSession(
                 id: "2",
                 title: "Bug: Header Clipping",
-                worktree: "/Users/demo/playground",
+                worktree: "/Users/example/playground",
                 letter: "P",
                 letterAccent: .teal,
-                subtitle: "/Users/demo/playground",
+                subtitle: "/Users/example/playground",
                 status: .idle,
                 caption: "14m ago",
                 updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000) - 14 * 60_000
@@ -1744,8 +1767,8 @@ private struct SessionListRefreshableModifier: ViewModifier {
         ],
         filterTabs: [
             .all(projectCount: 2),
-            .project(worktree: "/Users/demo/opencode-mobile", title: "opencode-mobile"),
-            .project(worktree: "/Users/demo/playground", title: "playground"),
+            .project(worktree: "/Users/example/opencode-mobile", title: "opencode-mobile"),
+            .project(worktree: "/Users/example/playground", title: "playground"),
         ],
         selectedFilterId: SessionListFilterTab.allId,
         onSessionSelected: { _ in },

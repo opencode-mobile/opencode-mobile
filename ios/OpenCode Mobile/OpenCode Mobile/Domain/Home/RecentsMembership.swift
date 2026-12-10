@@ -49,12 +49,11 @@ nonisolated enum RecentsMembership {
         candidate.isAttention || (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
     }
 
-    /// The return rules that read only the session as it is now: it needs input, its
-    /// `time.updated` moved past the stored value, or its unseen run finished after the removal.
-    /// Becoming Running or unseen since the removal is a change over time that
-    /// ``RecentsRemovalStore`` tracks, as is the user opening the session.
+    /// The return rules that read only the session as it is now: its `time.updated` moved past
+    /// the stored value, or its unseen run finished after the removal. Becoming Running, needing
+    /// input, or (without a finish time) becoming unseen since the removal are changes over time
+    /// that ``RecentsRemovalStore`` tracks, as is the user opening the session.
     static func hasReturned(_ candidate: RecentsCandidate, removal: RecentsRemoval) -> Bool {
-        if candidate.needsInput { return true }
         if let updated = candidate.updatedAtEpochMs, updated > (removal.updatedAtMs ?? Int64.min) {
             return true
         }
@@ -71,7 +70,7 @@ nonisolated enum RecentsMembership {
     }
 
     /// All sessions' "Removed from Recents" label: removed, not back yet, and updated inside the
-    /// window. Attention alone (running, unseen) does not show it.
+    /// window. Attention alone (running, unseen, needs input) does not show it.
     static func showsRemovedLabel(_ candidate: RecentsCandidate, removal: RecentsRemoval?, cutoffEpochMs: Int64) -> Bool {
         isHidden(candidate, removal: removal) && (candidate.updatedAtEpochMs ?? Int64.min) >= cutoffEpochMs
     }

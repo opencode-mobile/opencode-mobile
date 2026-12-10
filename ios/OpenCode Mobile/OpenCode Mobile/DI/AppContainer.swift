@@ -995,7 +995,7 @@ extension Container {
         )
     }
 
-    /// One removed profile's Ready records and New session draft; nil is Clear All, which also
+    /// One removed profile's Ready records, Recents removals and New session draft; nil is Clear All, which also
     /// drops Last Turn summaries and decoded attachment previews.
     @MainActor
     static func purgeProfileState(_ profile: ConnectionProfile?) {
@@ -1006,6 +1006,7 @@ extension Container {
             return
         }
         shared.sessionReadyStore().forgetProfile(profileID: profile.id)
+        RecentsRemovalStore.forget(profile: profile)
         Task { await shared.pushNotificationService().forget(profile: profile) }
         if let key = WorktreeInventoryCache.serverKey(profile: profile, fallbackBaseURL: profile.baseURL) {
             shared.worktreeInventoryCache().remove(server: key)

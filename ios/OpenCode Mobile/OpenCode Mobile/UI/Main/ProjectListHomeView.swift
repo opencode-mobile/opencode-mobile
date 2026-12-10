@@ -922,7 +922,10 @@ struct ProjectListHomeView: View {
     private var sessionListMode: SessionListMode {
         switch homeDisplayPreferences.homeStyle {
         case .timeLadder: .timeLadder
-        case .recents: .recents(removals: viewModel.uiState.recentsRemovals)
+        case .recents: .recents(
+            removals: viewModel.uiState.recentsRemovals,
+            clockEpochMs: viewModel.uiState.recentsClockEpochMs
+        )
         }
     }
 
@@ -1535,7 +1538,11 @@ struct ProjectListHomeView: View {
                 onNearEnd: { viewModel.loadMoreSessions(scopeId: selectedFilterId) },
                 showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
                 canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
-                mode: .allSessions(removals: viewModel.uiState.recentsRemovals)
+                mode: .allSessions(
+                    removals: viewModel.uiState.recentsRemovals,
+                    clockEpochMs: viewModel.uiState.recentsClockEpochMs
+                ),
+                onRecentsReorderTick: { viewModel.onRecentsReorderTick() }
             )
             .openCodeTextScale(.homeList)
         default:
@@ -1640,6 +1647,7 @@ struct ProjectListHomeView: View {
             onRemoveFromRecents: { session in
                 viewModel.removeFromRecents(sessionId: session.id, title: session.title)
             },
+            onRecentsReorderTick: { viewModel.onRecentsReorderTick() },
             onShowAllSessions: { openAllSessions() },
             onChangeRecentWindow: { showRecentWindowPicker = true },
             emptyContent: { NoProjectsEmptyState() }

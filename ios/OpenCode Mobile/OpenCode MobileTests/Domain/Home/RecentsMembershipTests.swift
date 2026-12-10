@@ -128,9 +128,10 @@ struct RecentsMembershipTests {
         #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 0), removal: removal))
     }
 
-    @Test func removedSessionReturnsWhenItNeedsInput() {
+    @Test func needsInputAloneDoesNotUnhideARemovedSession() {
+        // A new need for input is a change over time; RecentsRemovalStore brings it back.
         let removal = RecentsRemoval(sessionId: "a", updatedAtMs: now - 2 * hour, removedAtMs: now - hour)
-        #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 2, needsInput: true), removal: removal))
+        #expect(RecentsMembership.isHidden(candidate("a", hoursAgo: 2, needsInput: true), removal: removal))
     }
 
     @Test func removedSessionReturnsWhenItFinishesUnseenAfterTheRemoval() {

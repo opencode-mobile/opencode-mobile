@@ -90,6 +90,84 @@ struct RecentsRemovalStoreTests {
         #expect(!store.isRemoved("s"))
     }
 
+    @Test func removingANeedsInputSessionHidesIt() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour, needsInput: true), nowEpochMs: now)
+        store.reconcile([session(updated: now - hour, needsInput: true)], windowHours: 24, nowEpochMs: now + 1_000)
+        #expect(store.isRemoved("s"))
+        #expect(RecentsMembership.members(
+            [session(updated: now - hour, needsInput: true)],
+            candidate: { $0 },
+            removals: store.removals,
+            windowHours: 24,
+            nowEpochMs: now + 1_000
+        ).isEmpty)
+    }
+
+    @Test func returnsWhenItNewlyNeedsInput() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour), nowEpochMs: now)
+        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        #expect(store.isRemoved("s"))
+        store.reconcile([session(updated: now - hour, needsInput: true)], windowHours: 24, nowEpochMs: now + 2_000)
+        #expect(!store.isRemoved("s"))
+    }
+
+    @Test func removedWhileNeedingInputReturnsOnANewNeedForInput() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour, busy: true, needsInput: true), nowEpochMs: now)
+        // Answered; the run goes on and its own updates keep it out.
+        store.reconcile([session(updated: now + 1_000, busy: true)], windowHours: 24, nowEpochMs: now + 1_000)
+        #expect(store.isRemoved("s"))
+        store.reconcile([session(updated: now + 2_000, busy: true, needsInput: true)], windowHours: 24, nowEpochMs: now + 2_000)
+        #expect(!store.isRemoved("s"))
+    }
+
+    @Test func aKnownFinishBeforeTheRemovalDoesNotBringItBack() {
+        let store = boundStore()
+        store.remove(session(updated: now - hour), nowEpochMs: now)
+        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        // v2 reports unread late: the run finished before the removal.
+        store.reconcile([session(updated: now - hour, unseen: true, finished: now - hour)], windowHours: 24, nowEpochMs: now + 2_000)
+        #expect(store.isRemoved("s"))
+    }
+
+    @Test func removeReturnsTheRemovalItReplacedAndUndoPutsItBack() {
+        let store = boundStore()
+        #expect(store.remove(session(updated: now - 2 * hour), nowEpochMs: now - hour) == nil)
+        let earlier = store.removals["s"]
+        let replaced = store.remove(session(updated: now - 2 * hour), nowEpochMs: now)
+        #expect(replaced == earlier)
+
+        store.undoRemove("s", replaced: replaced)
+        #expect(store.removals["s"] == earlier)
+
+        store.undoRemove("s", replaced: nil)
+        #expect(!store.isRemoved("s"))
+    }
+
+    @Test func profileKeyIsTheIdNeverTheAddress() {
+        let profile = ConnectionProfile(baseURL: "http://192.0.2.1:4096/", username: "opencode", password: "", id: "profile-a")
+        #expect(RecentsRemovalStore.profileKey(for: profile) == "profile-a")
+        var unsaved = profile
+        unsaved.id = ""
+        #expect(RecentsRemovalStore.profileKey(for: unsaved) == nil)
+        #expect(RecentsRemovalStore.profileKey(for: nil) == nil)
+    }
+
+    @Test func forgettingADeletedProfileClearsOnlyItsRemovals() {
+        let persistence = InMemoryRecentsRemovalPersistence()
+        let removal = RecentsRemoval(sessionId: "s", updatedAtMs: nil, removedAtMs: now)
+        persistence.save([removal], profileKey: "profile-a")
+        persistence.save([removal], profileKey: "profile-b")
+        let deleted = ConnectionProfile(baseURL: "http://192.0.2.1:4096/", username: "opencode", password: "", id: "profile-a")
+
+        RecentsRemovalStore.forget(profile: deleted, persistence: persistence)
+
+        #expect(persistence.load(profileKey: "profile-a").isEmpty)
+        #expect(persistence.load(profileKey: "profile-b") == [removal])
+    }
+
     @Test func removedWhileUnseenStaysOutUntilANewFinish() {
         let store = boundStore()
         store.remove(session(updated: now - hour, unseen: true, finished: now - hour), nowEpochMs: now)
@@ -189,5 +267,11 @@ struct RecentsRemovalStoreTests {
         persistence.save([], profileKey: "p")
         #expect(persistence.load(profileKey: "p").isEmpty)
         #expect(defaults.object(forKey: "recents_removals.p") == nil)
+
+        persistence.save([removal], profileKey: "p")
+        persistence.save([removal], profileKey: "q")
+        persistence.clear(profileKey: "p")
+        #expect(defaults.object(forKey: "recents_removals.p") == nil)
+        #expect(persistence.load(profileKey: "q") == [removal])
     }
 }
