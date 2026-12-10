@@ -59,12 +59,31 @@ class RecentsRemovalsTest {
     }
 
     @Test
-    fun returns_whenItNeedsInput() {
-        assertTrue(reconcile(listOf(removal), listOf(row(needsInput = true))).isEmpty())
+    fun returns_whenItStartsToNeedInput() {
+        assertTrue(reconcile(listOf(removal), listOf(row(needsInput = true)), previous = listOf(row())).isEmpty())
         // Even while it runs.
         assertTrue(
             reconcile(listOf(removal), listOf(row(running = true, needsInput = true)), previous = listOf(row(running = true))).isEmpty(),
         )
+    }
+
+    @Test
+    fun needsInputAtRemoval_holdsWhileItStillWaits() {
+        val waiting = row(needsInput = true)
+
+        assertEquals(listOf(removal), reconcile(listOf(removal), listOf(waiting), previous = listOf(waiting)))
+        // First look after launch: no previous state, so no new request was seen.
+        assertEquals(listOf(removal), reconcile(listOf(removal), listOf(waiting)))
+    }
+
+    @Test
+    fun needsInputAtRemoval_returnsWhenANewRequestComesAfterAQuietSpell() {
+        val waiting = row(needsInput = true)
+        val answered = row()
+
+        val afterAnswer = reconcile(listOf(removal), listOf(answered), previous = listOf(waiting))
+        assertEquals(listOf(removal), afterAnswer)
+        assertTrue(reconcile(afterAnswer, listOf(waiting), previous = listOf(answered)).isEmpty())
     }
 
     @Test
@@ -133,7 +152,7 @@ class RecentsRemovalsTest {
 
     @Test
     fun prune_keepsAFreshRemovalOfAnOldSession() {
-        // An old session removed from the min-5 fill stays removed for at least the window.
+        // An old session removed while it ran stays removed for at least the window.
         val fresh = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - hour)
 
         assertEquals(listOf(fresh), reconcile(listOf(fresh), listOf(row(updated = now - 30 * hour))))

@@ -26,7 +26,7 @@ import dev.opencode.mobile.domain.home.HomeWorktreeRequest
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
-import dev.opencode.mobile.domain.home.RecentsRemoval
+import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.IdlePermissionLiveStore
 import dev.opencode.mobile.domain.live.IdleQuestionLiveStore
@@ -583,9 +583,8 @@ class MainScreenViewModel
 
         private fun currentProfileId(): String = connectionSessionCoordinator.currentProfile()?.id.orEmpty()
 
-        fun consumePendingOpenSession() {
-            projectList.consumePendingOpenSession()
-        }
+        /** Takes the pending open [target] once; true only for the screen that should open it. */
+        fun consumePendingOpenSession(target: SessionOpenTarget): Boolean = projectList.consumePendingOpenSession(target)
 
         fun consumePendingScopeRequest() {
             projectList.consumePendingScopeRequest()
@@ -676,6 +675,8 @@ class MainScreenViewModel
                     when {
                         HomeDisplayPreferences.homeStyle != HomeStyle.Recents -> null
                         recentsRegion.isRemoved(sessionId) -> HomeRecentsSheetAction.ShowInRecents
+                        // Search can show a session Home does not list; there is nothing to remove then.
+                        currentHomeRows().none { it.id == sessionId } -> null
                         else -> HomeRecentsSheetAction.RemoveFromRecents
                     },
             )
@@ -698,11 +699,11 @@ class MainScreenViewModel
         fun removeFromRecents(sessionId: String) {
             // A row Home no longer lists (gone in a refresh) has nothing to remove or name.
             val row = currentHomeRows().firstOrNull { it.id == sessionId } ?: return
-            val replaced = recentsRegion.remove(sessionId, updatedAtEpochMs = row.updatedAtEpochMs)
+            val undo = recentsRegion.remove(sessionId, updatedAtEpochMs = row.updatedAtEpochMs)
             setSnackbar(
                 HomeSnackbar(
                     text = HomeText.removedFromRecents(row.title),
-                    action = HomeSnackbarAction.UndoRecentsRemoval(sessionId = sessionId, replaced = replaced),
+                    action = HomeSnackbarAction.UndoRecentsRemoval(undo),
                 ),
             )
         }
@@ -711,7 +712,7 @@ class MainScreenViewModel
         fun onSnackbarAction(snackbarId: Long) {
             val snackbar = _uiState.value.snackbar?.takeIf { it.id == snackbarId } ?: return
             when (val action = snackbar.action) {
-                is HomeSnackbarAction.UndoRecentsRemoval -> recentsRegion.undo(action.sessionId, action.replaced)
+                is HomeSnackbarAction.UndoRecentsRemoval -> recentsRegion.undo(action.undo)
                 null -> Unit
             }
         }
@@ -769,6 +770,8 @@ class MainScreenViewModel
                 HomeNeedsInput.watchedDirectories(
                     rows = rows,
                     directory = { it.directory },
+                    // Home rows carry the added path they are listed under as their subtitle.
+                    projectFolder = { it.subtitle },
                     facts = { it.recentsFacts() },
                     windowHours = HomeDisplayPreferences.recentWindowHours,
                     nowEpochMs = now,
@@ -1040,10 +1043,9 @@ data class HomeSnackbar(
 sealed interface HomeSnackbarAction {
     val label: UiText
 
-    /** Puts a session removed from Recents back, or back to its earlier removal [replaced]. */
+    /** Puts a session removed from Recents back, in the Connection Profile it was removed in. */
     data class UndoRecentsRemoval(
-        val sessionId: String,
-        val replaced: RecentsRemoval?,
+        val undo: RecentsRemovalUndo,
     ) : HomeSnackbarAction {
         override val label: UiText get() = UiText.resource(R.string.recents_undo)
     }

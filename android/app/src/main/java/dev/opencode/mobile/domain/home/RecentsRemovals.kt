@@ -10,6 +10,16 @@ data class RecentsRemoval(
     val removedAtEpochMs: Long,
 )
 
+/**
+ * What Undo of one Remove from Recents puts back: [sessionId] in the Connection Profile
+ * [profileId] it was removed in, with the earlier removal it [replaced], if any.
+ */
+data class RecentsRemovalUndo(
+    val profileId: String,
+    val sessionId: String,
+    val replaced: RecentsRemoval?,
+)
+
 /** Saved removals per Connection Profile; no server call. */
 interface RecentsRemovalStore {
     fun load(profileId: String): List<RecentsRemoval>
@@ -18,6 +28,9 @@ interface RecentsRemovalStore {
         profileId: String,
         removals: List<RecentsRemoval>,
     )
+
+    /** The Connection Profile was deleted: its removals go too. */
+    fun clear(profileId: String)
 }
 
 class InMemoryRecentsRemovalStore : RecentsRemovalStore {
@@ -30,6 +43,10 @@ class InMemoryRecentsRemovalStore : RecentsRemovalStore {
         removals: List<RecentsRemoval>,
     ) {
         byProfile[profileId] = removals.toList()
+    }
+
+    override fun clear(profileId: String) {
+        byProfile.remove(profileId)
     }
 }
 
@@ -60,13 +77,13 @@ object RecentsRemovals {
      * unseen) is told apart from a state the session already had when it was removed.
      *
      * A removed session comes back when its `time.updated` moves past the stored value, it
-     * becomes Running/Retrying, it finishes unseen after the removal, or it Needs input.
-     * Removing a running session holds until it finishes or needs input. Opening the session
-     * comes back through [forget].
+     * becomes Running/Retrying, it finishes unseen after the removal, or it starts to Need input.
+     * Removing a running or waiting session holds until that changes. Opening the session comes
+     * back through [forget].
      *
      * A removal is dropped once both the session's update and the removal are outside the Recent
      * window and the session needs no attention. Requiring the removal itself to be older than
-     * the window keeps an old session removed from the min-5 fill from coming straight back.
+     * the window keeps a removed session that ages out from coming straight back.
      */
     fun reconcile(
         removals: List<RecentsRemoval>,
@@ -96,10 +113,12 @@ object RecentsRemovals {
         row: RecentsRowFacts,
         previous: RecentsRowFacts?,
     ): Boolean {
-        if (row.needsInput) return true
+        // Like Running: only starting to wait counts, so a session removed while it waits stays
+        // removed until a new request comes after a quiet spell.
+        if (row.needsInput && previous != null && !previous.needsInput) return true
         if (row.isRunning) {
             // A run moves `time.updated` as it goes; only starting one counts while it runs, so a
-            // session removed while running stays removed until it finishes or needs input.
+            // session removed while running stays removed until it finishes or starts to wait.
             return previous != null && !previous.isRunning
         }
         // A run that ends after the removal brings the session back, even when the finish was

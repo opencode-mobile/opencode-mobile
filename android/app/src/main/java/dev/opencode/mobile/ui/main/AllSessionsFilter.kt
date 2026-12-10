@@ -29,6 +29,15 @@ internal object AllSessionsFilter {
         projects: List<HomeProject>,
     ): String = if (chipId == HomeScope.ALL_ID || projects.any { it.key == chipId }) chipId else HomeScope.ALL_ID
 
+    /**
+     * The picked chip to keep: [pickedChipId], or All for good once its project leaves Home, so
+     * adding the project back does not pick it again. Null (nothing picked) stays null.
+     */
+    fun committed(
+        pickedChipId: String?,
+        projects: List<HomeProject>,
+    ): String? = pickedChipId?.let { resolved(it, projects) }
+
     /** One project needs no choice: the chips show from two projects on, like the dock's All. */
     fun showsChips(projectCount: Int): Boolean = projectCount > 1
 }

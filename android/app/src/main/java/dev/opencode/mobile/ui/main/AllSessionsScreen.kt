@@ -127,7 +127,8 @@ internal data class AllSessionsScreenState(
 internal data class AllSessionsScreenCallbacks(
     val onNavigateBack: () -> Unit = {},
     val onSessionClick: (SessionOpenTarget) -> Unit = {},
-    val onConsumePendingOpenSession: () -> Unit = {},
+    /** Takes the pending open; false when Home already opened it. */
+    val onConsumePendingOpenSession: (SessionOpenTarget) -> Boolean = { true },
     val onRefresh: () -> Unit = {},
     val onRetryProjectLoad: (String) -> Unit = {},
     val onLoadMoreSessions: (scopeId: String, worktreesEnabled: Boolean) -> Unit = { _, _ -> },
@@ -154,8 +155,7 @@ internal fun AllSessionsScreen(
     LaunchedEffect(loaded?.pendingOpenSession) {
         // A fork opened from the action sheet while All sessions is on top.
         loaded?.pendingOpenSession?.let { target ->
-            callbacks.onSessionClick(target)
-            callbacks.onConsumePendingOpenSession()
+            if (callbacks.onConsumePendingOpenSession(target)) callbacks.onSessionClick(target)
         }
     }
     Box(modifier = modifier.fillMaxSize().testTag(HomeAllSessionsTags.SCREEN)) {
@@ -210,6 +210,7 @@ private fun AllSessionsLoadedContent(
             pickedChipId ?: AllSessionsFilter.initial(homeFilterId, loaded.projects),
             loaded.projects,
         )
+    LaunchedEffect(loaded.projects) { pickedChipId = AllSessionsFilter.committed(pickedChipId, loaded.projects) }
     val selectChip: (String) -> Unit = { id ->
         if (id != chipId) {
             ProductAnalytics.logUserAction(

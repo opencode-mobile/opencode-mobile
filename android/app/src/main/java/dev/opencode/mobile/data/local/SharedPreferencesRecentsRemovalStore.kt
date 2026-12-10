@@ -6,11 +6,6 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.home.RecentsRemoval
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -20,8 +15,8 @@ import javax.inject.Singleton
 
 /**
  * Remove from Recents (#1217), one JSON list per Connection Profile id. Holds session ids and
- * timestamps only, no titles or server content. Reads are cached in memory; writes go to disk
- * off the caller's thread.
+ * timestamps only, no titles or server content. Reads are cached in memory; writes use `apply()`,
+ * which saves to disk off the caller's thread.
  */
 @Singleton
 class SharedPreferencesRecentsRemovalStore
@@ -33,9 +28,6 @@ class SharedPreferencesRecentsRemovalStore
         private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         private val cache = ConcurrentHashMap<String, List<RecentsRemoval>>()
 
-        @OptIn(ExperimentalCoroutinesApi::class)
-        private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-
         override fun load(profileId: String): List<RecentsRemoval> = cache.getOrPut(profileId) { read(profileId) }
 
         override fun save(
@@ -44,7 +36,12 @@ class SharedPreferencesRecentsRemovalStore
         ) {
             val snapshot = removals.toList()
             cache[profileId] = snapshot
-            writes.launch { write(profileId, snapshot) }
+            write(profileId, snapshot)
+        }
+
+        override fun clear(profileId: String) {
+            cache.remove(profileId)
+            prefs.edit().remove(key(profileId)).apply()
         }
 
         private fun read(profileId: String): List<RecentsRemoval> {

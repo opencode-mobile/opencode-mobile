@@ -1649,10 +1649,10 @@ private fun SessionListPreview() {
                     SessionListSession(
                         id = "1",
                         title = "Refactor Navigation",
-                        worktree = "/Users/demo/opencode-mobile",
+                        worktree = "/Users/example/opencode-mobile",
                         letter = 'O',
                         letterAccent = LetterAccent.Violet,
-                        subtitle = "/Users/demo/opencode-mobile",
+                        subtitle = "/Users/example/opencode-mobile",
                         status = SessionListStatus.Running,
                         caption = UiText.verbatim("now"),
                         updatedAtEpochMs = System.currentTimeMillis(),
@@ -1660,10 +1660,10 @@ private fun SessionListPreview() {
                     SessionListSession(
                         id = "2",
                         title = "Bug: Header Clipping",
-                        worktree = "/Users/demo/playground",
+                        worktree = "/Users/example/playground",
                         letter = 'P',
                         letterAccent = LetterAccent.Teal,
-                        subtitle = "/Users/demo/playground",
+                        subtitle = "/Users/example/playground",
                         status = SessionListStatus.Idle,
                         caption = UiText.verbatim("14m ago"),
                         updatedAtEpochMs = System.currentTimeMillis() - 14 * 60_000L,
@@ -1673,12 +1673,12 @@ private fun SessionListPreview() {
                 listOf(
                     SessionListFilterTab.all(projectCount = 2, hasSessions = true),
                     SessionListFilterTab.project(
-                        worktree = "/Users/demo/opencode-mobile",
+                        worktree = "/Users/example/opencode-mobile",
                         title = "opencode-mobile",
                         hasSessions = true,
                     ),
                     SessionListFilterTab.project(
-                        worktree = "/Users/demo/playground",
+                        worktree = "/Users/example/playground",
                         title = "playground",
                         hasSessions = true,
                     ),

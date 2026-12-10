@@ -394,6 +394,48 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun recents_sheetOffersRemoveOnlyForSessionsHomeLists() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, viewModel.uiState.value.sessionActions.recentsAction)
+                viewModel.dismissSessionActionsSheet()
+
+                // A search result Home does not list: nothing to remove.
+                viewModel.onSessionLongPress(sessionId = "ses-search", title = "Elsewhere", worktree = "/repo")
+                assertNull(viewModel.uiState.value.sessionActions.recentsAction)
+                viewModel.dismissSessionActionsSheet()
+
+                // A removed session offers Show in Recents.
+                viewModel.removeFromRecents("ses-1")
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.ShowInRecents, viewModel.uiState.value.sessionActions.recentsAction)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
     fun recents_membershipAndPruningShareOneClock_movedByTheReorderTick() =
         runTest(testDispatcher) {
             val hour = 3_600_000L
@@ -2541,6 +2583,12 @@ class MainScreenViewModelTest {
             assertEquals("forked-s1", loaded.pendingOpenSession?.sessionId)
             assertEquals("/repo", loaded.pendingOpenSession?.worktree)
             assertEquals(HomeSessionActionsUiState(), viewModel.uiState.value.sessionActions)
+
+            // Home and All sessions both watch it: only the first to take it opens the fork.
+            val target = requireNotNull(loaded.pendingOpenSession)
+            assertTrue(viewModel.consumePendingOpenSession(target))
+            assertFalse(viewModel.consumePendingOpenSession(target))
+            assertNull((viewModel.uiState.value.content as MainScreenUiState.Loaded).pendingOpenSession)
         }
 
     @Test

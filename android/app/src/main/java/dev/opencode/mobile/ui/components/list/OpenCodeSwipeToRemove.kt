@@ -38,7 +38,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
 
 /** Travel at which the swipe arms; releasing beyond it removes the row. Matches iOS. */
 private val SwipeToRemoveThreshold = 96.dp
@@ -83,8 +85,13 @@ fun OpenCodeSwipeToRemove(
     }
     LaunchedEffect(state.currentValue) {
         if (state.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            currentOnRemove()
-            state.snapTo(SwipeToDismissBoxValue.Settled)
+            // Settle first: removing can take the row out of composition before a later snap
+            // runs, and the saved state would bring an undone row back dismissed. Settling
+            // changes this effect's key, so both steps run as one, not cancelled between them.
+            withContext(NonCancellable) {
+                state.snapTo(SwipeToDismissBoxValue.Settled)
+                currentOnRemove()
+            }
         }
     }
 

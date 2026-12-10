@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeWorktree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,6 +66,16 @@ class AllSessionsFilterTest {
         assertEquals(app.key, AllSessionsFilter.resolved(app.key, projects))
         assertEquals(HomeScope.ALL_ID, AllSessionsFilter.resolved(app.key, listOf(docs)))
         assertEquals(HomeScope.ALL_ID, AllSessionsFilter.resolved(HomeScope.ALL_ID, emptyList()))
+    }
+
+    @Test
+    fun pickedChipCommitsToAllWhenItsProjectLeaves_andStaysThereWhenItComesBack() {
+        val afterRemoval = AllSessionsFilter.committed(app.key, listOf(docs))
+        assertEquals(HomeScope.ALL_ID, afterRemoval)
+        // The project is added back: the committed All holds.
+        assertEquals(HomeScope.ALL_ID, AllSessionsFilter.committed(afterRemoval, projects))
+        assertEquals(app.key, AllSessionsFilter.committed(app.key, projects))
+        assertNull(AllSessionsFilter.committed(null, listOf(docs)))
     }
 
     @Test

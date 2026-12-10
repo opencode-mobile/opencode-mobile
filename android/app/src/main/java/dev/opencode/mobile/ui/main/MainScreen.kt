@@ -291,7 +291,8 @@ internal fun MainScreen(
     onAddProjectClick: () -> Unit,
     onDismissAddProject: () -> Unit,
     onNewSession: (NewSessionDraftStart) -> Unit,
-    onConsumePendingOpenSession: () -> Unit,
+    /** Takes the pending open; false when another screen already opened it. */
+    onConsumePendingOpenSession: (SessionOpenTarget) -> Boolean,
     onRemoveProject: (String) -> Unit,
     onConfirmRemoveProject: () -> Unit,
     onDismissProjectRemoval: () -> Unit,
@@ -339,8 +340,7 @@ internal fun MainScreen(
     val pendingOpenSession = (uiState as? MainScreenUiState.Loaded)?.pendingOpenSession
     LaunchedEffect(pendingOpenSession) {
         pendingOpenSession?.let { target ->
-            onSessionClick(target)
-            onConsumePendingOpenSession()
+            if (onConsumePendingOpenSession(target)) onSessionClick(target)
         }
     }
     val showAddSheet =
@@ -1610,9 +1610,9 @@ fun MainScreenPreview() {
                     sections =
                         listOf(
                             ProjectSectionUi(
-                                worktree = "/Users/demo/opencode-mobile",
+                                worktree = "/Users/example/opencode-mobile",
                                 displayName = "opencode-mobile",
-                                pathSubtitle = "/Users/demo/opencode-mobile",
+                                pathSubtitle = "/Users/example/opencode-mobile",
                                 letter = 'O',
                                 letterAccent = LetterAccent.Violet,
                                 allSessions =
@@ -1635,7 +1635,7 @@ fun MainScreenPreview() {
             onAddProjectClick = {},
             onDismissAddProject = {},
             onNewSession = {},
-            onConsumePendingOpenSession = {},
+            onConsumePendingOpenSession = { true },
             onRemoveProject = {},
             onConfirmRemoveProject = {},
             onDismissProjectRemoval = {},

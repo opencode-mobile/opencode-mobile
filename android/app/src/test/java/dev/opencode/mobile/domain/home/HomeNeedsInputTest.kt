@@ -27,6 +27,7 @@ class HomeNeedsInputTest {
     fun watchedDirectories_onlyThoseWithRunningRecentOrWaitingSessions() {
         val now = 1_785_967_200_000L
         val hour = TimeUnit.HOURS.toMillis(1)
+
         data class Row(
             val directory: String,
             val facts: RecentsRowFacts,
@@ -38,12 +39,52 @@ class HomeNeedsInputTest {
                 Row("/running", RecentsRowFacts("b", updatedAtEpochMs = now - 100 * hour, isRunning = true)),
                 Row("/waiting", RecentsRowFacts("c", updatedAtEpochMs = now - 100 * hour, needsInput = true)),
                 Row("/old", RecentsRowFacts("d", updatedAtEpochMs = now - 100 * hour, isUnseenFinish = true)),
-                Row("", RecentsRowFacts("e", updatedAtEpochMs = now)),
             )
 
         val watched =
-            HomeNeedsInput.watchedDirectories(rows, { it.directory }, { it.facts }, windowHours = 24, nowEpochMs = now)
+            HomeNeedsInput.watchedDirectories(rows, { it.directory }, { "" }, { it.facts }, windowHours = 24, nowEpochMs = now)
 
         assertEquals(setOf("/recent", "/running", "/waiting"), watched)
+    }
+
+    @Test
+    fun watchedDirectories_rowWithoutDirectoryUsesItsProjectFolder() {
+        val now = 1_785_967_200_000L
+
+        data class Row(
+            val directory: String?,
+            val projectFolder: String,
+        )
+
+        val rows = listOf(Row(null, "/repo"), Row("  ", "/other"), Row("", ""))
+
+        val watched =
+            HomeNeedsInput.watchedDirectories(
+                rows,
+                { it.directory },
+                { it.projectFolder },
+                { RecentsRowFacts("a", updatedAtEpochMs = now) },
+                windowHours = 24,
+                nowEpochMs = now,
+            )
+
+        assertEquals(setOf("/repo", "/other"), watched)
+    }
+
+    @Test
+    fun watchedDirectories_pathsThatDifferOnlyInFormAreWatchedOnce() {
+        val now = 1_785_967_200_000L
+
+        val watched =
+            HomeNeedsInput.watchedDirectories(
+                listOf("/repo/", "/repo", "/repo/./src/..", "/repo/src"),
+                { it },
+                { "" },
+                { RecentsRowFacts("a", updatedAtEpochMs = now) },
+                windowHours = 24,
+                nowEpochMs = now,
+            )
+
+        assertEquals(setOf("/repo/", "/repo/src"), watched)
     }
 }

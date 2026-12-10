@@ -38,16 +38,47 @@ class HomeRecentsTest {
 
     @Test
     fun undo_bringsTheSessionBack_orRestoresTheEarlierRemoval() {
-        val replaced = recents.remove("ses-1", updatedAtEpochMs = 1L)
-        assertNull(replaced)
-        recents.undo("ses-1", replaced)
+        val first = recents.remove("ses-1", updatedAtEpochMs = 1L)
+        assertNull(first.replaced)
+        recents.undo(first)
         assertFalse(recents.isRemoved("ses-1"))
 
         recents.remove("ses-2", updatedAtEpochMs = 1L)
         now += 1
-        val earlier = recents.remove("ses-2", updatedAtEpochMs = 2L)
-        recents.undo("ses-2", earlier)
-        assertEquals(listOf(earlier), store.load("profile-a"))
+        val again = recents.remove("ses-2", updatedAtEpochMs = 2L)
+        recents.undo(again)
+        assertEquals(listOf(requireNotNull(again.replaced)), store.load("profile-a"))
+    }
+
+    @Test
+    fun undo_isIgnoredOnceAnotherProfileIsActive() {
+        val undo = recents.remove("ses-1", updatedAtEpochMs = 1L)
+        assertEquals("profile-a", undo.profileId)
+        profile = "profile-b"
+        recents.remove("ses-1", updatedAtEpochMs = 5L)
+
+        recents.undo(undo)
+
+        // profile-b keeps its own removal; profile-a keeps the one Undo was for.
+        assertTrue(recents.isRemoved("ses-1"))
+        assertEquals(listOf(RecentsRemoval("ses-1", 5L, now)), store.load("profile-b"))
+        assertEquals(listOf(RecentsRemoval("ses-1", 1L, now)), store.load("profile-a"))
+    }
+
+    @Test
+    fun reconcile_removedWhileWaiting_staysRemoved_untilANewRequest() {
+        val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 1_000L)
+        val waiting = idle.copy(needsInput = true)
+        recents.reconcile(listOf(waiting), now)
+        recents.remove("ses-1", updatedAtEpochMs = idle.updatedAtEpochMs)
+
+        recents.reconcile(listOf(waiting), now)
+        assertTrue(recents.isRemoved("ses-1"))
+        recents.reconcile(listOf(idle), now)
+        assertTrue(recents.isRemoved("ses-1"))
+
+        recents.reconcile(listOf(waiting), now)
+        assertFalse(recents.isRemoved("ses-1"))
     }
 
     @Test

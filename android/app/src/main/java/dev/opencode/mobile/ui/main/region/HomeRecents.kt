@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.main.region
 
 import dev.opencode.mobile.domain.home.RecentsRemoval
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovals
 import dev.opencode.mobile.domain.home.RecentsRowFacts
 
@@ -32,11 +33,11 @@ internal class HomeRecents(
 
     fun isRemoved(sessionId: String): Boolean = sessionId in removedIds
 
-    /** Removes [sessionId] now, even while it runs; returns the removal it replaced, for undo. */
+    /** Removes [sessionId] now, even while it runs; returns what [undo] needs to put it back. */
     fun remove(
         sessionId: String,
         updatedAtEpochMs: Long?,
-    ): RecentsRemoval? {
+    ): RecentsRemovalUndo {
         ensureProfile()
         val replaced = removals.firstOrNull { it.sessionId == sessionId }
         write(
@@ -49,17 +50,18 @@ internal class HomeRecents(
                 ),
             ),
         )
-        return replaced
+        return RecentsRemovalUndo(profileId = loadedProfileId.orEmpty(), sessionId = sessionId, replaced = replaced)
     }
 
-    /** Undo of a [remove]: the session is back, or holds its earlier removal [replaced]. */
-    fun undo(
-        sessionId: String,
-        replaced: RecentsRemoval?,
-    ) {
+    /**
+     * Undo of a [remove]: the session is back, or holds its earlier removal. Ignored once another
+     * Connection Profile is active, so it never writes into that profile.
+     */
+    fun undo(undo: RecentsRemovalUndo) {
+        if (undo.profileId != profileId()) return
         ensureProfile()
-        val without = RecentsRemovals.forget(removals, sessionId)
-        write(if (replaced == null) without else RecentsRemovals.add(without, replaced))
+        val without = RecentsRemovals.forget(removals, undo.sessionId)
+        write(if (undo.replaced == null) without else RecentsRemovals.add(without, undo.replaced))
     }
 
     /** The session is back in Recents (opened, Show in Recents) or gone (archived, deleted). */

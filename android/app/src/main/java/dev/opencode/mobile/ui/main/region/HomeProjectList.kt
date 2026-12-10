@@ -252,10 +252,17 @@ internal class HomeProjectList(
         }
     }
 
-    fun consumePendingOpenSession() {
+    /**
+     * Takes [target] when it is still the pending open; false once another screen took it. Home
+     * and All sessions both watch it, and both can be composed during a transition.
+     */
+    fun consumePendingOpenSession(target: SessionOpenTarget): Boolean {
+        val loaded = content as? MainScreenUiState.Loaded ?: return false
+        if (loaded.pendingOpenSession != target) return false
         updateContent { state ->
             if (state is MainScreenUiState.Loaded) state.copy(pendingOpenSession = null) else state
         }
+        return true
     }
 
     fun requestScope(request: HomeScopeRequest) {

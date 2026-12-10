@@ -90,6 +90,13 @@ class RecentsMembershipTest {
     }
 
     @Test
+    fun removed_leavesRecentEvenWhileItNeedsInputOrRuns() {
+        val rows = listOf(row("waiting", hoursAgo = 1, needsInput = true), row("busy", hoursAgo = 1, running = true))
+
+        assertTrue(select(rows, removed = setOf("waiting", "busy")).isEmpty())
+    }
+
+    @Test
     fun empty_whenEverySessionIsRemoved() {
         val rows = listOf(row("a", hoursAgo = 1), row("b", hoursAgo = 2))
 
