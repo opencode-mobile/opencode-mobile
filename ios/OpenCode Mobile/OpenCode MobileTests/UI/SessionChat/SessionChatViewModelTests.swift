@@ -1443,14 +1443,14 @@ struct SessionChatViewModelTests {
         await viewModel.loadMessages()
         viewModel.updateComposerText("New prompt")
         await viewModel.sendPrompt()
-        guard viewModel.uiState.timeline == .ready else {
-            Issue.record("Expected ready timeline")
-            return
+        // The post-send reload reconciles the optimistic row in a later display apply.
+        let reconciled = await waitUntil {
+            viewModel.uiState.timeline == .ready && !viewModel.uiState.messages.contains { $0.isPending }
         }
+        #expect(reconciled)
         let messages = viewModel.uiState.messages
         #expect(viewModel.uiState.isSending == false)
         #expect(messages.map(\.text) == ["Hello", "New prompt"])
-        #expect(!messages.contains { $0.isPending })
     }
 
     @Test func sendPrompt_matchingServerCommand_runsCommandApi() async {
@@ -2645,6 +2645,67 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "claude-sonnet")
     }
 
+    @Test func modelCatalog_supersededAnswerFillsTheChipWhileTheNewerLoadIsSlow() async {
+        let events = FakeForegroundEventStream()
+        let models = PerCallGatedModelRepository(gatedCalls: 2)
+        let connection = Self.makeActiveConnectionManager()
+        let store = ModelCatalogStore(modelRepository: models, agentRepository: FakeAgentRepository(), activeConnectionManager: connection)
+        let viewModel = makeViewModel(
+            eventStream: events,
+            modelRepository: models,
+            modelCatalogStore: store,
+            activeConnectionManager: connection
+        )
+        defer {
+            models.openAll()
+            viewModel.stopObserving()
+        }
+
+        let loading = Task { await viewModel.loadMessages() }
+        _ = await waitUntil { models.calls == 1 }
+        events.emit(OpencodeEvent(type: "model.updated", sessionID: nil))
+        _ = await waitUntil { models.calls == 2 }
+        #expect(viewModel.uiState.composer.isModelSelectionReady == false)
+
+        models.open(call: 1)
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+
+        #expect(viewModel.uiState.composer.isModelSelectionReady)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "claude-sonnet")
+        models.open(call: 2)
+        await loading.value
+    }
+
+    @Test func modelCatalog_streamReconnectJoinsTheLoadAlreadyRunning() async {
+        let events = FakeForegroundEventStream()
+        let models = PerCallGatedModelRepository(gatedCalls: 1)
+        let connection = Self.makeActiveConnectionManager()
+        let store = ModelCatalogStore(modelRepository: models, agentRepository: FakeAgentRepository(), activeConnectionManager: connection)
+        let viewModel = makeViewModel(
+            eventStream: events,
+            modelRepository: models,
+            modelCatalogStore: store,
+            activeConnectionManager: connection
+        )
+        defer {
+            models.openAll()
+            viewModel.stopObserving()
+        }
+
+        let loading = Task { await viewModel.loadMessages() }
+        _ = await waitUntil { models.calls == 1 }
+        events.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        // While the bind's load is still held, a forced refresh would start a second fetch.
+        // Checked only while it is held: once it lands, a late reconnect refresh may fetch anew.
+        let duplicated = await waitUntil(timeoutMs: 1_000) { models.calls > 1 }
+        #expect(!duplicated)
+
+        models.open(call: 1)
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+        await loading.value
+        #expect(viewModel.uiState.composer.isModelSelectionReady)
+    }
+
     @Test func emptyCatalog_isRetriedWithBackoffUntilModelsArrive() async {
         let empty = ModelSelectionCatalog(options: [], serverDefault: nil)
         let models = SequencedModelRepository(catalogs: [empty, empty])
@@ -3364,9 +3425,11 @@ struct SessionChatViewModelTests {
     @Test func catchUpChrome_showsSyncingPill() async {
         let eventStream = FakeForegroundEventStream()
         let viewModel = makeViewModel(eventStream: eventStream)
-        let ready = await waitUntil { viewModel.uiState.timeline == .ready }
-        #expect(ready)
-        #expect(viewModel.uiState.syncingIndicatorLabel == nil)
+        // A first frame from the cache shows the pill until the network confirms it; wait for that.
+        let settled = await waitUntil {
+            viewModel.uiState.timeline == .ready && viewModel.uiState.syncingIndicatorLabel == nil
+        }
+        #expect(settled)
 
         eventStream.start()
         eventStream.setConnectionState(.disconnected)
@@ -4722,7 +4785,9 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.sessionStatusLabel != nil)
+        // The busy status loads separately from the messages.
+        let busy = await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
+        #expect(busy)
 
         viewModel.runClientSlashAction(.undo)
         await waitUntil { sessionRepository.revertRequest != nil }
@@ -7046,6 +7111,41 @@ private final class GatedModelRepository: ModelRepository, @unchecked Sendable {
         }
         let (fail, catalog) = withLock { (shouldFail, self.catalog) }
         if fail { throw ModelSelectionError.transport("offline") }
+        return catalog
+    }
+
+    private func withLock<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+}
+
+/// Holds the first `gatedCalls` calls until each is opened, then answers with the default catalog.
+private final class PerCallGatedModelRepository: ModelRepository, @unchecked Sendable {
+    private let lock = NSLock()
+    private let gatedCalls: Int
+    private var openedCalls: Set<Int> = []
+    private var _calls = 0
+    private let catalog = FakeModelRepository().catalog
+
+    init(gatedCalls: Int) {
+        self.gatedCalls = gatedCalls
+    }
+
+    var calls: Int { withLock { _calls } }
+
+    func open(call: Int) { withLock { _ = openedCalls.insert(call) } }
+    func openAll() { withLock { openedCalls.formUnion(1 ... max(gatedCalls, 1)) } }
+
+    func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
+        let call = withLock {
+            _calls += 1
+            return _calls
+        }
+        while call <= gatedCalls, !withLock({ openedCalls.contains(call) }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         return catalog
     }
 

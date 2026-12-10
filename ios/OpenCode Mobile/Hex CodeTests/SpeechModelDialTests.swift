@@ -168,13 +168,20 @@ struct ResumableDownloadTests {
         func event(_ event: ResumableDownload.Event) { lock.withLock { _events.append(event) } }
     }
 
-    private func make(_ script: Script, stallTimeout: Duration = .seconds(30), sleeps: Bool = false, attempt: @escaping @Sendable (Int, @escaping @Sendable () -> Void) async throws -> Void) -> ResumableDownload {
+    private func make(
+        _ script: Script,
+        stallTimeout: Duration = .seconds(30),
+        sleeps: Bool = false,
+        stallCheck: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        attempt: @escaping @Sendable (Int, @escaping @Sendable () -> Void) async throws -> Void
+    ) -> ResumableDownload {
         ResumableDownload(
             stallTimeout: stallTimeout,
             sleep: { duration in
                 script.slept(duration)
                 if sleeps { try await Task.sleep(for: .seconds(60)) }
             },
+            stallCheck: stallCheck,
             saved: { script.saved },
             attempt: { alive in try await attempt(script.attempt(), alive) }
         )
@@ -203,15 +210,19 @@ struct ResumableDownloadTests {
 
     @Test func aStalledAttemptIsStoppedAndTriedAgain() async throws {
         let script = Script()
-        // Long enough that a busy test run can't stall the second attempt before it starts.
-        let download = make(script, stallTimeout: .milliseconds(300)) { attempt, alive in
+        let checks = Script()
+        // With no stall timeout, the first check finds the first attempt stalled. Later checks never
+        // come, so the second attempt can't be stalled however slowly a busy test run starts it.
+        let download = make(script, stallTimeout: .zero, stallCheck: { _ in
+            if checks.attempt() > 1 { try await Task.sleep(for: .seconds(60)) }
+        }) { attempt, alive in
             alive()
             // The first attempt hangs with nothing coming; it is stopped, not waited for.
             if attempt == 1 { try await Task.sleep(for: .seconds(60)) }
         }
         let began = ContinuousClock.now
         try await download.run { script.event($0) }
-        #expect(ContinuousClock.now - began < .seconds(5))
+        #expect(ContinuousClock.now - began < .seconds(30))
         #expect(script.attempts == 2)
         #expect(script.events == [.waiting(.seconds(1)), .retrying])
     }

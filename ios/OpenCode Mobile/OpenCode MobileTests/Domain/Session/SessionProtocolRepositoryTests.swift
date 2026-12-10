@@ -1298,9 +1298,10 @@ struct SessionProtocolRepositoryTests {
     }
 
     @Test func v2ListModelOptionsJoinsProviderAndModelLists() async throws {
-        ProtocolRoutingURLProtocol.reset(responses: [
-            .json(#"{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}"#),
-            .json(#"""
+        // The three catalog reads run concurrently, so answers are routed by path, not order.
+        ProtocolRoutingURLProtocol.reset(responses: [], byPathSuffix: [
+            "/api/provider": .json(#"{"data":[{"id":"anthropic","name":"Anthropic","disabled":false}]}"#),
+            "/api/model": .json(#"""
             {"data":[{
               "id":"claude-sonnet",
               "providerID":"anthropic",
@@ -1312,7 +1313,7 @@ struct SessionProtocolRepositoryTests {
               "limit":{"context":200000,"output":8192}
             }]}
             """#),
-            .json(#"""
+            "/api/model/default": .json(#"""
             {"location":{"directory":"/repo"},"data":{
               "id":"claude-sonnet",
               "modelID":"claude-sonnet",
@@ -1341,11 +1342,12 @@ struct SessionProtocolRepositoryTests {
         #expect(option.supportsImageInput)
         #expect(!option.supportsPdfInput)
         #expect(catalog.serverDefault?.modelID == "claude-sonnet")
-        #expect(ProtocolRoutingURLProtocol.requests.count == 3)
-        #expect(ProtocolRoutingURLProtocol.requests[0].url?.path.hasSuffix("/api/provider") == true)
-        #expect(ProtocolRoutingURLProtocol.requests[1].url?.path.hasSuffix("/api/model") == true)
-        #expect(ProtocolRoutingURLProtocol.requests[2].url?.path.hasSuffix("/api/model/default") == true)
-        #expect(queryValue(try #require(ProtocolRoutingURLProtocol.requests[0].url), "location[directory]") == "/repo")
+        let requests = ProtocolRoutingURLProtocol.requests
+        #expect(requests.count == 3)
+        #expect(Set(requests.compactMap { $0.url?.path.split(separator: "/api/").last.map(String.init) }) == ["provider", "model", "model/default"])
+        for request in requests {
+            #expect(queryValue(try #require(request.url), "location[directory]") == "/repo")
+        }
     }
 
     @Test func v1SearchSessionsSendsSearchAndRootsThenFiltersLocally() async throws {
@@ -1513,11 +1515,15 @@ private final class ProtocolRoutingURLProtocol: URLProtocol {
     static var requests: [URLRequest] = []
     static var bodies: [String?] = []
     static var responses: [StubResponse] = []
+    /// Answers matched by request path suffix before falling back to `responses` in order.
+    static var responsesByPathSuffix: [String: StubResponse] = [:]
+    private static let lock = NSLock()
 
-    static func reset(responses: [StubResponse]) {
+    static func reset(responses: [StubResponse], byPathSuffix: [String: StubResponse] = [:]) {
         requests = []
         bodies = []
         self.responses = responses
+        responsesByPathSuffix = byPathSuffix
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -1525,9 +1531,17 @@ private final class ProtocolRoutingURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        // Concurrent requests start on different threads.
+        Self.lock.lock()
         Self.requests.append(request)
         Self.bodies.append(request.readBodyText())
-        let stub = Self.responses.isEmpty ? StubResponse.json("{}") : Self.responses.removeFirst()
+        let path = request.url?.path ?? ""
+        let routed = Self.responsesByPathSuffix
+            .filter { path.hasSuffix($0.key) }
+            .max { $0.key.count < $1.key.count }?
+            .value
+        let stub = routed ?? (Self.responses.isEmpty ? StubResponse.json("{}") : Self.responses.removeFirst())
+        Self.lock.unlock()
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: stub.statusCode,
