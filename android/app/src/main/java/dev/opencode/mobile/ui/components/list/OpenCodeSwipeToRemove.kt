@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -76,8 +75,8 @@ private const val SWIPE_BLOCKED_TICK = 0.9f
 /**
  * A row that a swipe toward the start removes from a list it does not delete from, such as Remove
  * from Recents (#1217). Only end-to-start swipes act; the revealed background names the action in
- * [label]. Past [SwipeToRemoveThreshold] the swipe arms: the fill cross-fades to the warning colour
- * and a haptic marks it; releasing there (or flinging) slides the row out. Screen readers get the
+ * [label] over a neutral fill. Past [SwipeToRemoveThreshold] the swipe arms: the icon grows and a
+ * haptic marks it; releasing there (or flinging) slides the row out. Screen readers get the
  * same action as a custom action. [onRemove] runs once per swipe; the row settles back so a list
  * that keeps it (or brings it back with Undo) shows it in place.
  *
@@ -116,8 +115,12 @@ private fun RemovableSwipe(
     val state = rememberSwipeToDismissBoxState(positionalThreshold = { thresholdPx })
     val haptic = LocalHapticFeedback.current
 
-    val armed by remember(state) {
-        derivedStateOf { state.targetValue == SwipeToDismissBoxValue.EndToStart }
+    // From the travel itself, like iOS: targetValue does not follow the release threshold, so
+    // a release could remove the row before it ever showed as armed.
+    val armed by remember(state, thresholdPx) {
+        derivedStateOf {
+            isSwipeToRemoveArmed(runCatching { state.requireOffset() }.getOrDefault(0f), thresholdPx)
+        }
     }
     LaunchedEffect(state) {
         // Only while the finger drives it: not when the row slides out or settles back.
@@ -142,14 +145,8 @@ private fun RemovableSwipe(
 
     val armSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
     val armProgress by animateFloatAsState(if (armed) 1f else 0f, armSpring, label = "swipeArm")
-    val fill by animateColorAsState(
-        if (armed) openCodeColor("warning") else openCodeColor("surface-raised-base"),
-        label = "swipeFill",
-    )
-    val tint by animateColorAsState(
-        if (armed) openCodeColor("icon-invert-base") else openCodeColor("text-strong"),
-        label = "swipeTint",
-    )
+    val fill = openCodeColor("surface-raised-base")
+    val tint = openCodeColor("text-strong")
 
     SwipeToDismissBox(
         state = state,
@@ -198,6 +195,15 @@ private fun RemovableSwipe(
         Box(modifier = Modifier.background(openCodeColor("background-base"))) { content() }
     }
 }
+
+/**
+ * Whether a removable swipe at [offset] (negative toward the start) has reached [threshold], where
+ * releasing removes the row. Matches iOS.
+ */
+internal fun isSwipeToRemoveArmed(
+    offset: Float,
+    threshold: Float,
+): Boolean = threshold > 0f && -offset >= threshold
 
 /**
  * Travel for a finger [drag] past the start of a blocked swipe: close to the drag at first, then

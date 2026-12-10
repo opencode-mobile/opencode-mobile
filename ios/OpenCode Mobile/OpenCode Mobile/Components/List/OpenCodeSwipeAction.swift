@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Swiping a list row left runs one trailing action, such as Remove from Recents (#1217).
-/// The action's label shows behind the row while it slides; past ``threshold`` it arms, and
-/// releasing there (or flinging left) slides the row out and runs the action. Otherwise the row
+/// The action's label shows behind the row over a neutral fill while it slides; past
+/// ``threshold`` it arms (the icon grows and a haptic marks it), and releasing there (or
+/// flinging left) slides the row out and runs the action. Otherwise the row
 /// springs back. VoiceOver and keyboard users get the same action as a named accessibility
 /// action. A vertical scroll is never taken over: the drag only counts once it is clearly
 /// horizontal.
@@ -131,19 +132,25 @@ struct OpenCodeSwipeAction: ViewModifier {
         withAnimation(.spring(duration: 0.35, bounce: 0.15)) { offset = 0 }
     }
 
-    /// Slides the row off the leading edge, then runs the action. The list removes the row; if
-    /// it keeps it (or Undo brings it back) it reappears at rest.
+    /// Slides the row off the leading edge, then runs the action. The list removes the row while
+    /// it is still off screen, so it never flashes back in place as the rows below close up.
+    /// Undo brings it back as a new row, at rest. If the list keeps it instead, it slides back
+    /// once the list has had time to remove it.
     private func slideOut(then action: @escaping () -> Void) {
         let width = max(rowWidth, 320)
         withAnimation(.easeOut(duration: 0.2)) {
             offset = -width
         } completion: {
             action()
-            var reset = Transaction()
-            reset.disablesAnimations = true
-            withTransaction(reset) { offset = 0 }
+            Task { @MainActor in
+                try? await Task.sleep(for: Self.keptRowReturnDelay)
+                springBack()
+            }
         }
     }
+
+    /// Longer than the list's removal animation, so a removed row is gone before this runs.
+    private static let keptRowReturnDelay: Duration = .milliseconds(400)
 
     private var label: some View {
         HStack(spacing: 8) {
@@ -154,16 +161,11 @@ struct OpenCodeSwipeAction: ViewModifier {
                 .fontWeight(.semibold)
                 .lineLimit(1)
         }
-        .foregroundStyle(armed ? OpenCodeColors.iconInvertBase : OpenCodeColors.textStrong)
+        .foregroundStyle(OpenCodeColors.textStrong)
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-        .background {
-            ZStack {
-                OpenCodeColors.surfaceRaisedBase
-                OpenCodeColors.warning.opacity(armed ? 1 : 0)
-            }
-        }
-        // Arming cross-fades the fill and text instead of snapping to the warning colour.
+        .background(OpenCodeColors.surfaceRaisedBase)
+        // The icon springs to its armed size instead of snapping.
         .animation(.spring(duration: 0.25, bounce: 0.2), value: armed)
     }
 
