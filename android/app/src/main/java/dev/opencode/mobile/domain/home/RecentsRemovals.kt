@@ -77,9 +77,9 @@ object RecentsRemovals {
      * unseen) is told apart from a state the session already had when it was removed.
      *
      * A removed session comes back when its `time.updated` moves past the stored value, it
-     * becomes Running/Retrying, it finishes unseen after the removal, or it starts to Need input.
-     * Removing a running or waiting session holds until that changes. Opening the session comes
-     * back through [forget].
+     * runs (Running/Retrying) or Needs input, or it finishes unseen after the removal. Only an
+     * idle session can be removed, so running or waiting since is a change after the removal.
+     * Opening the session comes back through [forget].
      *
      * A removal is dropped once both the session's update and the removal are outside the Recent
      * window and the session needs no attention. Requiring the removal itself to be older than
@@ -113,16 +113,12 @@ object RecentsRemovals {
         row: RecentsRowFacts,
         previous: RecentsRowFacts?,
     ): Boolean {
-        // Like Running: only starting to wait counts, so a session removed while it waits stays
-        // removed until a new request comes after a quiet spell.
-        if (row.needsInput && previous != null && !previous.needsInput) return true
-        if (row.isRunning) {
-            // A run moves `time.updated` as it goes; only starting one counts while it runs, so a
-            // session removed while running stays removed until it finishes or starts to wait.
-            return previous != null && !previous.isRunning
-        }
+        // An active session cannot be removed, so running or waiting now started after the
+        // removal: it comes back, also on the first look after launch.
+        if (row.isRunning || row.needsInput) return true
         // A run that ends after the removal brings the session back, even when the finish was
-        // already seen elsewhere and `time.updated` did not move past the stored value.
+        // already seen elsewhere and `time.updated` did not move past the stored value. Also
+        // covers a removal saved before active sessions could no longer be removed.
         if (previous?.isRunning == true) return true
         if ((row.updatedAtEpochMs ?: Long.MIN_VALUE) > removal.updatedAtEpochMs) return true
         if (row.isUnseenFinish) {

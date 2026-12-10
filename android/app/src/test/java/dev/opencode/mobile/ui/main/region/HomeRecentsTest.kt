@@ -66,18 +66,15 @@ class HomeRecentsTest {
     }
 
     @Test
-    fun reconcile_removedWhileWaiting_staysRemoved_untilANewRequest() {
+    fun reconcile_removedIdle_returnsOnceItNeedsInput() {
         val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 1_000L)
-        val waiting = idle.copy(needsInput = true)
-        recents.reconcile(listOf(waiting), now)
+        recents.reconcile(listOf(idle), now)
         recents.remove("ses-1", updatedAtEpochMs = idle.updatedAtEpochMs)
 
-        recents.reconcile(listOf(waiting), now)
-        assertTrue(recents.isRemoved("ses-1"))
         recents.reconcile(listOf(idle), now)
         assertTrue(recents.isRemoved("ses-1"))
 
-        recents.reconcile(listOf(waiting), now)
+        recents.reconcile(listOf(idle.copy(needsInput = true)), now)
         assertFalse(recents.isRemoved("ses-1"))
     }
 
@@ -134,13 +131,14 @@ class HomeRecentsTest {
 
     @Test
     fun reconcile_forgetsWhatItSawWhenTheProfileChanges() {
-        val running = RecentsRowFacts("ses-1", updatedAtEpochMs = now, isRunning = true)
-        recents.reconcile(listOf(running.copy(isRunning = false)), now)
+        // v1 Ready: no finish time, so only a finish seen happening brings it back.
+        val ready = RecentsRowFacts("ses-1", updatedAtEpochMs = now, isUnseenFinish = true)
+        recents.reconcile(listOf(ready.copy(isUnseenFinish = false)), now)
         profile = "profile-b"
         recents.remove("ses-1", updatedAtEpochMs = now)
 
-        // profile-b never saw it idle, so Running is not a change it saw.
-        recents.reconcile(listOf(running), now)
+        // profile-b never saw it unfinished, so Ready is not a change it saw.
+        recents.reconcile(listOf(ready), now)
         assertTrue(recents.isRemoved("ses-1"))
     }
 }

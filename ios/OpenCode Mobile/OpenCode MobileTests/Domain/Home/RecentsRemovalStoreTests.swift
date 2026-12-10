@@ -71,37 +71,18 @@ struct RecentsRemovalStoreTests {
         #expect(!store.isRemoved("s"))
     }
 
-    @Test func removingARunningSessionHoldsUntilTheRunFinishes() {
-        let store = boundStore()
-        store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
-        // The run keeps updating the session: it stays out.
-        store.reconcile([session(updated: now + 10_000, busy: true)], windowHours: 24, nowEpochMs: now + 10_000)
-        #expect(store.isRemoved("s"))
-        #expect(store.removals["s"]?.updatedAtMs == now + 10_000)
-        // v1: the run ends as Ready on this device.
-        store.reconcile([session(updated: now + 10_000, unseen: true)], windowHours: 24, nowEpochMs: now + 20_000)
-        #expect(!store.isRemoved("s"))
-    }
-
-    @Test func removingARunningSessionReturnsWhenItNeedsInput() {
-        let store = boundStore()
-        store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour, busy: true, needsInput: true)], windowHours: 24, nowEpochMs: now + 1_000)
-        #expect(!store.isRemoved("s"))
-    }
-
-    @Test func removingANeedsInputSessionHidesIt() {
-        let store = boundStore()
-        store.remove(session(updated: now - hour, needsInput: true), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour, needsInput: true)], windowHours: 24, nowEpochMs: now + 1_000)
-        #expect(store.isRemoved("s"))
-        #expect(RecentsMembership.members(
-            [session(updated: now - hour, needsInput: true)],
-            candidate: { $0 },
-            removals: store.removals,
+    @Test func returnsWhenFirstSeenRunningOrNeedingInputAfterARelaunch() {
+        // Only an idle session can be removed: running or needing input on the first sighting is new.
+        let persistence = InMemoryRecentsRemovalPersistence()
+        boundStore(persistence).remove(session("a", updated: now - hour), nowEpochMs: now)
+        boundStore(persistence).remove(session("b", updated: now - hour), nowEpochMs: now)
+        let relaunched = boundStore(persistence)
+        relaunched.reconcile(
+            [session("a", updated: now - hour, busy: true), session("b", updated: now - hour, needsInput: true)],
             windowHours: 24,
             nowEpochMs: now + 1_000
-        ).isEmpty)
+        )
+        #expect(relaunched.removals.isEmpty)
     }
 
     @Test func returnsWhenItNewlyNeedsInput() {
@@ -110,16 +91,6 @@ struct RecentsRemovalStoreTests {
         store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
         #expect(store.isRemoved("s"))
         store.reconcile([session(updated: now - hour, needsInput: true)], windowHours: 24, nowEpochMs: now + 2_000)
-        #expect(!store.isRemoved("s"))
-    }
-
-    @Test func removedWhileNeedingInputReturnsOnANewNeedForInput() {
-        let store = boundStore()
-        store.remove(session(updated: now - hour, busy: true, needsInput: true), nowEpochMs: now)
-        // Answered; the run goes on and its own updates keep it out.
-        store.reconcile([session(updated: now + 1_000, busy: true)], windowHours: 24, nowEpochMs: now + 1_000)
-        #expect(store.isRemoved("s"))
-        store.reconcile([session(updated: now + 2_000, busy: true, needsInput: true)], windowHours: 24, nowEpochMs: now + 2_000)
         #expect(!store.isRemoved("s"))
     }
 
@@ -191,20 +162,21 @@ struct RecentsRemovalStoreTests {
         store.remove(session("old", updated: now - 30 * hour), nowEpochMs: now - 26 * hour)
         store.remove(session("gone", updated: now - 30 * hour), nowEpochMs: now - 26 * hour)
         store.remove(session("recent-removal", updated: now - 30 * hour), nowEpochMs: now - hour)
-        store.remove(session("busy", updated: now - 30 * hour, busy: true), nowEpochMs: now - 26 * hour)
+        // Finished unseen before the removal: attention, but not a return.
+        store.remove(session("unseen", updated: now - 30 * hour, unseen: true, finished: now - 27 * hour), nowEpochMs: now - 26 * hour)
 
         store.reconcile(
             [
                 session("old", updated: now - 30 * hour),
                 session("recent-removal", updated: now - 30 * hour),
-                session("busy", updated: now - 30 * hour, busy: true),
+                session("unseen", updated: now - 30 * hour, unseen: true, finished: now - 27 * hour),
             ],
             windowHours: 24,
             nowEpochMs: now
         )
 
         // "gone" is no longer listed (archived or deleted) and both times are outside the window.
-        #expect(Set(store.removals.keys) == ["recent-removal", "busy"])
+        #expect(Set(store.removals.keys) == ["recent-removal", "unseen"])
     }
 
     @Test func keepsAtMostTheCapacityNewestFirst() {
@@ -217,21 +189,12 @@ struct RecentsRemovalStoreTests {
         #expect(store.isRemoved("s\(RecentsRemovalStore.capacity + 19)"))
     }
 
-    @Test func removingARunningSessionReturnsWhenItFinishesSeenElsewhereWithoutAnUpdate() {
+    @Test func aRemovalSavedWhileRunningReturnsWhenTheRunEndsSeenElsewhereWithoutAnUpdate() {
+        // Removals saved before active sessions could no longer be removed.
         let store = boundStore()
         store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
         // v2: the run ended, another client already viewed it, and time.updated did not move.
         store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
-        #expect(!store.isRemoved("s"))
-    }
-
-    @Test func removingARunningSessionReturnsWhenItFinishesAfterItsOwnUpdates() {
-        let store = boundStore()
-        store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
-        store.reconcile([session(updated: now + 5_000, busy: true)], windowHours: 24, nowEpochMs: now + 5_000)
-        #expect(store.isRemoved("s"))
-        // Finished without a further update and not unseen.
-        store.reconcile([session(updated: now + 5_000)], windowHours: 24, nowEpochMs: now + 6_000)
         #expect(!store.isRemoved("s"))
     }
 

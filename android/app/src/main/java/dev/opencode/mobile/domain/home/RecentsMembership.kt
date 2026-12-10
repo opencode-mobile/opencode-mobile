@@ -15,6 +15,24 @@ data class RecentsRowFacts(
 ) {
     /** Keeps the session in Recent whatever its age. */
     val isAttention: Boolean get() = isRunning || isUnseenFinish || needsInput
+
+    /** Why the session cannot be removed from Recents now; null when it can. */
+    val activeReason: RecentsActiveReason?
+        get() =
+            when {
+                needsInput -> RecentsActiveReason.NeedsInput
+                isRunning -> RecentsActiveReason.Running
+                else -> null
+            }
+}
+
+/**
+ * An active session stays in Recents: one that runs (Running or Retrying) or Needs input cannot
+ * be removed from Recents. Needs input wins when both hold, as in the row's status.
+ */
+enum class RecentsActiveReason {
+    Running,
+    NeedsInput,
 }
 
 /**
