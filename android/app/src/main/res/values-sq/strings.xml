@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Hiq nga Së fundi</string>
     <string name="recents_removed_label">U hoq nga Së fundi</string>
     <string name="recents_show_in_recents">Shfaq te Së fundi</string>
+    <string name="recents_stays_running">Në ekzekutim · mbetet te Së fundi</string>
+    <string name="recents_stays_needs_input">Pret përgjigje · mbetet te Së fundi</string>
     <string name="recents_removed_snackbar">U hoq «%1$s»</string>
     <string name="recents_undo">Zhbëj</string>
     <string name="component_attachment_cancel_upload">Anulo ngarkimin e %1$s</string>

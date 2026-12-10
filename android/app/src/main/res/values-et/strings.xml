@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Eemalda hiljutistest</string>
     <string name="recents_removed_label">Eemaldatud hiljutistest</string>
     <string name="recents_show_in_recents">Näita hiljutistes</string>
+    <string name="recents_stays_running">Töötab · jääb hiljutistesse</string>
+    <string name="recents_stays_needs_input">Ootab sisendit · jääb hiljutistesse</string>
     <string name="recents_removed_snackbar">„%1$s“ eemaldati</string>
     <string name="recents_undo">Võta tagasi</string>
     <string name="component_attachment_cancel_upload">Tühista faili %1$s üleslaadimine</string>

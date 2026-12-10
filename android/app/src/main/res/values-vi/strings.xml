@@ -1680,6 +1680,8 @@
     <string name="recents_remove">Bỏ khỏi Gần đây</string>
     <string name="recents_removed_label">Đã bỏ khỏi Gần đây</string>
     <string name="recents_show_in_recents">Hiện trong Gần đây</string>
+    <string name="recents_stays_running">Đang chạy · vẫn ở trong Gần đây</string>
+    <string name="recents_stays_needs_input">Cần nhập liệu · vẫn ở trong Gần đây</string>
     <string name="recents_removed_snackbar">Đã bỏ “%1$s”</string>
     <string name="recents_undo">Hoàn tác</string>
     <string name="component_attachment_cancel_upload">Hủy tải lên %1$s</string>

@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Verwijderen uit Recent</string>
     <string name="recents_removed_label">Verwijderd uit Recent</string>
     <string name="recents_show_in_recents">Tonen in Recent</string>
+    <string name="recents_stays_running">Bezig · blijft in Recent</string>
+    <string name="recents_stays_needs_input">Wacht op invoer · blijft in Recent</string>
     <string name="recents_removed_snackbar">‘%1$s’ verwijderd</string>
     <string name="recents_undo">Ongedaan maken</string>
     <string name="component_attachment_cancel_upload">Upload van %1$s annuleren</string>

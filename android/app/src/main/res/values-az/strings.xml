@@ -1780,6 +1780,8 @@
     <string name="recents_remove">“Son” siyahısından çıxar</string>
     <string name="recents_removed_label">“Son” siyahısından çıxarılıb</string>
     <string name="recents_show_in_recents">“Son” siyahısında göstər</string>
+    <string name="recents_stays_running">İşləyir · “Son” siyahısında qalır</string>
+    <string name="recents_stays_needs_input">Daxiletmə gözləyir · “Son” siyahısında qalır</string>
     <string name="recents_removed_snackbar">“%1$s” çıxarıldı</string>
     <string name="recents_undo">Geri al</string>
     <string name="component_attachment_cancel_upload">%1$s yüklənməsini ləğv et</string>

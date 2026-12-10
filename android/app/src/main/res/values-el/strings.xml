@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Αφαίρεση από τις Πρόσφατες</string>
     <string name="recents_removed_label">Αφαιρέθηκε από τις Πρόσφατες</string>
     <string name="recents_show_in_recents">Εμφάνιση στις Πρόσφατες</string>
+    <string name="recents_stays_running">Εκτελείται · μένει στις Πρόσφατες</string>
+    <string name="recents_stays_needs_input">Χρειάζεται εισαγωγή · μένει στις Πρόσφατες</string>
     <string name="recents_removed_snackbar">Αφαιρέθηκε η «%1$s»</string>
     <string name="recents_undo">Αναίρεση</string>
     <string name="component_attachment_cancel_upload">Ακύρωση μεταφόρτωσης του %1$s</string>

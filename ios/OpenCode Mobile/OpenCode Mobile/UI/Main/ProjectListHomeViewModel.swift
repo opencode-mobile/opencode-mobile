@@ -529,9 +529,11 @@ final class ProjectListHomeViewModel {
     }
 
     /// Swipe on a Recent row, or Remove from Recents in the session sheet. Shows Undo. A session
-    /// Home does not list (gone in a refresh) has nothing to remove.
+    /// Home does not list (gone in a refresh) has nothing to remove. An active session (running
+    /// or needing input) stays in Recents; the swipe and sheet already refuse it, so this is a
+    /// no-op then.
     func removeFromRecents(sessionId: String, title: String) {
-        guard let candidate = recentsCandidate(sessionId: sessionId) else { return }
+        guard let candidate = recentsCandidate(sessionId: sessionId), candidate.activeReason == nil else { return }
         recentsRemovalStore.bind(profileKey: recentsProfileKey)
         let replaced = recentsRemovalStore.remove(candidate, nowEpochMs: nowEpochMs())
         let message = OpenCodeSnackbarMessage(
@@ -577,6 +579,7 @@ final class ProjectListHomeViewModel {
     /// The sheet's Recents entry: Remove from Recents, or Show in Recents.
     func chooseSessionRecentsAction() {
         let action = sessionActionsState.recentsAction
+        if action == .remove, sessionActionsState.recentsRemovalBlocked != nil { return }
         guard let target = sessionActionsRegion.chooseRecentsAction() else { return }
         switch action {
         case .remove: removeFromRecents(sessionId: target.sessionId, title: target.title)
@@ -988,19 +991,22 @@ final class ProjectListHomeViewModel {
             presentation: ProductAnalytics.Presentation.sheet,
             trigger: ProductAnalytics.Trigger.present
         )
+        let candidate = recentsCandidate(sessionId: sessionId)
         let recentsAction: HomeRecentsSheetAction? = switch homeDisplayPreferences.homeStyle {
         case .timeLadder: nil
         case .recents:
             // Search can show a session Home does not list; there is nothing to remove then.
             recentsRemovalStore.isRemoved(sessionId) ? .show
-                : recentsCandidate(sessionId: sessionId) != nil ? .remove : nil
+                : candidate != nil ? .remove : nil
         }
         sessionActionsRegion.begin(
             sessionId: sessionId,
             title: title,
             worktree: worktree,
             canArchive: activeConnectionManager.capabilities.supportsSessionArchive,
-            recentsAction: recentsAction
+            recentsAction: recentsAction,
+            // An active session stays in Recents: the entry shows, disabled, with the reason.
+            recentsRemovalBlocked: recentsAction == .remove ? candidate?.activeReason : nil
         )
     }
 

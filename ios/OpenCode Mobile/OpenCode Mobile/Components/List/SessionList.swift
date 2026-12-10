@@ -212,6 +212,22 @@ enum SessionListRecentsCopy {
     static let remove: OpenCodeText = "recents.remove"
     static let removedLabel: OpenCodeText = "recents.removed_label"
 
+    /// The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents.
+    static func swipeBlockedReason(_ reason: RecentsActiveReason) -> OpenCodeText {
+        switch reason {
+        case .running: "session_list.status.running"
+        case .needsInput: "session_list.status.needs_input"
+        }
+    }
+
+    /// Why Remove from Recents is disabled in the session sheet, as its second line.
+    static func staysInRecents(_ reason: RecentsActiveReason) -> OpenCodeText {
+        switch reason {
+        case .running: "recents.stays_running"
+        case .needsInput: "recents.stays_needs_input"
+        }
+    }
+
     /// "Recent, Recent window: 24 hours": what VoiceOver reads for RECENT · 24h.
     static func windowAccessibilityLabel(hours: Int) -> OpenCodeText {
         let recent = OpenCodeText(stringLiteral: "session_list.section.recent").resolved
@@ -912,6 +928,8 @@ struct SessionList<EmptyContent: View>: View {
                 .openCodeSwipeAction(
                     SessionListRecentsCopy.remove,
                     icon: .close,
+                    // An active session stays in Recents: the swipe gives a little and names why.
+                    blockedReason: session.recentsCandidate.activeReason.map(SessionListRecentsCopy.swipeBlockedReason),
                     action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
                 )
         }

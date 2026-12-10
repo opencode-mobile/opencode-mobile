@@ -6,15 +6,26 @@ import SwiftUI
 /// springs back. VoiceOver and keyboard users get the same action as a named accessibility
 /// action. A vertical scroll is never taken over: the drag only counts once it is clearly
 /// horizontal.
+///
+/// A non-nil `blockedReason` says why this row cannot take the action now (an active session
+/// stays in Recents). The row then gives under the drag with growing resistance, up to
+/// ``blockedTravel``, over a neutral fill with a lock and the reason. It never arms, never runs
+/// the action, offers no accessibility action, and springs back on release.
 struct OpenCodeSwipeAction: ViewModifier {
     let title: OpenCodeText
     let icon: OpenCodeIcon
+    var blockedReason: OpenCodeText?
     let action: (() -> Void)?
 
     /// Travel at which the action arms; releasing beyond it runs the action.
     static let threshold: CGFloat = 96
     /// A fling whose projected travel reaches this far also runs the action.
     private static let flingDistance: CGFloat = threshold * 2
+    /// Most a blocked row moves: wide enough for the lock and a short status, well short of
+    /// ``threshold``, so it never looks about to arm. Matches Android.
+    static let blockedTravel: CGFloat = 80
+    /// Share of ``blockedTravel`` at which a blocked swipe ticks once. Matches Android.
+    private static let blockedTick: CGFloat = 0.9
 
     /// Row offset; negative while it slides left.
     @State private var offset: CGFloat = 0
@@ -22,10 +33,20 @@ struct OpenCodeSwipeAction: ViewModifier {
     /// finger is instead of jumping by the gesture's activation distance.
     @State private var trackingStart: CGFloat?
     @State private var rowWidth: CGFloat = 0
+    /// A blocked swipe ticked once this drag.
+    @State private var blockedTicked = false
     /// Tracks whether the system still delivers the drag, to spring back after a cancel.
     @GestureState private var dragActive = false
 
-    private var armed: Bool { -offset >= Self.threshold }
+    private var isBlocked: Bool { blockedReason != nil }
+    private var armed: Bool { !isBlocked && -offset >= Self.threshold }
+
+    /// Travel for a finger `drag` past the start of a blocked swipe: close to the drag at
+    /// first, then slower and slower, never reaching `cap`. Matches Android.
+    nonisolated static func blockedSwipeTravel(drag: CGFloat, cap: CGFloat = blockedTravel) -> CGFloat {
+        guard drag > 0, cap > 0 else { return 0 }
+        return cap * (1 - exp(-drag / cap))
+    }
 
     func body(content: Content) -> some View {
         if let action {
@@ -34,9 +55,15 @@ struct OpenCodeSwipeAction: ViewModifier {
                 .background(OpenCodeColors.backgroundBase)
                 .offset(x: offset)
                 .background {
-                    label
-                        .opacity(min(1, -offset / 48))
-                        .accessibilityHidden(true)
+                    Group {
+                        if let blockedReason {
+                            blockedLabel(blockedReason)
+                                .opacity(min(1, -offset / (Self.blockedTravel * 0.6)))
+                        } else {
+                            label.opacity(min(1, -offset / 48))
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
                 .clipped()
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rowWidth = $0 }
@@ -51,7 +78,11 @@ struct OpenCodeSwipeAction: ViewModifier {
                     trackingStart = nil
                     springBack()
                 }
-                .accessibilityAction(named: Text(openCode: title)) { action() }
+                .accessibilityActions {
+                    if !isBlocked {
+                        Button(action: action) { Text(openCode: title) }
+                    }
+                }
         } else {
             content
         }
@@ -65,14 +96,28 @@ struct OpenCodeSwipeAction: ViewModifier {
                     let horizontal = abs(value.translation.width) > abs(value.translation.height) * 1.5
                     guard horizontal, value.translation.width < 0 else { return }
                     trackingStart = value.translation.width
-                    OpenCodeHaptics.prepareContextAction()
+                    blockedTicked = false
+                    if isBlocked { OpenCodeHaptics.prepareSelection() } else { OpenCodeHaptics.prepareContextAction() }
                 }
                 guard let trackingStart else { return }
-                offset = min(0, value.translation.width - trackingStart)
+                let travel = min(0, value.translation.width - trackingStart)
+                if isBlocked {
+                    offset = -Self.blockedSwipeTravel(drag: -travel)
+                    if !blockedTicked, -offset >= Self.blockedTravel * Self.blockedTick {
+                        blockedTicked = true
+                        OpenCodeHaptics.selectionChanged()
+                    }
+                } else {
+                    offset = travel
+                }
             }
             .onEnded { value in
                 guard let start = trackingStart else { return }
                 trackingStart = nil
+                guard !isBlocked else {
+                    springBack()
+                    return
+                }
                 let projected = value.predictedEndTranslation.width - start
                 if armed || -projected >= Self.flingDistance {
                     slideOut(then: action)
@@ -121,11 +166,35 @@ struct OpenCodeSwipeAction: ViewModifier {
         // Arming cross-fades the fill and text instead of snapping to the warning colour.
         .animation(.spring(duration: 0.25, bounce: 0.2), value: armed)
     }
+
+    /// The neutral reveal of a blocked swipe: a lock over the short reason, in the strip the
+    /// row uncovers.
+    private func blockedLabel(_ reason: OpenCodeText) -> some View {
+        VStack(spacing: 2) {
+            OpenCodeIconImage(icon: .lock, size: 16)
+            Text(openCode: reason)
+                .openCodeFont(.caption)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .foregroundStyle(OpenCodeColors.textWeak)
+        .padding(.horizontal, 6)
+        .frame(width: Self.blockedTravel)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .background(OpenCodeColors.surfaceRaisedBase)
+    }
 }
 
 extension View {
-    /// Swipe left to run `action`; nil leaves the row as it is.
-    func openCodeSwipeAction(_ title: OpenCodeText, icon: OpenCodeIcon, action: (() -> Void)?) -> some View {
-        modifier(OpenCodeSwipeAction(title: title, icon: icon, action: action))
+    /// Swipe left to run `action`; nil leaves the row as it is. A `blockedReason` keeps the
+    /// action from running and shows why instead.
+    func openCodeSwipeAction(
+        _ title: OpenCodeText,
+        icon: OpenCodeIcon,
+        blockedReason: OpenCodeText? = nil,
+        action: (() -> Void)?
+    ) -> some View {
+        modifier(OpenCodeSwipeAction(title: title, icon: icon, blockedReason: blockedReason, action: action))
     }
 }

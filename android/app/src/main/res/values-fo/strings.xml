@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Tak burtur úr Seinastu</string>
     <string name="recents_removed_label">Tikin burtur úr Seinastu</string>
     <string name="recents_show_in_recents">Vís í Seinastu</string>
+    <string name="recents_stays_running">Koyrir · verður verandi í Seinastu</string>
+    <string name="recents_stays_needs_input">Bíðar eftir inntaki · verður verandi í Seinastu</string>
     <string name="recents_removed_snackbar">„%1$s“ tikin burtur</string>
     <string name="recents_undo">Angra</string>
     <string name="component_attachment_cancel_upload">Avlýs upphálading av %1$s</string>

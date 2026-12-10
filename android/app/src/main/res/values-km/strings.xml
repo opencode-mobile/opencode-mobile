@@ -1680,6 +1680,8 @@
     <string name="recents_remove">ដកចេញពីថ្មីៗ</string>
     <string name="recents_removed_label">បានដកចេញពីថ្មីៗ</string>
     <string name="recents_show_in_recents">បង្ហាញក្នុងថ្មីៗ</string>
+    <string name="recents_stays_running">កំពុងដំណើរការ · នៅតែក្នុងថ្មីៗ</string>
+    <string name="recents_stays_needs_input">ត្រូវការការបញ្ចូល · នៅតែក្នុងថ្មីៗ</string>
     <string name="recents_removed_snackbar">បានដកចេញ «%1$s»</string>
     <string name="recents_undo">ដកថយ</string>
     <string name="component_attachment_cancel_upload">បោះបង់ការផ្ទុកឡើងនៃ %1$s</string>

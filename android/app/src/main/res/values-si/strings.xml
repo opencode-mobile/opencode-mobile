@@ -1780,6 +1780,8 @@
     <string name="recents_remove">මෑත වෙතින් ඉවත් කරන්න</string>
     <string name="recents_removed_label">මෑත වෙතින් ඉවත් කළා</string>
     <string name="recents_show_in_recents">මෑත තුළ පෙන්වන්න</string>
+    <string name="recents_stays_running">ක්‍රියාත්මකයි · මෑත තුළ රැඳේ</string>
+    <string name="recents_stays_needs_input">ආදානය අවශ්‍යයි · මෑත තුළ රැඳේ</string>
     <string name="recents_removed_snackbar">“%1$s” ඉවත් කළා</string>
     <string name="recents_undo">අහෝසි කරන්න</string>
     <string name="component_attachment_cancel_upload">%1$s උඩුගත කිරීම අවලංගු කරන්න</string>

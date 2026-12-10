@@ -1980,6 +1980,8 @@
     <string name="recents_remove">Убрать из «Недавних»</string>
     <string name="recents_removed_label">Убрана из «Недавних»</string>
     <string name="recents_show_in_recents">Показать в «Недавних»</string>
+    <string name="recents_stays_running">Выполняется · остаётся в «Недавних»</string>
+    <string name="recents_stays_needs_input">Ждёт ввода · остаётся в «Недавних»</string>
     <string name="recents_removed_snackbar">Убрано: «%1$s»</string>
     <string name="recents_undo">Отменить</string>
     <string name="component_attachment_cancel_upload">Отменить загрузку %1$s</string>

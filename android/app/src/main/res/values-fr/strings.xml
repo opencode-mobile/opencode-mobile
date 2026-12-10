@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Retirer des Récentes</string>
     <string name="recents_removed_label">Retirée des Récentes</string>
     <string name="recents_show_in_recents">Afficher dans Récentes</string>
+    <string name="recents_stays_running">En cours · reste dans Récentes</string>
+    <string name="recents_stays_needs_input">Réponse requise · reste dans Récentes</string>
     <string name="recents_removed_snackbar">« %1$s » retirée</string>
     <string name="recents_undo">Annuler</string>
     <string name="component_attachment_cancel_upload">Annuler l’envoi de %1$s</string>

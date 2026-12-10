@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Noņemt no Nesenajām</string>
     <string name="recents_removed_label">Noņemta no Nesenajām</string>
     <string name="recents_show_in_recents">Rādīt Nesenajās</string>
+    <string name="recents_stays_running">Darbojas · paliek Nesenajās</string>
+    <string name="recents_stays_needs_input">Gaida ievadi · paliek Nesenajās</string>
     <string name="recents_removed_snackbar">Noņemta “%1$s”</string>
     <string name="recents_undo">Atsaukt</string>
     <string name="component_attachment_cancel_upload">Atcelt faila %1$s augšupielādi</string>

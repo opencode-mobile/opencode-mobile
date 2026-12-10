@@ -1780,6 +1780,8 @@
     <string name="recents_remove">সাম্প্রতিক থেকে সরান</string>
     <string name="recents_removed_label">সাম্প্রতিক থেকে সরানো হয়েছে</string>
     <string name="recents_show_in_recents">সাম্প্রতিকে দেখান</string>
+    <string name="recents_stays_running">চলছে · সাম্প্রতিকে থাকবে</string>
+    <string name="recents_stays_needs_input">ইনপুট প্রয়োজন · সাম্প্রতিকে থাকবে</string>
     <string name="recents_removed_snackbar">“%1$s” সরানো হয়েছে</string>
     <string name="recents_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="component_attachment_cancel_upload">%1$s আপলোড বাতিল করুন</string>

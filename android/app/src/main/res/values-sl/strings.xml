@@ -1980,6 +1980,8 @@
     <string name="recents_remove">Odstrani iz Nedavno</string>
     <string name="recents_removed_label">Odstranjeno iz Nedavno</string>
     <string name="recents_show_in_recents">Pokaži v Nedavno</string>
+    <string name="recents_stays_running">V teku · ostane v Nedavno</string>
+    <string name="recents_stays_needs_input">Čaka na vnos · ostane v Nedavno</string>
     <string name="recents_removed_snackbar">Odstranjeno: »%1$s«</string>
     <string name="recents_undo">Razveljavi</string>
     <string name="component_attachment_cancel_upload">Prekliči nalaganje: %1$s</string>

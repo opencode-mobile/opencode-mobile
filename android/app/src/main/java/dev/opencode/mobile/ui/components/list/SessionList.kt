@@ -47,6 +47,7 @@ import dev.opencode.mobile.domain.home.HomeSessionLadderKind
 import dev.opencode.mobile.domain.home.HomeSessionLadderSection
 import dev.opencode.mobile.domain.home.HomeSessionOrderStabilizer
 import dev.opencode.mobile.domain.home.RecentWindow
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.RecentsMembership
 import dev.opencode.mobile.domain.home.RecentsRowFacts
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
@@ -366,6 +367,22 @@ fun SessionListSession.recentsFacts(): RecentsRowFacts =
         finishedAtEpochMs = finishedAtEpochMs,
         needsInput = status == SessionListStatus.NeedsInput,
     )
+
+/** The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents. */
+@StringRes
+fun RecentsActiveReason.swipeLabel(): Int =
+    when (this) {
+        RecentsActiveReason.Running -> R.string.session_list_status_running
+        RecentsActiveReason.NeedsInput -> R.string.session_list_status_needs_input
+    }
+
+/** Why Remove from Recents is disabled in the session sheet, as its second line. */
+@StringRes
+fun RecentsActiveReason.staysInRecentsLabel(): Int =
+    when (this) {
+        RecentsActiveReason.Running -> R.string.recents_stays_running
+        RecentsActiveReason.NeedsInput -> R.string.recents_stays_needs_input
+    }
 
 /** The Recents style's one section: Recent rows of [sessions] (one scope), or none. */
 internal fun recentsSections(
@@ -1094,6 +1111,8 @@ private fun RecentsRows(
                 OpenCodeSwipeToRemove(
                     label = stringResource(R.string.recents_remove),
                     onRemove = { recents.onRemoveFromRecents(session) },
+                    // An active session stays in Recents: the swipe gives a little and names why.
+                    blockedReason = session.recentsFacts().activeReason?.let { stringResource(it.swipeLabel()) },
                     modifier = Modifier.animateItem(),
                 ) {
                     SessionListRow(

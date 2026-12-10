@@ -1980,6 +1980,8 @@
     <string name="recents_remove">Usuń z Ostatnich</string>
     <string name="recents_removed_label">Usunięto z Ostatnich</string>
     <string name="recents_show_in_recents">Pokaż w Ostatnich</string>
+    <string name="recents_stays_running">W toku · zostaje w Ostatnich</string>
+    <string name="recents_stays_needs_input">Czeka na odpowiedź · zostaje w Ostatnich</string>
     <string name="recents_removed_snackbar">Usunięto „%1$s”</string>
     <string name="recents_undo">Cofnij</string>
     <string name="component_attachment_cancel_upload">Anuluj przesyłanie: %1$s</string>

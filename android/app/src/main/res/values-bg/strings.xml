@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Премахване от „Скорошни“</string>
     <string name="recents_removed_label">Премахната от „Скорошни“</string>
     <string name="recents_show_in_recents">Показване в „Скорошни“</string>
+    <string name="recents_stays_running">Изпълнява се · остава в „Скорошни“</string>
+    <string name="recents_stays_needs_input">Чака въвеждане · остава в „Скорошни“</string>
     <string name="recents_removed_snackbar">Премахната: „%1$s“</string>
     <string name="recents_undo">Отмяна</string>
     <string name="component_attachment_cancel_upload">Отмяна на качването на %1$s</string>

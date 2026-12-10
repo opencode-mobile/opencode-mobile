@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Eltávolítás a Legutóbbiakból</string>
     <string name="recents_removed_label">Eltávolítva a Legutóbbiakból</string>
     <string name="recents_show_in_recents">Megjelenítés a Legutóbbiakban</string>
+    <string name="recents_stays_running">Fut · a Legutóbbiakban marad</string>
+    <string name="recents_stays_needs_input">Válaszra vár · a Legutóbbiakban marad</string>
     <string name="recents_removed_snackbar">„%1$s” eltávolítva</string>
     <string name="recents_undo">Visszavonás</string>
     <string name="component_attachment_cancel_upload">%1$s feltöltésének megszakítása</string>

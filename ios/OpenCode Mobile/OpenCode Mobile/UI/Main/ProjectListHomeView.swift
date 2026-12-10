@@ -379,8 +379,12 @@ struct ProjectListHomeView: View {
             ) {
                 switch viewModel.uiState.sessionActions.recentsAction {
                 case .remove:
+                    // An active session stays in Recents: shown disabled with the reason, not hidden.
+                    let blocked = viewModel.uiState.sessionActions.recentsRemovalBlocked
                     OpenCodeBottomSheetEntry(
                         title: SessionListRecentsCopy.remove,
+                        subtitle: blocked.map(SessionListRecentsCopy.staysInRecents),
+                        enabled: blocked == nil,
                         startDecorator: .icon(.close),
                         action: { viewModel.chooseSessionRecentsAction() }
                     )

@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Poista viimeaikaisista</string>
     <string name="recents_removed_label">Poistettu viimeaikaisista</string>
     <string name="recents_show_in_recents">Näytä viimeaikaisissa</string>
+    <string name="recents_stays_running">Käynnissä · pysyy viimeaikaisissa</string>
+    <string name="recents_stays_needs_input">Odottaa syötettä · pysyy viimeaikaisissa</string>
     <string name="recents_removed_snackbar">”%1$s” poistettu</string>
     <string name="recents_undo">Kumoa</string>
     <string name="component_attachment_cancel_upload">Peruuta tiedoston %1$s lähetys</string>

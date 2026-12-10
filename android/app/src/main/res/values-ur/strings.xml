@@ -1780,6 +1780,8 @@
     <string name="recents_remove">حالیہ سے ہٹائیں</string>
     <string name="recents_removed_label">حالیہ سے ہٹایا گیا</string>
     <string name="recents_show_in_recents">حالیہ میں دکھائیں</string>
+    <string name="recents_stays_running">جاری · حالیہ میں رہے گا</string>
+    <string name="recents_stays_needs_input">ان پٹ درکار ہے · حالیہ میں رہے گا</string>
     <string name="recents_removed_snackbar">“%1$s” ہٹا دیا گیا</string>
     <string name="recents_undo">کالعدم کریں</string>
     <string name="component_attachment_cancel_upload">%1$s کا اپ لوڈ منسوخ کریں</string>

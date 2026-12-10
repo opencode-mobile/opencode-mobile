@@ -1680,6 +1680,8 @@
     <string name="recents_remove">최근에서 제거</string>
     <string name="recents_removed_label">최근에서 제거됨</string>
     <string name="recents_show_in_recents">최근에 표시</string>
+    <string name="recents_stays_running">실행 중 · 최근에 남아 있어요</string>
+    <string name="recents_stays_needs_input">입력 필요 · 최근에 남아 있어요</string>
     <string name="recents_removed_snackbar">“%1$s” 제거됨</string>
     <string name="recents_undo">실행 취소</string>
     <string name="component_attachment_cancel_upload">%1$s 업로드 취소</string>

@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Remover dos Recentes</string>
     <string name="recents_removed_label">Removida dos Recentes</string>
     <string name="recents_show_in_recents">Mostrar nos Recentes</string>
+    <string name="recents_stays_running">Em execução · fica nos Recentes</string>
+    <string name="recents_stays_needs_input">Aguardando resposta · fica nos Recentes</string>
     <string name="recents_removed_snackbar">“%1$s” removida</string>
     <string name="recents_undo">Desfazer</string>
     <string name="component_attachment_cancel_upload">Cancelar envio de %1$s</string>

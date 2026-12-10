@@ -1780,6 +1780,8 @@
     <string name="recents_remove">ފަހުގެއިން ނައްތާލާ</string>
     <string name="recents_removed_label">ފަހުގެއިން ނައްތާލެވިފައި</string>
     <string name="recents_show_in_recents">ފަހުގެ ގައި ދައްކާ</string>
+    <string name="recents_stays_running">ދުވަމުންދޭ · ފަހުގެ ގައި ހުންނާނެ</string>
+    <string name="recents_stays_needs_input">އިންޕުޓް ބޭނުންވޭ · ފަހުގެ ގައި ހުންނާނެ</string>
     <string name="recents_removed_snackbar">“%1$s” ނައްތާލެވިއްޖެ</string>
     <string name="recents_undo">އަންޑޯ</string>
     <string name="component_attachment_cancel_upload">%1$s ގެ އަޕްލޯޑް ކެންސަލްކުރޭ</string>

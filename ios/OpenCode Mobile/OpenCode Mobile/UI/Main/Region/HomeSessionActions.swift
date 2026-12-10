@@ -13,6 +13,9 @@ struct HomeSessionActionsState: Equatable {
     var canArchive = true
     /// Nil in the time-ladder Home style.
     var recentsAction: HomeRecentsSheetAction?
+    /// Set when Remove from Recents is shown disabled: the session runs or needs input, and an
+    /// active session stays in Recents.
+    var recentsRemovalBlocked: RecentsActiveReason?
     var renameDialog = HomeSessionTitleDialogState()
     var forkDialog = HomeSessionTitleDialogState()
     var forkResult = HomeSessionForkResultState()
@@ -51,13 +54,15 @@ final class HomeSessionActions {
         title: String,
         worktree: String,
         canArchive: Bool,
-        recentsAction: HomeRecentsSheetAction? = nil
+        recentsAction: HomeRecentsSheetAction? = nil,
+        recentsRemovalBlocked: RecentsActiveReason? = nil
     ) {
         let next = HomeSessionActionTarget(sessionId: sessionId, title: title, worktree: worktree)
         state.target = next
         state.sheetVisible = true
         state.canArchive = canArchive
         state.recentsAction = recentsAction
+        state.recentsRemovalBlocked = recentsRemovalBlocked
         forkCheckTask?.cancel()
         forkCheckTask = nil
     }
@@ -321,6 +326,7 @@ final class HomeSessionActions {
         state.sheetVisible = false
         state.canArchive = true
         state.recentsAction = nil
+        state.recentsRemovalBlocked = nil
     }
 
     /// Server and system text stays verbatim; the app's own fallbacks are keyed.

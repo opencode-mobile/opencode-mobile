@@ -62,7 +62,8 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
                     removedIds = removedIds,
                     clockEpochMs = clockEpochMs,
                     onShowAllSessions = { listMode = SessionListGalleryMode.AllSessions },
-                    // OpenCodeSwipeToRemove: swipe a Recent row left.
+                    // OpenCodeSwipeToRemove: swipe a Recent row left. Running and Needs input rows
+                    // show the blocked swipe: they give a little, name why, and spring back.
                     onRemoveFromRecents = { session -> removedIds = removedIds + session.id },
                 )
         }

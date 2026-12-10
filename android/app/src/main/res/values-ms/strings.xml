@@ -1680,6 +1680,8 @@
     <string name="recents_remove">Alih keluar daripada Terbaharu</string>
     <string name="recents_removed_label">Dialih keluar daripada Terbaharu</string>
     <string name="recents_show_in_recents">Tunjukkan dalam Terbaharu</string>
+    <string name="recents_stays_running">Sedang berjalan · kekal dalam Terbaharu</string>
+    <string name="recents_stays_needs_input">Menunggu input · kekal dalam Terbaharu</string>
     <string name="recents_removed_snackbar">“%1$s” dialih keluar</string>
     <string name="recents_undo">Undur</string>
     <string name="component_attachment_cancel_upload">Batal muat naik %1$s</string>

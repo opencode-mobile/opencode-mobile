@@ -1780,6 +1780,8 @@
     <string name="recents_remove">“So‘nggi”dan olib tashlash</string>
     <string name="recents_removed_label">“So‘nggi”dan olib tashlangan</string>
     <string name="recents_show_in_recents">“So‘nggi”da ko‘rsatish</string>
+    <string name="recents_stays_running">Bajarilmoqda · “So‘nggi”da qoladi</string>
+    <string name="recents_stays_needs_input">Javob kutilmoqda · “So‘nggi”da qoladi</string>
     <string name="recents_removed_snackbar">“%1$s” olib tashlandi</string>
     <string name="recents_undo">Bekor qilish</string>
     <string name="component_attachment_cancel_upload">%1$s yuklanishini bekor qilish</string>

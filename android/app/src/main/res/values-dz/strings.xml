@@ -1680,6 +1680,8 @@
     <string name="recents_remove">ཉེ་ཆར་ནང་ལས་བཏོན།</string>
     <string name="recents_removed_label">ཉེ་ཆར་ནང་ལས་བཏོན་ཡོད།</string>
     <string name="recents_show_in_recents">ཉེ་ཆར་ནང་སྟོན།</string>
+    <string name="recents_stays_running">གཡོག་བཀོལ་དོ། · ཉེ་ཆར་ནང་སྡོད།</string>
+    <string name="recents_stays_needs_input">ཨིན་པུཊི་དགོཔ་ཨིན། · ཉེ་ཆར་ནང་སྡོད།</string>
     <string name="recents_removed_snackbar">“%1$s” བཏོན་ཡོད།</string>
     <string name="recents_undo">འབད་བཤོལ་འབད།</string>
     <string name="component_attachment_cancel_upload">%1$s ཡར་སྐྱེལ་ཆ་མེད་བཏང་པ།</string>

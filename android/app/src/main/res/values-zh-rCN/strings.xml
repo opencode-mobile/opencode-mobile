@@ -1680,6 +1680,8 @@
     <string name="recents_remove">从“最近”中移除</string>
     <string name="recents_removed_label">已从“最近”中移除</string>
     <string name="recents_show_in_recents">在“最近”中显示</string>
+    <string name="recents_stays_running">运行中 · 保留在“最近”中</string>
+    <string name="recents_stays_needs_input">需要输入 · 保留在“最近”中</string>
     <string name="recents_removed_snackbar">已移除“%1$s”</string>
     <string name="recents_undo">撤销</string>
     <string name="component_attachment_cancel_upload">取消上传 %1$s</string>

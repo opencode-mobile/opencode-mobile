@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Treu de Recents</string>
     <string name="recents_removed_label">Tret de Recents</string>
     <string name="recents_show_in_recents">Mostra a Recents</string>
+    <string name="recents_stays_running">En execució · es queda a Recents</string>
+    <string name="recents_stays_needs_input">Espera resposta · es queda a Recents</string>
     <string name="recents_removed_snackbar">S’ha tret «%1$s»</string>
     <string name="recents_undo">Desfés</string>
     <string name="component_attachment_cancel_upload">Cancel·la la pujada de %1$s</string>

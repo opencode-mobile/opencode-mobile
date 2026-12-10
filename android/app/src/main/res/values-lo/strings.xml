@@ -1680,6 +1680,8 @@
     <string name="recents_remove">ເອົາອອກຈາກຫຼ້າສຸດ</string>
     <string name="recents_removed_label">ເອົາອອກຈາກຫຼ້າສຸດແລ້ວ</string>
     <string name="recents_show_in_recents">ສະແດງໃນຫຼ້າສຸດ</string>
+    <string name="recents_stays_running">ກຳລັງແລ່ນ · ຍັງຢູ່ໃນຫຼ້າສຸດ</string>
+    <string name="recents_stays_needs_input">ຕ້ອງການການປ້ອນຂໍ້ມູນ · ຍັງຢູ່ໃນຫຼ້າສຸດ</string>
     <string name="recents_removed_snackbar">ເອົາ “%1$s” ອອກແລ້ວ</string>
     <string name="recents_undo">ຍົກເລີກ</string>
     <string name="component_attachment_cancel_upload">ຍົກເລີກການອັບໂຫຼດ %1$s</string>

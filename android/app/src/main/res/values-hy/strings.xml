@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Հեռացնել Վերջիններից</string>
     <string name="recents_removed_label">Հեռացված է Վերջիններից</string>
     <string name="recents_show_in_recents">Ցույց տալ Վերջիններում</string>
+    <string name="recents_stays_running">Աշխատում է · մնում է Վերջիններում</string>
+    <string name="recents_stays_needs_input">Սպասում է ձեր պատասխանին · մնում է Վերջիններում</string>
     <string name="recents_removed_snackbar">Հեռացվեց «%1$s»</string>
     <string name="recents_undo">Հետարկել</string>
     <string name="component_attachment_cancel_upload">Չեղարկել %1$s-ի վերբեռնումը</string>

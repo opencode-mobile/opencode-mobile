@@ -1680,6 +1680,8 @@
     <string name="recents_remove">นำออกจากล่าสุด</string>
     <string name="recents_removed_label">นำออกจากล่าสุดแล้ว</string>
     <string name="recents_show_in_recents">แสดงในล่าสุด</string>
+    <string name="recents_stays_running">กำลังทำงาน · ยังอยู่ในล่าสุด</string>
+    <string name="recents_stays_needs_input">รอการป้อนข้อมูล · ยังอยู่ในล่าสุด</string>
     <string name="recents_removed_snackbar">นำ “%1$s” ออกแล้ว</string>
     <string name="recents_undo">เลิกทำ</string>
     <string name="component_attachment_cancel_upload">ยกเลิกการอัปโหลด %1$s</string>
