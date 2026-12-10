@@ -8,8 +8,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
-import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 enum class HomeSessionLadderKind {
     Recent,
@@ -27,20 +25,18 @@ data class HomeSessionLadderSection<T>(
 )
 
 object HomeSessionLadder {
-    val ALLOWED_WINDOW_HOURS: List<Int> = listOf(2, 4, 8, 12, 24)
-    const val DEFAULT_WINDOW_HOURS: Int = 4
+    /** The Recent window options, shared with the Recents Home style (#1217). */
+    val ALLOWED_WINDOW_HOURS: List<Int> = RecentWindow.OPTIONS_HOURS
+    const val DEFAULT_WINDOW_HOURS: Int = RecentWindow.DEFAULT_HOURS
     private const val DAY_WINDOW_COUNT: Int = 7
 
-    fun sanitizeWindowHours(hours: Int): Int {
-        if (hours in ALLOWED_WINDOW_HOURS) return hours
-        // Nearest allowed; ties prefer closer to default 4, then the larger value.
-        return ALLOWED_WINDOW_HOURS.minWith(
-            compareBy<Int> { abs(it - hours) }
-                .thenBy { abs(it - DEFAULT_WINDOW_HOURS) }
-                .thenByDescending { it },
-        )
-    }
+    /** A saved window that is still an option is kept; anything else becomes the default (#1217). */
+    fun sanitizeWindowHours(hours: Int): Int = RecentWindow.migrate(hours)
 
+    /**
+     * Time-ladder sections, newest first. [includeRecent] false leaves out the Recent section and
+     * dates every session (the All sessions screen of the Recents style, #1217).
+     */
     fun <T> group(
         sessions: List<T>,
         updatedAtEpochMs: (T) -> Long?,
@@ -48,17 +44,21 @@ object HomeSessionLadder {
         recentWindowHours: Int,
         nowEpochMs: Long,
         zoneId: ZoneId = ZoneId.systemDefault(),
+        includeRecent: Boolean = true,
     ): List<HomeSessionLadderSection<T>> {
         if (sessions.isEmpty()) return emptyList()
 
-        val windowHours = sanitizeWindowHours(recentWindowHours)
-        val cutoff = nowEpochMs - TimeUnit.HOURS.toMillis(windowHours.toLong())
+        val cutoff = RecentWindow.cutoffEpochMs(recentWindowHours, nowEpochMs)
         val sorted =
             sessions.sortedByDescending { updatedAtEpochMs(it) ?: Long.MIN_VALUE }
 
         val recent =
-            sorted.filter { session ->
-                isAttention(session) || (updatedAtEpochMs(session) ?: Long.MIN_VALUE) >= cutoff
+            if (!includeRecent) {
+                emptyList()
+            } else {
+                sorted.filter { session ->
+                    isAttention(session) || (updatedAtEpochMs(session) ?: Long.MIN_VALUE) >= cutoff
+                }
             }
         val recentIds = recent.mapTo(mutableSetOf()) { it }
         val rest = sorted.filterNot { it in recentIds }

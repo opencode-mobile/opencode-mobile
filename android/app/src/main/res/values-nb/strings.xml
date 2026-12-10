@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">To linjer: tittel og tid, deretter prosjekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klassisk</string>
     <string name="settings_session_rows_classic_subtitle">Prosjekt og worktree på egne linjer</string>
+    <string name="settings_home_style_title">Hjem-stil</string>
+    <string name="settings_home_style_time_ladder_title">Etter dato</string>
+    <string name="settings_home_style_time_ladder_subtitle">Alle sesjoner, gruppert under Nylige, I dag, I går og tidligere dager</string>
+    <string name="settings_home_style_recents_title">Nylige</string>
+    <string name="settings_home_style_recents_subtitle">Nylige sesjoner og sesjoner som venter på deg, med alle sesjoner ett trykk unna</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dager</item>
+    </plurals>
     <string name="settings_session_cache_size">Størrelse</string>
     <string name="settings_session_cache_size_label">Størrelse på sesjonsbuffer</string>
     <string name="settings_session_cache_empty">Tom</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Åpner hele meldingen</string>
     <string name="component_outgoing_message_label">Utgående melding</string>
     <string name="session_list_status_stopped">Stoppet</string>
+    <string name="session_list_status_needs_input">Venter på svar</string>
+    <string name="recents_title">Nylige</string>
+    <string name="recents_all_sessions_title">Alle sesjoner</string>
+    <string name="recents_all_sessions_subtitle">Etter dag, med søk</string>
+    <string name="recents_earlier">Tidligere</string>
+    <string name="recents_nothing_recent">Ingenting de siste %1$s</string>
+    <string name="recents_widen_window">Trykk for å utvide tidsvinduet for nylige</string>
+    <string name="recents_change_window">Trykk for å endre tidsvinduet for nylige</string>
+    <string name="recents_remove">Fjern fra Nylige</string>
+    <string name="recents_removed_label">Fjernet fra Nylige</string>
+    <string name="recents_show_in_recents">Vis i Nylige</string>
+    <string name="recents_removed_snackbar">Fjernet «%1$s»</string>
+    <string name="recents_undo">Angre</string>
     <string name="component_attachment_cancel_upload">Avbryt opplasting av %1$s</string>
     <string name="dictation_cancel_description">Avbryt diktering</string>
     <string name="component_composer_shell_mode">Shell-modus</string>

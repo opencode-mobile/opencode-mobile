@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -51,7 +52,9 @@ import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeSessionLocation
 import dev.opencode.mobile.domain.home.HomeWorktreeSession
 import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
+import dev.opencode.mobile.domain.home.RecentWindow
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionIdleOutcome
@@ -84,6 +87,7 @@ import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSessionConnectionStatus
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
+import dev.opencode.mobile.ui.components.refreshPullAxisGuard
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackReveal
@@ -93,6 +97,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTopBarOverflowHost
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleAccessory
 import dev.opencode.mobile.ui.components.SessionList
 import dev.opencode.mobile.ui.components.SessionListFilterTab
+import dev.opencode.mobile.ui.components.SessionListGrouping
 import dev.opencode.mobile.ui.components.SessionListLocationPart
 import dev.opencode.mobile.ui.components.SessionListProjectPickerRows
 import dev.opencode.mobile.ui.components.SessionListProjectPickerTags
@@ -100,6 +105,7 @@ import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.showsDock
 import dev.opencode.mobile.ui.connection.ConnectionOnboardingScreen
 import dev.opencode.mobile.ui.connection.listCaption
 import dev.opencode.mobile.ui.connection.listStatus
@@ -109,6 +115,7 @@ import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutRules
 import dev.opencode.mobile.ui.keyboard.SessionStepDirection
 import dev.opencode.mobile.ui.sessionchat.SessionConnectionStatus
+import dev.opencode.mobile.ui.settings.RecentWindowPickerSheet
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.worktrees.WorktreesTags
@@ -131,6 +138,8 @@ data class HomeSessionActionsCallbacks(
     val onChooseDelete: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDeleteConfirm: () -> Unit = {},
+    /** Remove from Recents or Show in Recents (#1217). */
+    val onChooseRecentsAction: () -> Unit = {},
 )
 
 @Composable
@@ -139,6 +148,8 @@ fun MainScreen(
     onTerminalClick: () -> Unit = {},
     onArchivedSessionsClick: (scopeId: String) -> Unit = {},
     onWorktreesClick: () -> Unit = {},
+    /** Recents style's Show all sessions (#1217): pushes All sessions, starting on Home's scope. */
+    onShowAllSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnectionClick: (dev.opencode.mobile.domain.connection.ConnectionProfile?) -> Unit,
     onConnectClick: () -> Unit,
@@ -168,6 +179,10 @@ fun MainScreen(
         isRefreshing = home.isRefreshing,
         liveUpdatesConnectionStatus = home.liveConnectionStatus,
         removalSnackbar = home.snackbar?.toSnackbarMessage(),
+        onSnackbarAction = viewModel::onSnackbarAction,
+        recents = home.recents,
+        onRemoveFromRecents = viewModel::removeFromRecents,
+        onRecentsReorderTick = viewModel::onRecentsReorderTick,
         sessionActions = home.sessionActions,
         revealNewestToken = home.revealNewestToken,
         pendingScopeRequest = home.pendingScopeRequest,
@@ -180,38 +195,18 @@ fun MainScreen(
             viewModel.canLoadMoreSessions(moreSessionDirectories, scopeId, worktreesEnabled)
         },
         serversChrome = home.servers,
-        sessionActionsCallbacks =
-            HomeSessionActionsCallbacks(
-                onSessionLongPress = { session ->
-                    viewModel.onSessionLongPress(
-                        sessionId = session.id,
-                        title = session.title,
-                        worktree = session.directory,
-                    )
-                },
-                onDismissSheet = viewModel::dismissSessionActionsSheet,
-                onChooseRename = viewModel::chooseRename,
-                onRenameDraftChange = viewModel::updateRenameDraft,
-                onCancelRename = viewModel::cancelRename,
-                onConfirmRename = viewModel::confirmRename,
-                onChooseFork = viewModel::chooseFork,
-                onForkDraftChange = viewModel::updateForkDraft,
-                onCancelFork = viewModel::cancelFork,
-                onConfirmFork = viewModel::confirmFork,
-                onForkOpen = viewModel::chooseForkOpen,
-                onForkStay = viewModel::chooseForkStay,
-                onChooseArchive = viewModel::chooseArchive,
-                onChooseDelete = viewModel::chooseDelete,
-                onConfirmDelete = viewModel::confirmDelete,
-                onDismissDeleteConfirm = viewModel::dismissDeleteConfirm,
-            ),
+        sessionActionsCallbacks = viewModel.homeSessionActionsCallbacks(),
         onSettingsClick = onSettingsClick,
         onTerminalClick = onTerminalClick,
         archivedMenu = home.archivedMenu,
         onHomeMenuOpen = viewModel::refreshArchivedMenu,
         onArchivedSessionsClick = onArchivedSessionsClick,
         onWorktreesClick = onWorktreesClick,
-        onSessionClick = onSessionClick,
+        onShowAllSessions = onShowAllSessions,
+        onSessionClick = { target ->
+            viewModel.onSessionOpened(target.sessionId)
+            onSessionClick(target)
+        },
         onRetryProbe = viewModel::retryProbe,
         onEditConnection = { viewModel.requestEditConnection(onEditConnectionClick) },
         onConnectClick = onConnectClick,
@@ -287,6 +282,7 @@ internal fun MainScreen(
     onSettingsClick: () -> Unit,
     onTerminalClick: () -> Unit = {},
     onWorktreesClick: () -> Unit = {},
+    onShowAllSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnection: () -> Unit,
     onConnectClick: () -> Unit,
@@ -295,7 +291,8 @@ internal fun MainScreen(
     onAddProjectClick: () -> Unit,
     onDismissAddProject: () -> Unit,
     onNewSession: (NewSessionDraftStart) -> Unit,
-    onConsumePendingOpenSession: () -> Unit,
+    /** Takes the pending open; false when another screen already opened it. */
+    onConsumePendingOpenSession: (SessionOpenTarget) -> Boolean,
     onRemoveProject: (String) -> Unit,
     onConfirmRemoveProject: () -> Unit,
     onDismissProjectRemoval: () -> Unit,
@@ -333,12 +330,17 @@ internal fun MainScreen(
     onArchivedSessionsClick: (scopeId: String) -> Unit = {},
     /** Whether Home shows its sessions with nothing over them: no sheet, dialog, menu, or search. */
     onHomeIdleChange: (Boolean) -> Unit = {},
+    /** The snackbar's button was tapped; receives the snackbar id. */
+    onSnackbarAction: (Long) -> Unit = {},
+    homeStyle: HomeStyle = HomeDisplayPreferences.homeStyle,
+    recents: HomeRecentsUiState = HomeRecentsUiState(clockEpochMs = System.currentTimeMillis()),
+    onRemoveFromRecents: (String) -> Unit = {},
+    onRecentsReorderTick: () -> Unit = {},
 ) {
     val pendingOpenSession = (uiState as? MainScreenUiState.Loaded)?.pendingOpenSession
     LaunchedEffect(pendingOpenSession) {
         pendingOpenSession?.let { target ->
-            onSessionClick(target)
-            onConsumePendingOpenSession()
+            if (onConsumePendingOpenSession(target)) onSessionClick(target)
         }
     }
     val showAddSheet =
@@ -358,6 +360,10 @@ internal fun MainScreen(
     var homeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     // Saveable like the picker it mirrors, so a restored open picker never reads as idle Home.
     var projectPickerShown by rememberSaveable { mutableStateOf(false) }
+
+    /** Height of Home's floating dock (Add project, New session); the snackbar sits above it. */
+    var homeDockHeight by remember { mutableStateOf(0.dp) }
+    val recentsStyle = homeStyle == HomeStyle.Recents
     val homeIdle =
         (uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) &&
             !showAddSheet &&
@@ -398,11 +404,8 @@ internal fun MainScreen(
         }
     val worktreesEnabled = HomeDisplayPreferences.showsWorktrees
     val loaded = uiState as? MainScreenUiState.Loaded
-    val homeSessions = remember(loaded, worktreesEnabled) { loaded?.homeSessions(worktreesEnabled).orEmpty() }
-    val chromeProjects =
-        remember(loaded, homeSessions) {
-            loaded?.let { state -> homeChromeProjects(state.projects, homeSessions, state.projectLoads) }.orEmpty()
-        }
+    val homeSessions = rememberHomeSessionRows(loaded, worktreesEnabled, recents)
+    val chromeProjects = rememberHomeChromeProjects(loaded, homeSessions)
     val showTerminalAction =
         SessionListHomeChrome.terminalAction(chromeProjects) is SessionListHomeChrome.TerminalAction.OpenCatalog
     LaunchedEffect(loaded, worktreesEnabled) {
@@ -605,6 +608,18 @@ internal fun MainScreen(
                             else -> null
                         }
                     HomeProjectsContent(
+                        grouping =
+                            if (recentsStyle) {
+                                SessionListGrouping.Recents(
+                                    removedIds = recents.removedIds,
+                                    clockEpochMs = recents.clockEpochMs,
+                                    onShowAllSessions = { onShowAllSessions(selectedFilterId) },
+                                    onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
+                                    onReorderTick = onRecentsReorderTick,
+                                )
+                            } else {
+                                SessionListGrouping.TimeLadder
+                            },
                         sections = sections,
                         sessions = homeSessions,
                         chromeProjects = chromeProjects,
@@ -639,6 +654,7 @@ internal fun MainScreen(
                         selectedSessionId = selectedSessionId,
                         sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
                         onProjectPickerShownChange = { projectPickerShown = it },
+                        onDockHeightChange = { homeDockHeight = it },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -672,10 +688,20 @@ internal fun MainScreen(
             onDismissed = {
                 onConsumeProjectRemovalSnackbar()
             },
+            onAction = { message -> onSnackbarAction(message.id) },
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    // Above the floating dock while Home's list shows, as on iOS.
+                    .padding(
+                        bottom =
+                            if ((uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) && !search.state.open) {
+                                homeDockHeight
+                            } else {
+                                0.dp
+                            },
+                    ),
         )
     }
 
@@ -784,13 +810,14 @@ internal fun MainScreen(
 
 /** The snackbar text in the current language. */
 @Composable
-private fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage = OpenCodeSnackbarMessage(text = text.resolve(), variant = variant, id = id)
+internal fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
+    OpenCodeSnackbarMessage(text = text.resolve(), variant = variant, actionLabel = action?.label?.resolve(), id = id)
 
 /** Animation inspector label, not user-facing. */
 private const val SERVER_SWITCH_ANIMATION_LABEL = "serverSwitch"
 
 @Composable
-private fun HomeSessionActions(
+internal fun HomeSessionActions(
     state: HomeSessionActionsUiState,
     callbacks: HomeSessionActionsCallbacks,
 ) {
@@ -825,6 +852,26 @@ private fun HomeSessionActions(
         title = stringResource(R.string.home_session_actions_title),
         onDismissRequest = callbacks.onDismissSheet,
     ) {
+        // Recents (#1217): the first entry, as on iOS.
+        state.recentsAction?.let { action ->
+            OpenCodeBottomSheetEntry(
+                title =
+                    stringResource(
+                        when (action) {
+                            HomeRecentsSheetAction.RemoveFromRecents -> R.string.recents_remove
+                            HomeRecentsSheetAction.ShowInRecents -> R.string.recents_show_in_recents
+                        },
+                    ),
+                startDecorator =
+                    BottomSheetEntryDecorator.Icon(
+                        when (action) {
+                            HomeRecentsSheetAction.RemoveFromRecents -> OpenCodeIcons.Close
+                            HomeRecentsSheetAction.ShowInRecents -> OpenCodeIcons.Clock
+                        },
+                    ),
+                onClick = callbacks.onChooseRecentsAction,
+            )
+        }
         OpenCodeBottomSheetEntry(
             title = stringResource(R.string.home_session_actions_rename),
             startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Edit),
@@ -964,7 +1011,8 @@ private fun ProbeFailedContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeProjectsContent(
+internal fun HomeProjectsContent(
+    grouping: SessionListGrouping,
     sections: List<ProjectSectionUi>,
     sessions: List<SessionListSession>,
     chromeProjects: List<SessionListHomeChrome.Project>,
@@ -994,6 +1042,10 @@ private fun HomeProjectsContent(
     sessionKeyboardNavigationEnabled: Boolean = false,
     worktreesEnabled: Boolean = true,
     onProjectPickerShownChange: (Boolean) -> Unit = {},
+    /** Height of the list's floating dock, so Home's snackbar sits above it. */
+    onDockHeightChange: (Dp) -> Unit = {},
+    /** A pick in the Recent window picker an empty Recent opens; the window is global (#1217). */
+    onRecentWindowHoursChange: (Int) -> Unit = HomeDisplayPreferences::updateRecentWindowHours,
     modifier: Modifier = Modifier,
 ) {
     // Rows exactly as the list renders them for the selected filter; read by Ctrl+Tab stepping.
@@ -1033,126 +1085,63 @@ private fun HomeProjectsContent(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
-        val text = ResourcesUiTextLookup(LocalResources.current)
-        val filterTabs =
-            SessionListHomeChrome.filterTabs(
-                projects = chromeProjects,
-                text = text,
-                worktreesEnabled = worktreesEnabled,
-            )
-        val worktreeTabs = SessionListHomeChrome.worktreeTabs(chromeProjects, text, worktreesEnabled)
-        var showProjectPicker by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(showProjectPicker) { onProjectPickerShownChange(showProjectPicker) }
-        var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
-        // An older scope id (an added path) reads as the project that path now belongs to, and
-        // so does a worktree scope while worktrees are off.
-        val resolvedFilterId =
-            SessionListHomeChrome.resolvedFilterId(
-                selectedId = homeScopeId(selectedFilterId, projects, worktreesEnabled),
-                tabs = filterTabs,
-                worktreeTabs = worktreeTabs,
-            )
-        LaunchedEffect(resolvedFilterId) {
-            if (selectedFilterId != resolvedFilterId) {
-                onSelectedFilterIdChange(resolvedFilterId)
-            }
-        }
-        val currentOnShowBranches by rememberUpdatedState(onShowBranches)
-        val pickerBranchDirectories =
-            SessionListHomeChrome.shownBranchDirectories(
-                projects = chromeProjects,
-                state = pickerState,
-                pickerShown = showProjectPicker,
-                selectedFilterId = resolvedFilterId,
-                worktreesEnabled = worktreesEnabled,
-            )
-        LaunchedEffect(pickerBranchDirectories) {
-            currentOnShowBranches(HomeBranchLookups.Source.Picker, pickerBranchDirectories)
-        }
-        DisposableEffect(Unit) {
-            onDispose {
-                currentOnShowBranches(HomeBranchLookups.Source.Picker, emptyList())
-                currentOnShowBranches(HomeBranchLookups.Source.HomeRows, emptyList())
-            }
-        }
-        // Ctrl+N: the dock's New session for the current scope. A Session Chat open beside Home
-        // registers its own Ctrl+N (its project) and, being newer, takes over.
-        KeyboardShortcutHandler(
-            KeyboardShortcutAction.NewSession,
-            enabled = KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
-        ) {
-            onNewSessionAction(
-                SessionListHomeChrome.newSessionAction(
+        // A swipe on a Recent row (Remove from Recents) never pulls to refresh (#1217).
+        Box(modifier = Modifier.fillMaxSize().refreshPullAxisGuard()) {
+            val text = ResourcesUiTextLookup(LocalResources.current)
+            val filterTabs =
+                SessionListHomeChrome.filterTabs(
                     projects = chromeProjects,
+                    text = text,
+                    worktreesEnabled = worktreesEnabled,
+                )
+            val worktreeTabs = SessionListHomeChrome.worktreeTabs(chromeProjects, text, worktreesEnabled)
+            var showProjectPicker by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(showProjectPicker) { onProjectPickerShownChange(showProjectPicker) }
+            // An empty Recent opens the Recent window picker over Home (#1217).
+            var showRecentWindowPicker by rememberSaveable { mutableStateOf(false) }
+            val listGrouping =
+                (grouping as? SessionListGrouping.Recents)?.copy(onChangeRecentWindow = { showRecentWindowPicker = true }) ?: grouping
+            var pickerState by remember { mutableStateOf(HomeProjectPickerState()) }
+            // An older scope id (an added path) reads as the project that path now belongs to, and
+            // so does a worktree scope while worktrees are off.
+            val resolvedFilterId =
+                SessionListHomeChrome.resolvedFilterId(
+                    selectedId = homeScopeId(selectedFilterId, projects, worktreesEnabled),
+                    tabs = filterTabs,
+                    worktreeTabs = worktreeTabs,
+                )
+            LaunchedEffect(resolvedFilterId) {
+                if (selectedFilterId != resolvedFilterId) {
+                    onSelectedFilterIdChange(resolvedFilterId)
+                }
+            }
+            val currentOnShowBranches by rememberUpdatedState(onShowBranches)
+            val pickerBranchDirectories =
+                SessionListHomeChrome.shownBranchDirectories(
+                    projects = chromeProjects,
+                    state = pickerState,
+                    pickerShown = showProjectPicker,
                     selectedFilterId = resolvedFilterId,
                     worktreesEnabled = worktreesEnabled,
-                    sessions = sessions,
-                ),
-            )
-        }
-        // Ctrl+1…Ctrl+9: the Nth project in the dock's order.
-        val dockProjects = filterTabs.filterNot { it.isAll || it.isWorktree }
-        val dockProjectIds = dockProjects.map { it.id }
-        KeyboardShortcutAction.projects.forEachIndexed { index, action ->
-            val projectId = KeyboardShortcutRules.projectForShortcut(dockProjectIds, index + 1)
-            KeyboardShortcutHandler(
-                action,
-                enabled = projectId != null,
-                title = dockProjects.getOrNull(index)?.let { KeyboardShortcutRules.projectShortcutTitle(it.title) } ?: action.title,
-            ) {
-                projectId?.let(onSelectedFilterIdChange)
+                )
+            LaunchedEffect(pickerBranchDirectories) {
+                currentOnShowBranches(HomeBranchLookups.Source.Picker, pickerBranchDirectories)
             }
-        }
-        LaunchedEffect(pendingScopeRequest) {
-            pendingScopeRequest?.let { request ->
-                if (request.evenFromAll || resolvedFilterId != SessionListFilterTab.ALL_ID) {
-                    onSelectedFilterIdChange(homeScopeId(request.filterId, projects, worktreesEnabled))
+            DisposableEffect(Unit) {
+                onDispose {
+                    currentOnShowBranches(HomeBranchLookups.Source.Picker, emptyList())
+                    currentOnShowBranches(HomeBranchLookups.Source.HomeRows, emptyList())
                 }
-                onConsumePendingScopeRequest()
             }
-        }
-        LaunchedEffect(removalSnackbar) {
-            if (removalSnackbar != null) {
-                showProjectPicker = false
-            }
-        }
-        ProductPresentedScreenViewEffect(
-            screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
-            presentation = ProductAnalytics.Presentation.SHEET,
-            visible = showProjectPicker,
-        )
-        SessionList(
-            sessions = sessions,
-            filterTabs = filterTabs,
-            selectedFilterId = resolvedFilterId,
-            createError = projectSessionCreateError?.resolve(),
-            onOpenProjectPicker = {
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME,
-                    actionId = ProductAnalytics.Action.HOME_OPEN_PROJECT_PICKER,
-                )
-                // Fresh each time: a worktree scope opens with its project expanded.
-                pickerState =
-                    HomeProjectPickerState.initial(
-                        selectedScope = HomeScope.resolve(resolvedFilterId, projects, worktreesEnabled),
-                        projects = projects,
-                    )
-                showProjectPicker = true
-            },
-            onFilterSelected = { filterId ->
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME,
-                    actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
-                )
-                onSelectedFilterIdChange(filterId)
-            },
-            onSessionSelected = openSession,
-            onDisplayedSessionsChange = { displayedSessions.value = it },
-            onVisibleSessionsChange = { visible ->
-                currentOnShowBranches(HomeBranchLookups.Source.HomeRows, visible.map { it.directory })
-            },
-            onAddProject = onBrowseProjectsClick,
-            onNewSession = {
+            // Ctrl+N: the dock's New session for the current scope. A Session Chat open beside Home
+            // registers its own Ctrl+N (its project) and, being newer, takes over.
+            KeyboardShortcutHandler(
+                KeyboardShortcutAction.NewSession,
+                // All sessions has no dock, so no New session either (#1217).
+                enabled =
+                    grouping.showsDock &&
+                        KeyboardShortcutRules.homeHandlesNewSession(sessionChatBeside = selectedSessionId != null),
+            ) {
                 onNewSessionAction(
                     SessionListHomeChrome.newSessionAction(
                         projects = chromeProjects,
@@ -1161,71 +1150,213 @@ private fun HomeProjectsContent(
                         sessions = sessions,
                     ),
                 )
-            },
-            onSessionLongPress = onSessionLongPress,
-            revealNewestToken = revealNewestToken,
-            selectedSessionId = selectedSessionId,
-            onRetryScopeLoad = onRetryProjectLoad,
-            scopeTabs = worktreeTabs,
-            loadingMore = loadingMoreScopeId == resolvedFilterId,
-            canLoadMore = canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
-            onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
-            modifier = Modifier.fillMaxSize(),
-            emptyContent =
-                if (sections.isEmpty()) {
-                    { NoProjectsEmptyState() }
-                } else {
-                    null
-                },
-        )
-        OpenCodeBottomSheet(
-            visible = showProjectPicker,
-            title = stringResource(R.string.home_filter_sheet_title),
-            // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
-            // natural for this list (#680).
-            height = OpenCodeBottomSheetHeight.Half,
-            keyboard = OpenCodeBottomSheetKeyboard.Keep,
-            headerTrailingAction =
-                OpenCodeBottomSheetHeaderTextAction(
-                    title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
-                    // Reordering needs two projects; the control stays visible either way.
-                    enabled = chromeProjects.size >= 2 || pickerState.isEditing,
-                    onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
-                    testTag = SessionListProjectPickerTags.EDIT,
-                ),
-            onDismissRequest = {
-                ProductAnalytics.logUserAction(
-                    screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
-                    actionId = ProductAnalytics.Action.PROJECT_PICKER_DISMISS,
-                )
-                showProjectPicker = false
-            },
-        ) {
-            SessionListProjectPickerRows(
-                rows =
-                    SessionListHomeChrome.pickerRows(
-                        projects = chromeProjects,
-                        state = pickerState,
-                        text = text,
-                        worktreesEnabled = worktreesEnabled,
-                    ),
-                isEditing = pickerState.isEditing,
-                onToggleWorktrees = { projectId -> pickerState = pickerState.toggleExpanded(projectId) },
-                onToggleShowAll = { projectId -> pickerState = pickerState.toggleShowAll(projectId) },
-                onSelect = { filterId ->
+            }
+            // Ctrl+1…Ctrl+9: the Nth project in the dock's order.
+            val dockProjects = filterTabs.filterNot { it.isAll || it.isWorktree }
+            val dockProjectIds = dockProjects.map { it.id }
+            KeyboardShortcutAction.projects.forEachIndexed { index, action ->
+                val projectId = KeyboardShortcutRules.projectForShortcut(dockProjectIds, index + 1)
+                KeyboardShortcutHandler(
+                    action,
+                    enabled = projectId != null,
+                    title = dockProjects.getOrNull(index)?.let { KeyboardShortcutRules.projectShortcutTitle(it.title) } ?: action.title,
+                ) {
+                    projectId?.let(onSelectedFilterIdChange)
+                }
+            }
+            LaunchedEffect(pendingScopeRequest) {
+                pendingScopeRequest?.let { request ->
+                    if (request.evenFromAll || resolvedFilterId != SessionListFilterTab.ALL_ID) {
+                        onSelectedFilterIdChange(homeScopeId(request.filterId, projects, worktreesEnabled))
+                    }
+                    onConsumePendingScopeRequest()
+                }
+            }
+            LaunchedEffect(removalSnackbar) {
+                if (removalSnackbar != null) {
+                    showProjectPicker = false
+                }
+            }
+            ProductPresentedScreenViewEffect(
+                screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                presentation = ProductAnalytics.Presentation.SHEET,
+                visible = showProjectPicker,
+            )
+            SessionList(
+                sessions = sessions,
+                filterTabs = filterTabs,
+                selectedFilterId = resolvedFilterId,
+                createError = projectSessionCreateError?.resolve(),
+                onOpenProjectPicker = {
                     ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                        screenId = ProductAnalytics.Screen.HOME,
+                        actionId = ProductAnalytics.Action.HOME_OPEN_PROJECT_PICKER,
+                    )
+                    // Fresh each time: a worktree scope opens with its project expanded.
+                    pickerState =
+                        HomeProjectPickerState.initial(
+                            selectedScope = HomeScope.resolve(resolvedFilterId, projects, worktreesEnabled),
+                            projects = projects,
+                        )
+                    showProjectPicker = true
+                },
+                onFilterSelected = { filterId ->
+                    ProductAnalytics.logUserAction(
+                        screenId = ProductAnalytics.Screen.HOME,
                         actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
                     )
                     onSelectedFilterIdChange(filterId)
+                },
+                onSessionSelected = openSession,
+                onDisplayedSessionsChange = { displayedSessions.value = it },
+                onVisibleSessionsChange = { visible ->
+                    currentOnShowBranches(HomeBranchLookups.Source.HomeRows, visible.map { it.directory })
+                },
+                onAddProject = onBrowseProjectsClick,
+                onNewSession = {
+                    onNewSessionAction(
+                        SessionListHomeChrome.newSessionAction(
+                            projects = chromeProjects,
+                            selectedFilterId = resolvedFilterId,
+                            worktreesEnabled = worktreesEnabled,
+                            sessions = sessions,
+                        ),
+                    )
+                },
+                onSessionLongPress = onSessionLongPress,
+                revealNewestToken = revealNewestToken,
+                selectedSessionId = selectedSessionId,
+                onRetryScopeLoad = onRetryProjectLoad,
+                scopeTabs = worktreeTabs,
+                // Recent lists only what is recent, so it never pages older sessions in; All sessions does.
+                loadingMore = grouping !is SessionListGrouping.Recents && loadingMoreScopeId == resolvedFilterId,
+                canLoadMore = grouping !is SessionListGrouping.Recents && canLoadMoreSessions(resolvedFilterId, worktreesEnabled),
+                onNearEnd = { onLoadMoreSessions(resolvedFilterId, worktreesEnabled) },
+                grouping = listGrouping,
+                onDockHeightChange = onDockHeightChange,
+                modifier = Modifier.fillMaxSize(),
+                emptyContent =
+                    if (sections.isEmpty()) {
+                        { NoProjectsEmptyState() }
+                    } else {
+                        null
+                    },
+            )
+            RecentWindowPickerSheet(
+                visible = showRecentWindowPicker,
+                selectedHours = HomeDisplayPreferences.recentWindowHours,
+                analyticsScreenId = ProductAnalytics.Screen.HOME,
+                onSelect = onRecentWindowHoursChange,
+                onDismiss = { showRecentWindowPicker = false },
+            )
+            OpenCodeBottomSheet(
+                visible = showProjectPicker,
+                title = stringResource(R.string.home_filter_sheet_title),
+                // Half + Keep keeps today's fixed height and keyboard policy; Dismiss would be more
+                // natural for this list (#680).
+                height = OpenCodeBottomSheetHeight.Half,
+                keyboard = OpenCodeBottomSheetKeyboard.Keep,
+                headerTrailingAction =
+                    OpenCodeBottomSheetHeaderTextAction(
+                        title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
+                        // Reordering needs two projects; the control stays visible either way.
+                        enabled = chromeProjects.size >= 2 || pickerState.isEditing,
+                        onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
+                        testTag = SessionListProjectPickerTags.EDIT,
+                    ),
+                onDismissRequest = {
+                    ProductAnalytics.logUserAction(
+                        screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                        actionId = ProductAnalytics.Action.PROJECT_PICKER_DISMISS,
+                    )
                     showProjectPicker = false
                 },
-                onRemoveProject = onRemoveProject,
-                onReorderProjects = onReorderProjects,
-            )
+            ) {
+                SessionListProjectPickerRows(
+                    rows =
+                        SessionListHomeChrome.pickerRows(
+                            projects = chromeProjects,
+                            state = pickerState,
+                            text = text,
+                            worktreesEnabled = worktreesEnabled,
+                        ),
+                    isEditing = pickerState.isEditing,
+                    onToggleWorktrees = { projectId -> pickerState = pickerState.toggleExpanded(projectId) },
+                    onToggleShowAll = { projectId -> pickerState = pickerState.toggleShowAll(projectId) },
+                    onSelect = { filterId ->
+                        ProductAnalytics.logUserAction(
+                            screenId = ProductAnalytics.Screen.HOME_FILTER_PROJECT_PICKER,
+                            actionId = ProductAnalytics.Action.HOME_SELECT_SESSION_FILTER,
+                        )
+                        onSelectedFilterIdChange(filterId)
+                        showProjectPicker = false
+                    },
+                    onRemoveProject = onRemoveProject,
+                    onReorderProjects = onReorderProjects,
+                )
+            }
         }
     }
 }
+
+/**
+ * Home's rows for [loaded], as Home and All sessions (#1217) list them. All sessions labels a
+ * removal from Recents only while the session is in the Recent window.
+ */
+@Composable
+internal fun rememberHomeSessionRows(
+    loaded: MainScreenUiState.Loaded?,
+    worktreesEnabled: Boolean,
+    recents: HomeRecentsUiState,
+): List<SessionListSession> {
+    val recentWindowHours = HomeDisplayPreferences.recentWindowHours
+    return remember(loaded, worktreesEnabled, recents.needsInputIds, recents.removedIds, recents.clockEpochMs, recentWindowHours) {
+        val cutoff = RecentWindow.cutoffEpochMs(recentWindowHours, recents.clockEpochMs)
+        loaded
+            ?.homeSessions(worktreesEnabled, recents.needsInputIds, recents.removedIds)
+            ?.map { row ->
+                if (row.removedFromRecents && (row.updatedAtEpochMs ?: Long.MIN_VALUE) < cutoff) {
+                    row.copy(removedFromRecents = false)
+                } else {
+                    row
+                }
+            }.orEmpty()
+    }
+}
+
+/** Dock, picker, and chip projects for [loaded]'s [sessions]. */
+@Composable
+internal fun rememberHomeChromeProjects(
+    loaded: MainScreenUiState.Loaded?,
+    sessions: List<SessionListSession>,
+): List<SessionListHomeChrome.Project> =
+    remember(loaded, sessions) {
+        loaded?.let { state -> homeChromeProjects(state.projects, sessions, state.projectLoads) }.orEmpty()
+    }
+
+/** The session actions' callbacks, one per [MainScreenViewModel] action; Home and All sessions share them. */
+internal fun MainScreenViewModel.homeSessionActionsCallbacks(): HomeSessionActionsCallbacks =
+    HomeSessionActionsCallbacks(
+        onSessionLongPress = { session ->
+            onSessionLongPress(sessionId = session.id, title = session.title, worktree = session.directory)
+        },
+        onDismissSheet = ::dismissSessionActionsSheet,
+        onChooseRename = ::chooseRename,
+        onRenameDraftChange = ::updateRenameDraft,
+        onCancelRename = ::cancelRename,
+        onConfirmRename = ::confirmRename,
+        onChooseFork = ::chooseFork,
+        onForkDraftChange = ::updateForkDraft,
+        onCancelFork = ::cancelFork,
+        onConfirmFork = ::confirmFork,
+        onForkOpen = ::chooseForkOpen,
+        onForkStay = ::chooseForkStay,
+        onChooseArchive = ::chooseArchive,
+        onChooseDelete = ::chooseDelete,
+        onConfirmDelete = ::confirmDelete,
+        onDismissDeleteConfirm = ::dismissDeleteConfirm,
+        onChooseRecentsAction = ::chooseRecentsAction,
+    )
 
 /** Plain holder: the list reports its rows on every composition, and only key handling reads them. */
 private class DisplayedSessions {
@@ -1242,9 +1373,24 @@ internal fun homeScopeId(
     worktreesEnabled: Boolean = true,
 ): String = HomeScope.resolve(id, projects, worktreesEnabled)?.let(HomeScope::id) ?: id
 
-/** Rows for every Home project, one per session id. */
-internal fun MainScreenUiState.Loaded.homeSessions(worktreesEnabled: Boolean = true): List<SessionListSession> =
-    homeSessionListSessions(projects, sections, home.extraSessions, worktreesEnabled, home.removedWorktrees)
+/**
+ * Rows for every Home project, one per session id. [needsInputIds] are root sessions with a
+ * pending permission or question; [removedFromRecentsIds] those removed from Recents (#1217).
+ */
+internal fun MainScreenUiState.Loaded.homeSessions(
+    worktreesEnabled: Boolean = true,
+    needsInputIds: Set<String> = emptySet(),
+    removedFromRecentsIds: Set<String> = emptySet(),
+): List<SessionListSession> =
+    homeSessionListSessions(
+        projects,
+        sections,
+        home.extraSessions,
+        worktreesEnabled,
+        home.removedWorktrees,
+        needsInputIds = needsInputIds,
+        removedFromRecentsIds = removedFromRecentsIds,
+    )
 
 /** ⋯ menu subtitle of Worktrees: "N across M projects", None, or nothing before Home listed them. */
 @Composable
@@ -1292,6 +1438,8 @@ internal fun homeSessionListSessions(
     extraSessions: Map<String, List<SessionSummary>> = emptyMap(),
     worktreesEnabled: Boolean = true,
     removedWorktrees: Map<String, String> = emptyMap(),
+    needsInputIds: Set<String> = emptySet(),
+    removedFromRecentsIds: Set<String> = emptySet(),
 ): List<SessionListSession> {
     val sectionsByPath = sections.associateBy { it.worktree }
     val removed = removedWorktrees.keys
@@ -1319,7 +1467,14 @@ internal fun homeSessionListSessions(
             compareByDescending<Int> { index ->
                 flattened[index].session.updatedAtEpochMs ?: 0L
             }.thenBy { index -> index },
-        ).map { index -> flattened[index].toSessionListSession(worktreesEnabled) }
+        ).map { index ->
+            val source = flattened[index]
+            source.toSessionListSession(
+                worktreesEnabled,
+                needsInput = source.session.id in needsInputIds,
+                removedFromRecents = source.session.id in removedFromRecentsIds,
+            )
+        }
 }
 
 private data class HomeRowSource(
@@ -1330,7 +1485,11 @@ private data class HomeRowSource(
     /** Worktree directories removed from this app. */
     val removedDirectories: Set<String> = emptySet(),
 ) {
-    fun toSessionListSession(worktreesEnabled: Boolean = true): SessionListSession {
+    fun toSessionListSession(
+        worktreesEnabled: Boolean = true,
+        needsInput: Boolean = false,
+        removedFromRecents: Boolean = false,
+    ): SessionListSession {
         val directory = session.directory?.takeIf { it.isNotEmpty() } ?: listedIn
         val worktree = project.worktree(directory)?.takeIf { worktreesEnabled && project.hasManyWorktrees }
         return SessionListSession(
@@ -1341,7 +1500,11 @@ private data class HomeRowSource(
             letterAccent = letterAccentForWorktree(project.primaryPath),
             subtitle = listedIn,
             directory = directory,
-            status = session.toSessionListStatus(),
+            status = session.toSessionListStatus(hasPendingPermission = needsInput),
+            isBusy = session.busyStatus != null,
+            isUnseenFinish = session.unreadOutcome != null || session.isReady,
+            finishedAtEpochMs = session.idleAtEpochMs,
+            removedFromRecents = removedFromRecents,
             caption = session.updatedAtEpochMs?.let(RelativeTimeFormatting::format) ?: UiText.verbatim(""),
             updatedAtEpochMs = session.updatedAtEpochMs,
             retryAttempt = session.retryAttempt(),
@@ -1404,9 +1567,10 @@ internal fun ProjectFirstLoad.toScopeLoad(): SessionListScopeLoad =
         is ProjectFirstLoad.Failed -> SessionListScopeLoad.Failed
     }
 
-@Suppress("UNUSED_PARAMETER")
+/** Row status, highest first: Needs input, Running/Retrying, Ready/unseen, Idle (#1217). */
 internal fun SessionSummary.toSessionListStatus(hasPendingPermission: Boolean = false): SessionListStatus =
     when {
+        hasPendingPermission -> SessionListStatus.NeedsInput
         busyStatus == SessionBusyStatus.Running -> SessionListStatus.Running
         busyStatus is SessionBusyStatus.Retrying -> SessionListStatus.Retrying
         // v2: server read state. Only set on servers that track it, so v1 keeps Ready.
@@ -1446,9 +1610,9 @@ fun MainScreenPreview() {
                     sections =
                         listOf(
                             ProjectSectionUi(
-                                worktree = "/Users/demo/opencode-mobile",
+                                worktree = "/Users/example/opencode-mobile",
                                 displayName = "opencode-mobile",
-                                pathSubtitle = "/Users/demo/opencode-mobile",
+                                pathSubtitle = "/Users/example/opencode-mobile",
                                 letter = 'O',
                                 letterAccent = LetterAccent.Violet,
                                 allSessions =
@@ -1471,7 +1635,7 @@ fun MainScreenPreview() {
             onAddProjectClick = {},
             onDismissAddProject = {},
             onNewSession = {},
-            onConsumePendingOpenSession = {},
+            onConsumePendingOpenSession = { true },
             onRemoveProject = {},
             onConfirmRemoveProject = {},
             onDismissProjectRemoval = {},

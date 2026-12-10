@@ -28,6 +28,8 @@ final class HomeBranchLookups {
         case mainCheckouts
         /// Home session rows on screen.
         case homeRows
+        /// All sessions rows on screen (#1217).
+        case allSessionsRows
         /// The scope picker's listed worktrees, the dock, and the worktree tab.
         case picker
         /// Session Chat's worktree lists (Move, Run in, New session) while open.

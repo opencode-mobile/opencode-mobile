@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Twee regels: titel en tijd, daarna project / worktree</string>
     <string name="settings_session_rows_classic_title">Klassiek</string>
     <string name="settings_session_rows_classic_subtitle">Project en worktree op eigen regels</string>
+    <string name="settings_home_style_title">Home-stijl</string>
+    <string name="settings_home_style_time_ladder_title">Op datum</string>
+    <string name="settings_home_style_time_ladder_subtitle">Alle sessies, gegroepeerd onder Recent, Vandaag, Gisteren en eerdere dagen</string>
+    <string name="settings_home_style_recents_title">Recent</string>
+    <string name="settings_home_style_recents_subtitle">Recente sessies en sessies die op je wachten, met alle sessies één tik verderop</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagen</item>
+    </plurals>
     <string name="settings_session_cache_size">Grootte</string>
     <string name="settings_session_cache_size_label">Grootte van sessiecache</string>
     <string name="settings_session_cache_empty">Leeg</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Opent het hele bericht</string>
     <string name="component_outgoing_message_label">Verzonden bericht</string>
     <string name="session_list_status_stopped">Gestopt</string>
+    <string name="session_list_status_needs_input">Wacht op invoer</string>
+    <string name="recents_title">Recent</string>
+    <string name="recents_all_sessions_title">Alle sessies</string>
+    <string name="recents_all_sessions_subtitle">Per dag, met zoeken</string>
+    <string name="recents_earlier">Eerder</string>
+    <string name="recents_nothing_recent">Niets in de afgelopen %1$s</string>
+    <string name="recents_widen_window">Tik om de Recent-periode te verlengen</string>
+    <string name="recents_change_window">Tik om de Recent-periode te wijzigen</string>
+    <string name="recents_remove">Verwijderen uit Recent</string>
+    <string name="recents_removed_label">Verwijderd uit Recent</string>
+    <string name="recents_show_in_recents">Tonen in Recent</string>
+    <string name="recents_removed_snackbar">‘%1$s’ verwijderd</string>
+    <string name="recents_undo">Ongedaan maken</string>
     <string name="component_attachment_cancel_upload">Upload van %1$s annuleren</string>
     <string name="dictation_cancel_description">Dictatie annuleren</string>
     <string name="component_composer_shell_mode">Shellmodus</string>

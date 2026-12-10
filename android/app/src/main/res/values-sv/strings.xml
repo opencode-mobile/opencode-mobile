@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Två rader: titel och tid, sedan projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klassisk</string>
     <string name="settings_session_rows_classic_subtitle">Projekt och worktree på egna rader</string>
+    <string name="settings_home_style_title">Startsidans stil</string>
+    <string name="settings_home_style_time_ladder_title">Efter datum</string>
+    <string name="settings_home_style_time_ladder_subtitle">Alla sessioner, grupperade under Senaste, I dag, I går och tidigare dagar</string>
+    <string name="settings_home_style_recents_title">Senaste</string>
+    <string name="settings_home_style_recents_subtitle">Senaste sessioner och sessioner som väntar på dig, med alla sessioner ett tryck bort</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
     <string name="settings_session_cache_size">Storlek</string>
     <string name="settings_session_cache_size_label">Sessionscachens storlek</string>
     <string name="settings_session_cache_empty">Tom</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Öppnar hela meddelandet</string>
     <string name="component_outgoing_message_label">Utgående meddelande</string>
     <string name="session_list_status_stopped">Stoppad</string>
+    <string name="session_list_status_needs_input">Väntar på svar</string>
+    <string name="recents_title">Senaste</string>
+    <string name="recents_all_sessions_title">Alla sessioner</string>
+    <string name="recents_all_sessions_subtitle">Per dag, med sökning</string>
+    <string name="recents_earlier">Tidigare</string>
+    <string name="recents_nothing_recent">Inget de senaste %1$s</string>
+    <string name="recents_widen_window">Tryck för att utöka tidsfönstret för senaste</string>
+    <string name="recents_change_window">Tryck för att ändra tidsfönstret för senaste</string>
+    <string name="recents_remove">Ta bort från Senaste</string>
+    <string name="recents_removed_label">Borttagen från Senaste</string>
+    <string name="recents_show_in_recents">Visa i Senaste</string>
+    <string name="recents_removed_snackbar">Tog bort ”%1$s”</string>
+    <string name="recents_undo">Ångra</string>
     <string name="component_attachment_cancel_upload">Avbryt uppladdning av %1$s</string>
     <string name="dictation_cancel_description">Avbryt diktering</string>
     <string name="component_composer_shell_mode">Shell-läge</string>

@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">ពីរបន្ទាត់៖ ចំណងជើង និងពេលវេលា បន្ទាប់មកគម្រោង / worktree</string>
     <string name="settings_session_rows_classic_title">បុរាណ</string>
     <string name="settings_session_rows_classic_subtitle">គម្រោង និង worktree នៅលើបន្ទាត់ផ្សេងគ្នា</string>
+    <string name="settings_home_style_title">រចនាប័ទ្មទំព័រដើម</string>
+    <string name="settings_home_style_time_ladder_title">តាមកាលបរិច្ឆេទ</string>
+    <string name="settings_home_style_time_ladder_subtitle">សម័យទាំងអស់ ដាក់ជាក្រុមក្រោម ថ្មីៗ ថ្ងៃនេះ ម្សិលមិញ និងថ្ងៃមុនៗ</string>
+    <string name="settings_home_style_recents_title">ថ្មីៗ</string>
+    <string name="settings_home_style_recents_subtitle">សម័យថ្មីៗ និងសម័យដែលកំពុងរង់ចាំអ្នក ហើយសម័យទាំងអស់នៅត្រឹមតែមួយចុច</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d ថ្ងៃ</item>
+    </plurals>
     <string name="settings_session_cache_size">ទំហំ</string>
     <string name="settings_session_cache_size_label">ទំហំឃ្លាំងសម្ងាត់សម័យ</string>
     <string name="settings_session_cache_empty">ទទេ</string>
@@ -1656,6 +1664,19 @@
     <string name="component_truncation_row_full_message_hint">បើកសារទាំងមូល</string>
     <string name="component_outgoing_message_label">សារចេញ</string>
     <string name="session_list_status_stopped">បានបញ្ឈប់</string>
+    <string name="session_list_status_needs_input">ត្រូវការការបញ្ចូល</string>
+    <string name="recents_title">ថ្មីៗ</string>
+    <string name="recents_all_sessions_title">សម័យទាំងអស់</string>
+    <string name="recents_all_sessions_subtitle">តាមថ្ងៃ មានការស្វែងរក</string>
+    <string name="recents_earlier">មុននេះ</string>
+    <string name="recents_nothing_recent">គ្មានអ្វីក្នុងរយៈពេល %1$s ចុងក្រោយ</string>
+    <string name="recents_widen_window">ចុចដើម្បីពង្រីករយៈពេលថ្មីៗ</string>
+    <string name="recents_change_window">ចុចដើម្បីប្ដូររយៈពេលថ្មីៗ</string>
+    <string name="recents_remove">ដកចេញពីថ្មីៗ</string>
+    <string name="recents_removed_label">បានដកចេញពីថ្មីៗ</string>
+    <string name="recents_show_in_recents">បង្ហាញក្នុងថ្មីៗ</string>
+    <string name="recents_removed_snackbar">បានដកចេញ «%1$s»</string>
+    <string name="recents_undo">ដកថយ</string>
     <string name="component_attachment_cancel_upload">បោះបង់ការផ្ទុកឡើងនៃ %1$s</string>
     <string name="dictation_cancel_description">បោះបង់ការសរសេរតាមសំឡេង</string>
     <string name="component_composer_shell_mode">របៀប shell</string>

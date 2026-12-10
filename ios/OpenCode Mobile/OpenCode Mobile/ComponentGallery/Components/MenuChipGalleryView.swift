@@ -41,7 +41,7 @@ struct MenuChipGalleryView: View {
                 )
             }
 
-            Text("Toggle: no chevron, on is tinted.")
+            Text("Toggle: no chevron, on is tinted. Choice: one of a set, such as a filter; no chevron, the chosen one is tinted.")
                 .font(OpenCodeTypography.bodySecondary)
                 .foregroundStyle(OpenCodeColors.textBase)
 
@@ -55,6 +55,10 @@ struct MenuChipGalleryView: View {
                 OpenCodeMenuChip(title: "Disabled", leading: .icon(.widgets), enabled: false, action: {})
                 OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), action: {})
                 OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), selected: true, action: {})
+                HStack(spacing: 8) {
+                    OpenCodeMenuChip(variant: .choice, title: "All", leading: .icon(.widgets), selected: true, action: {})
+                    OpenCodeMenuChip(variant: .choice, title: "opencode-mobile", leading: .letter("o", .red), action: {})
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

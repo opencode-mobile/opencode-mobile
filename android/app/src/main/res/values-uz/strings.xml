@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Ikki qator: sarlavha va vaqt, so‘ng loyiha / worktree</string>
     <string name="settings_session_rows_classic_title">Klassik</string>
     <string name="settings_session_rows_classic_subtitle">Loyiha va worktree alohida qatorlarda</string>
+    <string name="settings_home_style_title">Bosh ekran uslubi</string>
+    <string name="settings_home_style_time_ladder_title">Sana bo‘yicha</string>
+    <string name="settings_home_style_time_ladder_subtitle">Barcha seanslar So‘nggi, Bugun, Kecha va oldingi kunlar bo‘yicha guruhlanadi</string>
+    <string name="settings_home_style_recents_title">So‘nggi</string>
+    <string name="settings_home_style_recents_subtitle">So‘nggi seanslar va sizni kutayotgan seanslar, barcha seanslar bir bosishda</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d kun</item>
+        <item quantity="other">%1$d kun</item>
+    </plurals>
     <string name="settings_session_cache_size">Hajmi</string>
     <string name="settings_session_cache_size_label">Seans keshi hajmi</string>
     <string name="settings_session_cache_empty">Bo‘sh</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
     <string name="component_outgoing_message_label">Yuborilgan xabar</string>
     <string name="session_list_status_stopped">To‘xtatilgan</string>
+    <string name="session_list_status_needs_input">Javob kutilmoqda</string>
+    <string name="recents_title">So‘nggi</string>
+    <string name="recents_all_sessions_title">Barcha seanslar</string>
+    <string name="recents_all_sessions_subtitle">Kunlar bo‘yicha, qidiruv bilan</string>
+    <string name="recents_earlier">Avvalroq</string>
+    <string name="recents_nothing_recent">So‘nggi %1$s ichida hech narsa yo‘q</string>
+    <string name="recents_widen_window">So‘nggilar oynasini kengaytirish uchun bosing</string>
+    <string name="recents_change_window">So‘nggilar oynasini o‘zgartirish uchun bosing</string>
+    <string name="recents_remove">“So‘nggi”dan olib tashlash</string>
+    <string name="recents_removed_label">“So‘nggi”dan olib tashlangan</string>
+    <string name="recents_show_in_recents">“So‘nggi”da ko‘rsatish</string>
+    <string name="recents_removed_snackbar">“%1$s” olib tashlandi</string>
+    <string name="recents_undo">Bekor qilish</string>
     <string name="component_attachment_cancel_upload">%1$s yuklanishini bekor qilish</string>
     <string name="dictation_cancel_description">Ovozli kiritishni bekor qilish</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

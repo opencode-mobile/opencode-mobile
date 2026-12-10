@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">စာကြောင်းနှစ်ကြောင်း- ခေါင်းစဉ်နှင့် အချိန်၊ ထို့နောက် ပရောဂျက် / worktree</string>
     <string name="settings_session_rows_classic_title">ရိုးရာ</string>
     <string name="settings_session_rows_classic_subtitle">ပရောဂျက်နှင့် worktree ကို သီးခြားစာကြောင်းများတွင်</string>
+    <string name="settings_home_style_title">ပင်မစာမျက်နှာ ပုံစံ</string>
+    <string name="settings_home_style_time_ladder_title">ရက်စွဲအလိုက်</string>
+    <string name="settings_home_style_time_ladder_subtitle">ဆက်ရှင်အားလုံးကို မကြာသေးမီ၊ ယနေ့၊ မနေ့က နှင့် ယခင်ရက်များအောက်တွင် အုပ်စုဖွဲ့ထားသည်</string>
+    <string name="settings_home_style_recents_title">မကြာသေးမီ</string>
+    <string name="settings_home_style_recents_subtitle">မကြာသေးမီ ဆက်ရှင်များနှင့် သင့်ကို စောင့်နေသော ဆက်ရှင်များ၊ ဆက်ရှင်အားလုံးကို တစ်ချက်နှိပ်ရုံဖြင့် ကြည့်နိုင်သည်</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d ရက်</item>
+    </plurals>
     <string name="settings_session_cache_size">အရွယ်အစား</string>
     <string name="settings_session_cache_size_label">ဆက်ရှင် cache အရွယ်အစား</string>
     <string name="settings_session_cache_empty">ဗလာ</string>
@@ -1656,6 +1664,19 @@
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
     <string name="component_outgoing_message_label">ပို့မည့်မက်ဆေ့ချ်</string>
     <string name="session_list_status_stopped">ရပ်ထားသည်</string>
+    <string name="session_list_status_needs_input">ထည့်သွင်းမှု လိုအပ်သည်</string>
+    <string name="recents_title">မကြာသေးမီ</string>
+    <string name="recents_all_sessions_title">ဆက်ရှင်အားလုံး</string>
+    <string name="recents_all_sessions_subtitle">ရက်အလိုက်၊ ရှာဖွေမှုဖြင့်</string>
+    <string name="recents_earlier">ယခင်က</string>
+    <string name="recents_nothing_recent">ပြီးခဲ့သော %1$s အတွင်း ဘာမှမရှိပါ</string>
+    <string name="recents_widen_window">မကြာသေးမီ ကာလကို တိုးရန် တို့ပါ</string>
+    <string name="recents_change_window">မကြာသေးမီ ကာလကို ပြောင်းရန် တို့ပါ</string>
+    <string name="recents_remove">မကြာသေးမီမှ ဖယ်ရှားရန်</string>
+    <string name="recents_removed_label">မကြာသေးမီမှ ဖယ်ရှားထားသည်</string>
+    <string name="recents_show_in_recents">မကြာသေးမီတွင် ပြရန်</string>
+    <string name="recents_removed_snackbar">“%1$s” ကို ဖယ်ရှားလိုက်သည်</string>
+    <string name="recents_undo">ပြန်ရုပ်သိမ်းရန်</string>
     <string name="component_attachment_cancel_upload">%1$s အပ်လုဒ်ကို မလုပ်တော့</string>
     <string name="dictation_cancel_description">အသံဖြင့်ရိုက်ခြင်းကို မလုပ်တော့</string>
     <string name="component_composer_shell_mode">Shell မုဒ်</string>

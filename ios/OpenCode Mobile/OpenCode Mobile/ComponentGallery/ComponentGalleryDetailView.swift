@@ -170,6 +170,8 @@ struct ComponentGalleryDetailView: View {
             ChoiceBadgeGalleryView()
         case .menuChip:
             MenuChipGalleryView()
+        case .chipRows:
+            ChipRowsGalleryView()
         case .filterTabs:
             FilterTabsGalleryView()
         case .actionPill:

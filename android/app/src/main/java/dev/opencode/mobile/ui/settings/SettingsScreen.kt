@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +26,10 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
 import dev.opencode.mobile.SupportLinks
 import dev.opencode.mobile.domain.feedback.FeedbackGitHubLinks
-import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.text.UiText
@@ -40,7 +38,6 @@ import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.ThemeManager
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
@@ -56,8 +53,6 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
-import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
-import dev.opencode.mobile.ui.components.openCodeBottomSheetScrollTarget
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
 
@@ -87,6 +82,8 @@ fun SettingsScreen(
     onShowsWorktreesChange: (Boolean) -> Unit = {},
     sessionRowStyle: HomeSessionRowStyle = HomeSessionRowStyle.DEFAULT,
     onSessionRowStyleChange: (HomeSessionRowStyle) -> Unit = {},
+    homeStyle: HomeStyle = HomeStyle.DEFAULT,
+    onHomeStyleChange: (HomeStyle) -> Unit = {},
     recentWindowHours: Int,
     onRecentWindowHoursChange: (Int) -> Unit,
     collapseConsecutiveToolCalls: Boolean,
@@ -111,6 +108,7 @@ fun SettingsScreen(
     var showFollowUpPicker by remember { mutableStateOf(false) }
     var showTimelineStylePicker by remember { mutableStateOf(false) }
     var showSessionRowStylePicker by remember { mutableStateOf(false) }
+    var showHomeStylePicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val externalOpener = LocalExternalOpener.current
     val currentTheme = ThemeManager.currentTheme
@@ -254,19 +252,6 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
 
-                val recentWindowTitle = stringResource(R.string.settings_recent_window_title)
-                OpenCodeListItem(
-                    title = recentWindowTitle,
-                    subtitle = recentWindowHoursLabel(recentWindowHours).resolve(),
-                    style = OpenCodeListItemStyle.Card,
-                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, recentWindowTitle),
-                    onClick = {
-                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_RECENT_WINDOW_PICKER)
-                        showRecentWindowPicker = true
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-
                 val collapseToolCallsTitle = stringResource(R.string.settings_collapse_tool_calls_title)
                 OpenCodeListItem(
                     title = collapseToolCallsTitle,
@@ -340,6 +325,32 @@ fun SettingsScreen(
                 }
 
                 OpenCodeSectionHeader(title = stringResource(R.string.settings_section_home))
+
+                val homeStyleTitle = stringResource(R.string.settings_home_style_title)
+                OpenCodeListItem(
+                    title = homeStyleTitle,
+                    subtitle = stringResource(homeStyle.settingsTitleRes()),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, homeStyleTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
+                    onClick = { showHomeStylePicker = true },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(SettingsHomeStyleTags.ROW),
+                )
+
+                // Next to Home style: the window sets what Recent (and the ladder's Recent) holds.
+                val recentWindowTitle = stringResource(R.string.settings_recent_window_title)
+                OpenCodeListItem(
+                    title = recentWindowTitle,
+                    subtitle = recentWindowHoursLabel(recentWindowHours).resolve(),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.List, recentWindowTitle),
+                    accessory = OpenCodeListItemAccessory.Disclosure,
+                    onClick = {
+                        logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_RECENT_WINDOW_PICKER)
+                        showRecentWindowPicker = true
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(SettingsHomeStyleTags.RECENT_WINDOW),
+                )
 
                 val worktreesTitle = stringResource(R.string.settings_worktrees_title)
                 OpenCodeListItem(
@@ -585,41 +596,13 @@ fun SettingsScreen(
         }
     }
 
-    OpenCodeBottomSheet(
+    RecentWindowPickerSheet(
         visible = showRecentWindowPicker,
-        title = stringResource(R.string.settings_recent_window_title),
-        scrollTargetKey = recentWindowHours,
-        onDismissRequest = {
-            ProductAnalytics.logUserAction(
-                screenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
-                actionId = ProductAnalytics.Action.RECENT_WINDOW_DISMISS,
-            )
-            showRecentWindowPicker = false
-        },
-    ) {
-        Text(
-            text = stringResource(R.string.settings_recent_window_message),
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-base"),
-            modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 8.dp),
-        )
-        HomeSessionLadder.ALLOWED_WINDOW_HOURS.forEach { hours ->
-            OpenCodeBottomSheetEntry(
-                title = recentWindowHoursLabel(hours).resolve(),
-                selected = hours == recentWindowHours,
-                modifier = Modifier.openCodeBottomSheetScrollTarget(hours),
-                onClick = {
-                    ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
-                        actionId = ProductAnalytics.Action.RECENT_WINDOW_SELECT_HOURS,
-                        parameters = mapOf(ProductAnalytics.Param.HOURS to hours.toString()),
-                    )
-                    onRecentWindowHoursChange(hours)
-                    showRecentWindowPicker = false
-                },
-            )
-        }
-    }
+        selectedHours = recentWindowHours,
+        analyticsScreenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
+        onSelect = onRecentWindowHoursChange,
+        onDismiss = { showRecentWindowPicker = false },
+    )
 
     OpenCodeBottomSheet(
         visible = showTimelineStylePicker,
@@ -657,6 +640,25 @@ fun SettingsScreen(
                     )
                     onSessionRowStyleChange(style)
                     showSessionRowStylePicker = false
+                },
+            )
+        }
+    }
+
+    OpenCodeBottomSheet(
+        visible = showHomeStylePicker,
+        title = stringResource(R.string.settings_home_style_title),
+        onDismissRequest = { showHomeStylePicker = false },
+    ) {
+        HomeStyle.entries.forEach { style ->
+            OpenCodeBottomSheetEntry(
+                title = stringResource(style.settingsTitleRes()),
+                subtitle = stringResource(style.settingsSubtitleRes()),
+                selected = style == homeStyle,
+                modifier = Modifier.testTag(SettingsHomeStyleTags.option(style)),
+                onClick = {
+                    onHomeStyleChange(style)
+                    showHomeStylePicker = false
                 },
             )
         }
@@ -766,6 +768,26 @@ private fun HomeSessionRowStyle.settingsSubtitleRes(): Int =
         HomeSessionRowStyle.Classic -> R.string.settings_session_rows_classic_subtitle
     }
 
+private fun HomeStyle.settingsTitleRes(): Int =
+    when (this) {
+        HomeStyle.TimeLadder -> R.string.settings_home_style_time_ladder_title
+        HomeStyle.Recents -> R.string.settings_home_style_recents_title
+    }
+
+private fun HomeStyle.settingsSubtitleRes(): Int =
+    when (this) {
+        HomeStyle.TimeLadder -> R.string.settings_home_style_time_ladder_subtitle
+        HomeStyle.Recents -> R.string.settings_home_style_recents_subtitle
+    }
+
+/** Test tags of the Home style setting (#1217). */
+object SettingsHomeStyleTags {
+    const val ROW = "settingsHomeStyle"
+    const val RECENT_WINDOW = "settingsRecentWindow"
+
+    fun option(style: HomeStyle): String = "settingsHomeStyle-${style.wireValue}"
+}
+
 internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
     when (this) {
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_title
@@ -780,12 +802,7 @@ internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_subtitle
     }
 
-/** "4 hours" for the Recent Window picker and its row. */
-internal fun recentWindowHoursLabel(hours: Int): UiText {
-    val sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
-    return UiText.plural(R.plurals.settings_recent_window_hours, sanitized)
-}
-
+/** "4 hours" or "3 days" for the Recent Window picker and its row. */
 private fun logSettingsAction(actionId: String) {
     ProductAnalytics.logUserAction(
         screenId = ProductAnalytics.Screen.SETTINGS,

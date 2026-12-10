@@ -1284,6 +1284,16 @@
     <string name="settings_session_rows_compact_subtitle">Două linii: titlu și oră, apoi proiect / worktree</string>
     <string name="settings_session_rows_classic_title">Clasic</string>
     <string name="settings_session_rows_classic_subtitle">Proiectul și worktree-ul pe linii separate</string>
+    <string name="settings_home_style_title">Stilul ecranului principal</string>
+    <string name="settings_home_style_time_ladder_title">După dată</string>
+    <string name="settings_home_style_time_ladder_subtitle">Toate sesiunile, grupate în Recente, Astăzi, Ieri și zilele anterioare</string>
+    <string name="settings_home_style_recents_title">Recente</string>
+    <string name="settings_home_style_recents_subtitle">Sesiuni recente și sesiuni care te așteaptă, cu toate sesiunile la o atingere distanță</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d zi</item>
+        <item quantity="few">%1$d zile</item>
+        <item quantity="other">%1$d de zile</item>
+    </plurals>
     <string name="settings_session_cache_size">Dimensiune</string>
     <string name="settings_session_cache_size_label">Dimensiunea cache-ului de sesiuni</string>
     <string name="settings_session_cache_empty">Gol</string>
@@ -1852,6 +1862,19 @@
     <string name="component_truncation_row_full_message_hint">Deschide întregul mesaj</string>
     <string name="component_outgoing_message_label">Mesaj trimis</string>
     <string name="session_list_status_stopped">Oprit</string>
+    <string name="session_list_status_needs_input">Așteaptă răspuns</string>
+    <string name="recents_title">Recente</string>
+    <string name="recents_all_sessions_title">Toate sesiunile</string>
+    <string name="recents_all_sessions_subtitle">Pe zile, cu căutare</string>
+    <string name="recents_earlier">Mai demult</string>
+    <string name="recents_nothing_recent">Nimic în ultimele %1$s</string>
+    <string name="recents_widen_window">Atinge pentru a extinde fereastra Recente</string>
+    <string name="recents_change_window">Atinge pentru a schimba fereastra Recente</string>
+    <string name="recents_remove">Elimină din Recente</string>
+    <string name="recents_removed_label">Eliminată din Recente</string>
+    <string name="recents_show_in_recents">Afișează în Recente</string>
+    <string name="recents_removed_snackbar">„%1$s” a fost eliminată</string>
+    <string name="recents_undo">Anulează</string>
     <string name="component_attachment_cancel_upload">Anulează încărcarea %1$s</string>
     <string name="dictation_cancel_description">Anulează dictarea</string>
     <string name="component_composer_shell_mode">Mod shell</string>

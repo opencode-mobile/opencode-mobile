@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Два реда: заглавие и час, после проект / worktree</string>
     <string name="settings_session_rows_classic_title">Класически</string>
     <string name="settings_session_rows_classic_subtitle">Проект и worktree на отделни редове</string>
+    <string name="settings_home_style_title">Стил на началния екран</string>
+    <string name="settings_home_style_time_ladder_title">По дата</string>
+    <string name="settings_home_style_time_ladder_subtitle">Всички сесии, групирани в Скорошни, Днес, Вчера и по-ранни дни</string>
+    <string name="settings_home_style_recents_title">Скорошни</string>
+    <string name="settings_home_style_recents_subtitle">Скорошни сесии и сесии, които ви чакат, а всички сесии са на едно докосване</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d ден</item>
+        <item quantity="other">%1$d дни</item>
+    </plurals>
     <string name="settings_session_cache_size">Размер</string>
     <string name="settings_session_cache_size_label">Размер на кеша на сесиите</string>
     <string name="settings_session_cache_empty">Празен</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Отваря цялото съобщение</string>
     <string name="component_outgoing_message_label">Изходящо съобщение</string>
     <string name="session_list_status_stopped">Спряна</string>
+    <string name="session_list_status_needs_input">Чака въвеждане</string>
+    <string name="recents_title">Скорошни</string>
+    <string name="recents_all_sessions_title">Всички сесии</string>
+    <string name="recents_all_sessions_subtitle">По дни, с търсене</string>
+    <string name="recents_earlier">По-рано</string>
+    <string name="recents_nothing_recent">Нищо през последните %1$s</string>
+    <string name="recents_widen_window">Докоснете, за да увеличите периода за скорошни</string>
+    <string name="recents_change_window">Докоснете, за да промените периода за скорошни</string>
+    <string name="recents_remove">Премахване от „Скорошни“</string>
+    <string name="recents_removed_label">Премахната от „Скорошни“</string>
+    <string name="recents_show_in_recents">Показване в „Скорошни“</string>
+    <string name="recents_removed_snackbar">Премахната: „%1$s“</string>
+    <string name="recents_undo">Отмяна</string>
     <string name="component_attachment_cancel_upload">Отмяна на качването на %1$s</string>
     <string name="dictation_cancel_description">Отмяна на диктуването</string>
     <string name="component_composer_shell_mode">Shell режим</string>

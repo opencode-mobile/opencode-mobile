@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">Két sor: cím és idő, majd projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klasszikus</string>
     <string name="settings_session_rows_classic_subtitle">A projekt és a worktree külön sorban</string>
+    <string name="settings_home_style_title">Kezdőképernyő stílusa</string>
+    <string name="settings_home_style_time_ladder_title">Dátum szerint</string>
+    <string name="settings_home_style_time_ladder_subtitle">Minden munkamenet Legutóbbiak, Ma, Tegnap és korábbi napok szerint csoportosítva</string>
+    <string name="settings_home_style_recents_title">Legutóbbiak</string>
+    <string name="settings_home_style_recents_subtitle">Legutóbbi és rád váró munkamenetek, az összes munkamenet egy koppintásnyira</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
     <string name="settings_session_cache_size">Méret</string>
     <string name="settings_session_cache_size_label">Munkamenet-gyorsítótár mérete</string>
     <string name="settings_session_cache_empty">Üres</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
     <string name="component_outgoing_message_label">Kimenő üzenet</string>
     <string name="session_list_status_stopped">Leállítva</string>
+    <string name="session_list_status_needs_input">Válaszra vár</string>
+    <string name="recents_title">Legutóbbiak</string>
+    <string name="recents_all_sessions_title">Összes munkamenet</string>
+    <string name="recents_all_sessions_subtitle">Naponként, kereséssel</string>
+    <string name="recents_earlier">Korábban</string>
+    <string name="recents_nothing_recent">Semmi az elmúlt %1$s alatt</string>
+    <string name="recents_widen_window">Koppints a legutóbbi időablak bővítéséhez</string>
+    <string name="recents_change_window">Koppints a legutóbbi időablak módosításához</string>
+    <string name="recents_remove">Eltávolítás a Legutóbbiakból</string>
+    <string name="recents_removed_label">Eltávolítva a Legutóbbiakból</string>
+    <string name="recents_show_in_recents">Megjelenítés a Legutóbbiakban</string>
+    <string name="recents_removed_snackbar">„%1$s” eltávolítva</string>
+    <string name="recents_undo">Visszavonás</string>
     <string name="component_attachment_cancel_upload">%1$s feltöltésének megszakítása</string>
     <string name="dictation_cancel_description">Diktálás megszakítása</string>
     <string name="component_composer_shell_mode">Shell-mód</string>

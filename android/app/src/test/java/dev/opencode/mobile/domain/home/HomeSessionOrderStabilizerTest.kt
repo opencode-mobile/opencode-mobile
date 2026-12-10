@@ -11,6 +11,7 @@ class HomeSessionOrderStabilizerTest {
         val title: String = id,
         val attention: Boolean = true,
         val ready: Boolean = false,
+        val needsInput: Boolean = false,
     )
 
     private val t0 = 1_000_000L
@@ -128,6 +129,42 @@ class HomeSessionOrderStabilizerTest {
     }
 
     @Test
+    fun needingInputAppliesImmediatelyDuringLock_evenWhenAlreadyAttention() {
+        val applied =
+            stabilize(
+                previous = emptyList(),
+                lastAppliedAt = null,
+                desired = recent(Item(id = "a"), Item(id = "b")),
+                now = t0,
+            )
+        // "b" was Running (attention) and now Needs input (still attention).
+        val bNeedsInput = recent(Item(id = "b", needsInput = true), Item(id = "a"))
+
+        val result = stabilize(previous = applied.sections, lastAppliedAt = t0, desired = bNeedsInput, now = t0 + 200)
+
+        assertEquals(listOf("b", "a"), result.ids())
+        assertEquals(t0 + 200, result.lastAppliedAtEpochMs)
+        assertNull(result.nextApplyAtEpochMs)
+    }
+
+    @Test
+    fun stayingInNeedsInputDoesNotForceAReorder() {
+        val applied =
+            stabilize(
+                previous = emptyList(),
+                lastAppliedAt = null,
+                desired = recent(Item(id = "a", needsInput = true), Item(id = "b")),
+                now = t0,
+            )
+        val swapped = recent(Item(id = "b"), Item(id = "a", needsInput = true))
+
+        val held = stabilize(previous = applied.sections, lastAppliedAt = t0, desired = swapped, now = t0 + 200)
+
+        assertEquals(listOf("a", "b"), held.ids())
+        assertEquals(t0, held.lastAppliedAtEpochMs)
+    }
+
+    @Test
     fun removedSessionDropsInPlaceWithoutReorderingHold() {
         val applied = stabilize(previous = emptyList(), lastAppliedAt = null, desired = recent("a", "b", "c"), now = t0)
         val withoutB = recent("c", "a")
@@ -152,6 +189,7 @@ class HomeSessionOrderStabilizerTest {
         isAttention = { it.attention },
         isReady = { it.ready },
         nowEpochMs = now,
+        needsInput = { it.needsInput },
     )
 
     private fun recent(vararg ids: String): List<HomeSessionLadderSection<Item>> = recent(*ids.map { Item(id = it) }.toTypedArray())

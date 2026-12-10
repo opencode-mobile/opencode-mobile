@@ -119,6 +119,7 @@ class SessionDomainAdapter {
             statusStale = statusStale,
             unreadOutcome = unreadOutcome,
             directory = session.directory,
+            idleAtEpochMs = session.idleAtEpochMs,
         )
 
     fun toSessionStatus(

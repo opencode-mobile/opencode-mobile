@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">İki sətir: başlıq və vaxt, sonra layihə / worktree</string>
     <string name="settings_session_rows_classic_title">Klassik</string>
     <string name="settings_session_rows_classic_subtitle">Layihə və worktree ayrı sətirlərdə</string>
+    <string name="settings_home_style_title">Ana səhifə üslubu</string>
+    <string name="settings_home_style_time_ladder_title">Tarixə görə</string>
+    <string name="settings_home_style_time_ladder_subtitle">Bütün sessiyalar Son, Bu gün, Dünən və əvvəlki günlər üzrə qruplaşdırılır</string>
+    <string name="settings_home_style_recents_title">Son</string>
+    <string name="settings_home_style_recents_subtitle">Son sessiyalar və sizi gözləyən sessiyalar, bütün sessiyalar isə bir toxunuşla</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
     <string name="settings_session_cache_size">Ölçü</string>
     <string name="settings_session_cache_size_label">Sessiya keşinin ölçüsü</string>
     <string name="settings_session_cache_empty">Boş</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Mesajın hamısını açır</string>
     <string name="component_outgoing_message_label">Gedən mesaj</string>
     <string name="session_list_status_stopped">Dayandırılıb</string>
+    <string name="session_list_status_needs_input">Daxiletmə gözləyir</string>
+    <string name="recents_title">Son</string>
+    <string name="recents_all_sessions_title">Bütün sessiyalar</string>
+    <string name="recents_all_sessions_subtitle">Günlərə görə, axtarışla</string>
+    <string name="recents_earlier">Daha əvvəl</string>
+    <string name="recents_nothing_recent">Son %1$s ərzində heç nə yoxdur</string>
+    <string name="recents_widen_window">Son sessiyalar müddətini artırmaq üçün toxunun</string>
+    <string name="recents_change_window">Son sessiyalar müddətini dəyişmək üçün toxunun</string>
+    <string name="recents_remove">“Son” siyahısından çıxar</string>
+    <string name="recents_removed_label">“Son” siyahısından çıxarılıb</string>
+    <string name="recents_show_in_recents">“Son” siyahısında göstər</string>
+    <string name="recents_removed_snackbar">“%1$s” çıxarıldı</string>
+    <string name="recents_undo">Geri al</string>
     <string name="component_attachment_cancel_upload">%1$s yüklənməsini ləğv et</string>
     <string name="dictation_cancel_description">Səslə yazmanı ləğv et</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

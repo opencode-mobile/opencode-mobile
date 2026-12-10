@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">兩行：標題與時間，接著是專案 / worktree</string>
     <string name="settings_session_rows_classic_title">經典</string>
     <string name="settings_session_rows_classic_subtitle">專案與 worktree 各佔一行</string>
+    <string name="settings_home_style_title">主畫面樣式</string>
+    <string name="settings_home_style_time_ladder_title">依日期</string>
+    <string name="settings_home_style_time_ladder_subtitle">所有工作階段，依最近、今天、昨天及更早日期分組</string>
+    <string name="settings_home_style_recents_title">最近</string>
+    <string name="settings_home_style_recents_subtitle">最近的工作階段和等你處理的工作階段，點一下即可查看所有工作階段</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="settings_session_cache_size">大小</string>
     <string name="settings_session_cache_size_label">工作階段快取大小</string>
     <string name="settings_session_cache_empty">空</string>
@@ -1656,6 +1664,19 @@
     <string name="component_truncation_row_full_message_hint">開啟整則訊息</string>
     <string name="component_outgoing_message_label">送出的訊息</string>
     <string name="session_list_status_stopped">已停止</string>
+    <string name="session_list_status_needs_input">需要輸入</string>
+    <string name="recents_title">最近</string>
+    <string name="recents_all_sessions_title">所有工作階段</string>
+    <string name="recents_all_sessions_subtitle">依日期分組，可搜尋</string>
+    <string name="recents_earlier">更早</string>
+    <string name="recents_nothing_recent">過去 %1$s內沒有工作階段</string>
+    <string name="recents_widen_window">輕觸以擴大最近時間範圍</string>
+    <string name="recents_change_window">輕觸以變更最近時間範圍</string>
+    <string name="recents_remove">從「最近」中移除</string>
+    <string name="recents_removed_label">已從「最近」中移除</string>
+    <string name="recents_show_in_recents">在「最近」中顯示</string>
+    <string name="recents_removed_snackbar">已移除「%1$s」</string>
+    <string name="recents_undo">復原</string>
     <string name="component_attachment_cancel_upload">取消上傳 %1$s</string>
     <string name="dictation_cancel_description">取消聽寫</string>
     <string name="component_composer_shell_mode">Shell 模式</string>

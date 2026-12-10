@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">To linjer: titel og tid, derefter projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klassisk</string>
     <string name="settings_session_rows_classic_subtitle">Projekt og worktree på hver sin linje</string>
+    <string name="settings_home_style_title">Startsidens stil</string>
+    <string name="settings_home_style_time_ladder_title">Efter dato</string>
+    <string name="settings_home_style_time_ladder_subtitle">Alle sessioner, grupperet under Seneste, I dag, I går og tidligere dage</string>
+    <string name="settings_home_style_recents_title">Seneste</string>
+    <string name="settings_home_style_recents_subtitle">Seneste sessioner og sessioner, der venter på dig, med alle sessioner et tryk væk</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
     <string name="settings_session_cache_size">Størrelse</string>
     <string name="settings_session_cache_size_label">Størrelse på sessionscache</string>
     <string name="settings_session_cache_empty">Tom</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">Åbner hele beskeden</string>
     <string name="component_outgoing_message_label">Udgående besked</string>
     <string name="session_list_status_stopped">Stoppet</string>
+    <string name="session_list_status_needs_input">Venter på input</string>
+    <string name="recents_title">Seneste</string>
+    <string name="recents_all_sessions_title">Alle sessioner</string>
+    <string name="recents_all_sessions_subtitle">Efter dag, med søgning</string>
+    <string name="recents_earlier">Tidligere</string>
+    <string name="recents_nothing_recent">Intet i de seneste %1$s</string>
+    <string name="recents_widen_window">Tryk for at udvide vinduet for seneste</string>
+    <string name="recents_change_window">Tryk for at ændre vinduet for seneste</string>
+    <string name="recents_remove">Fjern fra Seneste</string>
+    <string name="recents_removed_label">Fjernet fra Seneste</string>
+    <string name="recents_show_in_recents">Vis i Seneste</string>
+    <string name="recents_removed_snackbar">Fjernede “%1$s”</string>
+    <string name="recents_undo">Fortryd</string>
     <string name="component_attachment_cancel_upload">Annuller upload af %1$s</string>
     <string name="dictation_cancel_description">Annuller diktering</string>
     <string name="component_composer_shell_mode">Shell-tilstand</string>

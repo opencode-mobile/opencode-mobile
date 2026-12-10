@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SectionHeaderGalleryView: View {
     @State private var clearCount = 0
+    @State private var windowIndex = 2
+    private let windows = [4, 12, 24, 72]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -34,6 +36,20 @@ struct SectionHeaderGalleryView: View {
                 )
                 OpenCodeListItem(title: "Add unit tests for the parser")
                 OpenCodeListItem(title: "Update the README")
+            }
+
+            galleryHeading("Label with value", detail: "A tinted value after the title; the title opens its setting (Recent window).")
+            VStack(spacing: 0) {
+                OpenCodeSectionHeader(
+                    title: "Recent",
+                    value: OpenCodeSectionHeaderValue(
+                        text: RecentWindowLabel.short(windows[windowIndex]),
+                        accessibilityLabel: .verbatim("Recent, Recent window: \(windows[windowIndex]) hours"),
+                        action: { windowIndex = (windowIndex + 1) % windows.count }
+                    ),
+                    trailing: .action("All sessions", {})
+                )
+                OpenCodeListItem(title: "Refactor navigation", subtitle: "opencode-mobile")
             }
 
             galleryHeading("Flush", detail: "No horizontal inset when the container already positions it.")

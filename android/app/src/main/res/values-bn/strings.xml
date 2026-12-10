@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">দুই লাইন: শিরোনাম ও সময়, তারপর প্রকল্প / worktree</string>
     <string name="settings_session_rows_classic_title">ক্লাসিক</string>
     <string name="settings_session_rows_classic_subtitle">প্রকল্প ও worktree আলাদা লাইনে</string>
+    <string name="settings_home_style_title">হোমের ধরন</string>
+    <string name="settings_home_style_time_ladder_title">তারিখ অনুযায়ী</string>
+    <string name="settings_home_style_time_ladder_subtitle">সব সেশন, সাম্প্রতিক, আজ, গতকাল ও আগের দিনগুলোর অধীনে সাজানো</string>
+    <string name="settings_home_style_recents_title">সাম্প্রতিক</string>
+    <string name="settings_home_style_recents_subtitle">সাম্প্রতিক সেশন ও আপনার অপেক্ষায় থাকা সেশন, সব সেশন মাত্র এক ট্যাপ দূরে</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d দিন</item>
+        <item quantity="other">%1$d দিন</item>
+    </plurals>
     <string name="settings_session_cache_size">আকার</string>
     <string name="settings_session_cache_size_label">সেশন ক্যাশের আকার</string>
     <string name="settings_session_cache_empty">খালি</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">পুরো বার্তা খোলে</string>
     <string name="component_outgoing_message_label">পাঠানো বার্তা</string>
     <string name="session_list_status_stopped">থামানো হয়েছে</string>
+    <string name="session_list_status_needs_input">ইনপুট প্রয়োজন</string>
+    <string name="recents_title">সাম্প্রতিক</string>
+    <string name="recents_all_sessions_title">সব সেশন</string>
+    <string name="recents_all_sessions_subtitle">দিন অনুযায়ী, অনুসন্ধানসহ</string>
+    <string name="recents_earlier">আগের</string>
+    <string name="recents_nothing_recent">গত %1$s ধরে কিছু নেই</string>
+    <string name="recents_widen_window">সাম্প্রতিকের সময়সীমা বাড়াতে ট্যাপ করুন</string>
+    <string name="recents_change_window">সাম্প্রতিকের সময়সীমা বদলাতে ট্যাপ করুন</string>
+    <string name="recents_remove">সাম্প্রতিক থেকে সরান</string>
+    <string name="recents_removed_label">সাম্প্রতিক থেকে সরানো হয়েছে</string>
+    <string name="recents_show_in_recents">সাম্প্রতিকে দেখান</string>
+    <string name="recents_removed_snackbar">“%1$s” সরানো হয়েছে</string>
+    <string name="recents_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="component_attachment_cancel_upload">%1$s আপলোড বাতিল করুন</string>
     <string name="dictation_cancel_description">ডিক্টেশন বাতিল করুন</string>
     <string name="component_composer_shell_mode">shell মোড</string>

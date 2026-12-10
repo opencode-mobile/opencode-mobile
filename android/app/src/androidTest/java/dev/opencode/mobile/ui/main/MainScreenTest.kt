@@ -28,7 +28,7 @@ class MainScreenTest {
                 onAddProjectClick = {},
                 onDismissAddProject = {},
                 onNewSession = {},
-                onConsumePendingOpenSession = {},
+                onConsumePendingOpenSession = { true },
                 onRemoveProject = {},
                 onConfirmRemoveProject = {},
                 onDismissProjectRemoval = {},

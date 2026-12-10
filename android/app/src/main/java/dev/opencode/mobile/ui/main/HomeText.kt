@@ -30,4 +30,7 @@ internal object HomeText {
     fun removedProject(displayName: String): UiText = UiText.resource(R.string.home_snackbar_removed, displayName)
 
     fun alreadyOnHome(displayName: String): UiText = UiText.resource(R.string.home_snackbar_already_on_home, displayName)
+
+    /** Remove from Recents' snackbar: Removed “title” (#1217). */
+    fun removedFromRecents(title: String): UiText = UiText.resource(R.string.recents_removed_snackbar, title)
 }

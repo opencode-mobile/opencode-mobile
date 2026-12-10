@@ -1356,6 +1356,17 @@
     <string name="settings_session_rows_compact_subtitle">Две строки: название и время, затем проект / worktree</string>
     <string name="settings_session_rows_classic_title">Классические</string>
     <string name="settings_session_rows_classic_subtitle">Проект и worktree на отдельных строках</string>
+    <string name="settings_home_style_title">Стиль главного экрана</string>
+    <string name="settings_home_style_time_ladder_title">По дате</string>
+    <string name="settings_home_style_time_ladder_subtitle">Все сессии в группах «Недавние», «Сегодня», «Вчера» и более ранние дни</string>
+    <string name="settings_home_style_recents_title">Недавние</string>
+    <string name="settings_home_style_recents_subtitle">Недавние сессии и сессии, которые ждут вас; все сессии — в одно касание</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
     <string name="settings_session_cache_size">Размер</string>
     <string name="settings_session_cache_size_label">Размер кэша сессий</string>
     <string name="settings_session_cache_empty">Пусто</string>
@@ -1950,6 +1961,19 @@
     <string name="component_truncation_row_full_message_hint">Открывает сообщение целиком</string>
     <string name="component_outgoing_message_label">Исходящее сообщение</string>
     <string name="session_list_status_stopped">Остановлено</string>
+    <string name="session_list_status_needs_input">Ждёт ввода</string>
+    <string name="recents_title">Недавние</string>
+    <string name="recents_all_sessions_title">Все сессии</string>
+    <string name="recents_all_sessions_subtitle">По дням, с поиском</string>
+    <string name="recents_earlier">Ранее</string>
+    <string name="recents_nothing_recent">Ничего за последние %1$s</string>
+    <string name="recents_widen_window">Нажмите, чтобы увеличить период «Недавних»</string>
+    <string name="recents_change_window">Нажмите, чтобы изменить период «Недавних»</string>
+    <string name="recents_remove">Убрать из «Недавних»</string>
+    <string name="recents_removed_label">Убрана из «Недавних»</string>
+    <string name="recents_show_in_recents">Показать в «Недавних»</string>
+    <string name="recents_removed_snackbar">Убрано: «%1$s»</string>
+    <string name="recents_undo">Отменить</string>
     <string name="component_attachment_cancel_upload">Отменить загрузку %1$s</string>
     <string name="dictation_cancel_description">Отменить диктовку</string>
     <string name="component_composer_shell_mode">Режим оболочки</string>

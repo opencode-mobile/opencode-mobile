@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">Dua baris: tajuk dan masa, kemudian projek / worktree</string>
     <string name="settings_session_rows_classic_title">Klasik</string>
     <string name="settings_session_rows_classic_subtitle">Projek dan worktree pada baris masing-masing</string>
+    <string name="settings_home_style_title">Gaya Laman Utama</string>
+    <string name="settings_home_style_time_ladder_title">Mengikut tarikh</string>
+    <string name="settings_home_style_time_ladder_subtitle">Semua sesi, dikumpulkan di bawah Terbaharu, Hari ini, Semalam dan hari-hari sebelumnya</string>
+    <string name="settings_home_style_recents_title">Terbaharu</string>
+    <string name="settings_home_style_recents_subtitle">Sesi terbaharu dan sesi yang menunggu anda, dengan semua sesi hanya satu ketikan</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
     <string name="settings_session_cache_size">Saiz</string>
     <string name="settings_session_cache_size_label">Saiz cache sesi</string>
     <string name="settings_session_cache_empty">Kosong</string>
@@ -1656,6 +1664,19 @@
     <string name="component_truncation_row_full_message_hint">Membuka keseluruhan mesej</string>
     <string name="component_outgoing_message_label">Mesej keluar</string>
     <string name="session_list_status_stopped">Dihentikan</string>
+    <string name="session_list_status_needs_input">Menunggu input</string>
+    <string name="recents_title">Terbaharu</string>
+    <string name="recents_all_sessions_title">Semua sesi</string>
+    <string name="recents_all_sessions_subtitle">Mengikut hari, dengan carian</string>
+    <string name="recents_earlier">Lebih awal</string>
+    <string name="recents_nothing_recent">Tiada apa-apa dalam %1$s lepas</string>
+    <string name="recents_widen_window">Ketik untuk melanjutkan tempoh terkini</string>
+    <string name="recents_change_window">Ketik untuk menukar tempoh terkini</string>
+    <string name="recents_remove">Alih keluar daripada Terbaharu</string>
+    <string name="recents_removed_label">Dialih keluar daripada Terbaharu</string>
+    <string name="recents_show_in_recents">Tunjukkan dalam Terbaharu</string>
+    <string name="recents_removed_snackbar">“%1$s” dialih keluar</string>
+    <string name="recents_undo">Undur</string>
     <string name="component_attachment_cancel_upload">Batal muat naik %1$s</string>
     <string name="dictation_cancel_description">Batal dikte</string>
     <string name="component_composer_shell_mode">Mod shell</string>

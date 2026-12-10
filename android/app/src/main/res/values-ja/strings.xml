@@ -1140,6 +1140,14 @@
     <string name="settings_session_rows_compact_subtitle">2行: タイトルと時刻、次にプロジェクト / worktree</string>
     <string name="settings_session_rows_classic_title">クラシック</string>
     <string name="settings_session_rows_classic_subtitle">プロジェクトとworktreeを別の行に表示</string>
+    <string name="settings_home_style_title">ホームのスタイル</string>
+    <string name="settings_home_style_time_ladder_title">日付別</string>
+    <string name="settings_home_style_time_ladder_subtitle">すべてのセッションを最近、今日、昨日、それ以前の日ごとにまとめて表示</string>
+    <string name="settings_home_style_recents_title">最近</string>
+    <string name="settings_home_style_recents_subtitle">最近のセッションと対応待ちのセッション。すべてのセッションもタップひとつで表示</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d日</item>
+    </plurals>
     <string name="settings_session_cache_size">サイズ</string>
     <string name="settings_session_cache_size_label">セッションキャッシュのサイズ</string>
     <string name="settings_session_cache_empty">空</string>
@@ -1656,6 +1664,19 @@
     <string name="component_truncation_row_full_message_hint">メッセージ全体を開きます</string>
     <string name="component_outgoing_message_label">送信したメッセージ</string>
     <string name="session_list_status_stopped">停止済み</string>
+    <string name="session_list_status_needs_input">入力待ち</string>
+    <string name="recents_title">最近</string>
+    <string name="recents_all_sessions_title">すべてのセッション</string>
+    <string name="recents_all_sessions_subtitle">日別、検索付き</string>
+    <string name="recents_earlier">それ以前</string>
+    <string name="recents_nothing_recent">過去%1$sのセッションはありません</string>
+    <string name="recents_widen_window">タップして最近の期間を延長</string>
+    <string name="recents_change_window">タップして最近の期間を変更</string>
+    <string name="recents_remove">「最近」から外す</string>
+    <string name="recents_removed_label">「最近」から除外済み</string>
+    <string name="recents_show_in_recents">「最近」に表示</string>
+    <string name="recents_removed_snackbar">「%1$s」を外しました</string>
+    <string name="recents_undo">元に戻す</string>
     <string name="component_attachment_cancel_upload">%1$sのアップロードをキャンセル</string>
     <string name="dictation_cancel_description">音声入力をキャンセル</string>
     <string name="component_composer_shell_mode">シェルモード</string>

@@ -1212,6 +1212,15 @@
     <string name="settings_session_rows_compact_subtitle">ორი სტრიქონი: სათაური და დრო, შემდეგ პროექტი / worktree</string>
     <string name="settings_session_rows_classic_title">კლასიკური</string>
     <string name="settings_session_rows_classic_subtitle">პროექტი და worktree ცალკე სტრიქონებზე</string>
+    <string name="settings_home_style_title">მთავარი ეკრანის სტილი</string>
+    <string name="settings_home_style_time_ladder_title">თარიღის მიხედვით</string>
+    <string name="settings_home_style_time_ladder_subtitle">ყველა სესია, დაჯგუფებული: უახლესი, დღეს, გუშინ და ადრინდელი დღეები</string>
+    <string name="settings_home_style_recents_title">უახლესი</string>
+    <string name="settings_home_style_recents_subtitle">უახლესი სესიები და სესიები, რომლებიც გელოდებათ; ყველა სესია ერთი შეხებით</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d დღე</item>
+        <item quantity="other">%1$d დღე</item>
+    </plurals>
     <string name="settings_session_cache_size">ზომა</string>
     <string name="settings_session_cache_size_label">სესიების ქეშის ზომა</string>
     <string name="settings_session_cache_empty">ცარიელია</string>
@@ -1754,6 +1763,19 @@
     <string name="component_truncation_row_full_message_hint">ხსნის მთელ შეტყობინებას</string>
     <string name="component_outgoing_message_label">თქვენი შეტყობინება</string>
     <string name="session_list_status_stopped">შეჩერდა</string>
+    <string name="session_list_status_needs_input">საჭიროებს შეყვანას</string>
+    <string name="recents_title">უახლესი</string>
+    <string name="recents_all_sessions_title">ყველა სესია</string>
+    <string name="recents_all_sessions_subtitle">დღეების მიხედვით, ძებნით</string>
+    <string name="recents_earlier">უფრო ადრე</string>
+    <string name="recents_nothing_recent">ბოლო %1$s: არაფერი</string>
+    <string name="recents_widen_window">შეეხეთ „უახლესის“ პერიოდის გასაზრდელად</string>
+    <string name="recents_change_window">შეეხეთ „უახლესის“ პერიოდის შესაცვლელად</string>
+    <string name="recents_remove">„უახლესიდან“ ამოღება</string>
+    <string name="recents_removed_label">ამოღებულია „უახლესიდან“</string>
+    <string name="recents_show_in_recents">„უახლესში“ ჩვენება</string>
+    <string name="recents_removed_snackbar">„%1$s“ ამოღებულია</string>
+    <string name="recents_undo">გაუქმება</string>
     <string name="component_attachment_cancel_upload">%1$s-ის ატვირთვის გაუქმება</string>
     <string name="dictation_cancel_description">კარნახის გაუქმება</string>
     <string name="component_composer_shell_mode">Shell-ის რეჟიმი</string>

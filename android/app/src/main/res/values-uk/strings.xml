@@ -1356,6 +1356,17 @@
     <string name="settings_session_rows_compact_subtitle">Два рядки: назва й час, потім проєкт / worktree</string>
     <string name="settings_session_rows_classic_title">Класичний</string>
     <string name="settings_session_rows_classic_subtitle">Проєкт і worktree в окремих рядках</string>
+    <string name="settings_home_style_title">Стиль головного екрана</string>
+    <string name="settings_home_style_time_ladder_title">За датою</string>
+    <string name="settings_home_style_time_ladder_subtitle">Усі сесії в групах «Нещодавні», «Сьогодні», «Учора» та раніші дні</string>
+    <string name="settings_home_style_recents_title">Нещодавні</string>
+    <string name="settings_home_style_recents_subtitle">Нещодавні сесії та сесії, що чекають на вас; усі сесії — в один дотик</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
     <string name="settings_session_cache_size">Розмір</string>
     <string name="settings_session_cache_size_label">Розмір кешу сесій</string>
     <string name="settings_session_cache_empty">Порожньо</string>
@@ -1950,6 +1961,19 @@
     <string name="component_truncation_row_full_message_hint">Відкриває все повідомлення</string>
     <string name="component_outgoing_message_label">Вихідне повідомлення</string>
     <string name="session_list_status_stopped">Зупинено</string>
+    <string name="session_list_status_needs_input">Чекає на введення</string>
+    <string name="recents_title">Нещодавні</string>
+    <string name="recents_all_sessions_title">Усі сесії</string>
+    <string name="recents_all_sessions_subtitle">За днями, з пошуком</string>
+    <string name="recents_earlier">Раніше</string>
+    <string name="recents_nothing_recent">Нічого за останні %1$s</string>
+    <string name="recents_widen_window">Торкніться, щоб збільшити період «Нещодавніх»</string>
+    <string name="recents_change_window">Торкніться, щоб змінити період «Нещодавніх»</string>
+    <string name="recents_remove">Прибрати з «Нещодавніх»</string>
+    <string name="recents_removed_label">Прибрано з «Нещодавніх»</string>
+    <string name="recents_show_in_recents">Показати в «Нещодавніх»</string>
+    <string name="recents_removed_snackbar">Прибрано: «%1$s»</string>
+    <string name="recents_undo">Скасувати</string>
     <string name="component_attachment_cancel_upload">Скасувати вивантаження %1$s</string>
     <string name="dictation_cancel_description">Скасувати диктування</string>
     <string name="component_composer_shell_mode">Режим shell</string>
