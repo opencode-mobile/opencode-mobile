@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Kaks rida: pealkiri ja aeg, seejärel projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klassikaline</string>
     <string name="settings_session_rows_classic_subtitle">Projekt ja worktree eraldi ridadel</string>
+    <string name="settings_home_style_title">Avalehe stiil</string>
+    <string name="settings_home_style_time_ladder_title">Kuupäeva järgi</string>
+    <string name="settings_home_style_time_ladder_subtitle">Kõik seansid rühmitatuna: Hiljutised, Täna, Eile ja varasemad päevad</string>
+    <string name="settings_home_style_recents_title">Hiljutised</string>
+    <string name="settings_home_style_recents_subtitle">Hiljutised seansid ja sind ootavad seansid, kõik seansid ühe puudutuse kaugusel</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d päev</item>
+        <item quantity="other">%1$d päeva</item>
+    </plurals>
     <string name="settings_session_cache_size">Maht</string>
     <string name="settings_session_cache_size_label">Seansside vahemälu maht</string>
     <string name="settings_session_cache_empty">Tühi</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Saadetud sõnum</string>
     <string name="session_list_status_stopped">Peatatud</string>
+    <string name="session_list_status_needs_input">Ootab sisendit</string>
+    <string name="recents_title">Hiljutised</string>
+    <string name="recents_all_sessions_title">Kõik seansid</string>
+    <string name="recents_all_sessions_subtitle">Päevade kaupa, otsinguga</string>
+    <string name="recents_earlier">Varem</string>
+    <string name="recents_nothing_recent">Viimased %1$s: mitte midagi</string>
+    <string name="recents_widen_window">Puuduta, et pikendada hiljutiste ajavahemikku</string>
+    <string name="recents_change_window">Puuduta, et muuta hiljutiste ajavahemikku</string>
+    <string name="recents_remove">Eemalda hiljutistest</string>
+    <string name="recents_removed_label">Eemaldatud hiljutistest</string>
+    <string name="recents_show_in_recents">Näita hiljutistes</string>
+    <string name="recents_removed_snackbar">„%1$s“ eemaldati</string>
+    <string name="recents_undo">Võta tagasi</string>
     <string name="component_attachment_cancel_upload">Tühista faili %1$s üleslaadimine</string>
     <string name="dictation_cancel_description">Tühista dikteerimine</string>
     <string name="component_composer_shell_mode">Shelli režiim</string>

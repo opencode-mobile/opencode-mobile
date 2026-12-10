@@ -1286,6 +1286,16 @@
     <string name="settings_session_rows_compact_subtitle">Divas rindas: nosaukums un laiks, tad projekts / worktree</string>
     <string name="settings_session_rows_classic_title">Klasisks</string>
     <string name="settings_session_rows_classic_subtitle">Projekts un worktree katrs savā rindā</string>
+    <string name="settings_home_style_title">Sākuma ekrāna stils</string>
+    <string name="settings_home_style_time_ladder_title">Pēc datuma</string>
+    <string name="settings_home_style_time_ladder_subtitle">Visas sesijas, sagrupētas zem Nesenās, Šodien, Vakar un iepriekšējām dienām</string>
+    <string name="settings_home_style_recents_title">Nesenās</string>
+    <string name="settings_home_style_recents_subtitle">Nesenās sesijas un sesijas, kas gaida tevi, un visas sesijas viena pieskāriena attālumā</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="zero">%1$d dienu</item>
+        <item quantity="one">%1$d diena</item>
+        <item quantity="other">%1$d dienas</item>
+    </plurals>
     <string name="settings_session_cache_size">Izmērs</string>
     <string name="settings_session_cache_size_label">Sesiju kešatmiņas izmērs</string>
     <string name="settings_session_cache_empty">Tukša</string>
@@ -1859,6 +1869,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Izsūtāmā ziņa</string>
     <string name="session_list_status_stopped">Apturēts</string>
+    <string name="session_list_status_needs_input">Gaida ievadi</string>
+    <string name="recents_title">Nesenās</string>
+    <string name="recents_all_sessions_title">Visas sesijas</string>
+    <string name="recents_all_sessions_subtitle">Pa dienām, ar meklēšanu</string>
+    <string name="recents_earlier">Agrāk</string>
+    <string name="recents_nothing_recent">Pēdējās %1$s: nekā nav</string>
+    <string name="recents_widen_window">Pieskaries, lai paildzinātu nesenības periodu</string>
+    <string name="recents_change_window">Pieskaries, lai mainītu nesenības periodu</string>
+    <string name="recents_remove">Noņemt no Nesenajām</string>
+    <string name="recents_removed_label">Noņemta no Nesenajām</string>
+    <string name="recents_show_in_recents">Rādīt Nesenajās</string>
+    <string name="recents_removed_snackbar">Noņemta “%1$s”</string>
+    <string name="recents_undo">Atsaukt</string>
     <string name="component_attachment_cancel_upload">Atcelt faila %1$s augšupielādi</string>
     <string name="dictation_cancel_description">Atcelt diktēšanu</string>
     <string name="component_composer_shell_mode">Shell režīms</string>

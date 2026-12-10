@@ -1142,6 +1142,14 @@
     <string name="settings_session_rows_compact_subtitle">两行：标题和时间，然后是项目 / worktree</string>
     <string name="settings_session_rows_classic_title">经典</string>
     <string name="settings_session_rows_classic_subtitle">项目和 worktree 各占一行</string>
+    <string name="settings_home_style_title">主页样式</string>
+    <string name="settings_home_style_time_ladder_title">按日期</string>
+    <string name="settings_home_style_time_ladder_subtitle">所有会话，按最近、今天、昨天和更早日期分组</string>
+    <string name="settings_home_style_recents_title">最近</string>
+    <string name="settings_home_style_recents_subtitle">最近的会话和等你处理的会话，轻点一下即可查看所有会话</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="settings_session_cache_size">大小</string>
     <string name="settings_session_cache_size_label">会话缓存大小</string>
     <string name="settings_session_cache_empty">空</string>
@@ -1661,6 +1669,19 @@
     </plurals>
     <string name="component_outgoing_message_label">发出的消息</string>
     <string name="session_list_status_stopped">已停止</string>
+    <string name="session_list_status_needs_input">需要输入</string>
+    <string name="recents_title">最近</string>
+    <string name="recents_all_sessions_title">所有会话</string>
+    <string name="recents_all_sessions_subtitle">按天分组，可搜索</string>
+    <string name="recents_earlier">更早</string>
+    <string name="recents_nothing_recent">过去 %1$s内没有会话</string>
+    <string name="recents_widen_window">轻点以扩大“最近”时间范围</string>
+    <string name="recents_change_window">轻点以更改“最近”时间范围</string>
+    <string name="recents_remove">从“最近”中移除</string>
+    <string name="recents_removed_label">已从“最近”中移除</string>
+    <string name="recents_show_in_recents">在“最近”中显示</string>
+    <string name="recents_removed_snackbar">已移除“%1$s”</string>
+    <string name="recents_undo">撤销</string>
     <string name="component_attachment_cancel_upload">取消上传 %1$s</string>
     <string name="dictation_cancel_description">取消听写</string>
     <string name="component_composer_shell_mode">Shell 模式</string>

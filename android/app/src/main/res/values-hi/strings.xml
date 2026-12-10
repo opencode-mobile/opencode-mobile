@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">दो पंक्तियाँ: शीर्षक और समय, फिर प्रोजेक्ट / worktree</string>
     <string name="settings_session_rows_classic_title">क्लासिक</string>
     <string name="settings_session_rows_classic_subtitle">प्रोजेक्ट और worktree अलग-अलग पंक्तियों में</string>
+    <string name="settings_home_style_title">होम की शैली</string>
+    <string name="settings_home_style_time_ladder_title">तारीख के अनुसार</string>
+    <string name="settings_home_style_time_ladder_subtitle">सभी सेशन, हाल के, आज, कल और पिछले दिनों में समूहित</string>
+    <string name="settings_home_style_recents_title">हाल के</string>
+    <string name="settings_home_style_recents_subtitle">हाल के सेशन और आपका इंतज़ार कर रहे सेशन, सभी सेशन बस एक टैप दूर</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
     <string name="settings_session_cache_size">आकार</string>
     <string name="settings_session_cache_size_label">सेशन कैश का आकार</string>
     <string name="settings_session_cache_empty">खाली</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">भेजा जा रहा संदेश</string>
     <string name="session_list_status_stopped">रुका हुआ</string>
+    <string name="session_list_status_needs_input">इनपुट चाहिए</string>
+    <string name="recents_title">हाल के</string>
+    <string name="recents_all_sessions_title">सभी सेशन</string>
+    <string name="recents_all_sessions_subtitle">दिन के अनुसार, खोज के साथ</string>
+    <string name="recents_earlier">इससे पहले</string>
+    <string name="recents_nothing_recent">पिछले %1$s में कुछ नहीं</string>
+    <string name="recents_widen_window">हाल की अवधि बढ़ाने के लिए टैप करें</string>
+    <string name="recents_change_window">हाल की अवधि बदलने के लिए टैप करें</string>
+    <string name="recents_remove">“हाल के” से हटाएँ</string>
+    <string name="recents_removed_label">“हाल के” से हटाया गया</string>
+    <string name="recents_show_in_recents">“हाल के” में दिखाएँ</string>
+    <string name="recents_removed_snackbar">“%1$s” हटाया गया</string>
+    <string name="recents_undo">पूर्ववत</string>
     <string name="component_attachment_cancel_upload">%1$s का अपलोड रद्द करें</string>
     <string name="dictation_cancel_description">डिक्टेशन रद्द करें</string>
     <string name="component_composer_shell_mode">शेल मोड</string>

@@ -62,6 +62,7 @@ enum class ComponentGalleryEntryId {
     FilterTabs,
     TextSizeSlider,
     MenuChip,
+    ChipRows,
     ActionPill,
     ActionTile,
     FloatingPill,
@@ -168,7 +169,15 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.MenuChip,
             title = "Menu Chip",
-            description = "Capsule that shows a filter's current choice and opens a menu of the others, such as a search scope.",
+            description =
+                "Capsule that shows a filter's current choice and opens a menu of the others, such as a search scope, " +
+                    "turns a filter on and off, or is one option of a single choice.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ChipRows,
+            title = "Chip Rows",
+            description = "Choice chips in two balanced rows that scroll sideways together, such as project filters.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
@@ -494,7 +503,9 @@ val ComponentGalleryEntries =
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.SessionList,
             title = "Session List",
-            description = "Cross-project recent sessions with status and relative time.",
+            description =
+                "Cross-project sessions with status and relative time: time ladder, Recents with swipe to " +
+                    "remove (OpenCodeSwipeToRemove), and All sessions.",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(

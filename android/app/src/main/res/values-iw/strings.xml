@@ -1286,6 +1286,16 @@
     <string name="settings_session_rows_compact_subtitle">שתי שורות: כותרת ושעה, ואז פרויקט / worktree</string>
     <string name="settings_session_rows_classic_title">קלאסי</string>
     <string name="settings_session_rows_classic_subtitle">פרויקט ו-worktree בשורות נפרדות</string>
+    <string name="settings_home_style_title">סגנון מסך הבית</string>
+    <string name="settings_home_style_time_ladder_title">לפי תאריך</string>
+    <string name="settings_home_style_time_ladder_subtitle">כל ההפעלות, מקובצות תחת אחרונות, היום, אתמול וימים קודמים</string>
+    <string name="settings_home_style_recents_title">אחרונות</string>
+    <string name="settings_home_style_recents_subtitle">הפעלות אחרונות והפעלות שממתינות לך, וכל ההפעלות במרחק הקשה אחת</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">יום אחד</item>
+        <item quantity="two">יומיים</item>
+        <item quantity="other">%1$d ימים</item>
+    </plurals>
     <string name="settings_session_cache_size">גודל</string>
     <string name="settings_session_cache_size_label">גודל מטמון ההפעלות</string>
     <string name="settings_session_cache_empty">ריק</string>
@@ -1859,6 +1869,19 @@
     </plurals>
     <string name="component_outgoing_message_label">הודעה יוצאת</string>
     <string name="session_list_status_stopped">נעצרה</string>
+    <string name="session_list_status_needs_input">ממתינה לקלט</string>
+    <string name="recents_title">אחרונות</string>
+    <string name="recents_all_sessions_title">כל ההפעלות</string>
+    <string name="recents_all_sessions_subtitle">לפי יום, עם חיפוש</string>
+    <string name="recents_earlier">קודם לכן</string>
+    <string name="recents_nothing_recent">אין כלום בטווח של %1$s</string>
+    <string name="recents_widen_window">הקש כדי להרחיב את חלון האחרונות</string>
+    <string name="recents_change_window">הקש כדי לשנות את חלון האחרונות</string>
+    <string name="recents_remove">הסר מהאחרונות</string>
+    <string name="recents_removed_label">הוסרה מהאחרונות</string>
+    <string name="recents_show_in_recents">הצג באחרונות</string>
+    <string name="recents_removed_snackbar">״%1$s״ הוסרה</string>
+    <string name="recents_undo">בטל</string>
     <string name="component_attachment_cancel_upload">בטל העלאה של %1$s</string>
     <string name="dictation_cancel_description">בטל הכתבה</string>
     <string name="component_composer_shell_mode">מצב shell</string>

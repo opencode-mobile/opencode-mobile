@@ -1142,6 +1142,14 @@
     <string name="settings_session_rows_compact_subtitle">Dua baris: judul dan waktu, lalu proyek / worktree</string>
     <string name="settings_session_rows_classic_title">Klasik</string>
     <string name="settings_session_rows_classic_subtitle">Proyek dan worktree di barisnya masing-masing</string>
+    <string name="settings_home_style_title">Gaya Beranda</string>
+    <string name="settings_home_style_time_ladder_title">Menurut tanggal</string>
+    <string name="settings_home_style_time_ladder_subtitle">Semua sesi, dikelompokkan dalam Terbaru, Hari ini, Kemarin, dan hari-hari sebelumnya</string>
+    <string name="settings_home_style_recents_title">Terbaru</string>
+    <string name="settings_home_style_recents_subtitle">Sesi terbaru dan sesi yang menunggu Anda, dengan semua sesi hanya sekali ketuk</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
     <string name="settings_session_cache_size">Ukuran</string>
     <string name="settings_session_cache_size_label">Ukuran Cache Sesi</string>
     <string name="settings_session_cache_empty">Kosong</string>
@@ -1661,6 +1669,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Pesan keluar</string>
     <string name="session_list_status_stopped">Dihentikan</string>
+    <string name="session_list_status_needs_input">Menunggu input</string>
+    <string name="recents_title">Terbaru</string>
+    <string name="recents_all_sessions_title">Semua sesi</string>
+    <string name="recents_all_sessions_subtitle">Per hari, dengan pencarian</string>
+    <string name="recents_earlier">Sebelumnya</string>
+    <string name="recents_nothing_recent">Tidak ada dalam %1$s terakhir</string>
+    <string name="recents_widen_window">Ketuk untuk memperluas Rentang Terbaru</string>
+    <string name="recents_change_window">Ketuk untuk mengubah Rentang Terbaru</string>
+    <string name="recents_remove">Keluarkan dari Terbaru</string>
+    <string name="recents_removed_label">Dikeluarkan dari Terbaru</string>
+    <string name="recents_show_in_recents">Tampilkan di Terbaru</string>
+    <string name="recents_removed_snackbar">“%1$s” dikeluarkan</string>
+    <string name="recents_undo">Urungkan</string>
     <string name="component_attachment_cancel_upload">Batalkan unggahan %1$s</string>
     <string name="dictation_cancel_description">Batalkan dikte</string>
     <string name="component_composer_shell_mode">Mode shell</string>

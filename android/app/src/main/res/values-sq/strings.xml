@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Dy rreshta: titulli dhe ora, pastaj projekti / worktree</string>
     <string name="settings_session_rows_classic_title">Klasik</string>
     <string name="settings_session_rows_classic_subtitle">Projekti dhe worktree në rreshta të veçantë</string>
+    <string name="settings_home_style_title">Stili i ballinës</string>
+    <string name="settings_home_style_time_ladder_title">Sipas datës</string>
+    <string name="settings_home_style_time_ladder_subtitle">Të gjitha sesionet, të grupuara nën Së fundi, Sot, Dje dhe ditët e mëparshme</string>
+    <string name="settings_home_style_recents_title">Së fundi</string>
+    <string name="settings_home_style_recents_subtitle">Sesionet e fundit dhe sesionet që të presin, me të gjitha sesionet me një prekje</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d ditë</item>
+        <item quantity="other">%1$d ditë</item>
+    </plurals>
     <string name="settings_session_cache_size">Madhësia</string>
     <string name="settings_session_cache_size_label">Madhësia e cache së sesioneve</string>
     <string name="settings_session_cache_empty">E zbrazët</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Mesazh dalës</string>
     <string name="session_list_status_stopped">Ndalur</string>
+    <string name="session_list_status_needs_input">Pret përgjigje</string>
+    <string name="recents_title">Së fundi</string>
+    <string name="recents_all_sessions_title">Të gjitha sesionet</string>
+    <string name="recents_all_sessions_subtitle">Sipas ditës, me kërkim</string>
+    <string name="recents_earlier">Më parë</string>
+    <string name="recents_nothing_recent">Asgjë për %1$s</string>
+    <string name="recents_widen_window">Prek për të zgjeruar dritaren e kohës së fundit</string>
+    <string name="recents_change_window">Prek për të ndryshuar dritaren e kohës së fundit</string>
+    <string name="recents_remove">Hiq nga Së fundi</string>
+    <string name="recents_removed_label">U hoq nga Së fundi</string>
+    <string name="recents_show_in_recents">Shfaq te Së fundi</string>
+    <string name="recents_removed_snackbar">U hoq «%1$s»</string>
+    <string name="recents_undo">Zhbëj</string>
     <string name="component_attachment_cancel_upload">Anulo ngarkimin e %1$s</string>
     <string name="dictation_cancel_description">Anulo diktimin</string>
     <string name="component_composer_shell_mode">Mënyra shell</string>

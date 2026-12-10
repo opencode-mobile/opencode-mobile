@@ -1358,6 +1358,17 @@
     <string name="settings_session_rows_compact_subtitle">Dva riadky: názov a čas, potom projekt / worktree</string>
     <string name="settings_session_rows_classic_title">Klasické</string>
     <string name="settings_session_rows_classic_subtitle">Projekt a worktree na vlastných riadkoch</string>
+    <string name="settings_home_style_title">Štýl domovskej obrazovky</string>
+    <string name="settings_home_style_time_ladder_title">Podľa dátumu</string>
+    <string name="settings_home_style_time_ladder_subtitle">Všetky relácie zoskupené pod Nedávne, Dnes, Včera a staršie dni</string>
+    <string name="settings_home_style_recents_title">Nedávne</string>
+    <string name="settings_home_style_recents_subtitle">Nedávne relácie a relácie, ktoré na vás čakajú, a všetky relácie na jedno ťuknutie</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d deň</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dňa</item>
+        <item quantity="other">%1$d dní</item>
+    </plurals>
     <string name="settings_session_cache_size">Veľkosť</string>
     <string name="settings_session_cache_size_label">Veľkosť cache relácií</string>
     <string name="settings_session_cache_empty">Prázdna</string>
@@ -1958,6 +1969,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Odosielaná správa</string>
     <string name="session_list_status_stopped">Zastavená</string>
+    <string name="session_list_status_needs_input">Čaká na vstup</string>
+    <string name="recents_title">Nedávne</string>
+    <string name="recents_all_sessions_title">Všetky relácie</string>
+    <string name="recents_all_sessions_subtitle">Po dňoch, s vyhľadávaním</string>
+    <string name="recents_earlier">Skôr</string>
+    <string name="recents_nothing_recent">Nič za %1$s</string>
+    <string name="recents_widen_window">Ťuknutím rozšírite okno nedávnych</string>
+    <string name="recents_change_window">Ťuknutím zmeníte okno nedávnych</string>
+    <string name="recents_remove">Odstrániť z Nedávnych</string>
+    <string name="recents_removed_label">Odstránené z Nedávnych</string>
+    <string name="recents_show_in_recents">Zobraziť v Nedávnych</string>
+    <string name="recents_removed_snackbar">Odstránené: „%1$s“</string>
+    <string name="recents_undo">Späť</string>
     <string name="component_attachment_cancel_upload">Zrušiť nahrávanie súboru %1$s</string>
     <string name="dictation_cancel_description">Zrušiť diktovanie</string>
     <string name="component_composer_shell_mode">Režim shellu</string>

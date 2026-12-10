@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Iki setir: ady we wagty, soň taslama / worktree</string>
     <string name="settings_session_rows_classic_title">Klassiki</string>
     <string name="settings_session_rows_classic_subtitle">Taslama we worktree aýry setirlerde</string>
+    <string name="settings_home_style_title">Baş sahypanyň stili</string>
+    <string name="settings_home_style_time_ladder_title">Senesi boýunça</string>
+    <string name="settings_home_style_time_ladder_subtitle">Ähli sessiýalar Soňky, Şu gün, Düýn we öňki günler boýunça toparlanýar</string>
+    <string name="settings_home_style_recents_title">Soňky</string>
+    <string name="settings_home_style_recents_subtitle">Soňky sessiýalar we sizi garaşýan sessiýalar, ähli sessiýalar bir basyşda</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
     <string name="settings_session_cache_size">Ölçegi</string>
     <string name="settings_session_cache_size_label">Sessiýa keşiniň ölçegi</string>
     <string name="settings_session_cache_empty">Boş</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Iberilýän habar</string>
     <string name="session_list_status_stopped">Duruzyldy</string>
+    <string name="session_list_status_needs_input">Jogap garaşýar</string>
+    <string name="recents_title">Soňky</string>
+    <string name="recents_all_sessions_title">Ähli sessiýalar</string>
+    <string name="recents_all_sessions_subtitle">Günler boýunça, gözleg bilen</string>
+    <string name="recents_earlier">Ozalky</string>
+    <string name="recents_nothing_recent">Soňky %1$s içinde hiç zat ýok</string>
+    <string name="recents_widen_window">Soňky wagt aralygyny giňeltmek üçin basyň</string>
+    <string name="recents_change_window">Soňky wagt aralygyny üýtgetmek üçin basyň</string>
+    <string name="recents_remove">“Soňky” sanawyndan aýyryň</string>
+    <string name="recents_removed_label">“Soňky” sanawyndan aýryldy</string>
+    <string name="recents_show_in_recents">“Soňky” sanawynda görkeziň</string>
+    <string name="recents_removed_snackbar">“%1$s” aýryldy</string>
+    <string name="recents_undo">Yza gaýtar</string>
     <string name="component_attachment_cancel_upload">%1$s ýüklemesini elatyr</string>
     <string name="dictation_cancel_description">Sesli ýazmagy ýatyr</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

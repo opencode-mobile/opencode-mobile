@@ -1286,6 +1286,16 @@
     <string name="settings_session_rows_compact_subtitle">Due righe: titolo e ora, poi progetto / worktree</string>
     <string name="settings_session_rows_classic_title">Classico</string>
     <string name="settings_session_rows_classic_subtitle">Progetto e worktree su righe separate</string>
+    <string name="settings_home_style_title">Stile della Home</string>
+    <string name="settings_home_style_time_ladder_title">Per data</string>
+    <string name="settings_home_style_time_ladder_subtitle">Tutte le sessioni, raggruppate in Recenti, Oggi, Ieri e giorni precedenti</string>
+    <string name="settings_home_style_recents_title">Recenti</string>
+    <string name="settings_home_style_recents_subtitle">Sessioni recenti e sessioni che ti aspettano, con tutte le sessioni a un tocco</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d di giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
     <string name="settings_session_cache_size">Dimensione</string>
     <string name="settings_session_cache_size_label">Dimensione della cache delle sessioni</string>
     <string name="settings_session_cache_empty">Vuota</string>
@@ -1859,6 +1869,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Messaggio in uscita</string>
     <string name="session_list_status_stopped">Interrotto</string>
+    <string name="session_list_status_needs_input">In attesa di risposta</string>
+    <string name="recents_title">Recenti</string>
+    <string name="recents_all_sessions_title">Tutte le sessioni</string>
+    <string name="recents_all_sessions_subtitle">Per giorno, con ricerca</string>
+    <string name="recents_earlier">Precedenti</string>
+    <string name="recents_nothing_recent">Niente da %1$s</string>
+    <string name="recents_widen_window">Tocca per ampliare la finestra dei recenti</string>
+    <string name="recents_change_window">Tocca per cambiare la finestra dei recenti</string>
+    <string name="recents_remove">Rimuovi da Recenti</string>
+    <string name="recents_removed_label">Rimossa da Recenti</string>
+    <string name="recents_show_in_recents">Mostra in Recenti</string>
+    <string name="recents_removed_snackbar">«%1$s» rimossa</string>
+    <string name="recents_undo">Annulla</string>
     <string name="component_attachment_cancel_upload">Annulla caricamento di %1$s</string>
     <string name="dictation_cancel_description">Annulla dettatura</string>
     <string name="component_composer_shell_mode">Modalità shell</string>

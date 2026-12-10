@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Երկու տող՝ վերնագիր և ժամանակ, ապա նախագիծ / worktree</string>
     <string name="settings_session_rows_classic_title">Դասական</string>
     <string name="settings_session_rows_classic_subtitle">Նախագիծը և worktree-ն առանձին տողերում</string>
+    <string name="settings_home_style_title">Գլխավոր էջի ոճ</string>
+    <string name="settings_home_style_time_ladder_title">Ըստ ամսաթվի</string>
+    <string name="settings_home_style_time_ladder_subtitle">Բոլոր նիստերը՝ խմբավորված Վերջինները, Այսօր, Երեկ և ավելի վաղ օրեր բաժիններում</string>
+    <string name="settings_home_style_recents_title">Վերջինները</string>
+    <string name="settings_home_style_recents_subtitle">Վերջին նիստերը և ձեզ սպասող նիստերը, իսկ Բոլոր նիստերը՝ մեկ հպումով</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d օր</item>
+        <item quantity="other">%1$d օր</item>
+    </plurals>
     <string name="settings_session_cache_size">Չափ</string>
     <string name="settings_session_cache_size_label">Նիստերի քեշի չափը</string>
     <string name="settings_session_cache_empty">Դատարկ</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Ուղարկվող հաղորդագրություն</string>
     <string name="session_list_status_stopped">Կանգնեցված է</string>
+    <string name="session_list_status_needs_input">Սպասում է ձեր պատասխանին</string>
+    <string name="recents_title">Վերջինները</string>
+    <string name="recents_all_sessions_title">Բոլոր նիստերը</string>
+    <string name="recents_all_sessions_subtitle">Ըստ օրերի, որոնումով</string>
+    <string name="recents_earlier">Ավելի վաղ</string>
+    <string name="recents_nothing_recent">Վերջին %1$s՝ ոչինչ</string>
+    <string name="recents_widen_window">Հպեք՝ վերջինների ժամանակահատվածը մեծացնելու համար</string>
+    <string name="recents_change_window">Հպեք՝ վերջինների ժամանակահատվածը փոխելու համար</string>
+    <string name="recents_remove">Հեռացնել Վերջիններից</string>
+    <string name="recents_removed_label">Հեռացված է Վերջիններից</string>
+    <string name="recents_show_in_recents">Ցույց տալ Վերջիններում</string>
+    <string name="recents_removed_snackbar">Հեռացվեց «%1$s»</string>
+    <string name="recents_undo">Հետարկել</string>
     <string name="component_attachment_cancel_upload">Չեղարկել %1$s-ի վերբեռնումը</string>
     <string name="dictation_cancel_description">Չեղարկել թելադրումը</string>
     <string name="component_composer_shell_mode">Shell ռեժիմ</string>

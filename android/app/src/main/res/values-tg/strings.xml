@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Ду сатр: унвон ва вақт, баъд лоиҳа / worktree</string>
     <string name="settings_session_rows_classic_title">Классикӣ</string>
     <string name="settings_session_rows_classic_subtitle">Лоиҳа ва worktree дар сатрҳои алоҳида</string>
+    <string name="settings_home_style_title">Услуби саҳифаи асосӣ</string>
+    <string name="settings_home_style_time_ladder_title">Аз рӯи сана</string>
+    <string name="settings_home_style_time_ladder_subtitle">Ҳамаи сессияҳо, гурӯҳбандӣ дар Охирин, Имрӯз, Дирӯз ва рӯзҳои пешин</string>
+    <string name="settings_home_style_recents_title">Охирин</string>
+    <string name="settings_home_style_recents_subtitle">Сессияҳои охирин ва сессияҳое, ки шуморо интизоранд; ҳамаи сессияҳо бо як ламс</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d рӯз</item>
+        <item quantity="other">%1$d рӯз</item>
+    </plurals>
     <string name="settings_session_cache_size">Андоза</string>
     <string name="settings_session_cache_size_label">Андозаи кеши сессияҳо</string>
     <string name="settings_session_cache_empty">Холӣ</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Паёми фиристодашаванда</string>
     <string name="session_list_status_stopped">Боздошта шуд</string>
+    <string name="session_list_status_needs_input">Вуруд лозим аст</string>
+    <string name="recents_title">Охирин</string>
+    <string name="recents_all_sessions_title">Ҳамаи сессияҳо</string>
+    <string name="recents_all_sessions_subtitle">Аз рӯи рӯз, бо ҷустуҷӯ</string>
+    <string name="recents_earlier">Пештар</string>
+    <string name="recents_nothing_recent">Дар давоми охирин %1$s чизе нест</string>
+    <string name="recents_widen_window">Барои дароз кардани фосилаи охирин зер кунед</string>
+    <string name="recents_change_window">Барои тағйир додани фосилаи охирин зер кунед</string>
+    <string name="recents_remove">Хориҷ кардан аз «Охирин»</string>
+    <string name="recents_removed_label">Аз «Охирин» хориҷ шуд</string>
+    <string name="recents_show_in_recents">Нишон додан дар «Охирин»</string>
+    <string name="recents_removed_snackbar">«%1$s» хориҷ шуд</string>
+    <string name="recents_undo">Бекор кардан</string>
     <string name="component_attachment_cancel_upload">Бекор кардани фиристодани %1$s</string>
     <string name="dictation_cancel_description">Бекор кардани вурудоти овозӣ</string>
     <string name="component_composer_shell_mode">Ҳолати shell</string>

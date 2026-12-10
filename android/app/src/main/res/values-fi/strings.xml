@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Kaksi riviä: otsikko ja aika, sitten projekti / worktree</string>
     <string name="settings_session_rows_classic_title">Klassinen</string>
     <string name="settings_session_rows_classic_subtitle">Projekti ja worktree omilla riveillään</string>
+    <string name="settings_home_style_title">Kotinäkymän tyyli</string>
+    <string name="settings_home_style_time_ladder_title">Päivämäärän mukaan</string>
+    <string name="settings_home_style_time_ladder_subtitle">Kaikki istunnot ryhmiteltyinä: Viimeaikaiset, Tänään, Eilen ja aiemmat päivät</string>
+    <string name="settings_home_style_recents_title">Viimeaikaiset</string>
+    <string name="settings_home_style_recents_subtitle">Viimeaikaiset istunnot ja sinua odottavat istunnot, kaikki istunnot yhden napautuksen päässä</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
     <string name="settings_session_cache_size">Koko</string>
     <string name="settings_session_cache_size_label">Istuntovälimuistin koko</string>
     <string name="settings_session_cache_empty">Tyhjä</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Lähtevä viesti</string>
     <string name="session_list_status_stopped">Pysäytetty</string>
+    <string name="session_list_status_needs_input">Odottaa syötettä</string>
+    <string name="recents_title">Viimeaikaiset</string>
+    <string name="recents_all_sessions_title">Kaikki istunnot</string>
+    <string name="recents_all_sessions_subtitle">Päivittäin, haulla</string>
+    <string name="recents_earlier">Aiemmin</string>
+    <string name="recents_nothing_recent">Viimeiset %1$s: ei mitään</string>
+    <string name="recents_widen_window">Napauta pidentääksesi viimeaikaisten aikaikkunaa</string>
+    <string name="recents_change_window">Napauta muuttaaksesi viimeaikaisten aikaikkunaa</string>
+    <string name="recents_remove">Poista viimeaikaisista</string>
+    <string name="recents_removed_label">Poistettu viimeaikaisista</string>
+    <string name="recents_show_in_recents">Näytä viimeaikaisissa</string>
+    <string name="recents_removed_snackbar">”%1$s” poistettu</string>
+    <string name="recents_undo">Kumoa</string>
     <string name="component_attachment_cancel_upload">Peruuta tiedoston %1$s lähetys</string>
     <string name="dictation_cancel_description">Peruuta sanelu</string>
     <string name="component_composer_shell_mode">Shell-tila</string>

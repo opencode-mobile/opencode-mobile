@@ -1358,6 +1358,17 @@
     <string name="settings_session_rows_compact_subtitle">Dvi eilutės: pavadinimas ir laikas, tada projektas / worktree</string>
     <string name="settings_session_rows_classic_title">Klasikinis</string>
     <string name="settings_session_rows_classic_subtitle">Projektas ir worktree atskirose eilutėse</string>
+    <string name="settings_home_style_title">Pradžios stilius</string>
+    <string name="settings_home_style_time_ladder_title">Pagal datą</string>
+    <string name="settings_home_style_time_ladder_subtitle">Visos sesijos, sugrupuotos į Naujausi, Šiandien, Vakar ir ankstesnes dienas</string>
+    <string name="settings_home_style_recents_title">Naujausi</string>
+    <string name="settings_home_style_recents_subtitle">Naujausios sesijos ir jūsų laukiančios sesijos, o visos sesijos – vienu palietimu</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d diena</item>
+        <item quantity="few">%1$d dienos</item>
+        <item quantity="many">%1$d dienos</item>
+        <item quantity="other">%1$d dienų</item>
+    </plurals>
     <string name="settings_session_cache_size">Dydis</string>
     <string name="settings_session_cache_size_label">Sesijų talpyklos dydis</string>
     <string name="settings_session_cache_empty">Tuščia</string>
@@ -1958,6 +1969,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Siunčiama žinutė</string>
     <string name="session_list_status_stopped">Sustabdyta</string>
+    <string name="session_list_status_needs_input">Laukia įvesties</string>
+    <string name="recents_title">Naujausi</string>
+    <string name="recents_all_sessions_title">Visos sesijos</string>
+    <string name="recents_all_sessions_subtitle">Pagal dienas, su paieška</string>
+    <string name="recents_earlier">Anksčiau</string>
+    <string name="recents_nothing_recent">Paskutinės %1$s: nieko</string>
+    <string name="recents_widen_window">Bakstelėkite, kad pailgintumėte naujausių laikotarpį</string>
+    <string name="recents_change_window">Bakstelėkite, kad pakeistumėte naujausių laikotarpį</string>
+    <string name="recents_remove">Pašalinti iš „Naujausi“</string>
+    <string name="recents_removed_label">Pašalinta iš „Naujausi“</string>
+    <string name="recents_show_in_recents">Rodyti sąraše „Naujausi“</string>
+    <string name="recents_removed_snackbar">Pašalinta: „%1$s“</string>
+    <string name="recents_undo">Anuliuoti</string>
     <string name="component_attachment_cancel_upload">Atšaukti įkėlimą: %1$s</string>
     <string name="dictation_cancel_description">Atšaukti diktavimą</string>
     <string name="component_composer_shell_mode">Shell režimas</string>

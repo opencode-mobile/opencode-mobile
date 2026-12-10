@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">පේළි දෙකක්: මාතෘකාව සහ වේලාව, ඉන්පසු ව්‍යාපෘතිය / worktree</string>
     <string name="settings_session_rows_classic_title">සම්භාව්‍ය</string>
     <string name="settings_session_rows_classic_subtitle">ව්‍යාපෘතිය සහ worktree වෙන වෙනම පේළිවල</string>
+    <string name="settings_home_style_title">මුල් තිර විලාසය</string>
+    <string name="settings_home_style_time_ladder_title">දිනය අනුව</string>
+    <string name="settings_home_style_time_ladder_subtitle">සියලු සැසි, මෑත, අද, ඊයේ සහ පෙර දින යටතේ කාණ්ඩ කර</string>
+    <string name="settings_home_style_recents_title">මෑත</string>
+    <string name="settings_home_style_recents_subtitle">මෑත සැසි සහ ඔබ එනතුරු සිටින සැසි, සියලු සැසි එක තට්ටුවකින්</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">දින %1$d</item>
+        <item quantity="other">දින %1$d</item>
+    </plurals>
     <string name="settings_session_cache_size">ප්‍රමාණය</string>
     <string name="settings_session_cache_size_label">සැසි හැඹිලි ප්‍රමාණය</string>
     <string name="settings_session_cache_empty">හිස්</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">යවන පණිවිඩය</string>
     <string name="session_list_status_stopped">නතර කළා</string>
+    <string name="session_list_status_needs_input">ආදානය අවශ්‍යයි</string>
+    <string name="recents_title">මෑත</string>
+    <string name="recents_all_sessions_title">සියලු සැසි</string>
+    <string name="recents_all_sessions_subtitle">දිනය අනුව, සෙවීම සමඟ</string>
+    <string name="recents_earlier">පෙර</string>
+    <string name="recents_nothing_recent">පසුගිය %1$s තුළ කිසිවක් නැත</string>
+    <string name="recents_widen_window">මෑත කාල පරාසය දීර්ඝ කිරීමට තට්ටු කරන්න</string>
+    <string name="recents_change_window">මෑත කාල පරාසය වෙනස් කිරීමට තට්ටු කරන්න</string>
+    <string name="recents_remove">මෑත වෙතින් ඉවත් කරන්න</string>
+    <string name="recents_removed_label">මෑත වෙතින් ඉවත් කළා</string>
+    <string name="recents_show_in_recents">මෑත තුළ පෙන්වන්න</string>
+    <string name="recents_removed_snackbar">“%1$s” ඉවත් කළා</string>
+    <string name="recents_undo">අහෝසි කරන්න</string>
     <string name="component_attachment_cancel_upload">%1$s උඩුගත කිරීම අවලංගු කරන්න</string>
     <string name="dictation_cancel_description">කථනයෙන් ලිවීම අවලංගු කරන්න</string>
     <string name="component_composer_shell_mode">shell ප්‍රකාරය</string>

@@ -1142,6 +1142,14 @@
     <string name="settings_session_rows_compact_subtitle">ཐིག་གཉིས། ཁ་བྱང་དང་དུས་ཚོད། དེ་ཤུལ་ལས་ལས་གཞི / worktree</string>
     <string name="settings_session_rows_classic_title">སྔར་སྲོལ།</string>
     <string name="settings_session_rows_classic_subtitle">ལས་གཞི་དང་ worktree ཐིག་སོ་སོ་ལུ།</string>
+    <string name="settings_home_style_title">གདོང་ཤོག་གི་བཟོ་རྣམ།</string>
+    <string name="settings_home_style_time_ladder_title">ཚེས་གྲངས་ལྟར།</string>
+    <string name="settings_home_style_time_ladder_subtitle">ལཱ་ཡུན་ཆ་མཉམ་ ཉེ་ཆར། དེ་རིང་། ཁ་སང་། དང་ ཧེ་མའི་ཉིན་མ་ཚུ་གི་འོག་ལུ་སྡེ་ཚན་བཟོ་ཡོདཔ།</string>
+    <string name="settings_home_style_recents_title">ཉེ་ཆར།</string>
+    <string name="settings_home_style_recents_subtitle">ཉེ་ཆར་གྱི་ལཱ་ཡུན་དང་ ཁྱོད་ལུ་བསྒུག་སྡོད་མི་ལཱ་ཡུན་ཚུ། ལཱ་ཡུན་ཆ་མཉམ་ ཐེངས་གཅིག་ཨེབ་པའི་ཐོག་ལས།</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="other">ཉིན་མ་ %1$d</item>
+    </plurals>
     <string name="settings_session_cache_size">ཚད།</string>
     <string name="settings_session_cache_size_label">ལཱ་ཡུན་གྱི་འདྲ་མཛོད་ཚད།</string>
     <string name="settings_session_cache_empty">སྟོངམ།</string>
@@ -1661,6 +1669,19 @@
     </plurals>
     <string name="component_outgoing_message_label">ཕྱིར་གཏང་གི་འཕྲིན།</string>
     <string name="session_list_status_stopped">བཀག་ཡོད།</string>
+    <string name="session_list_status_needs_input">ཨིན་པུཊི་དགོཔ་ཨིན།</string>
+    <string name="recents_title">ཉེ་ཆར།</string>
+    <string name="recents_all_sessions_title">ལཱ་ཡུན་ཆ་མཉམ།</string>
+    <string name="recents_all_sessions_subtitle">ཉིན་རེ་བཞིན་ འཚོལ་ཞིབ་དང་བཅས།</string>
+    <string name="recents_earlier">ཁ་སྔ་མ་</string>
+    <string name="recents_nothing_recent">ཧེ་མ་ %1$s ནང་ ག་ནི་ཡང་མེད།</string>
+    <string name="recents_widen_window">ཉེ་ཆར་གྱི་དུས་ཡུན་ རྒྱ་བསྐྱེད་ནི་ལུ་ ཨེབ།</string>
+    <string name="recents_change_window">ཉེ་ཆར་གྱི་དུས་ཡུན་ བསྒྱུར་བཅོས་འབད་ནི་ལུ་ ཨེབ།</string>
+    <string name="recents_remove">ཉེ་ཆར་ནང་ལས་བཏོན།</string>
+    <string name="recents_removed_label">ཉེ་ཆར་ནང་ལས་བཏོན་ཡོད།</string>
+    <string name="recents_show_in_recents">ཉེ་ཆར་ནང་སྟོན།</string>
+    <string name="recents_removed_snackbar">“%1$s” བཏོན་ཡོད།</string>
+    <string name="recents_undo">འབད་བཤོལ་འབད།</string>
     <string name="component_attachment_cancel_upload">%1$s ཡར་སྐྱེལ་ཆ་མེད་བཏང་པ།</string>
     <string name="dictation_cancel_description">ཁ་ནང་ཡིག་འབྲི་ཆ་མེད་བཏང་།</string>
     <string name="component_composer_shell_mode">shell ཐབས་ལམ།</string>

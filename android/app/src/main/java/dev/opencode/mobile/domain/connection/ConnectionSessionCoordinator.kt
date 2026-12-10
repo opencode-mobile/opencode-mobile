@@ -8,6 +8,8 @@ import dev.opencode.mobile.domain.event.StreamOccupancy
 import dev.opencode.mobile.domain.event.WorldSignal
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.feedback.FeedbackIdentityStore
+import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.ProjectionCaches
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.model.modelSelectionIdentity
@@ -97,6 +99,8 @@ class ConnectionSessionCoordinator
         private val serverHealthStore: ServerHealthStore,
         /** Unregisters push (#1171) while the profile's server can still be reached. */
         private val pushProfileCleanup: PushProfileCleanup = PushProfileCleanup.None,
+        /** Remove from Recents (#1217) entries, kept per profile. */
+        private val recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
     ) {
         private val mutex = Mutex()
         private val switchGeneration = AtomicLong(0)
@@ -251,6 +255,7 @@ class ConnectionSessionCoordinator
                 }
             }
             projectionCaches.forgetProfile(id)
+            recentsRemovalStore.clear(id)
             try {
                 serverHealthStore.purge(id)
             } catch (cancellation: CancellationException) {

@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">ދެ ލައިން: ސުރުޚީ އަދި ވަގުތު، ދެން ޕްރޮޖެކްޓް / ވޯކްޓްރީ</string>
     <string name="settings_session_rows_classic_title">ކްލާސިކް</string>
     <string name="settings_session_rows_classic_subtitle">ޕްރޮޖެކްޓާއި ވޯކްޓްރީ ވަކިވަކި ލައިންތަކުގައި</string>
+    <string name="settings_home_style_title">ހޯމްގެ ސްޓައިލް</string>
+    <string name="settings_home_style_time_ladder_title">ތާރީޚުގެ ތަރުތީބުން</string>
+    <string name="settings_home_style_time_ladder_subtitle">ހުރިހާ ސެޝަނެއް، ފަހުގެ، މިއަދު، އިއްޔެ އަދި ކުރީގެ ދުވަސްތަކުގެ ދަށުގައި ގްރޫޕްކޮށް</string>
+    <string name="settings_home_style_recents_title">ފަހުގެ</string>
+    <string name="settings_home_style_recents_subtitle">ފަހުގެ ސެޝަންތަކާއި ތިބާއަށް އިންތިޒާރުކުރާ ސެޝަންތައް، ހުރިހާ ސެޝަނެއް އެއް ޓެޕަކުން</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d ދުވަސް</item>
+        <item quantity="other">%1$d ދުވަސް</item>
+    </plurals>
     <string name="settings_session_cache_size">ސައިޒު</string>
     <string name="settings_session_cache_size_label">ސެޝަން ކޭޝްގެ ސައިޒު</string>
     <string name="settings_session_cache_empty">ހުސް</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">ފޮނުވި މެސެޖު</string>
     <string name="session_list_status_stopped">ހުއްޓިފައި</string>
+    <string name="session_list_status_needs_input">އިންޕުޓް ބޭނުންވޭ</string>
+    <string name="recents_title">ފަހުގެ</string>
+    <string name="recents_all_sessions_title">ހުރިހާ ސެޝަނެއް</string>
+    <string name="recents_all_sessions_subtitle">ދުވަހުގެ ތަރުތީބުން، ހޯދުމާއެކު</string>
+    <string name="recents_earlier">ކުރިން</string>
+    <string name="recents_nothing_recent">ފާއިތުވި %1$s ތެރޭ އެއްވެސް ކަމެއް ނެތް</string>
+    <string name="recents_widen_window">ފަހުގެ މުއްދަތު ދިގުކުރަން ފިތާ</string>
+    <string name="recents_change_window">ފަހުގެ މުއްދަތު ބަދަލުކުރަން ފިތާ</string>
+    <string name="recents_remove">ފަހުގެއިން ނައްތާލާ</string>
+    <string name="recents_removed_label">ފަހުގެއިން ނައްތާލެވިފައި</string>
+    <string name="recents_show_in_recents">ފަހުގެ ގައި ދައްކާ</string>
+    <string name="recents_removed_snackbar">“%1$s” ނައްތާލެވިއްޖެ</string>
+    <string name="recents_undo">އަންޑޯ</string>
     <string name="component_attachment_cancel_upload">%1$s ގެ އަޕްލޯޑް ކެންސަލްކުރޭ</string>
     <string name="dictation_cancel_description">ޑިކްޓޭޝަން ކެންސަލްކުރޭ</string>
     <string name="component_composer_shell_mode">ޝެލް މޯޑު</string>

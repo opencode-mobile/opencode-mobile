@@ -37,6 +37,7 @@ struct SettingsView: View {
     @State private var showFollowUpPicker = false
     @State private var showTimelineStylePicker = false
     @State private var showSessionRowsPicker = false
+    @State private var showHomeStylePicker = false
     @State private var themeManager = ThemeManager.shared
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
     @State private var analyticsConsentPreferences = AnalyticsConsentPreferences.shared
@@ -91,35 +92,7 @@ struct SettingsView: View {
             WhatsNewHistoryView()
         }
         .typeErased()
-        .openCodeBottomSheet(
-            isPresented: recentWindowPickerBinding,
-            title: "settings.recent_window.title",
-            scrollTargetID: "hours-\(homeDisplayPreferences.recentWindowHours)"
-        ) {
-            Text("settings.recent_window.message")
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .openCodeBottomSheetContentInset()
-                .padding(.bottom, 8)
-
-            ForEach(HomeSessionLadder.allowedWindowHours, id: \.self) { hours in
-                OpenCodeBottomSheetEntry(
-                    title: Self.recentWindowHoursLabel(hours),
-                    selected: hours == homeDisplayPreferences.recentWindowHours,
-                    action: {
-                        ProductAnalytics.logUserAction(
-                            screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                            actionId: ProductAnalytics.Action.recentWindowSelectHours,
-                            parameters: [ProductAnalytics.Param.hours: String(hours)]
-                        )
-                        homeDisplayPreferences.setRecentWindowHours(hours)
-                        showRecentWindowPicker = false
-                    }
-                )
-                .id("hours-\(hours)")
-            }
-        }
+        .openCodeRecentWindowPicker(isPresented: recentWindowPickerBinding)
         .openCodeBottomSheet(isPresented: $showTimelineStylePicker, title: "settings.timeline_style.title") {
             ForEach(SessionChatTimelineStyle.allCases, id: \.self) { style in
                 OpenCodeBottomSheetEntry(
@@ -152,6 +125,19 @@ struct SettingsView: View {
                         )
                         homeDisplayPreferences.setSessionRowStyle(style)
                         showSessionRowsPicker = false
+                    }
+                )
+            }
+        }
+        .openCodeBottomSheet(isPresented: $showHomeStylePicker, title: "settings.home_style.title") {
+            ForEach(HomeStyle.allCases, id: \.self) { style in
+                OpenCodeBottomSheetEntry(
+                    title: style.settingsTitle,
+                    subtitle: style.settingsSubtitle,
+                    selected: style == homeDisplayPreferences.homeStyle,
+                    action: {
+                        homeDisplayPreferences.setHomeStyle(style)
+                        showHomeStylePicker = false
                     }
                 )
             }
@@ -361,23 +347,6 @@ struct SettingsView: View {
             .padding(.horizontal, 16)
 
             OpenCodeListItem(
-                title: "settings.recent_window.title",
-                subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
-                style: .card,
-                startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
-                action: {
-                    logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                        presentation: ProductAnalytics.Presentation.sheet,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    showRecentWindowPicker = true
-                }
-            )
-            .padding(.horizontal, 16)
-
-            OpenCodeListItem(
                 title: "settings.collapse_tool_calls.title",
                 subtitle: "settings.collapse_tool_calls.subtitle",
                 style: .card,
@@ -452,6 +421,37 @@ struct SettingsView: View {
     private var homeSection: some View {
         Group {
             OpenCodeSectionHeader(title: "settings.section.home")
+
+            OpenCodeListItem(
+                title: "settings.home_style.title",
+                subtitle: homeDisplayPreferences.homeStyle.settingsTitle,
+                style: .card,
+                startDecorator: .icon(.clock, accessibilityLabel: "settings.home_style.title"),
+                accessory: .disclosure,
+                action: { showHomeStylePicker = true }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsHomeStyle")
+
+            // Next to Home style: the window sets what Recent (and the ladder's Recent) holds.
+            OpenCodeListItem(
+                title: "settings.recent_window.title",
+                subtitle: Self.recentWindowHoursLabel(homeDisplayPreferences.recentWindowHours),
+                style: .card,
+                startDecorator: .icon(.list, accessibilityLabel: "settings.recent_window.title"),
+                accessory: .disclosure,
+                action: {
+                    logSettingsAction(ProductAnalytics.Action.settingsOpenRecentWindowPicker)
+                    ProductAnalytics.logScreenView(
+                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
+                        presentation: ProductAnalytics.Presentation.sheet,
+                        trigger: ProductAnalytics.Trigger.present
+                    )
+                    showRecentWindowPicker = true
+                }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsRecentWindow")
 
             OpenCodeListItem(
                 title: "settings.worktrees.title",
@@ -846,9 +846,16 @@ struct SettingsView: View {
         ))
     }
 
-    /// "4 hours" for the Recent Window row and picker.
+    /// "4 hours" or "3 days" for the Recent Window row and picker.
     static func recentWindowHoursLabel(_ hours: Int) -> OpenCodeText {
         let sanitized = HomeSessionLadder.sanitizeWindowHours(hours)
+        if sanitized > 24, sanitized % 24 == 0 {
+            let days = sanitized / 24
+            return OpenCodeText(LocalizedStringResource(
+                "settings.recent_window.days",
+                defaultValue: "\(days) days"
+            ))
+        }
         return OpenCodeText(LocalizedStringResource(
             "settings.recent_window.hours",
             defaultValue: "\(sanitized) hours"
@@ -900,6 +907,22 @@ extension SessionChatTimelineStyle {
         case .standard: "settings.timeline_style.standard.subtitle"
         case .stepRail: "settings.timeline_style.step_rail.subtitle"
         case .activityCard: "settings.timeline_style.activity_card.subtitle"
+        }
+    }
+}
+
+extension HomeStyle {
+    var settingsTitle: OpenCodeText {
+        switch self {
+        case .timeLadder: "settings.home_style.time_ladder.title"
+        case .recents: "settings.home_style.recents.title"
+        }
+    }
+
+    var settingsSubtitle: OpenCodeText {
+        switch self {
+        case .timeLadder: "settings.home_style.time_ladder.subtitle"
+        case .recents: "settings.home_style.recents.subtitle"
         }
     }
 }

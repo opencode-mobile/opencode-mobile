@@ -2,17 +2,20 @@ package dev.opencode.mobile.ui.componentgallery.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.domain.home.RecentWindow
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.theme.LetterAccent
@@ -22,6 +25,7 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.SessionList
 import dev.opencode.mobile.ui.components.SessionListFilterTab
+import dev.opencode.mobile.ui.components.SessionListGrouping
 import dev.opencode.mobile.ui.components.SessionListProjectPickerRows
 import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
@@ -34,6 +38,34 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
     var showProjectPicker by rememberSaveable { mutableStateOf(false) }
     var loadStep by rememberSaveable { mutableStateOf(GalleryScopeLoadStep.None) }
     var classicRows by rememberSaveable { mutableStateOf(false) }
+    // Home style and screen the list draws (#1217), and sessions swiped out of Recents here.
+    var listMode by rememberSaveable { mutableStateOf(SessionListGalleryMode.TimeLadder) }
+    var removedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    // Quiet: every sample idle and days old, so Recents shows its empty state with Earlier rows.
+    var quiet by rememberSaveable { mutableStateOf(false) }
+    val clockEpochMs = remember(listMode, removedIds, quiet) { System.currentTimeMillis() }
+    val samples =
+        remember(listMode, removedIds, clockEpochMs, quiet) {
+            val cutoff = RecentWindow.cutoffEpochMs(RecentWindow.DEFAULT_HOURS, clockEpochMs)
+            val base = if (quiet) sessionListGallerySamples.map(::quietGallerySample) else sessionListGallerySamples
+            base.map { session ->
+                // All sessions labels a removal while the session is in the window.
+                session.copy(removedFromRecents = session.id in removedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
+            }
+        }
+    val grouping =
+        when (listMode) {
+            SessionListGalleryMode.TimeLadder -> SessionListGrouping.TimeLadder
+            SessionListGalleryMode.AllSessions -> SessionListGrouping.AllSessions
+            SessionListGalleryMode.Recents ->
+                SessionListGrouping.Recents(
+                    removedIds = removedIds,
+                    clockEpochMs = clockEpochMs,
+                    onShowAllSessions = { listMode = SessionListGalleryMode.AllSessions },
+                    // OpenCodeSwipeToRemove: swipe a Recent row left.
+                    onRemoveFromRecents = { session -> removedIds = removedIds + session.id },
+                )
+        }
     val filterTabs =
         galleryTabsWithNewProject(
             base =
@@ -47,7 +79,7 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
         )
     Box(modifier = modifier.fillMaxSize()) {
         SessionList(
-            sessions = sessionListGallerySamples,
+            sessions = samples,
             filterTabs = filterTabs,
             selectedFilterId = selectedFilterId,
             onOpenProjectPicker = { showProjectPicker = true },
@@ -57,47 +89,63 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
             onNewSession = {},
             onRetryScopeLoad = { loadStep = GalleryScopeLoadStep.Loading },
             rowStyle = if (classicRows) HomeSessionRowStyle.Classic else HomeSessionRowStyle.Compact,
+            grouping = grouping,
             modifier = Modifier.fillMaxSize(),
         )
-        Row(
+        Column(
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OpenCodeChoiceBadge(
-                label = "1 project",
-                selected = oneProject,
-                onClick = {
-                    oneProject = !oneProject
-                    selectedFilterId =
-                        if (oneProject) {
-                            sessionListGalleryOneProjectFilterTabs.first().id
-                        } else {
-                            SessionListFilterTab.ALL_ID
-                        }
-                    loadStep = GalleryScopeLoadStep.None
-                },
-            )
-            OpenCodeChoiceBadge(
-                label = if (classicRows) "Classic" else "Compact",
-                selected = classicRows,
-                onClick = { classicRows = !classicRows },
-            )
-            OpenCodeChoiceBadge(
-                label = loadStep.label,
-                selected = loadStep != GalleryScopeLoadStep.None,
-                onClick = {
-                    loadStep = loadStep.next()
-                    selectedFilterId =
-                        when {
-                            loadStep != GalleryScopeLoadStep.None -> GALLERY_NEW_PROJECT_WORKTREE
-                            oneProject -> sessionListGalleryOneProjectFilterTabs.first().id
-                            else -> SessionListFilterTab.ALL_ID
-                        }
-                },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OpenCodeChoiceBadge(
+                    label = "1 project",
+                    selected = oneProject,
+                    onClick = {
+                        oneProject = !oneProject
+                        selectedFilterId =
+                            if (oneProject) {
+                                sessionListGalleryOneProjectFilterTabs.first().id
+                            } else {
+                                SessionListFilterTab.ALL_ID
+                            }
+                        loadStep = GalleryScopeLoadStep.None
+                    },
+                )
+                OpenCodeChoiceBadge(
+                    label = if (classicRows) "Classic" else "Compact",
+                    selected = classicRows,
+                    onClick = { classicRows = !classicRows },
+                )
+                OpenCodeChoiceBadge(
+                    label = loadStep.label,
+                    selected = loadStep != GalleryScopeLoadStep.None,
+                    onClick = {
+                        loadStep = loadStep.next()
+                        selectedFilterId =
+                            when {
+                                loadStep != GalleryScopeLoadStep.None -> GALLERY_NEW_PROJECT_WORKTREE
+                                oneProject -> sessionListGalleryOneProjectFilterTabs.first().id
+                                else -> SessionListFilterTab.ALL_ID
+                            }
+                    },
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SessionListGalleryMode.entries.forEach { option ->
+                    OpenCodeChoiceBadge(
+                        label = option.label,
+                        selected = listMode == option,
+                        onClick = { listMode = option },
+                    )
+                }
+                OpenCodeChoiceBadge(label = "Quiet", selected = quiet, onClick = { quiet = !quiet })
+                if (removedIds.isNotEmpty()) {
+                    OpenCodeChoiceBadge(label = "Reset", selected = false, onClick = { removedIds = emptySet() })
+                }
+            }
         }
     }
     OpenCodeBottomSheet(
@@ -124,12 +172,24 @@ private val sessionListGallerySamples: List<SessionListSession>
         val now = System.currentTimeMillis()
         return listOf(
             SessionListSession(
+                id = "session-needs-input",
+                title = "Approve Migration Script",
+                worktree = "/Users/example/api-client",
+                letter = 'A',
+                letterAccent = LetterAccent.Amber,
+                subtitle = "/Users/example/api-client",
+                status = SessionListStatus.NeedsInput,
+                caption = UiText.verbatim("2m ago"),
+                updatedAtEpochMs = now - 2 * 60_000L,
+                projectName = "api-client",
+            ),
+            SessionListSession(
                 id = "session-1",
                 title = "Refactor Navigation",
-                worktree = "/Users/demo/opencode-mobile",
+                worktree = "/Users/example/opencode-mobile",
                 letter = 'O',
                 letterAccent = LetterAccent.Violet,
-                subtitle = "/Users/demo/opencode-mobile",
+                subtitle = "/Users/example/opencode-mobile",
                 status = SessionListStatus.Running,
                 caption = UiText.verbatim("now"),
                 updatedAtEpochMs = now,
@@ -139,10 +199,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-2",
                 title = "Bug: Header Clipping",
-                worktree = "/Users/demo/playground",
+                worktree = "/Users/example/playground",
                 letter = 'P',
                 letterAccent = LetterAccent.Teal,
-                subtitle = "/Users/demo/playground",
+                subtitle = "/Users/example/playground",
                 status = SessionListStatus.Idle,
                 caption = UiText.verbatim("14m ago"),
                 updatedAtEpochMs = now - 14 * 60_000L,
@@ -150,10 +210,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-3",
                 title = "Add Dark Mode Assets",
-                worktree = "/Users/demo/opencode-mobile",
+                worktree = "/Users/example/opencode-mobile",
                 letter = 'O',
                 letterAccent = LetterAccent.Violet,
-                subtitle = "/Users/demo/opencode-mobile",
+                subtitle = "/Users/example/opencode-mobile",
                 status = SessionListStatus.Ready,
                 caption = UiText.verbatim("3h ago"),
                 updatedAtEpochMs = now - 3 * 3_600_000L,
@@ -162,10 +222,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-done",
                 title = "Server Unread: Done",
-                worktree = "/Users/demo/playground",
+                worktree = "/Users/example/playground",
                 letter = 'P',
                 letterAccent = LetterAccent.Teal,
-                subtitle = "/Users/demo/playground",
+                subtitle = "/Users/example/playground",
                 status = SessionListStatus.Done,
                 caption = UiText.verbatim("5m ago"),
                 updatedAtEpochMs = now - 5 * 60_000L,
@@ -173,10 +233,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-failed",
                 title = "Server Unread: Failed",
-                worktree = "/Users/demo/playground",
+                worktree = "/Users/example/playground",
                 letter = 'P',
                 letterAccent = LetterAccent.Teal,
-                subtitle = "/Users/demo/playground",
+                subtitle = "/Users/example/playground",
                 status = SessionListStatus.Failed,
                 caption = UiText.verbatim("8m ago"),
                 updatedAtEpochMs = now - 8 * 60_000L,
@@ -184,10 +244,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-stopped",
                 title = "Server Unread: Stopped",
-                worktree = "/Users/demo/playground",
+                worktree = "/Users/example/playground",
                 letter = 'P',
                 letterAccent = LetterAccent.Teal,
-                subtitle = "/Users/demo/playground",
+                subtitle = "/Users/example/playground",
                 status = SessionListStatus.Stopped,
                 caption = UiText.verbatim("11m ago"),
                 updatedAtEpochMs = now - 11 * 60_000L,
@@ -195,10 +255,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-retry",
                 title = "Retry Provider Error",
-                worktree = "/Users/demo/opencode-mobile",
+                worktree = "/Users/example/opencode-mobile",
                 letter = 'O',
                 letterAccent = LetterAccent.Violet,
-                subtitle = "/Users/demo/opencode-mobile",
+                subtitle = "/Users/example/opencode-mobile",
                 status = SessionListStatus.Retrying,
                 caption = UiText.verbatim("now"),
                 updatedAtEpochMs = now,
@@ -209,10 +269,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-stale",
                 title = "Cached Working Session",
-                worktree = "/Users/demo/opencode-mobile",
+                worktree = "/Users/example/opencode-mobile",
                 letter = 'O',
                 letterAccent = LetterAccent.Violet,
-                subtitle = "/Users/demo/opencode-mobile",
+                subtitle = "/Users/example/opencode-mobile",
                 status = SessionListStatus.Running,
                 statusStale = true,
                 caption = UiText.verbatim("now"),
@@ -221,10 +281,10 @@ private val sessionListGallerySamples: List<SessionListSession>
             SessionListSession(
                 id = "session-4",
                 title = "Review Session List",
-                worktree = "/Users/demo/api-client",
+                worktree = "/Users/example/api-client",
                 letter = 'A',
                 letterAccent = LetterAccent.Amber,
-                subtitle = "/Users/demo/api-client",
+                subtitle = "/Users/example/api-client",
                 status = SessionListStatus.Running,
                 caption = UiText.verbatim("2d ago"),
                 updatedAtEpochMs = now - 2 * 86_400_000L,
@@ -232,28 +292,51 @@ private val sessionListGallerySamples: List<SessionListSession>
         )
     }
 
+/** [session] as a quiet scope has it: idle and four days older, so nothing is recent. */
+private fun quietGallerySample(session: SessionListSession): SessionListSession =
+    session.copy(
+        status = SessionListStatus.Idle,
+        isBusy = false,
+        isUnseenFinish = false,
+        statusStale = false,
+        retryAttempt = null,
+        updatedAtEpochMs = session.updatedAtEpochMs?.minus(GALLERY_QUIET_AGE_MS),
+        caption = UiText.verbatim("4d ago"),
+    )
+
+private const val GALLERY_QUIET_AGE_MS = 4 * 86_400_000L
+
 private val sessionListGalleryFilterTabs =
     listOf(
         SessionListFilterTab.all(projectCount = 3, hasSessions = true),
         SessionListFilterTab.project(
-            worktree = "/Users/demo/opencode-mobile",
+            worktree = "/Users/example/opencode-mobile",
             title = "opencode-mobile",
             hasSessions = true,
         ),
-        SessionListFilterTab.project(worktree = "/Users/demo/playground", title = "playground", hasSessions = true),
-        SessionListFilterTab.project(worktree = "/Users/demo/api-client", title = "api-client", hasSessions = true),
+        SessionListFilterTab.project(worktree = "/Users/example/playground", title = "playground", hasSessions = true),
+        SessionListFilterTab.project(worktree = "/Users/example/api-client", title = "api-client", hasSessions = true),
     )
 
 private val sessionListGalleryOneProjectFilterTabs =
     listOf(
         SessionListFilterTab.project(
-            worktree = "/Users/demo/opencode-mobile",
+            worktree = "/Users/example/opencode-mobile",
             title = "opencode-mobile",
             hasSessions = true,
         ),
     )
 
-internal const val GALLERY_NEW_PROJECT_WORKTREE = "/Users/demo/new-project"
+internal const val GALLERY_NEW_PROJECT_WORKTREE = "/Users/example/new-project"
+
+/** Home style and screen the gallery's list draws (#1217). */
+private enum class SessionListGalleryMode(
+    val label: String,
+) {
+    TimeLadder("Ladder"),
+    Recents("Recents"),
+    AllSessions("All sessions"),
+}
 
 /** Gallery cycle through a new project's first-load states. */
 internal enum class GalleryScopeLoadStep(

@@ -13,6 +13,7 @@ import dev.opencode.mobile.domain.event.sessionMoved
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeScope
+import dev.opencode.mobile.domain.home.RecentWindow
 import dev.opencode.mobile.domain.live.HomeSessionPaging
 import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionListSnapshot
@@ -20,6 +21,7 @@ import dev.opencode.mobile.domain.live.SessionLiveStore
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
@@ -105,6 +107,8 @@ internal class HomeProjectList(
     /** A probe answered; capabilities other regions wait for may have changed. */
     private val onProbed: () -> Unit,
     private val onChange: (HomeProjectListState) -> Unit,
+    /** Wall clock for the Recents in-window fill (#1217). */
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     var state = HomeProjectListState()
         private set
@@ -117,6 +121,16 @@ internal class HomeProjectList(
     var homeRowsDispatcher: CoroutineDispatcher = Dispatchers.Default
 
     private var loadMoreJob: Job? = null
+
+    /** The running load-more's generation; a stop or a newer load-more moves it on. */
+    private var loadMoreGeneration = 0L
+    private var loadMoreRunning = false
+
+    /** Latest live list of each directory paging tracks, for the Recents in-window fill. */
+    private val latestSnapshots = mutableMapOf<String, SessionListSnapshot>()
+
+    /** Recents style: sessions each directory had loaded when its last in-window fill started. */
+    private val recentsFillCounts = mutableMapOf<String, Int>()
 
     /** Identifies the newest [load]; an older one stops at its next check. */
     private var currentLoad = 0L
@@ -238,10 +252,17 @@ internal class HomeProjectList(
         }
     }
 
-    fun consumePendingOpenSession() {
+    /**
+     * Takes [target] when it is still the pending open; false once another screen took it. Home
+     * and All sessions both watch it, and both can be composed during a transition.
+     */
+    fun consumePendingOpenSession(target: SessionOpenTarget): Boolean {
+        val loaded = content as? MainScreenUiState.Loaded ?: return false
+        if (loaded.pendingOpenSession != target) return false
         updateContent { state ->
             if (state is MainScreenUiState.Loaded) state.copy(pendingOpenSession = null) else state
         }
+        return true
     }
 
     fun requestScope(request: HomeScopeRequest) {
@@ -417,6 +438,10 @@ internal class HomeProjectList(
     fun stopLiveObservations() {
         loadMoreJob?.cancel()
         loadMoreJob = null
+        loadMoreGeneration += 1
+        loadMoreRunning = false
+        latestSnapshots.clear()
+        recentsFillCounts.clear()
         updatePaging { it.copy(loadingMoreScopeId = null) }
         updatePaging { it.copy(moreSessionDirectories = emptySet()) }
         liveObservationJobs.forEach { it.cancel() }
@@ -463,11 +488,34 @@ internal class HomeProjectList(
             val more = paging.moreSessionDirectories
             paging.copy(moreSessionDirectories = if (snapshot.hasMore && !snapshot.loadFailed) more + directory else more - directory)
         }
+        latestSnapshots[directory] = snapshot
+        fillRecentWindow()
     }
 
     /** Directories whose lists stopped; paging forgets them. */
     fun dropMoreSessions(stopped: Set<String>) {
         updatePaging { it.copy(moreSessionDirectories = it.moreSessionDirectories - stopped) }
+        latestSnapshots.keys.removeAll(stopped)
+        recentsFillCounts.keys.removeAll(stopped)
+    }
+
+    /**
+     * Recents style (#1217): grows each tracked directory's window while its oldest loaded session
+     * is still inside the Recent window, so Recent lists every in-window session without the user
+     * scrolling (Recent has no load-more footer, and this fill shows none). Bounded by
+     * [HomeSessionPaging.recentsWindowNeedsMore]. Runs again when a fill ends.
+     */
+    fun fillRecentWindow() {
+        if (HomeDisplayPreferences.homeStyle != HomeStyle.Recents || loadMoreRunning) return
+        val cutoff = RecentWindow.cutoffEpochMs(HomeDisplayPreferences.recentWindowHours, now())
+        val directories =
+            latestSnapshots
+                .filter { (directory, snapshot) ->
+                    HomeSessionPaging.recentsWindowNeedsMore(snapshot, recentsFillCounts[directory], cutoff)
+                }.keys
+                .sorted()
+        directories.forEach { directory -> recentsFillCounts[directory] = latestSnapshots.getValue(directory).sessions.size }
+        startLoadMore(directories, footerScopeId = null)
     }
 
     /** Whether a directory of [scopeId] in [moreSessionDirectories] has older sessions to load. */
@@ -488,10 +536,20 @@ internal class HomeProjectList(
         scopeId: String,
         worktreesEnabled: Boolean,
     ) {
-        if (loadMoreJob?.isActive == true) return
+        if (loadMoreRunning) return
         val directories = scopeDirectories(scopeId, worktreesEnabled).filter { it in state.paging.moreSessionDirectories }
-        if (directories.isEmpty()) return
-        updatePaging { it.copy(loadingMoreScopeId = scopeId) }
+        startLoadMore(directories, footerScopeId = scopeId)
+    }
+
+    /** Lists one more page of [directories]; [footerScopeId] shows the loading footer, null hides it. */
+    private fun startLoadMore(
+        directories: List<String>,
+        footerScopeId: String?,
+    ) {
+        if (loadMoreRunning || directories.isEmpty()) return
+        val generation = ++loadMoreGeneration
+        loadMoreRunning = true
+        updatePaging { it.copy(loadingMoreScopeId = footerScopeId) }
         loadMoreJob =
             scope.launch {
                 try {
@@ -499,8 +557,13 @@ internal class HomeProjectList(
                         directories.forEach { directory -> launch { sessionLiveStore.loadMore(directory) } }
                     }
                 } finally {
-                    updatePaging { it.copy(loadingMoreScopeId = null) }
+                    if (generation == loadMoreGeneration) {
+                        loadMoreRunning = false
+                        updatePaging { it.copy(loadingMoreScopeId = null) }
+                    }
                 }
+                // Reached only when the load ended normally: the Recents fill may want one more page.
+                if (generation == loadMoreGeneration) fillRecentWindow()
             }
     }
 

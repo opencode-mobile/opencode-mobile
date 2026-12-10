@@ -1288,7 +1288,7 @@
     <string name="settings_github_issue_subtitle">Post it yourself under your GitHub account</string>
     <string name="settings_hide_user_directory_title">Hide User Directory</string>
     <string name="settings_hide_user_directory_subtitle">Show ~/Projects/… instead of /Users/you/Projects/…</string>
-    <string name="settings_recent_window_title">Recent Window</string>
+    <string name="settings_recent_window_title">Recent window</string>
     <string name="settings_recent_window_message">Sessions stay in Recent while Running or Ready, or when updated within this window.</string>
     <plurals name="settings_recent_window_hours">
         <item quantity="one">%1$d hour</item>
@@ -1319,6 +1319,15 @@
     <string name="settings_session_rows_compact_subtitle">Two lines: title and time, then project / worktree</string>
     <string name="settings_session_rows_classic_title">Classic</string>
     <string name="settings_session_rows_classic_subtitle">Project and worktree on their own lines</string>
+    <string name="settings_home_style_title">Home style</string>
+    <string name="settings_home_style_time_ladder_title">By date</string>
+    <string name="settings_home_style_time_ladder_subtitle">Every session, grouped under Recent, Today, Yesterday and earlier days</string>
+    <string name="settings_home_style_recents_title">Recents</string>
+    <string name="settings_home_style_recents_subtitle">Recent sessions and sessions waiting on you, with All sessions a tap away</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="settings_session_cache_size">Size</string>
     <string name="settings_session_cache_size_label">Session Cache Size</string>
     <string name="settings_session_cache_empty">Empty</string>
@@ -1965,6 +1974,24 @@
     </plurals>
     <string name="component_outgoing_message_label">Outgoing message</string>
     <string name="session_list_status_stopped">Stopped</string>
+    <string name="session_list_status_needs_input">Needs input</string>
+    <string name="recents_title">Recent</string>
+    <string name="recents_all_sessions_title">All sessions</string>
+    <!-- Subtitle of the All sessions row at the end of the Recent list. -->
+    <string name="recents_all_sessions_subtitle">By day, with search</string>
+    <!-- Section header above older sessions when nothing is recent. -->
+    <string name="recents_earlier">Earlier</string>
+    <!-- Placeholder row when Recent is empty. %1$s is the Recent window, such as "24 hours" or "3 days". -->
+    <string name="recents_nothing_recent">Nothing in the last %1$s</string>
+    <!-- Subtitle of the placeholder row when Recent is empty: tapping it opens the Recent window picker to choose a longer window. -->
+    <string name="recents_widen_window">Tap to widen the Recent window</string>
+    <!-- Subtitle of the placeholder row when Recent is empty and the Recent window is already the longest option. -->
+    <string name="recents_change_window">Tap to change the Recent window</string>
+    <string name="recents_remove">Remove from Recents</string>
+    <string name="recents_removed_label">Removed from Recents</string>
+    <string name="recents_show_in_recents">Show in Recents</string>
+    <string name="recents_removed_snackbar">Removed “%1$s”</string>
+    <string name="recents_undo">Undo</string>
     <!-- %1$s is the file name. -->
     <string name="component_attachment_cancel_upload">Cancel upload of %1$s</string>
     <string name="dictation_cancel_description">Cancel dictation</string>

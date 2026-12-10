@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">دو لائنیں: عنوان اور وقت، پھر پروجیکٹ / ورک ٹری</string>
     <string name="settings_session_rows_classic_title">کلاسک</string>
     <string name="settings_session_rows_classic_subtitle">پروجیکٹ اور ورک ٹری الگ الگ لائنوں پر</string>
+    <string name="settings_home_style_title">ہوم کا انداز</string>
+    <string name="settings_home_style_time_ladder_title">تاریخ کے لحاظ سے</string>
+    <string name="settings_home_style_time_ladder_subtitle">تمام سیشنز، حالیہ، آج، کل اور پچھلے دنوں کے تحت گروپ کیے گئے</string>
+    <string name="settings_home_style_recents_title">حالیہ</string>
+    <string name="settings_home_style_recents_subtitle">حالیہ سیشنز اور آپ کے منتظر سیشنز، تمام سیشنز بس ایک ٹیپ دور</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d دن</item>
+        <item quantity="other">%1$d دن</item>
+    </plurals>
     <string name="settings_session_cache_size">سائز</string>
     <string name="settings_session_cache_size_label">سیشن کیش کا سائز</string>
     <string name="settings_session_cache_empty">خالی</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">بھیجا گیا پیغام</string>
     <string name="session_list_status_stopped">روک دیا گیا</string>
+    <string name="session_list_status_needs_input">ان پٹ درکار ہے</string>
+    <string name="recents_title">حالیہ</string>
+    <string name="recents_all_sessions_title">تمام سیشنز</string>
+    <string name="recents_all_sessions_subtitle">دن کے لحاظ سے، تلاش کے ساتھ</string>
+    <string name="recents_earlier">پہلے</string>
+    <string name="recents_nothing_recent">پچھلے %1$s میں کچھ نہیں</string>
+    <string name="recents_widen_window">حالیہ مدت بڑھانے کے لیے تھپتھپائیں</string>
+    <string name="recents_change_window">حالیہ مدت تبدیل کرنے کے لیے تھپتھپائیں</string>
+    <string name="recents_remove">حالیہ سے ہٹائیں</string>
+    <string name="recents_removed_label">حالیہ سے ہٹایا گیا</string>
+    <string name="recents_show_in_recents">حالیہ میں دکھائیں</string>
+    <string name="recents_removed_snackbar">“%1$s” ہٹا دیا گیا</string>
+    <string name="recents_undo">کالعدم کریں</string>
     <string name="component_attachment_cancel_upload">%1$s کا اپ لوڈ منسوخ کریں</string>
     <string name="dictation_cancel_description">ڈکٹیشن منسوخ کریں</string>
     <string name="component_composer_shell_mode">shell موڈ</string>

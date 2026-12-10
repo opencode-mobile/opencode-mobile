@@ -23,11 +23,14 @@ enum OpenCodeMenuChipVariant {
     case menu
     /// Turns an option on and off; no chevron. `selected` is on.
     case toggle
+    /// One option of a single-choice set, such as a filter; no chevron. `selected` is the chosen one.
+    case choice
 }
 
 /// Capsule that shows the current choice of a menu and opens it: leading icon or letter badge,
 /// the choice, then a chevron. `selected` marks a non-default choice with the interactive tint.
 /// The `toggle` variant is an on/off chip for the same row: no chevron, and `selected` is on.
+/// The `choice` variant is one option of a single-choice set: no chevron, `selected` is chosen.
 struct OpenCodeMenuChip: View {
     let variant: OpenCodeMenuChipVariant
     let title: OpenCodeText
@@ -100,12 +103,14 @@ struct OpenCodeMenuChip: View {
         }
     }
 
-    /// A toggle reads as an on/off button; `selected` is on.
+    /// A toggle reads as an on/off button; `selected` is on. A choice reads as a button that is
+    /// selected when chosen.
     private var accessibilityTraits: AccessibilityTraits {
         let state: AccessibilityTraits = selected ? .isSelected : []
         switch variant {
         case .menu: return state
         case .toggle: return state.union([.isButton, .isToggle])
+        case .choice: return state.union(.isButton)
         }
     }
 
@@ -136,6 +141,10 @@ struct OpenCodeMenuChip: View {
         OpenCodeMenuChip(title: "Disabled", enabled: false, action: {})
         OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), action: {})
         OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), selected: true, action: {})
+        HStack(spacing: 8) {
+            OpenCodeMenuChip(variant: .choice, title: "All", leading: .icon(.widgets), selected: true, action: {})
+            OpenCodeMenuChip(variant: .choice, title: "acme-invoices", leading: .letter("a", .teal), action: {})
+        }
     }
     .padding()
     .openCodeTheme()

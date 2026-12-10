@@ -35,12 +35,15 @@ private val galleryScopes =
         GalleryScope("billing-service", 'B', LetterAccent.Violet),
     )
 
+private val galleryChoices = listOf(GalleryScope("All", null, null)) + galleryScopes.drop(1)
+
 @Composable
 fun MenuChipGalleryScreen(modifier: Modifier = Modifier) {
     var selectedIndex by rememberSaveable { mutableStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var enabled by rememberSaveable { mutableStateOf(true) }
     var toggled by rememberSaveable { mutableStateOf(false) }
+    var choiceIndex by rememberSaveable { mutableStateOf(0) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = "Interactive", style = MaterialTheme.typography.titleMedium)
@@ -83,6 +86,25 @@ fun MenuChipGalleryScreen(modifier: Modifier = Modifier) {
             enabled = enabled,
             variant = OpenCodeMenuChipVariant.Toggle,
         )
+
+        Text(text = "Choice", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "One option of a single choice, such as a project filter: no chevron, the chosen one tinted.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            galleryChoices.forEachIndexed { index, option ->
+                OpenCodeMenuChip(
+                    title = option.title,
+                    onClick = { choiceIndex = index },
+                    leading = option.leading(),
+                    selected = index == choiceIndex,
+                    enabled = enabled,
+                    variant = OpenCodeMenuChipVariant.Choice,
+                )
+            }
+        }
 
         Text(text = "States", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

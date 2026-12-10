@@ -8,8 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +33,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -40,6 +46,9 @@ import dev.opencode.mobile.domain.home.HomeSessionLadder
 import dev.opencode.mobile.domain.home.HomeSessionLadderKind
 import dev.opencode.mobile.domain.home.HomeSessionLadderSection
 import dev.opencode.mobile.domain.home.HomeSessionOrderStabilizer
+import dev.opencode.mobile.domain.home.RecentWindow
+import dev.opencode.mobile.domain.home.RecentsMembership
+import dev.opencode.mobile.domain.home.RecentsRowFacts
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
@@ -53,12 +62,18 @@ import dev.opencode.mobile.theme.letterAccentForWorktree
 import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.settings.recentWindowHoursLabel
+import dev.opencode.mobile.ui.settings.recentWindowShortLabel
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
+import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val SessionListFallbackBottomSpacer = 168.dp
+
+/** End space of a list with no dock, above the navigation bar. */
+private val SessionListDocklessBottomSpacer = 16.dp
 private const val SCOPE_LOAD_CROSSFADE_MS = 220
 
 enum class SessionListStatus {
@@ -75,15 +90,21 @@ enum class SessionListStatus {
 
     /** Server-tracked unread run that was interrupted (v2). */
     Stopped,
+
+    /**
+     * A pending permission or question waits on the user (#1217). Outranks every other status:
+     * Needs input, then Running/Retrying, then Ready/unseen, then Idle.
+     */
+    NeedsInput,
     ;
 
     /** Finished work the user has not opened yet (local Ready or server unread). */
     val isUnreadFinish: Boolean
         get() = this == Ready || this == Done || this == Failed || this == Stopped
 
-    /** Rows that belong in the attention band: live work or unseen finished work. */
+    /** Rows that belong in the attention band: input wanted, live work, or unseen finished work. */
     val needsAttention: Boolean
-        get() = this == Running || this == Retrying || isUnreadFinish
+        get() = this == NeedsInput || this == Running || this == Retrying || isUnreadFinish
 }
 
 data class SessionListSession(
@@ -116,6 +137,14 @@ data class SessionListSession(
     val compactWorktree: String? = null,
     /** [compactWorktree] was removed from the server. */
     val compactWorktreeRemoved: Boolean = false,
+    /** Running or Retrying underneath a higher-ranked status such as Needs input (#1217). */
+    val isBusy: Boolean = status == SessionListStatus.Running || status == SessionListStatus.Retrying,
+    /** Finished and not seen, even while a higher-ranked status shows (#1217). */
+    val isUnseenFinish: Boolean = status.isUnreadFinish,
+    /** When the session last went idle (v2 `time.idle`); null when unknown. */
+    val finishedAtEpochMs: Long? = null,
+    /** Removed from Recents on this device; All sessions labels it while it is in the window (#1217). */
+    val removedFromRecents: Boolean = false,
 ) {
     /**
      * Line 2 of the compact row: the project name (else the folder), then [compactWorktree],
@@ -301,6 +330,114 @@ object SessionListWorktreeEmptyCopy {
     @StringRes val EVERY_PROJECT = R.string.session_list_worktree_empty_every_project
 }
 
+/** How [SessionList] groups its rows (#1217). */
+sealed interface SessionListGrouping {
+    /** Today's Home: a Recent section, then days and weeks. */
+    data object TimeLadder : SessionListGrouping
+
+    /** All sessions of the Recents style: days and weeks, no Recent section. */
+    data object AllSessions : SessionListGrouping
+
+    /**
+     * The Recents style: only Recent rows ([RecentsMembership]), then the All sessions row. Rows
+     * are kept by session id, so a swipe or a reorder animates the row itself. [clockEpochMs] is
+     * the moment the Recent window ends at; it moves when the list is rebuilt (new rows, refresh,
+     * foreground, and the reorder tick, reported through [onReorderTick]), never on a timer of its
+     * own, so rows do not vanish while nothing changes. An empty Recent offers the Recent window
+     * through [onChangeRecentWindow] and lists a few Earlier sessions ([RecentsMembership.earlier]).
+     */
+    data class Recents(
+        val removedIds: Set<String>,
+        val clockEpochMs: Long,
+        val onShowAllSessions: () -> Unit,
+        val onRemoveFromRecents: (SessionListSession) -> Unit,
+        val onReorderTick: () -> Unit = {},
+        val onChangeRecentWindow: () -> Unit = {},
+    ) : SessionListGrouping
+}
+
+/** What Recent needs to know about a row (#1217). */
+fun SessionListSession.recentsFacts(): RecentsRowFacts =
+    RecentsRowFacts(
+        id = id,
+        updatedAtEpochMs = updatedAtEpochMs,
+        isRunning = isBusy,
+        isUnseenFinish = isUnseenFinish,
+        finishedAtEpochMs = finishedAtEpochMs,
+        needsInput = status == SessionListStatus.NeedsInput,
+    )
+
+/** The Recents style's one section: Recent rows of [sessions] (one scope), or none. */
+internal fun recentsSections(
+    sessions: List<SessionListSession>,
+    windowHours: Int,
+    clockEpochMs: Long,
+    removedIds: Set<String>,
+): List<HomeSessionLadderSection<SessionListSession>> {
+    val rows =
+        RecentsMembership.select(
+            rows = sessions,
+            facts = SessionListSession::recentsFacts,
+            windowHours = windowHours,
+            nowEpochMs = clockEpochMs,
+            removedIds = removedIds,
+        )
+    if (rows.isEmpty()) return emptyList()
+    return listOf(
+        HomeSessionLadderSection(
+            id = RECENTS_SECTION_ID,
+            kind = HomeSessionLadderKind.Recent,
+            title = UiText.resource(R.string.recents_title),
+            items = rows,
+        ),
+    )
+}
+
+/** Earlier rows of an empty Recent in [sessions] (one scope), newest first. */
+internal fun recentsEarlierRows(
+    sessions: List<SessionListSession>,
+    windowHours: Int,
+    clockEpochMs: Long,
+): List<SessionListSession> =
+    RecentsMembership.earlier(
+        rows = sessions,
+        facts = SessionListSession::recentsFacts,
+        windowHours = windowHours,
+        nowEpochMs = clockEpochMs,
+    )
+
+/** Rows of an empty Recent's Earlier section at LazyColumn [indices], top to bottom. */
+internal fun recentsEarlierAtItemIndices(
+    earlierRows: List<SessionListSession>,
+    indices: Collection<Int>,
+): List<SessionListSession> = indices.sorted().mapNotNull { earlierRows.getOrNull(it - RECENTS_EMPTY_EARLIER_FIRST_INDEX) }
+
+/** When the Recent header carries its own All sessions link (#1217). */
+object SessionListRecentsOverflow {
+    /**
+     * True when the All sessions row would sit behind the floating dock with the list at the
+     * top: its bottom in list-content coordinates ([rowBottom]) is below [viewportHeight] less
+     * [dockHeight]. A row not laid out ([rowBottom] null) is far down, so it overflows. A list
+     * not measured yet ([viewportHeight] 0) shows no link. All values are pixels.
+     */
+    fun headerShowsAllSessions(
+        rowBottom: Int?,
+        viewportHeight: Int,
+        dockHeight: Int,
+    ): Boolean {
+        if (viewportHeight <= 0) return false
+        if (rowBottom == null) return true
+        return rowBottom > viewportHeight - dockHeight
+    }
+}
+
+internal const val RECENTS_SECTION_ID = "recents"
+private const val RECENTS_ALL_SESSIONS_KEY = "recents-all-sessions"
+private const val RECENTS_HEADER_KEY = "header-$RECENTS_SECTION_ID"
+
+/** LazyColumn index of an empty Recent's first Earlier row: Recent header, placeholder, Earlier header. */
+private const val RECENTS_EMPTY_EARLIER_FIRST_INDEX = 3
+
 @Composable
 fun SessionList(
     sessions: List<SessionListSession>,
@@ -336,16 +473,31 @@ fun SessionList(
      * while [canLoadMore] (#981).
      */
     onNearEnd: (() -> Unit)? = null,
+    grouping: SessionListGrouping = SessionListGrouping.TimeLadder,
+    /**
+     * Height of the floating dock (Add project, New session) above the navigation bar, so the
+     * screen can keep its snackbar above it.
+     */
+    onDockHeightChange: (Dp) -> Unit = {},
 ) {
     val background = openCodeColor("background-base")
-    val density = LocalDensity.current
 
+    // All sessions is its own screen with no dock (#1217): nothing to reserve but the navigation bar.
+    val showsDock = grouping.showsDock
     var dockBlockHeight by remember { mutableStateOf(0.dp) }
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomFadeHeight =
-        if (dockBlockHeight > 0.dp) {
-            dockBlockHeight + OpenCodeBottomFadeOverhang
-        } else {
-            SessionListFallbackBottomSpacer
+        when {
+            !showsDock -> navigationBarBottom + SessionListDocklessBottomSpacer
+            dockBlockHeight > 0.dp -> dockBlockHeight + OpenCodeBottomFadeOverhang
+            else -> SessionListFallbackBottomSpacer
+        }
+    // What the dock covers at the bottom of the list, for the Recent header's All sessions link.
+    val dockCoverHeight =
+        when {
+            !showsDock -> 0.dp
+            dockBlockHeight > 0.dp -> dockBlockHeight
+            else -> SessionListFallbackBottomSpacer
         }
 
     Box(
@@ -373,6 +525,7 @@ fun SessionList(
                     onFilterSelected = onFilterSelected,
                     onRetryScopeLoad = onRetryScopeLoad,
                     listBottomFadeHeight = listBottomFadeHeight,
+                    dockCoverHeight = dockCoverHeight,
                     background = background,
                     emptyContent = emptyContent,
                     revealNewestToken = revealNewestToken,
@@ -386,6 +539,7 @@ fun SessionList(
                     loadingMore = loadingMore && filterId == selectedFilterId,
                     canLoadMore = canLoadMore && filterId == selectedFilterId,
                     onNearEnd = onNearEnd.takeIf { filterId == selectedFilterId },
+                    grouping = grouping,
                 )
             }
 
@@ -394,29 +548,68 @@ fun SessionList(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
 
-            OpenCodeSessionListDock(
-                filterTabs = filterTabs,
-                selectedFilterId = selectedFilterId,
-                createError = createError,
-                onOpenProjectPicker = onOpenProjectPicker,
-                onFilterSelected = onFilterSelected,
-                onAddProject = onAddProject,
-                onNewSession = onNewSession,
-                onNewSessionLongPress = onNewSessionLongPress,
-                scopeTabs = scopeTabs,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coordinates ->
-                            val height: Dp = with(density) { coordinates.size.height.toDp() }
-                            if (height != dockBlockHeight) {
-                                dockBlockHeight = height
-                            }
-                        }.navigationBarsPadding(),
-            )
+            if (showsDock) {
+                SessionListDockSlot(
+                    filterTabs = filterTabs,
+                    selectedFilterId = selectedFilterId,
+                    createError = createError,
+                    onOpenProjectPicker = onOpenProjectPicker,
+                    onFilterSelected = onFilterSelected,
+                    onAddProject = onAddProject,
+                    onNewSession = onNewSession,
+                    onNewSessionLongPress = onNewSessionLongPress,
+                    scopeTabs = scopeTabs,
+                    onBlockHeightChange = { height -> if (height != dockBlockHeight) dockBlockHeight = height },
+                    onDockHeightChange = onDockHeightChange,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            } else {
+                // A dock shown before (grouping changed) leaves no space behind for a snackbar.
+                LaunchedEffect(Unit) { onDockHeightChange(0.dp) }
+            }
         }
     }
+}
+
+/** Whether [SessionList] shows its floating dock: every grouping but All sessions (#1217). */
+internal val SessionListGrouping.showsDock: Boolean
+    get() = this != SessionListGrouping.AllSessions
+
+@Composable
+private fun SessionListDockSlot(
+    filterTabs: List<SessionListFilterTab>,
+    selectedFilterId: String,
+    createError: String?,
+    onOpenProjectPicker: () -> Unit,
+    onFilterSelected: (String) -> Unit,
+    onAddProject: () -> Unit,
+    onNewSession: () -> Unit,
+    onNewSessionLongPress: (() -> Unit)?,
+    scopeTabs: List<SessionListFilterTab>,
+    onBlockHeightChange: (Dp) -> Unit,
+    onDockHeightChange: (Dp) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    OpenCodeSessionListDock(
+        filterTabs = filterTabs,
+        selectedFilterId = selectedFilterId,
+        createError = createError,
+        onOpenProjectPicker = onOpenProjectPicker,
+        onFilterSelected = onFilterSelected,
+        onAddProject = onAddProject,
+        onNewSession = onNewSession,
+        onNewSessionLongPress = onNewSessionLongPress,
+        scopeTabs = scopeTabs,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates ->
+                    onBlockHeightChange(with(density) { coordinates.size.height.toDp() })
+                }.navigationBarsPadding()
+                // The dock itself, above the navigation bar, for a snackbar to clear.
+                .onSizeChanged { size -> onDockHeightChange(with(density) { size.height.toDp() }) },
+    )
 }
 
 @Composable
@@ -428,6 +621,7 @@ private fun SessionListFeedPage(
     onFilterSelected: (String) -> Unit,
     onRetryScopeLoad: (String) -> Unit,
     listBottomFadeHeight: Dp,
+    dockCoverHeight: Dp,
     background: androidx.compose.ui.graphics.Color,
     emptyContent: (@Composable () -> Unit)?,
     revealNewestToken: Int,
@@ -440,23 +634,40 @@ private fun SessionListFeedPage(
     loadingMore: Boolean,
     canLoadMore: Boolean,
     onNearEnd: (() -> Unit)?,
+    grouping: SessionListGrouping,
 ) {
     val recentWindowHours = HomeDisplayPreferences.recentWindowHours
     val visibleSessions =
         remember(sessions, filterId) {
             sessions.visibleForFilter(filterId)
         }
+    val recents = grouping as? SessionListGrouping.Recents
     val desiredSections =
-        remember(visibleSessions, recentWindowHours) {
-            HomeSessionLadder.group(
-                sessions = visibleSessions,
-                updatedAtEpochMs = { it.updatedAtEpochMs },
-                isAttention = { it.status.needsAttention },
-                recentWindowHours = recentWindowHours,
-                nowEpochMs = System.currentTimeMillis(),
-            )
+        remember(visibleSessions, recentWindowHours, grouping::class, recents?.removedIds, recents?.clockEpochMs) {
+            if (recents != null) {
+                recentsSections(visibleSessions, recentWindowHours, recents.clockEpochMs, recents.removedIds)
+            } else {
+                HomeSessionLadder.group(
+                    sessions = visibleSessions,
+                    updatedAtEpochMs = { it.updatedAtEpochMs },
+                    isAttention = { it.status.needsAttention },
+                    recentWindowHours = recentWindowHours,
+                    nowEpochMs = System.currentTimeMillis(),
+                    includeRecent = grouping != SessionListGrouping.AllSessions,
+                )
+            }
         }
-    val ladderSections = rememberStabilizedLadder(filterId, desiredSections)
+    val ladderSections = rememberStabilizedLadder(filterId, desiredSections, onReorderTick = recents?.onReorderTick)
+    // An empty Recent lists a few older sessions under Earlier (#1217).
+    val recentIsEmpty = recents != null && ladderSections.isEmpty()
+    val earlierRows =
+        remember(visibleSessions, recentWindowHours, recents?.clockEpochMs, recentIsEmpty) {
+            if (recents != null && recentIsEmpty) {
+                recentsEarlierRows(visibleSessions, recentWindowHours, recents.clockEpochMs)
+            } else {
+                emptyList()
+            }
+        }
     val listState = rememberLazyListState()
     var followingTop by remember { mutableStateOf(true) }
     var seenIds by remember(filterId) { mutableStateOf(emptySet<String>()) }
@@ -519,12 +730,14 @@ private fun SessionListFeedPage(
     }
     val currentOnVisibleSessions by rememberUpdatedState(onVisibleSessionsChange)
     val visibleLadderSections by rememberUpdatedState(ladderSections)
+    val visibleEarlierRows by rememberUpdatedState(earlierRows)
     val reportsVisibleSessions = onVisibleSessionsChange != null
     LaunchedEffect(listState, reportsVisibleSessions) {
         if (!reportsVisibleSessions) return@LaunchedEffect
         // Only rows on screen get their worktree branch looked up (#1124).
         snapshotFlow {
-            sessionsAtItemIndices(visibleLadderSections, listState.layoutInfo.visibleItemsInfo.map { it.index })
+            val indices = listState.layoutInfo.visibleItemsInfo.map { it.index }
+            sessionsAtItemIndices(visibleLadderSections, indices) + recentsEarlierAtItemIndices(visibleEarlierRows, indices)
         }.distinctUntilChanged()
             .collect { visible -> currentOnVisibleSessions?.invoke(visible) }
     }
@@ -546,18 +759,25 @@ private fun SessionListFeedPage(
         }
     }
     if (onDisplayedSessionsChange != null) {
-        val displayedSessions = ladderSections.flatMap { section -> section.items }
+        val displayedSessions = ladderSections.flatMap { section -> section.items } + earlierRows
         SideEffect { onDisplayedSessionsChange(displayedSessions) }
     }
     // A selection made elsewhere (keyboard stepping) scrolls its row into view. The first
     // composition keeps the restored scroll position.
     val revealedSelection = remember { SelectionRevealHold(selectedSessionId) }
     val currentLadderSections by rememberUpdatedState(ladderSections)
+    val currentEarlierRows by rememberUpdatedState(earlierRows)
     LaunchedEffect(selectedSessionId) {
         val previous = revealedSelection.sessionId
         revealedSelection.sessionId = selectedSessionId
         if (selectedSessionId == null || selectedSessionId == previous) return@LaunchedEffect
-        val index = sessionListItemIndex(currentLadderSections, selectedSessionId) ?: return@LaunchedEffect
+        val index =
+            sessionListItemIndex(currentLadderSections, selectedSessionId)
+                ?: currentEarlierRows
+                    .indexOfFirst { it.id == selectedSessionId }
+                    .takeIf { it >= 0 }
+                    ?.let { it + RECENTS_EMPTY_EARLIER_FIRST_INDEX }
+                ?: return@LaunchedEffect
         listState.revealItem(index)
         // A reveal that leaves the top stops following it, so a newcomer does not scroll the
         // selected row back out of view. The scroll-start sample cannot see this: it fires
@@ -576,8 +796,10 @@ private fun SessionListFeedPage(
         onFilterSelected = onFilterSelected,
         onRetryScopeLoad = onRetryScopeLoad,
         ladderSections = ladderSections,
+        earlierRows = earlierRows,
         listState = listState,
         listBottomFadeHeight = listBottomFadeHeight,
+        dockCoverHeight = dockCoverHeight,
         emptyContent = emptyContent,
         selectedSessionId = selectedSessionId,
         onSessionSelected = onSessionSelected,
@@ -585,6 +807,7 @@ private fun SessionListFeedPage(
         rowStyle = rowStyle,
         loadingMore = loadingMore,
         canLoadMore = canLoadMore,
+        grouping = grouping,
         modifier =
             Modifier
                 .fillMaxSize()
@@ -600,8 +823,10 @@ private fun SessionListFeed(
     onFilterSelected: (String) -> Unit,
     onRetryScopeLoad: (String) -> Unit,
     ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
+    earlierRows: List<SessionListSession>,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
+    dockCoverHeight: Dp,
     emptyContent: (@Composable () -> Unit)?,
     selectedSessionId: String?,
     onSessionSelected: (SessionListSession) -> Unit,
@@ -609,6 +834,7 @@ private fun SessionListFeed(
     rowStyle: HomeSessionRowStyle,
     loadingMore: Boolean,
     canLoadMore: Boolean,
+    grouping: SessionListGrouping,
     modifier: Modifier = Modifier,
 ) {
     // A loading or failed scope shows its placeholder only while it has no rows to show. A
@@ -680,14 +906,17 @@ private fun SessionListFeed(
                     SessionListFeedRows(
                         visibleSessions = visibleSessions,
                         ladderSections = ladderSections,
+                        earlierRows = earlierRows,
                         listState = listState,
                         listBottomFadeHeight = listBottomFadeHeight,
+                        dockCoverHeight = dockCoverHeight,
                         emptyContent = emptyContent,
                         selectedSessionId = selectedSessionId,
                         onSessionSelected = onSessionSelected,
                         onSessionLongPress = onSessionLongPress,
                         rowStyle = rowStyle,
                         loadingMore = loadingMore,
+                        grouping = grouping,
                     )
                 }
             }
@@ -699,82 +928,356 @@ private fun SessionListFeed(
 private fun SessionListFeedRows(
     visibleSessions: List<SessionListSession>,
     ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
+    earlierRows: List<SessionListSession>,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
+    dockCoverHeight: Dp,
     emptyContent: (@Composable () -> Unit)?,
     selectedSessionId: String?,
     onSessionSelected: (SessionListSession) -> Unit,
     onSessionLongPress: ((SessionListSession) -> Unit)?,
     rowStyle: HomeSessionRowStyle,
     loadingMore: Boolean,
+    grouping: SessionListGrouping,
     modifier: Modifier = Modifier,
 ) {
-    if (visibleSessions.isEmpty() && emptyContent != null) {
-        Box(
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .padding(bottom = listBottomFadeHeight),
-            contentAlignment = Alignment.Center,
-        ) {
-            emptyContent()
-        }
-    } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(bottom = listBottomFadeHeight),
-        ) {
-            ladderSections.forEach { section ->
-                when (section.kind) {
-                    HomeSessionLadderKind.Recent -> {
-                        item(key = "header-${section.id}") {
-                            OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
-                        }
-                        items(
-                            section.items,
-                            key = { session -> "${section.id}-${session.id}" },
-                        ) { session ->
-                            SessionListRow(
-                                session = session,
-                                showStatusDot = true,
-                                selected = session.id == selectedSessionId,
-                                onSessionSelected = onSessionSelected,
-                                onSessionLongPress = onSessionLongPress,
-                                rowStyle = rowStyle,
-                            )
-                        }
-                    }
-                    HomeSessionLadderKind.Day,
-                    HomeSessionLadderKind.Week,
-                    -> {
-                        item(key = "header-${section.id}") {
-                            OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
-                        }
-                        items(
-                            section.items,
-                            key = { session -> "${section.id}-${session.id}" },
-                        ) { session ->
-                            SessionListRow(
-                                session = session,
-                                showStatusDot = false,
-                                selected = session.id == selectedSessionId,
-                                onSessionSelected = onSessionSelected,
-                                onSessionLongPress = onSessionLongPress,
-                                rowStyle = rowStyle,
-                            )
-                        }
-                    }
-                }
+    val recents = grouping as? SessionListGrouping.Recents
+    when {
+        visibleSessions.isEmpty() && emptyContent != null ->
+            Box(
+                modifier =
+                    modifier
+                        .fillMaxSize()
+                        .padding(bottom = listBottomFadeHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                emptyContent()
             }
-            if (loadingMore) {
-                // One placeholder row while older sessions load, as on iOS; it reads "Loading session".
-                item(key = SessionListPaging.LOADING_FOOTER_KEY) {
-                    OpenCodeSessionListSkeletonRow()
-                }
+        recents != null && ladderSections.isEmpty() ->
+            RecentsEmptyRows(
+                recents = recents,
+                earlierRows = earlierRows,
+                listState = listState,
+                listBottomFadeHeight = listBottomFadeHeight,
+                selectedSessionId = selectedSessionId,
+                onSessionSelected = onSessionSelected,
+                onSessionLongPress = onSessionLongPress,
+                rowStyle = rowStyle,
+                modifier = modifier,
+            )
+        recents != null ->
+            RecentsRows(
+                recents = recents,
+                ladderSections = ladderSections,
+                listState = listState,
+                listBottomFadeHeight = listBottomFadeHeight,
+                dockCoverHeight = dockCoverHeight,
+                selectedSessionId = selectedSessionId,
+                onSessionSelected = onSessionSelected,
+                onSessionLongPress = onSessionLongPress,
+                rowStyle = rowStyle,
+                modifier = modifier,
+            )
+        else ->
+            LadderRows(
+                ladderSections = ladderSections,
+                listState = listState,
+                listBottomFadeHeight = listBottomFadeHeight,
+                selectedSessionId = selectedSessionId,
+                onSessionSelected = onSessionSelected,
+                onSessionLongPress = onSessionLongPress,
+                rowStyle = rowStyle,
+                loadingMore = loadingMore,
+                grouping = grouping,
+                modifier = modifier,
+            )
+    }
+}
+
+/** The time ladder and All sessions: a header per section, then its rows. */
+@Composable
+private fun LadderRows(
+    ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
+    listState: LazyListState,
+    listBottomFadeHeight: Dp,
+    selectedSessionId: String?,
+    onSessionSelected: (SessionListSession) -> Unit,
+    onSessionLongPress: ((SessionListSession) -> Unit)?,
+    rowStyle: HomeSessionRowStyle,
+    loadingMore: Boolean,
+    grouping: SessionListGrouping,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(bottom = listBottomFadeHeight),
+    ) {
+        ladderSections.forEach { section ->
+            val isRecent = section.kind == HomeSessionLadderKind.Recent
+            item(key = "header-${section.id}") {
+                OpenCodeTextRegion(AppearanceTextRegion.HomeList) { OpenCodeSectionHeader(title = section.title.resolve()) }
+            }
+            items(
+                section.items,
+                key = { session -> "${section.id}-${session.id}" },
+            ) { session ->
+                SessionListRow(
+                    session = session,
+                    showStatusDot = isRecent,
+                    selected = session.id == selectedSessionId,
+                    onSessionSelected = onSessionSelected,
+                    onSessionLongPress = onSessionLongPress,
+                    rowStyle = rowStyle,
+                    showsRemovedFromRecents = !isRecent && grouping == SessionListGrouping.AllSessions,
+                )
+            }
+        }
+        if (loadingMore) {
+            // One placeholder row while older sessions load, as on iOS; it reads "Loading session".
+            item(key = SessionListPaging.LOADING_FOOTER_KEY) {
+                OpenCodeSessionListSkeletonRow()
             }
         }
     }
+}
+
+/**
+ * The Recents style with Recent rows (#1217): the Recent header, rows that swipe out of Recents,
+ * then the All sessions row. The header repeats All sessions as a link when that row would sit
+ * behind the dock with the list at the top ([SessionListRecentsOverflow]).
+ */
+@Composable
+private fun RecentsRows(
+    recents: SessionListGrouping.Recents,
+    ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
+    listState: LazyListState,
+    listBottomFadeHeight: Dp,
+    dockCoverHeight: Dp,
+    selectedSessionId: String?,
+    onSessionSelected: (SessionListSession) -> Unit,
+    onSessionLongPress: ((SessionListSession) -> Unit)?,
+    rowStyle: HomeSessionRowStyle,
+    modifier: Modifier = Modifier,
+) {
+    val headerShowsAllSessions = rememberRecentsHeaderShowsAllSessions(listState, dockCoverHeight)
+    val allSessionsLink = stringResource(R.string.recents_all_sessions_title)
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(bottom = listBottomFadeHeight),
+    ) {
+        ladderSections.forEachIndexed { sectionIndex, section ->
+            item(key = "header-${section.id}") {
+                OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+                    if (section.id == RECENTS_SECTION_ID) {
+                        RecentsHeader(
+                            recents = recents,
+                            trailing =
+                                OpenCodeSectionHeaderTrailing
+                                    .Action(allSessionsLink, recents.onShowAllSessions)
+                                    .takeIf { sectionIndex == 0 && headerShowsAllSessions },
+                        )
+                    } else {
+                        OpenCodeSectionHeader(
+                            title = section.title.resolve(),
+                            trailing =
+                                OpenCodeSectionHeaderTrailing
+                                    .Action(allSessionsLink, recents.onShowAllSessions)
+                                    .takeIf { sectionIndex == 0 && headerShowsAllSessions },
+                        )
+                    }
+                }
+            }
+            // Keyed by session id alone, so a swipe or reorder moves the row itself.
+            items(section.items, key = { session -> session.id }) { session ->
+                OpenCodeSwipeToRemove(
+                    label = stringResource(R.string.recents_remove),
+                    onRemove = { recents.onRemoveFromRecents(session) },
+                    modifier = Modifier.animateItem(),
+                ) {
+                    SessionListRow(
+                        session = session,
+                        showStatusDot = true,
+                        selected = session.id == selectedSessionId,
+                        onSessionSelected = onSessionSelected,
+                        onSessionLongPress = onSessionLongPress,
+                        rowStyle = rowStyle,
+                    )
+                }
+            }
+        }
+        item(key = RECENTS_ALL_SESSIONS_KEY) {
+            RecentsAllSessionsRow(onClick = recents.onShowAllSessions, modifier = Modifier.animateItem())
+        }
+    }
+}
+
+/**
+ * Whether the Recent header shows its All sessions link. Measured from the laid-out items, as the
+ * All sessions row's bottom relative to the Recent header's top, so it follows the content and
+ * not the scroll offset. The header is measured without the link (its text is a little taller),
+ * so showing the link never moves the row back above the line.
+ */
+@Composable
+private fun rememberRecentsHeaderShowsAllSessions(
+    listState: LazyListState,
+    dockCoverHeight: Dp,
+): Boolean {
+    val dockPx = with(LocalDensity.current) { dockCoverHeight.roundToPx() }
+    val hold = remember { RecentsHeaderHold() }
+    val shows by remember(listState, dockPx) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val header = info.visibleItemsInfo.firstOrNull { it.key == RECENTS_HEADER_KEY }
+            val row = info.visibleItemsInfo.firstOrNull { it.key == RECENTS_ALL_SESSIONS_KEY }
+            if (header != null && !hold.linkShown) hold.plainHeaderHeight = header.size
+            val rowBottom =
+                if (header != null && row != null) {
+                    row.offset + row.size - (header.offset + header.size) + (hold.plainHeaderHeight ?: header.size)
+                } else {
+                    null
+                }
+            SessionListRecentsOverflow
+                .headerShowsAllSessions(rowBottom, info.viewportSize.height, dockPx)
+                .also { hold.linkShown = it }
+        }
+    }
+    return shows
+}
+
+/** The Recent header's height without its link, and whether the link shows now. */
+private class RecentsHeaderHold {
+    var plainHeaderHeight: Int? = null
+    var linkShown: Boolean = false
+}
+
+/**
+ * An empty Recent (#1217): the Recent header, a row that names the window and opens its picker,
+ * up to [RecentsMembership.EARLIER_LIMIT] Earlier sessions, then the All sessions row. It scrolls
+ * like the full list, so pull to refresh still works.
+ */
+@Composable
+private fun RecentsEmptyRows(
+    recents: SessionListGrouping.Recents,
+    earlierRows: List<SessionListSession>,
+    listState: LazyListState,
+    listBottomFadeHeight: Dp,
+    selectedSessionId: String?,
+    onSessionSelected: (SessionListSession) -> Unit,
+    onSessionLongPress: ((SessionListSession) -> Unit)?,
+    rowStyle: HomeSessionRowStyle,
+    modifier: Modifier = Modifier,
+) {
+    val windowHours = HomeDisplayPreferences.recentWindowHours
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(bottom = listBottomFadeHeight),
+    ) {
+        item(key = RECENTS_HEADER_KEY) {
+            OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+                RecentsHeader(recents = recents)
+            }
+        }
+        item(key = RECENTS_NOTHING_KEY) {
+            RecentsNothingRow(windowHours = windowHours, onClick = recents.onChangeRecentWindow)
+        }
+        if (earlierRows.isNotEmpty()) {
+            item(key = RECENTS_EARLIER_HEADER_KEY) {
+                OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+                    OpenCodeSectionHeader(title = stringResource(R.string.recents_earlier))
+                }
+            }
+            items(earlierRows, key = { session -> "earlier-${session.id}" }) { session ->
+                SessionListRow(
+                    session = session,
+                    showStatusDot = false,
+                    selected = session.id == selectedSessionId,
+                    onSessionSelected = onSessionSelected,
+                    onSessionLongPress = onSessionLongPress,
+                    rowStyle = rowStyle,
+                )
+            }
+        }
+        item(key = RECENTS_ALL_SESSIONS_KEY) {
+            RecentsAllSessionsRow(onClick = recents.onShowAllSessions)
+        }
+    }
+}
+
+/** The Recent header: `RECENT · 24h`; a tap on the title opens the Recent window picker. */
+@Composable
+private fun RecentsHeader(
+    recents: SessionListGrouping.Recents,
+    trailing: OpenCodeSectionHeaderTrailing? = null,
+) {
+    val windowHours = HomeDisplayPreferences.recentWindowHours
+    val windowTitle = stringResource(R.string.settings_recent_window_title)
+    val windowLabel = recentWindowHoursLabel(windowHours).resolve()
+    OpenCodeSectionHeader(
+        title = stringResource(R.string.recents_title),
+        value = recentWindowShortLabel(windowHours, currentLocale()),
+        valueDescription = "$windowTitle: $windowLabel",
+        onClick = recents.onChangeRecentWindow,
+        trailing = trailing,
+        modifier = Modifier.testTag(SessionListRecentsTags.HEADER),
+    )
+}
+
+/** Names the empty Recent window; a tap opens the Recent window picker. */
+@Composable
+private fun RecentsNothingRow(
+    windowHours: Int,
+    onClick: () -> Unit,
+) {
+    val title = stringResource(R.string.recents_nothing_recent, recentWindowHoursLabel(windowHours).resolve())
+    val subtitle =
+        stringResource(
+            if (RecentWindow.isLongest(windowHours)) R.string.recents_change_window else R.string.recents_widen_window,
+        )
+    OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+        OpenCodeListItem(
+            title = title,
+            subtitle = subtitle,
+            startDecorator = StartDecorator.IconCircle(OpenCodeIcons.Clock, null),
+            onClick = onClick,
+            modifier = Modifier.testTag(SessionListRecentsTags.EMPTY),
+        )
+    }
+}
+
+/** The destination row at the end of Recent: All sessions, by day, with search. */
+@Composable
+private fun RecentsAllSessionsRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+        OpenCodeListItem(
+            title = stringResource(R.string.recents_all_sessions_title),
+            subtitle = stringResource(R.string.recents_all_sessions_subtitle),
+            startDecorator = StartDecorator.IconCircle(OpenCodeIcons.List, null),
+            accessory = OpenCodeListItemAccessory.Disclosure,
+            onClick = onClick,
+            modifier = modifier.testTag(SessionListRecentsTags.SHOW_ALL),
+        )
+    }
+}
+
+private const val RECENTS_NOTHING_KEY = "recents-nothing"
+private const val RECENTS_EARLIER_HEADER_KEY = "header-recents-earlier"
+
+/** Test tags of the Recents style's list (#1217). */
+object SessionListRecentsTags {
+    /** The All sessions row at the end of Recent. */
+    const val SHOW_ALL = "recentsShowAllSessions"
+
+    /** The row that names an empty Recent window. */
+    const val EMPTY = "recentsEmpty"
+
+    /** The Recent header, which shows the Recent window and opens its picker. */
+    const val HEADER = "recentsHeader"
 }
 
 /** When Home's list asks for older sessions (#981). */
@@ -818,10 +1321,17 @@ internal fun SessionListRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    /**
+     * All sessions (#1217): a row removed from Recents (and still in the window) carries a small
+     * "Removed from Recents" tag on its project / path line after the status, whatever its
+     * status, as on iOS.
+     */
+    showsRemovedFromRecents: Boolean = false,
 ) {
     // Home list text size (#1044), also where Archived sessions and session search reuse the row.
     OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
         SessionListRowContent(
+            showsRemovedFromRecents = showsRemovedFromRecents,
             session = session,
             showStatusDot = showStatusDot,
             selected = selected,
@@ -846,6 +1356,7 @@ private fun SessionListRowContent(
     titleHighlight: IntRange?,
     showsStatus: Boolean,
     trailing: (@Composable () -> Unit)?,
+    showsRemovedFromRecents: Boolean = false,
 ) {
     val status =
         session.status.toListItemStatus(
@@ -853,6 +1364,10 @@ private fun SessionListRowContent(
             stale = session.statusStale,
             text = ResourcesUiTextLookup(LocalResources.current),
         )
+    // On the project / path line after the status, as on iOS: the status keeps saying Running,
+    // Needs input or Ready, and the title keeps its width; the tag is cut first.
+    val removedTag =
+        stringResource(R.string.recents_removed_label).takeIf { showsRemovedFromRecents && session.removedFromRecents }
     if (rowStyle == HomeSessionRowStyle.Compact) {
         SessionListCompactRow(
             session = session,
@@ -863,6 +1378,7 @@ private fun SessionListRowContent(
             titleHighlight = titleHighlight,
             showsStatus = showsStatus,
             trailing = trailing,
+            secondaryTag = removedTag,
         )
         return
     }
@@ -876,6 +1392,7 @@ private fun SessionListRowContent(
         detailSegments = lines?.detail,
         status = status.takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
+        secondaryTag = removedTag,
         startDecorator =
             StartDecorator.Letter(
                 character = session.letter,
@@ -900,6 +1417,7 @@ private fun SessionListCompactRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    secondaryTag: String? = null,
 ) {
     val active = session.compactStatus(text = ResourcesUiTextLookup(LocalResources.current), status = status).takeIf { showsStatus }
     OpenCodeListItem(
@@ -910,6 +1428,7 @@ private fun SessionListCompactRow(
         titleEmphasized = session.status.isUnreadFinish,
         status = active,
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
+        secondaryTag = secondaryTag,
         startDecorator =
             StartDecorator.Tile(
                 character = session.letter,
@@ -994,8 +1513,10 @@ private class HomeSessionOrderHold {
 private fun rememberStabilizedLadder(
     filterId: String,
     desired: List<HomeSessionLadderSection<SessionListSession>>,
+    onReorderTick: (() -> Unit)? = null,
 ): List<HomeSessionLadderSection<SessionListSession>> {
     val hold = remember(filterId) { HomeSessionOrderHold() }
+    val currentOnReorderTick by rememberUpdatedState(onReorderTick)
     var flushTick by remember(filterId) { mutableIntStateOf(0) }
     val result =
         remember(desired, flushTick) {
@@ -1008,6 +1529,7 @@ private fun rememberStabilizedLadder(
                     isAttention = { it.status.needsAttention },
                     isReady = { it.status.isUnreadFinish },
                     nowEpochMs = System.currentTimeMillis(),
+                    needsInput = { it.status == SessionListStatus.NeedsInput },
                 )
             hold.sections = next.sections
             hold.lastAppliedAtEpochMs = next.lastAppliedAtEpochMs
@@ -1018,6 +1540,8 @@ private fun rememberStabilizedLadder(
         val wait = nextAt - System.currentTimeMillis()
         if (wait > 0) delay(wait)
         flushTick++
+        // Recents rebuilds its membership with a fresh clock on this tick (#1217).
+        currentOnReorderTick?.invoke()
     }
     return result.sections
 }
@@ -1064,6 +1588,7 @@ internal fun SessionListStatus.label(retryAttempt: Int? = null): UiText =
         SessionListStatus.Done -> UiText.resource(R.string.session_list_status_done)
         SessionListStatus.Failed -> UiText.resource(R.string.session_list_status_failed)
         SessionListStatus.Stopped -> UiText.resource(R.string.session_list_status_stopped)
+        SessionListStatus.NeedsInput -> UiText.resource(R.string.session_list_status_needs_input)
     }
 
 internal fun SessionListStatus.toListItemStatus(
@@ -1083,6 +1608,7 @@ internal fun SessionListStatus.toListItemStatus(
                 SessionListStatus.Done -> OpenCodeListItemStatusTone.Success
                 SessionListStatus.Failed -> OpenCodeListItemStatusTone.Error
                 SessionListStatus.Stopped -> OpenCodeListItemStatusTone.Warning
+                SessionListStatus.NeedsInput -> OpenCodeListItemStatusTone.Warning
             }
         }
     return OpenCodeListItemStatus(text = label(retryAttempt).resolve(text), tone = tone)
@@ -1123,10 +1649,10 @@ private fun SessionListPreview() {
                     SessionListSession(
                         id = "1",
                         title = "Refactor Navigation",
-                        worktree = "/Users/demo/opencode-mobile",
+                        worktree = "/Users/example/opencode-mobile",
                         letter = 'O',
                         letterAccent = LetterAccent.Violet,
-                        subtitle = "/Users/demo/opencode-mobile",
+                        subtitle = "/Users/example/opencode-mobile",
                         status = SessionListStatus.Running,
                         caption = UiText.verbatim("now"),
                         updatedAtEpochMs = System.currentTimeMillis(),
@@ -1134,10 +1660,10 @@ private fun SessionListPreview() {
                     SessionListSession(
                         id = "2",
                         title = "Bug: Header Clipping",
-                        worktree = "/Users/demo/playground",
+                        worktree = "/Users/example/playground",
                         letter = 'P',
                         letterAccent = LetterAccent.Teal,
-                        subtitle = "/Users/demo/playground",
+                        subtitle = "/Users/example/playground",
                         status = SessionListStatus.Idle,
                         caption = UiText.verbatim("14m ago"),
                         updatedAtEpochMs = System.currentTimeMillis() - 14 * 60_000L,
@@ -1147,12 +1673,12 @@ private fun SessionListPreview() {
                 listOf(
                     SessionListFilterTab.all(projectCount = 2, hasSessions = true),
                     SessionListFilterTab.project(
-                        worktree = "/Users/demo/opencode-mobile",
+                        worktree = "/Users/example/opencode-mobile",
                         title = "opencode-mobile",
                         hasSessions = true,
                     ),
                     SessionListFilterTab.project(
-                        worktree = "/Users/demo/playground",
+                        worktree = "/Users/example/playground",
                         title = "playground",
                         hasSessions = true,
                     ),

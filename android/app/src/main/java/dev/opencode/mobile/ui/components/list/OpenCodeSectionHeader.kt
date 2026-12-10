@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +16,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
@@ -65,6 +71,11 @@ enum class OpenCodeSectionHeaderInset {
 
 /**
  * Caption-level title above a group of rows or a region, with an optional trailing count or action.
+ *
+ * A [value] follows the title as `TITLE · value`, the value in the interactive color and kept as
+ * written. With [onClick], title and value are one button (a header that opens a picker for the
+ * value). [valueDescription] is what assistive technology reads for the value, after the title
+ * ("Recent, Recent window: 24 hours"); it defaults to [value].
  */
 @Composable
 fun OpenCodeSectionHeader(
@@ -73,6 +84,9 @@ fun OpenCodeSectionHeader(
     variant: OpenCodeSectionHeaderVariant = OpenCodeSectionHeaderVariant.Label,
     trailing: OpenCodeSectionHeaderTrailing? = null,
     inset: OpenCodeSectionHeaderInset = OpenCodeSectionHeaderInset.Standard,
+    value: String? = null,
+    valueDescription: String? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val horizontalInset =
         when (inset) {
@@ -84,8 +98,9 @@ fun OpenCodeSectionHeader(
             "$title, ${pluralStringResource(R.plurals.component_section_header_item_count, it.value, it.value)}"
         }
     val semanticsModifier =
-        when (trailing) {
-            is OpenCodeSectionHeaderTrailing.Count ->
+        when {
+            // A clickable title keeps its own button semantics; the count reads on its own.
+            trailing is OpenCodeSectionHeaderTrailing.Count && onClick == null ->
                 Modifier.clearAndSetSemantics {
                     contentDescription = countDescription.orEmpty()
                 }
@@ -105,28 +120,14 @@ fun OpenCodeSectionHeader(
         horizontalArrangement = Arrangement.spacedBy(SectionHeaderTrailingSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        when (variant) {
-            OpenCodeSectionHeaderVariant.Label ->
-                Text(
-                    text = title.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = SectionHeaderLabelTracking,
-                    color = openCodeColor("text-base"),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            OpenCodeSectionHeaderVariant.Plain ->
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = openCodeColor("text-base"),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-        }
+        SectionHeaderTitle(
+            title = title,
+            variant = variant,
+            value = value,
+            valueDescription = valueDescription,
+            onClick = onClick,
+            modifier = Modifier.weight(1f),
+        )
         when (trailing) {
             is OpenCodeSectionHeaderTrailing.Count ->
                 Text(
@@ -150,6 +151,64 @@ fun OpenCodeSectionHeader(
     }
 }
 
+/** The title, its optional ` · value`, and the one button they form with an [onClick]. */
+@Composable
+private fun SectionHeaderTitle(
+    title: String,
+    variant: OpenCodeSectionHeaderVariant,
+    value: String?,
+    valueDescription: String?,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val titleColor = openCodeColor("text-base")
+    val valueColor = openCodeColor("interactive")
+    val shownTitle =
+        when (variant) {
+            OpenCodeSectionHeaderVariant.Label -> title.uppercase()
+            OpenCodeSectionHeaderVariant.Plain -> title
+        }
+    val text =
+        buildAnnotatedString {
+            append(shownTitle)
+            if (value != null) {
+                append(SECTION_HEADER_VALUE_SEPARATOR)
+                withStyle(SpanStyle(color = valueColor)) { append(value) }
+            }
+        }
+    val description = value?.let { "$title, ${valueDescription ?: it}" }
+    val interaction =
+        if (onClick != null) {
+            Modifier
+                .openCodeFocusRing(OpenCodeSmallShape)
+                .clickable(role = Role.Button, onClick = onClick)
+        } else {
+            Modifier
+        }
+    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        Text(
+            text = text,
+            style =
+                when (variant) {
+                    OpenCodeSectionHeaderVariant.Label -> MaterialTheme.typography.labelSmall
+                    OpenCodeSectionHeaderVariant.Plain -> MaterialTheme.typography.bodySmall
+                },
+            fontWeight = if (variant == OpenCodeSectionHeaderVariant.Label) FontWeight.SemiBold else null,
+            letterSpacing =
+                if (variant == OpenCodeSectionHeaderVariant.Label) SectionHeaderLabelTracking else TextUnit.Unspecified,
+            color = titleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                interaction.then(
+                    if (description != null) Modifier.semantics { contentDescription = description } else Modifier,
+                ),
+        )
+    }
+}
+
+private const val SECTION_HEADER_VALUE_SEPARATOR = " · "
+
 @Preview(showBackground = true)
 @Composable
 private fun OpenCodeSectionHeaderPreview() {
@@ -167,6 +226,13 @@ private fun OpenCodeSectionHeaderPreview() {
                 trailing = OpenCodeSectionHeaderTrailing.Action("Clear all") {},
             )
             OpenCodeSectionHeader(title = "Context breakdown", inset = OpenCodeSectionHeaderInset.Flush)
+            OpenCodeSectionHeader(
+                title = "Recent",
+                value = "24h",
+                valueDescription = "Recent window: 24 hours",
+                onClick = {},
+                trailing = OpenCodeSectionHeaderTrailing.Action("All sessions") {},
+            )
         }
     }
 }

@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">دو خط: عنوان و زمان، سپس پروژه / worktree</string>
     <string name="settings_session_rows_classic_title">کلاسیک</string>
     <string name="settings_session_rows_classic_subtitle">پروژه و worktree هر کدام در خط جداگانه</string>
+    <string name="settings_home_style_title">سبک خانه</string>
+    <string name="settings_home_style_time_ladder_title">بر اساس تاریخ</string>
+    <string name="settings_home_style_time_ladder_subtitle">همه‌ی جلسات، دسته‌بندی‌شده زیر اخیر، امروز، دیروز و روزهای قبل</string>
+    <string name="settings_home_style_recents_title">اخیر</string>
+    <string name="settings_home_style_recents_subtitle">جلسات اخیر و جلساتی که منتظر شما هستند، با «همه‌ی جلسات» در یک ضربه</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d روز</item>
+        <item quantity="other">%1$d روز</item>
+    </plurals>
     <string name="settings_session_cache_size">اندازه</string>
     <string name="settings_session_cache_size_label">اندازه‌ی کش جلسه</string>
     <string name="settings_session_cache_empty">خالی</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">پیام ارسالی</string>
     <string name="session_list_status_stopped">متوقف شد</string>
+    <string name="session_list_status_needs_input">نیازمند ورودی</string>
+    <string name="recents_title">اخیر</string>
+    <string name="recents_all_sessions_title">همه‌ی جلسات</string>
+    <string name="recents_all_sessions_subtitle">بر اساس روز، با جستجو</string>
+    <string name="recents_earlier">قبل‌تر</string>
+    <string name="recents_nothing_recent">در %1$s گذشته چیزی نیست</string>
+    <string name="recents_widen_window">برای افزایش بازه‌ی اخیر ضربه بزنید</string>
+    <string name="recents_change_window">برای تغییر بازه‌ی اخیر ضربه بزنید</string>
+    <string name="recents_remove">برداشتن از «اخیر»</string>
+    <string name="recents_removed_label">برداشته‌شده از «اخیر»</string>
+    <string name="recents_show_in_recents">نمایش در «اخیر»</string>
+    <string name="recents_removed_snackbar">«%1$s» برداشته شد</string>
+    <string name="recents_undo">واگرد</string>
     <string name="component_attachment_cancel_upload">لغو بارگذاری %1$s</string>
     <string name="dictation_cancel_description">لغو دیکته</string>
     <string name="component_composer_shell_mode">حالت shell</string>

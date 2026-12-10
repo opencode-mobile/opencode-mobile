@@ -4,6 +4,8 @@ private let sessionListFallbackBottomSpacer: CGFloat = 168
 
 enum SessionListStatus: Hashable {
     case idle
+    /// A permission or question waits on the user (#1217). Wins over every other status.
+    case needsInput
     case running
     case retrying(attempt: Int?)
     /// v1: a run finished while this device was away (local, per device).
@@ -17,8 +19,16 @@ enum SessionListStatus: Hashable {
 
     var isAttention: Bool {
         switch self {
-        case .running, .retrying, .ready, .done, .failed, .stopped: true
+        case .needsInput, .running, .retrying, .ready, .done, .failed, .stopped: true
         case .idle: false
+        }
+    }
+
+    /// Running or Retrying.
+    var isBusy: Bool {
+        switch self {
+        case .running, .retrying: true
+        default: false
         }
     }
 
@@ -26,7 +36,7 @@ enum SessionListStatus: Hashable {
     var isReady: Bool {
         switch self {
         case .ready, .done, .failed, .stopped: true
-        case .idle, .running, .retrying: false
+        case .idle, .needsInput, .running, .retrying: false
         }
     }
 
@@ -35,6 +45,8 @@ enum SessionListStatus: Hashable {
         switch self {
         case .idle:
             base = OpenCodeListItemStatus(text: "session_list.status.idle", tone: .info)
+        case .needsInput:
+            base = OpenCodeListItemStatus(text: "session_list.status.needs_input", tone: .warning)
         case .running:
             base = OpenCodeListItemStatus(text: "session_list.status.running", tone: .interactive)
         case let .retrying(attempt):
@@ -88,6 +100,8 @@ struct SessionListSession: Identifiable, Hashable {
     let worktreeLabel: String?
     /// `worktreeLabel` was removed from the server.
     let worktreeRemoved: Bool
+    /// When an unseen run finished, where the server says (v2). Recent's return rules read it.
+    let finishedAtEpochMs: Int64?
 
     init(
         id: String,
@@ -105,7 +119,8 @@ struct SessionListSession: Identifiable, Hashable {
         location: HomeRowLocation? = nil,
         projectName: String? = nil,
         worktreeLabel: String? = nil,
-        worktreeRemoved: Bool = false
+        worktreeRemoved: Bool = false,
+        finishedAtEpochMs: Int64? = nil
     ) {
         self.id = id
         self.title = title
@@ -123,6 +138,108 @@ struct SessionListSession: Identifiable, Hashable {
         self.projectName = projectName
         self.worktreeLabel = worktreeLabel
         self.worktreeRemoved = worktreeRemoved
+        self.finishedAtEpochMs = finishedAtEpochMs
+    }
+
+    /// The row as Recent membership reads it.
+    var recentsCandidate: RecentsCandidate {
+        RecentsCandidate(
+            id: id,
+            updatedAtEpochMs: updatedAtEpochMs,
+            isBusy: status.isBusy,
+            isUnseen: status.isReady,
+            needsInput: status == .needsInput,
+            finishedAtEpochMs: finishedAtEpochMs
+        )
+    }
+}
+
+/// Which of Home's lists a ``SessionList`` draws (#1217).
+enum SessionListMode: Hashable {
+    /// Time-ladder Home: Recent, then days and weeks.
+    case timeLadder
+    /// Recents Home: only Recent, minus sessions removed from it, then Show all sessions.
+    /// `clockEpochMs` is the Screen Model's Recents clock; membership never reads the wall clock.
+    case recents(removals: [String: RecentsRemoval], clockEpochMs: Int64)
+    /// All sessions: days and weeks without Recent. A removed session still in the window is
+    /// labeled Removed from Recents, by the same clock as Recent.
+    case allSessions(removals: [String: RecentsRemoval], clockEpochMs: Int64)
+
+    var removals: [String: RecentsRemoval] {
+        switch self {
+        case .timeLadder: [:]
+        case let .recents(removals, _), let .allSessions(removals, _): removals
+        }
+    }
+
+    /// The Recents clock; nil on the time ladder, which has no removals.
+    var clockEpochMs: Int64? {
+        switch self {
+        case .timeLadder: nil
+        case let .recents(_, clock), let .allSessions(_, clock): clock
+        }
+    }
+
+    /// Same for every removal set, so the list keeps its order while removals change.
+    var kindID: String {
+        switch self {
+        case .timeLadder: "ladder"
+        case .recents: "recents"
+        case .allSessions: "all"
+        }
+    }
+
+    var isRecents: Bool {
+        if case .recents = self { return true }
+        return false
+    }
+
+    /// All sessions is its own screen: it filters with chips and has no dock (Add project, New
+    /// session).
+    var showsDock: Bool {
+        if case .allSessions = self { return false }
+        return true
+    }
+}
+
+enum SessionListRecentsCopy {
+    static let allSessions: OpenCodeText = "recents.all_sessions_title"
+    static let recentTitle: OpenCodeText = "session_list.section.recent"
+    static let allSessionsSubtitle: OpenCodeText = "recents.all_sessions_subtitle"
+    static let earlier: OpenCodeText = "recents.earlier"
+    static let widenWindow: OpenCodeText = "recents.widen_window"
+    static let changeWindow: OpenCodeText = "recents.change_window"
+    static let remove: OpenCodeText = "recents.remove"
+    static let removedLabel: OpenCodeText = "recents.removed_label"
+
+    /// "Recent, Recent window: 24 hours": what VoiceOver reads for RECENT · 24h.
+    static func windowAccessibilityLabel(hours: Int) -> OpenCodeText {
+        let recent = OpenCodeText(stringLiteral: "session_list.section.recent").resolved
+        let window = OpenCodeText(stringLiteral: "settings.recent_window.title").resolved
+        let value = SettingsView.recentWindowHoursLabel(hours).resolved
+        return .verbatim("\(recent), \(window): \(value)")
+    }
+
+    /// "Nothing in the last 24 hours": the placeholder row of an empty Recent.
+    static func nothingRecent(windowHours: Int) -> OpenCodeText {
+        let window = SettingsView.recentWindowHoursLabel(windowHours).resolved
+        return OpenCodeText(LocalizedStringResource(
+            "recents.nothing_recent",
+            defaultValue: "Nothing in the last \(window)",
+            comment: "Placeholder row when Recent is empty. The argument is the Recent window, such as \"24 hours\" or \"3 days\"."
+        ))
+    }
+}
+
+/// When the RECENT header also links to All sessions (#1217).
+enum SessionListRecentsLink {
+    /// The All sessions row at the end of Recent would sit behind the dock with the list at its
+    /// top: its bottom in list content (nil when it is not laid out, far down a long list) is
+    /// below the space above the dock. False until the list has a height.
+    static func showsHeaderLink(endRowMaxY: CGFloat?, viewportHeight: CGFloat, dockHeight: CGFloat) -> Bool {
+        guard viewportHeight > 0 else { return false }
+        guard let endRowMaxY else { return true }
+        return endRowMaxY > viewportHeight - dockHeight
     }
 }
 
@@ -440,6 +557,15 @@ struct SessionList<EmptyContent: View>: View {
     let showsEmptyContent: Bool
     /// Row style override, such as in the gallery. Nil follows the Session rows setting.
     let rowStyle: HomeSessionRowStyle?
+    let mode: SessionListMode
+    /// Swipe left on a Recent row (Recents mode).
+    let onRemoveFromRecents: ((SessionListSession) -> Void)?
+    /// The list applied a held reorder (Recents and All sessions): the Recents clock should move.
+    let onRecentsReorderTick: (() -> Void)?
+    /// The All sessions row at the end of Recent, and in its empty state (Recents mode).
+    let onShowAllSessions: (() -> Void)?
+    /// The placeholder row of an empty Recent opens the Recent window picker (Recents mode).
+    let onChangeRecentWindow: (() -> Void)?
     let emptyContent: EmptyContent
 
     /// Rows from the end of the list whose appearance calls `onNearEnd`.
@@ -459,6 +585,9 @@ struct SessionList<EmptyContent: View>: View {
     /// Near-end rows on screen, by filter id and session id.
     @State private var shownNearEndRows: Set<SessionListNearEndRow> = []
     @State private var visibleRows = SessionListVisibleRows()
+    /// List height, and where the All sessions row ends in list content (#1217).
+    @State private var listHeight: CGFloat = 0
+    @State private var recentsEndRowMaxY: CGFloat?
 
     init(
         sessions: [SessionListSession],
@@ -485,6 +614,11 @@ struct SessionList<EmptyContent: View>: View {
         canLoadMore: Bool = false,
         showsEmptyContent: Bool = false,
         rowStyle: HomeSessionRowStyle? = nil,
+        mode: SessionListMode = .timeLadder,
+        onRemoveFromRecents: ((SessionListSession) -> Void)? = nil,
+        onRecentsReorderTick: (() -> Void)? = nil,
+        onShowAllSessions: (() -> Void)? = nil,
+        onChangeRecentWindow: (() -> Void)? = nil,
         @ViewBuilder emptyContent: () -> EmptyContent = { EmptyView() }
     ) {
         self.sessions = sessions
@@ -511,6 +645,11 @@ struct SessionList<EmptyContent: View>: View {
         self.canLoadMore = canLoadMore
         self.showsEmptyContent = showsEmptyContent
         self.rowStyle = rowStyle
+        self.mode = mode
+        self.onRemoveFromRecents = onRemoveFromRecents
+        self.onRecentsReorderTick = onRecentsReorderTick
+        self.onShowAllSessions = onShowAllSessions
+        self.onChangeRecentWindow = onChangeRecentWindow
         self.emptyContent = emptyContent()
         _incomingFilterId = State(initialValue: selectedFilterId)
         _incomingScopeTab = State(initialValue: selectedScopeTab?.id == selectedFilterId ? selectedScopeTab : nil)
@@ -536,38 +675,43 @@ struct SessionList<EmptyContent: View>: View {
                 incomingScopeTab = tab
             }
 
-            OpenCodeBottomFade(
-                height: max(dockHeight + OpenCodeBottomFade.overhang, OpenCodeBottomFade.overhang)
-                    + bottomSafeAreaInset
-            )
-            .offset(y: bottomSafeAreaInset)
-            .ignoresSafeArea(edges: .bottom)
+            if mode.showsDock {
+                OpenCodeBottomFade(
+                    height: max(dockHeight + OpenCodeBottomFade.overhang, OpenCodeBottomFade.overhang)
+                        + bottomSafeAreaInset
+                )
+                .offset(y: bottomSafeAreaInset)
+                .ignoresSafeArea(edges: .bottom)
 
-            OpenCodeSessionListDock(
-                filterTabs: filterTabs,
-                selectedFilterId: selectedFilterId,
-                selectedScopeTab: selectedScopeTab,
-                createError: createError,
-                onOpenProjectPicker: onOpenProjectPicker,
-                onFilterSelected: onFilterSelected,
-                onAddProject: onAddProject,
-                onNewSession: onNewSession,
-                onNewSessionLongPress: onNewSessionLongPress
-            )
-            .background {
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { dockHeight = geometry.size.height }
-                        .onChange(of: geometry.size.height) { _, height in
-                            guard abs(dockHeight - height) > 0.5 else { return }
-                            dockHeight = height
-                        }
+                OpenCodeSessionListDock(
+                    filterTabs: filterTabs,
+                    selectedFilterId: selectedFilterId,
+                    selectedScopeTab: selectedScopeTab,
+                    createError: createError,
+                    onOpenProjectPicker: onOpenProjectPicker,
+                    onFilterSelected: onFilterSelected,
+                    onAddProject: onAddProject,
+                    onNewSession: onNewSession,
+                    onNewSessionLongPress: onNewSessionLongPress
+                )
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear { dockHeight = geometry.size.height }
+                            .onChange(of: geometry.size.height) { _, height in
+                                guard abs(dockHeight - height) > 0.5 else { return }
+                                dockHeight = height
+                            }
+                    }
                 }
+                .onDisappear { dockHeight = 0 }
             }
         }
         .openCodeReadableColumn()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpenCodeColors.backgroundBase)
+        .preference(key: SessionListDockHeightKey.self, value: dockHeight)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { listHeight = $0 }
         .accessibilityIdentifier("homeContent")
         .onDisappear {
             onDisplayedSessionsChange?([])
@@ -610,7 +754,7 @@ struct SessionList<EmptyContent: View>: View {
             if let loadingTab, let load = placeholderLoad {
                 ScrollView {
                     scopeLoadContent(tab: loadingTab, load: load)
-                        .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                        .padding(.bottom, bottomClearance)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(OpenCodeColors.backgroundBase)
@@ -630,7 +774,7 @@ struct SessionList<EmptyContent: View>: View {
                         }
                     )
                     .frame(maxWidth: .infinity, minHeight: 420)
-                    .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                    .padding(.bottom, bottomClearance)
                     .accessibilityIdentifier("sessionListWorktreeEmpty")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -643,7 +787,21 @@ struct SessionList<EmptyContent: View>: View {
                 ScrollView {
                     emptyContent
                         .frame(maxWidth: .infinity, minHeight: 420)
-                        .padding(.bottom, max(dockHeight, sessionListFallbackBottomSpacer))
+                        .padding(.bottom, bottomClearance)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(OpenCodeColors.backgroundBase)
+                .modifier(SessionListRefreshableModifier(onRefresh: isCurrent ? onRefresh : nil))
+                .onAppear {
+                    if isCurrent { onDisplayedSessionsChange?([]) }
+                }
+            } else if mode.isRecents, recentsIsEmpty(visible) {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        recentsEmptyContent(visible, filterId: filterId)
+                    }
+                    .padding(.bottom, bottomClearance)
+                    .accessibilityIdentifier("sessionListRecentsEmpty")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(OpenCodeColors.backgroundBase)
@@ -657,6 +815,7 @@ struct SessionList<EmptyContent: View>: View {
                     : []
                 SessionListStabilizedScrollView(
                     visible: visible,
+                    mode: mode,
                     recentWindowHours: homeDisplayPreferences.recentWindowHours,
                     revealNewestToken: isCurrent ? revealNewestToken : 0,
                     revealSessionToken: isCurrent ? revealSelectedSessionToken : 0,
@@ -665,6 +824,7 @@ struct SessionList<EmptyContent: View>: View {
                     followingTop: isCurrent ? $followingTop : .constant(true),
                     onRefresh: isCurrent ? onRefresh : nil,
                     onDisplayedSessionsChange: isCurrent ? onDisplayedSessionsChange : nil,
+                    onReorderTick: isCurrent ? onRecentsReorderTick : nil,
                     showsLoadingFooter: isCurrent && showsLoadingFooter
                 ) { section in
                     switch section.kind {
@@ -674,7 +834,8 @@ struct SessionList<EmptyContent: View>: View {
                         dayOrWeekSection(section, filterId: filterId, nearEnd: nearEnd)
                     }
                 }
-                .id(filterId)
+                // A new mode starts its own order: Recent and All sessions share no sections.
+                .id(filterId + "|" + mode.kindID)
                 .transition(.opacity)
             }
         }
@@ -684,6 +845,23 @@ struct SessionList<EmptyContent: View>: View {
             // row appearance alone misses.
             if isCurrent, nearEndTrigger(filterId: filterId, visible: visible).loadsMore { onNearEnd?() }
         }
+    }
+
+    /// Space under placeholder and empty content: clear of the dock, or a small margin without one.
+    private var bottomClearance: CGFloat {
+        mode.showsDock ? max(dockHeight, sessionListFallbackBottomSpacer) : 24
+    }
+
+    /// Recent lists nothing for these rows: none in the scope, or all removed.
+    private func recentsIsEmpty(_ visible: [SessionListSession]) -> Bool {
+        guard let clock = mode.clockEpochMs else { return false }
+        return RecentsMembership.members(
+            visible,
+            candidate: \.recentsCandidate,
+            removals: mode.removals,
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: clock
+        ).isEmpty
     }
 
     private func nearEndTrigger(filterId: String, visible: [SessionListSession]) -> SessionListPaging.Trigger {
@@ -723,11 +901,98 @@ struct SessionList<EmptyContent: View>: View {
 
     @ViewBuilder
     private func recentStack(_ section: HomeSessionLadderSection<SessionListSession>, filterId: String, nearEnd: Set<String>) -> some View {
-        OpenCodeSectionHeader(title: .localized(section.title))
+        OpenCodeSectionHeader(
+            title: .localized(section.title),
+            value: mode.isRecents ? recentWindowValue : nil,
+            trailing: recentHeaderTrailing
+        )
 
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: true, filterId: filterId, nearEnd: nearEnd)
+                .openCodeSwipeAction(
+                    SessionListRecentsCopy.remove,
+                    icon: .close,
+                    action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
+                )
         }
+
+        if mode.isRecents {
+            allSessionsRow
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
+                    recentsEndRowMaxY = maxY
+                }
+                .onDisappear { recentsEndRowMaxY = nil }
+        }
+    }
+
+    /// RECENT's window, "· 24h", which opens the Recent window picker (Recents mode).
+    private var recentWindowValue: OpenCodeSectionHeaderValue? {
+        guard let onChangeRecentWindow else { return nil }
+        let hours = homeDisplayPreferences.recentWindowHours
+        return OpenCodeSectionHeaderValue(
+            text: RecentWindowLabel.short(hours),
+            accessibilityLabel: SessionListRecentsCopy.windowAccessibilityLabel(hours: hours),
+            action: onChangeRecentWindow
+        )
+    }
+
+    /// RECENT's "All sessions" link, while the All sessions row would sit behind the dock.
+    private var recentHeaderTrailing: OpenCodeSectionHeaderTrailing? {
+        guard mode.isRecents, let onShowAllSessions,
+              SessionListRecentsLink.showsHeaderLink(
+                  endRowMaxY: recentsEndRowMaxY,
+                  viewportHeight: listHeight,
+                  dockHeight: dockHeight
+              )
+        else { return nil }
+        return .action(SessionListRecentsCopy.allSessions, onShowAllSessions)
+    }
+
+    /// Ends Recent, and the empty Recent: opens All sessions.
+    @ViewBuilder
+    private var allSessionsRow: some View {
+        if let onShowAllSessions {
+            OpenCodeListItem(
+                title: SessionListRecentsCopy.allSessions,
+                subtitle: SessionListRecentsCopy.allSessionsSubtitle,
+                startDecorator: .iconCircle(.list),
+                accessory: .disclosure,
+                action: onShowAllSessions
+            )
+            .padding(.top, 8)
+            .accessibilityIdentifier("sessionListShowAllSessions")
+        }
+    }
+
+    /// An empty Recent (#1217): RECENT with a placeholder row that opens the Recent window
+    /// picker, the newest older sessions under EARLIER, then All sessions.
+    @ViewBuilder
+    private func recentsEmptyContent(_ visible: [SessionListSession], filterId: String) -> some View {
+        let windowHours = homeDisplayPreferences.recentWindowHours
+        let widest = windowHours >= (RecentWindow.optionsHours.last ?? windowHours)
+        let earlier = mode.clockEpochMs.map { clock in
+            RecentsMembership.earlier(
+                visible,
+                candidate: \.recentsCandidate,
+                windowHours: windowHours,
+                nowEpochMs: clock
+            )
+        } ?? []
+        OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle, value: recentWindowValue)
+        OpenCodeListItem(
+            title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
+            subtitle: widest ? SessionListRecentsCopy.changeWindow : SessionListRecentsCopy.widenWindow,
+            startDecorator: .iconCircle(.clock),
+            action: onChangeRecentWindow
+        )
+        .accessibilityIdentifier("sessionListRecentsNothing")
+        if !earlier.isEmpty {
+            OpenCodeSectionHeader(title: SessionListRecentsCopy.earlier)
+            ForEach(earlier, id: \.id) { session in
+                sessionRow(session, showStatusDot: false, filterId: filterId, nearEnd: [])
+            }
+        }
+        allSessionsRow
     }
 
     @ViewBuilder
@@ -737,6 +1002,20 @@ struct SessionList<EmptyContent: View>: View {
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: false, filterId: filterId, nearEnd: nearEnd)
         }
+    }
+
+    /// All sessions marks a removed session that is still inside the Recent window.
+    private func showsRemovedLabel(_ session: SessionListSession) -> Bool {
+        guard case let .allSessions(removals, clock) = mode else { return false }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: homeDisplayPreferences.recentWindowHours,
+            nowEpochMs: clock
+        )
+        return RecentsMembership.showsRemovedLabel(
+            session.recentsCandidate,
+            removal: removals[session.id],
+            cutoffEpochMs: cutoff
+        )
     }
 
     private var effectiveRowStyle: HomeSessionRowStyle {
@@ -750,6 +1029,8 @@ struct SessionList<EmptyContent: View>: View {
             rowStyle: effectiveRowStyle,
             showStatusDot: showStatusDot,
             selected: selectedSessionId == session.id,
+            // On the project line after the status, so the title keeps its width.
+            secondaryTag: showsRemovedLabel(session) ? SessionListRecentsCopy.removedLabel : nil,
             action: { onSessionSelected(session) },
             onLongPress: onSessionLongPress.map { handler in { handler(session) } }
         )
@@ -818,6 +1099,16 @@ struct SessionList<EmptyContent: View>: View {
     }
 }
 
+/// Height of the list's floating dock (Add project, New session), so a screen can keep its
+/// snackbar above it. 0 while no list is shown.
+struct SessionListDockHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 private struct SessionListFeedLayer: Identifiable, Equatable {
     let id: String
     let isOutgoing: Bool
@@ -827,6 +1118,8 @@ private struct SessionListFeedLayer: Identifiable, Equatable {
 
 private let sessionListTopAnchorID = "session-list-top"
 private let sessionListViewportSpace = "session-list-viewport"
+/// The list's scrolled content, so a row's place in it does not move with the scroll.
+private let sessionListContentSpace = "session-list-content"
 
 /// Frame of the selected row in the list viewport; nil while it is not laid out.
 private struct SessionListSelectedRowFrameKey: PreferenceKey {
@@ -871,19 +1164,14 @@ enum SessionListStabilizedOrder {
 
     static func apply(
         visible: [SessionListSession],
+        mode: SessionListMode = .timeLadder,
         recentWindowHours: Int,
         previousSections: [HomeSessionLadderSection<SessionListSession>],
         previousLastAppliedAtEpochMs: Int64?,
         previousSeenIds: Set<String>,
         nowEpochMs: Int64
     ) -> Snapshot {
-        let desired = HomeSessionLadder.group(
-            sessions: visible,
-            updatedAtEpochMs: \.updatedAtEpochMs,
-            isAttention: \.status.isAttention,
-            recentWindowHours: recentWindowHours,
-            nowEpochMs: nowEpochMs
-        )
+        let desired = sections(visible: visible, mode: mode, recentWindowHours: recentWindowHours, nowEpochMs: nowEpochMs)
         let result = HomeSessionOrderStabilizer.stabilize(
             previousSections: previousSections,
             previousLastAppliedAtEpochMs: previousLastAppliedAtEpochMs,
@@ -891,6 +1179,7 @@ enum SessionListStabilizedOrder {
             itemId: \.id,
             isAttention: \.status.isAttention,
             isReady: \.status.isReady,
+            needsInput: { $0.status == .needsInput },
             nowEpochMs: nowEpochMs
         )
         let displayedIds = result.sections.flatMap { $0.items.map(\.id) }
@@ -905,16 +1194,56 @@ enum SessionListStabilizedOrder {
             seenIds: seenIds
         )
     }
+
+    /// The sections `mode` wants before the stabilizer holds the order.
+    static func sections(
+        visible: [SessionListSession],
+        mode: SessionListMode,
+        recentWindowHours: Int,
+        nowEpochMs: Int64
+    ) -> [HomeSessionLadderSection<SessionListSession>] {
+        switch mode {
+        case .timeLadder, .allSessions:
+            return HomeSessionLadder.group(
+                sessions: visible,
+                updatedAtEpochMs: \.updatedAtEpochMs,
+                isAttention: \.status.isAttention,
+                recentWindowHours: recentWindowHours,
+                nowEpochMs: nowEpochMs,
+                includesRecent: mode == .timeLadder
+            )
+        case let .recents(removals, clock):
+            // The hold timing reads `nowEpochMs`; membership reads the Screen Model's clock.
+            let members = RecentsMembership.members(
+                visible,
+                candidate: \.recentsCandidate,
+                removals: removals,
+                windowHours: recentWindowHours,
+                nowEpochMs: clock
+            )
+            guard !members.isEmpty else { return [] }
+            return [
+                HomeSessionLadderSection(
+                    id: "recent",
+                    kind: .recent,
+                    title: String(localized: "recents.title", defaultValue: "Recent"),
+                    items: members
+                ),
+            ]
+        }
+    }
 }
 
 private struct SessionListFlushTaskID: Hashable {
     let deadlineEpochMs: Int64
     let visible: [SessionListSession]
+    let mode: SessionListMode
     let recentWindowHours: Int
 }
 
 private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     let visible: [SessionListSession]
+    let mode: SessionListMode
     let recentWindowHours: Int
     let revealNewestToken: Int
     let revealSessionToken: Int
@@ -923,6 +1252,8 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     @Binding var followingTop: Bool
     let onRefresh: (() async -> Void)?
     let onDisplayedSessionsChange: (([SessionListSession]) -> Void)?
+    /// A held reorder came due; the next ingest follows the Recents clock it moves.
+    let onReorderTick: (() -> Void)?
     let showsLoadingFooter: Bool
     let sectionContent: (HomeSessionLadderSection<SessionListSession>) -> SectionContent
 
@@ -935,6 +1266,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
 
     init(
         visible: [SessionListSession],
+        mode: SessionListMode,
         recentWindowHours: Int,
         revealNewestToken: Int,
         revealSessionToken: Int,
@@ -943,10 +1275,12 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         followingTop: Binding<Bool>,
         onRefresh: (() async -> Void)?,
         onDisplayedSessionsChange: (([SessionListSession]) -> Void)?,
+        onReorderTick: (() -> Void)?,
         showsLoadingFooter: Bool,
         @ViewBuilder sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent
     ) {
         self.visible = visible
+        self.mode = mode
         self.recentWindowHours = recentWindowHours
         self.revealNewestToken = revealNewestToken
         self.revealSessionToken = revealSessionToken
@@ -955,10 +1289,12 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         _followingTop = followingTop
         self.onRefresh = onRefresh
         self.onDisplayedSessionsChange = onDisplayedSessionsChange
+        self.onReorderTick = onReorderTick
         self.showsLoadingFooter = showsLoadingFooter
         self.sectionContent = sectionContent
         let seeded = SessionListStabilizedOrder.apply(
             visible: visible,
+            mode: mode,
             recentWindowHours: recentWindowHours,
             previousSections: [],
             previousLastAppliedAtEpochMs: nil,
@@ -981,6 +1317,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             revealSessionToken: revealSessionToken,
             revealSessionID: revealSessionID,
             bottomObscuredHeight: bottomObscuredHeight,
+            bottomSpacer: mode.showsDock ? sessionListFallbackBottomSpacer : 24,
             followingTop: $followingTop,
             onRefresh: onRefresh,
             showsLoadingFooter: showsLoadingFooter,
@@ -989,9 +1326,11 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         .onAppear { ingest() }
         .onChange(of: visible) { _, _ in ingest() }
         .onChange(of: recentWindowHours) { _, _ in ingest() }
+        .onChange(of: mode) { _, _ in ingest() }
         .task(id: SessionListFlushTaskID(
             deadlineEpochMs: nextApplyAtEpochMs ?? 0,
             visible: visible,
+            mode: mode,
             recentWindowHours: recentWindowHours
         )) {
             guard let nextApplyAtEpochMs else { return }
@@ -1001,12 +1340,14 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             }
             guard !Task.isCancelled else { return }
             ingest()
+            if mode.clockEpochMs != nil { onReorderTick?() }
         }
     }
 
     private func ingest() {
         let snapshot = SessionListStabilizedOrder.apply(
             visible: visible,
+            mode: mode,
             recentWindowHours: recentWindowHours,
             previousSections: previousSections,
             previousLastAppliedAtEpochMs: lastAppliedAtEpochMs,
@@ -1030,6 +1371,8 @@ private struct SessionListScrollView<SectionContent: View>: View {
     let revealSessionToken: Int
     let revealSessionID: String?
     let bottomObscuredHeight: CGFloat
+    /// Empty space after the last row, so it can scroll clear of the dock.
+    let bottomSpacer: CGFloat
     @Binding var followingTop: Bool
     let onRefresh: (() async -> Void)?
     let showsLoadingFooter: Bool
@@ -1045,6 +1388,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
         revealSessionToken: Int,
         revealSessionID: String?,
         bottomObscuredHeight: CGFloat,
+        bottomSpacer: CGFloat,
         followingTop: Binding<Bool>,
         onRefresh: (() async -> Void)?,
         showsLoadingFooter: Bool,
@@ -1056,6 +1400,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
         self.revealSessionToken = revealSessionToken
         self.revealSessionID = revealSessionID
         self.bottomObscuredHeight = bottomObscuredHeight
+        self.bottomSpacer = bottomSpacer
         _followingTop = followingTop
         self.onRefresh = onRefresh
         self.showsLoadingFooter = showsLoadingFooter
@@ -1079,7 +1424,8 @@ private struct SessionListScrollView<SectionContent: View>: View {
                     }
                 }
                 .openCodeFocusGroup(.vertical)
-                Color.clear.frame(height: sessionListFallbackBottomSpacer)
+                .coordinateSpace(name: sessionListContentSpace)
+                Color.clear.frame(height: bottomSpacer)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .coordinateSpace(name: sessionListViewportSpace)
@@ -1218,6 +1564,9 @@ struct SessionListRow<Trailing: View>: View {
     var showsStatus: Bool = true
     var selected: Bool = false
     var titleHighlight: Range<String.Index>?
+    /// Small tag at the end of the project / path line, after the status, such as Removed from
+    /// Recents. It is cut before anything else; the title keeps its width.
+    var secondaryTag: OpenCodeText?
     let action: () -> Void
     var onLongPress: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
@@ -1230,6 +1579,7 @@ struct SessionListRow<Trailing: View>: View {
         showsStatus: Bool = true,
         selected: Bool = false,
         titleHighlight: Range<String.Index>? = nil,
+        secondaryTag: OpenCodeText? = nil,
         action: @escaping () -> Void,
         onLongPress: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
@@ -1240,6 +1590,7 @@ struct SessionListRow<Trailing: View>: View {
         self.showsStatus = showsStatus
         self.selected = selected
         self.titleHighlight = titleHighlight
+        self.secondaryTag = secondaryTag
         self.action = action
         self.onLongPress = onLongPress
         self.trailing = trailing
@@ -1263,6 +1614,7 @@ struct SessionListRow<Trailing: View>: View {
             path: row.path,
             status: status,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
+            secondaryTag: secondaryTag,
             selected: selected,
             startDecorator: .compactLetter(
                 session.letter,
@@ -1292,6 +1644,7 @@ struct SessionListRow<Trailing: View>: View {
             detailSegments: lines?.detail,
             status: showsStatus ? status : nil,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
+            secondaryTag: secondaryTag,
             selected: selected,
             startDecorator: .letter(
                 session.letter,
@@ -1392,10 +1745,10 @@ private struct SessionListRefreshableModifier: ViewModifier {
             SessionListSession(
                 id: "1",
                 title: "Refactor Navigation",
-                worktree: "/Users/demo/opencode-mobile",
+                worktree: "/Users/example/opencode-mobile",
                 letter: "O",
                 letterAccent: .violet,
-                subtitle: "/Users/demo/opencode-mobile",
+                subtitle: "/Users/example/opencode-mobile",
                 status: .running,
                 caption: "now",
                 updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
@@ -1403,10 +1756,10 @@ private struct SessionListRefreshableModifier: ViewModifier {
             SessionListSession(
                 id: "2",
                 title: "Bug: Header Clipping",
-                worktree: "/Users/demo/playground",
+                worktree: "/Users/example/playground",
                 letter: "P",
                 letterAccent: .teal,
-                subtitle: "/Users/demo/playground",
+                subtitle: "/Users/example/playground",
                 status: .idle,
                 caption: "14m ago",
                 updatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000) - 14 * 60_000
@@ -1414,8 +1767,8 @@ private struct SessionListRefreshableModifier: ViewModifier {
         ],
         filterTabs: [
             .all(projectCount: 2),
-            .project(worktree: "/Users/demo/opencode-mobile", title: "opencode-mobile"),
-            .project(worktree: "/Users/demo/playground", title: "playground"),
+            .project(worktree: "/Users/example/opencode-mobile", title: "opencode-mobile"),
+            .project(worktree: "/Users/example/playground", title: "playground"),
         ],
         selectedFilterId: SessionListFilterTab.allId,
         onSessionSelected: { _ in },

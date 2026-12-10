@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Tvær linjur: heiti og tíð, síðani verkætlan / worktree</string>
     <string name="settings_session_rows_classic_title">Klassiskt</string>
     <string name="settings_session_rows_classic_subtitle">Verkætlan og worktree á egnum linjum</string>
+    <string name="settings_home_style_title">Heimasniðið</string>
+    <string name="settings_home_style_time_ladder_title">Eftir dato</string>
+    <string name="settings_home_style_time_ladder_subtitle">Allar setur, bólkaðar undir Seinastu, Í dag, Í gjár og fyrri dagar</string>
+    <string name="settings_home_style_recents_title">Seinastu</string>
+    <string name="settings_home_style_recents_subtitle">Nýggjar setur og setur, sum bíða eftir tær, við øllum setum eitt tap burturi</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d dagur</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
     <string name="settings_session_cache_size">Stødd</string>
     <string name="settings_session_cache_size_label">Stødd á setumillumlagi</string>
     <string name="settings_session_cache_empty">Tómt</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Útgangandi boð</string>
     <string name="session_list_status_stopped">Steðgað</string>
+    <string name="session_list_status_needs_input">Bíðar eftir inntaki</string>
+    <string name="recents_title">Seinastu</string>
+    <string name="recents_all_sessions_title">Allar setur</string>
+    <string name="recents_all_sessions_subtitle">Eftir degi, við leiting</string>
+    <string name="recents_earlier">Fyrr</string>
+    <string name="recents_nothing_recent">Einki seinastu %1$s</string>
+    <string name="recents_widen_window">Trýst fyri at víðka nýliga tíðarskeiðið</string>
+    <string name="recents_change_window">Trýst fyri at broyta nýliga tíðarskeiðið</string>
+    <string name="recents_remove">Tak burtur úr Seinastu</string>
+    <string name="recents_removed_label">Tikin burtur úr Seinastu</string>
+    <string name="recents_show_in_recents">Vís í Seinastu</string>
+    <string name="recents_removed_snackbar">„%1$s“ tikin burtur</string>
+    <string name="recents_undo">Angra</string>
     <string name="component_attachment_cancel_upload">Avlýs upphálading av %1$s</string>
     <string name="dictation_cancel_description">Avlýs talainnslátt</string>
     <string name="component_composer_shell_mode">Shell-háttur</string>

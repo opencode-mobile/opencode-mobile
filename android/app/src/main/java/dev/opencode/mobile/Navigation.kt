@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -61,6 +62,7 @@ import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
@@ -86,6 +88,7 @@ import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ChipRowsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChoiceBadgeGalleryScreen
@@ -168,6 +171,7 @@ import dev.opencode.mobile.ui.feedback.rememberFeedbackSheetState
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
+import dev.opencode.mobile.ui.main.AllSessionsScreen
 import dev.opencode.mobile.ui.main.MainScreen
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.onboarding.AppOnboardingScreen
@@ -245,6 +249,14 @@ fun MainNavigation(appCovered: Boolean = false) {
     val serversUiState by serversViewModel.uiState.collectAsStateWithLifecycle()
 
     val backStack = rememberNavBackStack(ProjectListHome)
+    // Home's Screen Model lives here, outside the route entries, so All sessions (#1217), pushed
+    // over Home, lists and acts on the very same Home.
+    val homeViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "MainNavigation needs a ViewModelStoreOwner" }
+    // All sessions belongs to the Recents style: switching style away closes it.
+    val homeStyle = HomeDisplayPreferences.homeStyle
+    LaunchedEffect(homeStyle) {
+        if (homeStyle != HomeStyle.Recents) backStack.removeAll { it is AllSessionsHome }
+    }
     LaunchedEffect(serversViewModel) {
         serversViewModel.openHealthRequests.collect { profileId ->
             backStack.addRouteUnlessTop(ServerHealth(profileId))
@@ -553,6 +565,9 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onTerminalClick = { backStack.add(TerminalsCatalog) },
                                                     onArchivedSessionsClick = { scopeId -> backStack.add(ArchivedSessions(scopeId)) },
                                                     onWorktreesClick = { backStack.add(WorktreesHome) },
+                                                    onShowAllSessions = { homeFilterId ->
+                                                        backStack.addRouteUnlessTop(AllSessionsHome(homeFilterId))
+                                                    },
                                                     onSessionClick = { target ->
                                                         if (useSplitLayout) {
                                                             paneStack.selectPaneSession(target.toSessionChatRoute())
@@ -573,6 +588,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     selectedSessionId = if (useSplitLayout) paneSelection?.sessionId else null,
                                                     sessionKeyboardNavigationEnabled = useSplitLayout,
                                                     onHomeIdleChange = { homeContentIdle = it },
+                                                    viewModel = hiltViewModel(homeViewModelStoreOwner),
                                                 )
                                             }
                                             if (showsSplit) {
@@ -687,6 +703,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onShowsWorktreesChange = settingsViewModel::setShowsWorktrees,
                                                     sessionRowStyle = HomeDisplayPreferences.sessionRowStyle,
                                                     onSessionRowStyleChange = settingsViewModel::setSessionRowStyle,
+                                                    homeStyle = HomeDisplayPreferences.homeStyle,
+                                                    onHomeStyleChange = settingsViewModel::setHomeStyle,
                                                     recentWindowHours = HomeDisplayPreferences.recentWindowHours,
                                                     onRecentWindowHoursChange =
                                                         settingsViewModel::setRecentWindowHours,
@@ -944,6 +962,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.FilterTabs -> FilterTabsGalleryScreen()
                                                         ComponentGalleryEntryId.TextSizeSlider -> TextSizeSliderGalleryScreen()
                                                         ComponentGalleryEntryId.MenuChip -> MenuChipGalleryScreen()
+                                                        ComponentGalleryEntryId.ChipRows -> ChipRowsGalleryScreen()
                                                         ComponentGalleryEntryId.ActionPill -> ActionPillGalleryScreen()
                                                         ComponentGalleryEntryId.ActionTile -> ActionTileGalleryScreen()
                                                         ComponentGalleryEntryId.FloatingPill -> FloatingPillGalleryScreen()
@@ -1027,6 +1046,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onOpenSession = { directory, sessionId, title ->
                                                     backStack.add(SessionChat(sessionId = sessionId, sessionTitle = title, worktree = directory))
                                                 },
+                                            )
+                                        }
+                                    }
+                                    entry<AllSessionsHome> { key ->
+                                        RouteSurface(edgeToEdgeBottom = true) {
+                                            AllSessionsScreen(
+                                                homeFilterId = key.homeFilterId,
+                                                homeViewModel = hiltViewModel(homeViewModelStoreOwner),
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                onSessionClick = { target -> backStack.add(target.toSessionChatRoute()) },
                                             )
                                         }
                                     }
@@ -1119,6 +1148,7 @@ internal fun NavKey.isSessionScoped(): Boolean =
         is Terminal,
         is TerminalsCatalog,
         is WorktreesHome,
+        is AllSessionsHome,
         -> true
         else -> false
     }

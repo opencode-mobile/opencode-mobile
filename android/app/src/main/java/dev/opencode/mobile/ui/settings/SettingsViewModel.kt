@@ -18,6 +18,7 @@ import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
@@ -130,6 +131,10 @@ class SettingsViewModel
 
         fun setSessionRowStyle(style: HomeSessionRowStyle) {
             HomeDisplayPreferences.updateSessionRowStyle(style)
+        }
+
+        fun setHomeStyle(style: HomeStyle) {
+            HomeDisplayPreferences.updateHomeStyle(style)
         }
 
         fun setRecentWindowHours(hours: Int) {

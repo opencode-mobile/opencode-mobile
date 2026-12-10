@@ -1214,6 +1214,15 @@
     <string name="settings_session_rows_compact_subtitle">Два реда: наслов и време, потоа проект / worktree</string>
     <string name="settings_session_rows_classic_title">Класичен</string>
     <string name="settings_session_rows_classic_subtitle">Проектот и worktree-от во посебни редови</string>
+    <string name="settings_home_style_title">Стил на почетниот екран</string>
+    <string name="settings_home_style_time_ladder_title">По датум</string>
+    <string name="settings_home_style_time_ladder_subtitle">Сите сесии, групирани под Неодамнешни, Денес, Вчера и претходни денови</string>
+    <string name="settings_home_style_recents_title">Неодамнешни</string>
+    <string name="settings_home_style_recents_subtitle">Неодамнешни сесии и сесии што ве чекаат, а сите сесии се на еден допир</string>
+    <plurals name="settings_recent_window_days">
+        <item quantity="one">%1$d ден</item>
+        <item quantity="other">%1$d дена</item>
+    </plurals>
     <string name="settings_session_cache_size">Големина</string>
     <string name="settings_session_cache_size_label">Големина на кешот на сесии</string>
     <string name="settings_session_cache_empty">Празен</string>
@@ -1760,6 +1769,19 @@
     </plurals>
     <string name="component_outgoing_message_label">Испратена порака</string>
     <string name="session_list_status_stopped">Запрено</string>
+    <string name="session_list_status_needs_input">Чека внес</string>
+    <string name="recents_title">Неодамнешни</string>
+    <string name="recents_all_sessions_title">Сите сесии</string>
+    <string name="recents_all_sessions_subtitle">По денови, со пребарување</string>
+    <string name="recents_earlier">Претходно</string>
+    <string name="recents_nothing_recent">Ништо во последните %1$s</string>
+    <string name="recents_widen_window">Допрете за да го зголемите периодот за неодамнешни</string>
+    <string name="recents_change_window">Допрете за да го промените периодот за неодамнешни</string>
+    <string name="recents_remove">Отстрани од „Неодамнешни“</string>
+    <string name="recents_removed_label">Отстранета од „Неодамнешни“</string>
+    <string name="recents_show_in_recents">Прикажи во „Неодамнешни“</string>
+    <string name="recents_removed_snackbar">Отстранета: „%1$s“</string>
+    <string name="recents_undo">Поништи</string>
     <string name="component_attachment_cancel_upload">Откажи го качувањето на %1$s</string>
     <string name="dictation_cancel_description">Откажи диктирање</string>
     <string name="component_composer_shell_mode">Режим на shell</string>
