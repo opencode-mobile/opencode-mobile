@@ -42,8 +42,10 @@ interface ComposerDictationSession {
 /**
  * On-device [SpeechRecognizer] session. Create, listen, and [destroy] on the main thread.
  *
- * The system recognizer ends each utterance on a pause. The card stays open until Cancel
- * or Insert, so every finished utterance is committed and listening restarts.
+ * Listening uses a segmented session, so a pause commits a segment without closing the mic.
+ * A recognizer without segmented sessions ends each utterance on a pause instead. The card
+ * stays open until Cancel or Insert, so every finished utterance or session is committed and
+ * listening restarts.
  */
 class SystemComposerDictationSession(
     private val context: Context,
@@ -102,11 +104,15 @@ class SystemComposerDictationSession(
         utterance: String,
         delayMs: Long = 0L,
     ) {
+        commitUtterance(utterance)
+        mainHandler.removeCallbacks(restartRunnable)
+        mainHandler.postDelayed(restartRunnable, delayMs)
+    }
+
+    private fun commitUtterance(utterance: String) {
         committed = appendDictationUtterance(committed, utterance)
         volatileHypothesis = ""
         listener?.onPartial(committed, "")
-        mainHandler.removeCallbacks(restartRunnable)
-        mainHandler.postDelayed(restartRunnable, delayMs)
     }
 
     private fun startListening() {
@@ -194,6 +200,17 @@ class SystemComposerDictationSession(
                 if (!acceptCallbacks) return
                 // A pause ends the recognizer's utterance, not the user's dictation.
                 continueListening(firstHypothesis(results).ifEmpty { volatileHypothesis })
+            }
+
+            // Segmented session: a pause yields a segment while the mic stays open.
+            override fun onSegmentResults(segmentResults: Bundle) {
+                if (!acceptCallbacks) return
+                commitUtterance(firstHypothesis(segmentResults).ifEmpty { volatileHypothesis })
+            }
+
+            override fun onEndOfSegmentedSession() {
+                if (!acceptCallbacks) return
+                continueListening(volatileHypothesis)
             }
 
             override fun onPartialResults(partialResults: Bundle) {

@@ -71,8 +71,21 @@ internal fun dictationRecognitionIntent(
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        // Segmented mode keeps one session open across pauses and reports each pause as a
+        // segment, so speech after a pause is not lost to a recognizer restart. Recognizers
+        // without it ignore these extras and end on the first pause as before.
+        if (Build.VERSION.SDK_INT >= 33) {
+            putExtra(
+                RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
+            )
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, DictationSessionSilenceMs)
+        }
     }
 }
+
+/** Silence that ends a segmented session; the card then restarts listening. */
+private const val DictationSessionSilenceMs = 30_000L
 
 internal fun dictationLanguageLabel(locale: Locale = Locale.getDefault()): String =
     locale.displayLanguage.ifBlank { locale.toLanguageTag() }
