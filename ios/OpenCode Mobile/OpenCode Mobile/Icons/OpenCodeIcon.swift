@@ -7,6 +7,8 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case arrowForward = "lucide_arrow_forward"
     case arrowUpward = "lucide_arrow_upward"
     case arrowWarmUp = "lucide_arrow_warm_up"
+    case link = "lucide_link"
+    case externalLink = "lucide_external_link"
     case arrowDownward = "lucide_arrow_downward"
     case check = "lucide_check"
     case chevronRight = "lucide_chevron_right"

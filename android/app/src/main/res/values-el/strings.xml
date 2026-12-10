@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Σύμπτυξη διαδοχικών κλήσεων εργαλείων</string>
     <string name="settings_collapse_tool_calls_subtitle">Ομαδοποίηση διαδοχικών εργαλείων σε μία κάρτα σύνοψης</string>
+    <string name="settings_link_cards_title">Κάρτες συνδέσμων</string>
+    <string name="settings_link_cards_subtitle">Εμφάνιση κάρτας για κάθε σύνδεσμο ιστού στο τέλος του μηνύματος</string>
     <string name="settings_timeline_style_title">Στυλ χρονολογίου</string>
     <string name="settings_timeline_style_standard_title">Τυπικό</string>
     <string name="settings_timeline_style_standard_subtitle">Κάρτες και ομάδες εργαλείων ανάμεσα στα μηνύματα του πράκτορα</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Εμφάνιση πλήρους μηνύματος</string>
     <string name="component_truncation_row_full_message_caption">Εμφανίζονται %1$s από %2$s χαρακτήρες</string>
     <string name="component_truncation_row_full_message_hint">Ανοίγει ολόκληρο το μήνυμα</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d ακόμη σύνδεσμος</item>
+        <item quantity="other">+%1$d ακόμη σύνδεσμοι</item>
+    </plurals>
     <string name="component_outgoing_message_label">Εξερχόμενο μήνυμα</string>
     <string name="session_list_status_stopped">Διακόπηκε</string>
     <string name="component_attachment_cancel_upload">Ακύρωση μεταφόρτωσης του %1$s</string>

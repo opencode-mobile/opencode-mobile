@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Fäll ihop efterföljande verktygsanrop</string>
     <string name="settings_collapse_tool_calls_subtitle">Gruppera verktyg i följd i ett sammanfattande kort</string>
+    <string name="settings_link_cards_title">Länkkort</string>
+    <string name="settings_link_cards_subtitle">Visa ett kort för varje webblänk i slutet av ett meddelande</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Verktygskort och grupper mellan agentens meddelanden</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Visa hela meddelandet</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tecken visas</string>
     <string name="component_truncation_row_full_message_hint">Öppnar hela meddelandet</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d länk till</item>
+        <item quantity="other">%1$d länkar till</item>
+    </plurals>
     <string name="component_outgoing_message_label">Utgående meddelande</string>
     <string name="session_list_status_stopped">Stoppad</string>
     <string name="component_attachment_cancel_upload">Avbryt uppladdning av %1$s</string>

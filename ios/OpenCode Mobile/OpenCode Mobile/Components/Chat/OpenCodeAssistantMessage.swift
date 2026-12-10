@@ -12,8 +12,34 @@ struct OpenCodeAssistantMessage: View {
     var renderedMarkdown: NativeMarkdownDocument? = nil
     var isStreaming: Bool = false
     var presentation: OpenCodeAssistantMessagePresentation = .bubble
+    /// Link Cards under the text; none draws the message as before.
+    var links: [NativeLinkPreview] = []
 
     var body: some View {
+        Group {
+            if links.isEmpty {
+                messageText
+            } else {
+                // Link Cards end the message inside its bubble.
+                VStack(alignment: .leading, spacing: 10) {
+                    messageText
+                    OpenCodeLinkCards(links: links)
+                }
+            }
+        }
+        .padding(.horizontal, presentation == .bubble ? Self.paddingHorizontal : Self.plainPaddingHorizontal)
+        .padding(.vertical, presentation == .bubble ? Self.paddingVertical : 0)
+        .modifier(AssistantMessageWidthModifier())
+        .background {
+            if presentation == .bubble {
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
+                    .fill(OpenCodeColors.surfaceRaisedBase)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var messageText: some View {
         Group {
             if let renderedMarkdown {
                 OpenCodeRenderedMarkdown(
@@ -26,15 +52,6 @@ struct OpenCodeAssistantMessage: View {
                     .openCodeFont(.body)
                     .lineSpacing(4)
                     .foregroundStyle(OpenCodeColors.textStrong)
-            }
-        }
-        .padding(.horizontal, presentation == .bubble ? Self.paddingHorizontal : Self.plainPaddingHorizontal)
-        .padding(.vertical, presentation == .bubble ? Self.paddingVertical : 0)
-        .modifier(AssistantMessageWidthModifier())
-        .background {
-            if presentation == .bubble {
-                RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .fill(OpenCodeColors.surfaceRaisedBase)
             }
         }
     }

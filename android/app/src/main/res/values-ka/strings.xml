@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">ზედიზედ გამოძახებული ხელსაწყოების აკეცვა</string>
     <string name="settings_collapse_tool_calls_subtitle">ზედიზედ ხელსაწყოები ერთ შემაჯამებელ ბარათად ჯგუფდება</string>
+    <string name="settings_link_cards_title">ბმულის ბარათები</string>
+    <string name="settings_link_cards_subtitle">შეტყობინების ბოლოს თითოეული ვებბმულისთვის ბარათის ჩვენება</string>
     <string name="settings_timeline_style_title">ქრონოლოგიის სტილი</string>
     <string name="settings_timeline_style_standard_title">სტანდარტული</string>
     <string name="settings_timeline_style_standard_subtitle">ხელსაწყოების ბარათები და ჯგუფები აგენტის შეტყობინებებს შორის</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">სრული შეტყობინების ჩვენება</string>
     <string name="component_truncation_row_full_message_caption">ნაჩვენებია %1$s სიმბოლო %2$s-დან</string>
     <string name="component_truncation_row_full_message_hint">ხსნის მთელ შეტყობინებას</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d ბმული</item>
+        <item quantity="other">+%1$d ბმული</item>
+    </plurals>
     <string name="component_outgoing_message_label">თქვენი შეტყობინება</string>
     <string name="session_list_status_stopped">შეჩერდა</string>
     <string name="component_attachment_cancel_upload">%1$s-ის ატვირთვის გაუქმება</string>

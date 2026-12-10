@@ -140,6 +140,10 @@ class SettingsViewModel
             SessionChatDisplayPreferences.updateCollapseConsecutiveToolCalls(enabled)
         }
 
+        fun setLinkCards(enabled: Boolean) {
+            SessionChatDisplayPreferences.updateLinkCards(enabled)
+        }
+
         fun setTimelineStyle(style: SessionChatTimelineStyle) {
             SessionChatDisplayPreferences.updateTimelineStyle(style)
         }

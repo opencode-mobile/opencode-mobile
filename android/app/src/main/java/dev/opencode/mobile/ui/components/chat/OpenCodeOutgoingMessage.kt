@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.commandTokenHighlightRanges
 import dev.opencode.mobile.markdown.MarkdownDocument
+import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -175,6 +176,8 @@ fun OpenCodeOutgoingMessage(
     onImageClick: ((contentId: String, index: Int) -> Unit)? = null,
     /** Drawn above the bubble in the caption style, like the Steering label. */
     label: OpenCodeOutgoingMessageLabel? = null,
+    /** Link Cards at the end of the last text bubble; none draws the message as before. */
+    links: List<MarkdownLinkPreview> = emptyList(),
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
@@ -193,6 +196,7 @@ fun OpenCodeOutgoingMessage(
         val isPending = steering is OpenCodeOutgoingMessageSteering.Pending
         val captionColor = openCodeColor("text-weak")
         val dashColor = openCodeColor("text-weaker")
+        val linkCardsPart = resolvedContent.lastOrNull { it is OpenCodeOutgoingMessageContent.Text }
 
         OpenCodeTimeReveal(time = time) {
             Column(
@@ -303,6 +307,15 @@ fun OpenCodeOutgoingMessage(
                                                         .padding(top = if (part.text.isEmpty()) 0.dp else 8.dp),
                                             )
                                         }
+                                    }
+                                    if (part === linkCardsPart && links.isNotEmpty()) {
+                                        OpenCodeLinkCards(
+                                            links = links,
+                                            modifier =
+                                                Modifier
+                                                    .widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2)
+                                                    .padding(top = 10.dp),
+                                        )
                                     }
                                 }
                             }

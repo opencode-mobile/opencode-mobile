@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Ardıcıl alət çağırışlarını yığ</string>
     <string name="settings_collapse_tool_calls_subtitle">Ardıcıl alətləri bir xülasə kartında qruplaşdır</string>
+    <string name="settings_link_cards_title">Link kartları</string>
+    <string name="settings_link_cards_subtitle">Mesajın sonunda hər veb link üçün kart göstərin</string>
     <string name="settings_timeline_style_title">Xronologiya üslubu</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agentin mesajları arasında alət kartları və qruplar</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Mesajın hamısını göstər</string>
     <string name="component_truncation_row_full_message_caption">%2$s simvoldan %1$s simvol göstərilir</string>
     <string name="component_truncation_row_full_message_hint">Mesajın hamısını açır</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Daha %1$d link</item>
+        <item quantity="other">Daha %1$d link</item>
+    </plurals>
     <string name="component_outgoing_message_label">Gedən mesaj</string>
     <string name="session_list_status_stopped">Dayandırılıb</string>
     <string name="component_attachment_cancel_upload">%1$s yüklənməsini ləğv et</string>

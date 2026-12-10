@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Собери последователни повици на алатки</string>
     <string name="settings_collapse_tool_calls_subtitle">Групирај алатки една по друга во една збирна картичка</string>
+    <string name="settings_link_cards_title">Картички за линкови</string>
+    <string name="settings_link_cards_subtitle">Прикажи картичка за секој веб-линк на крајот од пораката</string>
     <string name="settings_timeline_style_title">Стил на временска линија</string>
     <string name="settings_timeline_style_standard_title">Стандарден</string>
     <string name="settings_timeline_style_standard_subtitle">Картички и групи со алатки меѓу пораките на агентот</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Прикажи ја целата порака</string>
     <string name="component_truncation_row_full_message_caption">Прикажани %1$s од %2$s знаци</string>
     <string name="component_truncation_row_full_message_hint">Ја отвора целата порака</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Уште %1$d линк</item>
+        <item quantity="other">Уште %1$d линкови</item>
+    </plurals>
     <string name="component_outgoing_message_label">Испратена порака</string>
     <string name="session_list_status_stopped">Запрено</string>
     <string name="component_attachment_cancel_upload">Откажи го качувањето на %1$s</string>

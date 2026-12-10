@@ -25,6 +25,12 @@ icons:
     lucide: arrow-up-right
     notes: Steer follow-up send
     mirrors_in_rtl: true
+  - name: link
+    lucide: link
+    notes: Link Card site mark in Session Chat messages
+  - name: external_link
+    lucide: external-link
+    notes: Link Card opens the address outside the app
   - name: arrow_downward
     lucide: arrow-down
     notes: Scroll-to-end action pill; Terminal control strip Down

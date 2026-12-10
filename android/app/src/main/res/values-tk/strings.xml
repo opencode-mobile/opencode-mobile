@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Yzygiderli gural çagyryşlaryny ýygna</string>
     <string name="settings_collapse_tool_calls_subtitle">Yzly-yzyna guralary bir jemleýji kartada toparla</string>
+    <string name="settings_link_cards_title">Baglanyşyk kartlary</string>
+    <string name="settings_link_cards_subtitle">Habaryň soňunda her web baglanyşygy üçin kart görkeziň</string>
     <string name="settings_timeline_style_title">Wagt çyzygy stili</string>
     <string name="settings_timeline_style_standard_title">Adaty</string>
     <string name="settings_timeline_style_standard_subtitle">Agentiň habarlarynyň arasynda gural kartlary we toparlar</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Doly habary görkez</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgiden %1$s görkezilýär</string>
     <string name="component_truncation_row_full_message_hint">Doly habary açýar</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Ýene %1$d baglanyşyk</item>
+        <item quantity="other">Ýene %1$d baglanyşyk</item>
+    </plurals>
     <string name="component_outgoing_message_label">Iberilýän habar</string>
     <string name="session_list_status_stopped">Duruzyldy</string>
     <string name="component_attachment_cancel_upload">%1$s ýüklemesini elatyr</string>

@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">لگاتار ٹول کالز سمیٹو</string>
     <string name="settings_collapse_tool_calls_subtitle">اک دوجے مگروں آؤن والے ٹول اک خلاصہ کارڈ وچ اکٹھے کرو</string>
+    <string name="settings_link_cards_title">لنک کارڈ</string>
+    <string name="settings_link_cards_subtitle">سنیہے دے اخیر وچ ہر ویب لنک لئی کارڈ وکھاؤ</string>
     <string name="settings_timeline_style_title">ٹائم لائن سٹائل</string>
     <string name="settings_timeline_style_standard_title">معیاری</string>
     <string name="settings_timeline_style_standard_subtitle">ایجنٹ دے سنیہیاں وچکار ٹول کارڈ تے گروپ</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">پورا سنیہا وکھاؤ</string>
     <string name="component_truncation_row_full_message_caption">%2$s وچوں %1$s اکھر وکھائے گئے</string>
     <string name="component_truncation_row_full_message_hint">پورا سنیہا کھولدا اے</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d ہور لنک</item>
+        <item quantity="other">+%1$d ہور لنک</item>
+    </plurals>
     <string name="component_outgoing_message_label">گھلیا گیا سنیہا</string>
     <string name="session_list_status_stopped">رُکیا ہویا</string>
     <string name="component_attachment_cancel_upload">%1$s دا اپلوڈ منسوخ کرو</string>

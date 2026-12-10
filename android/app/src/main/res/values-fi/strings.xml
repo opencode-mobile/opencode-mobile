@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Tiivistä peräkkäiset työkalukutsut</string>
     <string name="settings_collapse_tool_calls_subtitle">Ryhmittele peräkkäiset työkalut yhteen yhteenvetokorttiin</string>
+    <string name="settings_link_cards_title">Linkkikortit</string>
+    <string name="settings_link_cards_subtitle">Näytä viestin lopussa kortti jokaisesta verkkolinkistä</string>
     <string name="settings_timeline_style_title">Aikajanan tyyli</string>
     <string name="settings_timeline_style_standard_title">Vakio</string>
     <string name="settings_timeline_style_standard_subtitle">Työkalukortit ja ryhmät agentin viestien välissä</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Näytä koko viesti</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s merkkiä näkyvissä</string>
     <string name="component_truncation_row_full_message_hint">Avaa koko viestin</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d linkki lisää</item>
+        <item quantity="other">%1$d linkkiä lisää</item>
+    </plurals>
     <string name="component_outgoing_message_label">Lähtevä viesti</string>
     <string name="session_list_status_stopped">Pysäytetty</string>
     <string name="component_attachment_cancel_upload">Peruuta tiedoston %1$s lähetys</string>

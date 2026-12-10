@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Contraer llamadas a herramientas consecutivas</string>
     <string name="settings_collapse_tool_calls_subtitle">Agrupa las herramientas seguidas en una tarjeta de resumen</string>
+    <string name="settings_link_cards_title">Tarjetas de enlaces</string>
+    <string name="settings_link_cards_subtitle">Mostrar una tarjeta por cada enlace web al final del mensaje</string>
     <string name="settings_timeline_style_title">Estilo de cronología</string>
     <string name="settings_timeline_style_standard_title">Estándar</string>
     <string name="settings_timeline_style_standard_subtitle">Tarjetas y grupos de herramientas entre los mensajes del agente</string>
@@ -1850,6 +1852,11 @@
     <string name="component_truncation_row_full_message_title">Mostrar mensaje completo</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caracteres mostrados</string>
     <string name="component_truncation_row_full_message_hint">Abre el mensaje completo</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d enlace más</item>
+        <item quantity="many">%1$d de enlaces más</item>
+        <item quantity="other">%1$d enlaces más</item>
+    </plurals>
     <string name="component_outgoing_message_label">Mensaje saliente</string>
     <string name="session_list_status_stopped">Detenida</string>
     <string name="component_attachment_cancel_upload">Cancelar subida de %1$s</string>

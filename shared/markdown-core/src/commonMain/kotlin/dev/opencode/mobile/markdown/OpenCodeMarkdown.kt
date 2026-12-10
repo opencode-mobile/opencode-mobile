@@ -28,6 +28,8 @@ data class MarkdownDocument(
      * to right in a right-to-left app and an Arabic reply right to left in a left-to-right one.
      */
     val direction: String? = null,
+    /** The web links in the text, once each, in reading order; the apps show them as Link Cards. */
+    val links: List<MarkdownLinkPreview> = emptyList(),
 )
 
 @Serializable
@@ -377,6 +379,7 @@ object OpenCodeMarkdownParser {
             blocks = blocks,
             diagnostics = diagnostics.distinct(),
             direction = markdownTextDirection(blocks),
+            links = markdownLinkPreviews(blocks),
         )
     }
 

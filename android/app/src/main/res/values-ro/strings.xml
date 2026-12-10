@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Restrânge apelurile consecutive de instrumente</string>
     <string name="settings_collapse_tool_calls_subtitle">Grupează instrumentele consecutive într-un singur card rezumat</string>
+    <string name="settings_link_cards_title">Carduri pentru linkuri</string>
+    <string name="settings_link_cards_subtitle">Afișează un card pentru fiecare link web la finalul mesajului</string>
     <string name="settings_timeline_style_title">Stil cronologie</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Carduri și grupuri de instrumente între mesajele agentului</string>
@@ -1850,6 +1852,11 @@
     <string name="component_truncation_row_full_message_title">Arată mesajul complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s din %2$s caractere afișate</string>
     <string name="component_truncation_row_full_message_hint">Deschide întregul mesaj</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Încă %1$d link</item>
+        <item quantity="few">Încă %1$d linkuri</item>
+        <item quantity="other">Încă %1$d de linkuri</item>
+    </plurals>
     <string name="component_outgoing_message_label">Mesaj trimis</string>
     <string name="session_list_status_stopped">Oprit</string>
     <string name="component_attachment_cancel_upload">Anulează încărcarea %1$s</string>

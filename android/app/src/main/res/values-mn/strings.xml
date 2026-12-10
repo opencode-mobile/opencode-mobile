@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Дараалсан хэрэгслийн дуудлагыг хураах</string>
     <string name="settings_collapse_tool_calls_subtitle">Дараалсан хэрэгслүүдийг нэг хураангуй карт болгон бүлэглэнэ</string>
+    <string name="settings_link_cards_title">Холбоосын карт</string>
+    <string name="settings_link_cards_subtitle">Мессежийн төгсгөлд веб холбоос бүрт карт харуулах</string>
     <string name="settings_timeline_style_title">Түүхийн хэлбэр</string>
     <string name="settings_timeline_style_standard_title">Стандарт</string>
     <string name="settings_timeline_style_standard_subtitle">Агентын мессежүүдийн хоорондох хэрэгслийн карт ба бүлгүүд</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Мессежийг бүтнээр нь харуулах</string>
     <string name="component_truncation_row_full_message_caption">%2$s тэмдэгтээс %1$s нь харагдаж байна</string>
     <string name="component_truncation_row_full_message_hint">Мессежийг бүтнээр нь нээнэ</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d холбоос</item>
+        <item quantity="other">+%1$d холбоос</item>
+    </plurals>
     <string name="component_outgoing_message_label">Илгээсэн мессеж</string>
     <string name="session_list_status_stopped">Зогссон</string>
     <string name="component_attachment_cancel_upload">Байршуулалтыг цуцлах: %1$s</string>

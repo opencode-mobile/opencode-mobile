@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Ծալել հաջորդական գործիքների կանչերը</string>
     <string name="settings_collapse_tool_calls_subtitle">Խմբավորել իրար հաջորդող գործիքները մեկ ամփոփ քարտում</string>
+    <string name="settings_link_cards_title">Հղումների քարտեր</string>
+    <string name="settings_link_cards_subtitle">Հաղորդագրության վերջում ցուցադրել քարտ յուրաքանչյուր վեբ հղման համար</string>
     <string name="settings_timeline_style_title">Ժամանակագրության ոճ</string>
     <string name="settings_timeline_style_standard_title">Ստանդարտ</string>
     <string name="settings_timeline_style_standard_subtitle">Գործիքների քարտեր և խմբեր գործակալի հաղորդագրությունների միջև</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Ցույց տալ ամբողջ հաղորդագրությունը</string>
     <string name="component_truncation_row_full_message_caption">Ցուցադրված է %1$s-ը %2$s նիշից</string>
     <string name="component_truncation_row_full_message_hint">Բացում է ամբողջ հաղորդագրությունը</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d այլ հղում</item>
+        <item quantity="other">+%1$d այլ հղում</item>
+    </plurals>
     <string name="component_outgoing_message_label">Ուղարկվող հաղորդագրություն</string>
     <string name="session_list_status_stopped">Կանգնեցված է</string>
     <string name="component_attachment_cancel_upload">Չեղարկել %1$s-ի վերբեռնումը</string>

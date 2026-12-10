@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Скупи узастопне позиве алата</string>
     <string name="settings_collapse_tool_calls_subtitle">Групиши алате један за другим у једну картицу сажетка</string>
+    <string name="settings_link_cards_title">Картице веза</string>
+    <string name="settings_link_cards_subtitle">Прикажи картицу за сваку веб-везу на крају поруке</string>
     <string name="settings_timeline_style_title">Стил временске линије</string>
     <string name="settings_timeline_style_standard_title">Стандардно</string>
     <string name="settings_timeline_style_standard_subtitle">Картице и групе алата између порука агента</string>
@@ -1850,6 +1852,11 @@
     <string name="component_truncation_row_full_message_title">Прикажи целу поруку</string>
     <string name="component_truncation_row_full_message_caption">Приказано %1$s од %2$s знакова</string>
     <string name="component_truncation_row_full_message_hint">Отвара целу поруку</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Још %1$d веза</item>
+        <item quantity="few">Још %1$d везе</item>
+        <item quantity="other">Још %1$d веза</item>
+    </plurals>
     <string name="component_outgoing_message_label">Послата порука</string>
     <string name="session_list_status_stopped">Заустављено</string>
     <string name="component_attachment_cancel_upload">Откажи отпремање датотеке %1$s</string>

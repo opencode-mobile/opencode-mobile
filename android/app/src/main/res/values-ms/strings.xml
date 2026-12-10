@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Lipat panggilan alat berturut-turut</string>
     <string name="settings_collapse_tool_calls_subtitle">Kumpulkan alat berturut-turut dalam satu kad ringkasan</string>
+    <string name="settings_link_cards_title">Kad pautan</string>
+    <string name="settings_link_cards_subtitle">Tunjukkan kad untuk setiap pautan web di hujung mesej</string>
     <string name="settings_timeline_style_title">Gaya garis masa</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Kad alat dan kumpulan di antara mesej ejen</string>
@@ -1654,6 +1656,9 @@
     <string name="component_truncation_row_full_message_title">Tunjuk mesej penuh</string>
     <string name="component_truncation_row_full_message_caption">%1$s daripada %2$s aksara ditunjukkan</string>
     <string name="component_truncation_row_full_message_hint">Membuka keseluruhan mesej</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">%1$d lagi pautan</item>
+    </plurals>
     <string name="component_outgoing_message_label">Mesej keluar</string>
     <string name="session_list_status_stopped">Dihentikan</string>
     <string name="component_attachment_cancel_upload">Batal muat naik %1$s</string>

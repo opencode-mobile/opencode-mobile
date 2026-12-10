@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">लगातार टुल कलहरू समेट्नुहोस्</string>
     <string name="settings_collapse_tool_calls_subtitle">एकपछि अर्को टुलहरूलाई एउटै सारांश कार्डमा समूहबद्ध गर्नुहोस्</string>
+    <string name="settings_link_cards_title">लिंक कार्डहरू</string>
+    <string name="settings_link_cards_subtitle">सन्देशको अन्त्यमा प्रत्येक वेब लिंकका लागि कार्ड देखाउनुहोस्</string>
     <string name="settings_timeline_style_title">टाइमलाइन शैली</string>
     <string name="settings_timeline_style_standard_title">मानक</string>
     <string name="settings_timeline_style_standard_subtitle">एजेन्टका सन्देशबीच टुल कार्ड र समूहहरू</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">पूरा सन्देश देखाउनुहोस्</string>
     <string name="component_truncation_row_full_message_caption">%2$s मध्ये %1$s अक्षर देखाइएको</string>
     <string name="component_truncation_row_full_message_hint">पूरा सन्देश खोल्छ</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d थप लिंक</item>
+        <item quantity="other">+%1$d थप लिंक</item>
+    </plurals>
     <string name="component_outgoing_message_label">पठाइएको सन्देश</string>
     <string name="session_list_status_stopped">रोकिएको</string>
     <string name="component_attachment_cancel_upload">%1$s को अपलोड रद्द गर्नुहोस्</string>

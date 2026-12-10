@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">পরপর টুল কল একত্র করুন</string>
     <string name="settings_collapse_tool_calls_subtitle">পরপর আসা টুল একটি সারসংক্ষেপ কার্ডে গোছান</string>
+    <string name="settings_link_cards_title">লিংক কার্ড</string>
+    <string name="settings_link_cards_subtitle">বার্তার শেষে প্রতিটি ওয়েব লিংকের জন্য একটি কার্ড দেখান</string>
     <string name="settings_timeline_style_title">টাইমলাইন স্টাইল</string>
     <string name="settings_timeline_style_standard_title">স্ট্যান্ডার্ড</string>
     <string name="settings_timeline_style_standard_subtitle">এজেন্টের বার্তার মাঝে টুল কার্ড ও গ্রুপ</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">পুরো বার্তা দেখান</string>
     <string name="component_truncation_row_full_message_caption">%2$sটি অক্ষরের মধ্যে %1$sটি দেখানো হচ্ছে</string>
     <string name="component_truncation_row_full_message_hint">পুরো বার্তা খোলে</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">আরও +%1$dটি লিংক</item>
+        <item quantity="other">আরও +%1$dটি লিংক</item>
+    </plurals>
     <string name="component_outgoing_message_label">পাঠানো বার্তা</string>
     <string name="session_list_status_stopped">থামানো হয়েছে</string>
     <string name="component_attachment_cancel_upload">%1$s আপলোড বাতিল করুন</string>

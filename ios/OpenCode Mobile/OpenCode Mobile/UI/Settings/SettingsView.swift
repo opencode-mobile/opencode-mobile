@@ -398,6 +398,24 @@ struct SettingsView: View {
             .padding(.horizontal, 16)
 
             OpenCodeListItem(
+                title: "settings.link_cards.title",
+                subtitle: "settings.link_cards.subtitle",
+                style: .card,
+                startDecorator: .icon(.link, accessibilityLabel: "settings.link_cards.title"),
+                accessory: .toggle(
+                    isOn: Binding(
+                        get: { sessionChatDisplayPreferences.linkCards },
+                        set: { newValue in
+                            logSettingsAction(ProductAnalytics.Action.settingsToggleLinkCards)
+                            sessionChatDisplayPreferences.setLinkCards(newValue)
+                        }
+                    ),
+                    accessibilityLabel: "settings.link_cards.title"
+                )
+            )
+            .padding(.horizontal, 16)
+
+            OpenCodeListItem(
                 title: "settings.timeline_style.title",
                 subtitle: sessionChatDisplayPreferences.timelineStyle.settingsTitle,
                 style: .card,

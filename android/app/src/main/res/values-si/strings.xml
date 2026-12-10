@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">අඛණ්ඩ මෙවලම් ඇමතුම් හකුළන්න</string>
     <string name="settings_collapse_tool_calls_subtitle">අඛණ්ඩ මෙවලම් එක් සාරාංශ කාඩ්පතකට කණ්ඩායම් කරන්න</string>
+    <string name="settings_link_cards_title">සබැඳි කාඩ්පත්</string>
+    <string name="settings_link_cards_subtitle">පණිවිඩය අවසානයේ එක් එක් වෙබ් සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න</string>
     <string name="settings_timeline_style_title">කාලරේඛා ශෛලිය</string>
     <string name="settings_timeline_style_standard_title">සම්මත</string>
     <string name="settings_timeline_style_standard_subtitle">නියෝජිතයාගේ පණිවිඩ අතර මෙවලම් කාඩ්පත් සහ කණ්ඩායම්</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">සම්පූර්ණ පණිවිඩය පෙන්වන්න</string>
     <string name="component_truncation_row_full_message_caption">අක්ෂර %2$sන් %1$sක් පෙන්වා ඇත</string>
     <string name="component_truncation_row_full_message_hint">සම්පූර්ණ පණිවිඩය විවෘත කරයි</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">තවත් සබැඳි %1$dක්</item>
+        <item quantity="other">තවත් සබැඳි %1$dක්</item>
+    </plurals>
     <string name="component_outgoing_message_label">යවන පණිවිඩය</string>
     <string name="session_list_status_stopped">නතර කළා</string>
     <string name="component_attachment_cancel_upload">%1$s උඩුගත කිරීම අවලංගු කරන්න</string>

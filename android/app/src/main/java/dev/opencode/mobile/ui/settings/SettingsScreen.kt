@@ -91,6 +91,8 @@ fun SettingsScreen(
     onRecentWindowHoursChange: (Int) -> Unit,
     collapseConsecutiveToolCalls: Boolean,
     onCollapseConsecutiveToolCallsChange: (Boolean) -> Unit,
+    linkCards: Boolean = SessionChatDisplayPreferences.DEFAULT_LINK_CARDS,
+    onLinkCardsChange: (Boolean) -> Unit = {},
     timelineStyle: SessionChatTimelineStyle,
     onTimelineStyleChange: (SessionChatTimelineStyle) -> Unit,
     followUpDelivery: FollowUpDelivery,
@@ -283,6 +285,23 @@ fun SettingsScreen(
                                     enabled,
                                 )
                                 onCollapseConsecutiveToolCallsChange(enabled)
+                            },
+                        ),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+
+                val linkCardsTitle = stringResource(R.string.settings_link_cards_title)
+                OpenCodeListItem(
+                    title = linkCardsTitle,
+                    subtitle = stringResource(R.string.settings_link_cards_subtitle),
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Link, linkCardsTitle),
+                    accessory =
+                        OpenCodeListItemAccessory.Toggle(
+                            checked = linkCards,
+                            onCheckedChange = { enabled ->
+                                logSettingsToggle(ProductAnalytics.Action.SETTINGS_TOGGLE_LINK_CARDS, enabled)
+                                onLinkCardsChange(enabled)
                             },
                         ),
                     modifier = Modifier.padding(horizontal = 16.dp),

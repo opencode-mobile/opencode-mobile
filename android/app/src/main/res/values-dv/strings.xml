@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">ފަހަތުފަހަތަށް އަންނަ ޓޫލް ކޯލްތައް ކުޑަކުރޭ</string>
     <string name="settings_collapse_tool_calls_subtitle">ފަހަތުފަހަތަށް އަންނަ ޓޫލްތައް އެއް ޚުލާޞާ ކާޑަކަށް ގްރޫޕްކުރޭ</string>
+    <string name="settings_link_cards_title">ލިންކް ކާޑުތައް</string>
+    <string name="settings_link_cards_subtitle">މެސެޖުގެ ނިޔަލުގައި ކޮންމެ ވެބް ލިންކަކަށް ކާޑެއް ދައްކާ</string>
     <string name="settings_timeline_style_title">ޓައިމްލައިން ސްޓައިލް</string>
     <string name="settings_timeline_style_standard_title">ސްޓޭންޑަޑް</string>
     <string name="settings_timeline_style_standard_subtitle">އޭޖެންޓުގެ މެސެޖުތަކުގެ ދެމެދުގައި ޓޫލް ކާޑުތަކާއި ގްރޫޕުތައް</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">ފުރިހަމަ މެސެޖު ދައްކާ</string>
     <string name="component_truncation_row_full_message_caption">%2$s އަކުރުން %1$s ދައްކާފައި</string>
     <string name="component_truncation_row_full_message_hint">މުޅި މެސެޖު ހުޅުވޭ</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d އިތުރު ލިންކް</item>
+        <item quantity="other">+%1$d އިތުރު ލިންކް</item>
+    </plurals>
     <string name="component_outgoing_message_label">ފޮނުވި މެސެޖު</string>
     <string name="session_list_status_stopped">ހުއްޓިފައި</string>
     <string name="component_attachment_cancel_upload">%1$s ގެ އަޕްލޯޑް ކެންސަލްކުރޭ</string>

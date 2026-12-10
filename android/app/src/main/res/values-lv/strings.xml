@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Sakļaut secīgus rīku izsaukumus</string>
     <string name="settings_collapse_tool_calls_subtitle">Apvienot pēc kārtas izpildītos rīkus vienā kopsavilkuma kartē</string>
+    <string name="settings_link_cards_title">Saišu kartītes</string>
+    <string name="settings_link_cards_subtitle">Rādīt kartīti katrai tīmekļa saitei ziņojuma beigās</string>
     <string name="settings_timeline_style_title">Laika līnijas stils</string>
     <string name="settings_timeline_style_standard_title">Standarta</string>
     <string name="settings_timeline_style_standard_subtitle">Rīku kartes un grupas starp aģenta ziņojumiem</string>
@@ -1850,6 +1852,11 @@
     <string name="component_truncation_row_full_message_title">Rādīt visu ziņu</string>
     <string name="component_truncation_row_full_message_caption">Parādīti %1$s no %2$s rakstzīmēm</string>
     <string name="component_truncation_row_full_message_hint">Atver visu ziņu</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="zero">Vēl %1$d saišu</item>
+        <item quantity="one">Vēl %1$d saite</item>
+        <item quantity="other">Vēl %1$d saites</item>
+    </plurals>
     <string name="component_outgoing_message_label">Izsūtāmā ziņa</string>
     <string name="session_list_status_stopped">Apturēts</string>
     <string name="component_attachment_cancel_upload">Atcelt faila %1$s augšupielādi</string>

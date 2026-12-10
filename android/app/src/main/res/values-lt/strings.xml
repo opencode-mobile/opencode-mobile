@@ -1336,6 +1336,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Sutraukti iš eilės einančius įrankių iškvietimus</string>
     <string name="settings_collapse_tool_calls_subtitle">Sugrupuoti iš eilės einančius įrankius į vieną santraukos kortelę</string>
+    <string name="settings_link_cards_title">Nuorodų kortelės</string>
+    <string name="settings_link_cards_subtitle">Rodyti kortelę kiekvienai žiniatinklio nuorodai žinutės pabaigoje</string>
     <string name="settings_timeline_style_title">Chronologijos stilius</string>
     <string name="settings_timeline_style_standard_title">Standartinis</string>
     <string name="settings_timeline_style_standard_subtitle">Įrankių kortelės ir grupės tarp agento žinučių</string>
@@ -1948,6 +1950,12 @@
     <string name="component_truncation_row_full_message_title">Rodyti visą žinutę</string>
     <string name="component_truncation_row_full_message_caption">Rodoma %1$s iš %2$s simbolių</string>
     <string name="component_truncation_row_full_message_hint">Atidaro visą žinutę</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Dar %1$d nuoroda</item>
+        <item quantity="few">Dar %1$d nuorodos</item>
+        <item quantity="many">Dar %1$d nuorodos</item>
+        <item quantity="other">Dar %1$d nuorodų</item>
+    </plurals>
     <string name="component_outgoing_message_label">Siunčiama žinutė</string>
     <string name="session_list_status_stopped">Sustabdyta</string>
     <string name="component_attachment_cancel_upload">Atšaukti įkėlimą: %1$s</string>

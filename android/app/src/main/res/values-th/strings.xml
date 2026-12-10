@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">ย่อการเรียกเครื่องมือที่ต่อเนื่อง</string>
     <string name="settings_collapse_tool_calls_subtitle">รวมเครื่องมือที่เรียกติดกันเป็นการ์ดสรุปใบเดียว</string>
+    <string name="settings_link_cards_title">การ์ดลิงก์</string>
+    <string name="settings_link_cards_subtitle">แสดงการ์ดสำหรับลิงก์เว็บแต่ละรายการที่ท้ายข้อความ</string>
     <string name="settings_timeline_style_title">รูปแบบไทม์ไลน์</string>
     <string name="settings_timeline_style_standard_title">มาตรฐาน</string>
     <string name="settings_timeline_style_standard_subtitle">การ์ดเครื่องมือและกลุ่มระหว่างข้อความของเอเจนต์</string>
@@ -1654,6 +1656,9 @@
     <string name="component_truncation_row_full_message_title">แสดงข้อความทั้งหมด</string>
     <string name="component_truncation_row_full_message_caption">แสดง %1$s จาก %2$s ตัวอักษร</string>
     <string name="component_truncation_row_full_message_hint">เปิดข้อความทั้งหมด</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">อีก %1$d ลิงก์</item>
+    </plurals>
     <string name="component_outgoing_message_label">ข้อความที่ส่งออก</string>
     <string name="session_list_status_stopped">หยุดแล้ว</string>
     <string name="component_attachment_cancel_upload">ยกเลิกการอัปโหลด %1$s</string>

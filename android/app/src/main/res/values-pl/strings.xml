@@ -1336,6 +1336,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Zwijaj kolejne wywołania narzędzi</string>
     <string name="settings_collapse_tool_calls_subtitle">Grupuj narzędzia z rzędu w jedną kartę podsumowania</string>
+    <string name="settings_link_cards_title">Karty linków</string>
+    <string name="settings_link_cards_subtitle">Pokazuj kartę dla każdego linku na końcu wiadomości</string>
     <string name="settings_timeline_style_title">Styl osi czasu</string>
     <string name="settings_timeline_style_standard_title">Standardowy</string>
     <string name="settings_timeline_style_standard_subtitle">Karty narzędzi i grupy między wiadomościami agenta</string>
@@ -1948,6 +1950,12 @@
     <string name="component_truncation_row_full_message_title">Pokaż całą wiadomość</string>
     <string name="component_truncation_row_full_message_caption">Pokazano %1$s z %2$s znaków</string>
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d link więcej</item>
+        <item quantity="few">+%1$d linki więcej</item>
+        <item quantity="many">+%1$d linków więcej</item>
+        <item quantity="other">+%1$d linku więcej</item>
+    </plurals>
     <string name="component_outgoing_message_label">Wysłana wiadomość</string>
     <string name="session_list_status_stopped">Zatrzymana</string>
     <string name="component_attachment_cancel_upload">Anuluj przesyłanie: %1$s</string>

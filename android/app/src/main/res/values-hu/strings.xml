@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Egymás utáni eszközhívások összevonása</string>
     <string name="settings_collapse_tool_calls_subtitle">Az egymást követő eszközök egyetlen összegző kártyára kerülnek</string>
+    <string name="settings_link_cards_title">Linkkártyák</string>
+    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden webes linkhez</string>
     <string name="settings_timeline_style_title">Idővonal stílusa</string>
     <string name="settings_timeline_style_standard_title">Normál</string>
     <string name="settings_timeline_style_standard_subtitle">Eszközkártyák és csoportok az ügynök üzenetei között</string>
@@ -1752,6 +1754,10 @@
     <string name="component_truncation_row_full_message_title">Teljes üzenet megjelenítése</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s karakter látható</string>
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">További %1$d link</item>
+        <item quantity="other">További %1$d link</item>
+    </plurals>
     <string name="component_outgoing_message_label">Kimenő üzenet</string>
     <string name="session_list_status_stopped">Leállítva</string>
     <string name="component_attachment_cancel_upload">%1$s feltöltésének megszakítása</string>

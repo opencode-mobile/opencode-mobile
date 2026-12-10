@@ -369,6 +369,7 @@ enum ProductAnalytics {
         static let settingsSessionRows = "settings_session_rows"
         static let settingsOpenRecentWindowPicker = "settings_open_recent_window_picker"
         static let settingsToggleCollapseConsecutiveToolCalls = "settings_toggle_collapse_consecutive_tool_calls"
+        static let settingsToggleLinkCards = "settings_toggle_link_cards"
         static let settingsTimelineStyle = "settings_timeline_style"
         static let settingsClearSessionCache = "settings_clear_session_cache"
         static let settingsOpenPrivacyPolicy = "settings_open_privacy_policy"
