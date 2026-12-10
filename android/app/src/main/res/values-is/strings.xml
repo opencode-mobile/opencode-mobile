@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Fella saman samfelld verkfærakall</string>
     <string name="settings_collapse_tool_calls_subtitle">Hópa verkfæri í röð í eitt samantektarkort</string>
+    <string name="settings_link_cards_title">Tenglaspjöld</string>
+    <string name="settings_link_cards_subtitle">Sýna spjald fyrir hvern veftengil í lok skilaboða</string>
     <string name="settings_timeline_style_title">Stíll tímalínu</string>
     <string name="settings_timeline_style_standard_title">Staðlað</string>
     <string name="settings_timeline_style_standard_subtitle">Verkfærakort og hópar á milli skilaboða fulltrúans</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Sýna öll skilaboðin</string>
     <string name="component_truncation_row_full_message_caption">%1$s af %2$s stöfum sýndir</string>
     <string name="component_truncation_row_full_message_hint">Opnar öll skilaboðin</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d tengill í viðbót</item>
+        <item quantity="other">%1$d tenglar í viðbót</item>
+    </plurals>
     <string name="component_outgoing_message_label">Útsend skilaboð</string>
     <string name="session_list_status_stopped">Stöðvað</string>
     <string name="session_list_status_needs_input">Bíður eftir svari</string>

@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">ተከታታይ የመሣሪያ ጥሪዎችን ሰብስብ</string>
     <string name="settings_collapse_tool_calls_subtitle">ተከታታይ መሣሪያዎችን በአንድ ማጠቃለያ ካርድ ሰብስብ</string>
+    <string name="settings_link_cards_title">የሊንክ ካርዶች</string>
+    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የድር ሊንክ ካርድ ያሳዩ</string>
     <string name="settings_timeline_style_title">የጊዜ መስመር ዘይቤ</string>
     <string name="settings_timeline_style_standard_title">መደበኛ</string>
     <string name="settings_timeline_style_standard_subtitle">በወኪሉ መልዕክቶች መካከል የመሣሪያ ካርዶች እና ቡድኖች</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">ሙሉ መልዕክት አሳይ</string>
     <string name="component_truncation_row_full_message_caption">ከ%2$s ቁምፊዎች %1$s ታይተዋል</string>
     <string name="component_truncation_row_full_message_hint">ሙሉውን መልዕክት ይከፍታል</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d ተጨማሪ ሊንክ</item>
+        <item quantity="other">+%1$d ተጨማሪ ሊንኮች</item>
+    </plurals>
     <string name="component_outgoing_message_label">ወጪ መልዕክት</string>
     <string name="session_list_status_stopped">ቆሟል</string>
     <string name="session_list_status_needs_input">ግብዓት ይፈልጋል</string>

@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Replega les crides d\'eina consecutives</string>
     <string name="settings_collapse_tool_calls_subtitle">Agrupa les eines seguides en una sola targeta de resum</string>
+    <string name="settings_link_cards_title">Targetes d’enllaços</string>
+    <string name="settings_link_cards_subtitle">Mostra una targeta per a cada enllaç web al final del missatge</string>
     <string name="settings_timeline_style_title">Estil de la cronologia</string>
     <string name="settings_timeline_style_standard_title">Estàndard</string>
     <string name="settings_timeline_style_standard_subtitle">Targetes i grups d\'eines entre els missatges de l\'agent</string>
@@ -1860,6 +1862,11 @@
     <string name="component_truncation_row_full_message_title">Mostra el missatge complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caràcters mostrats</string>
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d enllaç més</item>
+        <item quantity="many">%1$d d’enllaços més</item>
+        <item quantity="other">%1$d enllaços més</item>
+    </plurals>
     <string name="component_outgoing_message_label">Missatge enviat</string>
     <string name="session_list_status_stopped">Aturada</string>
     <string name="session_list_status_needs_input">Espera resposta</string>

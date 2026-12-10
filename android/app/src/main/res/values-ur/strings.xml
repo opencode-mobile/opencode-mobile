@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">مسلسل ٹول کالز سمیٹیں</string>
     <string name="settings_collapse_tool_calls_subtitle">پے در پے ٹولز کو ایک خلاصہ کارڈ میں گروپ کریں</string>
+    <string name="settings_link_cards_title">لنک کارڈز</string>
+    <string name="settings_link_cards_subtitle">پیغام کے آخر میں ہر ویب لنک کے لیے کارڈ دکھائیں</string>
     <string name="settings_timeline_style_title">ٹائم لائن انداز</string>
     <string name="settings_timeline_style_standard_title">معیاری</string>
     <string name="settings_timeline_style_standard_subtitle">ایجنٹ کے پیغامات کے درمیان ٹول کارڈز اور گروپس</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">پورا پیغام دکھائیں</string>
     <string name="component_truncation_row_full_message_caption">%2$s میں سے %1$s حروف دکھائے گئے</string>
     <string name="component_truncation_row_full_message_hint">پورا پیغام کھولتا ہے</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d مزید لنک</item>
+        <item quantity="other">+%1$d مزید لنکس</item>
+    </plurals>
     <string name="component_outgoing_message_label">بھیجا گیا پیغام</string>
     <string name="session_list_status_stopped">روک دیا گیا</string>
     <string name="session_list_status_needs_input">ان پٹ درکار ہے</string>

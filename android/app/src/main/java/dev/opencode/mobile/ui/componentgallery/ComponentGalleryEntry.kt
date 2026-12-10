@@ -33,6 +33,7 @@ enum class ComponentGalleryEntryId {
     AssistantMessage,
     ToolCallCard,
     MessageNote,
+    LinkCards,
     TimelineNotice,
     ChildSessionRow,
     TaskRow,
@@ -443,6 +444,12 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.MessageNote,
             title = "Message Note",
             description = "Muted note under a reply that was cut off or interrupted.",
+            category = ComponentGalleryCategory.Chat,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.LinkCards,
+            title = "Link Cards",
+            description = "One card per web link at the end of a message, with a more row past three.",
             category = ComponentGalleryCategory.Chat,
         ),
         ComponentGalleryEntry(

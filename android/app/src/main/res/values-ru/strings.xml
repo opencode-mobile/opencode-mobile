@@ -1336,6 +1336,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Сворачивать подряд идущие вызовы инструментов</string>
     <string name="settings_collapse_tool_calls_subtitle">Группировать идущие подряд инструменты в одну карточку</string>
+    <string name="settings_link_cards_title">Карточки ссылок</string>
+    <string name="settings_link_cards_subtitle">Показывать карточку для каждой веб-ссылки в конце сообщения</string>
     <string name="settings_timeline_style_title">Стиль ленты</string>
     <string name="settings_timeline_style_standard_title">Стандартный</string>
     <string name="settings_timeline_style_standard_subtitle">Карточки и группы инструментов между сообщениями агента</string>
@@ -1959,6 +1961,12 @@
     <string name="component_truncation_row_full_message_title">Показать сообщение целиком</string>
     <string name="component_truncation_row_full_message_caption">Показано символов: %1$s из %2$s</string>
     <string name="component_truncation_row_full_message_hint">Открывает сообщение целиком</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Ещё %1$d ссылка</item>
+        <item quantity="few">Ещё %1$d ссылки</item>
+        <item quantity="many">Ещё %1$d ссылок</item>
+        <item quantity="other">Ещё %1$d ссылки</item>
+    </plurals>
     <string name="component_outgoing_message_label">Исходящее сообщение</string>
     <string name="session_list_status_stopped">Остановлено</string>
     <string name="session_list_status_needs_input">Ждёт ввода</string>

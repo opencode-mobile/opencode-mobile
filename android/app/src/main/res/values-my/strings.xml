@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">ဆက်တိုက်ကိရိယာခေါ်ဆိုမှုများကို ခေါက်ရန်</string>
     <string name="settings_collapse_tool_calls_subtitle">ဆက်တိုက်ကိရိယာများကို အနှစ်ချုပ်ကတ်တစ်ခုတွင် စုစည်းသည်</string>
+    <string name="settings_link_cards_title">လင့်ခ်ကတ်များ</string>
+    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် ဝဘ်လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
     <string name="settings_timeline_style_title">အချိန်ကြောင်းပုံစံ</string>
     <string name="settings_timeline_style_standard_title">စံ</string>
     <string name="settings_timeline_style_standard_subtitle">အေးဂျင့်၏ မက်ဆေ့ချ်များကြားရှိ ကိရိယာကတ်များနှင့် အုပ်စုများ</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">မက်ဆေ့ချ်အပြည့်အစုံ ပြရန်</string>
     <string name="component_truncation_row_full_message_caption">စာလုံး %2$s လုံးအနက် %1$s လုံး ပြထားသည်</string>
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">နောက်ထပ် လင့်ခ် %1$d ခု</item>
+    </plurals>
     <string name="component_outgoing_message_label">ပို့မည့်မက်ဆေ့ချ်</string>
     <string name="session_list_status_stopped">ရပ်ထားသည်</string>
     <string name="session_list_status_needs_input">ထည့်သွင်းမှု လိုအပ်သည်</string>

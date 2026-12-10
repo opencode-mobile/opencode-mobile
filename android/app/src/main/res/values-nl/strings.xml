@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Opeenvolgende toolaanroepen samenvouwen</string>
     <string name="settings_collapse_tool_calls_subtitle">Groepeer tools die direct na elkaar komen in één samenvattingskaart</string>
+    <string name="settings_link_cards_title">Linkkaarten</string>
+    <string name="settings_link_cards_subtitle">Toon aan het einde van een bericht een kaart voor elke weblink</string>
     <string name="settings_timeline_style_title">Tijdlijnstijl</string>
     <string name="settings_timeline_style_standard_title">Standaard</string>
     <string name="settings_timeline_style_standard_subtitle">Toolkaarten en groepen tussen de berichten van de agent</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Volledig bericht tonen</string>
     <string name="component_truncation_row_full_message_caption">%1$s van %2$s tekens getoond</string>
     <string name="component_truncation_row_full_message_hint">Opent het hele bericht</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Nog %1$d link</item>
+        <item quantity="other">Nog %1$d links</item>
+    </plurals>
     <string name="component_outgoing_message_label">Verzonden bericht</string>
     <string name="session_list_status_stopped">Gestopt</string>
     <string name="session_list_status_needs_input">Wacht op invoer</string>

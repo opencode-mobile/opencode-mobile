@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Fold på hinanden følgende værktøjskald sammen</string>
     <string name="settings_collapse_tool_calls_subtitle">Saml værktøjer i træk i ét oversigtskort</string>
+    <string name="settings_link_cards_title">Linkkort</string>
+    <string name="settings_link_cards_subtitle">Vis et kort for hvert weblink i slutningen af en besked</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Værktøjskort og grupper mellem agentens beskeder</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Vis hele beskeden</string>
     <string name="component_truncation_row_full_message_caption">%1$s af %2$s tegn vist</string>
     <string name="component_truncation_row_full_message_hint">Åbner hele beskeden</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d link mere</item>
+        <item quantity="other">%1$d links mere</item>
+    </plurals>
     <string name="component_outgoing_message_label">Udgående besked</string>
     <string name="session_list_status_stopped">Stoppet</string>
     <string name="session_list_status_needs_input">Venter på input</string>

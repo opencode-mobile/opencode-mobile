@@ -1336,6 +1336,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Zbaliť po sebe idúce volania nástrojov</string>
     <string name="settings_collapse_tool_calls_subtitle">Zoskupiť nástroje za sebou do jednej súhrnnej karty</string>
+    <string name="settings_link_cards_title">Karty odkazov</string>
+    <string name="settings_link_cards_subtitle">Zobrazovať na konci správy kartu pre každý webový odkaz</string>
     <string name="settings_timeline_style_title">Štýl časovej osi</string>
     <string name="settings_timeline_style_standard_title">Štandardný</string>
     <string name="settings_timeline_style_standard_subtitle">Karty nástrojov a skupiny medzi správami agenta</string>
@@ -1959,6 +1961,12 @@
     <string name="component_truncation_row_full_message_title">Zobraziť celú správu</string>
     <string name="component_truncation_row_full_message_caption">Zobrazených %1$s z %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Otvorí celú správu</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d ďalší odkaz</item>
+        <item quantity="few">+%1$d ďalšie odkazy</item>
+        <item quantity="many">+%1$d ďalšieho odkazu</item>
+        <item quantity="other">+%1$d ďalších odkazov</item>
+    </plurals>
     <string name="component_outgoing_message_label">Odosielaná správa</string>
     <string name="session_list_status_stopped">Zastavená</string>
     <string name="session_list_status_needs_input">Čaká na vstup</string>

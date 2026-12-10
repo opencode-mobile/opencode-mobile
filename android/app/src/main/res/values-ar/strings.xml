@@ -1480,6 +1480,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">طي استدعاءات الأدوات المتتالية</string>
     <string name="settings_collapse_tool_calls_subtitle">جمع الأدوات المتتالية في بطاقة ملخص واحدة</string>
+    <string name="settings_link_cards_title">بطاقات الروابط</string>
+    <string name="settings_link_cards_subtitle">عرض بطاقة لكل رابط ويب في نهاية الرسالة</string>
     <string name="settings_timeline_style_title">نمط المخطط الزمني</string>
     <string name="settings_timeline_style_standard_title">قياسي</string>
     <string name="settings_timeline_style_standard_subtitle">بطاقات الأدوات ومجموعاتها بين رسائل الوكيل</string>
@@ -2157,6 +2159,14 @@
     <string name="component_truncation_row_full_message_title">إظهار الرسالة كاملة</string>
     <string name="component_truncation_row_full_message_caption">يُعرض %1$s من %2$s حرفًا</string>
     <string name="component_truncation_row_full_message_hint">يفتح الرسالة كاملة</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="zero">+%1$d روابط أخرى</item>
+        <item quantity="one">+%1$d رابط آخر</item>
+        <item quantity="two">+%1$d رابطان آخران</item>
+        <item quantity="few">+%1$d روابط أخرى</item>
+        <item quantity="many">+%1$d رابطًا آخر</item>
+        <item quantity="other">+%1$d رابط آخر</item>
+    </plurals>
     <string name="component_outgoing_message_label">رسالة صادرة</string>
     <string name="session_list_status_stopped">متوقف</string>
     <string name="session_list_status_needs_input">بانتظار إدخالك</string>

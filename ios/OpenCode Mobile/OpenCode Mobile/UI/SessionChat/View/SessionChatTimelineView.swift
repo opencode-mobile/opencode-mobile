@@ -804,7 +804,11 @@ private struct SessionChatMessageRow: View {
                     onLongPress: {
                         guard message.renderedMarkdown != nil, message.steer?.isPending != true else { return nil }
                         return { openMessageActions(showsRevertMessage: true) }
-                    }()
+                    }(),
+                    links: SessionChatLinkCards.links(
+                        document: message.renderedMarkdown,
+                        enabled: SessionChatDisplayPreferences.shared.linkCards
+                    )
                 )
                 .frame(maxWidth: .infinity, alignment: .trailing)
             case .assistant:
@@ -1338,7 +1342,12 @@ private struct AssistantMessageBubble: View {
             text: text,
             renderedMarkdown: paintMarkdown ? renderedMarkdown : nil,
             isStreaming: isStreaming,
-            presentation: presentation
+            presentation: presentation,
+            links: SessionChatLinkCards.links(
+                document: paintMarkdown ? renderedMarkdown : nil,
+                enabled: SessionChatDisplayPreferences.shared.linkCards,
+                isStreaming: isStreaming
+            )
         )
         .task(id: paintTaskID) {
             guard renderedMarkdown != nil, !paintMarkdown else { return }

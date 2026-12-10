@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">收合連續的工具呼叫</string>
     <string name="settings_collapse_tool_calls_subtitle">將連續的工具合併為一張摘要卡片</string>
+    <string name="settings_link_cards_title">連結卡片</string>
+    <string name="settings_link_cards_subtitle">在訊息結尾為每個網頁連結顯示一張卡片</string>
     <string name="settings_timeline_style_title">時間軸樣式</string>
     <string name="settings_timeline_style_standard_title">標準</string>
     <string name="settings_timeline_style_standard_subtitle">代理程式訊息之間顯示工具卡片與群組</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">顯示完整訊息</string>
     <string name="component_truncation_row_full_message_caption">已顯示 %1$s／%2$s 個字元</string>
     <string name="component_truncation_row_full_message_hint">開啟整則訊息</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">還有 %1$d 個連結</item>
+    </plurals>
     <string name="component_outgoing_message_label">送出的訊息</string>
     <string name="session_list_status_stopped">已停止</string>
     <string name="session_list_status_needs_input">需要輸入</string>

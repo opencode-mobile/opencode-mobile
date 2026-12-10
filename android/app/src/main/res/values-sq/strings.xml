@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Palos thirrjet e njëpasnjëshme të mjeteve</string>
     <string name="settings_collapse_tool_calls_subtitle">Grupo mjetet radhazi në një kartë përmbledhëse</string>
+    <string name="settings_link_cards_title">Kartat e lidhjeve</string>
+    <string name="settings_link_cards_subtitle">Shfaq një kartë për çdo lidhje uebi në fund të mesazhit</string>
     <string name="settings_timeline_style_title">Stili i rrjedhës</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Karta mjetesh dhe grupe midis mesazheve të agjentit</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Shfaq mesazhin e plotë</string>
     <string name="component_truncation_row_full_message_caption">%1$s nga %2$s shkronja të shfaqura</string>
     <string name="component_truncation_row_full_message_hint">Hap mesazhin e plotë</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Edhe %1$d lidhje</item>
+        <item quantity="other">Edhe %1$d lidhje</item>
+    </plurals>
     <string name="component_outgoing_message_label">Mesazh dalës</string>
     <string name="session_list_status_stopped">Ndalur</string>
     <string name="session_list_status_needs_input">Pret përgjigje</string>

@@ -63,19 +63,43 @@ nonisolated struct NativeMarkdownDocument: Decodable, Sendable {
     /// The text's own direction, "rtl" or "ltr", from its first letter outside code; nil when it
     /// has none (markdown-core `MarkdownDocument.direction`).
     let direction: String?
+    /// The web links in the text, once each, in reading order (markdown-core
+    /// `MarkdownDocument.links`); Session Chat shows them as Link Cards.
+    let links: [NativeLinkPreview]
 
     init(
         renderTreeVersion: Int = 1,
         sourceHash: Int,
         blocks: [NativeMarkdownBlock],
         diagnostics: [NativeMarkdownDiagnostic] = [],
-        direction: String? = nil
+        direction: String? = nil,
+        links: [NativeLinkPreview] = []
     ) {
         self.renderTreeVersion = renderTreeVersion
         self.sourceHash = sourceHash
         self.blocks = blocks
         self.diagnostics = diagnostics
         self.direction = direction
+        self.links = links
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case renderTreeVersion
+        case sourceHash
+        case blocks
+        case diagnostics
+        case direction
+        case links
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        renderTreeVersion = try container.decode(Int.self, forKey: .renderTreeVersion)
+        sourceHash = try container.decode(Int.self, forKey: .sourceHash)
+        blocks = try container.decode([NativeMarkdownBlock].self, forKey: .blocks)
+        diagnostics = try container.decode([NativeMarkdownDiagnostic].self, forKey: .diagnostics)
+        direction = try container.decodeIfPresent(String.self, forKey: .direction)
+        links = try container.decodeIfPresent([NativeLinkPreview].self, forKey: .links) ?? []
     }
 
     var isLikelyExpandable: Bool {
@@ -97,6 +121,20 @@ nonisolated struct NativeMarkdownDocument: Decodable, Sendable {
         }
         return visualLines > 6
     }
+}
+
+/// One web link in a message as a Link Card shows it (markdown-core `MarkdownLinkPreview`).
+nonisolated struct NativeLinkPreview: Decodable, Hashable, Sendable, Identifiable {
+    /// The destination as written, opened on tap.
+    let url: String
+    /// The host without `www.`, lowercased.
+    let host: String
+    /// The link text when it says more than the address; else a name made from the address.
+    let title: String
+    /// The address without its scheme or trailing slash.
+    let displayUrl: String
+
+    var id: String { url }
 }
 
 nonisolated enum NativeMarkdownBlock: Decodable, Sendable {

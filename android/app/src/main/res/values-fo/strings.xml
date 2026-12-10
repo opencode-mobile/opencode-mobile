@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Samanfell eftirfylgjandi amboðskøll</string>
     <string name="settings_collapse_tool_calls_subtitle">Bólka amboð, sum koma hvørt eftir øðrum, í eitt samandráttarkort</string>
+    <string name="settings_link_cards_title">Leinkjukort</string>
+    <string name="settings_link_cards_subtitle">Vís eitt kort fyri hvørja vevleinkju aftast í boðunum</string>
     <string name="settings_timeline_style_title">Tíðarlinjustílur</string>
     <string name="settings_timeline_style_standard_title">Vanligt</string>
     <string name="settings_timeline_style_standard_subtitle">Amboðskort og bólkar millum boðini hjá agentinum</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Vís alt boðið</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tekin víst</string>
     <string name="component_truncation_row_full_message_hint">Opnar alt boðið</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d leinkja afturat</item>
+        <item quantity="other">%1$d leinkjur afturat</item>
+    </plurals>
     <string name="component_outgoing_message_label">Útgangandi boð</string>
     <string name="session_list_status_stopped">Steðgað</string>
     <string name="session_list_status_needs_input">Bíðar eftir inntaki</string>

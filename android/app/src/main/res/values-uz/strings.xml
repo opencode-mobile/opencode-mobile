@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Ketma-ket vosita chaqiruvlarini yig‘ish</string>
     <string name="settings_collapse_tool_calls_subtitle">Ketma-ket vositalarni bitta xulosa kartasiga guruhlash</string>
+    <string name="settings_link_cards_title">Havola kartalari</string>
+    <string name="settings_link_cards_subtitle">Xabar oxirida har bir veb-havola uchun karta ko‘rsatish</string>
     <string name="settings_timeline_style_title">Xronologiya uslubi</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agent xabarlari orasida vosita kartalari va guruhlar</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">To‘liq xabarni ko‘rsatish</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgidan %1$s tasi ko‘rsatilgan</string>
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Yana %1$d ta havola</item>
+        <item quantity="other">Yana %1$d ta havola</item>
+    </plurals>
     <string name="component_outgoing_message_label">Yuborilgan xabar</string>
     <string name="session_list_status_stopped">To‘xtatilgan</string>
     <string name="session_list_status_needs_input">Javob kutilmoqda</string>

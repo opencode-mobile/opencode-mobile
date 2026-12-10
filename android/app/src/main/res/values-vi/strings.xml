@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Gộp các lệnh gọi công cụ liên tiếp</string>
     <string name="settings_collapse_tool_calls_subtitle">Nhóm các công cụ liên tiếp thành một thẻ tóm tắt</string>
+    <string name="settings_link_cards_title">Thẻ liên kết</string>
+    <string name="settings_link_cards_subtitle">Hiện thẻ cho mỗi liên kết web ở cuối tin nhắn</string>
     <string name="settings_timeline_style_title">Kiểu dòng thời gian</string>
     <string name="settings_timeline_style_standard_title">Tiêu chuẩn</string>
     <string name="settings_timeline_style_standard_subtitle">Thẻ công cụ và nhóm xen giữa các tin nhắn của tác nhân</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">Hiện toàn bộ tin nhắn</string>
     <string name="component_truncation_row_full_message_caption">Đang hiện %1$s/%2$s ký tự</string>
     <string name="component_truncation_row_full_message_hint">Mở toàn bộ tin nhắn</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">Thêm %1$d liên kết</item>
+    </plurals>
     <string name="component_outgoing_message_label">Tin nhắn đã gửi</string>
     <string name="session_list_status_stopped">Đã dừng</string>
     <string name="session_list_status_needs_input">Cần nhập liệu</string>

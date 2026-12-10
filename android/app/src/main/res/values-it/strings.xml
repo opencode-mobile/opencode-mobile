@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Comprimi le chiamate consecutive agli strumenti</string>
     <string name="settings_collapse_tool_calls_subtitle">Raggruppa gli strumenti consecutivi in un\'unica scheda di riepilogo</string>
+    <string name="settings_link_cards_title">Schede dei link</string>
+    <string name="settings_link_cards_subtitle">Mostra una scheda per ogni link web alla fine del messaggio</string>
     <string name="settings_timeline_style_title">Stile cronologia</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Schede e gruppi di strumenti tra i messaggi dell\'agente</string>
@@ -1860,6 +1862,11 @@
     <string name="component_truncation_row_full_message_title">Mostra messaggio completo</string>
     <string name="component_truncation_row_full_message_caption">%1$s di %2$s caratteri mostrati</string>
     <string name="component_truncation_row_full_message_hint">Apre l\'intero messaggio</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Altro %1$d link</item>
+        <item quantity="many">Altri %1$d di link</item>
+        <item quantity="other">Altri %1$d link</item>
+    </plurals>
     <string name="component_outgoing_message_label">Messaggio in uscita</string>
     <string name="session_list_status_stopped">Interrotto</string>
     <string name="session_list_status_needs_input">In attesa di risposta</string>

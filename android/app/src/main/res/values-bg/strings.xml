@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Свиване на последователни извиквания на инструменти</string>
     <string name="settings_collapse_tool_calls_subtitle">Групиране на инструментите, извикани един след друг, в една обобщена карта</string>
+    <string name="settings_link_cards_title">Карти на връзките</string>
+    <string name="settings_link_cards_subtitle">Показване на карта за всяка уеб връзка в края на съобщението</string>
     <string name="settings_timeline_style_title">Стил на времевата линия</string>
     <string name="settings_timeline_style_standard_title">Стандартен</string>
     <string name="settings_timeline_style_standard_subtitle">Карти и групи с инструменти между съобщенията на агента</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Показване на цялото съобщение</string>
     <string name="component_truncation_row_full_message_caption">Показани са %1$s от %2$s знака</string>
     <string name="component_truncation_row_full_message_hint">Отваря цялото съобщение</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Още %1$d връзка</item>
+        <item quantity="other">Още %1$d връзки</item>
+    </plurals>
     <string name="component_outgoing_message_label">Изходящо съобщение</string>
     <string name="session_list_status_stopped">Спряна</string>
     <string name="session_list_status_needs_input">Чака въвеждане</string>

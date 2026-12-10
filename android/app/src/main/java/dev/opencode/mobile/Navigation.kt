@@ -114,6 +114,7 @@ import dev.opencode.mobile.ui.componentgallery.components.ListGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ListItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MenuChipGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryDetailScreen
+import dev.opencode.mobile.ui.componentgallery.components.LinkCardsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MessageNoteGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ModalGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OptionCardGalleryScreen
@@ -711,6 +712,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         SessionChatDisplayPreferences.collapseConsecutiveToolCalls,
                                                     onCollapseConsecutiveToolCallsChange =
                                                         settingsViewModel::setCollapseConsecutiveToolCalls,
+                                                    linkCards = SessionChatDisplayPreferences.linkCards,
+                                                    onLinkCardsChange = settingsViewModel::setLinkCards,
                                                     timelineStyle = SessionChatDisplayPreferences.timelineStyle,
                                                     onTimelineStyleChange = settingsViewModel::setTimelineStyle,
                                                     followUpDelivery =
@@ -928,6 +931,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.AssistantMessage -> AssistantMessageGalleryScreen()
                                                         ComponentGalleryEntryId.ToolCallCard -> ToolCallCardGalleryScreen()
                                                         ComponentGalleryEntryId.MessageNote -> MessageNoteGalleryScreen()
+                                                        ComponentGalleryEntryId.LinkCards -> LinkCardsGalleryScreen()
                                                         ComponentGalleryEntryId.TimelineNotice -> TimelineNoticeGalleryScreen()
                                                         ComponentGalleryEntryId.ChildSessionRow -> ChildSessionRowGalleryScreen()
                                                         ComponentGalleryEntryId.TaskRow -> TaskRowGalleryScreen()

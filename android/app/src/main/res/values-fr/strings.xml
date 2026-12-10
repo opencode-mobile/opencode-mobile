@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Réduire les appels d’outils consécutifs</string>
     <string name="settings_collapse_tool_calls_subtitle">Regrouper les outils à la suite dans une seule carte récapitulative</string>
+    <string name="settings_link_cards_title">Cartes de liens</string>
+    <string name="settings_link_cards_subtitle">Afficher une carte pour chaque lien web à la fin du message</string>
     <string name="settings_timeline_style_title">Style de chronologie</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Cartes et groupes d’outils entre les messages de l’agent</string>
@@ -1860,6 +1862,11 @@
     <string name="component_truncation_row_full_message_title">Afficher le message complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s caractères affichés sur %2$s</string>
     <string name="component_truncation_row_full_message_hint">Ouvre le message en entier</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d autre lien</item>
+        <item quantity="many">%1$d d’autres liens</item>
+        <item quantity="other">%1$d autres liens</item>
+    </plurals>
     <string name="component_outgoing_message_label">Message sortant</string>
     <string name="session_list_status_stopped">Arrêtée</string>
     <string name="session_list_status_needs_input">Réponse requise</string>

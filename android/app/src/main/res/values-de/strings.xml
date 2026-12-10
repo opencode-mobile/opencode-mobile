@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Aufeinanderfolgende Tool-Aufrufe einklappen</string>
     <string name="settings_collapse_tool_calls_subtitle">Direkt aufeinanderfolgende Tools in einer Übersichtskarte bündeln</string>
+    <string name="settings_link_cards_title">Link-Karten</string>
+    <string name="settings_link_cards_subtitle">Am Ende einer Nachricht für jeden Weblink eine Karte zeigen</string>
     <string name="settings_timeline_style_title">Zeitachsen-Stil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool-Karten und Gruppen zwischen den Nachrichten des Agenten</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Ganze Nachricht anzeigen</string>
     <string name="component_truncation_row_full_message_caption">%1$s von %2$s Zeichen angezeigt</string>
     <string name="component_truncation_row_full_message_hint">Öffnet die ganze Nachricht</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d weiterer Link</item>
+        <item quantity="other">%1$d weitere Links</item>
+    </plurals>
     <string name="component_outgoing_message_label">Ausgehende Nachricht</string>
     <string name="session_list_status_stopped">Gestoppt</string>
     <string name="session_list_status_needs_input">Wartet auf Eingabe</string>

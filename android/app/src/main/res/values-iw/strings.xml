@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">כווץ קריאות כלים רצופות</string>
     <string name="settings_collapse_tool_calls_subtitle">קבץ כלים רצופים לכרטיס סיכום אחד</string>
+    <string name="settings_link_cards_title">כרטיסי קישורים</string>
+    <string name="settings_link_cards_subtitle">הצג כרטיס לכל קישור אינטרנט בסוף ההודעה</string>
     <string name="settings_timeline_style_title">סגנון ציר הזמן</string>
     <string name="settings_timeline_style_standard_title">רגיל</string>
     <string name="settings_timeline_style_standard_subtitle">כרטיסי כלים וקבוצות בין ההודעות של הסוכן</string>
@@ -1860,6 +1862,11 @@
     <string name="component_truncation_row_full_message_title">הצג את ההודעה המלאה</string>
     <string name="component_truncation_row_full_message_caption">מוצגים %1$s מתוך %2$s תווים</string>
     <string name="component_truncation_row_full_message_hint">פותח את ההודעה כולה</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">+%1$d קישור נוסף</item>
+        <item quantity="two">+%1$d קישורים נוספים</item>
+        <item quantity="other">+%1$d קישורים נוספים</item>
+    </plurals>
     <string name="component_outgoing_message_label">הודעה יוצאת</string>
     <string name="session_list_status_stopped">נעצרה</string>
     <string name="session_list_status_needs_input">ממתינה לקלט</string>

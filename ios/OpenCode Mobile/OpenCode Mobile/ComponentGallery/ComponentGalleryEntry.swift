@@ -33,6 +33,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case assistantMessage
     case toolCallCard
     case messageNote
+    case linkCards
     case timelineNotice
     case childSessionRow
     case taskRow
@@ -435,6 +436,12 @@ let componentGalleryEntries = [
         id: .messageNote,
         title: "Message Note",
         description: "Muted note under a reply that was cut off or interrupted.",
+        category: .chat
+    ),
+    ComponentGalleryEntry(
+        id: .linkCards,
+        title: "Link Cards",
+        description: "One card per web link at the end of a message, with a more row past three.",
         category: .chat
     ),
     ComponentGalleryEntry(

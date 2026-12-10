@@ -1192,6 +1192,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Ardışık Araç Çağrılarını Daralt</string>
     <string name="settings_collapse_tool_calls_subtitle">Art arda gelen araçları tek bir özet kartında grupla</string>
+    <string name="settings_link_cards_title">Bağlantı kartları</string>
+    <string name="settings_link_cards_subtitle">Mesajın sonunda her web bağlantısı için bir kart göster</string>
     <string name="settings_timeline_style_title">Zaman Akışı Stili</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Ajanın mesajları arasında araç kartları ve gruplar</string>
@@ -1761,6 +1763,10 @@
     <string name="component_truncation_row_full_message_title">Mesajın tamamını göster</string>
     <string name="component_truncation_row_full_message_caption">%2$s karakterin %1$s tanesi gösteriliyor</string>
     <string name="component_truncation_row_full_message_hint">Mesajın tamamını açar</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">%1$d bağlantı daha</item>
+        <item quantity="other">%1$d bağlantı daha</item>
+    </plurals>
     <string name="component_outgoing_message_label">Giden mesaj</string>
     <string name="session_list_status_stopped">Durdu</string>
     <string name="session_list_status_needs_input">Yanıt bekliyor</string>

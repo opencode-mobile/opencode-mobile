@@ -54,6 +54,7 @@ object SessionChatDisplayPreferences {
     private const val KEY_TIMELINE_STYLE = "timeline_style"
     private const val KEY_FOLLOW_UP_DELIVERY = "follow_up_delivery"
     private const val KEY_TIMELINE_STYLE_PICKER_DONE = "timeline_style_picker_done"
+    private const val KEY_LINK_CARDS = "link_cards"
 
     // Keys left by the removed Chips style (#1120): migrated on launch, removed by Clear All Data.
     private const val KEY_LEGACY_CHIP_TIMELINE = "chip_timeline"
@@ -61,6 +62,7 @@ object SessionChatDisplayPreferences {
     private const val KEY_LEGACY_CHIP_TIMELINE_INTRO_SNOOZED_UNTIL = "chip_timeline_intro_snoozed_until"
     const val DEFAULT_COLLAPSE_CONSECUTIVE_TOOL_CALLS = true
     val DEFAULT_FOLLOW_UP_DELIVERY = FollowUpDelivery.Steer
+    const val DEFAULT_LINK_CARDS = false
 
     /** When true, a run of two or more consecutive visible tool parts in one
      * assistant message collapses into one summary tool group. */
@@ -68,6 +70,10 @@ object SessionChatDisplayPreferences {
         private set
 
     var followUpDelivery: FollowUpDelivery by mutableStateOf(DEFAULT_FOLLOW_UP_DELIVERY)
+        private set
+
+    /** When true, a message with web links ends with a Link Card for each one. Off by default. */
+    var linkCards: Boolean by mutableStateOf(DEFAULT_LINK_CARDS)
         private set
 
     /** Stored Timeline Style (#779). */
@@ -118,6 +124,7 @@ object SessionChatDisplayPreferences {
         followUpDelivery =
             FollowUpDelivery.fromWire(prefs.getString(KEY_FOLLOW_UP_DELIVERY, null))
                 ?: DEFAULT_FOLLOW_UP_DELIVERY
+        linkCards = prefs.getBoolean(KEY_LINK_CARDS, DEFAULT_LINK_CARDS)
         val storedWire = prefs.getString(KEY_TIMELINE_STYLE, null)
         val storedStyle =
             SessionChatTimelineStyle.resolveStored(
@@ -141,6 +148,11 @@ object SessionChatDisplayPreferences {
     fun updateCollapseConsecutiveToolCalls(value: Boolean) {
         collapseConsecutiveToolCalls = value
         prefs()?.edit()?.putBoolean(KEY_COLLAPSE_CONSECUTIVE_TOOL_CALLS, value)?.apply()
+    }
+
+    fun updateLinkCards(value: Boolean) {
+        linkCards = value
+        prefs()?.edit()?.putBoolean(KEY_LINK_CARDS, value)?.apply()
     }
 
     fun updateFollowUpDelivery(value: FollowUpDelivery) {
@@ -195,12 +207,14 @@ object SessionChatDisplayPreferences {
             ?.remove(KEY_FOLLOW_UP_DELIVERY)
             ?.remove(KEY_TIMELINE_STYLE)
             ?.remove(KEY_TIMELINE_STYLE_PICKER_DONE)
+            ?.remove(KEY_LINK_CARDS)
             ?.remove(KEY_LEGACY_CHIP_TIMELINE)
             ?.remove(KEY_LEGACY_CHIP_TIMELINE_INTRO_DONE)
             ?.remove(KEY_LEGACY_CHIP_TIMELINE_INTRO_SNOOZED_UNTIL)
             ?.apply()
         collapseConsecutiveToolCalls = DEFAULT_COLLAPSE_CONSECUTIVE_TOOL_CALLS
         followUpDelivery = DEFAULT_FOLLOW_UP_DELIVERY
+        linkCards = DEFAULT_LINK_CARDS
         timelineStylePreference = SessionChatTimelineStyle.DEFAULT
         timelineStylePickerDone = null
     }
@@ -208,6 +222,7 @@ object SessionChatDisplayPreferences {
     private data class Snapshot(
         val collapseConsecutiveToolCalls: Boolean,
         val followUpDelivery: FollowUpDelivery,
+        val linkCards: Boolean,
         val timelineStylePreference: SessionChatTimelineStyle,
         val timelineStylePickerDone: Boolean?,
     )
@@ -231,6 +246,7 @@ object SessionChatDisplayPreferences {
                 Snapshot(
                     collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                     followUpDelivery = followUpDelivery,
+                    linkCards = linkCards,
                     timelineStylePreference = timelineStylePreference,
                     timelineStylePickerDone = timelineStylePickerDone,
                 )
@@ -252,6 +268,7 @@ object SessionChatDisplayPreferences {
         sandboxSnapshot = null
         collapseConsecutiveToolCalls = snapshot.collapseConsecutiveToolCalls
         followUpDelivery = snapshot.followUpDelivery
+        linkCards = snapshot.linkCards
         timelineStylePreference = snapshot.timelineStylePreference
         timelineStylePickerDone = snapshot.timelineStylePickerDone
     }

@@ -1336,6 +1336,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Strni zaporedne klice orodij</string>
     <string name="settings_collapse_tool_calls_subtitle">Združi zaporedna orodja v eno kartico s povzetkom</string>
+    <string name="settings_link_cards_title">Kartice povezav</string>
+    <string name="settings_link_cards_subtitle">Na koncu sporočila prikaži kartico za vsako spletno povezavo</string>
     <string name="settings_timeline_style_title">Slog časovnice</string>
     <string name="settings_timeline_style_standard_title">Standardno</string>
     <string name="settings_timeline_style_standard_subtitle">Kartice orodij in skupine med sporočili agenta</string>
@@ -1959,6 +1961,12 @@
     <string name="component_truncation_row_full_message_title">Pokaži celotno sporočilo</string>
     <string name="component_truncation_row_full_message_caption">Prikazanih %1$s od %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Odpre celotno sporočilo</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Še %1$d povezava</item>
+        <item quantity="two">Še %1$d povezavi</item>
+        <item quantity="few">Še %1$d povezave</item>
+        <item quantity="other">Še %1$d povezav</item>
+    </plurals>
     <string name="component_outgoing_message_label">Odhodno sporočilo</string>
     <string name="session_list_status_stopped">Ustavljeno</string>
     <string name="session_list_status_needs_input">Čaka na vnos</string>

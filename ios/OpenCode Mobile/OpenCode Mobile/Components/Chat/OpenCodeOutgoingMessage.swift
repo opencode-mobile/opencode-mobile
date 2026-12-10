@@ -103,6 +103,10 @@ struct OpenCodeOutgoingMessage: View {
     let header: OpenCodeOutgoingMessageHeader?
     let onTap: (() -> Void)?
     let onLongPress: (() -> Void)?
+    /// Link Cards at the end of the last text bubble; none draws the message as before.
+    let links: [NativeLinkPreview]
+
+    @Environment(\.externalOpener) private var externalOpener
 
     init(
         text: String,
@@ -113,7 +117,8 @@ struct OpenCodeOutgoingMessage: View {
         steering: OpenCodeOutgoingMessageSteering? = nil,
         header: OpenCodeOutgoingMessageHeader? = nil,
         onTap: (() -> Void)? = nil,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
     ) {
         self.header = header
         self.content = attachments.map(OpenCodeOutgoingMessageContent.attachment) + [
@@ -125,6 +130,7 @@ struct OpenCodeOutgoingMessage: View {
         self.steering = steering
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.links = links
     }
 
     init(
@@ -135,7 +141,8 @@ struct OpenCodeOutgoingMessage: View {
         steering: OpenCodeOutgoingMessageSteering? = nil,
         header: OpenCodeOutgoingMessageHeader? = nil,
         onTap: (() -> Void)? = nil,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
     ) {
         self.header = header
         self.content = content
@@ -145,6 +152,7 @@ struct OpenCodeOutgoingMessage: View {
         self.steering = steering
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.links = links
     }
 
     var body: some View {
@@ -168,11 +176,12 @@ struct OpenCodeOutgoingMessage: View {
                 }
                 ForEach(content) { item in
                     switch item {
-                    case .text(_, let text, let limit):
+                    case .text(let id, let text, let limit):
+                        let pillLinks = id == linkCardsTextID ? links : []
                         if let limit, let onShowFull = limit.onShowFull {
-                            interactiveTextPill(text: text, limit: limit, onShowFull: onShowFull)
+                            interactiveTextPill(text: text, limit: limit, onShowFull: onShowFull, links: pillLinks)
                         } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            interactiveTextPill(text: text)
+                            interactiveTextPill(text: text, links: pillLinks)
                         }
                     case .attachment(let attachment):
                         OpenCodeMessageAttachment(attachment: attachment)
@@ -191,6 +200,14 @@ struct OpenCodeOutgoingMessage: View {
             }
             .openCodeTimeReveal(time)
         }
+    }
+
+    /// The text bubble Link Cards end: the last one.
+    private var linkCardsTextID: String? {
+        for item in content.reversed() {
+            if case .text(let id, _, _) = item { return id }
+        }
+        return nil
     }
 
     private var time: OpenCodeMessageTime? {
@@ -214,22 +231,32 @@ struct OpenCodeOutgoingMessage: View {
 
     private var pendingOpacity: Double { 0.6 }
 
-    private func textPill(text: String, limit: OpenCodeOutgoingMessageLimit? = nil, onShowFull: (() -> Void)? = nil) -> some View {
+    private func textPill(
+        text: String,
+        limit: OpenCodeOutgoingMessageLimit? = nil,
+        onShowFull: (() -> Void)? = nil,
+        links: [NativeLinkPreview] = []
+    ) -> some View {
         // A cut bubble is as wide as the wider of its text and the row, like an uncut bubble
         // hugs its text; the row alone would stretch it to the full width. Rendered markdown
         // takes the full width as in an uncut bubble, so it keeps the plain stack.
         let layout = limit == nil || rendersMarkdown
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(OutgoingLimitedTextLayout(spacing: 8))
-        return layout {
-            if !text.isEmpty {
-                pillContent(text: text)
+        return VStack(alignment: .leading, spacing: 10) {
+            layout {
+                if !text.isEmpty {
+                    pillContent(text: text)
+                }
+                if let limit, let onShowFull {
+                    OpenCodeTruncationRow(
+                        variant: .fullMessage(shownCharacters: limit.shownCharacters, totalCharacters: limit.totalCharacters),
+                        action: onShowFull
+                    )
+                }
             }
-            if let limit, let onShowFull {
-                OpenCodeTruncationRow(
-                    variant: .fullMessage(shownCharacters: limit.shownCharacters, totalCharacters: limit.totalCharacters),
-                    action: onShowFull
-                )
+            if !links.isEmpty {
+                OpenCodeLinkCards(links: links)
             }
         }
             .padding(.horizontal, outgoingMessagePaddingHorizontal)
@@ -256,14 +283,15 @@ struct OpenCodeOutgoingMessage: View {
     private func interactiveTextPill(
         text: String,
         limit: OpenCodeOutgoingMessageLimit,
-        onShowFull: @escaping () -> Void
+        onShowFull: @escaping () -> Void,
+        links: [NativeLinkPreview]
     ) -> some View {
         let open = onTap ?? onLongPress
         let variant = OpenCodeTruncationRowVariant.fullMessage(
             shownCharacters: limit.shownCharacters,
             totalCharacters: limit.totalCharacters
         )
-        return textPill(text: text, limit: limit, onShowFull: onShowFull)
+        return textPill(text: text, limit: limit, onShowFull: onShowFull, links: links)
             .contentShape(RoundedRectangle(cornerRadius: 8))
             .gesture(TapGesture().onEnded { onTap?() }, including: onTap == nil ? .subviews : .all)
             .gesture(LongPressGesture().onEnded { _ in onLongPress?() }, including: onLongPress == nil ? .subviews : .all)
@@ -274,15 +302,29 @@ struct OpenCodeOutgoingMessage: View {
             // Combined, the row's button would take the bubble's activation; keep it on the bubble.
             .accessibilityAction { open?() }
             .accessibilityAction(named: Text(variant.title), onShowFull)
+            // Combined, the cards' buttons are out of reach; each link is a named action instead.
+            .accessibilityActions {
+                ForEach(links) { link in
+                    Button(link.title) { openLink(link) }
+                }
+            }
             .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), enabled: open != nil, activate: open)
             .openCodeSecondaryClick(onLongPress)
     }
 
+    private func openLink(_ link: NativeLinkPreview) {
+        guard let url = ExternalLinkPolicy.openableURL(link.url) else { return }
+        externalOpener.request(.web(url))
+    }
+
     @ViewBuilder
-    private func interactiveTextPill(text: String) -> some View {
+    private func interactiveTextPill(text: String, links: [NativeLinkPreview]) -> some View {
+        // With Link Cards the bubble contains its own buttons: keep them reachable as children.
+        let pill = textPill(text: text, links: links)
+            .modifier(LinkCardsAccessibilityContainer(isActive: !links.isEmpty))
         switch (onTap, onLongPress) {
         case (let onTap?, let onLongPress?):
-            textPill(text: text)
+            pill
                 .onTapGesture(perform: onTap)
                 .onLongPressGesture(perform: onLongPress)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
@@ -291,7 +333,7 @@ struct OpenCodeOutgoingMessage: View {
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onTap)
                 .openCodeSecondaryClick(onLongPress)
         case (nil, let onLongPress?):
-            textPill(text: text)
+            pill
                 .onLongPressGesture(perform: onLongPress)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
                 .accessibilityValue(accessibilityValue)
@@ -299,14 +341,14 @@ struct OpenCodeOutgoingMessage: View {
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onLongPress)
                 .openCodeSecondaryClick(onLongPress)
         case (let onTap?, nil):
-            textPill(text: text)
+            pill
                 .onTapGesture(perform: onTap)
                 .accessibilityLabel(Text("component.outgoing_message.label"))
                 .accessibilityValue(accessibilityValue)
                 .accessibilityHint(Text("component.outgoing_message.shows_actions_hint"))
                 .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: OpenCodeRadius.small), activate: onTap)
         case (nil, nil):
-            textPill(text: text)
+            pill
                 .accessibilityValue(accessibilityValue)
         }
     }
@@ -335,6 +377,20 @@ struct OpenCodeOutgoingMessage: View {
                 // The bubble sits on the trailing side; its lines read from the leading edge (#1198).
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Keeps Link Card buttons inside a bubble reachable as their own elements; without cards the
+/// bubble's accessibility stays as it was.
+private struct LinkCardsAccessibilityContainer: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content.accessibilityElement(children: .contain)
+        } else {
+            content
         }
     }
 }

@@ -1264,6 +1264,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Recolher chamadas de ferramentas consecutivas</string>
     <string name="settings_collapse_tool_calls_subtitle">Agrupa ferramentas seguidas em um cartão de resumo</string>
+    <string name="settings_link_cards_title">Cartões de links</string>
+    <string name="settings_link_cards_subtitle">Mostrar um cartão para cada link da web no fim da mensagem</string>
     <string name="settings_timeline_style_title">Estilo da linha do tempo</string>
     <string name="settings_timeline_style_standard_title">Padrão</string>
     <string name="settings_timeline_style_standard_subtitle">Cartões de ferramentas e grupos entre as mensagens do agente</string>
@@ -1860,6 +1862,11 @@
     <string name="component_truncation_row_full_message_title">Mostrar mensagem completa</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caracteres mostrados</string>
     <string name="component_truncation_row_full_message_hint">Abre a mensagem inteira</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="one">Mais %1$d link</item>
+        <item quantity="many">Mais %1$d de links</item>
+        <item quantity="other">Mais %1$d links</item>
+    </plurals>
     <string name="component_outgoing_message_label">Mensagem enviada</string>
     <string name="session_list_status_stopped">Interrompida</string>
     <string name="session_list_status_needs_input">Aguardando resposta</string>

@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">རིམ་འབྱུང་ལག་ཆའི་འབོད་བརྡ་ཚུ་བསྡུས།</string>
     <string name="settings_collapse_tool_calls_subtitle">རྒྱབ་འབྲེལ་ལག་ཆ་ཚུ་བཅུད་དོན་ཤོག་བྱང་གཅིག་ནང་སྡེ་ཚན་བཟོ།</string>
+    <string name="settings_link_cards_title">འབྲེལ་མཐུད་ཤོག་བྱང་།</string>
+    <string name="settings_link_cards_subtitle">འཕྲིན་གྱི་མཇུག་ལུ་ ཝེབ་འབྲེལ་མཐུད་རེ་རེ་ལུ་ ཤོག་བྱང་རེ་སྟོན།</string>
     <string name="settings_timeline_style_title">དུས་ཐིག་བཟོ་རྣམ།</string>
     <string name="settings_timeline_style_standard_title">ཚད་ལྡན།</string>
     <string name="settings_timeline_style_standard_subtitle">ལས་ཚབ་ཀྱི་འཕྲིན་ཚུ་གི་བར་ན་ལག་ཆའི་ཤོག་བྱང་དང་སྡེ་ཚན་ཚུ།</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">འཕྲིན་ཆ་ཚང་སྟོན།</string>
     <string name="component_truncation_row_full_message_caption">ཡིག་འབྲུ་ %2$s ལས་ %1$s སྟོན་ཡོད།</string>
     <string name="component_truncation_row_full_message_hint">འཕྲིན་ཆ་ཚང་ཁ་ཕྱེ་འོང་།</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">ཧེང་བཀལ་ འབྲེལ་མཐུད་ %1$d</item>
+    </plurals>
     <string name="component_outgoing_message_label">ཕྱིར་གཏང་གི་འཕྲིན།</string>
     <string name="session_list_status_stopped">བཀག་ཡོད།</string>
     <string name="session_list_status_needs_input">ཨིན་པུཊི་དགོཔ་ཨིན།</string>

@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">折叠连续的工具调用</string>
     <string name="settings_collapse_tool_calls_subtitle">将连续的工具合并为一张摘要卡片</string>
+    <string name="settings_link_cards_title">链接卡片</string>
+    <string name="settings_link_cards_subtitle">在消息末尾为每个网页链接显示一张卡片</string>
     <string name="settings_timeline_style_title">时间线样式</string>
     <string name="settings_timeline_style_standard_title">标准</string>
     <string name="settings_timeline_style_standard_subtitle">在智能体的消息之间显示工具卡片和分组</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">显示完整消息</string>
     <string name="component_truncation_row_full_message_caption">已显示 %1$s/%2$s 个字符</string>
     <string name="component_truncation_row_full_message_hint">打开整条消息</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">还有 %1$d 个链接</item>
+    </plurals>
     <string name="component_outgoing_message_label">发出的消息</string>
     <string name="session_list_status_stopped">已停止</string>
     <string name="session_list_status_needs_input">需要输入</string>

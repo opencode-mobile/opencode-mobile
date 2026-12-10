@@ -31,6 +31,7 @@ nonisolated final class SessionChatDisplayPreferences {
     static let defaultCollapseConsecutiveToolCalls = true
     static let defaultTimelineStyle = SessionChatTimelineStyle.standard
     static let defaultFollowUpDelivery = FollowUpDelivery.steer
+    static let defaultLinkCards = false
 
     private enum StorageKeys {
         static let collapseConsecutiveToolCalls = "collapseConsecutiveToolCalls"
@@ -39,6 +40,7 @@ nonisolated final class SessionChatDisplayPreferences {
         static let chipTimeline = "chipTimeline"
         static let timelineStyle = "timelineStyle"
         static let followUpDelivery = "followUpDelivery"
+        static let linkCards = "linkCards"
         /// Legacy Chip timeline intro keys; removed by Clear All Data only.
         static let chipTimelineIntroDone = "chipTimelineIntroDone"
         static let chipTimelineIntroSnoozedUntilMs = "chipTimelineIntroSnoozedUntilMs"
@@ -56,6 +58,7 @@ nonisolated final class SessionChatDisplayPreferences {
         let timelineStyle: SessionChatTimelineStyle
         let timelineStylePickerDone: Bool?
         let followUpDelivery: FollowUpDelivery
+        let linkCards: Bool
     }
 
     /// True while a `beginSandbox()` handle is open.
@@ -89,6 +92,9 @@ nonisolated final class SessionChatDisplayPreferences {
 
     private(set) var followUpDelivery: FollowUpDelivery
 
+    /// When true, a message with web links ends with a Link Card for each one. Off by default.
+    private(set) var linkCards: Bool
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         if defaults.object(forKey: StorageKeys.collapseConsecutiveToolCalls) == nil {
@@ -113,6 +119,7 @@ nonisolated final class SessionChatDisplayPreferences {
         }
         followUpDelivery = FollowUpDelivery.fromWire(defaults.string(forKey: StorageKeys.followUpDelivery))
             ?? Self.defaultFollowUpDelivery
+        linkCards = (defaults.object(forKey: StorageKeys.linkCards) as? NSNumber)?.boolValue ?? Self.defaultLinkCards
         timelineStylePickerDone = (defaults.object(forKey: StorageKeys.timelineStylePickerDone) as? NSNumber)?.boolValue
     }
 
@@ -158,6 +165,11 @@ nonisolated final class SessionChatDisplayPreferences {
         }
     }
 
+    func setLinkCards(_ value: Bool) {
+        linkCards = value
+        persist { $0.set(value, forKey: StorageKeys.linkCards) }
+    }
+
     func setFollowUpDelivery(_ value: FollowUpDelivery) {
         followUpDelivery = value
         persist { $0.set(value.wireValue, forKey: StorageKeys.followUpDelivery) }
@@ -172,7 +184,8 @@ nonisolated final class SessionChatDisplayPreferences {
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
                 timelineStyle: timelineStyle,
                 timelineStylePickerDone: timelineStylePickerDone,
-                followUpDelivery: followUpDelivery
+                followUpDelivery: followUpDelivery,
+                linkCards: linkCards
             )
         }
         sandboxDepth += 1
@@ -187,6 +200,7 @@ nonisolated final class SessionChatDisplayPreferences {
         timelineStyle = snapshot.timelineStyle
         timelineStylePickerDone = snapshot.timelineStylePickerDone
         followUpDelivery = snapshot.followUpDelivery
+        linkCards = snapshot.linkCards
     }
 
     /// An open sandbox; `end()` restores the preferences once, later calls do nothing.
@@ -213,12 +227,14 @@ nonisolated final class SessionChatDisplayPreferences {
         defaults.removeObject(forKey: StorageKeys.chipTimeline)
         defaults.removeObject(forKey: StorageKeys.timelineStyle)
         defaults.removeObject(forKey: StorageKeys.followUpDelivery)
+        defaults.removeObject(forKey: StorageKeys.linkCards)
         defaults.removeObject(forKey: StorageKeys.chipTimelineIntroDone)
         defaults.removeObject(forKey: StorageKeys.chipTimelineIntroSnoozedUntilMs)
         defaults.removeObject(forKey: StorageKeys.timelineStylePickerDone)
         collapseConsecutiveToolCalls = Self.defaultCollapseConsecutiveToolCalls
         timelineStyle = Self.defaultTimelineStyle
         followUpDelivery = Self.defaultFollowUpDelivery
+        linkCards = Self.defaultLinkCards
         timelineStylePickerDone = nil
     }
 }

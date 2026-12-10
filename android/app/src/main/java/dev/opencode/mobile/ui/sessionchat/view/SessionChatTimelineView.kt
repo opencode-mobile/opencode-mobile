@@ -77,6 +77,7 @@ import dev.opencode.mobile.domain.text.UiTextLookup
 import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
+import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLabel
@@ -1067,6 +1068,7 @@ private fun SessionChatMessageRowContent(
                         message.goalKickoffId?.let {
                             OpenCodeOutgoingMessageLabel(stringResource(R.string.session_chat_goal_bubble_label), SessionChatGoalIcon)
                         },
+                    links = sessionChatLinkCards(message.renderedMarkdown, enabled = SessionChatDisplayPreferences.linkCards),
                 )
 
             MessageRole.Assistant ->
@@ -1833,6 +1835,12 @@ private fun AssistantMessageBubble(
         modifier = modifier,
         presentation = presentation,
         onTextTap = onTextTap,
+        links =
+            sessionChatLinkCards(
+                document = renderedMarkdown.takeIf { paintMarkdown },
+                enabled = SessionChatDisplayPreferences.linkCards,
+                isStreaming = isStreaming,
+            ),
     )
 }
 

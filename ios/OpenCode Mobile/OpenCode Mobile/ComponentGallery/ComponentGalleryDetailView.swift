@@ -122,6 +122,8 @@ struct ComponentGalleryDetailView: View {
             ToolCallCardGalleryView()
         case .messageNote:
             MessageNoteGalleryView()
+        case .linkCards:
+            LinkCardsGalleryView()
         case .timelineNotice:
             TimelineNoticeGalleryView()
         case .childSessionRow:

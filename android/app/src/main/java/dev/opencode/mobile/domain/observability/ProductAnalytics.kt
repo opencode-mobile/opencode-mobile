@@ -377,6 +377,7 @@ object ProductAnalytics {
         const val SETTINGS_SESSION_ROWS = "settings_session_rows"
         const val SETTINGS_OPEN_RECENT_WINDOW_PICKER = "settings_open_recent_window_picker"
         const val SETTINGS_TOGGLE_COLLAPSE_CONSECUTIVE_TOOL_CALLS = "settings_toggle_collapse_consecutive_tool_calls"
+        const val SETTINGS_TOGGLE_LINK_CARDS = "settings_toggle_link_cards"
         const val SETTINGS_CLEAR_SESSION_CACHE = "settings_clear_session_cache"
         const val SETTINGS_OPEN_PRIVACY_POLICY = "settings_open_privacy_policy"
         const val SETTINGS_TOGGLE_PRODUCT_ANALYTICS = "settings_toggle_product_analytics"

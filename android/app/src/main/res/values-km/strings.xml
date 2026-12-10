@@ -1120,6 +1120,8 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">បង្រួមការហៅឧបករណ៍ជាប់គ្នា</string>
     <string name="settings_collapse_tool_calls_subtitle">ដាក់ឧបករណ៍ជាប់គ្នាជាកាតសង្ខេបតែមួយ</string>
+    <string name="settings_link_cards_title">កាតតំណ</string>
+    <string name="settings_link_cards_subtitle">បង្ហាញកាតសម្រាប់តំណគេហទំព័រនីមួយៗនៅចុងសារ</string>
     <string name="settings_timeline_style_title">រចនាប័ទ្មខ្សែពេលវេលា</string>
     <string name="settings_timeline_style_standard_title">ស្តង់ដារ</string>
     <string name="settings_timeline_style_standard_subtitle">កាតឧបករណ៍ និងក្រុមរវាងសាររបស់ភ្នាក់ងារ</string>
@@ -1662,6 +1664,9 @@
     <string name="component_truncation_row_full_message_title">បង្ហាញសារពេញលេញ</string>
     <string name="component_truncation_row_full_message_caption">បង្ហាញតួអក្សរ %1$s ក្នុងចំណោម %2$s</string>
     <string name="component_truncation_row_full_message_hint">បើកសារទាំងមូល</string>
+    <plurals name="component_link_cards_more">
+        <item quantity="other">+តំណ %1$d ទៀត</item>
+    </plurals>
     <string name="component_outgoing_message_label">សារចេញ</string>
     <string name="session_list_status_stopped">បានបញ្ឈប់</string>
     <string name="session_list_status_needs_input">ត្រូវការការបញ្ចូល</string>
