@@ -154,15 +154,18 @@ public final class ResumableDownload: Sendable {
     private let saved: @Sendable () -> Int64
     private let stallTimeout: Duration
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let stallCheck: @Sendable (Duration) async throws -> Void
     private let isRetryable: @Sendable (any Error) -> Bool
     private let wait = OSAllocatedUnfairLock<Task<Void, any Error>?>(initialState: nil)
 
     /// - Parameters:
     ///   - attempt: One try at the whole download; it calls `alive` whenever something arrives.
     ///   - saved: Bytes on the phone so far, to tell whether an attempt got further.
+    ///   - stallCheck: Waits between stall checks; tests replace it to stall an attempt without real time passing.
     public init(
         stallTimeout: Duration = defaultStallTimeout,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        stallCheck: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         isRetryable: @escaping @Sendable (any Error) -> Bool = { !($0 is CancellationError) },
         saved: @escaping @Sendable () -> Int64,
         attempt: @escaping Attempt
@@ -171,6 +174,7 @@ public final class ResumableDownload: Sendable {
         self.saved = saved
         self.stallTimeout = stallTimeout
         self.sleep = sleep
+        self.stallCheck = stallCheck
         self.isRetryable = isRetryable
     }
 
@@ -222,13 +226,14 @@ public final class ResumableDownload: Sendable {
         let attempt = attempt
         let timeout = stallTimeout
         let check = min(Duration.seconds(1), timeout / 4)
+        let stallCheck = stallCheck
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 try await attempt { last.withLock { $0 = clock.now } }
             }
             group.addTask {
                 while true {
-                    try await Task.sleep(for: check)
+                    try await stallCheck(check)
                     if clock.now - last.withLock({ $0 }) >= timeout { throw Stalled() }
                 }
             }

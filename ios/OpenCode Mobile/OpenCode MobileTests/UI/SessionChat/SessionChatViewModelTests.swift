@@ -1443,14 +1443,14 @@ struct SessionChatViewModelTests {
         await viewModel.loadMessages()
         viewModel.updateComposerText("New prompt")
         await viewModel.sendPrompt()
-        guard viewModel.uiState.timeline == .ready else {
-            Issue.record("Expected ready timeline")
-            return
+        // The post-send reload reconciles the optimistic row in a later display apply.
+        let reconciled = await waitUntil {
+            viewModel.uiState.timeline == .ready && !viewModel.uiState.messages.contains { $0.isPending }
         }
+        #expect(reconciled)
         let messages = viewModel.uiState.messages
         #expect(viewModel.uiState.isSending == false)
         #expect(messages.map(\.text) == ["Hello", "New prompt"])
-        #expect(!messages.contains { $0.isPending })
     }
 
     @Test func sendPrompt_matchingServerCommand_runsCommandApi() async {
@@ -2695,14 +2695,15 @@ struct SessionChatViewModelTests {
         let loading = Task { await viewModel.loadMessages() }
         _ = await waitUntil { models.calls == 1 }
         events.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        // Past the coalescing window, so the reconnect refresh has run.
-        try? await Task.sleep(for: CoalescedRefresh.defaultWindow * 3)
+        // While the bind's load is still held, a forced refresh would start a second fetch.
+        // Checked only while it is held: once it lands, a late reconnect refresh may fetch anew.
+        let duplicated = await waitUntil(timeoutMs: 1_000) { models.calls > 1 }
+        #expect(!duplicated)
+
         models.open(call: 1)
         _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
         await loading.value
-
         #expect(viewModel.uiState.composer.isModelSelectionReady)
-        #expect(models.calls == 1)
     }
 
     @Test func emptyCatalog_isRetriedWithBackoffUntilModelsArrive() async {
@@ -3424,9 +3425,11 @@ struct SessionChatViewModelTests {
     @Test func catchUpChrome_showsSyncingPill() async {
         let eventStream = FakeForegroundEventStream()
         let viewModel = makeViewModel(eventStream: eventStream)
-        let ready = await waitUntil { viewModel.uiState.timeline == .ready }
-        #expect(ready)
-        #expect(viewModel.uiState.syncingIndicatorLabel == nil)
+        // A first frame from the cache shows the pill until the network confirms it; wait for that.
+        let settled = await waitUntil {
+            viewModel.uiState.timeline == .ready && viewModel.uiState.syncingIndicatorLabel == nil
+        }
+        #expect(settled)
 
         eventStream.start()
         eventStream.setConnectionState(.disconnected)
@@ -4782,7 +4785,9 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.sessionStatusLabel != nil)
+        // The busy status loads separately from the messages.
+        let busy = await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
+        #expect(busy)
 
         viewModel.runClientSlashAction(.undo)
         await waitUntil { sessionRepository.revertRequest != nil }
