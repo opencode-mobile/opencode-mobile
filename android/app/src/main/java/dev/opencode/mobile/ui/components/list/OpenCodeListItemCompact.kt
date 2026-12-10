@@ -173,7 +173,7 @@ internal fun CompactListItemContent(
     startDecorator: StartDecorator,
     enabled: Boolean,
     trailing: (@Composable () -> Unit)? = null,
-    secondaryTag: String? = null,
+    captionMark: OpenCodeListItemCaptionMark? = null,
 ) {
     val textStrong = openCodeColor("text-strong")
     val textBase = openCodeColor("text-base")
@@ -208,17 +208,30 @@ internal fun CompactListItemContent(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (!caption.isNullOrEmpty()) {
-                    Text(
-                        text = caption,
-                        color = if (enabled) textWeak else textWeaker,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                    )
+                // The mark sits right before the time; the title gives way, never the two.
+                if (!caption.isNullOrEmpty() || captionMark != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing),
+                    ) {
+                        if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
+                        if (!caption.isNullOrEmpty()) {
+                            Text(
+                                text = caption,
+                                color = if (enabled) textWeak else textWeaker,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
-            val secondLine = @Composable { lineModifier: Modifier ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val lineModifier = Modifier.weight(1f)
                 when {
                     path != null -> ListItemPathText(path = path, enabled = enabled, modifier = lineModifier)
                     !subtitle.isNullOrEmpty() ->
@@ -235,26 +248,9 @@ internal fun CompactListItemContent(
                         )
                     else -> Box(lineModifier)
                 }
-            }
-            if (secondaryTag.isNullOrBlank()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    secondLine(Modifier.weight(1f))
-                    if (status != null) {
-                        ListItemCompactStatusLabel(status = status, enabled = enabled)
-                    }
+                if (status != null) {
+                    ListItemCompactStatusLabel(status = status, enabled = enabled)
                 }
-            } else {
-                // The status and tag sit at the end of the line, as the status does alone.
-                ListItemSecondLine(
-                    spacing = 8.dp,
-                    fillsWidth = true,
-                    line = { secondLine(Modifier) },
-                    status = status?.let { { ListItemCompactStatusLabel(status = it, enabled = enabled) } },
-                    tag = secondaryTag,
-                )
             }
         }
         if (trailing != null) {

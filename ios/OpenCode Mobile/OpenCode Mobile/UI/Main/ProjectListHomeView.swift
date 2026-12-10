@@ -389,8 +389,10 @@ struct ProjectListHomeView: View {
                         action: { viewModel.chooseSessionRecentsAction() }
                     )
                 case .show:
+                    // Explains the All sessions row mark it clears.
                     OpenCodeBottomSheetEntry(
                         title: "recents.show_in_recents",
+                        subtitle: SessionListRecentsCopy.removedLabel,
                         startDecorator: .icon(.clock),
                         action: { viewModel.chooseSessionRecentsAction() }
                     )

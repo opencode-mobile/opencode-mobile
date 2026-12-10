@@ -873,7 +873,13 @@ internal fun HomeSessionActions(
                     ),
                 // An active session stays in Recents: shown disabled with the reason, not hidden.
                 enabled = blocked == null,
-                subtitle = blocked?.let { stringResource(it.staysInRecentsLabel()) },
+                // Show in Recents explains the All sessions row mark it clears.
+                subtitle =
+                    when {
+                        blocked != null -> stringResource(blocked.staysInRecentsLabel())
+                        action == HomeRecentsSheetAction.ShowInRecents -> stringResource(R.string.recents_removed_label)
+                        else -> null
+                    },
                 onClick = callbacks.onChooseRecentsAction,
             )
         }

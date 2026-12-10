@@ -211,6 +211,8 @@ enum SessionListRecentsCopy {
     static let changeWindow: OpenCodeText = "recents.change_window"
     static let remove: OpenCodeText = "recents.remove"
     static let removedLabel: OpenCodeText = "recents.removed_label"
+    /// All sessions' mark on a session removed from Recents, read as "Removed from Recents".
+    static let removedMark = OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: removedLabel)
 
     /// The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents.
     static func swipeBlockedReason(_ reason: RecentsActiveReason) -> OpenCodeText {
@@ -1047,8 +1049,8 @@ struct SessionList<EmptyContent: View>: View {
             rowStyle: effectiveRowStyle,
             showStatusDot: showStatusDot,
             selected: selectedSessionId == session.id,
-            // On the project line after the status, so the title keeps its width.
-            secondaryTag: showsRemovedLabel(session) ? SessionListRecentsCopy.removedLabel : nil,
+            // A muted mark before the time; the status stays free for Running, Needs input and the rest.
+            captionMark: showsRemovedLabel(session) ? SessionListRecentsCopy.removedMark : nil,
             action: { onSessionSelected(session) },
             onLongPress: onSessionLongPress.map { handler in { handler(session) } }
         )
@@ -1582,9 +1584,8 @@ struct SessionListRow<Trailing: View>: View {
     var showsStatus: Bool = true
     var selected: Bool = false
     var titleHighlight: Range<String.Index>?
-    /// Small tag at the end of the project / path line, after the status, such as Removed from
-    /// Recents. It is cut before anything else; the title keeps its width.
-    var secondaryTag: OpenCodeText?
+    /// Small muted mark before the time, such as Removed from Recents. The title gives way to it.
+    var captionMark: OpenCodeListItemCaptionMark?
     let action: () -> Void
     var onLongPress: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
@@ -1597,7 +1598,7 @@ struct SessionListRow<Trailing: View>: View {
         showsStatus: Bool = true,
         selected: Bool = false,
         titleHighlight: Range<String.Index>? = nil,
-        secondaryTag: OpenCodeText? = nil,
+        captionMark: OpenCodeListItemCaptionMark? = nil,
         action: @escaping () -> Void,
         onLongPress: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
@@ -1608,7 +1609,7 @@ struct SessionListRow<Trailing: View>: View {
         self.showsStatus = showsStatus
         self.selected = selected
         self.titleHighlight = titleHighlight
-        self.secondaryTag = secondaryTag
+        self.captionMark = captionMark
         self.action = action
         self.onLongPress = onLongPress
         self.trailing = trailing
@@ -1632,7 +1633,7 @@ struct SessionListRow<Trailing: View>: View {
             path: row.path,
             status: status,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
-            secondaryTag: secondaryTag,
+            captionMark: captionMark,
             selected: selected,
             startDecorator: .compactLetter(
                 session.letter,
@@ -1662,7 +1663,7 @@ struct SessionListRow<Trailing: View>: View {
             detailSegments: lines?.detail,
             status: showsStatus ? status : nil,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
-            secondaryTag: secondaryTag,
+            captionMark: captionMark,
             selected: selected,
             startDecorator: .letter(
                 session.letter,
