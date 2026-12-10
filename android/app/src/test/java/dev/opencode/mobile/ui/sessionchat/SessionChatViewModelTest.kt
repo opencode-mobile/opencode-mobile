@@ -5861,6 +5861,78 @@ class SessionChatViewModelTest {
         }
 
     @Test
+    fun modelCatalog_supersededAnswerFillsTheChipWhileTheNewerLoadIsSlow() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            val newerLoad = CompletableDeferred<Unit>()
+            models.callGates.addAll(listOf(firstLoad, newerLoad))
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "model.updated"))
+            advanceUntilIdle()
+            assertEquals(2, models.calls)
+            assertEquals(false, viewModel.uiState.value.composer.isModelSelectionReady)
+
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+            assertEquals(
+                "claude-sonnet",
+                viewModel.uiState.value.composer.selectedModel
+                    ?.option
+                    ?.modelId,
+            )
+            newerLoad.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+        }
+
+    @Test
+    fun modelCatalog_streamReconnectJoinsTheLoadAlreadyRunning() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            models.callGates.add(firstLoad)
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "server.connected"))
+            advanceUntilIdle()
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(1, models.calls)
+            assertEquals(true, viewModel.uiState.value.composer.isModelSelectionReady)
+        }
+
+    @Test
+    fun modelCatalog_burstWithACatalogChangeAfterAReconnectStillForcesTheReload() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository(messages = emptyList())
+            val models = FakeModelRepository()
+            val firstLoad = CompletableDeferred<Unit>()
+            models.callGates.add(firstLoad)
+            val viewModel = createViewModel(repository, modelRepository = models)
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            repository.eventStream.emit(OpencodeEvent(type = "model.updated"))
+            repository.eventStream.emit(OpencodeEvent(type = "server.connected"))
+            advanceUntilIdle()
+            firstLoad.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(2, models.calls)
+        }
+
+    @Test
     fun newSessionDraft_firstPrompt_runsPinnedToTheConnectionItWasCreatedOn() =
         runTest(testDispatcher) {
             val repository = FakeMessageRepository()
@@ -9792,8 +9864,12 @@ private class FakeModelRepository(
     /** While set, calls fail with it. */
     var error: Throwable? = null
 
+    /** One gate per call, in order; a call with none left runs straight through. */
+    val callGates = ArrayDeque<CompletableDeferred<Unit>>()
+
     override suspend fun listModelOptions(directory: String?): ModelSelectionCatalog {
         calls += 1
+        callGates.removeFirstOrNull()?.await()
         gate?.await()
         error?.let { throw it }
         queued.removeFirstOrNull()?.let { return it }

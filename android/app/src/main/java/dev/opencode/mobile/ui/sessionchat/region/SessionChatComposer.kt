@@ -6,6 +6,7 @@ import dev.opencode.mobile.domain.agent.ComposerMentionRouting
 import dev.opencode.mobile.domain.agent.ComposerSuggestionMode
 import dev.opencode.mobile.domain.agent.FileMention
 import dev.opencode.mobile.domain.agent.SkillMention
+import dev.opencode.mobile.domain.event.isStreamReconnect
 import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
 import dev.opencode.mobile.domain.filesystem.ProjectFilesRepository
 import dev.opencode.mobile.domain.goal.SessionGoalCommandEcho
@@ -95,12 +96,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.TimeSource
 
 /**
  * The first prompt of a New session draft. [context] pins it to the connection the session was
@@ -382,13 +386,20 @@ class SessionChatComposer(
         if (catalogEventJob?.isActive == true) return
         catalogEventJob =
             scope.launch {
+                // Any catalog change in a debounced burst forces the reload.
+                // debounce collects upstream in its own coroutine, so the flag is atomic.
+                val burstHasCatalogChange = AtomicBoolean(false)
                 stream.events
                     .filter { it.triggersModelCatalogRefresh }
+                    .onEach { if (!it.isStreamReconnect) burstHasCatalogChange.set(true) }
                     // A provider change announces every model; one reload covers the burst.
                     .debounce(CATALOG_REFRESH_DEBOUNCE_MS)
                     .collect { event ->
-                        logI("model catalog refresh reason=${event.type}")
-                        loadCatalog(keepLoadedCatalogOnFailure = true, force = true)
+                        val force = burstHasCatalogChange.getAndSet(false)
+                        logI("model catalog refresh reason=${event.type} force=$force")
+                        // A reconnect only needs an answer, so it joins a fetch already running
+                        // (the bind's own load); a catalog change needs one newer than it.
+                        loadCatalog(keepLoadedCatalogOnFailure = true, force = force)
                     }
             }
     }
@@ -503,18 +514,27 @@ class SessionChatComposer(
             catalogRetryJob?.cancel()
             catalogRetryJob = null
         }
+        val started = TimeSource.Monotonic.markNow()
         scope.launch {
             runCatching {
                 withContext(ioDispatcher) {
                     modelCatalogStore.refreshCatalog(worktree, force = force)
                 }
             }.onSuccess { catalog ->
-                // An older request must not overwrite the answer to a newer one.
-                if (generation != catalogLoadGeneration) return@onSuccess
+                if (generation != catalogLoadGeneration) {
+                    // An older request must not overwrite the answer to a newer one, but while the
+                    // chip still waits it is the best answer there is; the newer one replaces it.
+                    if (boundWorktree == worktree && catalog.options.isNotEmpty() && loadedCatalog == null) {
+                        logI("loadCatalog superseded answer applied options=${catalog.options.size} ms=${started.elapsedNow().inWholeMilliseconds}")
+                        applyCatalog(catalog)
+                    }
+                    return@onSuccess
+                }
                 if (boundWorktree == worktree) {
                     logI(
                         "loadCatalog options=${catalog.options.size} " +
-                            "default=${catalog.serverDefault?.modelLabel ?: "-"}",
+                            "default=${catalog.serverDefault?.modelLabel ?: "-"} " +
+                            "ms=${started.elapsedNow().inWholeMilliseconds}",
                     )
                     if (catalog.options.isEmpty()) {
                         scheduleEmptyCatalogRetry(emptyRetryAttempt)
@@ -525,7 +545,10 @@ class SessionChatComposer(
                 }
             }.onFailure { throwable ->
                 if (generation != catalogLoadGeneration) return@onFailure
-                logW("loadCatalog failed error=${throwable.message ?: throwable::class.simpleName}")
+                logW(
+                    "loadCatalog failed error=${throwable.message ?: throwable::class.simpleName} " +
+                        "ms=${started.elapsedNow().inWholeMilliseconds}",
+                )
                 if (emptyRetryAttempt > 0) scheduleEmptyCatalogRetry(emptyRetryAttempt)
                 if (keepLoaded && loadedCatalog?.options?.isNotEmpty() == true) return@onFailure
                 if (boundWorktree == worktree) {

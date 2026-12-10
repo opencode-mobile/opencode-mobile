@@ -54,6 +54,7 @@ final class SessionChatComposer {
     private var catalogLoadGeneration = 0
     private var catalogEventTask: Task<Void, Never>?
     private var catalogRefreshTask: Task<Void, Never>?
+    private var catalogRefreshBurstHasChange = false
     private var catalogRetryTask: Task<Void, Never>?
     private let catalogRetryDelaysMs: [Int]
     private var fileSearchTask: Task<Void, Never>?
@@ -210,6 +211,7 @@ final class SessionChatComposer {
         catalogEventTask?.cancel()
         catalogEventTask = nil
         catalogRefresh.cancel()
+        catalogRefreshBurstHasChange = false
         catalogRefreshTask?.cancel()
         catalogRefreshTask = nil
         catalogRetryTask?.cancel()
@@ -225,19 +227,25 @@ final class SessionChatComposer {
             for await event in foregroundEventStream.events() {
                 if Task.isCancelled { return }
                 guard event.triggersModelCatalogRefresh else { continue }
-                self?.refreshCatalogAfterServerUpdate(reason: event.type)
+                self?.refreshCatalogAfterServerUpdate(reason: event.type, isCatalogChange: !event.isStreamReconnect)
             }
         }
     }
 
-    private func refreshCatalogAfterServerUpdate(reason: String) {
+    private func refreshCatalogAfterServerUpdate(reason: String, isCatalogChange: Bool) {
+        // Any catalog change in a coalesced burst forces the reload.
+        if isCatalogChange { catalogRefreshBurstHasChange = true }
         // A provider change announces many `model.updated` events: one reload covers the burst.
         catalogRefresh.request { [weak self] in
-            OpenCodeLog.sessionChat.info("model catalog refresh reason=\(reason)")
             guard let self else { return }
+            let force = self.catalogRefreshBurstHasChange
+            self.catalogRefreshBurstHasChange = false
+            OpenCodeLog.sessionChat.info("model catalog refresh reason=\(reason) force=\(force)")
             self.catalogRefreshTask?.cancel()
+            // A reconnect only needs an answer, so it joins a fetch already running (the bind's
+            // own load); a catalog change needs one newer than it.
             self.catalogRefreshTask = Task { [weak self] in
-                await self?.loadCatalog(force: true, emptyRetryAttempt: 0)
+                await self?.loadCatalog(force: force, emptyRetryAttempt: 0)
             }
         }
     }
@@ -273,14 +281,29 @@ final class SessionChatComposer {
     private func loadCatalog(force: Bool, emptyRetryAttempt: Int) async {
         catalogLoadGeneration += 1
         let generation = catalogLoadGeneration
+        let requestedWorktree = worktree
+        let started = ContinuousClock.now
         if emptyRetryAttempt == 0 {
             catalogRetryTask?.cancel()
             catalogRetryTask = nil
         }
         do {
-            let catalog = try await modelCatalogStore.refreshCatalog(worktree: worktree, force: force)
-            // An older request must not overwrite the answer to a newer one.
-            guard generation == catalogLoadGeneration else { return }
+            let catalog = try await modelCatalogStore.refreshCatalog(worktree: requestedWorktree, force: force)
+            let elapsedMs = Self.milliseconds(since: started)
+            guard generation == catalogLoadGeneration else {
+                // An older request must not overwrite the answer to a newer one, but while the
+                // chip still waits it is the best answer there is; the newer one replaces it.
+                if requestedWorktree == worktree, !catalog.options.isEmpty, loadedCatalog == nil {
+                    OpenCodeLog.sessionChat.info(
+                        "loadCatalog superseded answer applied options=\(catalog.options.count) ms=\(elapsedMs)"
+                    )
+                    applyCatalog(catalog)
+                }
+                return
+            }
+            OpenCodeLog.sessionChat.info(
+                "loadCatalog options=\(catalog.options.count) default=\(catalog.serverDefault?.modelLabel ?? "-") ms=\(elapsedMs)"
+            )
             if catalog.options.isEmpty {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
                 // A server still loading must not hide a catalog this session already has.
@@ -290,7 +313,9 @@ final class SessionChatComposer {
         } catch {
             // A superseded refresh is cancelled; its failure is not the catalog's state.
             guard generation == catalogLoadGeneration, !Task.isCancelled else { return }
-            OpenCodeLog.sessionChat.warning("loadCatalog failed error=\(error.localizedDescription)")
+            OpenCodeLog.sessionChat.warning(
+                "loadCatalog failed error=\(error.localizedDescription) ms=\(Self.milliseconds(since: started))"
+            )
             if emptyRetryAttempt > 0 {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
             }
@@ -302,6 +327,10 @@ final class SessionChatComposer {
                 $0.modelNotice = SessionChatModelNotice.loadFailed
             }
         }
+    }
+
+    private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
+        Int(start.duration(to: .now) / .milliseconds(1))
     }
 
     private func scheduleEmptyCatalogRetry(attempt: Int) {

@@ -10,6 +10,8 @@ import dev.opencode.mobile.network.applyDirectory
 import dev.opencode.mobile.network.applyLocationDirectory
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import kotlinx.serialization.json.Json
 
@@ -26,6 +28,7 @@ class ModelsApi private constructor(
             .get()
             .get("config/providers") {
                 applyDirectory(directory)
+                applyCatalogTimeout()
             }.body()
 
     suspend fun listProvidersV2(directory: String? = null): List<V2ProviderInfoDto> =
@@ -33,6 +36,7 @@ class ModelsApi private constructor(
             .get()
             .get("api/provider") {
                 applyLocationDirectory(directory)
+                applyCatalogTimeout()
             }.body<ApiListEnvelope<V2ProviderInfoDto>>()
             .data
 
@@ -41,6 +45,7 @@ class ModelsApi private constructor(
             .get()
             .get("api/model") {
                 applyLocationDirectory(directory)
+                applyCatalogTimeout()
             }.body<ApiListEnvelope<V2ModelInfoDto>>()
             .data
 
@@ -49,10 +54,22 @@ class ModelsApi private constructor(
             .get()
             .get("api/model/default") {
                 applyLocationDirectory(directory)
+                applyCatalogTimeout()
             }.body<ApiLocatedEnvelope<V2ModelInfoDto>>()
             .data
+
+    /**
+     * A catalog request that goes quiet fails fast instead of holding the model chip on the 60 s
+     * REST ceiling; the repository retries it once. Matches the iOS 15 s idle timeout, so a
+     * large catalog still arriving byte by byte is not cut off.
+     */
+    private fun HttpRequestBuilder.applyCatalogTimeout() {
+        timeout { socketTimeoutMillis = CATALOG_IDLE_TIMEOUT_MS }
+    }
 
     private fun interface ClientProvider {
         fun get(): HttpClient
     }
 }
+
+internal const val CATALOG_IDLE_TIMEOUT_MS = 15_000L
