@@ -208,6 +208,33 @@ class OpenCodeBottomSheetTest {
         assertEquals("switching to Dismiss hides the keyboard", 1, fake.hides)
     }
 
+    @Test
+    fun opening_slidesTheSheetUpFromBelowItsRestingSpot() {
+        var visible by mutableStateOf(false)
+        rule.setContent {
+            OpenCodeTheme {
+                OpenCodeBottomSheet(visible = visible, title = "Opening", onDismissRequest = {}) {
+                    ProbedBody(BodyProbe(), rows = 3)
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnIdle { visible = true }
+        // A few frames into the 320 ms enter, before it settles.
+        rule.mainClock.advanceTimeBy(80)
+        rule.waitForIdle()
+        val enteringTop = sheetTop("Opening")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        val restingTop = sheetTop("Opening")
+        rule.mainClock.autoAdvance = true
+        assertTrue(
+            "mid-enter the sheet is still below its resting spot ($enteringTop vs $restingTop)",
+            enteringTop > restingTop + 8.dp,
+        )
+    }
+
     private fun showDismissible(onDismiss: () -> Unit): () -> Boolean {
         var visible by mutableStateOf(true)
         rule.setContent {

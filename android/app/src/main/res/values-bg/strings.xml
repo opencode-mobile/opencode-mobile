@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Сесии, които са завършили или са неуспешни</string>
     <string name="push_public_needs_you">Сесия се нуждае от вас</string>
     <string name="push_public_activity">Нова активност</string>
+    <string name="external_open_no_handler_link">Няма приложение на това устройство, което може да отвори тази връзка</string>
+    <string name="external_open_no_app_action">Няма приложение на това устройство, което може да направи това</string>
+    <string name="external_open_settings_failed">Настройките не могат да се отворят</string>
+    <string name="external_open_link_blocked">Това устройство блокира отварянето на връзката</string>
+    <string name="external_open_copy_link">Копиране на връзката</string>
+    <string name="session_chat_image_share_chooser_title">Споделяне на изображението</string>
 </resources>

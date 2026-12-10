@@ -2115,4 +2115,10 @@
     <string name="push_channel_finished_description">Sesje, które się zakończyły lub nie powiodły</string>
     <string name="push_public_needs_you">Sesja Cię potrzebuje</string>
     <string name="push_public_activity">Nowa aktywność</string>
+    <string name="external_open_no_handler_link">Żadna aplikacja na tym urządzeniu nie może otworzyć tego linku</string>
+    <string name="external_open_no_app_action">Żadna aplikacja na tym urządzeniu nie może tego zrobić</string>
+    <string name="external_open_settings_failed">Nie udało się otworzyć Ustawień</string>
+    <string name="external_open_link_blocked">To urządzenie zablokowało otwarcie linku</string>
+    <string name="external_open_copy_link">Kopiuj link</string>
+    <string name="session_chat_image_share_chooser_title">Udostępnij obraz</string>
 </resources>

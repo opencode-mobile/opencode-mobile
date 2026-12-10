@@ -26,6 +26,7 @@ struct OpenCode_MobileApp: App {
     var body: some Scene {
         WindowGroup {
             launchView
+                .externalOpener(.app)
                 .openCodeWindowMetrics()
                 .openCodeTheme()
                 .openCodeAppearanceMode()

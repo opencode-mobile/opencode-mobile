@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Tamamlanan ýa-da şowsuz bolan sessiýalar</string>
     <string name="push_public_needs_you">Sessiýa size garaşýar</string>
     <string name="push_public_activity">Täze işjeňlik</string>
+    <string name="external_open_no_handler_link">Bu enjamda bu baglanyşygy açyp bilýän programma ýok</string>
+    <string name="external_open_no_app_action">Bu enjamda muny edip bilýän programma ýok</string>
+    <string name="external_open_settings_failed">Sazlamalary açyp bolmady</string>
+    <string name="external_open_link_blocked">Bu enjam baglanyşygy açmagy petikledi</string>
+    <string name="external_open_copy_link">Baglanyşygy göçüriň</string>
+    <string name="session_chat_image_share_chooser_title">Suraty paýlaş</string>
 </resources>

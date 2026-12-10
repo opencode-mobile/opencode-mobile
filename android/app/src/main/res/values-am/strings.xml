@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">የተጠናቀቁ ወይም ያልተሳኩ ክፍለ ጊዜዎች</string>
     <string name="push_public_needs_you">አንድ ክፍለ ጊዜ እርስዎን ይፈልጋል</string>
     <string name="push_public_activity">አዲስ እንቅስቃሴ</string>
+    <string name="external_open_no_handler_link">በዚህ መሣሪያ ላይ ይህን ሊንክ መክፈት የሚችል መተግበሪያ የለም</string>
+    <string name="external_open_no_app_action">በዚህ መሣሪያ ላይ ይህን ማድረግ የሚችል መተግበሪያ የለም</string>
+    <string name="external_open_settings_failed">ቅንጅቶችን መክፈት አልተቻለም</string>
+    <string name="external_open_link_blocked">ይህ መሣሪያ ሊንኩን መክፈት አግዷል</string>
+    <string name="external_open_copy_link">ሊንኩን ኮፒ ያድርጉ</string>
+    <string name="session_chat_image_share_chooser_title">ምስል ያጋሩ</string>
 </resources>

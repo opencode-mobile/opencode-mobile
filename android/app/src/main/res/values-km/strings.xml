@@ -1806,4 +1806,10 @@
     <string name="push_channel_finished_description">សម័យដែលបានបញ្ចប់ ឬបរាជ័យ</string>
     <string name="push_public_needs_you">សម័យមួយត្រូវការអ្នក</string>
     <string name="push_public_activity">សកម្មភាពថ្មី</string>
+    <string name="external_open_no_handler_link">គ្មានកម្មវិធីណានៅលើឧបករណ៍នេះអាចបើកតំណនេះបានទេ</string>
+    <string name="external_open_no_app_action">គ្មានកម្មវិធីណានៅលើឧបករណ៍នេះអាចធ្វើការនេះបានទេ</string>
+    <string name="external_open_settings_failed">មិនអាចបើកការកំណត់បានទេ</string>
+    <string name="external_open_link_blocked">ឧបករណ៍នេះបានរារាំងការបើកតំណ</string>
+    <string name="external_open_copy_link">ចម្លងតំណ</string>
+    <string name="session_chat_image_share_chooser_title">ចែករំលែករូបភាព</string>
 </resources>

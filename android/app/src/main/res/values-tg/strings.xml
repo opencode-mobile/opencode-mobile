@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Сессияҳое, ки анҷом ёфтанд ё ноком шуданд</string>
     <string name="push_public_needs_you">Сессия ба шумо ниёз дорад</string>
     <string name="push_public_activity">Фаъолияти нав</string>
+    <string name="external_open_no_handler_link">Дар ин дастгоҳ ягон барнома ин пайвандро кушода наметавонад</string>
+    <string name="external_open_no_app_action">Дар ин дастгоҳ ягон барнома инро иҷро карда наметавонад</string>
+    <string name="external_open_settings_failed">Танзимотҳоро кушодан нашуд</string>
+    <string name="external_open_link_blocked">Ин дастгоҳ кушодани пайвандро манъ кард</string>
+    <string name="external_open_copy_link">Нусха бардоштани пайванд</string>
+    <string name="session_chat_image_share_chooser_title">Мубодилаи тасвир</string>
 </resources>

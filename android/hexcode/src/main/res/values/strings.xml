@@ -688,4 +688,9 @@
     <string name="artifacts_notice_open_sub">Open the sheet to see why</string>
     <string name="home_hint_artifacts">Open pages like this on your phone</string>
     <string name="home_hint_artifacts_sub">Turn on artifacts</string>
+    <string name="external_no_handler_link">No app can open this link</string>
+    <string name="external_no_app_action">No app can do this</string>
+    <string name="external_settings_failed">Couldn\'t open Settings</string>
+    <string name="external_link_blocked">This phone blocked opening the link</string>
+    <string name="external_copy_link">Copy link</string>
 </resources>

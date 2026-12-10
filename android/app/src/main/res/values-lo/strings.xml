@@ -1806,4 +1806,10 @@
     <string name="push_channel_finished_description">ເຊດຊັນທີ່ສຳເລັດ ຫຼື ລົ້ມເຫຼວ</string>
     <string name="push_public_needs_you">ມີເຊດຊັນຕ້ອງການທ່ານ</string>
     <string name="push_public_activity">ກິດຈະກຳໃໝ່</string>
+    <string name="external_open_no_handler_link">ບໍ່ມີແອັບໃນອຸປະກອນນີ້ທີ່ເປີດລິ້ງນີ້ໄດ້</string>
+    <string name="external_open_no_app_action">ບໍ່ມີແອັບໃນອຸປະກອນນີ້ທີ່ເຮັດສິ່ງນີ້ໄດ້</string>
+    <string name="external_open_settings_failed">ເປີດການຕັ້ງຄ່າບໍ່ໄດ້</string>
+    <string name="external_open_link_blocked">ອຸປະກອນນີ້ບລັອກການເປີດລິ້ງ</string>
+    <string name="external_open_copy_link">ສຳເນົາລິ້ງ</string>
+    <string name="session_chat_image_share_chooser_title">ແບ່ງປັນຮູບພາບ</string>
 </resources>

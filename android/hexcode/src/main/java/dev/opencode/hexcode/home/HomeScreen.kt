@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.RoundedCorner
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -96,6 +95,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.hexcode.R
+import dev.opencode.hexcode.app.LocalHexExternalOpener
+import dev.opencode.hexcode.app.rememberHexGuardedLauncher
 import dev.opencode.hexcode.designsystem.FullSpeed
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexMotion
@@ -145,6 +146,7 @@ import dev.opencode.hexcode.session.ArtifactsState
 import dev.opencode.hexcode.session.GoalStatus
 import dev.opencode.hexcode.session.PromptFiles
 import dev.opencode.hexcode.session.SessionSetup
+import dev.opencode.mobile.platform.ExternalLaunchResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -191,6 +193,7 @@ fun HomeScreen(
         }
     }
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     var micAllowed by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
@@ -202,7 +205,7 @@ fun HomeScreen(
     var reader by remember { mutableStateOf<ReaderOpen?>(null) }
     val attach = rememberAttachPickers(state.draft.room, vm::attach, vm::attachMedia, vm::attachFiles)
     val askMic =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) {
             micAllowed = it
             micOff = !it
             if (it) vm.homeShown()
@@ -309,7 +312,7 @@ fun HomeScreen(
                                         now,
                                         vm,
                                         computer = computer,
-                                        onOpenLink = { url, label -> openLink(context, url, label, computer) { browser = it } },
+                                        onOpenLink = { url, label -> openLink(externalOpener, url, label, computer) { browser = it } },
                                         serverName = serverName,
                                         onPairAgain = onPairAgain,
                                         onReadYou = { reader = ReaderOpen.YouSaid },
@@ -1526,13 +1529,13 @@ private fun rememberAttachPickers(
     val context = LocalContext.current
     val media = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
     val picked = { uris: List<android.net.Uri> -> onMedia(uris.map { PickedMedia(it.toString(), context.contentResolver.getType(it)) }) }
-    val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(room.coerceAtLeast(2))) { picked(it) }
-    val one = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { picked(listOf(it)) } }
+    val many = rememberHexGuardedLauncher(ActivityResultContracts.PickMultipleVisualMedia(room.coerceAtLeast(2))) { picked(it) }
+    val one = rememberHexGuardedLauncher(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { picked(listOf(it)) } }
     val documents =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> onFiles(uris.map { it.toString() }) }
+        rememberHexGuardedLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris -> onFiles(uris.map { it.toString() }) }
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     val takePicture =
-        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        rememberHexGuardedLauncher(ActivityResultContracts.TakePicture()) { taken ->
             val uri = target
             target = null
             if (taken && uri != null) onTaken(listOf(uri))
@@ -1540,9 +1543,9 @@ private fun rememberAttachPickers(
     val openCamera = {
         val uri = AndroidImagePreparer.cameraTarget(context)
         target = uri.toString()
-        takePicture.launch(uri)
+        if (takePicture.launch(uri) != ExternalLaunchResult.Opened) target = null
     }
-    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) openCamera() }
+    val askCamera = rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted -> if (granted) openCamera() }
     return AttachPickers(
         photos = { if (room >= 2) many.launch(media) else one.launch(media) },
         files = { documents.launch(arrayOf("*/*")) },

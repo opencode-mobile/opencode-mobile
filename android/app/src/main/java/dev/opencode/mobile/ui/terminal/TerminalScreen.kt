@@ -1,10 +1,5 @@
 package dev.opencode.mobile.ui.terminal
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -27,6 +21,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.ThemeResolver
@@ -137,7 +133,7 @@ private fun TerminalLivePane(
 ) {
     val isDark = LocalOpenCodeDarkTheme.current
     val tokens = if (isDark) ThemeManager.resolvedDark else ThemeManager.resolvedLight
-    val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
     Column(
         modifier =
             Modifier
@@ -157,7 +153,7 @@ private fun TerminalLivePane(
                     TerminalEmulatorEvent.Ready -> Unit
                     is TerminalEmulatorEvent.Data -> viewModel.sendInput(event.text)
                     is TerminalEmulatorEvent.Resize -> viewModel.resize(event.cols, event.rows)
-                    is TerminalEmulatorEvent.OpenLink -> context.openTerminalLink(event.url)
+                    is TerminalEmulatorEvent.OpenLink -> externalOpener.open(ExternalTarget.Web(event.url))
                 }
             },
             modifier =
@@ -172,15 +168,6 @@ private fun TerminalLivePane(
 /** The Select text sheet re-keys on the target id; the terminal only ever shows one. */
 private fun terminalSelectTextTarget(text: String) =
     SessionChatMessageActionsTarget(id = "terminal", text = text, showsRevertMessage = false)
-
-/** Opens a link from the terminal in the user's browser; a phone with none leaves it unopened. */
-private fun Context.openTerminalLink(url: String) {
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {
-        Log.w("TerminalScreen", "No app can open a terminal link")
-    }
-}
 
 @Composable
 private fun TerminalErrorContent(

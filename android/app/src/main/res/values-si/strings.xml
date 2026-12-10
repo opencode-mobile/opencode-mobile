@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">අවසන් වූ හෝ අසාර්ථක වූ සැසි</string>
     <string name="push_public_needs_you">සැසියකට ඔබ අවශ්‍යයි</string>
     <string name="push_public_activity">නව ක්‍රියාකාරකම්</string>
+    <string name="external_open_no_handler_link">මෙම උපාංගයේ කිසිදු යෙදුමකට මෙම සබැඳිය විවෘත කළ නොහැක</string>
+    <string name="external_open_no_app_action">මෙම උපාංගයේ කිසිදු යෙදුමකට මෙය කළ නොහැක</string>
+    <string name="external_open_settings_failed">සැකසීම් විවෘත කළ නොහැකි විය</string>
+    <string name="external_open_link_blocked">මෙම උපාංගය සබැඳිය විවෘත කිරීම අවහිර කළේය</string>
+    <string name="external_open_copy_link">සබැඳිය පිටපත් කරන්න</string>
+    <string name="session_chat_image_share_chooser_title">රූපය බෙදා ගන්න</string>
 </resources>

@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Sessioner, der er afsluttet eller mislykkedes</string>
     <string name="push_public_needs_you">En session har brug for dig</string>
     <string name="push_public_activity">Ny aktivitet</string>
+    <string name="external_open_no_handler_link">Ingen app på denne enhed kan åbne dette link</string>
+    <string name="external_open_no_app_action">Ingen app på denne enhed kan gøre dette</string>
+    <string name="external_open_settings_failed">Indstillinger kunne ikke åbnes</string>
+    <string name="external_open_link_blocked">Denne enhed blokerede åbning af linket</string>
+    <string name="external_open_copy_link">Kopiér link</string>
+    <string name="session_chat_image_share_chooser_title">Del billede</string>
 </resources>

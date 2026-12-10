@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +50,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.opencode.hexcode.app.LocalHexExternalOpener
+import dev.opencode.hexcode.app.rememberHexGuardedLauncher
+import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.voiceengine.EngineOptions
 import dev.opencode.voiceengine.LabSummary
 import dev.opencode.voiceengine.SpeechLab
@@ -87,6 +89,7 @@ fun LabScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     val scope = rememberCoroutineScope()
     val active by engine.activeModel.collectAsState()
     val modelState by engine.modelState.collectAsState()
@@ -202,7 +205,7 @@ fun LabScreen(
                                 .setType("text/csv")
                                 .putExtra(Intent.EXTRA_SUBJECT, "Hex Code speech model results")
                                 .putExtra(Intent.EXTRA_TEXT, lab.csv())
-                        context.startActivity(Intent.createChooser(send, "Share results"))
+                        externalOpener.open(ExternalTarget.Share(send, "Share results"))
                     }
                 }
                 val line = running ?: message
@@ -350,7 +353,7 @@ private fun VoiceTest(
     var index by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<String?>(null) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val permission = rememberHexGuardedLauncher(ActivityResultContracts.RequestPermission()) { }
     val sentence = lab.clips[index % lab.clips.size].reference
     val ready = modelState == VoiceEngine.ModelState.Ready
     Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {

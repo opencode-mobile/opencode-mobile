@@ -7,6 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.opencode.mobile.R
+import dev.opencode.mobile.platform.ExternalTarget
+import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.ui.components.OpenCodeImageGalleryViewer
 import dev.opencode.mobile.ui.sessionchat.SessionChatAttachmentItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatFullImageMemory
@@ -33,6 +37,8 @@ internal fun SessionChatImageViewerHost(
 ) {
     if (state == null || images.isNullOrEmpty()) return
     val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
+    val shareChooserTitle = stringResource(R.string.session_chat_image_share_chooser_title)
     val scope = rememberCoroutineScope()
     LaunchedEffect(context) { SessionChatFullImageMemory.register(context) }
     val model = remember(loader, state.galleryId) { SessionChatFullImageModel(scope) { id -> loader.loadFull(id) } }
@@ -48,8 +54,8 @@ internal fun SessionChatImageViewerHost(
             val item = images.getOrNull(page) ?: return@OpenCodeImageGalleryViewer
             scope.launch {
                 val bytes = loader.load(item.id) ?: return@launch
-                SessionChatImageShare.chooser(context, bytes, item.filename)?.let { chooser ->
-                    runCatching { context.startActivity(chooser) }
+                SessionChatImageShare.sendIntent(context, bytes, item.filename)?.let { send ->
+                    externalOpener.open(ExternalTarget.Share(send, shareChooserTitle))
                 }
             }
         },

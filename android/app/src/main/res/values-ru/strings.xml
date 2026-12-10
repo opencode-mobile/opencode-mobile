@@ -2115,4 +2115,10 @@
     <string name="push_channel_finished_description">Сессии, которые завершились или завершились с ошибкой</string>
     <string name="push_public_needs_you">Сессии нужно ваше участие</string>
     <string name="push_public_activity">Новая активность</string>
+    <string name="external_open_no_handler_link">На этом устройстве нет приложения, которое может открыть эту ссылку</string>
+    <string name="external_open_no_app_action">На этом устройстве нет приложения, которое может это сделать</string>
+    <string name="external_open_settings_failed">Не удалось открыть настройки</string>
+    <string name="external_open_link_blocked">Это устройство заблокировало открытие ссылки</string>
+    <string name="external_open_copy_link">Копировать ссылку</string>
+    <string name="session_chat_image_share_chooser_title">Поделиться изображением</string>
 </resources>

@@ -2115,4 +2115,10 @@
     <string name="push_channel_finished_description">Relácie, ktoré sa skončili alebo zlyhali</string>
     <string name="push_public_needs_you">Relácia vás potrebuje</string>
     <string name="push_public_activity">Nová aktivita</string>
+    <string name="external_open_no_handler_link">Žiadna aplikácia v tomto zariadení nedokáže tento odkaz otvoriť</string>
+    <string name="external_open_no_app_action">Žiadna aplikácia v tomto zariadení to nedokáže</string>
+    <string name="external_open_settings_failed">Nastavenia sa nepodarilo otvoriť</string>
+    <string name="external_open_link_blocked">Toto zariadenie zablokovalo otvorenie odkazu</string>
+    <string name="external_open_copy_link">Kopírovať odkaz</string>
+    <string name="session_chat_image_share_chooser_title">Zdieľať obrázok</string>
 </resources>

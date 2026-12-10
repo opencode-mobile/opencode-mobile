@@ -2115,4 +2115,10 @@
     <string name="push_channel_finished_description">Sesijos, kurios baigėsi arba nepavyko</string>
     <string name="push_public_needs_you">Sesijai reikia jūsų</string>
     <string name="push_public_activity">Nauja veikla</string>
+    <string name="external_open_no_handler_link">Jokia šio įrenginio programa negali atverti šios nuorodos</string>
+    <string name="external_open_no_app_action">Jokia šio įrenginio programa negali to atlikti</string>
+    <string name="external_open_settings_failed">Nepavyko atidaryti nustatymų</string>
+    <string name="external_open_link_blocked">Šis įrenginys užblokavo nuorodos atvėrimą</string>
+    <string name="external_open_copy_link">Kopijuoti nuorodą</string>
+    <string name="session_chat_image_share_chooser_title">Bendrinti vaizdą</string>
 </resources>

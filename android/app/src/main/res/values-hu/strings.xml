@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Befejezett vagy sikertelen munkamenetek</string>
     <string name="push_public_needs_you">Egy munkamenetnek szüksége van rád</string>
     <string name="push_public_activity">Új tevékenység</string>
+    <string name="external_open_no_handler_link">Ezen az eszközön egyik alkalmazás sem tudja megnyitni ezt a linket</string>
+    <string name="external_open_no_app_action">Ezen az eszközön egyik alkalmazás sem tudja ezt elvégezni</string>
+    <string name="external_open_settings_failed">A Beállítások nem nyithatók meg</string>
+    <string name="external_open_link_blocked">Az eszköz letiltotta a link megnyitását</string>
+    <string name="external_open_copy_link">Link másolása</string>
+    <string name="session_chat_image_share_chooser_title">Kép megosztása</string>
 </resources>

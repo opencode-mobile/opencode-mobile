@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -35,12 +34,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.opencode.hexcode.R
 import dev.opencode.hexcode.app.HexPrivacyPolicy
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.designsystem.HexIcons
 import dev.opencode.hexcode.designsystem.HexTheme
 import dev.opencode.hexcode.designsystem.components.HexButton
 import dev.opencode.hexcode.designsystem.components.HexButtonSize
 import dev.opencode.hexcode.designsystem.components.HexPrimaryButton
 import dev.opencode.hexcode.designsystem.hexCodeText
+import dev.opencode.mobile.platform.ExternalTarget
 
 /** The one rule, and how to connect, or Try a sample session with no computer. Nothing is asked for here. */
 @Composable
@@ -147,14 +148,14 @@ fun WelcomeScreen(
  */
 @Composable
 private fun PrivacyLink() {
-    val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = HexTheme.size.row)
-                .clickable(role = Role.Button) { HexPrivacyPolicy.open(context) },
+                .clickable(role = Role.Button) { externalOpener.open(ExternalTarget.Web(HexPrivacyPolicy.URL)) },
     ) {
         Text(
             stringResource(R.string.app_privacy_policy),

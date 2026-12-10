@@ -1806,4 +1806,10 @@
     <string name="push_channel_finished_description">Sesi yang selesai atau gagal</string>
     <string name="push_public_needs_you">Satu sesi memerlukan anda</string>
     <string name="push_public_activity">Aktiviti baharu</string>
+    <string name="external_open_no_handler_link">Tiada aplikasi pada peranti ini yang boleh membuka pautan ini</string>
+    <string name="external_open_no_app_action">Tiada aplikasi pada peranti ini yang boleh melakukannya</string>
+    <string name="external_open_settings_failed">Tidak dapat membuka tetapan</string>
+    <string name="external_open_link_blocked">Peranti ini menyekat pembukaan pautan</string>
+    <string name="external_open_copy_link">Salin pautan</string>
+    <string name="session_chat_image_share_chooser_title">Kongsi imej</string>
 </resources>

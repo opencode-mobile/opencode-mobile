@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Bitmiş və ya uğursuz sessiyalar</string>
     <string name="push_public_needs_you">Sessiyanın sizə ehtiyacı var</string>
     <string name="push_public_activity">Yeni fəaliyyət</string>
+    <string name="external_open_no_handler_link">Bu cihazda bu linki aça bilən tətbiq yoxdur</string>
+    <string name="external_open_no_app_action">Bu cihazda bunu edə bilən tətbiq yoxdur</string>
+    <string name="external_open_settings_failed">Tənzimləmələri açmaq mümkün olmadı</string>
+    <string name="external_open_link_blocked">Bu cihaz linkin açılmasını blokladı</string>
+    <string name="external_open_copy_link">Linki kopyalayın</string>
+    <string name="session_chat_image_share_chooser_title">Şəkli paylaş</string>
 </resources>

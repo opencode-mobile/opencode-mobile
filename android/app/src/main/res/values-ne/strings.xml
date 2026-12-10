@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">सकिएका वा असफल भएका सत्रहरू</string>
     <string name="push_public_needs_you">एउटा सत्रलाई तपाईंको आवश्यकता छ</string>
     <string name="push_public_activity">नयाँ गतिविधि</string>
+    <string name="external_open_no_handler_link">यो डिभाइसमा यो लिंक खोल्न सक्ने कुनै एप छैन</string>
+    <string name="external_open_no_app_action">यो डिभाइसमा यो गर्न सक्ने कुनै एप छैन</string>
+    <string name="external_open_settings_failed">सेटिङहरू खोल्न सकिएन</string>
+    <string name="external_open_link_blocked">यो डिभाइसले लिंक खोल्न रोक्यो</string>
+    <string name="external_open_copy_link">लिंक प्रतिलिपि गर्नुहोस्</string>
+    <string name="session_chat_image_share_chooser_title">तस्बिर सेयर गर्नुहोस्</string>
 </resources>

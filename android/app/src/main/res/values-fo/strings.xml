@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Setur, ið eru lidnar ella miseydnaðust</string>
     <string name="push_public_needs_you">Ein seta tørvar teg</string>
     <string name="push_public_activity">Nýtt virksemi</string>
+    <string name="external_open_no_handler_link">Eingin app á hesi eind kann opna hetta leinkið</string>
+    <string name="external_open_no_app_action">Eingin app á hesi eind kann gera hetta</string>
+    <string name="external_open_settings_failed">Kundi ikki opna Innstillingar</string>
+    <string name="external_open_link_blocked">Henda eindin forðaði fyri, at leinkið varð opnað</string>
+    <string name="external_open_copy_link">Avrita leinki</string>
+    <string name="session_chat_image_share_chooser_title">Deil mynd</string>
 </resources>

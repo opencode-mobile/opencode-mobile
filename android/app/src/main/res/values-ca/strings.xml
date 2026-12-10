@@ -2012,4 +2012,10 @@
     <string name="push_channel_finished_description">Sessions que han acabat o han fallat</string>
     <string name="push_public_needs_you">Una sessió et necessita</string>
     <string name="push_public_activity">Activitat nova</string>
+    <string name="external_open_no_handler_link">Cap aplicació d\'aquest dispositiu pot obrir aquest enllaç</string>
+    <string name="external_open_no_app_action">Cap aplicació d\'aquest dispositiu pot fer això</string>
+    <string name="external_open_settings_failed">No s\'ha pogut obrir la configuració</string>
+    <string name="external_open_link_blocked">Aquest dispositiu ha bloquejat l\'obertura de l\'enllaç</string>
+    <string name="external_open_copy_link">Copia l\'enllaç</string>
+    <string name="session_chat_image_share_chooser_title">Comparteix la imatge</string>
 </resources>

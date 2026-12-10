@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Sesjoner som er fullført eller mislyktes</string>
     <string name="push_public_needs_you">En sesjon trenger deg</string>
     <string name="push_public_activity">Ny aktivitet</string>
+    <string name="external_open_no_handler_link">Ingen app på denne enheten kan åpne denne lenken</string>
+    <string name="external_open_no_app_action">Ingen app på denne enheten kan gjøre dette</string>
+    <string name="external_open_settings_failed">Kunne ikke åpne innstillinger</string>
+    <string name="external_open_link_blocked">Denne enheten blokkerte åpning av lenken</string>
+    <string name="external_open_copy_link">Kopier lenke</string>
+    <string name="session_chat_image_share_chooser_title">Del bilde</string>
 </resources>

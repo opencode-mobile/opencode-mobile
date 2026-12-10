@@ -2321,4 +2321,10 @@
     <string name="push_channel_finished_description">الجلسات التي انتهت أو فشلت</string>
     <string name="push_public_needs_you">جلسة بحاجة إليك</string>
     <string name="push_public_activity">نشاط جديد</string>
+    <string name="external_open_no_handler_link">لا يوجد تطبيق على هذا الجهاز يمكنه فتح هذا الرابط</string>
+    <string name="external_open_no_app_action">لا يوجد تطبيق على هذا الجهاز يمكنه تنفيذ هذا الإجراء</string>
+    <string name="external_open_settings_failed">تعذّر فتح الإعدادات</string>
+    <string name="external_open_link_blocked">منع هذا الجهاز فتح الرابط</string>
+    <string name="external_open_copy_link">نسخ الرابط</string>
+    <string name="session_chat_image_share_chooser_title">مشاركة الصورة</string>
 </resources>

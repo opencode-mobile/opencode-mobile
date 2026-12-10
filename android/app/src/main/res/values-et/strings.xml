@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Seansid, mis lõppesid või nurjusid</string>
     <string name="push_public_needs_you">Seanss vajab sind</string>
     <string name="push_public_activity">Uus tegevus</string>
+    <string name="external_open_no_handler_link">Ükski selle seadme rakendus ei saa seda linki avada</string>
+    <string name="external_open_no_app_action">Ükski selle seadme rakendus ei saa seda teha</string>
+    <string name="external_open_settings_failed">Seadete avamine ebaõnnestus</string>
+    <string name="external_open_link_blocked">See seade blokeeris lingi avamise</string>
+    <string name="external_open_copy_link">Kopeeri link</string>
+    <string name="session_chat_image_share_chooser_title">Jaga pilti</string>
 </resources>

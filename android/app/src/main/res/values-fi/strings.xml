@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Päättyneet tai epäonnistuneet istunnot</string>
     <string name="push_public_needs_you">Istunto tarvitsee sinua</string>
     <string name="push_public_activity">Uutta toimintaa</string>
+    <string name="external_open_no_handler_link">Mikään tämän laitteen sovellus ei voi avata tätä linkkiä</string>
+    <string name="external_open_no_app_action">Mikään tämän laitteen sovellus ei voi tehdä tätä</string>
+    <string name="external_open_settings_failed">Asetusten avaus epäonnistui</string>
+    <string name="external_open_link_blocked">Tämä laite esti linkin avaamisen</string>
+    <string name="external_open_copy_link">Kopioi linkki</string>
+    <string name="session_chat_image_share_chooser_title">Jaa kuva</string>
 </resources>

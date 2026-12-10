@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Дууссан эсвэл амжилтгүй болсон сессүүд</string>
     <string name="push_public_needs_you">Сесс таныг хэрэгтэй байна</string>
     <string name="push_public_activity">Шинэ үйл ажиллагаа</string>
+    <string name="external_open_no_handler_link">Энэ төхөөрөмжид энэ холбоосыг нээх апп алга</string>
+    <string name="external_open_no_app_action">Энэ төхөөрөмжид үүнийг хийх апп алга</string>
+    <string name="external_open_settings_failed">Тохиргоог нээж чадсангүй</string>
+    <string name="external_open_link_blocked">Энэ төхөөрөмж холбоосыг нээхийг хориглолоо</string>
+    <string name="external_open_copy_link">Холбоос хуулах</string>
+    <string name="session_chat_image_share_chooser_title">Зураг хуваалцах</string>
 </resources>

@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Sessioner som avslutats eller misslyckats</string>
     <string name="push_public_needs_you">En session behöver dig</string>
     <string name="push_public_activity">Ny aktivitet</string>
+    <string name="external_open_no_handler_link">Ingen app på den här enheten kan öppna den här länken</string>
+    <string name="external_open_no_app_action">Ingen app på den här enheten kan göra detta</string>
+    <string name="external_open_settings_failed">Det gick inte att öppna inställningar</string>
+    <string name="external_open_link_blocked">Den här enheten blockerade öppning av länken</string>
+    <string name="external_open_copy_link">Kopiera länk</string>
+    <string name="session_chat_image_share_chooser_title">Dela bild</string>
 </resources>

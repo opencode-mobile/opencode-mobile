@@ -38,6 +38,8 @@ enum ProductAnalytics {
     enum Event {
         static let screenView = "product_screen_view"
         static let userAction = "product_user_action"
+        /// A link or Settings page the system didn't open (#1229).
+        static let externalOpenFailed = ExternalOpenFailure.eventName
     }
 
     enum Presentation {
@@ -409,6 +411,8 @@ enum ProductAnalytics {
         static let hasAttachments = "has_attachments"
         static let isEdit = "is_edit"
         static let errorClass = "error_class"
+        static let kind = "kind"
+        static let reason = "reason"
     }
 
     static func logScreenView(
@@ -434,5 +438,14 @@ enum ProductAnalytics {
         merged[Param.screenId] = screenId
         merged[Param.actionId] = actionId
         sink(Event.userAction, merged)
+    }
+
+    /// A failed open: what kind of target and why. Never the link.
+    static func logExternalOpenFailed(_ failure: ExternalOpenFailure) {
+        guard !isSuppressed else { return }
+        sink(Event.externalOpenFailed, [
+            Param.kind: failure.kind.rawValue,
+            Param.reason: failure.reason.rawValue,
+        ])
     }
 }

@@ -1,15 +1,10 @@
 package dev.opencode.hexcode.home
 
 import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.webkit.HttpAuthHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -31,10 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.opencode.hexcode.R
+import dev.opencode.hexcode.app.LocalHexExternalOpener
 import dev.opencode.hexcode.designsystem.components.HexBrowser
 import dev.opencode.hexcode.designsystem.components.HexBrowserError
 import dev.opencode.hexcode.designsystem.components.HexBrowserLabels
 import dev.opencode.hexcode.designsystem.components.HexSheetAction
+import dev.opencode.mobile.platform.ExternalTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
@@ -61,6 +58,7 @@ fun ArtifactBrowser(
     onTurnOn: () -> Unit,
 ) {
     val context = LocalContext.current
+    val externalOpener = LocalHexExternalOpener.current
     val where = remember(address, page.id) { ArtifactAddress(address, page.id) }
     var title by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -102,7 +100,8 @@ fun ArtifactBrowser(
                             val target = request.url.toString()
                             // The artifact's own pages stay; anything else goes to the system.
                             if (where.serverPath(target) != null) return false
-                            openOutside(view.context, target)
+                            // A link the artifact doesn't keep: the system browser, mail or phone takes it.
+                            externalOpener.open(ExternalTarget.SystemLink(target))
                             return true
                         }
 
@@ -268,19 +267,3 @@ private val REASONS =
         500 to "Internal Server Error",
         503 to "Service Unavailable",
     )
-
-/** A link the in-app browser doesn't keep: the system browser, mail or phone takes it. */
-private fun openOutside(
-    context: Context,
-    url: String,
-) {
-    val intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    try {
-        context.startActivity(intent)
-    } catch (error: ActivityNotFoundException) {
-        Log.w(TalkLog.TAG, "nothing opens $url", error)
-    }
-}

@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Συνεδρίες που ολοκληρώθηκαν ή απέτυχαν</string>
     <string name="push_public_needs_you">Μια συνεδρία σας χρειάζεται</string>
     <string name="push_public_activity">Νέα δραστηριότητα</string>
+    <string name="external_open_no_handler_link">Καμία εφαρμογή σε αυτήν τη συσκευή δεν μπορεί να ανοίξει αυτόν τον σύνδεσμο</string>
+    <string name="external_open_no_app_action">Καμία εφαρμογή σε αυτήν τη συσκευή δεν μπορεί να το κάνει αυτό</string>
+    <string name="external_open_settings_failed">Δεν ήταν δυνατό το άνοιγμα των Ρυθμίσεων</string>
+    <string name="external_open_link_blocked">Αυτή η συσκευή απέκλεισε το άνοιγμα του συνδέσμου</string>
+    <string name="external_open_copy_link">Αντιγραφή συνδέσμου</string>
+    <string name="session_chat_image_share_chooser_title">Κοινοποίηση εικόνας</string>
 </resources>

@@ -1806,4 +1806,10 @@
     <string name="push_channel_finished_description">완료되었거나 실패한 세션</string>
     <string name="push_public_needs_you">세션에서 확인이 필요해요</string>
     <string name="push_public_activity">새 활동</string>
+    <string name="external_open_no_handler_link">이 기기에는 이 링크를 열 수 있는 앱이 없어요</string>
+    <string name="external_open_no_app_action">이 기기에는 이 작업을 할 수 있는 앱이 없어요</string>
+    <string name="external_open_settings_failed">설정을 열 수 없어요</string>
+    <string name="external_open_link_blocked">이 기기에서 링크 열기를 차단했어요</string>
+    <string name="external_open_copy_link">링크 복사</string>
+    <string name="session_chat_image_share_chooser_title">이미지 공유</string>
 </resources>

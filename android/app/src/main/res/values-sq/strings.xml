@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">Sesione që përfunduan ose dështuan</string>
     <string name="push_public_needs_you">Një sesion ka nevojë për ty</string>
     <string name="push_public_activity">Aktivitet i ri</string>
+    <string name="external_open_no_handler_link">Asnjë aplikacion në këtë pajisje nuk mund ta hapë këtë lidhje</string>
+    <string name="external_open_no_app_action">Asnjë aplikacion në këtë pajisje nuk mund ta bëjë këtë</string>
+    <string name="external_open_settings_failed">Cilësimet nuk u hapën</string>
+    <string name="external_open_link_blocked">Kjo pajisje e bllokoi hapjen e lidhjes</string>
+    <string name="external_open_copy_link">Kopjo lidhjen</string>
+    <string name="session_chat_image_share_chooser_title">Ndaj imazhin</string>
 </resources>

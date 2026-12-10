@@ -33,6 +33,9 @@ object ProductAnalytics {
     object Event {
         const val SCREEN_VIEW = "product_screen_view"
         const val USER_ACTION = "product_user_action"
+
+        /** The system took none of the app's hand-offs: a link, a settings screen, a share sheet (#1229). */
+        const val EXTERNAL_OPEN_FAILED = "external_open_failed"
     }
 
     object Presentation {
@@ -416,6 +419,12 @@ object ProductAnalytics {
         const val HAS_ATTACHMENTS = "has_attachments"
         const val IS_EDIT = "is_edit"
         const val ERROR_CLASS = "error_class"
+
+        /** What was being opened (`web`, `share`, `app_settings`…). An identifier, never the link. */
+        const val KIND = "kind"
+
+        /** Why it did not open: `no_handler` or `blocked`. */
+        const val REASON = "reason"
     }
 
     fun logScreenView(
@@ -448,5 +457,14 @@ object ProductAnalytics {
                 putAll(parameters)
             },
         )
+    }
+
+    /** [kind] and [reason] are identifiers from a fixed list; the link itself is never sent. */
+    fun logExternalOpenFailed(
+        kind: String,
+        reason: String,
+    ) {
+        if (isSuppressed) return
+        sink(Event.EXTERNAL_OPEN_FAILED, mapOf(Param.KIND to kind, Param.REASON to reason))
     }
 }

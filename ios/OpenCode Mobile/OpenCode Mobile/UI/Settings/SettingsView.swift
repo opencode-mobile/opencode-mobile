@@ -19,7 +19,7 @@ struct SettingsView: View {
     var version: String = AppVersion.current().version
     var build: String = AppVersion.current().build
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+    @Environment(\.externalOpener) private var externalOpener
     var splitGate = OpenCodeSplitLayoutGate()
     /// Trailing-pane sub-screen in the regular-width split view. Unused on compact.
     @State private var selectedDetail: SettingsDetail = .servers
@@ -285,7 +285,7 @@ struct SettingsView: View {
                 subtitle: "settings.github_issue.subtitle",
                 style: .card,
                 startDecorator: .icon(.gitFork, accessibilityLabel: "settings.github_issue.title"),
-                action: { openURL(FeedbackGitHubLinks.chooser) }
+                action: { externalOpener.request(.web(FeedbackGitHubLinks.chooser)) }
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsOpenGitHubIssue")
@@ -530,7 +530,7 @@ struct SettingsView: View {
                 accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsOpenPrivacyPolicy)
-                    openURL(PrivacyPolicy.url)
+                    externalOpener.request(.web(PrivacyPolicy.url))
                 }
             )
             .padding(.horizontal, 16)
@@ -631,7 +631,7 @@ struct SettingsView: View {
                 style: .card,
                 startDecorator: .icon(.code, accessibilityLabel: "settings.source_code.title"),
                 accessory: .disclosure,
-                action: { openURL(SourceCode.url) }
+                action: { externalOpener.request(.web(SourceCode.url)) }
             )
             .padding(.horizontal, 16)
 
@@ -643,7 +643,7 @@ struct SettingsView: View {
                 accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsRateApp)
-                    openURL(SupportLinks.appStoreReview)
+                    externalOpener.request(.web(SupportLinks.appStoreReview))
                 }
             )
             .padding(.horizontal, 16)
@@ -657,7 +657,7 @@ struct SettingsView: View {
                 accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsStarOnGitHub)
-                    openURL(SupportLinks.gitHub)
+                    externalOpener.request(.web(SupportLinks.gitHub))
                 }
             )
             .padding(.horizontal, 16)
@@ -671,7 +671,7 @@ struct SettingsView: View {
                 accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsFollowOnX)
-                    openURL(SupportLinks.xProfile)
+                    externalOpener.request(.web(SupportLinks.xProfile))
                 }
             )
             .padding(.horizontal, 16)

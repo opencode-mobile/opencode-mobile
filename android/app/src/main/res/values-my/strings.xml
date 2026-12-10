@@ -1806,4 +1806,10 @@
     <string name="push_channel_finished_description">ပြီးဆုံးသွားသော သို့မဟုတ် မအောင်မြင်သော ဆက်ရှင်များ</string>
     <string name="push_public_needs_you">ဆက်ရှင်တစ်ခုက သင့်ကို လိုအပ်နေသည်</string>
     <string name="push_public_activity">လုပ်ဆောင်ချက်အသစ်</string>
+    <string name="external_open_no_handler_link">ဤစက်တွင် ဤလင့်ခ်ကို ဖွင့်နိုင်သည့် အက်ပ် မရှိပါ</string>
+    <string name="external_open_no_app_action">ဤစက်တွင် ၎င်းကို လုပ်ဆောင်နိုင်သည့် အက်ပ် မရှိပါ</string>
+    <string name="external_open_settings_failed">ဆက်တင်များကို ဖွင့်၍ မရပါ</string>
+    <string name="external_open_link_blocked">ဤစက်က လင့်ခ်ဖွင့်ခြင်းကို ပိတ်ထားသည်</string>
+    <string name="external_open_copy_link">လင့်ခ် ကူးရန်</string>
+    <string name="session_chat_image_share_chooser_title">ပုံ မျှဝေရန်</string>
 </resources>

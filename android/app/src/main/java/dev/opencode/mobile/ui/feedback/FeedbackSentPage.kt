@@ -1,9 +1,6 @@
 package dev.opencode.mobile.ui.feedback
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,18 +208,6 @@ private fun SentIssueRow(
 /** The copy button's 40 dp footprint and 18 dp glyph, so the row keeps its size when the link arrives. */
 private val PostingTrailingSize = 40.dp
 private val PostingSpinnerSize = 18.dp
-
-/** Opens [url] in the browser. Without a browser there is nothing to open; the copy button still works. */
-internal fun openFeedbackLink(
-    context: Context,
-    url: String,
-) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {
-        // No app handles https links on this device.
-    }
-}
 
 /** Puts [url] on the clipboard; Android 13 and later confirm it with their own overlay. */
 internal fun copyFeedbackLink(

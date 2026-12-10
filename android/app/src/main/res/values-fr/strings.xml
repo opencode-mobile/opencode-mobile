@@ -2012,4 +2012,10 @@
     <string name="push_channel_finished_description">Sessions terminées ou en échec</string>
     <string name="push_public_needs_you">Une session vous attend</string>
     <string name="push_public_activity">Nouvelle activité</string>
+    <string name="external_open_no_handler_link">Aucune app sur cet appareil ne peut ouvrir ce lien</string>
+    <string name="external_open_no_app_action">Aucune app sur cet appareil ne peut faire cela</string>
+    <string name="external_open_settings_failed">Impossible d’ouvrir les Paramètres</string>
+    <string name="external_open_link_blocked">Cet appareil a bloqué l’ouverture du lien</string>
+    <string name="external_open_copy_link">Copier le lien</string>
+    <string name="session_chat_image_share_chooser_title">Partager l’image</string>
 </resources>

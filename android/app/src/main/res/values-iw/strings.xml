@@ -2012,4 +2012,10 @@
     <string name="push_channel_finished_description">הפעלות שהסתיימו או נכשלו</string>
     <string name="push_public_needs_you">הפעלה צריכה אותך</string>
     <string name="push_public_activity">פעילות חדשה</string>
+    <string name="external_open_no_handler_link">אין במכשיר הזה אפליקציה שיכולה לפתוח את הקישור הזה</string>
+    <string name="external_open_no_app_action">אין במכשיר הזה אפליקציה שיכולה לעשות זאת</string>
+    <string name="external_open_settings_failed">לא ניתן היה לפתוח את ההגדרות</string>
+    <string name="external_open_link_blocked">המכשיר הזה חסם את פתיחת הקישור</string>
+    <string name="external_open_copy_link">העתק קישור</string>
+    <string name="session_chat_image_share_chooser_title">שתף תמונה</string>
 </resources>

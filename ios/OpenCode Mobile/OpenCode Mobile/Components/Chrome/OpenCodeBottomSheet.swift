@@ -1324,6 +1324,13 @@ private struct OpenCodeBottomSheetOverlayContent<PinnedTop: View, SheetContent: 
                 )
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            // The sheet covers the root's host, so a link that fails to open says so here.
+            .externalOpenFeedbackHost(
+                .app,
+                placement: .overlay,
+                // The overlay fills the window: keep the message off the home indicator and keyboard.
+                bottomInset: max(displaySafeAreaBottom, keyboardInset)
+            )
             .onChange(of: keyboard) { _, _ in
                 receivedKeyboardNotification = false
                 notifiedKeyboardOverlap = 0

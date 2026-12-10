@@ -44,6 +44,14 @@ jobs:
             # Hex Code's key pair, reported (not failing) by check-string-keys.mjs.
             android/hexcode/src/main/res/**
             ios/OpenCode Mobile/Hex Code/**
+            # Kotlin that hands something to the system, checked by check-external-launch.mjs.
+            android/app/src/lab/**
+            android/hexcode/src/main/**
+            android/opencode-kit/src/main/**
+            # Swift that opens links or Settings, checked by check-external-launch.mjs.
+            ios/OpenCode Mobile/OpenCode Mobile Notifications/**
+            scripts/check-external-launch.mjs
+            scripts/check-external-launch.test.mjs
             scripts/check-string-keys.mjs
             scripts/check-hardcoded-text.mjs
             scripts/check-translations.mjs
@@ -111,6 +119,14 @@ jobs:
             echo "::error title=Hardcoded text::${total:-Some} user-facing literal(s) in feature code. Move them to strings.xml / Localizable.xcstrings with matching keys."
           fi
           exit "$status"
+
+      # Fails when code hands a link, a settings screen or a share sheet to the system past the
+      # guarded launcher: a device with no app for it would crash (#1229).
+      - name: External launches
+        run: node scripts/check-external-launch.mjs
+
+      - name: External launch check tests
+        run: node --test scripts/check-external-launch.test.mjs
 
   generated-assets:
     # Theme presets and icons are generated from shared sources; fail when the

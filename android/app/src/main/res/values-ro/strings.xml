@@ -2012,4 +2012,10 @@
     <string name="push_channel_finished_description">Sesiuni care s-au încheiat sau au eșuat</string>
     <string name="push_public_needs_you">O sesiune are nevoie de tine</string>
     <string name="push_public_activity">Activitate nouă</string>
+    <string name="external_open_no_handler_link">Nicio aplicație de pe acest dispozitiv nu poate deschide acest link</string>
+    <string name="external_open_no_app_action">Nicio aplicație de pe acest dispozitiv nu poate face asta</string>
+    <string name="external_open_settings_failed">Setările nu au putut fi deschise</string>
+    <string name="external_open_link_blocked">Acest dispozitiv a blocat deschiderea linkului</string>
+    <string name="external_open_copy_link">Copiază linkul</string>
+    <string name="session_chat_image_share_chooser_title">Partajează imaginea</string>
 </resources>

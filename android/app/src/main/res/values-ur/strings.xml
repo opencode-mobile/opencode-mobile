@@ -1909,4 +1909,10 @@
     <string name="push_channel_finished_description">سیشنز جو مکمل یا ناکام ہوئے</string>
     <string name="push_public_needs_you">ایک سیشن کو آپ کی ضرورت ہے</string>
     <string name="push_public_activity">نئی سرگرمی</string>
+    <string name="external_open_no_handler_link">اس ڈیوائس پر کوئی ایپ یہ لنک نہیں کھول سکتی</string>
+    <string name="external_open_no_app_action">اس ڈیوائس پر کوئی ایپ یہ کام نہیں کر سکتی</string>
+    <string name="external_open_settings_failed">ترتیبات نہیں کھل سکیں</string>
+    <string name="external_open_link_blocked">اس ڈیوائس نے لنک کھولنے سے روک دیا</string>
+    <string name="external_open_copy_link">لنک کاپی کریں</string>
+    <string name="session_chat_image_share_chooser_title">تصویر شیئر کریں</string>
 </resources>
