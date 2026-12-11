@@ -271,15 +271,19 @@ class HighlightBenchRunTest {
     @Test
     fun cancellingAProbeStopsAnEngineThatChecksItPromptly() {
         val canceller = HighlightBenchCanceller()
+        val engineStarted = Latch()
         val startedAt = TimeSource.Monotonic.markNow()
         onOtherThread {
+            // Count the 50 ms from the engine's start, so a slow start cannot make the call
+            // look shorter than the wait before the cancel.
+            while (!engineStarted.isOpen) Unit
             spin(50.milliseconds)
             canceller.cancel()
         }
 
         val call =
             HighlightBenchProbe.highlight(
-                honorsCancel().newHighlighter(),
+                honorsCancel(engineStarted).newHighlighter(),
                 "typescript",
                 MARKER,
                 settings(limitMs = 10_000, graceMs = 2_000),
