@@ -5,6 +5,7 @@ import Foundation
 enum HomeMenu {
     static let settingsID = "homeMenuSettings"
     static let archivedSessionsID = "homeMenuArchivedSessions"
+    static let viewOptionsID = "homeMenuViewOptions"
 
     static func entries(
         features: [OpenCodeOverflowMenuEntry],
@@ -20,5 +21,16 @@ enum HomeMenu {
                 action: openSettings
             ),
         ]
+    }
+
+    /// Opens Home's View options sheet (#1250); the last feature entry, after Worktrees.
+    static func viewOptionsEntry(action: @escaping () -> Void) -> OpenCodeOverflowMenuEntry {
+        OpenCodeOverflowMenuEntry(
+            id: viewOptionsID,
+            title: "view_options.title",
+            icon: .list,
+            accessibilityIdentifier: viewOptionsID,
+            action: action
+        )
     }
 }

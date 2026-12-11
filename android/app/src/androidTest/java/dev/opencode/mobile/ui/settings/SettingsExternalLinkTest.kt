@@ -11,9 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
-import dev.opencode.mobile.domain.message.FollowUpDelivery
-import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
-import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.platform.ExternalLaunchResult
 import dev.opencode.mobile.platform.ExternalLauncher
 import dev.opencode.mobile.platform.ExternalTarget
@@ -23,7 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** Settings → Source Code on a device where no app opens a web link: it crashed the app (#1229). */
+/** Settings › About › Source Code on a device where no app opens a web link: it crashed the app (#1229). */
 class SettingsExternalLinkTest {
     @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -46,7 +43,7 @@ class SettingsExternalLinkTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("settingsSourceCode").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag(AboutTags.SOURCE_CODE).performScrollTo().performClick()
 
         assertEquals(listOf<ExternalTarget>(ExternalTarget.Web(SourceCode.URL)), opened)
         val activity = composeTestRule.activity
@@ -58,33 +55,13 @@ class SettingsExternalLinkTest {
         assertEquals(SourceCode.URL, clip?.getItemAt(0)?.text?.toString())
     }
 
+    /** Source Code lives in Settings › About (#1250). */
     @Composable
     private fun Settings() {
-        SettingsScreen(
-            onDeveloperToolsClick = {},
-            onDiagnosticLogsClick = {},
+        AboutScreen(
             onNavigateBack = {},
-            onServersClick = {},
-            onAppearanceClick = {},
-            onClearData = {},
-            onClearSessionCache = {},
-            sessionCacheSizeLabel = UiText.resource(R.string.settings_session_cache_empty),
-            onRefreshSessionCacheSize = {},
-            version = "1.0",
-            build = "1",
-            hideUserDirectoryPrefix = false,
-            onHideUserDirectoryPrefixChange = {},
-            recentWindowHours = 24,
-            onRecentWindowHoursChange = {},
-            collapseConsecutiveToolCalls = true,
-            onCollapseConsecutiveToolCallsChange = {},
-            timelineStyle = SessionChatTimelineStyle.entries.first(),
-            onTimelineStyleChange = {},
-            followUpDelivery = FollowUpDelivery.Steer,
-            onFollowUpDeliveryChange = {},
-            supportsFollowUpDelivery = true,
-            productAnalyticsConsented = false,
-            onProductAnalyticsConsentedChange = {},
+            versionLabel = aboutVersionLabel("1.0", "1"),
+            onDeveloperToolsClick = {},
         )
     }
 }

@@ -1036,6 +1036,7 @@ extension Container {
             AppLockPreferences.shared.clear()
             AppOnboardingPreferences.shared.clear()
             PerformanceOverlayPreferences.shared.clear()
+            DeveloperToolsPreferences.shared.clear()
             await codeHighlighter.trim(.critical)
             SessionChatDisplayPreferences.shared.clear()
             // A wipe is a fresh install: settle the timeline and the Recents promo now, so the

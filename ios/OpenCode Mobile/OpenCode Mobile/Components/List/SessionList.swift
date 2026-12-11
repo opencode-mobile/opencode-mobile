@@ -234,13 +234,13 @@ enum SessionListRecentsCopy {
     static func windowAccessibilityLabel(hours: Int) -> OpenCodeText {
         let recent = OpenCodeText(stringLiteral: "session_list.section.recent").resolved
         let window = OpenCodeText(stringLiteral: "settings.recent_window.title").resolved
-        let value = SettingsView.recentWindowHoursLabel(hours).resolved
+        let value = RecentWindowLabel.long(hours).resolved
         return .verbatim("\(recent), \(window): \(value)")
     }
 
     /// "Nothing in the last 24 hours": the placeholder row of an empty Recent.
     static func nothingRecent(windowHours: Int) -> OpenCodeText {
-        let window = SettingsView.recentWindowHoursLabel(windowHours).resolved
+        let window = RecentWindowLabel.long(windowHours).resolved
         return OpenCodeText(LocalizedStringResource(
             "recents.nothing_recent",
             defaultValue: "Nothing in the last \(window)",

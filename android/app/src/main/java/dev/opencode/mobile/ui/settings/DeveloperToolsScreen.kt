@@ -8,8 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.components.OpenCodeListItem
@@ -49,6 +51,19 @@ fun DeveloperToolsScreen(
                         .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                OpenCodeListItem(
+                    title = DeveloperToolsCopy.PIN_IN_SETTINGS,
+                    subtitle = DeveloperToolsCopy.PIN_IN_SETTINGS_SUBTITLE,
+                    style = OpenCodeListItemStyle.Card,
+                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Terminal, DeveloperToolsCopy.PIN_IN_SETTINGS),
+                    accessory =
+                        OpenCodeListItemAccessory.Toggle(
+                            checked = DeveloperToolsPreferences.pinInSettings,
+                            onCheckedChange = DeveloperToolsPreferences::updatePinInSettings,
+                        ),
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(DeveloperToolsCopy.PIN_IN_SETTINGS_TEST_TAG),
+                )
+
                 OpenCodeListItem(
                     title = DeveloperToolsCopy.COMPONENT_GALLERY,
                     subtitle = DeveloperToolsCopy.COMPONENT_GALLERY_SUBTITLE,
@@ -122,6 +137,9 @@ internal object DeveloperToolsCopy {
     const val FEATURE_FLAGS_SUBTITLE = "Remote flags with device overrides"
     const val PERFORMANCE_OVERLAY = "Performance Overlay"
     const val PERFORMANCE_OVERLAY_SUBTITLE = "Live FPS and frame-time spikes"
+    const val PIN_IN_SETTINGS = "Show at top of Settings"
+    const val PIN_IN_SETTINGS_SUBTITLE = "Pin Developer Tools as the first row in Settings"
+    const val PIN_IN_SETTINGS_TEST_TAG = "developerToolsPinInSettings"
 }
 
 @Preview(showBackground = true)

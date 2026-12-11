@@ -1238,6 +1238,12 @@ class SessionChatComposer(
         schedulePersistDraft()
     }
 
+    /** Sets the composer's Send while working mode, as View options chose it (#1250). No notice. */
+    fun applyFollowUpDelivery(mode: FollowUpDelivery) {
+        if (_state.value.composer.followUpDelivery == mode) return
+        updateComposer { it.copy(followUpDelivery = mode) }
+    }
+
     fun toggleFollowUp(): FollowUpDelivery {
         val next =
             _state.value.composer.followUpDelivery

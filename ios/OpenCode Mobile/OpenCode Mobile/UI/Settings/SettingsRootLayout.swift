@@ -1,0 +1,62 @@
+import Foundation
+
+/// A row of the Settings root (#1250).
+enum SettingsRootRow: Hashable {
+    /// Developer Tools pinned atop Settings (Developer Tools › Show at top of Settings).
+    case pinnedDeveloperTools
+    case servers
+    case appearance
+    case language
+    case home
+    case sessionChat
+    case privacySecurity
+    case storage
+    case sendFeedback
+    case gitHubIssue
+    case diagnosticLogs
+    case whatsNew
+    case about
+}
+
+/// A section of the Settings root: an optional header and its rows.
+struct SettingsRootSection: Hashable {
+    let header: OpenCodeText?
+    let rows: [SettingsRootRow]
+}
+
+/// The Settings root, top to bottom. It holds app-wide options only; how Home and Session Chat
+/// show content lives in their View options sheets, which the Home and Session Chat rows open.
+enum SettingsRootLayout {
+    static func sections(pinDeveloperTools: Bool) -> [SettingsRootSection] {
+        var sections: [SettingsRootSection] = []
+        if pinDeveloperTools {
+            sections.append(SettingsRootSection(header: nil, rows: [.pinnedDeveloperTools]))
+        }
+        sections += [
+            SettingsRootSection(header: "settings.section.server", rows: [.servers]),
+            SettingsRootSection(
+                header: "settings.section.app",
+                rows: [.appearance, .language, .home, .sessionChat, .privacySecurity]
+            ),
+            SettingsRootSection(header: "settings.section.data", rows: [.storage]),
+            SettingsRootSection(
+                header: "settings.section.help",
+                rows: [.sendFeedback, .gitHubIssue, .diagnosticLogs, .whatsNew, .about]
+            ),
+        ]
+        return sections
+    }
+
+    static func rows(pinDeveloperTools: Bool) -> [SettingsRootRow] {
+        sections(pinDeveloperTools: pinDeveloperTools).flatMap(\.rows)
+    }
+}
+
+/// Where Settings opens (#1250). Home's servers sheet asks for Servers ("Manage in Settings"):
+/// the split selects it, compact pushes it over the Settings root so Back returns to the root.
+enum SettingsOpening {
+    static func route(initialDetail: SettingsDetail?, isSplit: Bool) -> (selected: SettingsDetail, push: SettingsDetail?) {
+        let selected = initialDetail ?? .servers
+        return (selected, isSplit ? nil : initialDetail)
+    }
+}

@@ -31,14 +31,9 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.AppearanceMode
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.preferences.AppearanceTextSize
-import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.session.FileDiff
 import dev.opencode.mobile.domain.session.FileDiffStatus
-import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.markdown.CodeTokenRole
-import dev.opencode.mobile.markdown.OpenCodeHighlightCoreCodeHighlighter
-import dev.opencode.mobile.markdown.OpenCodeMarkdownParser
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.theme.ResolvedTokens
@@ -46,39 +41,35 @@ import dev.opencode.mobile.theme.SyntaxHighlightPreset
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.ThemePreset
 import dev.opencode.mobile.theme.ThemeResolver
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.CodeColors
-import dev.opencode.mobile.ui.components.OpenCodeAssistantMessage
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippetSurface
 import dev.opencode.mobile.ui.components.OpenCodeFilterTab
 import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
 import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
+import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
+import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
-import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessage
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSelectableCard
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeTextSizeSlider
-import dev.opencode.mobile.ui.components.OpenCodeToolCallCard
-import dev.opencode.mobile.ui.components.OpenCodeToolCallCardStatus
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.OpenCodeTopBarOverflowHost
 import dev.opencode.mobile.ui.components.OpenCodeUnifiedDiff
-import dev.opencode.mobile.ui.components.SessionListRow
-import dev.opencode.mobile.ui.components.SessionListSession
-import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.UnifiedDiffParser
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.text.resolve
+import dev.opencode.mobile.ui.viewoptions.labelRes
 
 @Composable
 fun AppearanceSettingsScreen(
@@ -142,6 +133,13 @@ fun AppearanceSettingsScreen(
                         .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                ThemeManager.loadError?.let { error ->
+                    OpenCodeInlineNotice(
+                        message = error.resolve(),
+                        tone = OpenCodeInlineNoticeTone.Error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
                 AppearanceSectionHeader(stringResource(R.string.appearance_mode_title))
                 OpenCodeFilterTabs(
                     tabs =
@@ -201,28 +199,12 @@ fun AppearanceSettingsScreen(
                 )
 
                 AppearanceTextSizeSection(
-                    title = stringResource(R.string.appearance_text_home_title),
-                    region = AppearanceTextRegion.HomeList,
-                    state = state,
-                    onTextSizeSelect = onTextSizeSelect,
-                ) { AppearanceHomeSample() }
-                AppearanceTextSizeSection(
-                    title = stringResource(R.string.appearance_text_session_chat_title),
-                    region = AppearanceTextRegion.SessionChat,
-                    state = state,
-                    onTextSizeSelect = onTextSizeSelect,
-                ) { AppearanceSessionChatSample() }
-                AppearanceTextSizeSection(
                     title = stringResource(R.string.appearance_text_code_title),
                     region = AppearanceTextRegion.Code,
                     state = state,
                     onTextSizeSelect = onTextSizeSelect,
                 ) { AppearanceCodeSample() }
                 AppearanceNote(stringResource(R.string.appearance_text_code_note))
-                AppearanceNote(
-                    stringResource(R.string.appearance_text_session_chat_note),
-                    modifier = Modifier.padding(top = 8.dp),
-                )
             }
         }
     }
@@ -271,88 +253,6 @@ private fun AppearanceTextSizeSection(
     }
 }
 
-private fun AppearanceTextSize.labelRes(): Int =
-    when (this) {
-        AppearanceTextSize.Smallest -> R.string.appearance_text_size_smallest
-        AppearanceTextSize.ExtraSmall -> R.string.appearance_text_size_extra_small
-        AppearanceTextSize.Small -> R.string.appearance_text_size_small
-        AppearanceTextSize.Default -> R.string.appearance_text_size_default
-        AppearanceTextSize.Large -> R.string.appearance_text_size_large
-        AppearanceTextSize.ExtraLarge -> R.string.appearance_text_size_extra_large
-    }
-
-/** A project header and two real Home session rows. */
-@Composable
-private fun AppearanceHomeSample() {
-    val project = stringResource(R.string.appearance_sample_project)
-    val sessions =
-        listOf(
-            SessionListSession(
-                id = "appearance-sample-1",
-                title = stringResource(R.string.appearance_sample_session_one),
-                worktree = APPEARANCE_SAMPLE_DIRECTORY,
-                letter = letterCharacterForProject(project),
-                letterAccent = LetterAccent.Violet,
-                subtitle = APPEARANCE_SAMPLE_DIRECTORY,
-                status = SessionListStatus.Running,
-                caption = UiText.verbatim(stringResource(R.string.appearance_sample_time_now)),
-                projectName = project,
-            ),
-            SessionListSession(
-                id = "appearance-sample-2",
-                title = stringResource(R.string.appearance_sample_session_two),
-                worktree = APPEARANCE_SAMPLE_DIRECTORY,
-                letter = letterCharacterForProject(project),
-                letterAccent = LetterAccent.Violet,
-                subtitle = APPEARANCE_SAMPLE_DIRECTORY,
-                status = SessionListStatus.Idle,
-                caption = UiText.verbatim(stringResource(R.string.appearance_sample_time_minutes)),
-                projectName = project,
-                compactWorktree = stringResource(R.string.appearance_sample_branch_two),
-            ),
-        )
-    OpenCodeSectionHeader(title = project)
-    sessions.forEach { session ->
-        SessionListRow(
-            session = session,
-            showStatusDot = true,
-            selected = false,
-            onSessionSelected = {},
-            onSessionLongPress = null,
-            rowStyle = HomeDisplayPreferences.sessionRowStyle,
-        )
-    }
-}
-
-/** A user message, an assistant paragraph with inline code, and a tool line, as Session Chat draws them. */
-@Composable
-private fun AppearanceSessionChatSample() {
-    val assistantText = stringResource(R.string.appearance_sample_assistant_message)
-    val assistantMarkdown =
-        remember(assistantText) {
-            runCatching { OpenCodeMarkdownParser.parse(assistantText, codeHighlighter = OpenCodeHighlightCoreCodeHighlighter) }
-                .getOrNull()
-        }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        OpenCodeOutgoingMessage(
-            text = stringResource(R.string.appearance_sample_user_message),
-            metadataLabel = "",
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OpenCodeAssistantMessage(text = assistantText, renderedMarkdown = assistantMarkdown)
-        OpenCodeToolCallCard(
-            status = OpenCodeToolCallCardStatus.Completed,
-            title = stringResource(R.string.appearance_sample_tool_title),
-            subtitle = stringResource(R.string.appearance_sample_tool_subtitle),
-            additions = 6,
-            deletions = 2,
-        )
-    }
-}
-
 /** A short diff hunk with line numbers, as Changes draws it. */
 @Composable
 private fun AppearanceCodeSample() {
@@ -365,8 +265,6 @@ private fun AppearanceCodeSample() {
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
-
-private const val APPEARANCE_SAMPLE_DIRECTORY = "/Users/example/Projects/web-app"
 
 private val AppearanceSampleDiff =
     FileDiff(

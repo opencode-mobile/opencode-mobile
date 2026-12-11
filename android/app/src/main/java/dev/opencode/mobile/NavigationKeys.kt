@@ -32,6 +32,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object WhatsNewHome : NavKey
 
+@Serializable data object PrivacySecurityHome : NavKey
+
+@Serializable data object StorageHome : NavKey
+
+@Serializable data object AboutHome : NavKey
+
 @Serializable data object FeatureFlagsHome : NavKey
 
 @Serializable data object ComponentGalleryHome : NavKey

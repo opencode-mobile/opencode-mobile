@@ -45,6 +45,7 @@ import dev.opencode.mobile.domain.message.AttachmentUploadResult
 import dev.opencode.mobile.domain.message.AttachmentUploadService
 import dev.opencode.mobile.domain.message.DisplayMessage
 import dev.opencode.mobile.domain.message.DisplayMessageListUpdate
+import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessageContentPreparer
 import dev.opencode.mobile.domain.message.MessageError
@@ -226,6 +227,23 @@ class SessionChatViewModelTest {
                     List(expectedStyles.size - 2) { null },
                 state.timelineStylePickerOptions.map { it.tag },
             )
+        }
+
+    @Test
+    fun setFollowUpDelivery_fromViewOptions_updatesTheOpenComposerAndThePreference() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel(repository = historyRepository())
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals(FollowUpDelivery.Steer, viewModel.uiState.value.composer.followUpDelivery)
+
+            viewModel.setFollowUpDelivery(FollowUpDelivery.Queue)
+            runCurrent()
+
+            assertEquals(FollowUpDelivery.Queue, viewModel.uiState.value.composer.followUpDelivery)
+            assertEquals(FollowUpDelivery.Queue, SessionChatDisplayPreferences.followUpDelivery)
+            // A View options choice is not the one-message long-press switch: no snackbar.
+            assertNull(viewModel.uiState.value.snackbar)
         }
 
     @Test

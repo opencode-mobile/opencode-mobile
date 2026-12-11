@@ -18,6 +18,7 @@ struct DeveloperToolsView: View {
     /// dismissal, not any disappear (a cover the chat shows over it fires those too).
     @State private var openSessionChatPlayground: SessionChatPlaygroundModel?
     @State private var performanceOverlayPreferences = PerformanceOverlayPreferences.shared
+    @State private var developerToolsPreferences = DeveloperToolsPreferences.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -121,6 +122,22 @@ struct DeveloperToolsView: View {
             )
         )
         .padding(.horizontal, 16)
+
+        OpenCodeListItem(
+            title: .verbatim("Show at top of Settings"),
+            subtitle: .verbatim("Pin Developer Tools as the first row in Settings"),
+            style: .card,
+            startDecorator: .icon(.terminal, accessibilityLabel: .verbatim("Show at top of Settings")),
+            accessory: .toggle(
+                isOn: Binding(
+                    get: { developerToolsPreferences.pinInSettings },
+                    set: { developerToolsPreferences.setPinInSettings($0) }
+                ),
+                accessibilityLabel: .verbatim("Show at top of Settings")
+            )
+        )
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("developerToolsPinInSettings")
     }
 
     private func closeSessionChatPlayground() {
