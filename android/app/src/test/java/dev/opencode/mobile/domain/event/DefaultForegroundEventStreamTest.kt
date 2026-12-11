@@ -9,8 +9,6 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogger
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
 import dev.opencode.mobile.network.ActiveConnectionManager
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
@@ -22,7 +20,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -34,22 +32,20 @@ import java.util.concurrent.atomic.AtomicInteger
 class DefaultForegroundEventStreamTest {
     @Test
     fun coldStart_waitsForProbeBeforeOpeningV2Lease() =
-        runBlocking {
+        runTest {
             val requests = mutableListOf<HttpRequestData>()
             val opened = CompletableDeferred<Unit>()
             val probeEntered = CompletableDeferred<Unit>()
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request
-                        opened.complete(Unit)
-                        respond(
-                            content = CONNECTED_V1,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request
+                    opened.complete(Unit)
+                    respond(
+                        content = CONNECTED_V1,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -70,6 +66,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -90,20 +89,18 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun start_opensLeasesWithoutWaitingForWorktrees() =
-        runBlocking {
+        runTest {
             val opened = CompletableDeferred<Unit>()
             val hold = CompletableDeferred<Unit>()
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        opened.complete(Unit)
-                        respond(
-                            content = CONNECTED_V1,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient { request ->
+                    opened.complete(Unit)
+                    respond(
+                        content = CONNECTED_V1,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = HoldingProfileStore(hold, initial = listOf("/repo"), next = listOf("/repo"))
             val manager =
                 ActiveConnectionManager(
@@ -118,6 +115,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -131,21 +131,19 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun cachedProtocol_opensWithoutWaitingForProbe() =
-        runBlocking {
+        runTest {
             val requests = mutableListOf<HttpRequestData>()
             val opened = CompletableDeferred<Unit>()
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request
-                        opened.complete(Unit)
-                        respond(
-                            content = CONNECTED_V1,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request
+                    opened.complete(Unit)
+                    respond(
+                        content = CONNECTED_V1,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val probeFinished = CompletableDeferred<Unit>()
             val manager =
@@ -166,6 +164,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -186,25 +187,23 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun v1WithWorktrees_opensGlobalAndInstanceEvent() =
-        runBlocking {
+        runTest {
             val requests = mutableListOf<HttpRequestData>()
             val openedBoth = CompletableDeferred<Unit>()
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request
-                        if (requests.any { it.url.encodedPath.contains("/global/event") } &&
-                            requests.any { it.url.encodedPath.endsWith("/event") && !it.url.encodedPath.contains("global") }
-                        ) {
-                            openedBoth.complete(Unit)
-                        }
-                        respond(
-                            content = CONNECTED_V1,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request
+                    if (requests.any { it.url.encodedPath.contains("/global/event") } &&
+                        requests.any { it.url.encodedPath.endsWith("/event") && !it.url.encodedPath.contains("global") }
+                    ) {
+                        openedBoth.complete(Unit)
+                    }
+                    respond(
+                        content = CONNECTED_V1,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore(worktrees = listOf("/Users/example/Projects/permission-test"))
             val manager =
                 ActiveConnectionManager(
@@ -219,6 +218,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -240,21 +242,19 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun v2WithWorktrees_opensOnlyApiEvent() =
-        runBlocking {
+        runTest {
             val requests = mutableListOf<HttpRequestData>()
             val opened = CompletableDeferred<Unit>()
             val client =
-                HttpClient(
-                    MockEngine { request ->
-                        requests += request
-                        opened.complete(Unit)
-                        respond(
-                            content = "data: {\"type\":\"server.connected\",\"data\":{}}\n\n",
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient { request ->
+                    requests += request
+                    opened.complete(Unit)
+                    respond(
+                        content = "data: {\"type\":\"server.connected\",\"data\":{}}\n\n",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore(worktrees = listOf("/Users/example/Projects/permission-test"))
             val manager =
                 ActiveConnectionManager(
@@ -269,6 +269,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -289,22 +292,20 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun connectFailure_retriesUntilConnected() =
-        runBlocking {
+        runTest {
             val opens = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        val n = opens.incrementAndGet()
-                        if (n == 1) {
-                            throw java.net.ConnectException("Failed to connect")
-                        }
-                        respond(
-                            content = "data: {\"type\":\"server.connected\",\"data\":{}}\n\n",
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient {
+                    val n = opens.incrementAndGet()
+                    if (n == 1) {
+                        throw java.net.ConnectException("Failed to connect")
+                    }
+                    respond(
+                        content = "data: {\"type\":\"server.connected\",\"data\":{}}\n\n",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -319,6 +320,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -334,15 +338,13 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun http401_setsAuthFailedAndBacksOffInsteadOfHotLooping() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        respond(content = "", status = HttpStatusCode.Unauthorized)
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    respond(content = "", status = HttpStatusCode.Unauthorized)
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -357,6 +359,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -373,25 +378,23 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun serverHealthObserver_hearsServerErrorsAndHeartbeatStallsOncePerAttempt() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val reported = CopyOnWriteArrayList<ServerHealthFailureCategory>()
             val client =
-                HttpClient(
-                    MockEngine {
-                        if (attempts.incrementAndGet() == 1) {
-                            respond(content = "", status = HttpStatusCode.ServiceUnavailable)
-                        } else {
-                            val channel = ByteChannel(autoFlush = true)
-                            channel.writeStringUtf8(CONNECTED_V1)
-                            respond(
-                                content = channel,
-                                status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                            )
-                        }
-                    },
-                )
+                virtualMockClient {
+                    if (attempts.incrementAndGet() == 1) {
+                        respond(content = "", status = HttpStatusCode.ServiceUnavailable)
+                    } else {
+                        val channel = ByteChannel(autoFlush = true)
+                        channel.writeStringUtf8(CONNECTED_V1)
+                        respond(
+                            content = channel,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                        )
+                    }
+                }
             val store = FakeProfileStore()
             val manager = ActiveConnectionManager(store, ConnectionProbing { ServerProtocol.V2 })
             manager.applyProfile(sampleProfile, serverProtocol = ServerProtocol.V2)
@@ -404,6 +407,8 @@ class DefaultForegroundEventStreamTest {
                     connectionProfileStore = store,
                     idleTimeoutMs = 300L,
                     serverHealthObserver = { reported += it },
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -423,19 +428,17 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun missingServerConnectedTimesOutAndRetries() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        respond(
-                            content = HEARTBEAT_V1,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    respond(
+                        content = HEARTBEAT_V1,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -450,6 +453,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -467,25 +473,23 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun reconnectWakeDuringBackoffRetriesImmediately() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        val n = attempts.incrementAndGet()
-                        if (n == 1) {
-                            respond(content = "", status = HttpStatusCode.NotFound)
-                        } else {
-                            val channel = ByteChannel(autoFlush = true)
-                            channel.writeStringUtf8(CONNECTED_V1)
-                            respond(
-                                content = channel,
-                                status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                            )
-                        }
-                    },
-                )
+                virtualMockClient {
+                    val n = attempts.incrementAndGet()
+                    if (n == 1) {
+                        respond(content = "", status = HttpStatusCode.NotFound)
+                    } else {
+                        val channel = ByteChannel(autoFlush = true)
+                        channel.writeStringUtf8(CONNECTED_V1)
+                        respond(
+                            content = channel,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                        )
+                    }
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -500,6 +504,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -521,25 +528,23 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun http401_recoversToConnectedOnWakeOnceAuthIsAccepted() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        val n = attempts.incrementAndGet()
-                        if (n <= 2) {
-                            respond(content = "", status = HttpStatusCode.Unauthorized)
-                        } else {
-                            val channel = ByteChannel(autoFlush = true)
-                            channel.writeStringUtf8(CONNECTED_V1)
-                            respond(
-                                content = channel,
-                                status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                            )
-                        }
-                    },
-                )
+                virtualMockClient {
+                    val n = attempts.incrementAndGet()
+                    if (n <= 2) {
+                        respond(content = "", status = HttpStatusCode.Unauthorized)
+                    } else {
+                        val channel = ByteChannel(autoFlush = true)
+                        channel.writeStringUtf8(CONNECTED_V1)
+                        respond(
+                            content = channel,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                        )
+                    }
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -554,6 +559,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -582,15 +590,13 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun http403_setsAuthFailedAndBacksOffInsteadOfHotLooping() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        respond(content = "", status = HttpStatusCode.Forbidden)
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    respond(content = "", status = HttpStatusCode.Forbidden)
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -605,6 +611,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -621,15 +630,13 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun http404_fastRetriesWhileProtocolUnconfirmed() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        respond(content = "", status = HttpStatusCode.NotFound)
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    respond(content = "", status = HttpStatusCode.NotFound)
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -644,6 +651,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -657,21 +667,19 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun firstFrameHeartbeat_failsImmediatelyAndRetries() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        val channel = ByteChannel(autoFlush = true)
-                        channel.writeStringUtf8(HEARTBEAT_V1)
-                        respond(
-                            content = channel,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    val channel = ByteChannel(autoFlush = true)
+                    channel.writeStringUtf8(HEARTBEAT_V1)
+                    respond(
+                        content = channel,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -686,6 +694,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -703,18 +714,16 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun http200WithoutFirstFrame_doesNotMarkLive() =
-        runBlocking {
+        runTest {
             val client =
-                HttpClient(
-                    MockEngine {
-                        val channel = ByteChannel(autoFlush = true)
-                        respond(
-                            content = channel,
-                            status = HttpStatusCode.OK,
-                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                        )
-                    },
-                )
+                virtualMockClient {
+                    val channel = ByteChannel(autoFlush = true)
+                    respond(
+                        content = channel,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                    )
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -729,6 +738,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
@@ -742,16 +754,14 @@ class DefaultForegroundEventStreamTest {
 
     @Test
     fun connectBudgetExceeded_retriesAndEvicts() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
             val evicted = AtomicInteger(0)
             val client =
-                HttpClient(
-                    MockEngine {
-                        attempts.incrementAndGet()
-                        awaitCancellation()
-                    },
-                )
+                virtualMockClient {
+                    attempts.incrementAndGet()
+                    awaitCancellation()
+                }
             val store = FakeProfileStore()
             val manager =
                 ActiveConnectionManager(
@@ -771,6 +781,9 @@ class DefaultForegroundEventStreamTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             try {
                 stream.start()
