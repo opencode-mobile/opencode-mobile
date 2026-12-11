@@ -19,14 +19,19 @@ private struct RecentWindowPickerSheet: ViewModifier {
             title: "settings.recent_window.title",
             scrollTargetID: RecentWindowOptions.scrollTargetID(preferences.recentWindowHours)
         ) {
-            RecentWindowOptions(onSelect: { isPresented = false })
+            RecentWindowOptions(
+                screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
+                onSelect: { isPresented = false }
+            )
         }
     }
 }
 
 /// The Recent window message and choices, for a bottom sheet body. A choice updates the
-/// shared preference, then calls `onSelect`.
+/// shared preference, logs `recent_window_select_hours` under `screenId` (the presenting
+/// screen), then calls `onSelect`.
 struct RecentWindowOptions: View {
+    let screenId: String
     let onSelect: () -> Void
     @State private var preferences = HomeDisplayPreferences.shared
 
@@ -46,7 +51,7 @@ struct RecentWindowOptions: View {
                 selected: hours == preferences.recentWindowHours,
                 action: {
                     ProductAnalytics.logUserAction(
-                        screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
+                        screenId: screenId,
                         actionId: ProductAnalytics.Action.recentWindowSelectHours,
                         parameters: [ProductAnalytics.Param.hours: String(hours)]
                     )

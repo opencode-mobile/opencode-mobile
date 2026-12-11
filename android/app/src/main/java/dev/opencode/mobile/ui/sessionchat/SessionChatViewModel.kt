@@ -1472,6 +1472,12 @@ class SessionChatViewModel
             sessionInfo.confirmRenameSession()
         }
 
+        /** Session Chat › View options' Send while working: the preference and the open composer (#1250). */
+        fun setFollowUpDelivery(mode: FollowUpDelivery) {
+            SessionChatDisplayPreferences.updateFollowUpDelivery(mode)
+            composer.applyFollowUpDelivery(mode)
+        }
+
         fun toggleFollowUp() {
             if (!activeConnectionManager.currentCapabilities().supportsFollowUpDelivery) return
             composer.toggleFollowUp()

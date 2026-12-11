@@ -33,7 +33,7 @@ object HomeMenu {
     ): OpenCodeOverflowMenuEntry =
         OpenCodeOverflowMenuEntry(
             title = title,
-            icon = OpenCodeIcons.Widgets,
+            icon = OpenCodeIcons.List,
             onClick = onClick,
             testTag = VIEW_OPTIONS_TEST_TAG,
         )

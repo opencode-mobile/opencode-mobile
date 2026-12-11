@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.viewoptions
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
@@ -29,9 +27,6 @@ import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
-import dev.opencode.mobile.ui.components.OpenCodeTextSizeSlider
-import dev.opencode.mobile.ui.components.OpenCodeTextSizeSliderStyle
-import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.settings.RecentWindowOptions
@@ -95,7 +90,20 @@ fun HomeViewOptionsSheet(
         presentation = ProductAnalytics.Presentation.SHEET,
         visible = visible,
     )
+    // The Recent window page reports as the Recent window picker it replaces.
+    ProductPresentedScreenViewEffect(
+        screenId = ProductAnalytics.Screen.SETTINGS_RECENT_WINDOW_PICKER,
+        presentation = ProductAnalytics.Presentation.SHEET,
+        visible = visible && page == HomeViewOptionsPage.RecentWindow,
+    )
     val backToMain = { page = HomeViewOptionsPage.Main }
+    // Back (header, system or Close) from a page without choosing; the Recent window logs it.
+    val leavePage = {
+        if (page == HomeViewOptionsPage.RecentWindow) {
+            logHomeViewOptions(ProductAnalytics.Action.RECENT_WINDOW_DISMISS)
+        }
+        backToMain()
+    }
     OpenCodeBottomSheet(
         visible = visible,
         title =
@@ -108,7 +116,7 @@ fun HomeViewOptionsSheet(
                 },
             ),
         onDismissRequest = {
-            if (page == HomeViewOptionsPage.Main) onDismiss() else backToMain()
+            if (page == HomeViewOptionsPage.Main) onDismiss() else leavePage()
         },
         modifier = Modifier.testTag(ViewOptionsTags.HOME_SHEET),
         headerLeadingAction =
@@ -118,7 +126,7 @@ fun HomeViewOptionsSheet(
                 OpenCodeBottomSheetHeaderAction(
                     imageVector = OpenCodeIcons.ArrowBack,
                     contentDescription = stringResource(R.string.top_bar_back),
-                    onClick = backToMain,
+                    onClick = leavePage,
                 )
             },
         height = OpenCodeBottomSheetHeight.FitAllContent,
@@ -278,41 +286,6 @@ private fun HomeViewOptionsMain(
             }
         }
     }
-}
-
-/** The text size slider of a View options sheet; logs a change as Appearance's slider did. */
-@Composable
-internal fun ViewOptionsTextSizeSlider(
-    region: AppearanceTextRegion,
-    regionTitle: String,
-    selected: AppearanceTextSize,
-    analyticsScreenId: String,
-    onSelect: (AppearanceTextSize) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OpenCodeTextSizeSlider(
-        title = stringResource(R.string.view_options_text_size),
-        stepNames = AppearanceTextSize.entries.map { stringResource(it.labelRes()) },
-        selectedIndex = selected.ordinal,
-        defaultIndex = AppearanceTextSize.DEFAULT.ordinal,
-        onSelectedIndexChange = { index ->
-            val size = AppearanceTextSize.atIndex(index)
-            if (size == selected) return@OpenCodeTextSizeSlider
-            ProductAnalytics.logUserAction(
-                screenId = analyticsScreenId,
-                actionId = ProductAnalytics.Action.SETTINGS_TEXT_SIZE,
-                parameters =
-                    mapOf(
-                        ProductAnalytics.Param.TEXT_REGION to region.wireValue,
-                        ProductAnalytics.Param.TEXT_SIZE to size.wireValue,
-                    ),
-            )
-            onSelect(size)
-        },
-        accessibilityLabel = stringResource(R.string.appearance_text_size_accessibility, regionTitle),
-        style = OpenCodeTextSizeSliderStyle.Plain,
-        modifier = modifier.openCodeBottomSheetContentInset().padding(vertical = 8.dp),
-    )
 }
 
 private fun logHomeViewOptions(

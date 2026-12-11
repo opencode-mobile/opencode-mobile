@@ -188,6 +188,7 @@ import dev.opencode.mobile.ui.sessionchat.view.toRoute
 import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.rememberUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
+import dev.opencode.mobile.ui.viewoptions.SessionChatViewOptionsCallbacks
 import dev.opencode.mobile.ui.viewoptions.SessionChatViewOptionsSheet
 import dev.opencode.mobile.ui.worktree.NewWorktreeRow
 import dev.opencode.mobile.ui.worktree.WorktreeCreateFormActions
@@ -974,7 +975,7 @@ private fun SessionChatScreenBody(
                         add(
                             OpenCodeOverflowMenuEntry(
                                 title = stringResource(R.string.view_options_title),
-                                icon = OpenCodeIcons.Widgets,
+                                icon = OpenCodeIcons.List,
                                 testTag = SESSION_MENU_VIEW_OPTIONS_TEST_TAG,
                                 onClick = {
                                     logChatAction(ProductAnalytics.Action.CHAT_OPEN_VIEW_OPTIONS)
@@ -1870,6 +1871,7 @@ private fun SessionChatScreenBody(
             visible = showViewOptionsSheet,
             supportsFollowUpDelivery = uiState.composer.supportsFollowUpDelivery,
             onDismiss = { showViewOptionsSheet = false },
+            callbacks = SessionChatViewOptionsCallbacks(onFollowUpDeliveryChange = viewModel::setFollowUpDelivery),
         )
         SessionChatTimelineStylePickerSheet(
             visible = uiState.timelineStylePickerVisible && !screenSheetOpen,

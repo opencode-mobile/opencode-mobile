@@ -53,21 +53,11 @@ private val TextSizeTrackHeight = 2.dp
 private val TextSizeTickSize = 8.dp
 private val TextSizeThumbSize = 22.dp
 
-/** How an [OpenCodeTextSizeSlider] sits in its container. */
-enum class OpenCodeTextSizeSliderStyle {
-    /** Its own bordered card, for a screen's column of cards (Appearance). */
-    Card,
-
-    /** No card: a plain row whose container sets the inset, such as a bottom sheet (#1250). */
-    Plain,
-}
-
 /**
- * A card (or with [OpenCodeTextSizeSliderStyle.Plain], a plain row) that picks one of [stepNames] as a text size (#1044): a title, the current step's
+ * A card that picks one of [stepNames] as a text size (#1044): a title, the current step's
  * name on the right, and a stepped slider between a small and a large "A", with a tick at each
  * step and [defaultIndex] marked.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenCodeTextSizeSlider(
     title: String,
@@ -79,38 +69,24 @@ fun OpenCodeTextSizeSlider(
     /** What the slider sizes, for screen readers, such as "Home list text size". */
     accessibilityLabel: String = title,
     enabled: Boolean = true,
-    style: OpenCodeTextSizeSliderStyle = OpenCodeTextSizeSliderStyle.Card,
 ) {
     require(stepNames.size >= 2) { "Text Size Slider needs at least two steps" }
-    val lastIndex = stepNames.lastIndex
-    val index = selectedIndex.coerceIn(0, lastIndex)
+    val index = selectedIndex.coerceIn(0, stepNames.lastIndex)
     val textStrong = openCodeColor("text-strong")
-    val textBase = openCodeColor("text-base")
     val textWeak = openCodeColor("text-weak")
-    val track = openCodeColor("border-weak-base")
-    val defaultTick = openCodeColor("text-weaker")
-    // A raised-surface thumb disappears on a dark card, so dark mode uses the strong ink instead.
-    val thumbColor = if (LocalOpenCodeDarkTheme.current) textStrong else openCodeColor("surface-raised-base")
-    val thumbBorder = openCodeColor("border-weak-base")
-    // Keyed so a translation can use a letter of its own script.
-    val sampleLetter = stringResource(R.string.component_text_size_slider_sample_letter)
 
     Column(
         modifier =
-            when (style) {
-                OpenCodeTextSizeSliderStyle.Card ->
-                    modifier
-                        .fillMaxWidth()
-                        .background(openCodeColor("surface-base"), TextSizeCardShape)
-                        .border(1.dp, openCodeColor("border-weaker-base"), TextSizeCardShape)
-                        .padding(
-                            start = TextSizeCardPaddingHorizontal,
-                            end = TextSizeCardPaddingHorizontal,
-                            top = TextSizeCardPaddingTop,
-                            bottom = TextSizeCardPaddingBottom,
-                        )
-                OpenCodeTextSizeSliderStyle.Plain -> modifier.fillMaxWidth()
-            },
+            modifier
+                .fillMaxWidth()
+                .background(openCodeColor("surface-base"), TextSizeCardShape)
+                .border(1.dp, openCodeColor("border-weaker-base"), TextSizeCardShape)
+                .padding(
+                    start = TextSizeCardPaddingHorizontal,
+                    end = TextSizeCardPaddingHorizontal,
+                    top = TextSizeCardPaddingTop,
+                    bottom = TextSizeCardPaddingBottom,
+                ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
@@ -128,93 +104,133 @@ fun OpenCodeTextSizeSlider(
                 color = textWeak,
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TextSizeSliderSpacing),
-        ) {
-            Text(
-                text = sampleLetter,
-                style = MaterialTheme.typography.labelSmall,
-                color = textBase,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-            // Material3 1.5 keeps custom thumb and track only on the SliderState overload.
-            // The caller owns the selected index, so the state mirrors it each composition.
-            val sliderState =
-                remember(lastIndex) {
-                    SliderState(
-                        value = index.toFloat(),
-                        steps = lastIndex - 1,
-                        trackRange = 0f..lastIndex.toFloat(),
-                    )
-                }
-            sliderState.value = index.toFloat()
-            Slider(
-                state = sliderState,
-                onValueChange = { value ->
-                    val next = value.roundToInt().coerceIn(0, lastIndex)
-                    if (next != index) onSelectedIndexChange(next)
-                },
-                enabled = enabled,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .semantics {
-                            contentDescription = accessibilityLabel
-                            stateDescription = stepNames[index]
-                        },
-                thumb = {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(TextSizeThumbSize)
-                                .shadow(2.dp, CircleShape)
-                                .background(thumbColor, CircleShape)
-                                .border(1.dp, thumbBorder, CircleShape),
-                    )
-                },
-                track = { state ->
-                    val range = state.trackRange.endInclusive - state.trackRange.start
-                    val fraction = if (range > 0f) (state.value - state.trackRange.start) / range else 0f
-                    Canvas(modifier = Modifier.fillMaxWidth().height(TextSizeTickSize)) {
-                        // The thumb mirrors with the layout, so the fill and ticks run from the
-                        // start edge with it.
-                        mirroredInRightToLeft {
-                            val lineHeight = TextSizeTrackHeight.toPx()
-                            val centerY = size.height / 2f
-                            val corner = CornerRadius(lineHeight / 2f)
-                            drawRoundRect(
-                                color = track,
-                                topLeft = Offset(0f, centerY - lineHeight / 2f),
-                                size = Size(size.width, lineHeight),
-                                cornerRadius = corner,
+        OpenCodeStepSlider(
+            stepNames = stepNames,
+            selectedIndex = index,
+            onSelectedIndexChange = onSelectedIndexChange,
+            defaultIndex = defaultIndex,
+            accessibilityLabel = accessibilityLabel,
+            enabled = enabled,
+        )
+    }
+}
+
+/**
+ * The stepped slider of a text size (#1044): a small and a large "A" around a track with a tick
+ * at each of [stepNames] and [defaultIndex] marked. [OpenCodeTextSizeSlider] puts it in a card
+ * under its title; a feature can lay it out its own way, as the View options sheets do (#1250).
+ * Screen readers hear [accessibilityLabel] and the selected step's name.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OpenCodeStepSlider(
+    stepNames: List<String>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    accessibilityLabel: String,
+    modifier: Modifier = Modifier,
+    defaultIndex: Int = stepNames.size / 2,
+    enabled: Boolean = true,
+) {
+    require(stepNames.size >= 2) { "Step Slider needs at least two steps" }
+    val lastIndex = stepNames.lastIndex
+    val index = selectedIndex.coerceIn(0, lastIndex)
+    val textStrong = openCodeColor("text-strong")
+    val textBase = openCodeColor("text-base")
+    val track = openCodeColor("border-weak-base")
+    val defaultTick = openCodeColor("text-weaker")
+    // A raised-surface thumb disappears on a dark card, so dark mode uses the strong ink instead.
+    val thumbColor = if (LocalOpenCodeDarkTheme.current) textStrong else openCodeColor("surface-raised-base")
+    val thumbBorder = openCodeColor("border-weak-base")
+    // Keyed so a translation can use a letter of its own script.
+    val sampleLetter = stringResource(R.string.component_text_size_slider_sample_letter)
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TextSizeSliderSpacing),
+    ) {
+        Text(
+            text = sampleLetter,
+            style = MaterialTheme.typography.labelSmall,
+            color = textBase,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        // Material3 1.5 keeps custom thumb and track only on the SliderState overload.
+        // The caller owns the selected index, so the state mirrors it each composition.
+        val sliderState =
+            remember(lastIndex) {
+                SliderState(
+                    value = index.toFloat(),
+                    steps = lastIndex - 1,
+                    trackRange = 0f..lastIndex.toFloat(),
+                )
+            }
+        sliderState.value = index.toFloat()
+        Slider(
+            state = sliderState,
+            onValueChange = { value ->
+                val next = value.roundToInt().coerceIn(0, lastIndex)
+                if (next != index) onSelectedIndexChange(next)
+            },
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics {
+                        contentDescription = accessibilityLabel
+                        stateDescription = stepNames[index]
+                    },
+            thumb = {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(TextSizeThumbSize)
+                            .shadow(2.dp, CircleShape)
+                            .background(thumbColor, CircleShape)
+                            .border(1.dp, thumbBorder, CircleShape),
+                )
+            },
+            track = { state ->
+                val range = state.trackRange.endInclusive - state.trackRange.start
+                val fraction = if (range > 0f) (state.value - state.trackRange.start) / range else 0f
+                Canvas(modifier = Modifier.fillMaxWidth().height(TextSizeTickSize)) {
+                    // The thumb mirrors with the layout, so the fill and ticks run from the
+                    // start edge with it.
+                    mirroredInRightToLeft {
+                        val lineHeight = TextSizeTrackHeight.toPx()
+                        val centerY = size.height / 2f
+                        val corner = CornerRadius(lineHeight / 2f)
+                        drawRoundRect(
+                            color = track,
+                            topLeft = Offset(0f, centerY - lineHeight / 2f),
+                            size = Size(size.width, lineHeight),
+                            cornerRadius = corner,
+                        )
+                        drawRoundRect(
+                            color = textStrong,
+                            topLeft = Offset(0f, centerY - lineHeight / 2f),
+                            size = Size(size.width * fraction, lineHeight),
+                            cornerRadius = corner,
+                        )
+                        val tickRadius = TextSizeTickSize.toPx() / 2f
+                        for (step in 0..lastIndex) {
+                            drawCircle(
+                                color = if (step == defaultIndex) defaultTick else track,
+                                radius = tickRadius,
+                                center = Offset(size.width * step / lastIndex, centerY),
                             )
-                            drawRoundRect(
-                                color = textStrong,
-                                topLeft = Offset(0f, centerY - lineHeight / 2f),
-                                size = Size(size.width * fraction, lineHeight),
-                                cornerRadius = corner,
-                            )
-                            val tickRadius = TextSizeTickSize.toPx() / 2f
-                            for (step in 0..lastIndex) {
-                                drawCircle(
-                                    color = if (step == defaultIndex) defaultTick else track,
-                                    radius = tickRadius,
-                                    center = Offset(size.width * step / lastIndex, centerY),
-                                )
-                            }
                         }
                     }
-                },
-            )
-            Text(
-                text = sampleLetter,
-                style = MaterialTheme.typography.titleLarge,
-                color = textBase,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        }
+                }
+            },
+        )
+        Text(
+            text = sampleLetter,
+            style = MaterialTheme.typography.titleLarge,
+            color = textBase,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
 

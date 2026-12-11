@@ -41,7 +41,7 @@ private struct HomeViewOptionsSheet: ViewModifier {
                 switch page {
                 case .options: options
                 case .homeStyle: homeStyleChoices
-                case .recentWindow: RecentWindowOptions(onSelect: { page = .options })
+                case .recentWindow: RecentWindowOptions(screenId: screenId, onSelect: { page = .options })
                 case .sessionRows: sessionRowChoices
                 }
             }
@@ -67,10 +67,8 @@ private struct HomeViewOptionsSheet: ViewModifier {
 
     private func back() {
         if page == .recentWindow {
-            ProductAnalytics.logUserAction(
-                screenId: ProductAnalytics.Screen.settingsRecentWindowPicker,
-                actionId: ProductAnalytics.Action.recentWindowDismiss
-            )
+            // Back without a choice; a choice returns to the options page on its own.
+            log(ProductAnalytics.Action.recentWindowDismiss)
         }
         page = .options
     }
