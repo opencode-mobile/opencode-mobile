@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">In attesa di risposta · resta in Recenti</string>
     <string name="recents_removed_snackbar">«%1$s» rimossa</string>
     <string name="recents_undo">Annulla</string>
+    <string name="recents_promo_title">Home, solo ciò che è recente</string>
+    <string name="recents_promo_body">Recenti mostra le ultime 24 ore e tutto ciò che ti aspetta. Le sessioni più vecchie passano in Tutte le sessioni.</string>
+    <string name="recents_promo_try">Prova Recenti</string>
+    <string name="recents_promo_not_now">Non ora</string>
+    <string name="recents_promo_switch_back">Puoi tornare indietro quando vuoi in Impostazioni → Stile della Home</string>
+    <string name="recents_promo_switched">La Home ora è Recenti</string>
     <string name="component_attachment_cancel_upload">Annulla caricamento di %1$s</string>
     <string name="dictation_cancel_description">Annulla dettatura</string>
     <string name="component_composer_shell_mode">Modalità shell</string>

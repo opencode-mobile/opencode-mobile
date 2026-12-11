@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">Menunggu input · tetap di Terbaru</string>
     <string name="recents_removed_snackbar">“%1$s” dikeluarkan</string>
     <string name="recents_undo">Urungkan</string>
+    <string name="recents_promo_title">Beranda, hanya yang terbaru</string>
+    <string name="recents_promo_body">Terbaru menampilkan 24 jam terakhir dan semua yang menunggu Anda. Sesi yang lebih lama pindah ke Semua sesi.</string>
+    <string name="recents_promo_try">Coba Terbaru</string>
+    <string name="recents_promo_not_now">Nanti saja</string>
+    <string name="recents_promo_switch_back">Kembalikan kapan saja di Pengaturan → Gaya Beranda</string>
+    <string name="recents_promo_switched">Beranda sekarang Terbaru</string>
     <string name="component_attachment_cancel_upload">Batalkan unggahan %1$s</string>
     <string name="dictation_cancel_description">Batalkan dikte</string>
     <string name="component_composer_shell_mode">Mode shell</string>

@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Čaka na vnos · ostane v Nedavno</string>
     <string name="recents_removed_snackbar">Odstranjeno: »%1$s«</string>
     <string name="recents_undo">Razveljavi</string>
+    <string name="recents_promo_title">Začetni zaslon, samo nedavno</string>
+    <string name="recents_promo_body">Nedavno prikazuje zadnjih 24 ur in vse, kar čaka na vas. Starejše seje se premaknejo v Vse seje.</string>
+    <string name="recents_promo_try">Preizkusi Nedavno</string>
+    <string name="recents_promo_not_now">Ne zdaj</string>
+    <string name="recents_promo_switch_back">Kadar koli se vrnite v Nastavitve → Slog začetnega zaslona</string>
+    <string name="recents_promo_switched">Začetni zaslon je zdaj Nedavno</string>
     <string name="component_attachment_cancel_upload">Prekliči nalaganje: %1$s</string>
     <string name="dictation_cancel_description">Prekliči narekovanje</string>
     <string name="component_composer_shell_mode">Način shell</string>

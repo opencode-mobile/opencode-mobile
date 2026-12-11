@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">ממתינה לקלט · נשארת באחרונות</string>
     <string name="recents_removed_snackbar">״%1$s״ הוסרה</string>
     <string name="recents_undo">בטל</string>
+    <string name="recents_promo_title">מסך הבית, רק הפעילות האחרונה</string>
+    <string name="recents_promo_body">“אחרונות” מציג את 24 השעות האחרונות וכל מה שמחכה לך. הפעלות ישנות יותר עוברות אל “כל ההפעלות”.</string>
+    <string name="recents_promo_try">נסה את “אחרונות”</string>
+    <string name="recents_promo_not_now">לא עכשיו</string>
+    <string name="recents_promo_switch_back">אפשר לחזור בכל עת בהגדרות ← סגנון מסך הבית</string>
+    <string name="recents_promo_switched">מסך הבית מציג עכשיו “אחרונות”</string>
     <string name="component_attachment_cancel_upload">בטל העלאה של %1$s</string>
     <string name="dictation_cancel_description">בטל הכתבה</string>
     <string name="component_composer_shell_mode">מצב shell</string>

@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Ждёт ввода · остаётся в «Недавних»</string>
     <string name="recents_removed_snackbar">Убрано: «%1$s»</string>
     <string name="recents_undo">Отменить</string>
+    <string name="recents_promo_title">Главный экран — только недавнее</string>
+    <string name="recents_promo_body">В «Недавних» — последние 24 часа и всё, что ждёт вас. Более старые сессии переходят во «Все сессии».</string>
+    <string name="recents_promo_try">Попробовать «Недавние»</string>
+    <string name="recents_promo_not_now">Не сейчас</string>
+    <string name="recents_promo_switch_back">Вернуть можно в любой момент: Настройки → Стиль главного экрана</string>
+    <string name="recents_promo_switched">Главный экран теперь «Недавние»</string>
     <string name="component_attachment_cancel_upload">Отменить загрузку %1$s</string>
     <string name="dictation_cancel_description">Отменить диктовку</string>
     <string name="component_composer_shell_mode">Режим оболочки</string>

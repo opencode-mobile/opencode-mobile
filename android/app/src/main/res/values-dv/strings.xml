@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">އިންޕުޓް ބޭނުންވޭ · ފަހުގެ ގައި ހުންނާނެ</string>
     <string name="recents_removed_snackbar">“%1$s” ނައްތާލެވިއްޖެ</string>
     <string name="recents_undo">އަންޑޯ</string>
+    <string name="recents_promo_title">ހޯމް، ހަމައެކަނި ފަހުގެ ތަކެތި</string>
+    <string name="recents_promo_body">“ފަހުގެ” ގައި ފާއިތުވި 24 ގަޑިއިރާއި ތިބާއަށް އިންތިޒާރުކުރާ ހުރިހާ އެއްޗެއް ހުންނާނެ. އިތުރަށް ބާ ސެޝަންތައް “ހުރިހާ ސެޝަނެއް” އަށް ބަދަލުވާނެ.</string>
+    <string name="recents_promo_try">“ފަހުގެ” ބޭނުންކޮށްލާ</string>
+    <string name="recents_promo_not_now">މިހާރު ނޫން</string>
+    <string name="recents_promo_switch_back">ސެޓިންގސް ← ހޯމްގެ ސްޓައިލް އިން ކޮންމެ ވަގުތަކު އަނބުރާ ބަދަލުކުރޭ</string>
+    <string name="recents_promo_switched">ހޯމް މިހާރު “ފަހުގެ”</string>
     <string name="component_attachment_cancel_upload">%1$s ގެ އަޕްލޯޑް ކެންސަލްކުރޭ</string>
     <string name="dictation_cancel_description">ޑިކްޓޭޝަން ކެންސަލްކުރޭ</string>
     <string name="component_composer_shell_mode">ޝެލް މޯޑު</string>

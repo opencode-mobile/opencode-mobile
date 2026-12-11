@@ -529,12 +529,19 @@ struct ProjectListHomeView: View {
                 )
             )
             .whatsNewSheet(whatsNew)
+            .recentsPromoSheet(
+                isPresented: viewModel.uiState.recentsPromoVisible,
+                onTry: viewModel.tryRecentsFromPromo,
+                onDismiss: viewModel.dismissRecentsPromo
+            )
             .task(id: isIdleForWhatsNew) {
                 guard isIdleForWhatsNew else { return }
                 // Let Home settle first; anything that opens meanwhile cancels this.
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled, isIdleForWhatsNew else { return }
                 whatsNew.homeIsIdle()
+                // What's new goes first; on a launch with notes the Recents promo waits.
+                viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
             }
         }
         // Session Chat's "Move to worktree…" lists the session's project worktrees from Home.
@@ -664,6 +671,7 @@ struct ProjectListHomeView: View {
               !viewModel.uiState.sessionActions.forkDialog.isVisible,
               !viewModel.uiState.sessionActions.forkResult.isVisible,
               !viewModel.uiState.sessionActions.deleteConfirmVisible,
+              !viewModel.uiState.recentsPromoVisible,
               viewModel.uiState.pendingProjectRemoval == nil,
               viewModel.uiState.pendingSessionOpen == nil
         else { return false }

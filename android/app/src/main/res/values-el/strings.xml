@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Χρειάζεται εισαγωγή · μένει στις Πρόσφατες</string>
     <string name="recents_removed_snackbar">Αφαιρέθηκε η «%1$s»</string>
     <string name="recents_undo">Αναίρεση</string>
+    <string name="recents_promo_title">Αρχική, μόνο τα πρόσφατα</string>
+    <string name="recents_promo_body">Οι «Πρόσφατες» κρατούν τις τελευταίες 24 ώρες και ό,τι σας περιμένει. Οι παλαιότερες συνεδρίες μεταφέρονται στις «Όλες οι συνεδρίες».</string>
+    <string name="recents_promo_try">Δοκιμάστε τις «Πρόσφατες»</string>
+    <string name="recents_promo_not_now">Όχι τώρα</string>
+    <string name="recents_promo_switch_back">Επιστρέψτε όποτε θέλετε από Ρυθμίσεις → Στυλ αρχικής οθόνης</string>
+    <string name="recents_promo_switched">Η αρχική είναι πλέον «Πρόσφατες»</string>
     <string name="component_attachment_cancel_upload">Ακύρωση μεταφόρτωσης του %1$s</string>
     <string name="dictation_cancel_description">Ακύρωση υπαγόρευσης</string>
     <string name="component_composer_shell_mode">Λειτουργία shell</string>

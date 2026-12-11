@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Daxiletmə gözləyir · “Son” siyahısında qalır</string>
     <string name="recents_removed_snackbar">“%1$s” çıxarıldı</string>
     <string name="recents_undo">Geri al</string>
+    <string name="recents_promo_title">Ana səhifə, yalnız son olanlar</string>
+    <string name="recents_promo_body">“Son” son 24 saatı və sizi gözləyən hər şeyi saxlayır. Köhnə sessiyalar “Bütün sessiyalar” bölməsinə keçir.</string>
+    <string name="recents_promo_try">“Son”u sınayın</string>
+    <string name="recents_promo_not_now">İndi yox</string>
+    <string name="recents_promo_switch_back">İstənilən vaxt Tənzimləmələr → Ana səhifə üslubu bölməsində geri qaytarın</string>
+    <string name="recents_promo_switched">Ana səhifə indi “Son” üslubundadır</string>
     <string name="component_attachment_cancel_upload">%1$s yüklənməsini ləğv et</string>
     <string name="dictation_cancel_description">Səslə yazmanı ləğv et</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

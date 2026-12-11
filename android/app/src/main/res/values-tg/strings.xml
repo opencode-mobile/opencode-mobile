@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Вуруд лозим аст · дар «Охирин» мемонад</string>
     <string name="recents_removed_snackbar">«%1$s» хориҷ шуд</string>
     <string name="recents_undo">Бекор кардан</string>
+    <string name="recents_promo_title">Саҳифаи асосӣ, танҳо охирин</string>
+    <string name="recents_promo_body">«Охирин» 24 соати охир ва ҳар чизеро, ки шуморо интизор аст, нигоҳ медорад. Сессияҳои кӯҳна ба «Ҳамаи сессияҳо» мегузаранд.</string>
+    <string name="recents_promo_try">«Охирин»-ро санҷед</string>
+    <string name="recents_promo_not_now">Ҳоло не</string>
+    <string name="recents_promo_switch_back">Ҳар вақт дар Танзимотҳо → Услуби саҳифаи асосӣ баргардонед</string>
+    <string name="recents_promo_switched">Саҳифаи асосӣ акнун «Охирин» аст</string>
     <string name="component_attachment_cancel_upload">Бекор кардани фиристодани %1$s</string>
     <string name="dictation_cancel_description">Бекор кардани вурудоти овозӣ</string>
     <string name="component_composer_shell_mode">Ҳолати shell</string>

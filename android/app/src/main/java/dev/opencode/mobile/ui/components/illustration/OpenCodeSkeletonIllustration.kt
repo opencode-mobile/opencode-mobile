@@ -52,6 +52,9 @@ enum class OpenCodeSkeletonIllustrationTopic {
 
     /** Timeline Style picker: one live activity card with a footer band. */
     TimelineActivityCard,
+
+    /** Recents promo (#1238): the recent rows lit, older sessions stacked behind All sessions. */
+    RecentsHome,
 }
 
 @Composable
@@ -107,6 +110,7 @@ fun OpenCodeSkeletonIllustration(
                 OpenCodeSkeletonIllustrationTopic.TimelineStandard -> drawTimelineStandard(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineStepRail -> drawTimelineStepRail(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineActivityCard -> drawTimelineActivityCard(colors)
+                OpenCodeSkeletonIllustrationTopic.RecentsHome -> drawRecentsHome(colors, textMeasurer, runningLabel)
             }
         }
     }
@@ -239,6 +243,60 @@ private fun DrawScope.drawSessionsLive(
     avatar(colors, cx = 80f, cy = 168f, live = false)
     bar(colors, x = 100f, y = 160f, w = 90f, h = 7f)
     bar(colors, x = 100f, y = 173f, w = 60f, h = 5f)
+}
+
+/** Recents Home: the recent rows lit, older sessions stacked behind the All sessions row. */
+private fun DrawScope.drawRecentsHome(
+    colors: SkeletonIllustrationColors,
+    textMeasurer: TextMeasurer,
+    runningLabel: String,
+) {
+    frame(colors)
+    bar(colors, x = 64f, y = 28f, w = 70f, h = 10f)
+    drawCircle(color = colors.success, radius = 3f, center = Offset(70f, 47f))
+    bar(colors, x = 78f, y = 44.5f, w = 22f, h = 5f)
+    spotlight(colors, x = 60f, y = 58f, w = 216f, h = 78f)
+    avatar(colors, cx = 80f, cy = 75f, live = true)
+    bar(colors, x = 100f, y = 67f, w = 104f, h = 7f, color = colors.textBase)
+    bar(colors, x = 100f, y = 80f, w = 70f, h = 5f)
+    drawRoundRect(
+        color = colors.surfaceInteractiveWeak,
+        topLeft = Offset(222f, 66f),
+        size = Size(44f, 18f),
+        cornerRadius = CornerRadius(9f),
+    )
+    drawCenteredText(
+        textMeasurer = textMeasurer,
+        text = runningLabel,
+        x = 222f,
+        y = 66f,
+        w = 44f,
+        h = 18f,
+        style =
+            TextStyle(
+                fontSize = 10f.toSp(),
+                fontWeight = FontWeight.Bold,
+                color = colors.textInteractiveBase,
+            ),
+    )
+    for ((cy, title, detail) in listOf(Triple(100f, 118f, 64f), Triple(123f, 92f, 56f))) {
+        avatar(colors, cx = 80f, cy = cy, live = false)
+        bar(colors, x = 100f, y = cy - 7f, w = title, h = 7f)
+        bar(colors, x = 100f, y = cy + 5f, w = detail, h = 5f)
+    }
+    // Older sessions tucked behind the All sessions row.
+    card(colors, x = 76f, y = 148f, w = 184f, h = 26f, lit = false)
+    card(colors, x = 68f, y = 153f, w = 200f, h = 26f, lit = false)
+    card(colors, x = 60f, y = 158f, w = 216f, h = 26f, lit = false)
+    drawRoundRect(
+        color = colors.borderWeakBase,
+        topLeft = Offset(72f, 167f),
+        size = Size(8f, 8f),
+        cornerRadius = CornerRadius(2f),
+    )
+    bar(colors, x = 86f, y = 168f, w = 64f, h = 6f, color = colors.textWeak)
+    bar(colors, x = 214f, y = 168f, w = 24f, h = 6f, color = colors.textWeaker)
+    chevron(colors, start = Offset(256f, 167f), corner = Offset(260f, 171f), end = Offset(256f, 175f))
 }
 
 /** Tool cards and groups between the agent's messages: one lit group card with three rows. */

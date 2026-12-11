@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Espera resposta · es queda a Recents</string>
     <string name="recents_removed_snackbar">S’ha tret «%1$s»</string>
     <string name="recents_undo">Desfés</string>
+    <string name="recents_promo_title">L’inici, només amb el que és recent</string>
+    <string name="recents_promo_body">Recents conserva les últimes 24 hores i tot el que t’espera. Les sessions més antigues passen a Totes les sessions.</string>
+    <string name="recents_promo_try">Prova Recents</string>
+    <string name="recents_promo_not_now">Ara no</string>
+    <string name="recents_promo_switch_back">Torna-hi quan vulguis a Configuració → Estil de l’inici</string>
+    <string name="recents_promo_switched">L’inici ara és Recents</string>
     <string name="component_attachment_cancel_upload">Cancel·la la pujada de %1$s</string>
     <string name="dictation_cancel_description">Cancel·la el dictat</string>
     <string name="component_composer_shell_mode">Mode shell</string>

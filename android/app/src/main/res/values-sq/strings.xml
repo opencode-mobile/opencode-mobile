@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Pret përgjigje · mbetet te Së fundi</string>
     <string name="recents_removed_snackbar">U hoq «%1$s»</string>
     <string name="recents_undo">Zhbëj</string>
+    <string name="recents_promo_title">Ballina, vetëm ato së fundi</string>
+    <string name="recents_promo_body">Së fundi mban 24 orët e fundit dhe çdo gjë që të pret. Sesionet më të vjetra kalojnë te Të gjitha sesionet.</string>
+    <string name="recents_promo_try">Provo Së fundi</string>
+    <string name="recents_promo_not_now">Jo tani</string>
+    <string name="recents_promo_switch_back">Kthehu kur të duash te Cilësimet → Stili i ballinës</string>
+    <string name="recents_promo_switched">Ballina tani është Së fundi</string>
     <string name="component_attachment_cancel_upload">Anulo ngarkimin e %1$s</string>
     <string name="dictation_cancel_description">Anulo diktimin</string>
     <string name="component_composer_shell_mode">Mënyra shell</string>

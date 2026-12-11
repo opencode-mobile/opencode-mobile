@@ -776,6 +776,7 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 appOnboardingPreferences: AppOnboardingPreferences.shared,
                 sessionChatDisplayPreferences: SessionChatDisplayPreferences.shared,
+                homeDisplayPreferences: HomeDisplayPreferences.shared,
                 newFeatures: NewFeatureStore.shared,
                 whatsNew: WhatsNewStore.shared,
                 makeHomeViewModel: { Container.shared.projectListHomeViewModel() }
@@ -1039,8 +1040,10 @@ extension Container {
             PerformanceOverlayPreferences.shared.clear()
             await codeHighlighter.trim(.critical)
             SessionChatDisplayPreferences.shared.clear()
-            // A wipe is a fresh install: settle the timeline now so the update-only picker never shows.
+            // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
+            // update-only picker never shows and the promo waits for Home to load again.
             SessionChatDisplayPreferences.shared.resolveTimelineForInstall(existingInstall: false)
+            HomeDisplayPreferences.shared.resolveRecentsPromo(existingInstall: false)
             SplitPanePreferences.shared.clear()
             FeatureFlags.shared.clearOverrides()
             MessageContentPreparer.shared.clearDocumentCache()

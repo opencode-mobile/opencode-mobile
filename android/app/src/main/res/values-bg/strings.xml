@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Чака въвеждане · остава в „Скорошни“</string>
     <string name="recents_removed_snackbar">Премахната: „%1$s“</string>
     <string name="recents_undo">Отмяна</string>
+    <string name="recents_promo_title">Началният екран – само скорошното</string>
+    <string name="recents_promo_body">„Скорошни“ пази последните 24 часа и всичко, което ви чака. По-старите сесии отиват във „Всички сесии“.</string>
+    <string name="recents_promo_try">Опитайте „Скорошни“</string>
+    <string name="recents_promo_not_now">Не сега</string>
+    <string name="recents_promo_switch_back">Можете да върнете по всяко време от Настройки → Стил на началния екран</string>
+    <string name="recents_promo_switched">Началният екран вече е „Скорошни“</string>
     <string name="component_attachment_cancel_upload">Отмяна на качването на %1$s</string>
     <string name="dictation_cancel_description">Отмяна на диктуването</string>
     <string name="component_composer_shell_mode">Shell режим</string>

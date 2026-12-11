@@ -395,6 +395,52 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun recentsPromo_showsOnceOverLoadedHome_andTryRecentsCanBeUndone() =
+        runTest(testDispatcher) {
+            val prefs = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+            prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+            prefs.resolveRecentsPromo(existingInstall = true)
+            try {
+                val now = 1_785_967_200_000L
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = true)
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.recentsPromoVisible)
+                assertEquals(dev.opencode.mobile.domain.home.RecentsPromoState.Done, prefs.recentsPromo)
+
+                viewModel.tryRecentsFromPromo()
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+                assertEquals(dev.opencode.mobile.domain.preferences.HomeStyle.Recents, prefs.homeStyle)
+                val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+                assertEquals(UiText.resource(R.string.recents_promo_switched), snackbar.text)
+                viewModel.onSnackbarAction(snackbar.id)
+                assertEquals(dev.opencode.mobile.domain.preferences.HomeStyle.TimeLadder, prefs.homeStyle)
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.recentsPromoVisible)
+            } finally {
+                prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+                prefs.clear()
+            }
+        }
+
+    @Test
     fun recents_sheetOffersRemoveOnlyForSessionsHomeLists() =
         runTest(testDispatcher) {
             val now = 1_785_967_200_000L

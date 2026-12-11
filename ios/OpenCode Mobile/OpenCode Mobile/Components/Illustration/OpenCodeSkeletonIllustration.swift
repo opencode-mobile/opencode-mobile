@@ -7,6 +7,7 @@ enum OpenCodeSkeletonIllustrationTopic: String, CaseIterable, Hashable {
     case timelineStandard
     case timelineStepRail
     case timelineActivityCard
+    case recentsHome
 }
 
 struct OpenCodeSkeletonIllustration: View {
@@ -97,6 +98,8 @@ private extension GraphicsContext {
             drawTimelineStepRailSkeleton(palette: palette)
         case .timelineActivityCard:
             drawTimelineActivityCardSkeleton(palette: palette)
+        case .recentsHome:
+            drawRecentsHomeSkeleton(palette: palette)
         }
     }
 
@@ -445,6 +448,47 @@ private extension GraphicsContext {
         skeletonBar(x: 126, y: 155, w: 84, h: 6, palette: palette)
         skeletonChevron(
             [CGPoint(x: 256, y: 154), CGPoint(x: 260, y: 158), CGPoint(x: 256, y: 162)],
+            palette: palette
+        )
+    }
+
+    /// Recents Home (#1238): the recent rows lit, older sessions stacked behind All sessions.
+    mutating func drawRecentsHomeSkeleton(palette: SkeletonIllustrationPalette) {
+        skeletonFrame(palette: palette)
+        skeletonBar(x: 64, y: 28, w: 70, h: 10, palette: palette)
+        skeletonDot(cx: 70, cy: 47, radius: 3, color: palette.success)
+        skeletonBar(x: 78, y: 44.5, w: 22, h: 5, palette: palette)
+        skeletonSpotlight(x: 60, y: 58, w: 216, h: 78, palette: palette)
+        skeletonAvatar(cx: 80, cy: 75, live: true, palette: palette)
+        skeletonBar(x: 100, y: 67, w: 104, h: 7, color: palette.textBase, palette: palette)
+        skeletonBar(x: 100, y: 80, w: 70, h: 5, palette: palette)
+        let running = CGRect(x: 222, y: 66, width: 44, height: 18)
+        fill(Path(roundedRect: running, cornerRadius: 9), with: .color(palette.surfaceInteractiveWeak))
+        drawSkeletonCenteredText(
+            String(localized: "session_list.status.running", defaultValue: "Running"),
+            in: running,
+            size: 10,
+            weight: .bold,
+            color: palette.textInteractiveBase
+        )
+        let rows: [(cy: CGFloat, title: CGFloat, detail: CGFloat)] = [(100, 118, 64), (123, 92, 56)]
+        for row in rows {
+            skeletonAvatar(cx: 80, cy: row.cy, live: false, palette: palette)
+            skeletonBar(x: 100, y: row.cy - 7, w: row.title, h: 7, palette: palette)
+            skeletonBar(x: 100, y: row.cy + 5, w: row.detail, h: 5, palette: palette)
+        }
+        // Older sessions tucked behind the All sessions row.
+        skeletonCard(x: 76, y: 148, w: 184, h: 26, lit: false, palette: palette)
+        skeletonCard(x: 68, y: 153, w: 200, h: 26, lit: false, palette: palette)
+        skeletonCard(x: 60, y: 158, w: 216, h: 26, lit: false, palette: palette)
+        fill(
+            Path(roundedRect: CGRect(x: 72, y: 167, width: 8, height: 8), cornerRadius: 2),
+            with: .color(palette.borderWeakBase)
+        )
+        skeletonBar(x: 86, y: 168, w: 64, h: 6, color: palette.textWeak, palette: palette)
+        skeletonBar(x: 214, y: 168, w: 24, h: 6, color: palette.textWeaker, palette: palette)
+        skeletonChevron(
+            [CGPoint(x: 256, y: 167), CGPoint(x: 260, y: 171), CGPoint(x: 256, y: 175)],
             palette: palette
         )
     }

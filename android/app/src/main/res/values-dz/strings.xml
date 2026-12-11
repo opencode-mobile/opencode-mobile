@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">ཨིན་པུཊི་དགོཔ་ཨིན། · ཉེ་ཆར་ནང་སྡོད།</string>
     <string name="recents_removed_snackbar">“%1$s” བཏོན་ཡོད།</string>
     <string name="recents_undo">འབད་བཤོལ་འབད།</string>
+    <string name="recents_promo_title">གདོང་ཤོག་ ཉེ་ཆར་གྱི་རྐྱངམ་ཅིག།</string>
+    <string name="recents_promo_body">ཉེ་ཆར་ནང་ ཆུ་ཚོད་ 24 གི་ཧེ་མ་དང་ ཁྱོད་ལུ་བསྒུག་སྡོད་མི་ཆ་མཉམ་བཞགཔ་ཨིན། ལཱ་ཡུན་རྙིངམ་ཚུ་ ལཱ་ཡུན་ཆ་མཉམ་ནང་ སྤོཝ་ཨིན།</string>
+    <string name="recents_promo_try">ཉེ་ཆར་ བརྟག་ཞིབ་འབད།</string>
+    <string name="recents_promo_not_now">ད་ལྟོ་མེན།</string>
+    <string name="recents_promo_switch_back">སྒྲིག་སྟངས་ཚུ། → གདོང་ཤོག་གི་བཟོ་རྣམ། ནང་ ནམ་རང་ཨིན་རུང་ ལོག་སོར།</string>
+    <string name="recents_promo_switched">གདོང་ཤོག་ ད་ཉེ་ཆར་ཨིན།</string>
     <string name="component_attachment_cancel_upload">%1$s ཡར་སྐྱེལ་ཆ་མེད་བཏང་པ།</string>
     <string name="dictation_cancel_description">ཁ་ནང་ཡིག་འབྲི་ཆ་མེད་བཏང་།</string>
     <string name="component_composer_shell_mode">shell ཐབས་ལམ།</string>

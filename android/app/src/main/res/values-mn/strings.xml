@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Оролт хүлээж байна · «Сүүлийн»-д үлдэнэ</string>
     <string name="recents_removed_snackbar">«%1$s» хасагдлаа</string>
     <string name="recents_undo">Буцаах</string>
+    <string name="recents_promo_title">Нүүр хуудас, зөвхөн сүүлийнх</string>
+    <string name="recents_promo_body">«Сүүлийн» нь сүүлийн 24 цаг болон таныг хүлээж буй бүхнийг харуулна. Хуучин сессүүд «Бүх сесс» рүү шилжинэ.</string>
+    <string name="recents_promo_try">«Сүүлийн»-ийг туршиж үзэх</string>
+    <string name="recents_promo_not_now">Одоо биш</string>
+    <string name="recents_promo_switch_back">Хүссэн үедээ Тохиргоо → Нүүр хуудасны загвар хэсгээс буцааж болно</string>
+    <string name="recents_promo_switched">Нүүр хуудас одоо «Сүүлийн» боллоо</string>
     <string name="component_attachment_cancel_upload">Байршуулалтыг цуцлах: %1$s</string>
     <string name="dictation_cancel_description">Дуугаар бичихийг цуцлах</string>
     <string name="component_composer_shell_mode">Shell горим</string>

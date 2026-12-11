@@ -20,6 +20,7 @@ final class AppRootViewModel {
     private let worldSignals: SceneWorldSignals
     private let appOnboardingPreferences: AppOnboardingPreferences
     private let sessionChatDisplayPreferences: SessionChatDisplayPreferences
+    private let homeDisplayPreferences: HomeDisplayPreferences
     private let newFeatures: NewFeatureStore
     private let whatsNew: WhatsNewStore
     /// Home's model, built the first time Home opens and kept for the app's life, so a profile
@@ -36,6 +37,7 @@ final class AppRootViewModel {
         worldSignals: SceneWorldSignals,
         appOnboardingPreferences: AppOnboardingPreferences,
         sessionChatDisplayPreferences: SessionChatDisplayPreferences,
+        homeDisplayPreferences: HomeDisplayPreferences,
         newFeatures: NewFeatureStore,
         whatsNew: WhatsNewStore,
         makeHomeViewModel: @escaping @MainActor () -> ProjectListHomeViewModel
@@ -46,6 +48,7 @@ final class AppRootViewModel {
         self.worldSignals = worldSignals
         self.appOnboardingPreferences = appOnboardingPreferences
         self.sessionChatDisplayPreferences = sessionChatDisplayPreferences
+        self.homeDisplayPreferences = homeDisplayPreferences
         self.newFeatures = newFeatures
         self.whatsNew = whatsNew
         self.makeHomeViewModel = makeHomeViewModel
@@ -62,6 +65,7 @@ final class AppRootViewModel {
         let hasProfile = await connectionProfileStore.activeProfile() != nil
         let existingInstall = appOnboardingPreferences.isCompleted || hasProfile
         sessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall: existingInstall)
+        homeDisplayPreferences.resolveRecentsPromo(existingInstall: existingInstall)
         // Before Home appears, so no screen reads a badge that is not settled yet.
         newFeatures.sync(isFreshInstall: !existingInstall)
         // Existing app data is the upgrade signal the first version with notes needs.

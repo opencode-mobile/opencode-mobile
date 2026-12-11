@@ -73,6 +73,9 @@ final class WhatsNewSheetModel {
         self.store = store
     }
 
+    /// This launch had notes to show, whether or not the sheet has appeared yet.
+    var offeredThisLaunch: Bool { store.offeredThisLaunch }
+
     /// Home is the visible, idle screen: show pending notes once per process.
     func homeIsIdle() {
         guard sheet == nil, !store.pendingReleases.isEmpty, let installed = store.installedVersion else { return }

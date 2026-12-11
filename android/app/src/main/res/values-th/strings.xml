@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">รอการป้อนข้อมูล · ยังอยู่ในล่าสุด</string>
     <string name="recents_removed_snackbar">นำ “%1$s” ออกแล้ว</string>
     <string name="recents_undo">เลิกทำ</string>
+    <string name="recents_promo_title">หน้าหลัก เฉพาะรายการล่าสุด</string>
+    <string name="recents_promo_body">“ล่าสุด” แสดง 24 ชั่วโมงที่ผ่านมาและทุกอย่างที่รอคุณอยู่ เซสชันที่เก่ากว่าจะย้ายไปที่ “เซสชันทั้งหมด”</string>
+    <string name="recents_promo_try">ลองใช้ “ล่าสุด”</string>
+    <string name="recents_promo_not_now">ไว้ทีหลัง</string>
+    <string name="recents_promo_switch_back">เปลี่ยนกลับได้ทุกเมื่อใน การตั้งค่า → รูปแบบหน้าหลัก</string>
+    <string name="recents_promo_switched">หน้าหลักเปลี่ยนเป็น “ล่าสุด” แล้ว</string>
     <string name="component_attachment_cancel_upload">ยกเลิกการอัปโหลด %1$s</string>
     <string name="dictation_cancel_description">ยกเลิกการถอดเสียงพูด</string>
     <string name="component_composer_shell_mode">โหมดเชลล์</string>

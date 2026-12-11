@@ -588,6 +588,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     selectedSessionId = if (useSplitLayout) paneSelection?.sessionId else null,
                                                     sessionKeyboardNavigationEnabled = useSplitLayout,
                                                     onHomeIdleChange = { homeContentIdle = it },
+                                                    recentsPromoReady = homeIdle && whatsNewState.launchDecided,
+                                                    whatsNewOfferedThisLaunch = whatsNewState.offeredThisLaunch,
                                                     viewModel = hiltViewModel(homeViewModelStoreOwner),
                                                 )
                                             }

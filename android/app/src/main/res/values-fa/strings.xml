@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">نیازمند ورودی · در «اخیر» می‌ماند</string>
     <string name="recents_removed_snackbar">«%1$s» برداشته شد</string>
     <string name="recents_undo">واگرد</string>
+    <string name="recents_promo_title">خانه، فقط موارد اخیر</string>
+    <string name="recents_promo_body">«اخیر» ۲۴ ساعت گذشته و هر چیزی را که منتظر شماست نگه می‌دارد. جلسات قدیمی‌تر به «همه‌ی جلسات» منتقل می‌شوند.</string>
+    <string name="recents_promo_try">«اخیر» را امتحان کنید</string>
+    <string name="recents_promo_not_now">حالا نه</string>
+    <string name="recents_promo_switch_back">هر زمان خواستید از تنظیمات ← سبک خانه برگردید</string>
+    <string name="recents_promo_switched">خانه اکنون «اخیر» است</string>
     <string name="component_attachment_cancel_upload">لغو بارگذاری %1$s</string>
     <string name="dictation_cancel_description">لغو دیکته</string>
     <string name="component_composer_shell_mode">حالت shell</string>

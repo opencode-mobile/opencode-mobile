@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Czeka na odpowiedź · zostaje w Ostatnich</string>
     <string name="recents_removed_snackbar">Usunięto „%1$s”</string>
     <string name="recents_undo">Cofnij</string>
+    <string name="recents_promo_title">Ekran główny – tylko to, co ostatnie</string>
+    <string name="recents_promo_body">Widok „Ostatnie” pokazuje ostatnie 24 godziny i wszystko, co na ciebie czeka. Starsze sesje trafiają do „Wszystkie sesje”.</string>
+    <string name="recents_promo_try">Wypróbuj „Ostatnie”</string>
+    <string name="recents_promo_not_now">Nie teraz</string>
+    <string name="recents_promo_switch_back">Możesz wrócić w każdej chwili w Ustawienia → Styl ekranu głównego</string>
+    <string name="recents_promo_switched">Ekran główny to teraz „Ostatnie”</string>
     <string name="component_attachment_cancel_upload">Anuluj przesyłanie: %1$s</string>
     <string name="dictation_cancel_description">Anuluj dyktowanie</string>
     <string name="component_composer_shell_mode">Tryb terminala</string>

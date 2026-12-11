@@ -207,11 +207,20 @@ enum OpenCodeBottomSheetLayoutMath {
         measured: CGSize,
         lockedScrollable: Bool
     ) -> CGFloat? {
-        guard measured.width > 0, !lockedScrollable, measured.height > 0, measured.height != current else {
+        // Early passes lay the body out at no width or a sliver of it, where text wraps
+        // into a column far taller than the card will hold. Acting on one of those locks
+        // a short sheet onto its scrollable detent for the whole presentation.
+        guard measured.width >= minMeasuredBodyWidth, !lockedScrollable, measured.height > 0,
+              measured.height != current
+        else {
             return nil
         }
         return measured.height
     }
+
+    /// Narrower than any sheet body on a supported screen; a measure below it is a
+    /// layout pass still settling, not the body's height.
+    static let minMeasuredBodyWidth: CGFloat = 200
     /// Tight bottom inset shared with Android, so a short picker (Model,
     /// Commands) does not grow a second empty band.
     static let compactBottomClearance: CGFloat = 20

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Bíðar eftir inntaki · verður verandi í Seinastu</string>
     <string name="recents_removed_snackbar">„%1$s“ tikin burtur</string>
     <string name="recents_undo">Angra</string>
+    <string name="recents_promo_title">Heim, bara tað seinasta</string>
+    <string name="recents_promo_body">Seinastu goymir seinastu 24 tímarnar og alt, sum bíðar eftir tær. Eldri setur flyta til Allar setur.</string>
+    <string name="recents_promo_try">Royn Seinastu</string>
+    <string name="recents_promo_not_now">Ikki nú</string>
+    <string name="recents_promo_switch_back">Skift aftur nær tú vilt í Innstillingar → Heimasniðið</string>
+    <string name="recents_promo_switched">Heim vísir nú Seinastu</string>
     <string name="component_attachment_cancel_upload">Avlýs upphálading av %1$s</string>
     <string name="dictation_cancel_description">Avlýs talainnslátt</string>
     <string name="component_composer_shell_mode">Shell-háttur</string>

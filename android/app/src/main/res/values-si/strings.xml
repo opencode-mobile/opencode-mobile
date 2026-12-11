@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">ආදානය අවශ්‍යයි · මෑත තුළ රැඳේ</string>
     <string name="recents_removed_snackbar">“%1$s” ඉවත් කළා</string>
     <string name="recents_undo">අහෝසි කරන්න</string>
+    <string name="recents_promo_title">මුල් තිරය, මෑත ඒවා පමණයි</string>
+    <string name="recents_promo_body">“මෑත” පසුගිය පැය 24 සහ ඔබ එනතුරු බලා සිටින සියල්ල තබා ගනී. පැරණි සැසි “සියලු සැසි” වෙත ගෙන යයි.</string>
+    <string name="recents_promo_try">“මෑත” උත්සාහ කරන්න</string>
+    <string name="recents_promo_not_now">දැන් නොවේ</string>
+    <string name="recents_promo_switch_back">ඕනෑම වේලාවක සැකසීම් → මුල් තිර විලාසය තුළ ආපසු මාරු කරන්න</string>
+    <string name="recents_promo_switched">මුල් තිරය දැන් “මෑත” වේ</string>
     <string name="component_attachment_cancel_upload">%1$s උඩුගත කිරීම අවලංගු කරන්න</string>
     <string name="dictation_cancel_description">කථනයෙන් ලිවීම අවලංගු කරන්න</string>
     <string name="component_composer_shell_mode">shell ප්‍රකාරය</string>

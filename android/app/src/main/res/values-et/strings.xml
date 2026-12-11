@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Ootab sisendit · jääb hiljutistesse</string>
     <string name="recents_removed_snackbar">„%1$s“ eemaldati</string>
     <string name="recents_undo">Võta tagasi</string>
+    <string name="recents_promo_title">Avaleht, ainult hiljutine</string>
+    <string name="recents_promo_body">Hiljutised hoiab viimast 24 tundi ja kõike, mis sind ootab. Vanemad seansid liiguvad jaotisse Kõik seansid.</string>
+    <string name="recents_promo_try">Proovi Hiljutisi</string>
+    <string name="recents_promo_not_now">Mitte praegu</string>
+    <string name="recents_promo_switch_back">Saad igal ajal tagasi minna: Seaded → Avalehe stiil</string>
+    <string name="recents_promo_switched">Avaleht on nüüd Hiljutised</string>
     <string name="component_attachment_cancel_upload">Tühista faili %1$s üleslaadimine</string>
     <string name="dictation_cancel_description">Tühista dikteerimine</string>
     <string name="component_composer_shell_mode">Shelli režiim</string>

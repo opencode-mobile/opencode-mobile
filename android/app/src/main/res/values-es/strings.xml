@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Espera respuesta · se queda en Recientes</string>
     <string name="recents_removed_snackbar">Se quitó «%1$s»</string>
     <string name="recents_undo">Deshacer</string>
+    <string name="recents_promo_title">Inicio, solo lo reciente</string>
+    <string name="recents_promo_body">Recientes muestra las últimas 24 horas y todo lo que te espera. Las sesiones más antiguas pasan a Todas las sesiones.</string>
+    <string name="recents_promo_try">Probar Recientes</string>
+    <string name="recents_promo_not_now">Ahora no</string>
+    <string name="recents_promo_switch_back">Vuelve cuando quieras en Ajustes → Estilo de inicio</string>
+    <string name="recents_promo_switched">Inicio ahora es Recientes</string>
     <string name="component_attachment_cancel_upload">Cancelar subida de %1$s</string>
     <string name="dictation_cancel_description">Cancelar dictado</string>
     <string name="component_composer_shell_mode">Modo shell</string>

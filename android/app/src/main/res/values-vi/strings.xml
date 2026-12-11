@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">Cần nhập liệu · vẫn ở trong Gần đây</string>
     <string name="recents_removed_snackbar">Đã bỏ “%1$s”</string>
     <string name="recents_undo">Hoàn tác</string>
+    <string name="recents_promo_title">Màn hình chính, chỉ những gì gần đây</string>
+    <string name="recents_promo_body">Gần đây giữ 24 giờ qua và mọi thứ đang chờ bạn. Các phiên cũ hơn chuyển sang Tất cả phiên.</string>
+    <string name="recents_promo_try">Thử Gần đây</string>
+    <string name="recents_promo_not_now">Để sau</string>
+    <string name="recents_promo_switch_back">Đổi lại bất cứ lúc nào trong Cài đặt → Kiểu màn hình chính</string>
+    <string name="recents_promo_switched">Màn hình chính giờ là Gần đây</string>
     <string name="component_attachment_cancel_upload">Hủy tải lên %1$s</string>
     <string name="dictation_cancel_description">Hủy nhập bằng giọng nói</string>
     <string name="component_composer_shell_mode">Chế độ shell</string>

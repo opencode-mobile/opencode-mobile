@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">ត្រូវការការបញ្ចូល · នៅតែក្នុងថ្មីៗ</string>
     <string name="recents_removed_snackbar">បានដកចេញ «%1$s»</string>
     <string name="recents_undo">ដកថយ</string>
+    <string name="recents_promo_title">ទំព័រដើម តែអ្វីដែលថ្មីៗ</string>
+    <string name="recents_promo_body">«ថ្មីៗ» រក្សាទុក 24 ម៉ោងចុងក្រោយ និងអ្វីៗដែលកំពុងរង់ចាំអ្នក។ សម័យចាស់ៗផ្លាស់ទៅ «សម័យទាំងអស់»។</string>
+    <string name="recents_promo_try">សាកល្បង «ថ្មីៗ»</string>
+    <string name="recents_promo_not_now">មិនមែនឥឡូវ</string>
+    <string name="recents_promo_switch_back">ប្ដូរវិញបានគ្រប់ពេលក្នុង ការកំណត់ → រចនាប័ទ្មទំព័រដើម</string>
+    <string name="recents_promo_switched">ទំព័រដើមឥឡូវជា «ថ្មីៗ»</string>
     <string name="component_attachment_cancel_upload">បោះបង់ការផ្ទុកឡើងនៃ %1$s</string>
     <string name="dictation_cancel_description">បោះបង់ការសរសេរតាមសំឡេង</string>
     <string name="component_composer_shell_mode">របៀប shell</string>

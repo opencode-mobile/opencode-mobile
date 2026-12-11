@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Սպասում է ձեր պատասխանին · մնում է Վերջիններում</string>
     <string name="recents_removed_snackbar">Հեռացվեց «%1$s»</string>
     <string name="recents_undo">Հետարկել</string>
+    <string name="recents_promo_title">Գլխավոր էջ՝ միայն վերջինը</string>
+    <string name="recents_promo_body">«Վերջինները» պահում է վերջին 24 ժամը և այն ամենը, ինչ սպասում է ձեզ։ Ավելի հին նիստերը տեղափոխվում են «Բոլոր նիստերը»։</string>
+    <string name="recents_promo_try">Փորձել «Վերջինները»</string>
+    <string name="recents_promo_not_now">Ոչ հիմա</string>
+    <string name="recents_promo_switch_back">Վերադարձեք ցանկացած պահի՝ Կարգավորումներ → Գլխավոր էջի ոճ</string>
+    <string name="recents_promo_switched">Գլխավոր էջն այժմ «Վերջինները» է</string>
     <string name="component_attachment_cancel_upload">Չեղարկել %1$s-ի վերբեռնումը</string>
     <string name="dictation_cancel_description">Չեղարկել թելադրումը</string>
     <string name="component_composer_shell_mode">Shell ռեժիմ</string>

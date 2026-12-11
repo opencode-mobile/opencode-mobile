@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Réponse requise · reste dans Récentes</string>
     <string name="recents_removed_snackbar">« %1$s » retirée</string>
     <string name="recents_undo">Annuler</string>
+    <string name="recents_promo_title">L’accueil, rien que le récent</string>
+    <string name="recents_promo_body">Récentes garde les dernières 24 heures et tout ce qui vous attend. Les sessions plus anciennes passent dans Toutes les sessions.</string>
+    <string name="recents_promo_try">Essayer Récentes</string>
+    <string name="recents_promo_not_now">Plus tard</string>
+    <string name="recents_promo_switch_back">Revenez quand vous voulez dans Paramètres → Style de l’accueil</string>
+    <string name="recents_promo_switched">L’accueil affiche désormais Récentes</string>
     <string name="component_attachment_cancel_upload">Annuler l’envoi de %1$s</string>
     <string name="dictation_cancel_description">Annuler la dictée</string>
     <string name="component_composer_shell_mode">Mode shell</string>

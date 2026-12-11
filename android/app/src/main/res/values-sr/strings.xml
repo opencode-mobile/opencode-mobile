@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Чека унос · остаје у „Недавно“</string>
     <string name="recents_removed_snackbar">Уклоњено: „%1$s“</string>
     <string name="recents_undo">Поништи</string>
+    <string name="recents_promo_title">Почетни екран, само недавно</string>
+    <string name="recents_promo_body">„Недавно“ чува последња 24 сата и све што чека на вас. Старије сесије прелазе у „Све сесије“.</string>
+    <string name="recents_promo_try">Испробај „Недавно“</string>
+    <string name="recents_promo_not_now">Не сада</string>
+    <string name="recents_promo_switch_back">Вратите се било када у Подешавања → Стил почетног екрана</string>
+    <string name="recents_promo_switched">Почетни екран је сада „Недавно“</string>
     <string name="component_attachment_cancel_upload">Откажи отпремање датотеке %1$s</string>
     <string name="dictation_cancel_description">Откажи диктирање</string>
     <string name="component_composer_shell_mode">Shell режим</string>

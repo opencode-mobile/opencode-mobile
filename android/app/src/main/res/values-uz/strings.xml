@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Javob kutilmoqda · “So‘nggi”da qoladi</string>
     <string name="recents_removed_snackbar">“%1$s” olib tashlandi</string>
     <string name="recents_undo">Bekor qilish</string>
+    <string name="recents_promo_title">Bosh ekran, faqat so‘nggilari</string>
+    <string name="recents_promo_body">“So‘nggi” oxirgi 24 soat va sizni kutayotgan hamma narsani saqlaydi. Eskiroq seanslar “Barcha seanslar”ga o‘tadi.</string>
+    <string name="recents_promo_try">“So‘nggi”ni sinab ko‘ring</string>
+    <string name="recents_promo_not_now">Hozir emas</string>
+    <string name="recents_promo_switch_back">Istalgan vaqtda Sozlamalar → Bosh ekran uslubi orqali qaytaring</string>
+    <string name="recents_promo_switched">Bosh ekran endi “So‘nggi”</string>
     <string name="component_attachment_cancel_upload">%1$s yuklanishini bekor qilish</string>
     <string name="dictation_cancel_description">Ovozli kiritishni bekor qilish</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">इनपुट चाहिन्छ · “हालैका” मा रहन्छ</string>
     <string name="recents_removed_snackbar">“%1$s” हटाइयो</string>
     <string name="recents_undo">पूर्ववत गर्नुहोस्</string>
+    <string name="recents_promo_title">होम, हालैका मात्र</string>
+    <string name="recents_promo_body">“हालैका” ले पछिल्लो 24 घण्टा र तपाईंलाई पर्खिरहेका सबै कुरा राख्छ। पुराना सत्रहरू “सबै सत्रहरू” मा सर्छन्।</string>
+    <string name="recents_promo_try">“हालैका” प्रयोग गरी हेर्नुहोस्</string>
+    <string name="recents_promo_not_now">अहिले होइन</string>
+    <string name="recents_promo_switch_back">जुनसुकै बेला सेटिङहरू → होमको शैली मा फर्कनुहोस्</string>
+    <string name="recents_promo_switched">होम अब “हालैका” छ</string>
     <string name="component_attachment_cancel_upload">%1$s को अपलोड रद्द गर्नुहोस्</string>
     <string name="dictation_cancel_description">डिक्टेसन रद्द गर्नुहोस्</string>
     <string name="component_composer_shell_mode">शेल मोड</string>

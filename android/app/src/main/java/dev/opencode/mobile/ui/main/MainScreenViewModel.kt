@@ -27,6 +27,7 @@ import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
 import dev.opencode.mobile.domain.home.RecentsActiveReason
+import dev.opencode.mobile.domain.home.RecentsPromoPolicy
 import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.IdlePermissionLiveStore
@@ -263,6 +264,10 @@ class MainScreenViewModel
                 onProbed = archivedMenuRegion::recheck,
                 now = { clock() },
                 onChange = { list ->
+                    if (list.content is MainScreenUiState.Loaded) {
+                        // A fresh install's first loaded Home lines the Recents promo up for the next launch.
+                        HomeDisplayPreferences.noteHomeLoadedForRecentsPromo()
+                    }
                     _uiState.update {
                         it.copy(
                             content = list.content,
@@ -723,8 +728,47 @@ class MainScreenViewModel
             val snackbar = _uiState.value.snackbar?.takeIf { it.id == snackbarId } ?: return
             when (val action = snackbar.action) {
                 is HomeSnackbarAction.UndoRecentsRemoval -> recentsRegion.undo(action.undo)
+                HomeSnackbarAction.UndoTryRecents -> HomeDisplayPreferences.updateHomeStyle(HomeStyle.TimeLadder)
                 null -> Unit
             }
+        }
+
+        /**
+         * Home is the visible, idle screen after it settled. Shows the Recents promo (#1238) once,
+         * unless What's new had notes for this launch. Marked done the moment it shows.
+         */
+        fun onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch: Boolean) {
+            if (_uiState.value.recentsPromoVisible) return
+            val state = HomeDisplayPreferences.recentsPromo ?: return
+            val show =
+                RecentsPromoPolicy.shouldShow(
+                    state = state,
+                    pendingAtLaunch = HomeDisplayPreferences.recentsPromoPendingAtLaunch,
+                    homeStyle = HomeDisplayPreferences.homeStyle,
+                    listLoaded = content is MainScreenUiState.Loaded,
+                    homeIdle = true,
+                    whatsNewOfferedThisLaunch = whatsNewOfferedThisLaunch,
+                )
+            if (!show) return
+            HomeDisplayPreferences.finishRecentsPromo()
+            _uiState.update { it.copy(recentsPromoVisible = true) }
+        }
+
+        /** Try Recents: switch Home and offer Undo. */
+        fun tryRecentsFromPromo() {
+            _uiState.update { it.copy(recentsPromoVisible = false) }
+            HomeDisplayPreferences.updateHomeStyle(HomeStyle.Recents)
+            setSnackbar(
+                HomeSnackbar(
+                    text = UiText.resource(R.string.recents_promo_switched),
+                    action = HomeSnackbarAction.UndoTryRecents,
+                ),
+            )
+        }
+
+        /** Not now, swipe down, or a tap outside. */
+        fun dismissRecentsPromo() {
+            _uiState.update { it.copy(recentsPromoVisible = false) }
         }
 
         /** Home opened [sessionId]; a session removed from Recents comes back (#1217). */
@@ -1022,6 +1066,8 @@ data class HomeUiState(
     val paging: HomeSessionPagingState = HomeSessionPagingState(),
     val revealNewestToken: Int = 0,
     val pendingScopeRequest: HomeScopeRequest? = null,
+    /** The one-time sheet inviting the day-by-day Home to try Recents (#1238). */
+    val recentsPromoVisible: Boolean = false,
 )
 
 /** Home's paging: which scope loads more now, and which observed directories have more. */
@@ -1057,6 +1103,11 @@ sealed interface HomeSnackbarAction {
     data class UndoRecentsRemoval(
         val undo: RecentsRemovalUndo,
     ) : HomeSnackbarAction {
+        override val label: UiText get() = UiText.resource(R.string.recents_undo)
+    }
+
+    /** Goes back to the day-by-day Home after Try Recents on the promo sheet. */
+    data object UndoTryRecents : HomeSnackbarAction {
         override val label: UiText get() = UiText.resource(R.string.recents_undo)
     }
 }

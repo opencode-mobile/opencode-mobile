@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.opencode.mobile.domain.home.RecentWindow
+import dev.opencode.mobile.domain.home.RecentsPromoPolicy
+import dev.opencode.mobile.domain.home.RecentsPromoState
 
 /** How Home draws a session row (#803): two compact lines, or the three-line row from #798. */
 enum class HomeSessionRowStyle(
@@ -51,6 +53,7 @@ object HomeDisplayPreferences {
     private const val KEY_SHOWS_WORKTREES = "shows_worktrees"
     private const val KEY_SESSION_ROW_STYLE = "session_row_style"
     private const val KEY_HOME_STYLE = "home_style"
+    private const val KEY_RECENTS_PROMO = "recents_promo"
 
     /** When true, replace remote `/Users/…` or `/home/…` with `~` in path labels. */
     var hideUserDirectoryPrefix: Boolean by mutableStateOf(true)
@@ -60,6 +63,14 @@ object HomeDisplayPreferences {
         private set
 
     var homeStyle: HomeStyle by mutableStateOf(HomeStyle.DEFAULT)
+        private set
+
+    /** The one-time Recents promo (#1238); null until [resolveRecentsPromo] runs at launch. */
+    var recentsPromo: RecentsPromoState? = null
+        private set
+
+    /** The promo was pending when this launch resolved it, so it may show in this process. */
+    var recentsPromoPendingAtLaunch: Boolean = false
         private set
 
     /**
@@ -94,6 +105,8 @@ object HomeDisplayPreferences {
             prefs.edit().putInt(KEY_RECENT_WINDOW_HOURS, recentWindowHours).apply()
         }
         homeStyle = HomeStyle.fromWire(prefs.getString(KEY_HOME_STYLE, null)) ?: HomeStyle.DEFAULT
+        recentsPromo = RecentsPromoState.fromWire(prefs.getString(KEY_RECENTS_PROMO, null))
+        recentsPromoPendingAtLaunch = false
         showsWorktrees = prefs.getBoolean(KEY_SHOWS_WORKTREES, true)
         sessionRowStyle = HomeSessionRowStyle.fromWire(prefs.getString(KEY_SESSION_ROW_STYLE, null)) ?: HomeSessionRowStyle.DEFAULT
     }
@@ -103,9 +116,44 @@ object HomeDisplayPreferences {
         prefs()?.edit()?.putString(KEY_SESSION_ROW_STYLE, value.wireValue)?.apply()
     }
 
+    /** Any Home style choice, from Settings or the promo, also ends the Recents promo. */
     fun updateHomeStyle(value: HomeStyle) {
         homeStyle = value
         prefs()?.edit()?.putString(KEY_HOME_STYLE, value.wireValue)?.apply()
+        finishRecentsPromo()
+    }
+
+    /**
+     * Once per launch, and after Clear All Data. [existingInstall] is the app root's signal: past
+     * App onboarding or with a saved server.
+     */
+    fun resolveRecentsPromo(existingInstall: Boolean) {
+        val state =
+            RecentsPromoPolicy.resolve(
+                stored = recentsPromo,
+                existingInstall = existingInstall,
+                homeStyleChosen = prefs()?.contains(KEY_HOME_STYLE) == true,
+            )
+        storeRecentsPromo(state)
+        recentsPromoPendingAtLaunch = state == RecentsPromoState.Pending
+    }
+
+    /** Home showed a loaded list. */
+    fun noteHomeLoadedForRecentsPromo() {
+        val current = recentsPromo ?: return
+        val next = RecentsPromoPolicy.afterHomeLoaded(current)
+        if (next != current) storeRecentsPromo(next)
+    }
+
+    /** The sheet is on screen, or a Home style was chosen: never offer it again. */
+    fun finishRecentsPromo() {
+        if (recentsPromo == RecentsPromoState.Done) return
+        storeRecentsPromo(RecentsPromoState.Done)
+    }
+
+    private fun storeRecentsPromo(state: RecentsPromoState) {
+        recentsPromo = state
+        prefs()?.edit()?.putString(KEY_RECENTS_PROMO, state.wireValue)?.apply()
     }
 
     fun updateShowsWorktrees(value: Boolean) {
@@ -151,7 +199,10 @@ object HomeDisplayPreferences {
             ?.remove(KEY_SHOWS_WORKTREES)
             ?.remove(KEY_SESSION_ROW_STYLE)
             ?.remove(KEY_HOME_STYLE)
+            ?.remove(KEY_RECENTS_PROMO)
             ?.apply()
+        recentsPromo = null
+        recentsPromoPendingAtLaunch = false
         hideUserDirectoryPrefix = true
         showsWorktrees = true
         sessionRowStyle = HomeSessionRowStyle.DEFAULT

@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Așteaptă răspuns · rămâne în Recente</string>
     <string name="recents_removed_snackbar">„%1$s” a fost eliminată</string>
     <string name="recents_undo">Anulează</string>
+    <string name="recents_promo_title">Ecranul principal, doar ce e recent</string>
+    <string name="recents_promo_body">„Recente” păstrează ultimele 24 de ore și tot ce te așteaptă. Sesiunile mai vechi trec în „Toate sesiunile”.</string>
+    <string name="recents_promo_try">Încearcă Recente</string>
+    <string name="recents_promo_not_now">Nu acum</string>
+    <string name="recents_promo_switch_back">Revii oricând din Setări → Stilul ecranului principal</string>
+    <string name="recents_promo_switched">Ecranul principal e acum Recente</string>
     <string name="component_attachment_cancel_upload">Anulează încărcarea %1$s</string>
     <string name="dictation_cancel_description">Anulează dictarea</string>
     <string name="component_composer_shell_mode">Mod shell</string>

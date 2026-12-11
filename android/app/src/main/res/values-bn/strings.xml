@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">ইনপুট প্রয়োজন · সাম্প্রতিকে থাকবে</string>
     <string name="recents_removed_snackbar">“%1$s” সরানো হয়েছে</string>
     <string name="recents_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="recents_promo_title">হোম, শুধু সাম্প্রতিকগুলো</string>
+    <string name="recents_promo_body">“সাম্প্রতিক” গত 24 ঘণ্টা আর আপনার অপেক্ষায় থাকা সবকিছু রাখে। পুরোনো সেশন “সব সেশন”-এ চলে যায়।</string>
+    <string name="recents_promo_try">“সাম্প্রতিক” ব্যবহার করে দেখুন</string>
+    <string name="recents_promo_not_now">এখন নয়</string>
+    <string name="recents_promo_switch_back">যেকোনো সময় সেটিংস → হোমের ধরন থেকে ফিরে যান</string>
+    <string name="recents_promo_switched">হোম এখন “সাম্প্রতিক”</string>
     <string name="component_attachment_cancel_upload">%1$s আপলোড বাতিল করুন</string>
     <string name="dictation_cancel_description">ডিক্টেশন বাতিল করুন</string>
     <string name="component_composer_shell_mode">shell মোড</string>

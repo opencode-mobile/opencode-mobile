@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Čeká na vstup · zůstává v Nedávných</string>
     <string name="recents_removed_snackbar">Odebráno: „%1$s“</string>
     <string name="recents_undo">Vrátit zpět</string>
+    <string name="recents_promo_title">Domovská obrazovka jen s tím nedávným</string>
+    <string name="recents_promo_body">„Nedávné“ ukazují posledních 24 hodin a vše, co na vás čeká. Starší relace se přesunou do „Všech relací“.</string>
+    <string name="recents_promo_try">Vyzkoušet Nedávné</string>
+    <string name="recents_promo_not_now">Teď ne</string>
+    <string name="recents_promo_switch_back">Vrátit to můžete kdykoli v Nastavení → Styl domovské obrazovky</string>
+    <string name="recents_promo_switched">Domovská obrazovka teď ukazuje Nedávné</string>
     <string name="component_attachment_cancel_upload">Zrušit nahrávání souboru %1$s</string>
     <string name="dictation_cancel_description">Zrušit diktování</string>
     <string name="component_composer_shell_mode">Režim shellu</string>

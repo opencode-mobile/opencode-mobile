@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Čeka unos · ostaje u „Nedavno”</string>
     <string name="recents_removed_snackbar">Uklonjeno: „%1$s”</string>
     <string name="recents_undo">Poništi</string>
+    <string name="recents_promo_title">Početni zaslon, samo ono nedavno</string>
+    <string name="recents_promo_body">„Nedavno” čuva posljednja 24 sata i sve što te čeka. Starije sesije prelaze u „Sve sesije”.</string>
+    <string name="recents_promo_try">Isprobaj „Nedavno”</string>
+    <string name="recents_promo_not_now">Ne sada</string>
+    <string name="recents_promo_switch_back">Vrati se bilo kada u Postavke → Stil početnog zaslona</string>
+    <string name="recents_promo_switched">Početni zaslon sada je „Nedavno”</string>
     <string name="component_attachment_cancel_upload">Otkaži prijenos datoteke %1$s</string>
     <string name="dictation_cancel_description">Otkaži diktiranje</string>
     <string name="component_composer_shell_mode">Shell način</string>

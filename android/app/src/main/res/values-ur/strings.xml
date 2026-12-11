@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">ان پٹ درکار ہے · حالیہ میں رہے گا</string>
     <string name="recents_removed_snackbar">“%1$s” ہٹا دیا گیا</string>
     <string name="recents_undo">کالعدم کریں</string>
+    <string name="recents_promo_title">ہوم، صرف حالیہ</string>
+    <string name="recents_promo_body">«حالیہ» میں پچھلے 24 گھنٹے اور ہر وہ چیز رہتی ہے جو آپ کی منتظر ہو۔ پرانے سیشنز «تمام سیشنز» میں چلے جاتے ہیں۔</string>
+    <string name="recents_promo_try">«حالیہ» آزمائیں</string>
+    <string name="recents_promo_not_now">ابھی نہیں</string>
+    <string name="recents_promo_switch_back">کبھی بھی ترتیبات ← ہوم کا انداز سے واپس جائیں</string>
+    <string name="recents_promo_switched">ہوم اب «حالیہ» ہے</string>
     <string name="component_attachment_cancel_upload">%1$s کا اپ لوڈ منسوخ کریں</string>
     <string name="dictation_cancel_description">ڈکٹیشن منسوخ کریں</string>
     <string name="component_composer_shell_mode">shell موڈ</string>

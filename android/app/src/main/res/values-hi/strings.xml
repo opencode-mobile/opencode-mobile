@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">इनपुट चाहिए · “हाल के” में रहेगा</string>
     <string name="recents_removed_snackbar">“%1$s” हटाया गया</string>
     <string name="recents_undo">पूर्ववत</string>
+    <string name="recents_promo_title">होम, सिर्फ़ हाल का</string>
+    <string name="recents_promo_body">“हाल के” में पिछले 24 घंटे और वह सब रहता है जो आपका इंतज़ार कर रहा है। पुराने सेशन “सभी सेशन” में चले जाते हैं।</string>
+    <string name="recents_promo_try">“हाल के” आज़माएँ</string>
+    <string name="recents_promo_not_now">अभी नहीं</string>
+    <string name="recents_promo_switch_back">कभी भी सेटिंग्स → होम की शैली में वापस बदलें</string>
+    <string name="recents_promo_switched">होम अब “हाल के” है</string>
     <string name="component_attachment_cancel_upload">%1$s का अपलोड रद्द करें</string>
     <string name="dictation_cancel_description">डिक्टेशन रद्द करें</string>
     <string name="component_composer_shell_mode">शेल मोड</string>

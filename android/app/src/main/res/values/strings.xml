@@ -1996,6 +1996,18 @@
     <string name="recents_stays_needs_input">Needs input · stays in Recents</string>
     <string name="recents_removed_snackbar">Removed “%1$s”</string>
     <string name="recents_undo">Undo</string>
+    <!-- Title of the one-time sheet that invites people to try the Recents Home style. -->
+    <string name="recents_promo_title">Home, but only what’s recent</string>
+    <!-- Body of the Recents promo sheet. Recents and All sessions are screen names. -->
+    <string name="recents_promo_body">Recents keeps the last 24 hours and anything that needs you. Older sessions move to All sessions.</string>
+    <!-- Primary button on the Recents promo sheet; switches Home to the Recents style. -->
+    <string name="recents_promo_try">Try Recents</string>
+    <!-- Secondary button on the Recents promo sheet; closes it for good. -->
+    <string name="recents_promo_not_now">Not now</string>
+    <!-- Hint under the Recents promo sheet's buttons. -->
+    <string name="recents_promo_switch_back">Switch back anytime in Settings → Home style</string>
+    <!-- Snackbar after Try Recents on the promo sheet; its button is Undo. -->
+    <string name="recents_promo_switched">Home is now Recents</string>
     <!-- %1$s is the file name. -->
     <string name="component_attachment_cancel_upload">Cancel upload of %1$s</string>
     <string name="dictation_cancel_description">Cancel dictation</string>
