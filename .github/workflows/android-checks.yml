@@ -3,6 +3,9 @@ name: Android Checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Lint-only safety net on main: see the *-lint-main job.
+  push:
+    branches: [main]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -12,7 +15,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push to main lints everything an older one would have.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   changes:
@@ -54,12 +58,14 @@ jobs:
         run: python3 .github/scripts/changed-paths.py
 
   android-checks:
-    # The required check: VERSION, unit tests and the screenshot compile. Android
-    # Lint gates here only in the merge queue; on pull requests it runs in
-    # android-lint below so the required check stops waiting on it.
+    # The required check. Pull requests and manual runs: unit tests and Android
+    # Lint in one Gradle run, so the app compiles once, then the screenshot
+    # compile. The merge queue skips lint: each pull request already passed it
+    # against main, and android-lint-main catches a break from combining them.
+    # Hex Code's modules run in hexcode-android-checks.yml, not here.
     # Self-hosted runner: never run pull requests from forks.
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) }}
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) && github.event_name != 'push' }}
     runs-on: [self-hosted, Linux, X64, android]
     timeout-minutes: 30
     defaults:
@@ -79,29 +85,29 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # The self-hosted runner keeps ~/.gradle between jobs, so setup-gradle never
-      # restores it and saving it to the Actions cache only costs time.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
           cache-disabled: true
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
 
+      # Lint errors fail the job; warnings only report. --continue lets lint
+      # report even when a unit test fails.
+      - name: Run unit tests and Android Lint
+        if: github.event_name != 'merge_group'
+        run: >-
+          ./gradlew testDebugUnitTest :test-guard:test lintDebug --continue --stacktrace
+          -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
+          -x :hexcode:lintDebug -x :voice-engine:lintDebug
+
       - name: Run unit tests
+        if: github.event_name == 'merge_group'
         run: >-
           ./gradlew testDebugUnitTest :test-guard:test --stacktrace
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
-
-      # Lint errors keep a change out of main: the merge queue runs lint inside this
-      # required job. Pull requests get the same lint from android-lint instead.
-      # Hex Code's modules run in hexcode-android-checks.yml, not here.
-      - name: Run Android Lint
-        if: github.event_name == 'merge_group'
-        run: >-
-          ./gradlew lintDebug --continue --stacktrace
-          -x :hexcode:lintDebug -x :voice-engine:lintDebug
 
       # Paparazzi 2 needs a Java 21 Gradle JVM; compile :screenshot so the
       # throwaway snapshot module cannot silently fall behind the app again.
@@ -117,16 +123,50 @@ jobs:
           JAVA_HOME: ${{ steps.jdk21.outputs.path }}
         run: ./gradlew :screenshot:compileDebugKotlin --stacktrace
 
-  android-lint:
-    # Lint and ktlint for pull requests and manual runs, kept out of the required
-    # android-checks job. `needs` orders it after android-checks: the single
-    # self-hosted Android runner takes one job at a time, so the required check
-    # finishes first. It still runs when android-checks fails, and is skipped
-    # whenever android-checks is (no relevant change, draft, fork).
-    # Not a required check: lint errors show here as a failure and then block
-    # the change in the merge queue, where android-checks runs lint.
+  android-ktlint:
+    # Pre-existing style debt: report-only, never a required check. Runs after
+    # android-checks because the single self-hosted Android runner takes one job
+    # at a time; skipped whenever android-checks is (no relevant change, draft,
+    # fork) and in the merge queue.
     needs: android-checks
-    if: ${{ !cancelled() && needs.android-checks.result != 'skipped' && github.event_name != 'merge_group' }}
+    if: ${{ !cancelled() && needs.android-checks.result != 'skipped' && github.event_name != 'merge_group' && github.event_name != 'push' }}
+    runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
+        working-directory: .
+        run: ./scripts/ensure-android-platform.sh 37.1
+
+      - name: Run ktlint
+        continue-on-error: true
+        run: >-
+          ./gradlew ktlintCheck --continue --stacktrace
+          -x :hexcode:ktlintCheck -x :voice-engine:ktlintCheck
+
+  android-lint-main:
+    # Not a required check. Pushes to main run only Android Lint, to catch a lint
+    # break from pull requests that each passed alone. Lint analysis is
+    # build-cacheable, so this is usually quick after the pull request ran it.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) && github.event_name == 'push' }}
     runs-on: [self-hosted, Linux, X64, android]
     timeout-minutes: 30
     defaults:
@@ -146,20 +186,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
           cache-disabled: true
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
 
-      # Pre-existing style debt; keep visible but do not block PR merge yet.
-      - name: Run ktlint
-        continue-on-error: true
-        run: >-
-          ./gradlew ktlintCheck --continue --stacktrace
-          -x :hexcode:ktlintCheck -x :voice-engine:ktlintCheck
-
-      # Lint errors fail the job; warnings only report. A separate step, so a
-      # ktlint failure above cannot stop Gradle before lint runs.
       - name: Run Android Lint
         run: >-
           ./gradlew lintDebug --continue --stacktrace
