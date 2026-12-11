@@ -313,10 +313,21 @@ final class SessionChatLongUserMessageRowHeightTests: XCTestCase {
             window.rootViewController = nil
         }
 
-        for _ in 0 ..< 4 {
+        // Lay out until the row exists and its height holds across passes, instead of four fixed
+        // 150 ms spins. The ceiling only bounds a layout that never settles.
+        func rowHeight() -> CGFloat? {
+            Self.hostCells(in: host.view).first { $0.itemID == row.id }?.frame.height
+        }
+        var previous: CGFloat?
+        var stablePasses = 0
+        let deadline = Date().addingTimeInterval(5)
+        while stablePasses < 2, Date() < deadline {
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            let height = rowHeight()
+            stablePasses = height != nil && height == previous ? stablePasses + 1 : 0
+            previous = height
         }
 
         let cell = try XCTUnwrap(Self.hostCells(in: host.view).first { $0.itemID == row.id })
