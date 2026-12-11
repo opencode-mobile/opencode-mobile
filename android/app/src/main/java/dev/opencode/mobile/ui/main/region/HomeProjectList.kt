@@ -575,6 +575,8 @@ internal class HomeProjectList(
         baseUrl: String,
         id: String,
         isCurrent: () -> Boolean,
+        /** Runs in the same step as the paint, with no suspension between, so both land in one frame. */
+        beforePaint: () -> Unit = {},
     ) {
         invalidateLoads()
         val worktrees = connectionProfileStore.addedWorktreesForProfile(id, baseUrl)
@@ -588,10 +590,12 @@ internal class HomeProjectList(
         resetLoads()
         probeWaitsOnAddressCheck = false
         if (sections.isEmpty()) {
+            beforePaint()
             content = MainScreenUiState.Empty()
             return
         }
         awaitServer(sections.filterNot { it.sessionsFromCache }.map { it.worktree })
+        beforePaint()
         content =
             MainScreenUiState.Loaded(
                 sections = sections,

@@ -26,8 +26,12 @@ internal class HomeServers(
     private val connectionSessionCoordinator: ConnectionSessionCoordinator,
     private val currentProfile: () -> ConnectionProfile?,
     private val scope: CoroutineScope,
-    /** The switch to [target] began; [generation] identifies it for [isCurrent]. */
-    private val onSwitchStarted: (target: ConnectionProfile, generation: Int) -> Unit,
+    /**
+     * The switch to [target] began; [generation] identifies it for [isCurrent]. The facade calls
+     * [showTarget] in the same step as it paints the target's rows, so the title and the rows
+     * change together.
+     */
+    private val onSwitchStarted: (target: ConnectionProfile, generation: Int, showTarget: () -> Unit) -> Unit,
     /** A switch failed or did not stick; Home reloads from the server that is actually active. */
     private val onSwitchAbandoned: () -> Unit,
     /** Reports every chrome change synchronously, in the same call as the write. */
@@ -77,16 +81,20 @@ internal class HomeServers(
         val target = chrome.others.firstOrNull { it.id == id } ?: return
         pendingId = id
         val generation = ++this.generation
-        setState(
-            chrome.copy(
-                title = UiText.verbatim(target.displayName),
-                isSwitcher = true,
-                active = target,
-                others = (listOfNotNull(chrome.active) + chrome.others).filter { it.id != id },
-                sheetVisible = false,
-            ),
-        )
-        onSwitchStarted(target, generation)
+        // The sheet closes now; the title moves with the target's rows, never ahead of them.
+        setState(chrome.copy(sheetVisible = false))
+        onSwitchStarted(target, generation) {
+            if (!isCurrent(generation, id)) return@onSwitchStarted
+            val current = _state.value
+            setState(
+                current.copy(
+                    title = UiText.verbatim(target.displayName),
+                    isSwitcher = true,
+                    active = target,
+                    others = (listOfNotNull(chrome.active) + chrome.others).filter { it.id != id },
+                ),
+            )
+        }
         scope.launch {
             val landed =
                 try {

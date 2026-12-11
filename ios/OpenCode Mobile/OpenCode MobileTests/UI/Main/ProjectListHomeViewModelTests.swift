@@ -578,6 +578,64 @@ struct ProjectListHomeViewModelTests {
         #expect(await eventually { viewModel.uiState.projects.map(\.key) == ["prj_active"] })
     }
 
+    @Test func aSwitchPaintsTheTargetsTitleAndRecentsRemovalsWithItsCachedRows() async {
+        // Both servers have the same path saved; the other one has cached sessions, one of them
+        // removed from Recents.
+        let store = InMemorySessionCacheStore()
+        func cache(_ profileID: String) -> DefaultSessionCache {
+            DefaultSessionCache(
+                store: store,
+                connectionIdProvider: { profileID },
+                debounceMilliseconds: 0,
+                activityDebounceMilliseconds: 0
+            )
+        }
+        let now: Int64 = 10_000_000
+        func session(_ id: String) -> Session {
+            Session(id: id, title: id, slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: now - 60000)
+        }
+        await cache("profile-other").rememberSessions(worktree: "/repo", sessions: [session("o1"), session("o2")])
+        var seeded = false
+        for _ in 0 ..< 100 where !seeded {
+            seeded = await cache("profile-other").seedSessions(worktree: "/repo", connectionID: "profile-other")?.count == 2
+            if !seeded { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        #expect(seeded)
+        let persistence = InMemoryRecentsRemovalPersistence()
+        persistence.save([RecentsRemoval(sessionId: "o2", updatedAtMs: now - 60000, removedAtMs: now - 30000)], profileKey: "profile-other")
+
+        var active = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "")
+        active.id = "profile-active"
+        var other = ConnectionProfile(baseURL: "http://192.168.1.2:4096/", username: "opencode", password: "")
+        other.id = "profile-other"
+        let profileStore = FakeConnectionProfileStore(
+            initial: ["/repo"],
+            activeProfile: active,
+            profiles: [active, other]
+        )
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            connectionProfileStore: profileStore,
+            sessionCache: cache("profile-active"),
+            initialProfile: active,
+            recentsRemovalStore: RecentsRemovalStore(persistence: persistence),
+            nowEpochMs: { now }
+        )
+        await viewModel.refresh()
+        await viewModel.refreshServersChrome()
+
+        // The cached paint lands while the server still binds (about 100 ms on a device).
+        profileStore.holdApply()
+        viewModel.switchProfile(id: other.id)
+        // The title stays until the target's rows paint, then both change in one step.
+        #expect(viewModel.uiState.servers.active?.id == active.id)
+        #expect(viewModel.uiState.servers.sheetVisible == false)
+        #expect(await eventually { homeSession(viewModel, id: "o1") != nil })
+        #expect(viewModel.uiState.servers.active?.id == other.id)
+        #expect(viewModel.uiState.recentsRemovals["o2"] != nil)
+        profileStore.releaseApply()
+    }
+
     @Test func branchesOfWorktreesFoundAfterTheRefreshShowWithoutAPullToRefresh() async {
         // v2: the first inventory knows only the main checkout; the next one (after
         // POST /api/worktree/refresh) adds two worktrees while branch loads are still in flight.

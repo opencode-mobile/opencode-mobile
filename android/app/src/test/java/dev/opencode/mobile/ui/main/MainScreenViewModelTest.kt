@@ -85,6 +85,7 @@ import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListLocationPart
 import dev.opencode.mobile.ui.components.SessionListScrollPin
 import dev.opencode.mobile.ui.components.SessionListStatus
+import dev.opencode.mobile.ui.components.visibleForFilter
 import dev.opencode.mobile.ui.text.english
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -200,6 +201,121 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun switchProfile_everyFrameShowsTheTargetServersRecents() =
+        runTest(testDispatcher) {
+            val now = 10_000_000L
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            // A lists two folders, B one of them: two machines with the same checkout.
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/r/tool", "/r/app"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/r/app"))
+            store.applyProfile("a")
+            fun session(
+                id: String,
+                directory: String,
+            ) = Session(id = id, title = id, directory = directory, updatedAtEpochMs = now - 60_000L)
+            val byProfile =
+                mapOf(
+                    "a" to mapOf("/r/app" to listOf(session("a1", "/r/app"), session("a2", "/r/app")), "/r/tool" to listOf(session("a3", "/r/tool"))),
+                    "b" to mapOf("/r/app" to listOf(session("b1", "/r/app"), session("b2", "/r/app"), session("b3", "/r/app"))),
+                )
+            // The same repository resolves to the same project id on both servers.
+            val resolutions =
+                mapOf(
+                    "/r/app" to dev.opencode.mobile.domain.home.ResolvedHomePath("p-app", "/r/app", "app", isRepository = true),
+                    "/r/tool" to dev.opencode.mobile.domain.home.ResolvedHomePath("p-tool", "/r/tool", "tool", isRepository = true),
+                )
+            lateinit var coordinator: ConnectionSessionCoordinator
+            val activeId = { coordinator.currentProfile()?.id ?: "a" }
+            val sessions =
+                object : HashMap<String, List<Session>>() {
+                    override fun get(key: String): List<Session>? = byProfile.getValue(activeId())[key]
+                }
+            val removals = dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore()
+            removals.save(
+                "b",
+                listOf("b2", "b3").map { dev.opencode.mobile.domain.home.RecentsRemoval(it, updatedAtEpochMs = now - 60_000L, removedAtEpochMs = now - 30_000L) },
+            )
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    onCoordinator = { coordinator = it },
+                    sessionRepository = FakeSessionRepository(sessions),
+                    projectRepository =
+                        FakeProjectRepository(
+                            projectsByDirectory =
+                                resolutions.mapValues { (path, resolved) ->
+                                    Project(id = resolved.projectId, worktree = path, displayName = resolved.name.orEmpty(), isRepository = true)
+                                },
+                        ),
+                    recentsRemovalStore = removals,
+                    switchClearsLiveStores = true,
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(worktree: String): List<Session>? = byProfile.getValue(activeId())[worktree]
+
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = byProfile.getValue(connectionId)[worktree]
+
+                            override suspend fun seedProjectResolution(
+                                worktree: String,
+                                connectionId: String?,
+                            ): dev.opencode.mobile.domain.home.ResolvedHomePath? = resolutions[worktree]
+                        },
+                ).apply { clock = { now } }
+            advanceUntilIdle()
+            // Home's scope as MainScreen keeps it: one selection per server, resolved against each frame's tabs.
+            val selected = mutableMapOf<String, String>()
+            val text = dev.opencode.mobile.ui.text.EnglishStrings
+            val frames = mutableListOf<String>()
+            // Dispatched, not unconfined: writes made in one step without suspending land as one
+            // frame, as they do for Compose.
+            backgroundScope.launch {
+                viewModel.uiState
+                    .map { state ->
+                        val loaded = state.content as? MainScreenUiState.Loaded ?: return@map "<${state.content::class.simpleName}>"
+                        val server = state.servers.active?.id.orEmpty()
+                        val rows = loaded.homeSessions()
+                        val chrome = homeChromeProjects(loaded.projects, rows, loaded.projectLoads)
+                        val scope =
+                            SessionListHomeChrome.resolvedFilterId(
+                                selectedId = homeScopeId(selected[server] ?: SessionListFilterTab.ALL_ID, loaded.projects),
+                                tabs = SessionListHomeChrome.filterTabs(chrome, text),
+                                worktreeTabs = SessionListHomeChrome.worktreeTabs(chrome, text),
+                            )
+                        selected[server] = scope
+                        val recent =
+                            dev.opencode.mobile.ui.components
+                                .recentsSections(rows.visibleForFilter(scope), windowHours = 12, clockEpochMs = now, removedIds = state.recents.removedIds)
+                                .flatMap { section -> section.items.map { it.id } }
+                                .sorted()
+                        "${(state.servers.title as UiText.Verbatim).value} $scope ${recent.joinToString(",")}"
+                    }.distinctUntilChanged()
+                    .collect { frames += it }
+            }
+            runCurrent()
+
+            // The cached paint lands while the server still binds (about 100 ms on a device).
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+            viewModel.switchProfile("b")
+            runCurrent()
+            assertEquals("B p-app b1", frames.last())
+            store.holdApply = null
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+            viewModel.switchProfile("a")
+            advanceUntilIdle()
+            viewModel.switchProfile("b")
+            advanceUntilIdle()
+
+            assertEquals(listOf("A all a1,a2,a3", "B p-app b1", "A all a1,a2,a3", "B p-app b1"), frames)
+        }
+
+    @Test
     fun staleHomeLoad_fromThePreviousServer_doesNotPaintOverTheNewOne() =
         runTest(testDispatcher) {
             val other = "http://192.0.2.2:4096/"
@@ -263,9 +379,15 @@ class MainScreenViewModelTest {
             store.failApply = true
             val viewModel = createViewModel(connectionProfileStore = store, initialProfile = store.profile("a"))
             advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
 
             viewModel.switchProfile("b")
+            runCurrent()
+            // B's title came with B's painted rows, before the switch failed.
             assertEquals(UiText.verbatim("B"), viewModel.uiState.value.servers.title)
+            assertEquals(listOf("/b"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+            holdBind.complete(Unit)
             advanceUntilIdle()
 
             assertEquals(UiText.verbatim("A"), viewModel.uiState.value.servers.title)
@@ -3656,11 +3778,15 @@ class MainScreenViewModelTest {
         recentsRemovalStore: dev.opencode.mobile.domain.home.RecentsRemovalStore =
             dev.opencode.mobile.domain.home
                 .InMemoryRecentsRemovalStore(),
+        /** A switch clears the live stores and restarts their sync, as the app's coordinator does. */
+        switchClearsLiveStores: Boolean = false,
     ): MainScreenViewModel {
         val activeConnectionManager = ActiveConnectionManager(connectionProfileStore, connectionProbing)
         runBlocking {
             activeConnectionManager.applyProfile(initialProfile, serverProtocol = serverProtocol)
         }
+        lateinit var liveStores: List<() -> Unit>
+        lateinit var liveSync: dev.opencode.mobile.domain.sync.SyncCoordinator
         val coordinator =
             testConnectionSessionCoordinator(
                 activeConnectionManager = activeConnectionManager,
@@ -3673,6 +3799,26 @@ class MainScreenViewModelTest {
                 httpClient = OpencodeHttpClient(json, activeConnectionManager),
                 sseHttpClient = OpencodeSseHttpClient(json, activeConnectionManager),
                 eventStream = eventStream,
+                projectionCaches =
+                    if (switchClearsLiveStores) {
+                        object : dev.opencode.mobile.domain.live.ProjectionCaches {
+                            override fun clearAll() = clearLiveProjections()
+
+                            override fun clearLiveProjections() = liveStores.forEach { it() }
+
+                            override fun bindProfile(profileId: String?) = Unit
+                        }
+                    } else {
+                        dev.opencode.mobile.domain.live.NoOpProjectionCaches
+                    },
+                syncCoordinator =
+                    if (switchClearsLiveStores) {
+                        object : dev.opencode.mobile.domain.sync.SyncCoordinator by dev.opencode.mobile.domain.sync.NoOpSyncCoordinator {
+                            override fun beginProfileSwitch(generation: Long) = liveSync.beginProfileSwitch(generation)
+                        }
+                    } else {
+                        dev.opencode.mobile.domain.sync.NoOpSyncCoordinator
+                    },
             ).also(onCoordinator)
         if (sessionStatuses.isNotEmpty()) {
             sessionRepository.statuses = sessionStatuses
@@ -3702,10 +3848,12 @@ class MainScreenViewModelTest {
                 sessionRepository,
                 eventStream,
                 liveStoreScope,
-                NoOpSessionCache,
+                if (switchClearsLiveStores) sessionCache else NoOpSessionCache,
                 coordinatorSync,
                 sessionAncestry = sessionAncestry,
             )
+        liveSync = coordinatorSync
+        liveStores = listOf(sessionLiveStore::clearCache, sessionStatusLiveStore::clearCache)
         val sessionReadyStore =
             readyStoreOverride ?: DefaultSessionReadyStore(
                 sessionStatusLiveStore,

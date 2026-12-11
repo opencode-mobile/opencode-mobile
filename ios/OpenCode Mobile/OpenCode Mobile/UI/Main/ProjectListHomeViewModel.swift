@@ -343,24 +343,37 @@ final class ProjectListHomeViewModel {
         worktrees.homeProjects = { [weak self] in self?.homeProjects ?? [] }
         servers.onChange = { [weak self] in self?.publishUiState() }
         projectList.isSwitchPending = { [weak self] in self?.servers.pendingID != nil }
-        servers.onSwitchStarted = { [weak self] target, generation in
+        servers.onSwitchStarted = { [weak self] target, generation, showTarget in
             guard let self else { return }
             // Drop the previous server's live updates immediately. Local projects paint next;
             // the connection switch and session lists catch up in the background.
             self.projectList.stopLiveObservations()
             Task { [weak self] in
                 guard let self else { return }
+                let isCurrent = { [weak self] in
+                    self?.servers.isCurrent(id: target.id, generation: generation) ?? false
+                }
+                var shown = false
+                // The title, the Recents removals and the cached rows change in one step.
+                let show = { [weak self] in
+                    shown = true
+                    self?.paintedProfileID = target.id
+                    showTarget()
+                }
                 await self.projectList.paintSwitchedServer(
                     baseURL: target.baseURL,
                     id: target.id,
-                    isCurrent: { [weak self] in
-                        self?.servers.isCurrent(id: target.id, generation: generation) ?? false
-                    }
+                    isCurrent: isCurrent,
+                    beforePaint: show
                 )
+                // A paint that stopped early still moves the title while the switch is current.
+                if !shown, isCurrent() { show() }
             }
         }
         servers.onSwitchAbandoned = { [weak self] in
             guard let self else { return }
+            // Back to the bound server's removals before its rows repaint.
+            self.paintedProfileID = nil
             self.projectList.clearProjectLoads()
             // The paint may have left the abandoned server's projects here; the reload keeps
             // whatever it finds for a path.
@@ -387,6 +400,8 @@ final class ProjectListHomeViewModel {
                     guard active?.id == pending else { return }
                     self.servers.completeSwitch()
                 }
+                // The bound server is the shown one now.
+                self.paintedProfileID = nil
                 // A switch already painted its projects; their skeletons stay until sessions arrive.
                 if !completesSwitch {
                     self.projectList.clearProjectLoads()
@@ -421,6 +436,7 @@ final class ProjectListHomeViewModel {
         })
         coordinatorRegistrations.append(connectionSessionCoordinator.onProfileCleared { [weak self] in
             Task { @MainActor in
+                self?.paintedProfileID = nil
                 self?.projectList.clearProjectLoads()
                 self?.projectList.stopLiveObservations()
                 self?.worktrees.disconnect()
@@ -487,9 +503,15 @@ final class ProjectListHomeViewModel {
 
     // MARK: - Recents (#1217)
 
+    /// A switch's target once its cached rows painted, until the switch lands or fails.
+    private var paintedProfileID: String?
+
     /// Removals are kept per Connection Profile; one without an id keeps them in memory only.
+    /// They follow the server whose rows Home shows: a switch's target from its first paint,
+    /// before that server binds.
     private var recentsProfileKey: String? {
-        RecentsRemovalStore.profileKey(for: activeConnectionManager.currentProfile())
+        if let paintedProfileID { return paintedProfileID.isEmpty ? nil : paintedProfileID }
+        return RecentsRemovalStore.profileKey(for: activeConnectionManager.currentProfile())
     }
 
     /// The Recents clock for this publish: moves when the listed sessions changed since the last

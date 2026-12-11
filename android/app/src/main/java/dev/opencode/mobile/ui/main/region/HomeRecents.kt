@@ -96,6 +96,12 @@ internal class HomeRecents(
         if (next != removals) write(next)
     }
 
+    /**
+     * Loads and reports the shown profile's removals now, when it changed. A server switch calls
+     * this in the same step as its first paint, so removed sessions never show for a frame.
+     */
+    fun showProfile() = ensureProfile()
+
     /** Loads the active profile's removals when it changed since the last call. */
     private fun ensureProfile() {
         val id = profileId()
