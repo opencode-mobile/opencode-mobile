@@ -347,3 +347,8 @@ dependencies {
 
 // Every unit test runs under the network block and isolation guard (android/test-guard).
 apply(from = rootProject.file("gradle/test-guard.gradle.kts"))
+
+// Unit tests spend most of their time waiting on delays, so separate test JVMs overlap well.
+tasks.withType<Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+}
