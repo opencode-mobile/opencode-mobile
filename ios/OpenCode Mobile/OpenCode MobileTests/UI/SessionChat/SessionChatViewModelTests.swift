@@ -3581,12 +3581,10 @@ struct SessionChatViewModelTests {
         ]
         repository.emit(updated)
         await initialLoad.value
-        try? await Task.sleep(for: .milliseconds(500))
-        guard viewModel.uiState.timeline == .ready else {
-            Issue.record("Expected ready timeline")
-            return
+        let reloaded = await waitUntil {
+            viewModel.uiState.timeline == .ready && viewModel.uiState.messages.contains { $0.text == "Updated" }
         }
-        #expect(viewModel.uiState.messages.contains { $0.text == "Updated" })
+        #expect(reloaded, "Expected a ready timeline with the updated message")
     }
 
     @Test func connectionState_mapsToSessionConnectionStatus() {
