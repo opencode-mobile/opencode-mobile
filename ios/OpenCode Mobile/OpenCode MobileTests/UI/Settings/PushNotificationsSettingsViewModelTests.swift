@@ -134,6 +134,18 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(note.contains("2.4.5"))
     }
 
+    /// As on Android: a saved choice or a denied permission doesn't hide that the server lacks push.
+    @Test func serverWithoutPush_needsAnUpdateEvenWithASavedChoice() async {
+        service.offers = false
+        service.record = Self.record(level: .needsMe, accepted: true)
+        service.authorizationStatus = .denied
+        let model = model()
+        await model.load()
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.status == .serverUpdateNeeded)
+        #expect(model.state.levelsEnabled)
+    }
+
     @Test func savedChoiceTheServerRefused_needsAnUpdate() async {
         var record = Self.record(level: .needsMe, accepted: false)
         record.failure = .serverUpdateNeeded

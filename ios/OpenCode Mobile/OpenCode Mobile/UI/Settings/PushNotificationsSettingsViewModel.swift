@@ -67,14 +67,16 @@ final class PushNotificationsSettingsViewModel {
         }
         let record = await service.savedRegistration(profileID: profileID)
         var next = PushNotificationsSettingsState(level: record?.level ?? .off, isLoaded: true)
+        // Same order as Android: a server without push needs the update whatever is saved,
+        // since nothing can be delivered until then.
         if await service.serverProtocol(profileID: profileID) == .v1 {
             next.status = .requiresV2
+        } else if await service.offersPush(profileID: profileID) == false {
+            next.status = .serverUpdateNeeded
         } else if let record, record.level != .off, let reason = record.pendingReason {
             next.status = reason == .failed ? .failed : .serverUpdateNeeded
         } else if next.level != .off, await service.authorization() == .denied {
             next.status = .permissionDenied
-        } else if record == nil, await service.offersPush(profileID: profileID) == false {
-            next.status = .serverUpdateNeeded
         }
         state = next
     }
