@@ -3,12 +3,16 @@ package dev.opencode.mobile.domain.sync
 import dev.opencode.mobile.domain.event.EventStreamConnectionState
 import dev.opencode.mobile.domain.event.FakeForegroundEventStream
 import dev.opencode.mobile.domain.event.FakeWorldSignals
+import dev.opencode.mobile.domain.event.LiveConnection
+import dev.opencode.mobile.domain.event.LiveConnectionSnapshot
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.event.WorldSignal
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -277,6 +281,37 @@ class DefaultSyncCoordinatorTest {
             assertEquals(ProjectionState.Stale, env.coordinator.observe(key).first())
         }
 
+    /** #1251: the snapshot already shows the drop recovered when the drop is handled. */
+    @Test
+    fun recoveredDrop_reloadsTheProjectionsItMadeStale() =
+        runTest(dispatcher) {
+            val connection = SplitLiveConnection()
+            val coordinator =
+                DefaultSyncCoordinator(
+                    liveConnection = connection,
+                    worldSignals = FakeWorldSignals(),
+                    scope = backgroundScope,
+                    nowMs = { dispatcher.scheduler.currentTime },
+                    wait = { delay(it) },
+                )
+            runCurrent()
+            val key = ProjectionKey.SessionList("/repo")
+            val loads = AtomicInteger(0)
+            coordinator.register(key) { loads.incrementAndGet() }
+            coordinator.visible(key, true)
+            coordinator.ensureFresh(key)
+            runCurrent()
+            assertEquals(1, loads.get())
+
+            connection.connectionState.value = EventStreamConnectionState.Reconnecting
+            runCurrent()
+            connection.connectionState.value = EventStreamConnectionState.Connected
+            runCurrent()
+
+            assertEquals(2, loads.get())
+            assertEquals(ProjectionState.Fresh, coordinator.observe(key).first())
+        }
+
     @Test
     fun beginProfileSwitch_discardsInFlightLoaderFromOldGeneration() =
         runTest(dispatcher) {
@@ -362,6 +397,27 @@ class DefaultSyncCoordinatorTest {
             )
         runCurrent()
         return Env(coordinator, stream, world)
+    }
+
+    /**
+     * Connection state and snapshot move independently, so a test can hand the coordinator a
+     * drop while the snapshot still says every lease is live (the drop already recovered).
+     */
+    private class SplitLiveConnection : LiveConnection {
+        override val connectionState = MutableStateFlow(EventStreamConnectionState.Connected)
+        override val events = MutableSharedFlow<OpencodeEvent>()
+        override val snapshot =
+            MutableStateFlow(
+                LiveConnectionSnapshot(
+                    connectionState = EventStreamConnectionState.Connected,
+                    requiredTargets = listOf("api/event"),
+                    liveTargets = listOf("api/event"),
+                ),
+            )
+
+        override fun start() = Unit
+
+        override suspend fun stop() = Unit
     }
 
     private class Env(

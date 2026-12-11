@@ -258,6 +258,47 @@ struct SyncCoordinatorTests {
         #expect(states.latest == .stale)
     }
 
+    /// #1251: a drop that has already recovered (the snapshot still says catch-up is possible)
+    /// must reload the projections it made stale, whichever side the snapshot evaluation lands on.
+    @Test(arguments: [false, true])
+    func recoveredDropReloadsWhateverSideTheSnapshotEvaluationLandsOn(snapshotFirst: Bool) async {
+        let connection = ManualLiveConnection()
+        let coordinator = DefaultSyncCoordinator(
+            connection: connection,
+            worldSignals: FakeWorldSignals(),
+            eventStream: connection
+        )
+        let key = ProjectionKey.transcript(directory: "/repo", sessionID: "ses-1")
+        let loads = Locked(0)
+        let registration = coordinator.register(key: key) {
+            loads.mutate { $0 += 1 }
+        }
+        defer { coordinator.unregister(registration) }
+        coordinator.visible(key, true)
+        await coordinator.ensureFresh(key)
+        #expect(loads.value == 1)
+
+        if snapshotFirst {
+            coordinator.onCatchUpMayHaveChanged()
+            coordinator.onConnectionState(.reconnecting)
+        } else {
+            coordinator.onConnectionState(.reconnecting)
+            coordinator.onCatchUpMayHaveChanged()
+        }
+        coordinator.onConnectionState(.connected)
+        coordinator.onCatchUpMayHaveChanged()
+
+        let reloaded = await coordinatorWaitUntil { loads.value == 2 }
+        #expect(reloaded)
+        var state: ProjectionState = .stale
+        for await current in coordinator.observe(key) where current == .fresh {
+            state = current
+            break
+        }
+        #expect(state == .fresh)
+        #expect(loads.value == 2)
+    }
+
     @Test func beginProfileSwitchDiscardsInFlightLoaderFromOldGeneration() async {
         let env = CoordinatorHarness()
         let key = ProjectionKey.sessionList(directory: "/repo")
@@ -304,6 +345,23 @@ private final class CoordinatorHarness: @unchecked Sendable {
             clock: clock
         )
     }
+}
+
+/// A connection that is fully live and never emits: tests call the coordinator's handlers
+/// themselves, so they choose the exact order the collectors would have run in.
+private final class ManualLiveConnection: LiveConnection, @unchecked Sendable {
+    let connectionState: EventStreamConnectionState = .connected
+    let snapshot = LiveConnectionSnapshot(
+        connectionState: .connected,
+        requiredTargets: ["api/event"],
+        liveTargets: ["api/event"]
+    )
+
+    func snapshotUpdates() -> AsyncStream<LiveConnectionSnapshot> { AsyncStream { _ in } }
+    func connectionStateUpdates() -> AsyncStream<EventStreamConnectionState> { AsyncStream { _ in } }
+    func events() -> AsyncStream<OpencodeEvent> { AsyncStream { _ in } }
+    func start() {}
+    func stop() async {}
 }
 
 private final class StateCollector: @unchecked Sendable {

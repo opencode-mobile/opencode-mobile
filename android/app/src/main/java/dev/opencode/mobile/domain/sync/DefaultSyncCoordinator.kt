@@ -54,6 +54,9 @@ class DefaultSyncCoordinator(
     private var focused: ProjectionKey.Transcript? = null
     private var lastActivityMs = nowMs()
     private var pendingForegroundQuiet = false
+    private val catchUpLock = Any()
+
+    /** Guarded by [catchUpLock]: the connection, snapshot, and occupancy collectors run concurrently. */
     private var lastCatchUp = false
     private var lastConnected = false
     private var coalesceJob: Job? = null
@@ -71,7 +74,7 @@ class DefaultSyncCoordinator(
                     ResumeTiming.markConnected(nowMs())
                 }
                 if (lastConnected && !connected) {
-                    invalidate(null)
+                    onConnectionDropped()
                 }
                 lastConnected = connected
                 maybeResumeCatchUp()
@@ -244,10 +247,28 @@ class DefaultSyncCoordinator(
             }
     }
 
+    /**
+     * The drop may already have recovered by the time it is handled (the snapshot, not this
+     * state, decides catch-up), so forget that catch-up was possible: the next evaluation must
+     * reload the projections this drop just made stale. Both steps share [catchUpLock] with
+     * [maybeResumeCatchUp]: an evaluation landing between them would record "could catch up"
+     * while nothing is stale yet, and the reload would never be scheduled.
+     */
+    private fun onConnectionDropped() {
+        synchronized(catchUpLock) {
+            invalidate(null)
+            lastCatchUp = false
+        }
+    }
+
     private fun maybeResumeCatchUp() {
-        val catchUp = canCatchUpNow()
-        val rose = catchUp && !lastCatchUp
-        lastCatchUp = catchUp
+        val rose =
+            synchronized(catchUpLock) {
+                val catchUp = canCatchUpNow()
+                val rose = catchUp && !lastCatchUp
+                lastCatchUp = catchUp
+                rose
+            }
         if (!rose) return
         if (pendingForegroundQuiet) {
             bootstrap(SyncBootstrapReason.ForegroundQuiet)
