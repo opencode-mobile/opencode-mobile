@@ -148,6 +148,8 @@ struct HomeUiState: Equatable {
     /// The clock Recent membership and the Removed label read, the same value the removals were
     /// pruned with. It moves when the listed sessions change and on ``ProjectListHomeViewModel/onRecentsReorderTick()``.
     var recentsClockEpochMs: Int64 = 0
+    /// The one-time sheet inviting the day-by-day Home to try Recents (#1238).
+    var recentsPromoVisible = false
 }
 
 struct HomeWorktreesUiState: Equatable {
@@ -202,6 +204,9 @@ final class ProjectListHomeViewModel {
     /// What the shown Removed snackbar's Undo puts back, by snackbar id, in the profile it was
     /// removed in.
     @ObservationIgnored private var recentsUndo: RecentsUndo?
+    @ObservationIgnored private var recentsPromoVisible = false
+    /// The "Home is now Recents" snackbar whose Undo goes back to the day-by-day Home.
+    @ObservationIgnored private var recentsPromoUndoSnackbarID: UInt64?
     /// Recents clock of the last publish, and the sessions it was taken for.
     @ObservationIgnored private var recentsClockEpochMs: Int64?
     @ObservationIgnored private var recentsClockContent: ProjectListHomeState?
@@ -447,6 +452,11 @@ final class ProjectListHomeViewModel {
         next.liveConnectionStatus = liveConnectionStatus
         next.isRefreshing = isRefreshing
         next.snackbar = snackbar
+        next.recentsPromoVisible = recentsPromoVisible
+        if case .loaded = next.content {
+            // A fresh install's first loaded Home lines the Recents promo up for the next launch.
+            homeDisplayPreferences.noteHomeLoadedForRecentsPromo()
+        }
         next.sessionActions = sessionActionsRegion.state
         next.archivedMenu = archivedMenu.state
         next.addProject = addProjectRegion.state
@@ -564,9 +574,52 @@ final class ProjectListHomeViewModel {
         showInRecents(sessionId: sessionId)
     }
 
+    /// Home is the visible, idle screen after it settled. Shows the Recents promo once, unless
+    /// What's new had notes for this launch. Marked done the moment it shows.
+    func homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: Bool) {
+        guard !recentsPromoVisible, let state = homeDisplayPreferences.recentsPromo else { return }
+        let listLoaded = if case .loaded = content { true } else { false }
+        guard RecentsPromoPolicy.shouldShow(
+            state: state,
+            pendingAtLaunch: homeDisplayPreferences.recentsPromoPendingAtLaunch,
+            homeStyle: homeDisplayPreferences.homeStyle,
+            listLoaded: listLoaded,
+            homeIdle: true,
+            whatsNewOfferedThisLaunch: whatsNewOfferedThisLaunch
+        ) else { return }
+        homeDisplayPreferences.finishRecentsPromo()
+        recentsPromoVisible = true
+        publishUiState()
+    }
+
+    /// Try Recents: switch Home and offer Undo.
+    func tryRecentsFromPromo() {
+        recentsPromoVisible = false
+        homeDisplayPreferences.setHomeStyle(.recents)
+        let message = OpenCodeSnackbarMessage(
+            text: String(localized: "recents_promo.switched", defaultValue: "Home is now Recents"),
+            actionLabel: String(localized: "recents.undo", defaultValue: "Undo")
+        )
+        recentsPromoUndoSnackbarID = message.id
+        setSnackbar(message)
+    }
+
+    /// Not now, swipe down, or a tap outside.
+    func dismissRecentsPromo() {
+        guard recentsPromoVisible else { return }
+        recentsPromoVisible = false
+        publishUiState()
+    }
+
     /// The snackbar's action button: Undo after Remove from Recents puts back what the removal
-    /// replaced. Ignored once another server is active.
+    /// replaced. Ignored once another server is active. Undo after Try Recents goes back to the
+    /// day-by-day Home.
     func onSnackbarAction(_ message: OpenCodeSnackbarMessage) {
+        if recentsPromoUndoSnackbarID == message.id {
+            recentsPromoUndoSnackbarID = nil
+            homeDisplayPreferences.setHomeStyle(.timeLadder)
+            return
+        }
         guard let undo = recentsUndo, undo.snackbarID == message.id else { return }
         recentsUndo = nil
         let profileKey = recentsProfileKey
@@ -974,6 +1027,7 @@ final class ProjectListHomeViewModel {
     func consumeProjectRemovalSnackbar() {
         guard snackbar != nil else { return }
         if recentsUndo?.snackbarID == snackbar?.id { recentsUndo = nil }
+        if recentsPromoUndoSnackbarID == snackbar?.id { recentsPromoUndoSnackbarID = nil }
         ProductAnalytics.logUserAction(
             screenId: ProductAnalytics.Screen.home,
             actionId: ProductAnalytics.Action.homeDismissRemovalSnackbar

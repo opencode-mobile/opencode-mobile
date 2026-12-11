@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Wartet auf Eingabe · bleibt in „Zuletzt“</string>
     <string name="recents_removed_snackbar">„%1$s“ entfernt</string>
     <string name="recents_undo">Rückgängig</string>
+    <string name="recents_promo_title">Startseite, nur das Neueste</string>
+    <string name="recents_promo_body">„Zuletzt“ zeigt die letzten 24 Stunden und alles, was auf dich wartet. Ältere Sitzungen wandern zu „Alle Sitzungen“.</string>
+    <string name="recents_promo_try">„Zuletzt“ ausprobieren</string>
+    <string name="recents_promo_not_now">Nicht jetzt</string>
+    <string name="recents_promo_switch_back">Jederzeit zurück unter Einstellungen → Startseiten-Stil</string>
+    <string name="recents_promo_switched">Startseite zeigt jetzt „Zuletzt“</string>
     <string name="component_attachment_cancel_upload">Upload von %1$s abbrechen</string>
     <string name="dictation_cancel_description">Diktat abbrechen</string>
     <string name="component_composer_shell_mode">Shell-Modus</string>

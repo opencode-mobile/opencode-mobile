@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Чека внес · останува во „Неодамнешни“</string>
     <string name="recents_removed_snackbar">Отстранета: „%1$s“</string>
     <string name="recents_undo">Поништи</string>
+    <string name="recents_promo_title">Почетен екран, само неодамнешното</string>
+    <string name="recents_promo_body">„Неодамнешни“ ги чува последните 24 часа и сè што ве чека. Постарите сесии одат во „Сите сесии“.</string>
+    <string name="recents_promo_try">Пробајте „Неодамнешни“</string>
+    <string name="recents_promo_not_now">Не сега</string>
+    <string name="recents_promo_switch_back">Вратете се кога било во Поставки → Стил на почетниот екран</string>
+    <string name="recents_promo_switched">Почетниот екран сега е „Неодамнешни“</string>
     <string name="component_attachment_cancel_upload">Откажи го качувањето на %1$s</string>
     <string name="dictation_cancel_description">Откажи диктирање</string>
     <string name="component_composer_shell_mode">Режим на shell</string>

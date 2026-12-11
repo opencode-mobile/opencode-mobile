@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Odottaa syötettä · pysyy viimeaikaisissa</string>
     <string name="recents_removed_snackbar">”%1$s” poistettu</string>
     <string name="recents_undo">Kumoa</string>
+    <string name="recents_promo_title">Kotinäkymä, vain tuoreimmat</string>
+    <string name="recents_promo_body">Viimeaikaiset näyttää viimeiset 24 tuntia ja kaiken, mikä odottaa sinua. Vanhemmat istunnot siirtyvät kohtaan Kaikki istunnot.</string>
+    <string name="recents_promo_try">Kokeile Viimeaikaisia</string>
+    <string name="recents_promo_not_now">Ei nyt</string>
+    <string name="recents_promo_switch_back">Vaihda takaisin milloin vain: Asetukset → Kotinäkymän tyyli</string>
+    <string name="recents_promo_switched">Kotinäkymä on nyt Viimeaikaiset</string>
     <string name="component_attachment_cancel_upload">Peruuta tiedoston %1$s lähetys</string>
     <string name="dictation_cancel_description">Peruuta sanelu</string>
     <string name="component_composer_shell_mode">Shell-tila</string>

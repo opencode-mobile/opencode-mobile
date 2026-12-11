@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">Menunggu input · kekal dalam Terbaharu</string>
     <string name="recents_removed_snackbar">“%1$s” dialih keluar</string>
     <string name="recents_undo">Undur</string>
+    <string name="recents_promo_title">Laman Utama, hanya yang terbaharu</string>
+    <string name="recents_promo_body">Terbaharu memaparkan 24 jam terakhir dan apa-apa yang menunggu anda. Sesi yang lebih lama berpindah ke Semua sesi.</string>
+    <string name="recents_promo_try">Cuba Terbaharu</string>
+    <string name="recents_promo_not_now">Bukan sekarang</string>
+    <string name="recents_promo_switch_back">Tukar semula bila-bila masa dalam Tetapan → Gaya Laman Utama</string>
+    <string name="recents_promo_switched">Laman Utama kini Terbaharu</string>
     <string name="component_attachment_cancel_upload">Batal muat naik %1$s</string>
     <string name="dictation_cancel_description">Batal dikte</string>
     <string name="component_composer_shell_mode">Mod shell</string>

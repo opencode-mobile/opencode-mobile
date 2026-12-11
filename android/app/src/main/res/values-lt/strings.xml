@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Laukia įvesties · lieka sąraše „Naujausi“</string>
     <string name="recents_removed_snackbar">Pašalinta: „%1$s“</string>
     <string name="recents_undo">Anuliuoti</string>
+    <string name="recents_promo_title">Pradžia – tik tai, kas naujausia</string>
+    <string name="recents_promo_body">„Naujausi“ rodo paskutines 24 valandas ir viską, kas jūsų laukia. Senesnės sesijos perkeliamos į „Visos sesijos“.</string>
+    <string name="recents_promo_try">Išbandyti „Naujausi“</string>
+    <string name="recents_promo_not_now">Ne dabar</string>
+    <string name="recents_promo_switch_back">Grąžinti galite bet kada: Nustatymai → Pradžios stilius</string>
+    <string name="recents_promo_switched">Pradžia dabar – „Naujausi“</string>
     <string name="component_attachment_cancel_upload">Atšaukti įkėlimą: %1$s</string>
     <string name="dictation_cancel_description">Atšaukti diktavimą</string>
     <string name="component_composer_shell_mode">Shell režimas</string>

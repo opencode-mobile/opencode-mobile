@@ -19,6 +19,7 @@ import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
+import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import kotlinx.coroutines.runBlocking
@@ -51,6 +52,8 @@ class StoreScreenshotTest {
         outDir.mkdirs()
         runBlocking { seedFixtureProfile() }
         AppOnboardingPreferences.markCompleted()
+        // Past onboarding reads as an existing install, which would get the Recents promo over Home.
+        HomeDisplayPreferences.finishRecentsPromo()
         AnalyticsConsentPreferences.updateProductAnalyticsConsented(true)
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)

@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Gaida ievadi · paliek Nesenajās</string>
     <string name="recents_removed_snackbar">Noņemta “%1$s”</string>
     <string name="recents_undo">Atsaukt</string>
+    <string name="recents_promo_title">Sākuma ekrāns tikai ar nesenām lietām</string>
+    <string name="recents_promo_body">Nesenās rāda pēdējās 24 stundas un visu, kas gaida uz tevi. Vecākas sesijas pārvietojas uz Visas sesijas.</string>
+    <string name="recents_promo_try">Izmēģināt Nesenās</string>
+    <string name="recents_promo_not_now">Ne tagad</string>
+    <string name="recents_promo_switch_back">Atgriezies jebkurā laikā: Iestatījumi → Sākuma ekrāna stils</string>
+    <string name="recents_promo_switched">Sākuma ekrāns tagad ir Nesenās</string>
     <string name="component_attachment_cancel_upload">Atcelt faila %1$s augšupielādi</string>
     <string name="dictation_cancel_description">Atcelt diktēšanu</string>
     <string name="component_composer_shell_mode">Shell režīms</string>

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Venter på svar · blir i Nylige</string>
     <string name="recents_removed_snackbar">Fjernet «%1$s»</string>
     <string name="recents_undo">Angre</string>
+    <string name="recents_promo_title">Hjem, bare det nyeste</string>
+    <string name="recents_promo_body">Nylige viser de siste 24 timene og alt som venter på deg. Eldre sesjoner flyttes til Alle sesjoner.</string>
+    <string name="recents_promo_try">Prøv Nylige</string>
+    <string name="recents_promo_not_now">Ikke nå</string>
+    <string name="recents_promo_switch_back">Bytt tilbake når som helst i Innstillinger → Hjem-stil</string>
+    <string name="recents_promo_switched">Hjem viser nå Nylige</string>
     <string name="component_attachment_cancel_upload">Avbryt opplasting av %1$s</string>
     <string name="dictation_cancel_description">Avbryt diktering</string>
     <string name="component_composer_shell_mode">Shell-modus</string>

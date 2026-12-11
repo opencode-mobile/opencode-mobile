@@ -3797,6 +3797,7 @@ private final class VcsCallCounter: @unchecked Sendable {
             ),
             appOnboardingPreferences: AppOnboardingPreferences(defaults: defaults),
             sessionChatDisplayPreferences: SessionChatDisplayPreferences(defaults: defaults),
+            homeDisplayPreferences: HomeDisplayPreferences(defaults: defaults),
             newFeatures: NewFeatureStore(defaults: defaults),
             whatsNew: WhatsNewStore(defaults: defaults),
             makeHomeViewModel: {
@@ -3977,6 +3978,30 @@ struct ProjectListHomeRecentsTests {
         await viewModel.pullToRefresh()
         #expect(permissions.invalidations >= 1)
         #expect(questions.invalidations >= 1)
+    }
+
+    @Test func recentsPromoShowsOnceOverLoadedHomeAndTryRecentsCanBeUndone() async throws {
+        let preferences = HomeDisplayPreferences(defaults: UserDefaults(suiteName: "promo-\(UUID().uuidString)")!)
+        preferences.resolveRecentsPromo(existingInstall: true)
+        let viewModel = await loadedModel(preferences: preferences)
+
+        viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: true)
+        #expect(!viewModel.uiState.recentsPromoVisible)
+
+        viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: false)
+        #expect(viewModel.uiState.recentsPromoVisible)
+        #expect(preferences.recentsPromo == .done)
+
+        viewModel.tryRecentsFromPromo()
+        #expect(!viewModel.uiState.recentsPromoVisible)
+        #expect(preferences.homeStyle == .recents)
+        let snackbar = try #require(viewModel.uiState.snackbar)
+        #expect(snackbar.text == "Home is now Recents")
+        viewModel.onSnackbarAction(snackbar)
+        #expect(preferences.homeStyle == .timeLadder)
+
+        viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: false)
+        #expect(!viewModel.uiState.recentsPromoVisible)
     }
 
     @Test func removeUndoAndOpenRestoreTheSession() async throws {

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Väntar på svar · stannar i Senaste</string>
     <string name="recents_removed_snackbar">Tog bort ”%1$s”</string>
     <string name="recents_undo">Ångra</string>
+    <string name="recents_promo_title">Startsidan, bara det senaste</string>
+    <string name="recents_promo_body">Senaste visar de senaste 24 timmarna och allt som väntar på dig. Äldre sessioner flyttas till Alla sessioner.</string>
+    <string name="recents_promo_try">Testa Senaste</string>
+    <string name="recents_promo_not_now">Inte nu</string>
+    <string name="recents_promo_switch_back">Byt tillbaka när som helst i Inställningar → Startsidans stil</string>
+    <string name="recents_promo_switched">Startsidan visar nu Senaste</string>
     <string name="component_attachment_cancel_upload">Avbryt uppladdning av %1$s</string>
     <string name="dictation_cancel_description">Avbryt diktering</string>
     <string name="component_composer_shell_mode">Shell-läge</string>

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Bíður eftir svari · verður áfram í Nýlegt</string>
     <string name="recents_removed_snackbar">„%1$s“ fjarlægð</string>
     <string name="recents_undo">Afturkalla</string>
+    <string name="recents_promo_title">Heimaskjár, bara það nýlega</string>
+    <string name="recents_promo_body">Nýlegt sýnir síðustu 24 klukkustundir og allt sem bíður þín. Eldri lotur færast í Allar lotur.</string>
+    <string name="recents_promo_try">Prófa Nýlegt</string>
+    <string name="recents_promo_not_now">Ekki núna</string>
+    <string name="recents_promo_switch_back">Skiptu til baka hvenær sem er í Stillingar → Stíll heimaskjás</string>
+    <string name="recents_promo_switched">Heimaskjárinn sýnir nú Nýlegt</string>
     <string name="component_attachment_cancel_upload">Hætta við upphleðslu á %1$s</string>
     <string name="dictation_cancel_description">Hætta við raddinnslátt</string>
     <string name="component_composer_shell_mode">Shell-hamur</string>

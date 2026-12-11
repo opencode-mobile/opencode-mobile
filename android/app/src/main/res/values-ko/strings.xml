@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">입력 필요 · 최근에 남아 있어요</string>
     <string name="recents_removed_snackbar">“%1$s” 제거됨</string>
     <string name="recents_undo">실행 취소</string>
+    <string name="recents_promo_title">홈, 최근 항목만</string>
+    <string name="recents_promo_body">‘최근’에는 지난 24시간의 세션과 확인이 필요한 세션이 표시돼요. 이전 세션은 ‘모든 세션’으로 이동해요.</string>
+    <string name="recents_promo_try">‘최근’ 사용해 보기</string>
+    <string name="recents_promo_not_now">나중에</string>
+    <string name="recents_promo_switch_back">언제든지 설정 → 홈 스타일에서 되돌릴 수 있어요</string>
+    <string name="recents_promo_switched">홈이 ‘최근’으로 바뀌었어요</string>
     <string name="component_attachment_cancel_upload">%1$s 업로드 취소</string>
     <string name="dictation_cancel_description">받아쓰기 취소</string>
     <string name="component_composer_shell_mode">셸 모드</string>

@@ -1984,6 +1984,12 @@
     <string name="recents_stays_needs_input">Чекає на введення · залишається в «Нещодавніх»</string>
     <string name="recents_removed_snackbar">Прибрано: «%1$s»</string>
     <string name="recents_undo">Скасувати</string>
+    <string name="recents_promo_title">Головний екран — лише нещодавнє</string>
+    <string name="recents_promo_body">У «Нещодавніх» — останні 24 години і все, що чекає на вас. Старіші сесії переходять до «Усіх сесій».</string>
+    <string name="recents_promo_try">Спробувати «Нещодавні»</string>
+    <string name="recents_promo_not_now">Не зараз</string>
+    <string name="recents_promo_switch_back">Повернути можна будь-коли: Налаштування → Стиль головного екрана</string>
+    <string name="recents_promo_switched">Головний екран тепер «Нещодавні»</string>
     <string name="component_attachment_cancel_upload">Скасувати вивантаження %1$s</string>
     <string name="dictation_cancel_description">Скасувати диктування</string>
     <string name="component_composer_shell_mode">Режим shell</string>

@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Yanıt bekliyor · Son listesinde kalır</string>
     <string name="recents_removed_snackbar">“%1$s” kaldırıldı</string>
     <string name="recents_undo">Geri al</string>
+    <string name="recents_promo_title">Ana ekran, yalnızca son olanlar</string>
+    <string name="recents_promo_body">Son, son 24 saati ve seni bekleyen her şeyi tutar. Daha eski oturumlar Tüm oturumlar bölümüne taşınır.</string>
+    <string name="recents_promo_try">Son’u dene</string>
+    <string name="recents_promo_not_now">Şimdi değil</string>
+    <string name="recents_promo_switch_back">İstediğin zaman Ayarlar → Ana ekran stili bölümünden geri dön</string>
+    <string name="recents_promo_switched">Ana ekran artık Son</string>
     <string name="component_attachment_cancel_upload">%1$s yüklemesini iptal et</string>
     <string name="dictation_cancel_description">Dikteyi iptal et</string>
     <string name="component_composer_shell_mode">Shell modu</string>

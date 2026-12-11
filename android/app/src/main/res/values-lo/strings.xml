@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">ຕ້ອງການການປ້ອນຂໍ້ມູນ · ຍັງຢູ່ໃນຫຼ້າສຸດ</string>
     <string name="recents_removed_snackbar">ເອົາ “%1$s” ອອກແລ້ວ</string>
     <string name="recents_undo">ຍົກເລີກ</string>
+    <string name="recents_promo_title">ໜ້າຫຼັກ, ສະເພາະລາຍການຫຼ້າສຸດ</string>
+    <string name="recents_promo_body">“ຫຼ້າສຸດ” ສະແດງ 24 ຊົ່ວໂມງຜ່ານມາ ແລະ ທຸກຢ່າງທີ່ລໍຖ້າທ່ານ. ເຊດຊັນທີ່ເກົ່າກວ່າຈະຍ້າຍໄປທີ່ “ເຊດຊັນທັງໝົດ”.</string>
+    <string name="recents_promo_try">ລອງ “ຫຼ້າສຸດ”</string>
+    <string name="recents_promo_not_now">ບໍ່ແມ່ນຕອນນີ້</string>
+    <string name="recents_promo_switch_back">ປ່ຽນກັບໄດ້ທຸກເວລາໃນ ການຕັ້ງຄ່າ → ຮູບແບບໜ້າຫຼັກ</string>
+    <string name="recents_promo_switched">ໜ້າຫຼັກຕອນນີ້ເປັນ “ຫຼ້າສຸດ”</string>
     <string name="component_attachment_cancel_upload">ຍົກເລີກການອັບໂຫຼດ %1$s</string>
     <string name="dictation_cancel_description">ຍົກເລີກການເວົ້າເປັນຂໍ້ຄວາມ</string>
     <string name="component_composer_shell_mode">ໂໝດ shell</string>

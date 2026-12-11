@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Venter på input · bliver i Seneste</string>
     <string name="recents_removed_snackbar">Fjernede “%1$s”</string>
     <string name="recents_undo">Fortryd</string>
+    <string name="recents_promo_title">Startsiden, kun det seneste</string>
+    <string name="recents_promo_body">Seneste viser de sidste 24 timer og alt, der venter på dig. Ældre sessioner flytter til Alle sessioner.</string>
+    <string name="recents_promo_try">Prøv Seneste</string>
+    <string name="recents_promo_not_now">Ikke nu</string>
+    <string name="recents_promo_switch_back">Skift tilbage når som helst under Indstillinger → Startsidens stil</string>
+    <string name="recents_promo_switched">Startsiden er nu Seneste</string>
     <string name="component_attachment_cancel_upload">Annuller upload af %1$s</string>
     <string name="dictation_cancel_description">Annuller diktering</string>
     <string name="component_composer_shell_mode">Shell-tilstand</string>

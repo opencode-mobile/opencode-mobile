@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Válaszra vár · a Legutóbbiakban marad</string>
     <string name="recents_removed_snackbar">„%1$s” eltávolítva</string>
     <string name="recents_undo">Visszavonás</string>
+    <string name="recents_promo_title">Kezdőképernyő, csak a legfrissebbek</string>
+    <string name="recents_promo_body">A Legutóbbiak az elmúlt 24 órát és mindent mutat, ami rád vár. A régebbi munkamenetek az Összes munkamenet közé kerülnek.</string>
+    <string name="recents_promo_try">Legutóbbiak kipróbálása</string>
+    <string name="recents_promo_not_now">Most nem</string>
+    <string name="recents_promo_switch_back">Bármikor visszaválthatsz: Beállítások → Kezdőképernyő stílusa</string>
+    <string name="recents_promo_switched">A kezdőképernyő most Legutóbbiak</string>
     <string name="component_attachment_cancel_upload">%1$s feltöltésének megszakítása</string>
     <string name="dictation_cancel_description">Diktálás megszakítása</string>
     <string name="component_composer_shell_mode">Shell-mód</string>

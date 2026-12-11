@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Jogap garaşýar · “Soňky” sanawynda galýar</string>
     <string name="recents_removed_snackbar">“%1$s” aýryldy</string>
     <string name="recents_undo">Yza gaýtar</string>
+    <string name="recents_promo_title">Baş sahypa, diňe soňkylar</string>
+    <string name="recents_promo_body">“Soňky” soňky 24 sagady we size garaşýan ähli zady saklaýar. Köne sessiýalar “Ähli sessiýalar” bölümine geçýär.</string>
+    <string name="recents_promo_try">“Soňky”-ny synap görüň</string>
+    <string name="recents_promo_not_now">Häzir däl</string>
+    <string name="recents_promo_switch_back">Islendik wagt Sazlamalar → Baş sahypanyň stili bölüminde yzyna gaýtaryň</string>
+    <string name="recents_promo_switched">Baş sahypa indi “Soňky”</string>
     <string name="component_attachment_cancel_upload">%1$s ýüklemesini elatyr</string>
     <string name="dictation_cancel_description">Sesli ýazmagy ýatyr</string>
     <string name="component_composer_shell_mode">Shell rejimi</string>

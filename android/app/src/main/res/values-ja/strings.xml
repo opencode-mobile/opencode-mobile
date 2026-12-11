@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">入力待ち · 「最近」に残ります</string>
     <string name="recents_removed_snackbar">「%1$s」を外しました</string>
     <string name="recents_undo">元に戻す</string>
+    <string name="recents_promo_title">ホームに最近のものだけを</string>
+    <string name="recents_promo_body">「最近」には過去 24 時間のセッションと対応が必要なセッションが表示されます。それより前のセッションは「すべてのセッション」に移動します。</string>
+    <string name="recents_promo_try">「最近」を試す</string>
+    <string name="recents_promo_not_now">後で</string>
+    <string name="recents_promo_switch_back">「設定 → ホームのスタイル」からいつでも戻せます</string>
+    <string name="recents_promo_switched">ホームを「最近」に切り替えました</string>
     <string name="component_attachment_cancel_upload">%1$sのアップロードをキャンセル</string>
     <string name="dictation_cancel_description">音声入力をキャンセル</string>
     <string name="component_composer_shell_mode">シェルモード</string>

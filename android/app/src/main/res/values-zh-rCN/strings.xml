@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">需要输入 · 保留在“最近”中</string>
     <string name="recents_removed_snackbar">已移除“%1$s”</string>
     <string name="recents_undo">撤销</string>
+    <string name="recents_promo_title">主页，只看最近</string>
+    <string name="recents_promo_body">“最近”显示过去 24 小时的会话以及所有在等你处理的会话。更早的会话会移到“所有会话”。</string>
+    <string name="recents_promo_try">试用“最近”</string>
+    <string name="recents_promo_not_now">以后再说</string>
+    <string name="recents_promo_switch_back">随时可在“设置 → 主页样式”中改回</string>
+    <string name="recents_promo_switched">主页已切换为“最近”</string>
     <string name="component_attachment_cancel_upload">取消上传 %1$s</string>
     <string name="dictation_cancel_description">取消听写</string>
     <string name="component_composer_shell_mode">Shell 模式</string>

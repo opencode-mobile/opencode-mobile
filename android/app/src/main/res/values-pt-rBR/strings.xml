@@ -1884,6 +1884,12 @@
     <string name="recents_stays_needs_input">Aguardando resposta · fica nos Recentes</string>
     <string name="recents_removed_snackbar">“%1$s” removida</string>
     <string name="recents_undo">Desfazer</string>
+    <string name="recents_promo_title">Tela inicial só com o que é recente</string>
+    <string name="recents_promo_body">Recentes mostra as últimas 24 horas e tudo o que espera por você. Sessões mais antigas vão para Todas as sessões.</string>
+    <string name="recents_promo_try">Experimentar Recentes</string>
+    <string name="recents_promo_not_now">Agora não</string>
+    <string name="recents_promo_switch_back">Volte quando quiser em Configurações → Estilo da tela inicial</string>
+    <string name="recents_promo_switched">A tela inicial agora é Recentes</string>
     <string name="component_attachment_cancel_upload">Cancelar envio de %1$s</string>
     <string name="dictation_cancel_description">Cancelar ditado</string>
     <string name="component_composer_shell_mode">Modo shell</string>

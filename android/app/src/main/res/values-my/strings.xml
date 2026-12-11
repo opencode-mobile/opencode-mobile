@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">ထည့်သွင်းမှု လိုအပ်သည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
     <string name="recents_removed_snackbar">“%1$s” ကို ဖယ်ရှားလိုက်သည်</string>
     <string name="recents_undo">ပြန်ရုပ်သိမ်းရန်</string>
+    <string name="recents_promo_title">ပင်မစာမျက်နှာ၊ မကြာသေးမီ အရာများသာ</string>
+    <string name="recents_promo_body">“မကြာသေးမီ” တွင် နောက်ဆုံး 24 နာရီနှင့် သင့်ကို စောင့်နေသည့် အရာအားလုံး ပါဝင်သည်။ ပိုဟောင်းသော ဆက်ရှင်များသည် “ဆက်ရှင်အားလုံး” သို့ ရွှေ့သွားသည်။</string>
+    <string name="recents_promo_try">“မကြာသေးမီ” ကို စမ်းကြည့်ရန်</string>
+    <string name="recents_promo_not_now">ယခု မဟုတ်ပါ</string>
+    <string name="recents_promo_switch_back">ဆက်တင်များ → ပင်မစာမျက်နှာ ပုံစံ တွင် အချိန်မရွေး ပြန်ပြောင်းနိုင်သည်</string>
+    <string name="recents_promo_switched">ပင်မစာမျက်နှာသည် ယခု “မကြာသေးမီ” ဖြစ်သည်</string>
     <string name="component_attachment_cancel_upload">%1$s အပ်လုဒ်ကို မလုပ်တော့</string>
     <string name="dictation_cancel_description">အသံဖြင့်ရိုက်ခြင်းကို မလုပ်တော့</string>
     <string name="component_composer_shell_mode">Shell မုဒ်</string>

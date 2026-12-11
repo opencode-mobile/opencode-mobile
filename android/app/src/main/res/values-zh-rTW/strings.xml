@@ -1684,6 +1684,12 @@
     <string name="recents_stays_needs_input">需要輸入 · 保留在「最近」中</string>
     <string name="recents_removed_snackbar">已移除「%1$s」</string>
     <string name="recents_undo">復原</string>
+    <string name="recents_promo_title">主畫面，只看最近</string>
+    <string name="recents_promo_body">「最近」會顯示過去 24 小時的工作階段，以及所有在等你處理的工作階段。較舊的工作階段會移到「所有工作階段」。</string>
+    <string name="recents_promo_try">試用「最近」</string>
+    <string name="recents_promo_not_now">稍後再說</string>
+    <string name="recents_promo_switch_back">隨時可在「設定 → 主畫面樣式」中改回</string>
+    <string name="recents_promo_switched">主畫面已切換為「最近」</string>
     <string name="component_attachment_cancel_upload">取消上傳 %1$s</string>
     <string name="dictation_cancel_description">取消聽寫</string>
     <string name="component_composer_shell_mode">Shell 模式</string>

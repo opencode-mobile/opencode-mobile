@@ -120,6 +120,7 @@ import dev.opencode.mobile.ui.settings.RecentWindowPickerSheet
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.worktrees.WorktreesTags
+import kotlinx.coroutines.delay
 
 /** Long-press session actions on home: sheet, rename/fork dialogs, delete confirm. */
 data class HomeSessionActionsCallbacks(
@@ -161,6 +162,12 @@ fun MainScreen(
     sessionKeyboardNavigationEnabled: Boolean = false,
     /** Whether Home shows its sessions with nothing over them: no sheet, dialog, menu, or search. */
     onHomeIdleChange: (Boolean) -> Unit = {},
+    /**
+     * Home is the visible, idle screen and What's new has decided this launch; the Recents promo
+     * (#1238) may show. [whatsNewOfferedThisLaunch] keeps it away on a launch with notes.
+     */
+    recentsPromoReady: Boolean = false,
+    whatsNewOfferedThisLaunch: Boolean = false,
     viewModel: MainScreenViewModel = hiltViewModel(),
     searchViewModel: SessionSearchViewModel = hiltViewModel(),
 ) {
@@ -175,6 +182,17 @@ fun MainScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.markHomeHidden()
     }
+    LaunchedEffect(recentsPromoReady, whatsNewOfferedThisLaunch) {
+        if (!recentsPromoReady) return@LaunchedEffect
+        // Let Home settle first, as on iOS; anything that opens meanwhile cancels this.
+        delay(RECENTS_PROMO_SETTLE_MS)
+        viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch)
+    }
+    RecentsPromoSheet(
+        visible = home.recentsPromoVisible,
+        onTry = viewModel::tryRecentsFromPromo,
+        onDismiss = viewModel::dismissRecentsPromo,
+    )
     MainScreen(
         uiState = home.content,
         isRefreshing = home.isRefreshing,
@@ -816,6 +834,9 @@ internal fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
 
 /** Animation inspector label, not user-facing. */
 private const val SERVER_SWITCH_ANIMATION_LABEL = "serverSwitch"
+
+/** How long Home stays idle before the Recents promo may show; matches iOS. */
+private const val RECENTS_PROMO_SETTLE_MS = 600L
 
 @Composable
 internal fun HomeSessionActions(

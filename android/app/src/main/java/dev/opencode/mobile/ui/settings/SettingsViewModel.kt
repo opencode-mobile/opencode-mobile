@@ -102,8 +102,10 @@ class SettingsViewModel
                 AppOnboardingPreferences.clear()
                 PerformanceOverlayPreferences.clear()
                 SessionChatDisplayPreferences.clear()
-                // A wipe is a fresh install: settle the timeline now so the update-only picker never shows.
+                // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
+                // update-only picker never shows and the promo waits for Home to load again.
                 SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall = false)
+                HomeDisplayPreferences.resolveRecentsPromo(existingInstall = false)
                 SplitPanePreferences.clear()
                 FeatureFlags.clearOverrides()
                 messageContentPreparer.clearDocumentCache()

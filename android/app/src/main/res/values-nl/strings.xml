@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">Wacht op invoer · blijft in Recent</string>
     <string name="recents_removed_snackbar">‘%1$s’ verwijderd</string>
     <string name="recents_undo">Ongedaan maken</string>
+    <string name="recents_promo_title">Home, alleen wat recent is</string>
+    <string name="recents_promo_body">Recent toont de afgelopen 24 uur en alles wat op je wacht. Oudere sessies gaan naar Alle sessies.</string>
+    <string name="recents_promo_try">Recent proberen</string>
+    <string name="recents_promo_not_now">Niet nu</string>
+    <string name="recents_promo_switch_back">Je kunt altijd terug via Instellingen → Home-stijl</string>
+    <string name="recents_promo_switched">Home is nu Recent</string>
     <string name="component_attachment_cancel_upload">Upload van %1$s annuleren</string>
     <string name="dictation_cancel_description">Dictatie annuleren</string>
     <string name="component_composer_shell_mode">Shellmodus</string>

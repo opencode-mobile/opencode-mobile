@@ -1784,6 +1784,12 @@
     <string name="recents_stays_needs_input">საჭიროებს შეყვანას · რჩება „უახლესში“</string>
     <string name="recents_removed_snackbar">„%1$s“ ამოღებულია</string>
     <string name="recents_undo">გაუქმება</string>
+    <string name="recents_promo_title">მთავარი ეკრანი, მხოლოდ უახლესი</string>
+    <string name="recents_promo_body">„უახლესი“ ინახავს ბოლო 24 საათს და ყველაფერს, რაც თქვენ გელოდებათ. ძველი სესიები გადადის „ყველა სესიაში“.</string>
+    <string name="recents_promo_try">სცადეთ „უახლესი“</string>
+    <string name="recents_promo_not_now">ახლა არა</string>
+    <string name="recents_promo_switch_back">დაბრუნება ნებისმიერ დროს: პარამეტრები → მთავარი ეკრანის სტილი</string>
+    <string name="recents_promo_switched">მთავარი ეკრანი ახლა „უახლესი“ სტილშია</string>
     <string name="component_attachment_cancel_upload">%1$s-ის ატვირთვის გაუქმება</string>
     <string name="dictation_cancel_description">კარნახის გაუქმება</string>
     <string name="component_composer_shell_mode">Shell-ის რეჟიმი</string>
