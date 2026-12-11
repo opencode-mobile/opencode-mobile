@@ -11,10 +11,10 @@ platform gaps go on the issue (or in the handoff when ticket updates are out of
 scope), not in `docs/`.
 
 1. **Define the shared behavior.** Align domain terms, Screen Model state and
-   actions, copy, errors, and permission behavior where both platforms express
-   the same product concept. Navigation and implementation choices stay
-   platform-specific. Identify both native entry points, or mark one not
-   applicable.
+   actions, copy, errors, permission behavior, and diagnostic log events
+   (`diagnostic-logging`) where both platforms express the same product
+   concept. Navigation and implementation choices stay platform-specific.
+   Identify both native entry points, or mark one not applicable.
 2. **Classify the UI.** Every visual element is an existing Component
    Collection item, a reusable component or variant to add through
    `design-system-component` first, or feature-local UI.

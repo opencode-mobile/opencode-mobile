@@ -137,6 +137,28 @@ deliberately, keep it narrow, and say why in a comment or the pull request.
   one job and can be tested alone. Consider splitting a large unit before
   adding to it.
 
+## Diagnostic Logging
+
+Users export the diagnostic log (Settings) to report bugs; write each line
+so an export can answer "what did the user do, what did the app decide, and
+why". Lines go through `DiagnosticLog` in `opencode-kit` (`OpenCodeKit` on
+iOS); info and above land in the export, debug does not. Read the
+`diagnostic-logging` skill before adding or changing log lines.
+
+- **Actions log start and outcome.** Every user-initiated mutation logs
+  `start`, then `success`, `failed`, or `cancelled`. An action, gesture, or
+  sheet that ends with no effect logs `skipped reason=<token>`.
+- **Gates log their decision.** Capability probes log every feature they
+  found and why a read failed; code that hides or shows UI on a capability
+  or state logs the inputs.
+- **Identifiers only.** Session, message, part, request, and profile IDs.
+  No titles, prompts, file paths, directories, URLs, hosts, or error text
+  from the server.
+- **Info is for events, not frames.** Work that repeats per frame, token,
+  SSE delta, or render pass logs at debug, or as one summary line.
+- **Same event on both platforms.** iOS and Android log the same event
+  string, keys, and area for the same behaviour.
+
 ## Xcode And Simulator Tooling
 
 Which Xcode tooling is available depends on the harness (Xcode's MCP bridge,
