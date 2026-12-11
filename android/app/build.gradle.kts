@@ -165,6 +165,9 @@ android {
         ignoreTestSources = true
         // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
         disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+        // Release builds skip lintVital (about 100 s of analysis across modules next to R8). Android
+        // Checks runs lintDebug, with fatal issues as errors, on every pull request.
+        checkReleaseBuilds = false
     }
 
     signingConfigs {
