@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Uppsett</string>
     <string name="whats_new_settings_subtitle">Útgávunótur fyri hvørja útgávu</string>
     <string name="push_settings_title">Fráboðanir</string>
+    <string name="push_settings_footnote">Broytingar galda beinanvegin.</string>
+    <string name="push_settings_saving">Goymi…</string>
     <string name="push_settings_level_off">Sløkt</string>
     <string name="push_settings_level_off_subtitle">Ongar fráboðanir frá hesum ambætara</string>
     <string name="push_settings_level_needs_me">Tá ið eg skal nýtast</string>

@@ -2131,6 +2131,10 @@
     <!-- Push notifications (#1171) -->
     <!-- Section title in a server's settings. -->
     <string name="push_settings_title">Notifications</string>
+    <!-- Note under the Notifications section title in a server's settings: a choice takes effect when tapped, without the screen's Save button. -->
+    <string name="push_settings_footnote">Changes apply right away.</string>
+    <!-- Shown with a spinner under the notification levels while the chosen level is sent to the server. -->
+    <string name="push_settings_saving">Saving…</string>
     <!-- Notification level: no notifications from this server. -->
     <string name="push_settings_level_off">Off</string>
     <!-- Subtitle of the Off notification level. -->

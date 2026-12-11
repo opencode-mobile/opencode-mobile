@@ -724,9 +724,7 @@ extension Container {
                 profileStore: self.connectionProfileStore(),
                 probing: self.connectionProbing(),
                 activeProfileID: { manager.currentProfile()?.id },
-                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession },
-                // The one place push reads its feature flag.
-                enabled: { FeatureFlags.shared.isEnabled(.pushNotifications) }
+                focusedSessionID: { Container.shared.sessionViewReporter().focusedSession }
             )
             // Leaving a session posts what push held back while it was on screen (#1176).
             self.sessionViewReporter().onFocusLeft = { [weak service] _ in

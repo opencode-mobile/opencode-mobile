@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">གཞི་བཙུགས་ཡོད།</string>
     <string name="whats_new_settings_subtitle">ཐོན་རིམ་ག་ར་གྱི་གསལ་བཤད།</string>
     <string name="push_settings_title">བརྡ་བསྐུལ་ཚུ།</string>
+    <string name="push_settings_footnote">བསྒྱུར་བཅོས་ཚུ་ད་ལྟོ་ར་ལག་ལེན་འཐབ་འོང་།</string>
+    <string name="push_settings_saving">ཉར་ཚགས་འབད་དོ…</string>
     <string name="push_settings_level_off">ཁ་བསྡམས།</string>
     <string name="push_settings_level_off_subtitle">སར་བར་འདི་ལས་བརྡ་བསྐུལ་མེད།</string>
     <string name="push_settings_level_needs_me">ང་དགོཔ་ད།</string>

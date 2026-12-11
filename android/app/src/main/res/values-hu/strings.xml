@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Telepítve</string>
     <string name="whats_new_settings_subtitle">Kiadási jegyzetek minden verzióhoz</string>
     <string name="push_settings_title">Értesítések</string>
+    <string name="push_settings_footnote">A változások azonnal érvénybe lépnek.</string>
+    <string name="push_settings_saving">Mentés…</string>
     <string name="push_settings_level_off">Ki</string>
     <string name="push_settings_level_off_subtitle">Nincs értesítés erről a kiszolgálóról</string>
     <string name="push_settings_level_needs_me">Ha szükség van rám</string>

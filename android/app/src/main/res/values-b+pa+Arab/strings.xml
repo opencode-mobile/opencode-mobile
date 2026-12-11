@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">انسٹال اے</string>
     <string name="whats_new_settings_subtitle">ہر ورژن دے ریلیز نوٹس</string>
     <string name="push_settings_title">نوٹیفکیشن</string>
+    <string name="push_settings_footnote">تبدیلیاں فوراً لاگو ہو جاندیاں نیں۔</string>
+    <string name="push_settings_saving">محفوظ ہو رہیا اے…</string>
     <string name="push_settings_level_off">بند</string>
     <string name="push_settings_level_off_subtitle">ایس سرور توں کوئی نوٹیفکیشن نہیں</string>
     <string name="push_settings_level_needs_me">جدوں میری لوڑ ہووے</string>

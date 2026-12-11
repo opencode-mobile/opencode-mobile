@@ -64,14 +64,17 @@ struct ConnectionSetupView: View {
                                             connectionNameField
                                             manualCredentials
                                         }
+                                        // Its own section, above Save and Connect: a choice there
+                                        // applies at once and isn't part of the form they submit.
+                                        if let profileID = viewModel.notificationsProfileID {
+                                            PushNotificationsSection(profileID: profileID)
+                                                .id(profileID)
+                                                .padding(.top, 8)
+                                        }
                                         if !pinsPrimaryActions {
                                             connectionSetupActions
                                                 .padding(.top, 4)
                                                 .id(ConnectionSetupKeyboardLayout.actionsScrollID)
-                                        }
-                                        if let profileID = viewModel.notificationsProfileID {
-                                            PushNotificationsSection(profileID: profileID)
-                                                .id(profileID)
                                         }
                                     }
                                     .padding(.horizontal, 20)

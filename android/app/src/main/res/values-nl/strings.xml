@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Geïnstalleerd</string>
     <string name="whats_new_settings_subtitle">Releasenotities van elke versie</string>
     <string name="push_settings_title">Meldingen</string>
+    <string name="push_settings_footnote">Wijzigingen worden direct toegepast.</string>
+    <string name="push_settings_saving">Opslaan…</string>
     <string name="push_settings_level_off">Uit</string>
     <string name="push_settings_level_off_subtitle">Geen meldingen van deze server</string>
     <string name="push_settings_level_needs_me">Als ik nodig ben</string>

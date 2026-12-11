@@ -122,30 +122,23 @@ enum class PushRegistrationOutcome {
  *   opencode before 2.4.5), gives [PushRegistrationOutcome.ServerUpdateNeeded]; a v1 server gives
  *   [PushRegistrationOutcome.Unsupported].
  *
- * [relay] is null when this build has no relay, which makes push unavailable. While [enabled]
- * answers false nothing registers or refreshes; unregistering and saved records still work.
+ * [relay] is null when this build has no relay, which makes push unavailable: nothing registers
+ * or refreshes, while unregistering and saved records still work.
  */
 class PushRegistration(
     private val store: PushRegistrationStore,
     private val keyStore: PushKeyStore,
-    relay: RelayClient?,
+    /** Every path that registers or refreshes goes through it. */
+    private val relay: RelayClient?,
     private val remotes: PushRemoteProvider,
     private val tokens: PushTokenSource,
     private val clock: PushClock,
     private val deviceName: String,
     private val platform: String = PLATFORM_ANDROID,
-    private val enabled: () -> Boolean = { true },
     /** Unregisters that didn't get through, retried by [retryPendingDeletes]; null keeps none. */
     private val pendingDeletes: PushPendingDeleteStore? = null,
 ) {
     private val mutex = Mutex()
-    private val configuredRelay = relay
-
-    /** The relay while push is switched on; every path that registers or refreshes goes through it. */
-    private val relay: RelayClient? get() = configuredRelay?.takeIf { enabled() }
-
-    /** Whether push is switched on at all; false hides the setting. */
-    val isEnabled: Boolean get() = enabled()
 
     val isAvailable: Boolean get() = relay != null
 

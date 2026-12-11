@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Տեղադրված է</string>
     <string name="whats_new_settings_subtitle">Թողարկման նշումներ բոլոր տարբերակների համար</string>
     <string name="push_settings_title">Ծանուցումներ</string>
+    <string name="push_settings_footnote">Փոփոխությունները կիրառվում են անմիջապես։</string>
+    <string name="push_settings_saving">Պահվում է…</string>
     <string name="push_settings_level_off">Անջատված</string>
     <string name="push_settings_level_off_subtitle">Այս սերվերից ծանուցումներ չկան</string>
     <string name="push_settings_level_needs_me">Երբ ես պետք եմ</string>

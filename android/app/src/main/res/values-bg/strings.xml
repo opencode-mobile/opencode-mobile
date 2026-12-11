@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Инсталирана</string>
     <string name="whats_new_settings_subtitle">Бележки по изданията за всяка версия</string>
     <string name="push_settings_title">Известия</string>
+    <string name="push_settings_footnote">Промените се прилагат веднага.</string>
+    <string name="push_settings_saving">Запазване…</string>
     <string name="push_settings_level_off">Изключени</string>
     <string name="push_settings_level_off_subtitle">Без известия от този сървър</string>
     <string name="push_settings_level_needs_me">Когато съм нужен</string>

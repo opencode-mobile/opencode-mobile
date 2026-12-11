@@ -2003,6 +2003,8 @@
     <string name="whats_new_installed">Instalēts</string>
     <string name="whats_new_settings_subtitle">Izlaides piezīmes katrai versijai</string>
     <string name="push_settings_title">Paziņojumi</string>
+    <string name="push_settings_footnote">Izmaiņas stājas spēkā uzreiz.</string>
+    <string name="push_settings_saving">Saglabā…</string>
     <string name="push_settings_level_off">Izslēgti</string>
     <string name="push_settings_level_off_subtitle">Nav paziņojumu no šī servera</string>
     <string name="push_settings_level_needs_me">Kad esmu vajadzīgs</string>

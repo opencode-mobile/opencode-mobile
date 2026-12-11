@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">დაყენებულია</string>
     <string name="whats_new_settings_subtitle">ყველა ვერსიის გამოშვების შენიშვნები</string>
     <string name="push_settings_title">შეტყობინებები</string>
+    <string name="push_settings_footnote">ცვლილებები მაშინვე ამოქმედდება.</string>
+    <string name="push_settings_saving">ინახება…</string>
     <string name="push_settings_level_off">გამორთული</string>
     <string name="push_settings_level_off_subtitle">ამ სერვერიდან შეტყობინებები არ მოვა</string>
     <string name="push_settings_level_needs_me">როცა ვჭირდები</string>

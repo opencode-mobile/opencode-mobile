@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Yüklü</string>
     <string name="whats_new_settings_subtitle">Her sürümün yayın notları</string>
     <string name="push_settings_title">Bildirimler</string>
+    <string name="push_settings_footnote">Değişiklikler hemen uygulanır.</string>
+    <string name="push_settings_saving">Kaydediliyor…</string>
     <string name="push_settings_level_off">Kapalı</string>
     <string name="push_settings_level_off_subtitle">Bu sunucudan bildirim yok</string>
     <string name="push_settings_level_needs_me">Bana ihtiyaç olduğunda</string>

@@ -45,8 +45,8 @@ class PushCoordinator
         }
 
         override fun onStart(owner: LifecycleOwner) {
-            // Channels show in system settings, so they wait for push to be switched on.
-            if (registration.isEnabled) notifier.ensureChannels()
+            // Channels show in system settings, so builds without push don't create them.
+            if (registration.isAvailable) notifier.ensureChannels()
             scope.launch {
                 logFailures("refresh") { registration.refreshAll() }
                 logFailures("unregister retry") { registration.retryPendingDeletes() }

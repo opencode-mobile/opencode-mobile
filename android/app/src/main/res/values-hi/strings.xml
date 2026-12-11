@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">इंस्टॉल किया गया</string>
     <string name="whats_new_settings_subtitle">हर वर्शन के रिलीज़ नोट्स</string>
     <string name="push_settings_title">सूचनाएँ</string>
+    <string name="push_settings_footnote">बदलाव तुरंत लागू होते हैं।</string>
+    <string name="push_settings_saving">सहेजा जा रहा है…</string>
     <string name="push_settings_level_off">बंद</string>
     <string name="push_settings_level_off_subtitle">इस सर्वर से कोई सूचना नहीं</string>
     <string name="push_settings_level_needs_me">जब मेरी ज़रूरत हो</string>

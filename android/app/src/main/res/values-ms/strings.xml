@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">Dipasang</string>
     <string name="whats_new_settings_subtitle">Nota keluaran untuk setiap versi</string>
     <string name="push_settings_title">Notifikasi</string>
+    <string name="push_settings_footnote">Perubahan digunakan serta-merta.</string>
+    <string name="push_settings_saving">Menyimpan…</string>
     <string name="push_settings_level_off">Mati</string>
     <string name="push_settings_level_off_subtitle">Tiada notifikasi daripada pelayan ini</string>
     <string name="push_settings_level_needs_me">Apabila saya diperlukan</string>

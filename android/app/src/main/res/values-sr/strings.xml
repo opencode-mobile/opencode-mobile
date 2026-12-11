@@ -2003,6 +2003,8 @@
     <string name="whats_new_installed">Инсталирано</string>
     <string name="whats_new_settings_subtitle">Белешке о издању за сваку верзију</string>
     <string name="push_settings_title">Обавештења</string>
+    <string name="push_settings_footnote">Промене се примењују одмах.</string>
+    <string name="push_settings_saving">Чување…</string>
     <string name="push_settings_level_off">Искључено</string>
     <string name="push_settings_level_off_subtitle">Без обавештења са овог сервера</string>
     <string name="push_settings_level_needs_me">Када сам потребан</string>

@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Guruldy</string>
     <string name="whats_new_settings_subtitle">Her wersiýanyň çykaryş bellikleri</string>
     <string name="push_settings_title">Bildirişler</string>
+    <string name="push_settings_footnote">Üýtgeşmeler derrew güýje girýär.</string>
+    <string name="push_settings_saving">Saklanýar…</string>
     <string name="push_settings_level_off">Öçük</string>
     <string name="push_settings_level_off_subtitle">Bu serwerden bildiriş ýok</string>
     <string name="push_settings_level_needs_me">Men gerek bolanda</string>

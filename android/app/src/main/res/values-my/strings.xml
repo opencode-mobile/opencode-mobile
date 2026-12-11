@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">ထည့်သွင်းပြီး</string>
     <string name="whats_new_settings_subtitle">ဗားရှင်းတိုင်း၏ ထုတ်ဝေမှုမှတ်စုများ</string>
     <string name="push_settings_title">အကြောင်းကြားချက်များ</string>
+    <string name="push_settings_footnote">ပြောင်းလဲမှုများ ချက်ချင်း သက်ရောက်ပါသည်။</string>
+    <string name="push_settings_saving">သိမ်းနေသည်…</string>
     <string name="push_settings_level_off">ပိတ်</string>
     <string name="push_settings_level_off_subtitle">ဤဆာဗာမှ အကြောင်းကြားချက် မရှိ</string>
     <string name="push_settings_level_needs_me">ကျွန်ုပ်လိုအပ်သည့်အခါ</string>

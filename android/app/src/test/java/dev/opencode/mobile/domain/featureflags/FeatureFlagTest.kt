@@ -1,7 +1,6 @@
 package dev.opencode.mobile.domain.featureflags
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,12 +18,12 @@ class FeatureFlagTest {
     @Test
     fun `fromKey resolves known keys only`() {
         assertEquals(FeatureFlag.SessionComposerDocked, FeatureFlag.fromKey("session_composer_docked"))
-        assertEquals(FeatureFlag.PushNotifications, FeatureFlag.fromKey("push_notifications"))
         assertNull(FeatureFlag.fromKey("unknown_flag"))
     }
 
     @Test
-    fun `push notifications ship switched off`() {
-        assertFalse(FeatureFlag.PushNotifications.defaultValue)
+    fun `push notifications is retired, so its stored override is still cleared`() {
+        assertNull(FeatureFlag.fromKey("push_notifications"))
+        assertTrue("push_notifications" in FeatureFlag.RETIRED_KEYS)
     }
 }

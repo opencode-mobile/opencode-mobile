@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">ติดตั้งแล้ว</string>
     <string name="whats_new_settings_subtitle">บันทึกประจำรุ่นของทุกเวอร์ชัน</string>
     <string name="push_settings_title">การแจ้งเตือน</string>
+    <string name="push_settings_footnote">การเปลี่ยนแปลงมีผลทันที</string>
+    <string name="push_settings_saving">กำลังบันทึก…</string>
     <string name="push_settings_level_off">ปิด</string>
     <string name="push_settings_level_off_subtitle">ไม่มีการแจ้งเตือนจากเซิร์ฟเวอร์นี้</string>
     <string name="push_settings_level_needs_me">เมื่อต้องการฉัน</string>

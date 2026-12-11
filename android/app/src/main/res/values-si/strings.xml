@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">ස්ථාපිතයි</string>
     <string name="whats_new_settings_subtitle">සෑම අනුවාදයකම නිකුත් කිරීමේ සටහන්</string>
     <string name="push_settings_title">දැනුම්දීම්</string>
+    <string name="push_settings_footnote">වෙනස්කම් වහාම යෙදේ.</string>
+    <string name="push_settings_saving">සුරකිමින්…</string>
     <string name="push_settings_level_off">අක්‍රියයි</string>
     <string name="push_settings_level_off_subtitle">මෙම සේවාදායකයෙන් දැනුම්දීම් නැත</string>
     <string name="push_settings_level_needs_me">මා අවශ්‍ය විට</string>

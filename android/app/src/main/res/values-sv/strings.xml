@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Installerad</string>
     <string name="whats_new_settings_subtitle">Versionsanteckningar för alla versioner</string>
     <string name="push_settings_title">Aviseringar</string>
+    <string name="push_settings_footnote">Ändringar gäller direkt.</string>
+    <string name="push_settings_saving">Sparar…</string>
     <string name="push_settings_level_off">Av</string>
     <string name="push_settings_level_off_subtitle">Inga aviseringar från den här servern</string>
     <string name="push_settings_level_needs_me">När jag behövs</string>

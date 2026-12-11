@@ -5,12 +5,18 @@ import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -33,6 +39,7 @@ import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderInset
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 /**
@@ -69,7 +76,6 @@ fun ServerNotificationsSection(
         viewModel.refresh()
         onPauseOrDispose {}
     }
-    if (!state.isVisible) return
     ServerNotificationsContent(
         state = state,
         onSelect = viewModel::select,
@@ -88,10 +94,22 @@ fun ServerNotificationsContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().testTag("serverNotifications"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .testTag("serverNotifications"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OpenCodeSectionHeader(title = stringResource(R.string.push_settings_title))
+        Column {
+            OpenCodeSectionHeader(title = stringResource(R.string.push_settings_title), inset = OpenCodeSectionHeaderInset.Flush)
+            // A choice applies when tapped, unlike the fields above that wait for Save.
+            Text(
+                text = stringResource(R.string.push_settings_footnote),
+                style = MaterialTheme.typography.bodySmall,
+                color = openCodeColor("text-weak"),
+            )
+        }
         state.levels.forEach { level ->
             LevelRow(
                 level = level,
@@ -100,7 +118,31 @@ fun ServerNotificationsContent(
                 onClick = { onSelect(level) },
             )
         }
-        ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings)
+        if (state.status == ServerNotificationsStatus.Saving) {
+            ServerNotificationsSaving()
+        } else {
+            ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings)
+        }
+    }
+}
+
+@Composable
+private fun ServerNotificationsSaving() {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("serverNotificationsSaving"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(14.dp),
+            color = openCodeColor("text-weak"),
+            strokeWidth = 2.dp,
+        )
+        Text(
+            text = stringResource(R.string.push_settings_saving),
+            style = MaterialTheme.typography.bodySmall,
+            color = openCodeColor("text-weak"),
+        )
     }
 }
 
@@ -136,11 +178,7 @@ private fun ServerNotificationsNotice(
         tone = tone,
         variant = OpenCodeInlineNoticeVariant.Banner,
         action = action,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .testTag("serverNotificationsNotice"),
+        modifier = Modifier.fillMaxWidth().testTag("serverNotificationsNotice"),
     )
 }
 
@@ -172,7 +210,7 @@ private fun LevelRow(
                 tint = if (enabled) openCodeColor("text-base") else openCodeColor("text-weaker"),
             )
         },
-        modifier = Modifier.padding(horizontal = 16.dp).testTag("notificationsLevel_${level.name}"),
+        modifier = Modifier.testTag("notificationsLevel_${level.name}"),
     )
 }
 
@@ -182,6 +220,19 @@ private fun ServerNotificationsReadyPreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
             state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.Ready),
+            onSelect = {},
+            onRetry = {},
+            onOpenSystemSettings = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ServerNotificationsSavingPreview() {
+    OpenCodeTheme {
+        ServerNotificationsContent(
+            state = ServerNotificationsUiState("Studio", PushLevel.Everything, ServerNotificationsStatus.Saving),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},

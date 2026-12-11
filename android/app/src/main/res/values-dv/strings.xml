@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">އިންސްޓޯލްކޮށްފައި</string>
     <string name="whats_new_settings_subtitle">ކޮންމެ ވާޝަނެއްގެ ރިލީސް ނޯޓްސް</string>
     <string name="push_settings_title">ނޮޓިފިކޭޝަންތައް</string>
+    <string name="push_settings_footnote">ބަދަލުތައް ވަގުތުން ހިނގާނެ.</string>
+    <string name="push_settings_saving">ރައްކާކުރަނީ…</string>
     <string name="push_settings_level_off">ނިވާފައި</string>
     <string name="push_settings_level_off_subtitle">މި ސަރވަރުން ނޮޓިފިކޭޝަނެއް ނުލިބޭ</string>
     <string name="push_settings_level_needs_me">އަހަރެން ބޭނުންވާއިރު</string>

@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Nainstalováno</string>
     <string name="whats_new_settings_subtitle">Poznámky k vydání všech verzí</string>
     <string name="push_settings_title">Oznámení</string>
+    <string name="push_settings_footnote">Změny se projeví okamžitě.</string>
+    <string name="push_settings_saving">Ukládání…</string>
     <string name="push_settings_level_off">Vypnuto</string>
     <string name="push_settings_level_off_subtitle">Žádná oznámení z tohoto serveru</string>
     <string name="push_settings_level_needs_me">Když jsem potřeba</string>

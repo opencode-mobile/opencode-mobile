@@ -2003,6 +2003,8 @@
     <string name="whats_new_installed">מותקנת</string>
     <string name="whats_new_settings_subtitle">הערות שחרור לכל גרסה</string>
     <string name="push_settings_title">התראות</string>
+    <string name="push_settings_footnote">השינויים חלים מיד.</string>
+    <string name="push_settings_saving">שומר…</string>
     <string name="push_settings_level_off">כבוי</string>
     <string name="push_settings_level_off_subtitle">אין התראות מהשרת הזה</string>
     <string name="push_settings_level_needs_me">כשצריכים אותי</string>

@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Uppsett</string>
     <string name="whats_new_settings_subtitle">Útgáfuskýringar fyrir allar útgáfur</string>
     <string name="push_settings_title">Tilkynningar</string>
+    <string name="push_settings_footnote">Breytingar taka gildi strax.</string>
+    <string name="push_settings_saving">Vista…</string>
     <string name="push_settings_level_off">Slökkt</string>
     <string name="push_settings_level_off_subtitle">Engar tilkynningar frá þessum netþjóni</string>
     <string name="push_settings_level_needs_me">Þegar ég er nauðsynlegur</string>

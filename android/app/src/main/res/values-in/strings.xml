@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">Terpasang</string>
     <string name="whats_new_settings_subtitle">Catatan rilis untuk setiap versi</string>
     <string name="push_settings_title">Notifikasi</string>
+    <string name="push_settings_footnote">Perubahan langsung diterapkan.</string>
+    <string name="push_settings_saving">Menyimpan…</string>
     <string name="push_settings_level_off">Nonaktif</string>
     <string name="push_settings_level_off_subtitle">Tidak ada notifikasi dari server ini</string>
     <string name="push_settings_level_needs_me">Saat saya dibutuhkan</string>

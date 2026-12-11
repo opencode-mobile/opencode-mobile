@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Суулгасан</string>
     <string name="whats_new_settings_subtitle">Хувилбар бүрийн шинэчлэлтийн тэмдэглэл</string>
     <string name="push_settings_title">Мэдэгдэл</string>
+    <string name="push_settings_footnote">Өөрчлөлт шууд хэрэгжинэ.</string>
+    <string name="push_settings_saving">Хадгалж байна…</string>
     <string name="push_settings_level_off">Унтраалттай</string>
     <string name="push_settings_level_off_subtitle">Энэ серверээс мэдэгдэл ирэхгүй</string>
     <string name="push_settings_level_needs_me">Намайг хэрэгтэй үед</string>

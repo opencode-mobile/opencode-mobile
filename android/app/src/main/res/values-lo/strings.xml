@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">ຕິດຕັ້ງແລ້ວ</string>
     <string name="whats_new_settings_subtitle">ບັນທຶກການອອກເວີຊັນຂອງທຸກເວີຊັນ</string>
     <string name="push_settings_title">ການແຈ້ງເຕືອນ</string>
+    <string name="push_settings_footnote">ການປ່ຽນແປງຈະມີຜົນທັນທີ.</string>
+    <string name="push_settings_saving">ກຳລັງບັນທຶກ…</string>
     <string name="push_settings_level_off">ປິດ</string>
     <string name="push_settings_level_off_subtitle">ບໍ່ມີການແຈ້ງເຕືອນຈາກເຊີບເວີນີ້</string>
     <string name="push_settings_level_needs_me">ເມື່ອຕ້ອງການຂ້ອຍ</string>

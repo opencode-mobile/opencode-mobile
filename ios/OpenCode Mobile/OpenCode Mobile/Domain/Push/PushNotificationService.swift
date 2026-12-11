@@ -44,8 +44,6 @@ final class PushNavigation {
 /// Firebase, the relay or the notification center.
 @MainActor
 protocol PushNotificationSettingsServing: AnyObject {
-    /// Whether push is switched on; when it isn't the setting is hidden and nothing is asked.
-    var isEnabled: Bool { get }
     var isAvailable: Bool { get }
     func savedRegistration(profileID: String) async -> PushRegistrationRecord?
     func serverProtocol(profileID: String) async -> ServerProtocol?
@@ -71,7 +69,6 @@ final class PushNotificationService: PushNotificationSettingsServing {
     private let activeProfileID: () -> String?
     private let focusedSessionID: () -> String?
     private let center: UNUserNotificationCenter
-    private let enabled: () -> Bool
     private var tokenTask: Task<Void, Never>?
     private var started = false
     /// Permission and question pushes not shown because their session was on screen (#1176).
@@ -87,8 +84,7 @@ final class PushNotificationService: PushNotificationSettingsServing {
         probing: any ConnectionProbing,
         activeProfileID: @escaping () -> String?,
         focusedSessionID: @escaping () -> String?,
-        center: UNUserNotificationCenter = .current(),
-        enabled: @escaping () -> Bool = { true }
+        center: UNUserNotificationCenter = .current()
     ) {
         self.messaging = messaging
         self.keys = keys
@@ -98,7 +94,6 @@ final class PushNotificationService: PushNotificationSettingsServing {
         self.activeProfileID = activeProfileID
         self.focusedSessionID = focusedSessionID
         self.center = center
-        self.enabled = enabled
         let relay = messaging.isAvailable
             ? PushBuildConfiguration.relayOrigin().flatMap { origin in
                 RelayClient(origin: origin, appCheckToken: { [messaging] in try await messaging.appCheckToken() })
@@ -115,43 +110,24 @@ final class PushNotificationService: PushNotificationSettingsServing {
         )
     }
 
-    /// Whether push is switched on (the `push_notifications` feature flag). Read on every call,
-    /// so a change applies without a restart.
-    var isEnabled: Bool { enabled() }
-
     /// The one gate for new work: no registration, refresh or APNs registration without it.
-    /// Pushes for what was registered earlier are still shown, answered, cleared and forgotten.
-    var isAvailable: Bool { registration.isAvailable && isEnabled }
+    /// False in Debug, Lab and builds without Firebase or a relay.
+    var isAvailable: Bool { registration.isAvailable }
 
     // MARK: Lifecycle
 
     /// At launch: categories and, when push is available, the APNs registration (no prompt).
-    /// A phone that registered before push was switched off still registers with APNs, so the
-    /// pushes its servers keep sending arrive.
     func start(application: UIApplication) {
         guard !started else { return }
         started = true
         Task { await registerCategories() }
-        guard registration.isAvailable else { return }
-        if isAvailable {
-            application.registerForRemoteNotifications()
-        } else {
-            Task {
-                if await hasSavedRegistration() { application.registerForRemoteNotifications() }
-            }
-        }
+        guard isAvailable else { return }
+        application.registerForRemoteNotifications()
         tokenTask = Task { [weak self, messaging] in
             for await _ in messaging.tokenChanges() {
                 await self?.refreshAll(tokenChanged: true)
             }
         }
-    }
-
-    private func hasSavedRegistration() async -> Bool {
-        for profile in await profileStore.listProfiles() {
-            if await registration.record(profileID: profile.id) != nil { return true }
-        }
-        return false
     }
 
     func didRegister(deviceToken: Data) {
@@ -218,9 +194,8 @@ final class PushNotificationService: PushNotificationSettingsServing {
         guard let connection = await connection(for: profile) else {
             return level == .off ? .off : .failed
         }
-        if level != .off {
-            guard isEnabled else { return .unavailable }
-            if isAvailable { UIApplication.shared.registerForRemoteNotifications() }
+        if level != .off, isAvailable {
+            UIApplication.shared.registerForRemoteNotifications()
         }
         return await registration.setLevel(level, connection: connection)
     }

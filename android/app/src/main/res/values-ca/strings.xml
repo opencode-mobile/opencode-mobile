@@ -2003,6 +2003,8 @@
     <string name="whats_new_installed">Instal·lada</string>
     <string name="whats_new_settings_subtitle">Notes de la versió de cada actualització</string>
     <string name="push_settings_title">Notificacions</string>
+    <string name="push_settings_footnote">Els canvis s’apliquen immediatament.</string>
+    <string name="push_settings_saving">Desant…</string>
     <string name="push_settings_level_off">Desactivades</string>
     <string name="push_settings_level_off_subtitle">Cap notificació d’aquest servidor</string>
     <string name="push_settings_level_needs_me">Quan em necessiti</string>
