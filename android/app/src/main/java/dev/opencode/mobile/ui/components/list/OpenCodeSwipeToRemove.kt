@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -248,6 +250,23 @@ internal fun blockedSwipeTravel(
     cap: Float,
 ): Float = if (drag <= 0f || cap <= 0f) 0f else cap * (1f - exp(-drag / cap))
 
+/** Smallest type scale for a blocked reason, so it stays readable in the narrow strip. */
+private const val BLOCKED_REASON_MIN_SCALE = 0.75f
+
+/**
+ * Type scale that fits a blocked reason's widest word ([widestWord] pixels) into [available]
+ * pixels: 1 when it fits, never below [BLOCKED_REASON_MIN_SCALE] (the word is cut then).
+ */
+internal fun blockedReasonScale(
+    widestWord: Float,
+    available: Float,
+): Float =
+    if (widestWord <= available || widestWord <= 0f) {
+        1f
+    } else {
+        (available / widestWord).coerceAtLeast(BLOCKED_REASON_MIN_SCALE)
+    }
+
 /** The finger drag that gives [travel]; picks a drag back up where a spring-back left the row. */
 private fun blockedSwipeDrag(
     travel: Float,
@@ -322,14 +341,33 @@ private fun BlockedSwipe(
                         tint = openCodeColor("text-weak"),
                         modifier = Modifier.size(16.dp),
                     )
-                    Text(
-                        text = reason,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = openCodeColor("text-weak"),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    BoxWithConstraints {
+                        // A long single word ("Выполняется") would break mid-word in the narrow
+                        // strip: shrink the type until the longest word fits on one line, down to
+                        // a readable floor.
+                        val base = MaterialTheme.typography.labelSmall
+                        val measurer = rememberTextMeasurer()
+                        val widest =
+                            remember(reason, base) {
+                                reason.split(' ').maxOf { word ->
+                                    measurer.measure(word, base, maxLines = 1, softWrap = false).size.width
+                                }
+                            }
+                        val available = with(LocalDensity.current) { maxWidth.toPx() }
+                        val fontSize = base.fontSize * blockedReasonScale(widest.toFloat(), available)
+                        Text(
+                            text = reason,
+                            style =
+                                base.copy(
+                                    fontSize = fontSize,
+                                    lineHeight = base.lineHeight * (fontSize.value / base.fontSize.value),
+                                ),
+                            color = openCodeColor("text-weak"),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

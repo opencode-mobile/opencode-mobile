@@ -38,6 +38,7 @@ struct OpenCodeSwipeAction: ViewModifier {
     @State private var blockedTicked = false
     /// Tracks whether the system still delivers the drag, to spring back after a cancel.
     @GestureState private var dragActive = false
+    @Environment(\.openCodeTextScale) private var textScale
 
     private var isBlocked: Bool { blockedReason != nil }
     private var armed: Bool { !isBlocked && -offset >= Self.threshold }
@@ -47,6 +48,18 @@ struct OpenCodeSwipeAction: ViewModifier {
     nonisolated static func blockedSwipeTravel(drag: CGFloat, cap: CGFloat = blockedTravel) -> CGFloat {
         guard drag > 0, cap > 0 else { return 0 }
         return cap * (1 - exp(-drag / cap))
+    }
+
+    /// Side padding of the blocked reveal's content.
+    private static let blockedPadding: CGFloat = 6
+    /// Smallest type scale for a blocked reason, so it stays readable in the narrow strip.
+    private static let blockedReasonMinScale: CGFloat = 0.75
+
+    /// Type scale that fits a blocked reason's widest word (`widestWord` points) into `available`
+    /// points: 1 when it fits, never below 0.75 (the word is cut then). Matches Android.
+    nonisolated static func blockedReasonScale(widestWord: CGFloat, available: CGFloat) -> CGFloat {
+        guard widestWord > available, widestWord > 0 else { return 1 }
+        return max(available / widestWord, blockedReasonMinScale)
     }
 
     func body(content: Content) -> some View {
@@ -169,19 +182,31 @@ struct OpenCodeSwipeAction: ViewModifier {
         .animation(.spring(duration: 0.25, bounce: 0.2), value: armed)
     }
 
+    /// A long single word ("Выполняется") would break mid-word in the narrow strip: the scale
+    /// that keeps the reason's longest word on one line.
+    private func blockedReasonFit(_ reason: OpenCodeText) -> CGFloat {
+        let font = OpenCodeTypography.Style.caption.uiFont(scale: textScale)
+        let widest = reason.resolved
+            .split(separator: " ")
+            .map { (String($0) as NSString).size(withAttributes: [.font: font]).width }
+            .max() ?? 0
+        // A little slack: SwiftUI wraps a word that only just fits the measured width.
+        let available = Self.blockedTravel - Self.blockedPadding * 2 - 2
+        return Self.blockedReasonScale(widestWord: ceil(widest), available: available)
+    }
+
     /// The neutral reveal of a blocked swipe: a lock over the short reason, in the strip the
     /// row uncovers.
     private func blockedLabel(_ reason: OpenCodeText) -> some View {
         VStack(spacing: 2) {
             OpenCodeIconImage(icon: .lock, size: 16)
             Text(openCode: reason)
-                .openCodeFont(.caption)
+                .font(OpenCodeTypography.Style.caption.font(scale: textScale * blockedReasonFit(reason)))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .minimumScaleFactor(0.85)
         }
         .foregroundStyle(OpenCodeColors.textWeak)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, Self.blockedPadding)
         .frame(width: Self.blockedTravel)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         .background(OpenCodeColors.surfaceRaisedBase)
