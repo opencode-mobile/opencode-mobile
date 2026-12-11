@@ -1780,6 +1780,8 @@
     <string name="recents_remove">«Сүүлийн»-ээс хасах</string>
     <string name="recents_removed_label">«Сүүлийн»-ээс хасагдсан</string>
     <string name="recents_show_in_recents">«Сүүлийн»-д харуулах</string>
+    <string name="recents_stays_running">Ажиллаж байна · «Сүүлийн»-д үлдэнэ</string>
+    <string name="recents_stays_needs_input">Оролт хүлээж байна · «Сүүлийн»-д үлдэнэ</string>
     <string name="recents_removed_snackbar">«%1$s» хасагдлаа</string>
     <string name="recents_undo">Буцаах</string>
     <string name="component_attachment_cancel_upload">Байршуулалтыг цуцлах: %1$s</string>

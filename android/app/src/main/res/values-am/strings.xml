@@ -1780,6 +1780,8 @@
     <string name="recents_remove">ከ«የቅርብ ጊዜ» ያስወግዱ</string>
     <string name="recents_removed_label">ከ«የቅርብ ጊዜ» ተወግዷል</string>
     <string name="recents_show_in_recents">በ«የቅርብ ጊዜ» ውስጥ ያሳዩ</string>
+    <string name="recents_stays_running">በሂደት ላይ · በ«የቅርብ ጊዜ» ውስጥ ይቆያል</string>
+    <string name="recents_stays_needs_input">ግብዓት ይፈልጋል · በ«የቅርብ ጊዜ» ውስጥ ይቆያል</string>
     <string name="recents_removed_snackbar">«%1$s» ተወግዷል</string>
     <string name="recents_undo">ይቀልብሱ</string>
     <string name="component_attachment_cancel_upload">የ%1$s ሰቀላ ሰርዝ</string>

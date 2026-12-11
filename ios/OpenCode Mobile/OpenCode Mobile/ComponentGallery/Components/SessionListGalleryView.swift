@@ -47,6 +47,8 @@ struct SessionListGalleryView: View {
                 onRetryScopeLoad: { _ in load = .loading },
                 rowStyle: rowStyle,
                 mode: mode,
+                // Swipe a Recent row left. Running and Needs input rows show the blocked swipe:
+                // they give a little, name why, and spring back.
                 onRemoveFromRecents: { session in
                     clockEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
                     removals[session.id] = RecentsRemoval(

@@ -1780,6 +1780,8 @@
     <string name="recents_remove">„უახლესიდან“ ამოღება</string>
     <string name="recents_removed_label">ამოღებულია „უახლესიდან“</string>
     <string name="recents_show_in_recents">„უახლესში“ ჩვენება</string>
+    <string name="recents_stays_running">მუშაობს · რჩება „უახლესში“</string>
+    <string name="recents_stays_needs_input">საჭიროებს შეყვანას · რჩება „უახლესში“</string>
     <string name="recents_removed_snackbar">„%1$s“ ამოღებულია</string>
     <string name="recents_undo">გაუქმება</string>
     <string name="component_attachment_cancel_upload">%1$s-ის ატვირთვის გაუქმება</string>

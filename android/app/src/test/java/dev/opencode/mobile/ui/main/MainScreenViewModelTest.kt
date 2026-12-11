@@ -23,6 +23,7 @@ import dev.opencode.mobile.domain.filesystem.FilesystemRepository
 import dev.opencode.mobile.domain.filesystem.ServerPaths
 import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
 import dev.opencode.mobile.domain.live.DefaultSessionReadyStore
@@ -429,6 +430,131 @@ class MainScreenViewModelTest {
                 viewModel.removeFromRecents("ses-1")
                 viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
                 assertEquals(HomeRecentsSheetAction.ShowInRecents, viewModel.uiState.value.sessionActions.recentsAction)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
+    fun recents_runningSessionCannotBeRemoved_sheetShowsRemoveDisabledWithTheReason() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val activity =
+                    MutableStateFlow(
+                        SessionActivitySnapshot(
+                            entries =
+                                mapOf(
+                                    "ses-1" to
+                                        SessionActivityEntry(
+                                            activity = SessionActivity.Running,
+                                            source = SessionActivitySource.Server,
+                                            observedAtMs = 0L,
+                                        ),
+                                ),
+                            seeded = true,
+                        ),
+                    )
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                        statusLiveStoreOverride = FakeHomeStatusLiveStore(activity),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                // A swipe that got through anyway is a no-op: no removal, no snackbar.
+                viewModel.removeFromRecents("ses-1")
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                assertNull(viewModel.uiState.value.snackbar)
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                val sheet = viewModel.uiState.value.sessionActions
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, sheet.recentsAction)
+                assertEquals(RecentsActiveReason.Running, sheet.recentsRemovalBlocked)
+                viewModel.chooseRecentsAction()
+                assertTrue(viewModel.uiState.value.sessionActions.sheetVisible)
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                viewModel.dismissSessionActionsSheet()
+
+                // Idle again: removable.
+                activity.value = SessionActivitySnapshot(entries = emptyMap(), seeded = true)
+                advanceUntilIdle()
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertNull(viewModel.uiState.value.sessionActions.recentsRemovalBlocked)
+                viewModel.chooseRecentsAction()
+                assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
+            } finally {
+                dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                    .updateHomeStyle(previousStyle)
+            }
+        }
+
+    @Test
+    fun recents_needsInputSessionCannotBeRemoved() =
+        runTest(testDispatcher) {
+            val now = 1_785_967_200_000L
+            val previousStyle = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences.homeStyle
+            dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+                .updateHomeStyle(dev.opencode.mobile.domain.preferences.HomeStyle.Recents)
+            try {
+                val pending =
+                    MutableStateFlow(
+                        listOf(
+                            dev.opencode.mobile.domain.session.PermissionRequest(
+                                id = "per-1",
+                                sessionId = "ses-1",
+                                permission = "bash",
+                                patterns = emptyList(),
+                                metadata = kotlinx.serialization.json.buildJsonObject { },
+                                always = emptyList(),
+                                toolMessageId = null,
+                                toolCallId = null,
+                            ),
+                        ),
+                    )
+                val permissions =
+                    object : dev.opencode.mobile.domain.live.PermissionLiveStore {
+                        override fun observePermissions(directory: String) = pending
+
+                        override fun clearCache() = Unit
+                    }
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                        permissionLiveStore = permissions,
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+                assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.needsInputIds)
+
+                viewModel.removeFromRecents("ses-1")
+                assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+                assertNull(viewModel.uiState.value.snackbar)
+
+                viewModel.onSessionLongPress(sessionId = "ses-1", title = "Fix login", worktree = "/repo")
+                assertEquals(HomeRecentsSheetAction.RemoveFromRecents, viewModel.uiState.value.sessionActions.recentsAction)
+                assertEquals(RecentsActiveReason.NeedsInput, viewModel.uiState.value.sessionActions.recentsRemovalBlocked)
             } finally {
                 dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
                     .updateHomeStyle(previousStyle)

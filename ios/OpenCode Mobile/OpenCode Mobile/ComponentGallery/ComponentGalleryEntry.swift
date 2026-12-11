@@ -495,7 +495,7 @@ let componentGalleryEntries = [
     ComponentGalleryEntry(
         id: .sessionList,
         title: "Session List",
-        description: "Cross-project recent sessions with status and relative time.",
+        description: "Cross-project sessions with status and relative time: time ladder, Recents with swipe to remove (openCodeSwipeAction; Running and Needs input rows resist and stay), and All sessions (a removed session shows a muted mark before its time).",
         category: .session
     ),
     ComponentGalleryEntry(

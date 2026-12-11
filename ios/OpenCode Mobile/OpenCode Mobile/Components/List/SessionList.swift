@@ -211,6 +211,24 @@ enum SessionListRecentsCopy {
     static let changeWindow: OpenCodeText = "recents.change_window"
     static let remove: OpenCodeText = "recents.remove"
     static let removedLabel: OpenCodeText = "recents.removed_label"
+    /// All sessions' mark on a session removed from Recents, read as "Removed from Recents".
+    static let removedMark = OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: removedLabel)
+
+    /// The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents.
+    static func swipeBlockedReason(_ reason: RecentsActiveReason) -> OpenCodeText {
+        switch reason {
+        case .running: "session_list.status.running"
+        case .needsInput: "session_list.status.needs_input"
+        }
+    }
+
+    /// Why Remove from Recents is disabled in the session sheet, as its second line.
+    static func staysInRecents(_ reason: RecentsActiveReason) -> OpenCodeText {
+        switch reason {
+        case .running: "recents.stays_running"
+        case .needsInput: "recents.stays_needs_input"
+        }
+    }
 
     /// "Recent, Recent window: 24 hours": what VoiceOver reads for RECENT · 24h.
     static func windowAccessibilityLabel(hours: Int) -> OpenCodeText {
@@ -912,6 +930,8 @@ struct SessionList<EmptyContent: View>: View {
                 .openCodeSwipeAction(
                     SessionListRecentsCopy.remove,
                     icon: .close,
+                    // An active session stays in Recents: the swipe gives a little and names why.
+                    blockedReason: session.recentsCandidate.activeReason.map(SessionListRecentsCopy.swipeBlockedReason),
                     action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
                 )
         }
@@ -1029,8 +1049,8 @@ struct SessionList<EmptyContent: View>: View {
             rowStyle: effectiveRowStyle,
             showStatusDot: showStatusDot,
             selected: selectedSessionId == session.id,
-            // On the project line after the status, so the title keeps its width.
-            secondaryTag: showsRemovedLabel(session) ? SessionListRecentsCopy.removedLabel : nil,
+            // A muted mark before the time; the status stays free for Running, Needs input and the rest.
+            captionMark: showsRemovedLabel(session) ? SessionListRecentsCopy.removedMark : nil,
             action: { onSessionSelected(session) },
             onLongPress: onSessionLongPress.map { handler in { handler(session) } }
         )
@@ -1241,6 +1261,25 @@ private struct SessionListFlushTaskID: Hashable {
     let recentWindowHours: Int
 }
 
+/// How the Recents list animates a change in the rows it shows (#1239). Matches Android's
+/// `animateItem()` on Recent rows: only the Recents Home style, and only when rows leave, come
+/// back or move. Other styles and All sessions change without animation, as before.
+enum SessionListRecentsMotion {
+    static let rowChange: Animation = .easeInOut(duration: 0.25)
+
+    static func animation(
+        mode: SessionListMode,
+        from old: [HomeSessionLadderSection<SessionListSession>],
+        to new: [HomeSessionLadderSection<SessionListSession>]
+    ) -> Animation? {
+        guard mode.isRecents, !old.isEmpty else { return nil }
+        let rowIDs = { (sections: [HomeSessionLadderSection<SessionListSession>]) in
+            sections.flatMap { $0.items.map(\.id) }
+        }
+        return rowIDs(old) == rowIDs(new) ? nil : rowChange
+    }
+}
+
 private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     let visible: [SessionListSession]
     let mode: SessionListMode
@@ -1354,7 +1393,13 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             previousSeenIds: seenIds,
             nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
-        displayedSections = snapshot.sections
+        // Recent rows that leave, come back or move animate there, as on Android: the rows
+        // below close up after Remove from Recents and open again on Undo.
+        if let motion = SessionListRecentsMotion.animation(mode: mode, from: displayedSections, to: snapshot.sections) {
+            withAnimation(motion) { displayedSections = snapshot.sections }
+        } else {
+            displayedSections = snapshot.sections
+        }
         previousSections = snapshot.sections
         lastAppliedAtEpochMs = snapshot.lastAppliedAtEpochMs
         nextApplyAtEpochMs = snapshot.nextApplyAtEpochMs
@@ -1564,9 +1609,8 @@ struct SessionListRow<Trailing: View>: View {
     var showsStatus: Bool = true
     var selected: Bool = false
     var titleHighlight: Range<String.Index>?
-    /// Small tag at the end of the project / path line, after the status, such as Removed from
-    /// Recents. It is cut before anything else; the title keeps its width.
-    var secondaryTag: OpenCodeText?
+    /// Small muted mark before the time, such as Removed from Recents. The title gives way to it.
+    var captionMark: OpenCodeListItemCaptionMark?
     let action: () -> Void
     var onLongPress: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
@@ -1579,7 +1623,7 @@ struct SessionListRow<Trailing: View>: View {
         showsStatus: Bool = true,
         selected: Bool = false,
         titleHighlight: Range<String.Index>? = nil,
-        secondaryTag: OpenCodeText? = nil,
+        captionMark: OpenCodeListItemCaptionMark? = nil,
         action: @escaping () -> Void,
         onLongPress: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
@@ -1590,7 +1634,7 @@ struct SessionListRow<Trailing: View>: View {
         self.showsStatus = showsStatus
         self.selected = selected
         self.titleHighlight = titleHighlight
-        self.secondaryTag = secondaryTag
+        self.captionMark = captionMark
         self.action = action
         self.onLongPress = onLongPress
         self.trailing = trailing
@@ -1614,7 +1658,7 @@ struct SessionListRow<Trailing: View>: View {
             path: row.path,
             status: status,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
-            secondaryTag: secondaryTag,
+            captionMark: captionMark,
             selected: selected,
             startDecorator: .compactLetter(
                 session.letter,
@@ -1644,7 +1688,7 @@ struct SessionListRow<Trailing: View>: View {
             detailSegments: lines?.detail,
             status: showsStatus ? status : nil,
             caption: .localized(ifPresent: session.caption.isEmpty ? nil : session.caption),
-            secondaryTag: secondaryTag,
+            captionMark: captionMark,
             selected: selected,
             startDecorator: .letter(
                 session.letter,

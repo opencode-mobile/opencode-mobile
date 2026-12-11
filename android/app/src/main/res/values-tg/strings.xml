@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Хориҷ кардан аз «Охирин»</string>
     <string name="recents_removed_label">Аз «Охирин» хориҷ шуд</string>
     <string name="recents_show_in_recents">Нишон додан дар «Охирин»</string>
+    <string name="recents_stays_running">Иҷро мешавад · дар «Охирин» мемонад</string>
+    <string name="recents_stays_needs_input">Вуруд лозим аст · дар «Охирин» мемонад</string>
     <string name="recents_removed_snackbar">«%1$s» хориҷ шуд</string>
     <string name="recents_undo">Бекор кардан</string>
     <string name="component_attachment_cancel_upload">Бекор кардани фиристодани %1$s</string>

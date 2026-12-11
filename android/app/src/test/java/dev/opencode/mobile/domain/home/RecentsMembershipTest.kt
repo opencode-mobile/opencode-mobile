@@ -155,6 +155,15 @@ class RecentsMembershipTest {
     }
 
     @Test
+    fun activeReason_isRunningOrNeedsInput_needsInputWins() {
+        assertEquals(null, row("idle", 1).activeReason)
+        assertEquals(null, row("unseen", 1, unseen = true).activeReason)
+        assertEquals(RecentsActiveReason.Running, row("run", 1, running = true).activeReason)
+        assertEquals(RecentsActiveReason.NeedsInput, row("ask", 1, needsInput = true).activeReason)
+        assertEquals(RecentsActiveReason.NeedsInput, row("both", 1, running = true, needsInput = true).activeReason)
+    }
+
+    @Test
     fun earlier_isEmptyWhenEverythingIsRecent() {
         assertTrue(earlier(listOf(row("a", 1), row("b", 2))).isEmpty())
     }

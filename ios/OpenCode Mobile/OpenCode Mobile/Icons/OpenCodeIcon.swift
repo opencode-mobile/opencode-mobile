@@ -51,6 +51,7 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case plug = "lucide_plug"
     case code = "lucide_code"
     case lock = "lucide_lock"
+    case eyeOff = "lucide_eye_off"
     case gitBranch = "lucide_git_branch"
     case chevronLeft = "lucide_chevron_left"
     case play = "lucide_play"

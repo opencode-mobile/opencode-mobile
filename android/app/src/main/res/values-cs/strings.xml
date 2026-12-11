@@ -1980,6 +1980,8 @@
     <string name="recents_remove">Odebrat z Nedávných</string>
     <string name="recents_removed_label">Odebráno z Nedávných</string>
     <string name="recents_show_in_recents">Zobrazit v Nedávných</string>
+    <string name="recents_stays_running">Běží · zůstává v Nedávných</string>
+    <string name="recents_stays_needs_input">Čeká na vstup · zůstává v Nedávných</string>
     <string name="recents_removed_snackbar">Odebráno: „%1$s“</string>
     <string name="recents_undo">Vrátit zpět</string>
     <string name="component_attachment_cancel_upload">Zrušit nahrávání souboru %1$s</string>

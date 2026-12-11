@@ -1990,6 +1990,10 @@
     <string name="recents_remove">Remove from Recents</string>
     <string name="recents_removed_label">Removed from Recents</string>
     <string name="recents_show_in_recents">Show in Recents</string>
+    <!-- Second line under a disabled Remove from Recents in the session sheet: a running (or retrying) session cannot be removed from Recents. -->
+    <string name="recents_stays_running">Running · stays in Recents</string>
+    <!-- Second line under a disabled Remove from Recents in the session sheet: a session waiting on a permission or question cannot be removed from Recents. -->
+    <string name="recents_stays_needs_input">Needs input · stays in Recents</string>
     <string name="recents_removed_snackbar">Removed “%1$s”</string>
     <string name="recents_undo">Undo</string>
     <!-- %1$s is the file name. -->

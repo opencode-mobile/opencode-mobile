@@ -106,6 +106,7 @@ import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.showsDock
+import dev.opencode.mobile.ui.components.staysInRecentsLabel
 import dev.opencode.mobile.ui.connection.ConnectionOnboardingScreen
 import dev.opencode.mobile.ui.connection.listCaption
 import dev.opencode.mobile.ui.connection.listStatus
@@ -854,6 +855,7 @@ internal fun HomeSessionActions(
     ) {
         // Recents (#1217): the first entry, as on iOS.
         state.recentsAction?.let { action ->
+            val blocked = state.recentsRemovalBlocked.takeIf { action == HomeRecentsSheetAction.RemoveFromRecents }
             OpenCodeBottomSheetEntry(
                 title =
                     stringResource(
@@ -869,6 +871,15 @@ internal fun HomeSessionActions(
                             HomeRecentsSheetAction.ShowInRecents -> OpenCodeIcons.Clock
                         },
                     ),
+                // An active session stays in Recents: shown disabled with the reason, not hidden.
+                enabled = blocked == null,
+                // Show in Recents explains the All sessions row mark it clears.
+                subtitle =
+                    when {
+                        blocked != null -> stringResource(blocked.staysInRecentsLabel())
+                        action == HomeRecentsSheetAction.ShowInRecents -> stringResource(R.string.recents_removed_label)
+                        else -> null
+                    },
                 onClick = callbacks.onChooseRecentsAction,
             )
         }

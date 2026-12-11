@@ -141,6 +141,14 @@ struct RecentsMembershipTests {
         #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 3, unseen: true, finishedHoursAgo: 1), removal: removal))
     }
 
+    @Test func activeReasonIsRunningOrNeedsInputAndNeedsInputWins() {
+        #expect(candidate("a", hoursAgo: 1).activeReason == nil)
+        #expect(candidate("a", hoursAgo: 1, unseen: true).activeReason == nil)
+        #expect(candidate("a", hoursAgo: 1, busy: true).activeReason == .running)
+        #expect(candidate("a", hoursAgo: 1, needsInput: true).activeReason == .needsInput)
+        #expect(candidate("a", hoursAgo: 1, busy: true, needsInput: true).activeReason == .needsInput)
+    }
+
     @Test func notRemovedIsNeverHidden() {
         #expect(!RecentsMembership.isHidden(candidate("a", hoursAgo: 1), removal: nil))
     }
@@ -152,7 +160,7 @@ struct RecentsMembershipTests {
         #expect(RecentsMembership.showsRemovedLabel(inWindow, removal: removedInWindow, cutoffEpochMs: cutoff))
         #expect(!RecentsMembership.showsRemovedLabel(inWindow, removal: nil, cutoffEpochMs: cutoff))
 
-        // Old and only attention (running since before the removal): no label.
+        // Old and only attention: no label.
         let oldBusy = candidate("b", hoursAgo: 30, busy: true)
         let removedOld = RecentsRemoval(sessionId: "b", updatedAtMs: now - 30 * hour, removedAtMs: now)
         #expect(!RecentsMembership.showsRemovedLabel(oldBusy, removal: removedOld, cutoffEpochMs: cutoff))

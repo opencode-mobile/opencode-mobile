@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Ukloni iz „Nedavno”</string>
     <string name="recents_removed_label">Uklonjeno iz „Nedavno”</string>
     <string name="recents_show_in_recents">Prikaži u „Nedavno”</string>
+    <string name="recents_stays_running">U tijeku · ostaje u „Nedavno”</string>
+    <string name="recents_stays_needs_input">Čeka unos · ostaje u „Nedavno”</string>
     <string name="recents_removed_snackbar">Uklonjeno: „%1$s”</string>
     <string name="recents_undo">Poništi</string>
     <string name="component_attachment_cancel_upload">Otkaži prijenos datoteke %1$s</string>

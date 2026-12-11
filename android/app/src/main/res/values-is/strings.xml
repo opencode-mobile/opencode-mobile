@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Fjarlægja úr Nýlegt</string>
     <string name="recents_removed_label">Fjarlægð úr Nýlegt</string>
     <string name="recents_show_in_recents">Sýna í Nýlegt</string>
+    <string name="recents_stays_running">Í gangi · verður áfram í Nýlegt</string>
+    <string name="recents_stays_needs_input">Bíður eftir svari · verður áfram í Nýlegt</string>
     <string name="recents_removed_snackbar">„%1$s“ fjarlægð</string>
     <string name="recents_undo">Afturkalla</string>
     <string name="component_attachment_cancel_upload">Hætta við upphleðslu á %1$s</string>

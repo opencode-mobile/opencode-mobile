@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Ta bort från Senaste</string>
     <string name="recents_removed_label">Borttagen från Senaste</string>
     <string name="recents_show_in_recents">Visa i Senaste</string>
+    <string name="recents_stays_running">Körs · stannar i Senaste</string>
+    <string name="recents_stays_needs_input">Väntar på svar · stannar i Senaste</string>
     <string name="recents_removed_snackbar">Tog bort ”%1$s”</string>
     <string name="recents_undo">Ångra</string>
     <string name="component_attachment_cancel_upload">Avbryt uppladdning av %1$s</string>

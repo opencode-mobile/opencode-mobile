@@ -180,6 +180,17 @@ data class OpenCodeListItemStatus(
     val tone: OpenCodeListItemStatusTone,
 )
 
+/**
+ * A small muted glyph just before a row's caption (its time), such as the mark of a session
+ * removed from Recents. Decorative to the eye: [description] is read with the row by
+ * accessibility services, and the glyph takes no focus of its own. The caption and the mark
+ * are never cut; the title gives way.
+ */
+data class OpenCodeListItemCaptionMark(
+    val icon: ImageVector,
+    val description: String,
+)
+
 /** Built-in trailing control. Custom trailing composables stay available for anything else. */
 sealed class OpenCodeListItemAccessory {
     /** Navigation chevron. The row click owns the tap. */
@@ -209,11 +220,8 @@ fun OpenCodeListItem(
     caption: String? = null,
     /** Small tag after the title, such as "git". The title truncates; the tag never does. */
     titleTag: String? = null,
-    /**
-     * Small tag at the end of the second line, after the status, such as "Removed from Recents".
-     * It is cut before the line's text and status; the title never gives way to it.
-     */
-    secondaryTag: String? = null,
+    /** Small muted glyph just before [caption], such as a session removed from Recents. */
+    captionMark: OpenCodeListItemCaptionMark? = null,
     /** Accent "New" tag after the title (and [titleTag]), for a feature this install has not opened yet. */
     isNew: Boolean = false,
     selected: Boolean = false,
@@ -301,7 +309,7 @@ fun OpenCodeListItem(
     val textBase = openCodeColor("text-base")
     val textWeaker = openCodeColor("text-weaker")
     val borderWeaker = openCodeColor("border-weaker-base")
-    val hasMeta = status != null || !caption.isNullOrEmpty()
+    val hasMeta = status != null || !caption.isNullOrEmpty() || captionMark != null
     val playContextPop: () -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         popTick += 1
@@ -406,7 +414,7 @@ fun OpenCodeListItem(
                         startDecorator = startDecorator,
                         enabled = enabled,
                         trailing = trailing,
-                        secondaryTag = secondaryTag,
+                        captionMark = captionMark,
                     )
                 } else {
                     Row(
@@ -453,32 +461,18 @@ fun OpenCodeListItem(
                                     }
                                 }
                             }
-                            val subtitleLine = @Composable {
-                                if (subtitleSegments != null) {
-                                    ListItemSegmentsText(subtitleSegments, enabled)
-                                } else if (subtitle != null) {
-                                    Text(
-                                        text = subtitle,
-                                        style =
-                                            MaterialTheme.typography.labelMedium.let {
-                                                if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
-                                            },
-                                        color = if (enabled) textBase else textWeaker,
-                                        maxLines = textMaxLines,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            if (secondaryTag.isNullOrBlank()) {
-                                subtitleLine()
-                            } else {
-                                // Standard rows keep the status in the meta column; the tag follows the subtitle.
-                                ListItemSecondLine(
-                                    spacing = ListItemTitleTagSpacing,
-                                    fillsWidth = false,
-                                    line = subtitleLine,
-                                    status = null,
-                                    tag = secondaryTag,
+                            if (subtitleSegments != null) {
+                                ListItemSegmentsText(subtitleSegments, enabled)
+                            } else if (subtitle != null) {
+                                Text(
+                                    text = subtitle,
+                                    style =
+                                        MaterialTheme.typography.labelMedium.let {
+                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
+                                        },
+                                    color = if (enabled) textBase else textWeaker,
+                                    maxLines = textMaxLines,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (!detailSegments.isNullOrEmpty()) {
@@ -490,6 +484,7 @@ fun OpenCodeListItem(
                             ListItemMetaColumn(
                                 status = status,
                                 caption = caption,
+                                captionMark = captionMark,
                                 enabled = enabled,
                                 textBase = textBase,
                                 textWeaker = textWeaker,
@@ -557,6 +552,7 @@ internal fun listItemTitleHighlightRange(
 private fun ListItemMetaColumn(
     status: OpenCodeListItemStatus?,
     caption: String?,
+    captionMark: OpenCodeListItemCaptionMark?,
     enabled: Boolean,
     textBase: Color,
     textWeaker: Color,
@@ -566,20 +562,45 @@ private fun ListItemMetaColumn(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(ListItemMetaSpacing),
     ) {
-        if (!caption.isNullOrEmpty()) {
-            Text(
-                text = caption,
-                color = if (enabled) textBase else textWeaker,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.End,
-                maxLines = 1,
+        if (!caption.isNullOrEmpty() || captionMark != null) {
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(end = 2.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
+                if (!caption.isNullOrEmpty()) {
+                    Text(
+                        text = caption,
+                        color = if (enabled) textBase else textWeaker,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         if (status != null) {
             ListItemStatusPill(status = status, enabled = enabled)
         }
     }
+}
+
+/** Gap between a [OpenCodeListItemCaptionMark] and the caption after it. */
+internal val ListItemCaptionMarkSpacing = 4.dp
+
+/** The [OpenCodeListItemCaptionMark] glyph: 14 dp, muted, read with the row. */
+@Composable
+internal fun ListItemCaptionMarkIcon(
+    mark: OpenCodeListItemCaptionMark,
+    enabled: Boolean,
+) {
+    Icon(
+        imageVector = mark.icon,
+        contentDescription = mark.description,
+        tint = if (enabled) openCodeColor("text-weak") else openCodeColor("text-weaker"),
+        modifier = Modifier.size(14.dp),
+    )
 }
 
 /** Status chip. */

@@ -31,13 +31,26 @@ nonisolated struct RecentsCandidate: Equatable, Sendable {
 
     /// Keeps a session in Recent whatever its age.
     var isAttention: Bool { isBusy || isUnseen || needsInput }
+
+    /// Why the session cannot be removed from Recents now; nil when it can.
+    var activeReason: RecentsActiveReason? {
+        if needsInput { return .needsInput }
+        if isBusy { return .running }
+        return nil
+    }
+}
+
+/// An active session stays in Recents: one that runs (Running or Retrying) or needs input cannot
+/// be removed from Recents. Needs input wins when both hold, as in the row's status.
+nonisolated enum RecentsActiveReason: Equatable, Sendable {
+    case running
+    case needsInput
 }
 
 /// A session the user removed from Recents on this device, with its `time.updated` then.
 nonisolated struct RecentsRemoval: Codable, Hashable, Sendable {
     let sessionId: String
-    /// The session's `time.updated` at removal. A running session's value follows its updates
-    /// until the run ends, so its own progress does not bring it back.
+    /// The session's `time.updated` at removal.
     var updatedAtMs: Int64?
     let removedAtMs: Int64
 }
@@ -50,9 +63,9 @@ nonisolated enum RecentsMembership {
     }
 
     /// The return rules that read only the session as it is now: its `time.updated` moved past
-    /// the stored value, or its unseen run finished after the removal. Becoming Running, needing
-    /// input, or (without a finish time) becoming unseen since the removal are changes over time
-    /// that ``RecentsRemovalStore`` tracks, as is the user opening the session.
+    /// the stored value, or its unseen run finished after the removal. Running, needing input,
+    /// (without a finish time) becoming unseen since the removal, and the user opening the
+    /// session are handled by ``RecentsRemovalStore``.
     static func hasReturned(_ candidate: RecentsCandidate, removal: RecentsRemoval) -> Bool {
         if let updated = candidate.updatedAtEpochMs, updated > (removal.updatedAtMs ?? Int64.min) {
             return true

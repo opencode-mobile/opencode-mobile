@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Уклони из „Недавно“</string>
     <string name="recents_removed_label">Уклоњено из „Недавно“</string>
     <string name="recents_show_in_recents">Прикажи у „Недавно“</string>
+    <string name="recents_stays_running">У току · остаје у „Недавно“</string>
+    <string name="recents_stays_needs_input">Чека унос · остаје у „Недавно“</string>
     <string name="recents_removed_snackbar">Уклоњено: „%1$s“</string>
     <string name="recents_undo">Поништи</string>
     <string name="component_attachment_cancel_upload">Откажи отпремање датотеке %1$s</string>

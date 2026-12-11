@@ -290,6 +290,36 @@ struct ListItemGalleryView: View {
                 )
             }
 
+            Text("Caption mark")
+                .font(OpenCodeTypography.button)
+                .foregroundStyle(OpenCodeColors.textStrong)
+
+            // A muted glyph before the time, read with it: All sessions marks a session removed from Recents.
+            VStack(spacing: 0) {
+                let removedMark = OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: .verbatim("Removed from Recents"))
+                OpenCodeListItem(
+                    title: "A long session title that gives way before the mark and the time do",
+                    subtitleSegments: [.init(text: "opencode-mobile", tone: .secondary, icon: .folder)],
+                    status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
+                    caption: "2h ago",
+                    captionMark: removedMark,
+                    enabled: enabled,
+                    startDecorator: .letter(Character("O"), .red),
+                    action: {}
+                )
+                OpenCodeListItem(
+                    variant: .compact,
+                    title: "A long session title that gives way before the mark and the time do",
+                    path: OpenCodeListItemPath(primary: "opencode-mobile"),
+                    status: OpenCodeListItemStatus(text: "Needs input", tone: .warning),
+                    caption: "2h ago",
+                    captionMark: removedMark,
+                    enabled: enabled,
+                    startDecorator: .compactLetter(Character("O"), .red),
+                    action: {}
+                )
+            }
+
             Text("Plain selection")
                 .font(OpenCodeTypography.button)
                 .foregroundStyle(OpenCodeColors.textStrong)

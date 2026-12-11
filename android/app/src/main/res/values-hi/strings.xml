@@ -1780,6 +1780,8 @@
     <string name="recents_remove">“हाल के” से हटाएँ</string>
     <string name="recents_removed_label">“हाल के” से हटाया गया</string>
     <string name="recents_show_in_recents">“हाल के” में दिखाएँ</string>
+    <string name="recents_stays_running">चल रहा है · “हाल के” में रहेगा</string>
+    <string name="recents_stays_needs_input">इनपुट चाहिए · “हाल के” में रहेगा</string>
     <string name="recents_removed_snackbar">“%1$s” हटाया गया</string>
     <string name="recents_undo">पूर्ववत</string>
     <string name="component_attachment_cancel_upload">%1$s का अपलोड रद्द करें</string>

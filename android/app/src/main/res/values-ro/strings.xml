@@ -1880,6 +1880,8 @@
     <string name="recents_remove">Elimină din Recente</string>
     <string name="recents_removed_label">Eliminată din Recente</string>
     <string name="recents_show_in_recents">Afișează în Recente</string>
+    <string name="recents_stays_running">În execuție · rămâne în Recente</string>
+    <string name="recents_stays_needs_input">Așteaptă răspuns · rămâne în Recente</string>
     <string name="recents_removed_snackbar">„%1$s” a fost eliminată</string>
     <string name="recents_undo">Anulează</string>
     <string name="component_attachment_cancel_upload">Anulează încărcarea %1$s</string>

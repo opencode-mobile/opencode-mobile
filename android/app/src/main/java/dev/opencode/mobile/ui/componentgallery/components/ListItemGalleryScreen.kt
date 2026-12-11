@@ -19,6 +19,7 @@ import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemCaptionMark
 import dev.opencode.mobile.ui.components.OpenCodeListItemPath
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatus
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
@@ -294,6 +295,30 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             variant = OpenCodeListItemVariant.Compact,
             path = OpenCodeListItemPath(project = "acme-invoices"),
             caption = "2h ago",
+            startDecorator = StartDecorator.Tile('A', LetterAccent.Teal),
+            onClick = {},
+        )
+
+        Text(text = "Caption mark", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        // A muted glyph before the time, read with the row: All sessions marks a session removed from Recents.
+        val removedMark = OpenCodeListItemCaptionMark(OpenCodeIcons.EyeOff, "Removed from Recents")
+        OpenCodeListItem(
+            title = "A long session title that gives way before the mark and the time do",
+            subtitle = "~/Projects/acme-invoices",
+            subtitleReadsLeftToRight = true,
+            status = OpenCodeListItemStatus(text = "Running", tone = OpenCodeListItemStatusTone.Interactive),
+            caption = "2h ago",
+            captionMark = removedMark,
+            startDecorator = StartDecorator.Letter('A', LetterAccent.Teal),
+            onClick = {},
+        )
+        OpenCodeListItem(
+            title = "A long session title that gives way before the mark and the time do",
+            variant = OpenCodeListItemVariant.Compact,
+            path = OpenCodeListItemPath(project = "acme-invoices"),
+            status = OpenCodeListItemStatus(text = "Needs input", tone = OpenCodeListItemStatusTone.Warning),
+            caption = "2h ago",
+            captionMark = removedMark,
             startDecorator = StartDecorator.Tile('A', LetterAccent.Teal),
             onClick = {},
         )

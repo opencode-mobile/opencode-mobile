@@ -1780,6 +1780,8 @@
     <string name="recents_remove">برداشتن از «اخیر»</string>
     <string name="recents_removed_label">برداشته‌شده از «اخیر»</string>
     <string name="recents_show_in_recents">نمایش در «اخیر»</string>
+    <string name="recents_stays_running">در حال اجرا · در «اخیر» می‌ماند</string>
+    <string name="recents_stays_needs_input">نیازمند ورودی · در «اخیر» می‌ماند</string>
     <string name="recents_removed_snackbar">«%1$s» برداشته شد</string>
     <string name="recents_undo">واگرد</string>
     <string name="component_attachment_cancel_upload">لغو بارگذاری %1$s</string>

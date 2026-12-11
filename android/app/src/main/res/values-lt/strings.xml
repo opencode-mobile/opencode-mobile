@@ -1980,6 +1980,8 @@
     <string name="recents_remove">Pašalinti iš „Naujausi“</string>
     <string name="recents_removed_label">Pašalinta iš „Naujausi“</string>
     <string name="recents_show_in_recents">Rodyti sąraše „Naujausi“</string>
+    <string name="recents_stays_running">Vykdoma · lieka sąraše „Naujausi“</string>
+    <string name="recents_stays_needs_input">Laukia įvesties · lieka sąraše „Naujausi“</string>
     <string name="recents_removed_snackbar">Pašalinta: „%1$s“</string>
     <string name="recents_undo">Anuliuoti</string>
     <string name="component_attachment_cancel_upload">Atšaukti įkėlimą: %1$s</string>

@@ -1780,6 +1780,8 @@
     <string name="recents_remove">“Soňky” sanawyndan aýyryň</string>
     <string name="recents_removed_label">“Soňky” sanawyndan aýryldy</string>
     <string name="recents_show_in_recents">“Soňky” sanawynda görkeziň</string>
+    <string name="recents_stays_running">Işleýär · “Soňky” sanawynda galýar</string>
+    <string name="recents_stays_needs_input">Jogap garaşýar · “Soňky” sanawynda galýar</string>
     <string name="recents_removed_snackbar">“%1$s” aýryldy</string>
     <string name="recents_undo">Yza gaýtar</string>
     <string name="component_attachment_cancel_upload">%1$s ýüklemesini elatyr</string>

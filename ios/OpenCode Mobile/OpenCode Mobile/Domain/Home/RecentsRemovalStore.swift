@@ -65,12 +65,11 @@ nonisolated final class UserDefaultsRecentsRemovalPersistence: RecentsRemovalPer
 
 /// Sessions removed from Recents on this device, per Connection Profile (#1217). No server call.
 ///
-/// A removed session comes back when its `time.updated` moves past the stored value, it becomes
-/// Running or Retrying, it newly needs input, it finishes unseen after the removal, or the user
-/// opens it. A session removed while running stays out until that run ends or needs input; one
-/// removed while it needs input stays out until a new need for input or a finish. Entries are
-/// dropped once their session is outside the window and not attention, and the store keeps at
-/// most ``capacity`` per profile.
+/// A removed session comes back when its `time.updated` moves past the stored value, it runs
+/// (Running or Retrying) or needs input, it finishes unseen after the removal, or the user opens
+/// it. Only an idle session can be removed, so running or needing input since is a change after
+/// the removal. Entries are dropped once their session is outside the window and not attention,
+/// and the store keeps at most ``capacity`` per profile.
 @MainActor
 final class RecentsRemovalStore {
     static let capacity = 500
@@ -80,20 +79,18 @@ final class RecentsRemovalStore {
 
     private let persistence: any RecentsRemovalPersistence
     private var profileKey: String?
-    /// What each removed session looked like when last seen: becoming busy, unseen, or needing
-    /// input after this brings it back. In memory only; after a relaunch the first sighting is
-    /// the baseline.
+    /// What each removed session looked like when last seen: a run ending, or (without a finish
+    /// time) becoming unseen after this brings it back. In memory only; after a relaunch the
+    /// first sighting is the baseline.
     private var lastSeen: [String: Sighting] = [:]
 
     private struct Sighting: Equatable {
         let isBusy: Bool
         let isUnseen: Bool
-        let needsInput: Bool
 
         init(_ candidate: RecentsCandidate) {
             isBusy = candidate.isBusy
             isUnseen = candidate.isUnseen
-            needsInput = candidate.needsInput
         }
     }
 
@@ -131,9 +128,9 @@ final class RecentsRemovalStore {
         removals[sessionId] != nil
     }
 
-    /// Removes the session from Recents now, even while it runs, and returns the removal it
-    /// replaced, for Undo. Without a bound profile the removal is kept in memory only, until a
-    /// profile is bound.
+    /// Removes the session from Recents now and returns the removal it replaced, for Undo. The
+    /// screen model offers this only for an idle session (``RecentsCandidate/activeReason``).
+    /// Without a bound profile the removal is kept in memory only, until a profile is bound.
     @discardableResult
     func remove(_ candidate: RecentsCandidate, nowEpochMs: Int64) -> RecentsRemoval? {
         let replaced = removals[candidate.id]
@@ -205,28 +202,25 @@ final class RecentsRemovalStore {
             // session and the removal are outside the window.
             return removedBeforeWindow && (removal.updatedAtMs ?? Int64.min) < cutoff ? nil : removal
         }
+        // An active session cannot be removed, so running or needing input now started after
+        // the removal: it comes back, also on the first sighting after a relaunch.
+        if current.isBusy || current.needsInput { return nil }
         let previous = lastSeen ?? Sighting(current)
-        if current.isBusy, !previous.isBusy { return nil }
-        if current.needsInput, !previous.needsInput { return nil }
         // Without a finish time (v1), only a finish seen happening counts. With one, the finish
         // time decides (``RecentsMembership/hasReturned(_:removal:)``).
         if current.finishedAtEpochMs == nil, current.isUnseen, !previous.isUnseen { return nil }
-        // The run it was removed in (or a later one) ended: it returns whether or not the finish
-        // moved `time.updated` or left it unseen (v2 may mark it seen elsewhere).
-        if previous.isBusy, !current.isBusy { return nil }
-        var kept = removal
-        if current.isBusy, previous.isBusy, let updated = current.updatedAtEpochMs {
-            // Still the run it was removed in: its own updates do not bring it back.
-            kept.updatedAtMs = max(kept.updatedAtMs ?? Int64.min, updated)
-        }
-        if RecentsMembership.hasReturned(current, removal: kept) { return nil }
+        // A run seen ending brings it back whether or not the finish moved `time.updated` or left
+        // it unseen (v2 may mark it seen elsewhere). Also covers a removal saved while the session
+        // ran, before active sessions could no longer be removed.
+        if previous.isBusy { return nil }
+        if RecentsMembership.hasReturned(current, removal: removal) { return nil }
         // Out of the window and not attention: Recent would not list it anyway. A removal made
         // inside the window is kept for one window, so widening the window soon after does not
         // bring the session back.
         if !current.isAttention, (current.updatedAtEpochMs ?? Int64.min) < cutoff, removedBeforeWindow {
             return nil
         }
-        return kept
+        return removal
     }
 
     private func trimToCapacity() {

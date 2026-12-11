@@ -1780,6 +1780,8 @@
     <string name="recents_remove">“हालैका” बाट हटाउनुहोस्</string>
     <string name="recents_removed_label">“हालैका” बाट हटाइयो</string>
     <string name="recents_show_in_recents">“हालैका” मा देखाउनुहोस्</string>
+    <string name="recents_stays_running">चलिरहेको · “हालैका” मा रहन्छ</string>
+    <string name="recents_stays_needs_input">इनपुट चाहिन्छ · “हालैका” मा रहन्छ</string>
     <string name="recents_removed_snackbar">“%1$s” हटाइयो</string>
     <string name="recents_undo">पूर्ववत गर्नुहोस्</string>
     <string name="component_attachment_cancel_upload">%1$s को अपलोड रद्द गर्नुहोस्</string>

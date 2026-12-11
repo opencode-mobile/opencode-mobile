@@ -1880,6 +1880,8 @@
     <string name="recents_remove">הסר מהאחרונות</string>
     <string name="recents_removed_label">הוסרה מהאחרונות</string>
     <string name="recents_show_in_recents">הצג באחרונות</string>
+    <string name="recents_stays_running">פועלת · נשארת באחרונות</string>
+    <string name="recents_stays_needs_input">ממתינה לקלט · נשארת באחרונות</string>
     <string name="recents_removed_snackbar">״%1$s״ הוסרה</string>
     <string name="recents_undo">בטל</string>
     <string name="component_attachment_cancel_upload">בטל העלאה של %1$s</string>

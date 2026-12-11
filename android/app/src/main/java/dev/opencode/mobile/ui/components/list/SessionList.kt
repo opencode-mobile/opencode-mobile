@@ -47,6 +47,7 @@ import dev.opencode.mobile.domain.home.HomeSessionLadderKind
 import dev.opencode.mobile.domain.home.HomeSessionLadderSection
 import dev.opencode.mobile.domain.home.HomeSessionOrderStabilizer
 import dev.opencode.mobile.domain.home.RecentWindow
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.RecentsMembership
 import dev.opencode.mobile.domain.home.RecentsRowFacts
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
@@ -366,6 +367,22 @@ fun SessionListSession.recentsFacts(): RecentsRowFacts =
         finishedAtEpochMs = finishedAtEpochMs,
         needsInput = status == SessionListStatus.NeedsInput,
     )
+
+/** The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents. */
+@StringRes
+fun RecentsActiveReason.swipeLabel(): Int =
+    when (this) {
+        RecentsActiveReason.Running -> R.string.session_list_status_running
+        RecentsActiveReason.NeedsInput -> R.string.session_list_status_needs_input
+    }
+
+/** Why Remove from Recents is disabled in the session sheet, as its second line. */
+@StringRes
+fun RecentsActiveReason.staysInRecentsLabel(): Int =
+    when (this) {
+        RecentsActiveReason.Running -> R.string.recents_stays_running
+        RecentsActiveReason.NeedsInput -> R.string.recents_stays_needs_input
+    }
 
 /** The Recents style's one section: Recent rows of [sessions] (one scope), or none. */
 internal fun recentsSections(
@@ -1094,6 +1111,8 @@ private fun RecentsRows(
                 OpenCodeSwipeToRemove(
                     label = stringResource(R.string.recents_remove),
                     onRemove = { recents.onRemoveFromRecents(session) },
+                    // An active session stays in Recents: the swipe gives a little and names why.
+                    blockedReason = session.recentsFacts().activeReason?.let { stringResource(it.swipeLabel()) },
                     modifier = Modifier.animateItem(),
                 ) {
                     SessionListRow(
@@ -1323,8 +1342,8 @@ internal fun SessionListRow(
     trailing: (@Composable () -> Unit)? = null,
     /**
      * All sessions (#1217): a row removed from Recents (and still in the window) carries a small
-     * "Removed from Recents" tag on its project / path line after the status, whatever its
-     * status, as on iOS.
+     * muted mark just before its time, read as "Removed from Recents", as on iOS. The status
+     * stays free for Running, Needs input and the rest.
      */
     showsRemovedFromRecents: Boolean = false,
 ) {
@@ -1364,10 +1383,10 @@ private fun SessionListRowContent(
             stale = session.statusStale,
             text = ResourcesUiTextLookup(LocalResources.current),
         )
-    // On the project / path line after the status, as on iOS: the status keeps saying Running,
-    // Needs input or Ready, and the title keeps its width; the tag is cut first.
-    val removedTag =
-        stringResource(R.string.recents_removed_label).takeIf { showsRemovedFromRecents && session.removedFromRecents }
+    // Before the time, as on iOS: the status keeps saying Running, Needs input or Ready.
+    val removedMark =
+        OpenCodeListItemCaptionMark(OpenCodeIcons.EyeOff, stringResource(R.string.recents_removed_label))
+            .takeIf { showsRemovedFromRecents && session.removedFromRecents }
     if (rowStyle == HomeSessionRowStyle.Compact) {
         SessionListCompactRow(
             session = session,
@@ -1378,7 +1397,7 @@ private fun SessionListRowContent(
             titleHighlight = titleHighlight,
             showsStatus = showsStatus,
             trailing = trailing,
-            secondaryTag = removedTag,
+            captionMark = removedMark,
         )
         return
     }
@@ -1392,7 +1411,7 @@ private fun SessionListRowContent(
         detailSegments = lines?.detail,
         status = status.takeIf { showsStatus },
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
-        secondaryTag = removedTag,
+        captionMark = removedMark,
         startDecorator =
             StartDecorator.Letter(
                 character = session.letter,
@@ -1417,7 +1436,7 @@ private fun SessionListCompactRow(
     titleHighlight: IntRange? = null,
     showsStatus: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
-    secondaryTag: String? = null,
+    captionMark: OpenCodeListItemCaptionMark? = null,
 ) {
     val active = session.compactStatus(text = ResourcesUiTextLookup(LocalResources.current), status = status).takeIf { showsStatus }
     OpenCodeListItem(
@@ -1428,7 +1447,7 @@ private fun SessionListCompactRow(
         titleEmphasized = session.status.isUnreadFinish,
         status = active,
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
-        secondaryTag = secondaryTag,
+        captionMark = captionMark,
         startDecorator =
             StartDecorator.Tile(
                 character = session.letter,

@@ -33,7 +33,10 @@ internal class HomeRecents(
 
     fun isRemoved(sessionId: String): Boolean = sessionId in removedIds
 
-    /** Removes [sessionId] now, even while it runs; returns what [undo] needs to put it back. */
+    /**
+     * Removes [sessionId] now; returns what [undo] needs to put it back. The screen model offers
+     * this only for an idle session ([RecentsRowFacts.activeReason] is null).
+     */
     fun remove(
         sessionId: String,
         updatedAtEpochMs: Long?,

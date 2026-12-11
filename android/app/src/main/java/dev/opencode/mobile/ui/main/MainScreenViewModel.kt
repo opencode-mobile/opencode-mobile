@@ -26,6 +26,7 @@ import dev.opencode.mobile.domain.home.HomeWorktreeRequest
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.IdlePermissionLiveStore
@@ -666,25 +667,32 @@ class MainScreenViewModel
                 ProductAnalytics.Screen.HOME,
                 ProductAnalytics.Action.HOME_LONG_PRESS_SESSION,
             )
+            val row = currentHomeRows().firstOrNull { it.id == sessionId }
+            val recentsAction =
+                when {
+                    HomeDisplayPreferences.homeStyle != HomeStyle.Recents -> null
+                    recentsRegion.isRemoved(sessionId) -> HomeRecentsSheetAction.ShowInRecents
+                    // Search can show a session Home does not list; there is nothing to remove then.
+                    row == null -> null
+                    else -> HomeRecentsSheetAction.RemoveFromRecents
+                }
             sessionActionsRegion.begin(
                 sessionId = sessionId,
                 title = title,
                 worktree = worktree,
                 canArchive = activeConnectionManager.currentCapabilities().supportsSessionArchive,
-                recentsAction =
-                    when {
-                        HomeDisplayPreferences.homeStyle != HomeStyle.Recents -> null
-                        recentsRegion.isRemoved(sessionId) -> HomeRecentsSheetAction.ShowInRecents
-                        // Search can show a session Home does not list; there is nothing to remove then.
-                        currentHomeRows().none { it.id == sessionId } -> null
-                        else -> HomeRecentsSheetAction.RemoveFromRecents
-                    },
+                recentsAction = recentsAction,
+                // An active session stays in Recents: the entry shows, disabled, with the reason.
+                recentsRemovalBlocked =
+                    row?.recentsFacts()?.activeReason?.takeIf { recentsAction == HomeRecentsSheetAction.RemoveFromRecents },
             )
         }
 
         /** The sheet's Remove from Recents or Show in Recents (#1217). */
         fun chooseRecentsAction() {
-            val action = sessionActionsRegion.state.value.recentsAction ?: return
+            val state = sessionActionsRegion.state.value
+            val action = state.recentsAction ?: return
+            if (action == HomeRecentsSheetAction.RemoveFromRecents && state.recentsRemovalBlocked != null) return
             val target = sessionActionsRegion.takeRecentsTarget() ?: return
             when (action) {
                 HomeRecentsSheetAction.RemoveFromRecents -> removeFromRecents(target.sessionId)
@@ -694,11 +702,13 @@ class MainScreenViewModel
 
         /**
          * Remove from Recents (#1217), from a swipe or the sheet: local to this device and server,
-         * at once even while the session runs, with Undo on the snackbar.
+         * at once, with Undo on the snackbar. An active session (Running/Retrying or Needs input)
+         * stays in Recents; the swipe and sheet already refuse it, so this is a no-op then.
          */
         fun removeFromRecents(sessionId: String) {
             // A row Home no longer lists (gone in a refresh) has nothing to remove or name.
             val row = currentHomeRows().firstOrNull { it.id == sessionId } ?: return
+            if (row.recentsFacts().activeReason != null) return
             val undo = recentsRegion.remove(sessionId, updatedAtEpochMs = row.updatedAtEpochMs)
             setSnackbar(
                 HomeSnackbar(
@@ -1155,6 +1165,11 @@ data class HomeSessionActionsUiState(
     val lifecycleInFlight: Boolean = false,
     /** Remove from Recents or Show in Recents; null outside the Recents style (#1217). */
     val recentsAction: HomeRecentsSheetAction? = null,
+    /**
+     * Set when Remove from Recents is shown disabled: the session runs or Needs input, and an
+     * active session stays in Recents.
+     */
+    val recentsRemovalBlocked: RecentsActiveReason? = null,
 ) {
     val hasOpenDialog: Boolean
         get() = renameVisible || forkVisible || forkResultVisible || deleteConfirmVisible || lifecycleInFlight

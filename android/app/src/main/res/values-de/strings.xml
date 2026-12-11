@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Aus „Zuletzt“ entfernen</string>
     <string name="recents_removed_label">Aus „Zuletzt“ entfernt</string>
     <string name="recents_show_in_recents">In „Zuletzt“ anzeigen</string>
+    <string name="recents_stays_running">Läuft · bleibt in „Zuletzt“</string>
+    <string name="recents_stays_needs_input">Wartet auf Eingabe · bleibt in „Zuletzt“</string>
     <string name="recents_removed_snackbar">„%1$s“ entfernt</string>
     <string name="recents_undo">Rückgängig</string>
     <string name="component_attachment_cancel_upload">Upload von %1$s abbrechen</string>

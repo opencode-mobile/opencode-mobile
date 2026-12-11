@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Fjern fra Nylige</string>
     <string name="recents_removed_label">Fjernet fra Nylige</string>
     <string name="recents_show_in_recents">Vis i Nylige</string>
+    <string name="recents_stays_running">Kjører · blir i Nylige</string>
+    <string name="recents_stays_needs_input">Venter på svar · blir i Nylige</string>
     <string name="recents_removed_snackbar">Fjernet «%1$s»</string>
     <string name="recents_undo">Angre</string>
     <string name="component_attachment_cancel_upload">Avbryt opplasting av %1$s</string>

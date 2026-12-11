@@ -3866,14 +3866,17 @@ struct ProjectListHomeRecentsTests {
         recentsRemovalStore: RecentsRemovalStore? = nil,
         initialProfile: ConnectionProfile = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: ""),
         clock: RecentsTestClock? = nil,
+        statusLive suppliedStatusLive: ControllableStatusLiveStore? = nil,
         onManager: (ActiveConnectionManager) -> Void = { _ in }
     ) async -> ProjectListHomeViewModel {
         let sessionLive = ControllableSessionLiveStore()
-        let statusLive = ControllableStatusLiveStore()
+        let statusLive = suppliedStatusLive ?? ControllableStatusLiveStore()
         let readyLive = ControllableReadyStore()
         sessionLive.emit(directory: "/repo", sessions: sessions)
         readyLive.emit(directory: "/repo", ids: [])
-        statusLive.emit(directory: "/repo", snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
+        if suppliedStatusLive == nil {
+            statusLive.emit(directory: "/repo", snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
+        }
         let viewModel = makeViewModel(
             projectRepository: FakeProjectRepository(),
             sessionRepository: FakeSessionRepository(sessions: sessions),
@@ -4019,6 +4022,67 @@ struct ProjectListHomeRecentsTests {
         // A search result Home does not list has nothing to remove.
         viewModel.onSessionLongPress(sessionId: "ses-unlisted", title: "Gamma", worktree: "/repo")
         #expect(viewModel.uiState.sessionActions.recentsAction == nil)
+    }
+
+    @Test func aRunningSessionCannotBeRemovedAndTheSheetShowsWhy() async {
+        let name = "ProjectListHomeRecentsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = HomeDisplayPreferences(defaults: defaults)
+        preferences.setHomeStyle(.recents)
+        let statusLive = ControllableStatusLiveStore()
+        statusLive.emit(
+            directory: "/repo",
+            statuses: ["ses-1": SessionStatus(sessionID: "ses-1", raw: ["type": "busy"])]
+        )
+        let viewModel = await loadedModel(preferences: preferences, statusLive: statusLive)
+        let running = await waitUntil { homeSession(viewModel, id: "ses-1")?.busyStatus == .running }
+        #expect(running)
+
+        // A swipe that got through anyway is a no-op: no removal, no snackbar.
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals.isEmpty)
+        #expect(viewModel.uiState.snackbar == nil)
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.recentsAction == .remove)
+        #expect(viewModel.uiState.sessionActions.recentsRemovalBlocked == .running)
+        viewModel.chooseSessionRecentsAction()
+        #expect(viewModel.uiState.sessionActions.sheetVisible)
+        #expect(viewModel.uiState.recentsRemovals.isEmpty)
+        viewModel.dismissSessionActions()
+
+        // Idle again: removable.
+        statusLive.emit(directory: "/repo", snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
+        let idle = await waitUntil { homeSession(viewModel, id: "ses-1")?.busyStatus == nil }
+        #expect(idle)
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.recentsRemovalBlocked == nil)
+        viewModel.chooseSessionRecentsAction()
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
+    }
+
+    @Test func aSessionThatNeedsInputCannotBeRemoved() async {
+        let name = "ProjectListHomeRecentsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = HomeDisplayPreferences(defaults: defaults)
+        preferences.setHomeStyle(.recents)
+        let permissions = ControllablePermissionLiveStore()
+        let viewModel = await loadedModel(permissions: permissions, preferences: preferences)
+        let observed = await waitUntil { permissions.observedDirectories.contains("/repo") }
+        #expect(observed)
+        permissions.emit(directory: "/repo", sessionIDs: ["ses-1"])
+        let waiting = await waitUntil { homeSession(viewModel, id: "ses-1")?.needsInput == true }
+        #expect(waiting)
+
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals.isEmpty)
+        #expect(viewModel.uiState.snackbar == nil)
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.recentsAction == .remove)
+        #expect(viewModel.uiState.sessionActions.recentsRemovalBlocked == .needsInput)
     }
 
     @Test func removingASessionHomeDoesNotListDoesNothing() async {

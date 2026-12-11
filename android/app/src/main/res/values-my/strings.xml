@@ -1680,6 +1680,8 @@
     <string name="recents_remove">မကြာသေးမီမှ ဖယ်ရှားရန်</string>
     <string name="recents_removed_label">မကြာသေးမီမှ ဖယ်ရှားထားသည်</string>
     <string name="recents_show_in_recents">မကြာသေးမီတွင် ပြရန်</string>
+    <string name="recents_stays_running">လုပ်ဆောင်နေသည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
+    <string name="recents_stays_needs_input">ထည့်သွင်းမှု လိုအပ်သည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
     <string name="recents_removed_snackbar">“%1$s” ကို ဖယ်ရှားလိုက်သည်</string>
     <string name="recents_undo">ပြန်ရုပ်သိမ်းရန်</string>
     <string name="component_attachment_cancel_upload">%1$s အပ်လုဒ်ကို မလုပ်တော့</string>

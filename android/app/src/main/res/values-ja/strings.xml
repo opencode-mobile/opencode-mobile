@@ -1680,6 +1680,8 @@
     <string name="recents_remove">「最近」から外す</string>
     <string name="recents_removed_label">「最近」から除外済み</string>
     <string name="recents_show_in_recents">「最近」に表示</string>
+    <string name="recents_stays_running">実行中 · 「最近」に残ります</string>
+    <string name="recents_stays_needs_input">入力待ち · 「最近」に残ります</string>
     <string name="recents_removed_snackbar">「%1$s」を外しました</string>
     <string name="recents_undo">元に戻す</string>
     <string name="component_attachment_cancel_upload">%1$sのアップロードをキャンセル</string>

@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
 import dev.opencode.mobile.domain.command.ClientSlashMessageRef
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.message.MessageRepository
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.session.ServerErrorMessage
@@ -49,6 +50,7 @@ class HomeSessionActions(
         worktree: String,
         canArchive: Boolean,
         recentsAction: HomeRecentsSheetAction? = null,
+        recentsRemovalBlocked: RecentsActiveReason? = null,
     ) {
         forkCheckJob?.cancel()
         forkCheckJob = null
@@ -64,6 +66,7 @@ class HomeSessionActions(
                 sheetVisible = true,
                 canArchive = canArchive,
                 recentsAction = recentsAction,
+                recentsRemovalBlocked = recentsRemovalBlocked,
             ),
         )
     }

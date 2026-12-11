@@ -68,22 +68,10 @@ class RecentsRemovalsTest {
     }
 
     @Test
-    fun needsInputAtRemoval_holdsWhileItStillWaits() {
-        val waiting = row(needsInput = true)
-
-        assertEquals(listOf(removal), reconcile(listOf(removal), listOf(waiting), previous = listOf(waiting)))
-        // First look after launch: no previous state, so no new request was seen.
-        assertEquals(listOf(removal), reconcile(listOf(removal), listOf(waiting)))
-    }
-
-    @Test
-    fun needsInputAtRemoval_returnsWhenANewRequestComesAfterAQuietSpell() {
-        val waiting = row(needsInput = true)
-        val answered = row()
-
-        val afterAnswer = reconcile(listOf(removal), listOf(answered), previous = listOf(waiting))
-        assertEquals(listOf(removal), afterAnswer)
-        assertTrue(reconcile(afterAnswer, listOf(waiting), previous = listOf(answered)).isEmpty())
+    fun returns_whenFirstSeenRunningOrWaitingAfterLaunch() {
+        // Only an idle session can be removed: running or waiting on the first look is new.
+        assertTrue(reconcile(listOf(removal), listOf(row(running = true))).isEmpty())
+        assertTrue(reconcile(listOf(removal), listOf(row(needsInput = true))).isEmpty())
     }
 
     @Test
@@ -109,16 +97,10 @@ class RecentsRemovalsTest {
         assertEquals(listOf(removal), reconcile(listOf(removal), listOf(row(unseen = true))))
     }
 
+    // A run seen ending brings the session back; this also covers a removal saved while the
+    // session ran, before active sessions could no longer be removed.
     @Test
-    fun runningAtRemoval_holdsWhileRunningEvenAsTimeUpdatedMoves() {
-        val running = row(running = true)
-        val stillRunning = row(running = true, updated = updatedAt + 10 * 60_000L)
-
-        assertEquals(listOf(removal), reconcile(listOf(removal), listOf(stillRunning), previous = listOf(running)))
-    }
-
-    @Test
-    fun runningAtRemoval_returnsWhenItFinishes() {
+    fun returns_whenARunEnds() {
         val running = row(running = true)
         val finished = row(updated = updatedAt + 1, unseen = true, finishedAt = now)
 
@@ -126,19 +108,13 @@ class RecentsRemovalsTest {
     }
 
     @Test
-    fun runningAtRemoval_returnsWhenItFinishes_alreadySeenElsewhere_noUpdateSinceRemoval() {
+    fun returns_whenARunEnds_alreadySeenElsewhere_noUpdateSinceRemoval() {
         val running = row(running = true)
         // Finished, the finish already seen on another device, `time.updated` unchanged.
         val finishedSeen = row(updated = updatedAt, unseen = false)
 
         assertTrue(RecentsRemovals.returns(removal, finishedSeen, previous = running))
         assertTrue(reconcile(listOf(removal), listOf(finishedSeen), previous = listOf(running)).isEmpty())
-    }
-
-    @Test
-    fun runningAtRemoval_returnsWhenItNeedsInput() {
-        val running = row(running = true)
-        assertTrue(reconcile(listOf(removal), listOf(row(running = true, needsInput = true)), previous = listOf(running)).isEmpty())
     }
 
     @Test
@@ -152,7 +128,7 @@ class RecentsRemovalsTest {
 
     @Test
     fun prune_keepsAFreshRemovalOfAnOldSession() {
-        // An old session removed while it ran stays removed for at least the window.
+        // An old session removed inside the window stays removed for at least the window.
         val fresh = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - hour)
 
         assertEquals(listOf(fresh), reconcile(listOf(fresh), listOf(row(updated = now - 30 * hour))))
@@ -162,9 +138,10 @@ class RecentsRemovalsTest {
     @Test
     fun prune_keepsWhileTheSessionNeedsAttention() {
         val old = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - 25 * hour)
-        val running = row(updated = now - 30 * hour, running = true)
+        // Finished unseen before the removal: attention, but not a return.
+        val unseen = row(updated = now - 30 * hour, unseen = true, finishedAt = old.removedAtEpochMs - 1)
 
-        assertEquals(listOf(old), reconcile(listOf(old), listOf(running), previous = listOf(running)))
+        assertEquals(listOf(old), reconcile(listOf(old), listOf(unseen), previous = listOf(unseen)))
     }
 
     @Test

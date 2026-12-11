@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Отстрани од „Неодамнешни“</string>
     <string name="recents_removed_label">Отстранета од „Неодамнешни“</string>
     <string name="recents_show_in_recents">Прикажи во „Неодамнешни“</string>
+    <string name="recents_stays_running">Во тек · останува во „Неодамнешни“</string>
+    <string name="recents_stays_needs_input">Чека внес · останува во „Неодамнешни“</string>
     <string name="recents_removed_snackbar">Отстранета: „%1$s“</string>
     <string name="recents_undo">Поништи</string>
     <string name="component_attachment_cancel_upload">Откажи го качувањето на %1$s</string>

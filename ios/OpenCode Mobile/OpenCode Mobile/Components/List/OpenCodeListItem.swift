@@ -31,8 +31,9 @@ private func listItemCompactPathFont(_ scale: CGFloat) -> Font { Font.system(siz
 private let listItemCompactPathSpacing: CGFloat = 5
 /// Same size as the path beside it, one weight up.
 private func listItemCompactStatusFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .semibold) }
-/// The shortest the line text is cut to before a `secondaryTag` is dropped instead.
-private let listItemSecondLineMinimumWidth: CGFloat = 48
+/// The `captionMark` glyph and its gap before the caption.
+private let listItemCaptionMarkSize: CGFloat = 14
+private let listItemCaptionMarkSpacing: CGFloat = 4
 private let listItemPulseDuration: Double = 1.2
 private let listItemPulseMinOpacity: Double = 0.3
 private let listItemPressedScale: CGFloat = 0.965
@@ -67,42 +68,6 @@ struct OpenCodeListItemPath: Equatable {
         self.primary = primary
         self.secondary = secondary?.isEmpty == true ? nil : secondary
         self.secondaryRemovedNote = secondaryRemovedNote
-    }
-}
-
-/// Accessibility identifiers of `OpenCodeListItem` parts.
-enum OpenCodeListItemIdentifiers {
-    static let secondaryTag = "listItemSecondaryTag"
-}
-
-/// Width sharing of a row's second line when it carries a `secondaryTag`: the status keeps its
-/// width, the tag keeps its whole width, and the line text is cut first. When the line text would
-/// be cut below `lineMinimum` (or its own width, if shorter), the tag is dropped instead of cut.
-nonisolated enum OpenCodeListItemSecondLineSplit {
-    /// A `tag` of 0 means the tag is dropped and the line text takes its room.
-    struct Widths: Equatable {
-        let line: CGFloat
-        let tag: CGFloat
-
-        var showsTag: Bool { tag > 0 }
-    }
-
-    /// `available` excludes the gaps between the parts except the tag's `tagGap`; `line` is the
-    /// most the line text takes.
-    static func widths(
-        line: CGFloat,
-        status: CGFloat,
-        tag: CGFloat,
-        tagGap: CGFloat,
-        lineMinimum: CGFloat,
-        available: CGFloat
-    ) -> Widths {
-        let room = max(0, available - status)
-        let lineBeside = room - tagGap - tag
-        if tag > 0, lineBeside >= min(lineMinimum, line) {
-            return Widths(line: min(line, lineBeside), tag: tag)
-        }
-        return Widths(line: min(line, room), tag: 0)
     }
 }
 
@@ -158,6 +123,15 @@ struct OpenCodeListItemStatus: Equatable {
     let tone: OpenCodeListItemStatusTone
 }
 
+/// A small muted glyph just before a row's caption (its time), such as the mark of a session
+/// removed from Recents. Decorative to the eye: VoiceOver reads `accessibilityLabel` with the
+/// caption, and the glyph takes no focus of its own. The caption and the mark are never cut;
+/// the title gives way.
+struct OpenCodeListItemCaptionMark: Equatable {
+    let icon: OpenCodeIcon
+    let accessibilityLabel: OpenCodeText
+}
+
 /// How a standard row's title and subtitle use the width they have.
 enum OpenCodeListItemTextFlow {
     /// One line each, ending in an ellipsis. `.card` rows name a setting or destination, so
@@ -205,11 +179,10 @@ struct OpenCodeListItem<Trailing: View>: View {
     let path: OpenCodeListItemPath?
     let status: OpenCodeListItemStatus?
     let caption: OpenCodeText?
+    /// Small muted glyph just before `caption`, such as a session removed from Recents.
+    let captionMark: OpenCodeListItemCaptionMark?
     /// Small tag after the title, such as "git". The title truncates first; the tag stays.
     let titleTag: OpenCodeText?
-    /// Small tag at the end of the second line, after the status, such as "Removed from
-    /// Recents". It is cut before the line's text and status; the title never gives way to it.
-    let secondaryTag: OpenCodeText?
     /// Accent "New" badge after the title, for a feature the person has not opened yet.
     let isNew: Bool
     let selected: Bool
@@ -242,8 +215,8 @@ struct OpenCodeListItem<Trailing: View>: View {
         path: OpenCodeListItemPath? = nil,
         status: OpenCodeListItemStatus? = nil,
         caption: OpenCodeText? = nil,
+        captionMark: OpenCodeListItemCaptionMark? = nil,
         titleTag: OpenCodeText? = nil,
-        secondaryTag: OpenCodeText? = nil,
         isNew: Bool = false,
         selected: Bool = false,
         enabled: Bool = true,
@@ -267,8 +240,8 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.path = path
         self.status = status
         self.caption = caption
+        self.captionMark = captionMark
         self.titleTag = titleTag?.isEmpty == true ? nil : titleTag
-        self.secondaryTag = secondaryTag?.isEmpty == true ? nil : secondaryTag
         self.isNew = isNew
         self.selected = selected
         self.enabled = enabled
@@ -442,7 +415,12 @@ struct OpenCodeListItem<Trailing: View>: View {
     }
 
     private var hasMeta: Bool {
-        status != nil || (caption?.isEmpty == false)
+        status != nil || hasCaptionContent
+    }
+
+    /// A caption or a caption mark to draw.
+    private var hasCaptionContent: Bool {
+        caption?.isEmpty == false || captionMark != nil
     }
 
     private var content: some View {
@@ -484,31 +462,23 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let caption, !caption.isEmpty {
-                        Text(openCode: caption)
-                            .font(OpenCodeTypography.Style.caption.font(scale: textScale).monospacedDigit())
-                            .foregroundStyle(enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker)
-                            .lineLimit(1)
-                            .fixedSize()
+                    // The mark sits right before the time; the title gives way, never the two.
+                    if hasCaptionContent {
+                        captionWithMark(
+                            font: OpenCodeTypography.Style.caption.font(scale: textScale).monospacedDigit(),
+                            color: enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker
+                        )
+                        .fixedSize()
                     }
                 }
 
-                if let secondaryTag {
-                    // The status and tag sit at the end of the line, as the status does alone. The
-                    // line text is cut first; below its minimum the tag is dropped, never cut.
-                    ViewThatFits(in: .horizontal) {
-                        OpenCodeListItemSecondLineLayout(spacing: 8, hasStatus: status != nil, fillsWidth: true) {
-                            compactSecondLine
-                            if let status {
-                                compactStatusLabel(status)
-                            }
-                            secondaryTagView(secondaryTag)
-                        }
-                        compactSecondLineRow
-                            .overlay(alignment: .trailing) { droppedSecondaryTag(secondaryTag) }
+                HStack(spacing: 8) {
+                    compactSecondLine
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let status {
+                        compactStatusLabel(status)
+                            .fixedSize()
                     }
-                } else {
-                    compactSecondLineRow
                 }
             }
 
@@ -516,17 +486,6 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .foregroundStyle(OpenCodeColors.iconStrongBase)
 
             accessoryView
-        }
-    }
-
-    private var compactSecondLineRow: some View {
-        HStack(spacing: 8) {
-            compactSecondLine
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let status {
-                compactStatusLabel(status)
-                    .fixedSize()
-            }
         }
     }
 
@@ -543,9 +502,6 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .font(listItemCompactPathFont(textScale))
                 .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
                 .lineLimit(1)
-        } else {
-            // Keeps a `secondaryTag` in its slot when there is no path or subtitle.
-            Color.clear.frame(width: 0, height: 0)
         }
     }
 
@@ -572,19 +528,16 @@ struct OpenCodeListItem<Trailing: View>: View {
                     }
                 }
 
-                if let secondaryTag {
-                    // Standard rows keep the status in the meta column; the tag follows the subtitle,
-                    // which is cut first. Below its minimum the tag is dropped, never cut.
-                    ViewThatFits(in: .horizontal) {
-                        OpenCodeListItemSecondLineLayout(spacing: 6, hasStatus: false, fillsWidth: false) {
-                            standardSubtitle
-                            secondaryTagView(secondaryTag)
-                        }
-                        standardSubtitle
-                            .overlay(alignment: .trailing) { droppedSecondaryTag(secondaryTag) }
-                    }
-                } else {
-                    standardSubtitle
+                if let subtitleSegments {
+                    semanticSubtitle(subtitleSegments)
+                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
+                        .lineLimit(1)
+                } else if let subtitle {
+                    Text(openCode: subtitle)
+                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
+                        .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
+                        .lineLimit(textLineLimit)
+                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                 }
 
                 if let detailSegments {
@@ -607,47 +560,15 @@ struct OpenCodeListItem<Trailing: View>: View {
         }
     }
 
-    @ViewBuilder
-    private var standardSubtitle: some View {
-        if let subtitleSegments {
-            semanticSubtitle(subtitleSegments)
-                .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                .lineLimit(1)
-        } else if let subtitle {
-            Text(openCode: subtitle)
-                .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                .lineLimit(textLineLimit)
-                .fixedSize(horizontal: false, vertical: textLineLimit == nil)
-        } else {
-            // Keeps the tag at the end of the line when there is no subtitle.
-            Color.clear.frame(width: 0, height: 0)
-        }
-    }
-
-    private func secondaryTagView(_ tag: OpenCodeText) -> some View {
-        OpenCodeTag(tag, size: .small)
-            .accessibilityIdentifier(OpenCodeListItemIdentifiers.secondaryTag)
-    }
-
-    /// A tag with no room on the line: not drawn, but VoiceOver still reads it after the line.
-    private func droppedSecondaryTag(_ tag: OpenCodeText) -> some View {
-        Color.clear
-            .frame(width: 1, height: 1)
-            .accessibilityElement()
-            .accessibilityLabel(Text(openCode: tag))
-            .accessibilityIdentifier(OpenCodeListItemIdentifiers.secondaryTag)
-    }
-
     private var metaColumn: some View {
         VStack(alignment: .trailing, spacing: listItemMetaSpacing) {
-            if let caption, !caption.isEmpty {
-                Text(openCode: caption)
-                    .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                    .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 2)
+            if hasCaptionContent {
+                captionWithMark(
+                    font: OpenCodeTypography.Style.caption.font(scale: textScale),
+                    color: enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker
+                )
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 2)
             }
             if let status {
                 statusPill(status)
@@ -655,6 +576,34 @@ struct OpenCodeListItem<Trailing: View>: View {
             }
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    /// The caption, after the `captionMark` glyph when there is one. One VoiceOver element:
+    /// the mark's label, then the caption.
+    @ViewBuilder
+    private func captionWithMark(font: Font, color: Color) -> some View {
+        let caption = caption.flatMap { $0.isEmpty ? nil : $0 }
+        if let captionMark {
+            HStack(spacing: listItemCaptionMarkSpacing) {
+                OpenCodeIconImage(icon: captionMark.icon, size: listItemCaptionMarkSize * textScale)
+                    .foregroundStyle(enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker)
+                if let caption {
+                    Text(openCode: caption)
+                        .font(font)
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: [captionMark.accessibilityLabel.resolved, caption?.resolved]
+                .compactMap { $0 }
+                .joined(separator: ", ")))
+        } else if let caption {
+            Text(openCode: caption)
+                .font(font)
+                .foregroundStyle(color)
+                .lineLimit(1)
+        }
     }
 
     private func statusPill(_ status: OpenCodeListItemStatus) -> some View {
@@ -953,84 +902,6 @@ private struct OpenCodeListItemPathLayout: Layout {
             at: CGPoint(x: x, y: bounds.midY),
             anchor: .leading,
             proposal: ProposedViewSize(width: max(0, bounds.maxX - x), height: bounds.height)
-        )
-    }
-}
-
-/// Lays out a second line of line text, an optional status and a tag, with widths from
-/// `OpenCodeListItemSecondLineSplit`. `fillsWidth` takes the whole line and puts the status
-/// and tag at its end; otherwise the tag follows the text. Its ideal width is the narrowest that
-/// keeps the whole tag, so a `ViewThatFits` falls back to a line without it when that does not fit.
-private struct OpenCodeListItemSecondLineLayout: Layout {
-    let spacing: CGFloat
-    let hasStatus: Bool
-    let fillsWidth: Bool
-
-    private struct Frames {
-        var line: CGSize
-        var status: CGSize
-        var tag: CGSize
-        var width: CGFloat
-    }
-
-    private func frames(proposal: ProposedViewSize, subviews: Subviews) -> Frames? {
-        guard subviews.count == (hasStatus ? 3 : 2) else { return nil }
-        let line = subviews[0]
-        let status = hasStatus ? subviews[1] : nil
-        let tag = subviews[subviews.count - 1]
-        let lineIdeal = line.sizeThatFits(.unspecified).width
-        let statusIdeal = status?.sizeThatFits(.unspecified) ?? .zero
-        let tagIdeal = tag.sizeThatFits(.unspecified)
-        let statusGap = hasStatus ? spacing : 0
-        let rest = statusGap + statusIdeal.width + spacing + tagIdeal.width
-        let narrowest = min(lineIdeal, listItemSecondLineMinimumWidth) + rest
-        let proposed = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        let widths = OpenCodeListItemSecondLineSplit.widths(
-            line: lineIdeal,
-            status: statusIdeal.width,
-            tag: tagIdeal.width,
-            tagGap: spacing,
-            lineMinimum: listItemSecondLineMinimumWidth,
-            available: max(0, (proposed ?? narrowest) - statusGap)
-        )
-        // Only drawn when the tag fits; otherwise the line text takes whatever is left.
-        let lineWidth = widths.showsTag ? widths.line : max(0, (proposed ?? narrowest) - rest)
-        let lineSize = line.sizeThatFits(ProposedViewSize(width: lineWidth, height: nil))
-        let placedLine = CGSize(width: min(lineSize.width, lineWidth), height: lineSize.height)
-        let width: CGFloat = if let proposed {
-            fillsWidth ? proposed : min(proposed, placedLine.width + rest)
-        } else {
-            narrowest
-        }
-        return Frames(line: placedLine, status: statusIdeal, tag: tagIdeal, width: width)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let frames = frames(proposal: proposal, subviews: subviews) else { return .zero }
-        return CGSize(width: frames.width, height: max(frames.line.height, frames.status.height, frames.tag.height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let frames = frames(proposal: ProposedViewSize(width: bounds.width, height: bounds.height), subviews: subviews) else { return }
-        subviews[0].place(
-            at: CGPoint(x: bounds.minX, y: bounds.midY),
-            anchor: .leading,
-            proposal: ProposedViewSize(width: frames.line.width, height: nil)
-        )
-        let tagX = fillsWidth
-            ? bounds.maxX - frames.tag.width
-            : bounds.minX + frames.line.width + spacing + (hasStatus ? frames.status.width + spacing : 0)
-        if hasStatus {
-            subviews[1].place(
-                at: CGPoint(x: tagX - spacing - frames.status.width, y: bounds.midY),
-                anchor: .leading,
-                proposal: ProposedViewSize(width: frames.status.width, height: nil)
-            )
-        }
-        subviews[subviews.count - 1].place(
-            at: CGPoint(x: tagX, y: bounds.midY),
-            anchor: .leading,
-            proposal: ProposedViewSize(frames.tag)
         )
     }
 }

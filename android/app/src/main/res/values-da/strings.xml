@@ -1780,6 +1780,8 @@
     <string name="recents_remove">Fjern fra Seneste</string>
     <string name="recents_removed_label">Fjernet fra Seneste</string>
     <string name="recents_show_in_recents">Vis i Seneste</string>
+    <string name="recents_stays_running">Kører · bliver i Seneste</string>
+    <string name="recents_stays_needs_input">Venter på input · bliver i Seneste</string>
     <string name="recents_removed_snackbar">Fjernede “%1$s”</string>
     <string name="recents_undo">Fortryd</string>
     <string name="component_attachment_cancel_upload">Annuller upload af %1$s</string>
