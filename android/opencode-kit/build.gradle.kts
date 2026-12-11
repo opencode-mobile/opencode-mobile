@@ -33,6 +33,13 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    lint {
+        // Tests are not shipped, and lint on them roughly doubled lint time.
+        ignoreTestSources = true
+        // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+
     sourceSets {
         // Push crypto vectors shared with iOS (#1171).
         getByName("test") {

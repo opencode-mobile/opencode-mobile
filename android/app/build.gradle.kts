@@ -160,6 +160,11 @@ android {
         // A language missing a string, or keeping one gone from English, fails lint too
         // (scripts/check-translations.mjs is the CI gate).
         error += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity")
+        // Unit and instrumented tests are not shipped; lint on them doubled :app's lint time and
+        // has reported nothing.
+        ignoreTestSources = true
+        // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
     }
 
     signingConfigs {

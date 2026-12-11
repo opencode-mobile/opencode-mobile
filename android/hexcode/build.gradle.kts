@@ -72,6 +72,13 @@ android {
         versionName = releaseVersionName ?: "0.1.0"
     }
 
+    lint {
+        // Tests are not shipped, and lint on them roughly doubled lint time.
+        ignoreTestSources = true
+        // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+
     signingConfigs {
         if (uploadSigningAvailable) {
             create("release") {
