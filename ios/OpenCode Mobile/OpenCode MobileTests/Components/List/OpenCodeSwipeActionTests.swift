@@ -16,6 +16,12 @@ struct OpenCodeSwipeActionTests {
         #expect(OpenCodeSwipeAction.blockedSwipeTravel(drag: cap) < cap * 0.7)
     }
 
+    @Test func blockedReasonScaleShrinksOnlyALongWordToAFloor() {
+        #expect(OpenCodeSwipeAction.blockedReasonScale(widestWord: 60, available: 68) == 1)
+        #expect(abs(OpenCodeSwipeAction.blockedReasonScale(widestWord: 80, available: 68) - 0.85) < 0.001)
+        #expect(OpenCodeSwipeAction.blockedReasonScale(widestWord: 200, available: 68) == 0.75)
+    }
+
     @Test func blockedTravelNeverReachesTheCapOrTheArmThreshold() {
         var last: CGFloat = 0
         for drag in stride(from: CGFloat(1), through: 2_000, by: 7) {
