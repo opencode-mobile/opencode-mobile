@@ -69,4 +69,11 @@ class OpenCodeSwipeToRemoveTest {
         assertTrue(swipeToRemoveReleases(-40f, -3_000f, threshold))
         assertFalse(swipeToRemoveReleases(0f, -200f, threshold))
     }
+
+    @Test
+    fun blockedReasonScale_shrinksOnlyALongWord_toAFloor() {
+        assertEquals(1f, blockedReasonScale(widestWord = 120f, available = 180f), 0f)
+        assertEquals(0.9f, blockedReasonScale(widestWord = 200f, available = 180f), 0.001f)
+        assertEquals(0.75f, blockedReasonScale(widestWord = 400f, available = 180f), 0f)
+    }
 }
