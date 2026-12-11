@@ -20,6 +20,7 @@ jobs:
   robo:
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 45
     environment: android-release
     env:
       GCP_PROJECT_ID: opencode-mobile-release
