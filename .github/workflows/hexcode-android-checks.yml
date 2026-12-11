@@ -23,6 +23,7 @@ jobs:
     # a workflow that never starts leaves a required check pending. A job
     # skipped by `if:` reports as skipped, which counts as passing.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       relevant: ${{ steps.match.outputs.relevant }}
     steps:
@@ -61,10 +62,57 @@ jobs:
         run: python3 .github/scripts/changed-paths.py
 
   hexcode-android-checks:
+    # The required check: unit tests. Android Lint gates here only in the merge
+    # queue; on pull requests it runs in hexcode-android-lint below so the
+    # required check stops waiting on it.
     # Self-hosted runner: never run pull requests from forks.
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) }}
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The self-hosted runner keeps ~/.gradle between jobs, so setup-gradle never
+      # restores it and saving it to the Actions cache only costs time.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - name: Install Android compile SDK 37.1
+        working-directory: .
+        run: ./scripts/ensure-android-platform.sh 37.1
+
+      - name: Run unit tests
+        run: ./gradlew :hexcode:testDebugUnitTest :voice-engine:testDebugUnitTest --stacktrace
+
+      # Lint errors keep a change out of main: the merge queue runs lint inside this
+      # required job. Pull requests get the same lint from hexcode-android-lint.
+      - name: Run Android Lint
+        if: github.event_name == 'merge_group'
+        run: ./gradlew :hexcode:lintDebug :voice-engine:lintDebug --continue --stacktrace
+
+  hexcode-android-lint:
+    # Lint and ktlint for pull requests and manual runs, kept out of the required
+    # hexcode-android-checks job and ordered after it on the single self-hosted
+    # Android runner. Not a required check: lint errors show here as a failure
+    # and then block the change in the merge queue. Skipped whenever
+    # hexcode-android-checks is (no relevant change, draft, fork).
+    needs: hexcode-android-checks
+    if: ${{ !cancelled() && needs.hexcode-android-checks.result != 'skipped' && github.event_name != 'merge_group' }}
+    runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: android
@@ -81,6 +129,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
@@ -94,6 +144,3 @@ jobs:
       # ktlint failure above cannot stop Gradle before lint runs.
       - name: Run Android Lint
         run: ./gradlew :hexcode:lintDebug :voice-engine:lintDebug --continue --stacktrace
-
-      - name: Run unit tests
-        run: ./gradlew :hexcode:testDebugUnitTest :voice-engine:testDebugUnitTest --stacktrace
