@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">ފާއިތުވި %1$s ތެރޭ އެއްވެސް ކަމެއް ނެތް</string>
     <string name="recents_widen_window">ފަހުގެ މުއްދަތު ދިގުކުރަން ފިތާ</string>
     <string name="recents_change_window">ފަހުގެ މުއްދަތު ބަދަލުކުރަން ފިތާ</string>
+    <string name="recents_cleared_title">ހުރިހާ އެއްޗެއް ސާފު</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
+        <item quantity="other">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
+    </plurals>
     <string name="recents_remove">ފަހުގެއިން ނައްތާލާ</string>
     <string name="recents_removed_label">ފަހުގެއިން ނައްތާލެވިފައި</string>
     <string name="recents_show_in_recents">ފަހުގެ ގައި ދައްކާ</string>

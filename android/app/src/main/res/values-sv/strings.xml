@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Inget de senaste %1$s</string>
     <string name="recents_widen_window">Tryck för att utöka tidsfönstret för senaste</string>
     <string name="recents_change_window">Tryck för att ändra tidsfönstret för senaste</string>
+    <string name="recents_cleared_title">Allt är rensat</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d session borttagen · Nya sessioner visas här</item>
+        <item quantity="other">%1$d sessioner borttagna · Nya sessioner visas här</item>
+    </plurals>
     <string name="recents_remove">Ta bort från Senaste</string>
     <string name="recents_removed_label">Borttagen från Senaste</string>
     <string name="recents_show_in_recents">Visa i Senaste</string>

@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Son %1$s içinde hiçbir şey yok</string>
     <string name="recents_widen_window">Son Aralığını genişletmek için dokun</string>
     <string name="recents_change_window">Son Aralığını değiştirmek için dokun</string>
+    <string name="recents_cleared_title">Her şey temiz</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d oturum kaldırıldı · Yeni oturumlar burada görünecek</item>
+        <item quantity="other">%1$d oturum kaldırıldı · Yeni oturumlar burada görünecek</item>
+    </plurals>
     <string name="recents_remove">Son listesinden kaldır</string>
     <string name="recents_removed_label">Son listesinden kaldırıldı</string>
     <string name="recents_show_in_recents">Son listesinde göster</string>

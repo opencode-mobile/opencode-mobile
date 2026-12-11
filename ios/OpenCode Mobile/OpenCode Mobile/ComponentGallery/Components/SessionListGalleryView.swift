@@ -12,6 +12,8 @@ struct SessionListGalleryView: View {
     @State private var removals: [String: RecentsRemoval] = [:]
     /// Every sample is days old and idle, so Recent is empty (#1217).
     @State private var quiet = false
+    /// Every sample idle and every recent one removed, so Recent says All clear.
+    @State private var cleared = false
     @State private var showRecentWindowPicker = false
     /// The gallery's Recents clock; a swipe moves it, as a publish does on Home.
     @State private var clockEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -19,9 +21,29 @@ struct SessionListGalleryView: View {
     private var mode: SessionListMode {
         switch listMode {
         case .timeLadder: .timeLadder
-        case .recents: .recents(removals: removals, clockEpochMs: clockEpochMs)
-        case .allSessions: .allSessions(removals: removals, clockEpochMs: clockEpochMs)
+        case .recents: .recents(removals: shownRemovals, clockEpochMs: clockEpochMs)
+        case .allSessions: .allSessions(removals: shownRemovals, clockEpochMs: clockEpochMs)
         }
+    }
+
+    private var samples: [SessionListSession] {
+        if quiet { return sessionListGalleryQuietSamples }
+        if cleared { return sessionListGalleryIdleSamples }
+        return sessionListGallerySamples
+    }
+
+    /// The swiped removals, plus every recent sample while Cleared is on.
+    private var shownRemovals: [String: RecentsRemoval] {
+        guard cleared else { return removals }
+        let cutoff = RecentWindow.cutoffEpochMs(
+            windowHours: RecentWindow.defaultHours,
+            nowEpochMs: clockEpochMs
+        )
+        var shown = removals
+        for sample in samples where (sample.updatedAtEpochMs ?? Int64.min) >= cutoff {
+            shown[sample.id] = RecentsRemoval(sessionId: sample.id, updatedAtMs: sample.updatedAtEpochMs, removedAtMs: clockEpochMs)
+        }
+        return shown
     }
 
     /// The loading project stands in for one just added: it has no sessions yet.
@@ -36,7 +58,7 @@ struct SessionListGalleryView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             SessionList(
-                sessions: quiet ? sessionListGalleryQuietSamples : sessionListGallerySamples,
+                sessions: samples,
                 filterTabs: filterTabs,
                 selectedFilterId: selectedFilterId,
                 onOpenProjectPicker: { showProjectPicker = true },
@@ -90,7 +112,15 @@ struct SessionListGalleryView: View {
                             action: { listMode = option }
                         )
                     }
-                    OpenCodeChoiceBadge(label: .verbatim("Quiet"), selected: quiet, action: { quiet.toggle() })
+                    OpenCodeChoiceBadge(label: .verbatim("Quiet"), selected: quiet, action: {
+                        quiet.toggle()
+                        cleared = false
+                    })
+                    OpenCodeChoiceBadge(label: .verbatim("Cleared"), selected: cleared, action: {
+                        cleared.toggle()
+                        quiet = false
+                        clockEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
+                    })
                     if !removals.isEmpty {
                         OpenCodeChoiceBadge(label: .verbatim("Reset"), selected: false, action: { removals = [:] })
                     }
@@ -241,6 +271,22 @@ private let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
 #Preview {
     SessionListGalleryView()
         .openCodeTheme()
+}
+
+/// The samples idle at their own times: every recent one can be removed from Recents.
+private let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGallerySamples.map { sample in
+    SessionListSession(
+        id: sample.id,
+        title: sample.title,
+        worktree: sample.worktree,
+        letter: sample.letter,
+        letterAccent: sample.letterAccent,
+        subtitle: sample.subtitle,
+        status: .idle,
+        caption: sample.caption,
+        updatedAtEpochMs: sample.updatedAtEpochMs,
+        projectName: sample.projectName
+    )
 }
 
 /// The samples days old and idle: nothing is recent.

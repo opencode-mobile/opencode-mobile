@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">গত %1$s ধরে কিছু নেই</string>
     <string name="recents_widen_window">সাম্প্রতিকের সময়সীমা বাড়াতে ট্যাপ করুন</string>
     <string name="recents_change_window">সাম্প্রতিকের সময়সীমা বদলাতে ট্যাপ করুন</string>
+    <string name="recents_cleared_title">সব পরিষ্কার</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
+        <item quantity="other">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
+    </plurals>
     <string name="recents_remove">সাম্প্রতিক থেকে সরান</string>
     <string name="recents_removed_label">সাম্প্রতিক থেকে সরানো হয়েছে</string>
     <string name="recents_show_in_recents">সাম্প্রতিকে দেখান</string>

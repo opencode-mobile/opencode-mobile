@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">ባለፉት %1$s ውስጥ ምንም የለም</string>
     <string name="recents_widen_window">የቅርብ ጊዜ ክልሉን ለማስፋት ይንኩ</string>
     <string name="recents_change_window">የቅርብ ጊዜ ክልሉን ለመቀየር ይንኩ</string>
+    <string name="recents_cleared_title">ሁሉም ንጹህ ነው</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ተወግዷል · አዲስ ሥራ እዚህ ይታያል</item>
+        <item quantity="other">%1$d ተወግዷል · አዲስ ሥራ እዚህ ይታያል</item>
+    </plurals>
     <string name="recents_remove">ከ«የቅርብ ጊዜ» ያስወግዱ</string>
     <string name="recents_removed_label">ከ«የቅርብ ጊዜ» ተወግዷል</string>
     <string name="recents_show_in_recents">በ«የቅርብ ጊዜ» ውስጥ ያሳዩ</string>

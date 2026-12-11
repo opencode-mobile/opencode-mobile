@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Сүүлийн %1$s хугацаанд юу ч алга</string>
     <string name="recents_widen_window">Сүүлийн үеийн хугацааг уртасгахын тулд товшино уу</string>
     <string name="recents_change_window">Сүүлийн үеийн хугацааг өөрчлөхийн тулд товшино уу</string>
+    <string name="recents_cleared_title">Бүгд цэвэрхэн</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d хасагдсан · Шинэ ажил энд харагдана</item>
+        <item quantity="other">%1$d хасагдсан · Шинэ ажил энд харагдана</item>
+    </plurals>
     <string name="recents_remove">«Сүүлийн»-ээс хасах</string>
     <string name="recents_removed_label">«Сүүлийн»-ээс хасагдсан</string>
     <string name="recents_show_in_recents">«Сүүлийн»-д харуулах</string>

@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Վերջին %1$s՝ ոչինչ</string>
     <string name="recents_widen_window">Հպեք՝ վերջինների ժամանակահատվածը մեծացնելու համար</string>
     <string name="recents_change_window">Հպեք՝ վերջինների ժամանակահատվածը փոխելու համար</string>
+    <string name="recents_cleared_title">Ամեն ինչ մաքուր է</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d հեռացված է · Նոր աշխատանքը կհայտնվի այստեղ</item>
+        <item quantity="other">%1$d հեռացված է · Նոր աշխատանքը կհայտնվի այստեղ</item>
+    </plurals>
     <string name="recents_remove">Հեռացնել Վերջիններից</string>
     <string name="recents_removed_label">Հեռացված է Վերջիններից</string>
     <string name="recents_show_in_recents">Ցույց տալ Վերջիններում</string>

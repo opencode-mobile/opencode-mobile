@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">ບໍ່ມີຫຍັງໃນ %1$s ທີ່ຜ່ານມາ</string>
     <string name="recents_widen_window">ແຕະເພື່ອຂະຫຍາຍຊ່ວງເວລາຫຼ້າສຸດ</string>
     <string name="recents_change_window">ແຕະເພື່ອປ່ຽນຊ່ວງເວລາຫຼ້າສຸດ</string>
+    <string name="recents_cleared_title">ສະອາດໝົດແລ້ວ</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">ເອົາອອກແລ້ວ %1$d ລາຍການ · ວຽກໃໝ່ຈະສະແດງຢູ່ນີ້</item>
+    </plurals>
     <string name="recents_remove">ເອົາອອກຈາກຫຼ້າສຸດ</string>
     <string name="recents_removed_label">ເອົາອອກຈາກຫຼ້າສຸດແລ້ວ</string>
     <string name="recents_show_in_recents">ສະແດງໃນຫຼ້າສຸດ</string>

@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">ཧེ་མ་ %1$s ནང་ ག་ནི་ཡང་མེད།</string>
     <string name="recents_widen_window">ཉེ་ཆར་གྱི་དུས་ཡུན་ རྒྱ་བསྐྱེད་ནི་ལུ་ ཨེབ།</string>
     <string name="recents_change_window">ཉེ་ཆར་གྱི་དུས་ཡུན་ བསྒྱུར་བཅོས་འབད་ནི་ལུ་ ཨེབ།</string>
+    <string name="recents_cleared_title">ཆ་མཉམ་གཙང་ཏོག་ཏོ།</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">%1$d བཏོན་ཡོད། · ལཱ་ཡུན་གསརཔ་ཚུ་ ནཱ་ལུ་སྟོན་འོང་།</item>
+    </plurals>
     <string name="recents_remove">ཉེ་ཆར་ནང་ལས་བཏོན།</string>
     <string name="recents_removed_label">ཉེ་ཆར་ནང་ལས་བཏོན་ཡོད།</string>
     <string name="recents_show_in_recents">ཉེ་ཆར་ནང་སྟོན།</string>

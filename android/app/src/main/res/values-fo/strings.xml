@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Einki seinastu %1$s</string>
     <string name="recents_widen_window">Trýst fyri at víðka nýliga tíðarskeiðið</string>
     <string name="recents_change_window">Trýst fyri at broyta nýliga tíðarskeiðið</string>
+    <string name="recents_cleared_title">Alt er greitt</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d seta tikin burtur · Nýggjar setur síggjast her</item>
+        <item quantity="other">%1$d setur tiknar burtur · Nýggjar setur síggjast her</item>
+    </plurals>
     <string name="recents_remove">Tak burtur úr Seinastu</string>
     <string name="recents_removed_label">Tikin burtur úr Seinastu</string>
     <string name="recents_show_in_recents">Vís í Seinastu</string>

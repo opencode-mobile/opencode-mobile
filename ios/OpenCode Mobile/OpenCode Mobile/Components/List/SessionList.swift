@@ -238,6 +238,17 @@ enum SessionListRecentsCopy {
         return .verbatim("\(recent), \(window): \(value)")
     }
 
+    static let clearedTitle: OpenCodeText = "recents.cleared_title"
+
+    /// "4 cleared · New work shows up here": the All clear row's subtitle.
+    static func clearedSubtitle(count: Int) -> OpenCodeText {
+        OpenCodeText(LocalizedStringResource(
+            "recents.cleared_subtitle",
+            defaultValue: "\(count) cleared · New work shows up here",
+            comment: "Subtitle of the All clear row. The argument is how many sessions the user removed from Recents inside the Recent window."
+        ))
+    }
+
     /// "Nothing in the last 24 hours": the placeholder row of an empty Recent.
     static func nothingRecent(windowHours: Int) -> OpenCodeText {
         let window = RecentWindowLabel.long(windowHours).resolved
@@ -985,12 +996,22 @@ struct SessionList<EmptyContent: View>: View {
     }
 
     /// An empty Recent (#1217): RECENT with a placeholder row that opens the Recent window
-    /// picker, the newest older sessions under EARLIER, then All sessions.
+    /// picker, the newest older sessions under EARLIER, then All sessions. A Recent the user
+    /// cleared by removing its sessions shows an All clear row and no EARLIER instead.
     @ViewBuilder
     private func recentsEmptyContent(_ visible: [SessionListSession], filterId: String) -> some View {
         let windowHours = homeDisplayPreferences.recentWindowHours
         let widest = windowHours >= (RecentWindow.optionsHours.last ?? windowHours)
-        let earlier = mode.clockEpochMs.map { clock in
+        let clearedCount = mode.clockEpochMs.map { clock in
+            RecentsMembership.clearedCount(
+                visible,
+                candidate: \.recentsCandidate,
+                removals: mode.removals,
+                windowHours: windowHours,
+                nowEpochMs: clock
+            )
+        } ?? 0
+        let earlier: [SessionListSession] = clearedCount > 0 ? [] : mode.clockEpochMs.map { clock in
             RecentsMembership.earlier(
                 visible,
                 candidate: \.recentsCandidate,
@@ -999,13 +1020,22 @@ struct SessionList<EmptyContent: View>: View {
             )
         } ?? []
         OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle, value: recentWindowValue)
-        OpenCodeListItem(
-            title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
-            subtitle: widest ? SessionListRecentsCopy.changeWindow : SessionListRecentsCopy.widenWindow,
-            startDecorator: .iconCircle(.clock),
-            action: onChangeRecentWindow
-        )
-        .accessibilityIdentifier("sessionListRecentsNothing")
+        if clearedCount > 0 {
+            OpenCodeListItem(
+                title: SessionListRecentsCopy.clearedTitle,
+                subtitle: SessionListRecentsCopy.clearedSubtitle(count: clearedCount),
+                startDecorator: .iconCircle(.check, tone: .success)
+            )
+            .accessibilityIdentifier("sessionListRecentsCleared")
+        } else {
+            OpenCodeListItem(
+                title: SessionListRecentsCopy.nothingRecent(windowHours: windowHours),
+                subtitle: widest ? SessionListRecentsCopy.changeWindow : SessionListRecentsCopy.widenWindow,
+                startDecorator: .iconCircle(.clock),
+                action: onChangeRecentWindow
+            )
+            .accessibilityIdentifier("sessionListRecentsNothing")
+        }
         if !earlier.isEmpty {
             OpenCodeSectionHeader(title: SessionListRecentsCopy.earlier)
             ForEach(earlier, id: \.id) { session in

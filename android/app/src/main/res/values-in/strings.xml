@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">Tidak ada dalam %1$s terakhir</string>
     <string name="recents_widen_window">Ketuk untuk memperluas Rentang Terbaru</string>
     <string name="recents_change_window">Ketuk untuk mengubah Rentang Terbaru</string>
+    <string name="recents_cleared_title">Semua bersih</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">%1$d sesi dikeluarkan · Sesi baru akan muncul di sini</item>
+    </plurals>
     <string name="recents_remove">Keluarkan dari Terbaru</string>
     <string name="recents_removed_label">Dikeluarkan dari Terbaru</string>
     <string name="recents_show_in_recents">Tampilkan di Terbaru</string>

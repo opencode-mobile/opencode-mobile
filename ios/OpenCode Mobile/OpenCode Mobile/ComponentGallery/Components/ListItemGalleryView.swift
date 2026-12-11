@@ -6,6 +6,7 @@ private enum GalleryDecoratorKind: String, CaseIterable, Identifiable {
     case letterWorktree
     case icon
     case iconCircle
+    case iconCircleSuccess
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ private enum GalleryDecoratorKind: String, CaseIterable, Identifiable {
         case .letterWorktree: "Letter + worktree"
         case .icon: "Icon"
         case .iconCircle: "Icon circle"
+        case .iconCircleSuccess: "Icon circle success"
         }
     }
 }
@@ -138,6 +140,8 @@ struct ListItemGalleryView: View {
             .icon(.folder, accessibilityLabel: "Folder")
         case .iconCircle:
             .iconCircle(.widgets, accessibilityLabel: "All projects")
+        case .iconCircleSuccess:
+            .iconCircle(.check, tone: .success)
         }
     }
 

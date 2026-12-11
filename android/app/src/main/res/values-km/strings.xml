@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">គ្មានអ្វីក្នុងរយៈពេល %1$s ចុងក្រោយ</string>
     <string name="recents_widen_window">ចុចដើម្បីពង្រីករយៈពេលថ្មីៗ</string>
     <string name="recents_change_window">ចុចដើម្បីប្ដូររយៈពេលថ្មីៗ</string>
+    <string name="recents_cleared_title">ស្អាតទាំងអស់</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">បានដកចេញ %1$d · ការងារថ្មីនឹងបង្ហាញនៅទីនេះ</item>
+    </plurals>
     <string name="recents_remove">ដកចេញពីថ្មីៗ</string>
     <string name="recents_removed_label">បានដកចេញពីថ្មីៗ</string>
     <string name="recents_show_in_recents">បង្ហាញក្នុងថ្មីៗ</string>

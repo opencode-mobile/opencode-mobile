@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Keine Sitzungen der letzten %1$s</string>
     <string name="recents_widen_window">Tippe, um den Zeitraum „Zuletzt“ zu verlängern</string>
     <string name="recents_change_window">Tippe, um den Zeitraum „Zuletzt“ zu ändern</string>
+    <string name="recents_cleared_title">Alles erledigt</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d Sitzung entfernt · Neue Sitzungen erscheinen hier</item>
+        <item quantity="other">%1$d Sitzungen entfernt · Neue Sitzungen erscheinen hier</item>
+    </plurals>
     <string name="recents_remove">Aus „Zuletzt“ entfernen</string>
     <string name="recents_removed_label">Aus „Zuletzt“ entfernt</string>
     <string name="recents_show_in_recents">In „Zuletzt“ anzeigen</string>

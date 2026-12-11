@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">So‘nggi %1$s ichida hech narsa yo‘q</string>
     <string name="recents_widen_window">So‘nggilar oynasini kengaytirish uchun bosing</string>
     <string name="recents_change_window">So‘nggilar oynasini o‘zgartirish uchun bosing</string>
+    <string name="recents_cleared_title">Hammasi toza</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ta seans olib tashlandi · Yangi seanslar shu yerda ko‘rinadi</item>
+        <item quantity="other">%1$d ta seans olib tashlandi · Yangi seanslar shu yerda ko‘rinadi</item>
+    </plurals>
     <string name="recents_remove">“So‘nggi”dan olib tashlash</string>
     <string name="recents_removed_label">“So‘nggi”dan olib tashlangan</string>
     <string name="recents_show_in_recents">“So‘nggi”da ko‘rsatish</string>

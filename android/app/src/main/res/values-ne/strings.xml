@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">पछिल्लो %1$s मा केही छैन</string>
     <string name="recents_widen_window">हालको अवधि बढाउन ट्याप गर्नुहोस्</string>
     <string name="recents_change_window">हालको अवधि परिवर्तन गर्न ट्याप गर्नुहोस्</string>
+    <string name="recents_cleared_title">सबै सफा</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
+        <item quantity="other">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
+    </plurals>
     <string name="recents_remove">“हालैका” बाट हटाउनुहोस्</string>
     <string name="recents_removed_label">“हालैका” बाट हटाइयो</string>
     <string name="recents_show_in_recents">“हालैका” मा देखाउनुहोस्</string>

@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Viimeiset %1$s: ei mitään</string>
     <string name="recents_widen_window">Napauta pidentääksesi viimeaikaisten aikaikkunaa</string>
     <string name="recents_change_window">Napauta muuttaaksesi viimeaikaisten aikaikkunaa</string>
+    <string name="recents_cleared_title">Kaikki selvää</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d istunto poistettu · Uudet istunnot näkyvät tässä</item>
+        <item quantity="other">%1$d istuntoa poistettu · Uudet istunnot näkyvät tässä</item>
+    </plurals>
     <string name="recents_remove">Poista viimeaikaisista</string>
     <string name="recents_removed_label">Poistettu viimeaikaisista</string>
     <string name="recents_show_in_recents">Näytä viimeaikaisissa</string>

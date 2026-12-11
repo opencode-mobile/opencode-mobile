@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">Tiada apa-apa dalam %1$s lepas</string>
     <string name="recents_widen_window">Ketik untuk melanjutkan tempoh terkini</string>
     <string name="recents_change_window">Ketik untuk menukar tempoh terkini</string>
+    <string name="recents_cleared_title">Semua bersih</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">%1$d sesi dialih keluar · Sesi baharu akan muncul di sini</item>
+    </plurals>
     <string name="recents_remove">Alih keluar daripada Terbaharu</string>
     <string name="recents_removed_label">Dialih keluar daripada Terbaharu</string>
     <string name="recents_show_in_recents">Tunjukkan dalam Terbaharu</string>

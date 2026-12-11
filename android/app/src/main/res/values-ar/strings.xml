@@ -2172,6 +2172,15 @@
     <string name="recents_nothing_recent">لا شيء خلال آخر %1$s</string>
     <string name="recents_widen_window">انقر لتوسيع فترة الحديثة</string>
     <string name="recents_change_window">انقر لتغيير فترة الحديثة</string>
+    <string name="recents_cleared_title">كل شيء نظيف</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="zero">تمت إزالة %1$d جلسة · سيظهر العمل الجديد هنا</item>
+        <item quantity="one">تمت إزالة جلسة واحدة · سيظهر العمل الجديد هنا</item>
+        <item quantity="two">تمت إزالة جلستين · سيظهر العمل الجديد هنا</item>
+        <item quantity="few">تمت إزالة %1$d جلسات · سيظهر العمل الجديد هنا</item>
+        <item quantity="many">تمت إزالة %1$d جلسة · سيظهر العمل الجديد هنا</item>
+        <item quantity="other">تمت إزالة %1$d جلسة · سيظهر العمل الجديد هنا</item>
+    </plurals>
     <string name="recents_remove">إزالة من الأخيرة</string>
     <string name="recents_removed_label">أُزيلت من الأخيرة</string>
     <string name="recents_show_in_recents">عرض في الأخيرة</string>

@@ -48,6 +48,36 @@ struct RecentsMembershipTests {
         ).map(\.id)
     }
 
+    private func clearedCount(_ candidates: [RecentsCandidate], removals: [RecentsRemoval]) -> Int {
+        RecentsMembership.clearedCount(
+            candidates,
+            candidate: { $0 },
+            removals: Dictionary(uniqueKeysWithValues: removals.map { ($0.sessionId, $0) }),
+            windowHours: 24,
+            nowEpochMs: now
+        )
+    }
+
+    private func removal(_ candidate: RecentsCandidate) -> RecentsRemoval {
+        RecentsRemoval(sessionId: candidate.id, updatedAtMs: candidate.updatedAtEpochMs, removedAtMs: now)
+    }
+
+    @Test func clearedCountCountsSessionsRemovedInsideTheWindow() {
+        let rows = [candidate("a", hoursAgo: 1), candidate("b", hoursAgo: 5), candidate("old", hoursAgo: 40)]
+        #expect(clearedCount(rows, removals: rows.map(removal)) == 2)
+    }
+
+    @Test func clearedCountIgnoresRemovalsOutsideTheWindowAndReturnedSessions() {
+        let old = candidate("old", hoursAgo: 40)
+        let returned = candidate("back", hoursAgo: 1)
+        let staleRemoval = RecentsRemoval(sessionId: "back", updatedAtMs: now - 3 * hour, removedAtMs: now - 2 * hour)
+        #expect(clearedCount([old, returned], removals: [removal(old), staleRemoval]) == 0)
+    }
+
+    @Test func clearedCountIsZeroForAQuietScopeWithNoRemovals() {
+        #expect(clearedCount([candidate("old", hoursAgo: 40)], removals: []) == 0)
+    }
+
     @Test func listsSessionsUpdatedWithinTheWindowNewestFirst() {
         let rows = (0 ..< 8).map { candidate("in-\($0)", hoursAgo: Int64($0) * 2) }
             + [candidate("old", hoursAgo: 30)]

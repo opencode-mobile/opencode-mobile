@@ -167,4 +167,35 @@ class RecentsMembershipTest {
     fun earlier_isEmptyWhenEverythingIsRecent() {
         assertTrue(earlier(listOf(row("a", 1), row("b", 2))).isEmpty())
     }
+
+    private fun cleared(
+        rows: List<RecentsRowFacts>,
+        removed: Set<String>,
+    ): Int =
+        RecentsMembership.clearedCount(
+            rows = rows,
+            facts = { it },
+            windowHours = 24,
+            nowEpochMs = now,
+            removedIds = removed,
+        )
+
+    @Test
+    fun clearedCount_countsSessionsRemovedInsideTheWindow() {
+        val rows = listOf(row("a", 1), row("b", 5), row("old", 40))
+
+        assertEquals(2, cleared(rows, removed = setOf("a", "b")))
+    }
+
+    @Test
+    fun clearedCount_ignoresRemovalsOutsideTheWindow() {
+        val rows = listOf(row("old", 40), row("older", 90))
+
+        assertEquals(0, cleared(rows, removed = setOf("old", "older")))
+    }
+
+    @Test
+    fun clearedCount_isZeroForAQuietScopeWithNoRemovals() {
+        assertEquals(0, cleared(listOf(row("old", 40)), removed = emptySet()))
+    }
 }

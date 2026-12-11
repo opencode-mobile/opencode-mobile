@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">过去 %1$s内没有会话</string>
     <string name="recents_widen_window">轻点以扩大“最近”时间范围</string>
     <string name="recents_change_window">轻点以更改“最近”时间范围</string>
+    <string name="recents_cleared_title">全部清空</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">已移除 %1$d 个 · 新会话会显示在这里</item>
+    </plurals>
     <string name="recents_remove">从“最近”中移除</string>
     <string name="recents_removed_label">已从“最近”中移除</string>
     <string name="recents_show_in_recents">在“最近”中显示</string>

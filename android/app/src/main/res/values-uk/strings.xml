@@ -1972,6 +1972,13 @@
     <string name="recents_nothing_recent">Нічого за останні %1$s</string>
     <string name="recents_widen_window">Торкніться, щоб збільшити період «Нещодавніх»</string>
     <string name="recents_change_window">Торкніться, щоб змінити період «Нещодавніх»</string>
+    <string name="recents_cleared_title">Усе чисто</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Прибрано %1$d сесію · Нові сесії з’являться тут</item>
+        <item quantity="few">Прибрано %1$d сесії · Нові сесії з’являться тут</item>
+        <item quantity="many">Прибрано %1$d сесій · Нові сесії з’являться тут</item>
+        <item quantity="other">Прибрано %1$d сесії · Нові сесії з’являться тут</item>
+    </plurals>
     <string name="recents_remove">Прибрати з «Нещодавніх»</string>
     <string name="recents_removed_label">Прибрано з «Нещодавніх»</string>
     <string name="recents_show_in_recents">Показати в «Нещодавніх»</string>

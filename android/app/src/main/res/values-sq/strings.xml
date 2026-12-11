@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Asgjë për %1$s</string>
     <string name="recents_widen_window">Prek për të zgjeruar dritaren e kohës së fundit</string>
     <string name="recents_change_window">Prek për të ndryshuar dritaren e kohës së fundit</string>
+    <string name="recents_cleared_title">Gjithçka e pastër</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sesion u hoq · Sesionet e reja shfaqen këtu</item>
+        <item quantity="other">%1$d sesione u hoqën · Sesionet e reja shfaqen këtu</item>
+    </plurals>
     <string name="recents_remove">Hiq nga Së fundi</string>
     <string name="recents_removed_label">U hoq nga Së fundi</string>
     <string name="recents_show_in_recents">Shfaq te Së fundi</string>

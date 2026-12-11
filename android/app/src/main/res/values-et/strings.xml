@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Viimased %1$s: mitte midagi</string>
     <string name="recents_widen_window">Puuduta, et pikendada hiljutiste ajavahemikku</string>
     <string name="recents_change_window">Puuduta, et muuta hiljutiste ajavahemikku</string>
+    <string name="recents_cleared_title">Kõik puhas</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d seanss eemaldatud · Uued seansid ilmuvad siia</item>
+        <item quantity="other">%1$d seanssi eemaldatud · Uued seansid ilmuvad siia</item>
+    </plurals>
     <string name="recents_remove">Eemalda hiljutistest</string>
     <string name="recents_removed_label">Eemaldatud hiljutistest</string>
     <string name="recents_show_in_recents">Näita hiljutistes</string>

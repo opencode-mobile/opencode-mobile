@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">ბოლო %1$s: არაფერი</string>
     <string name="recents_widen_window">შეეხეთ „უახლესის“ პერიოდის გასაზრდელად</string>
     <string name="recents_change_window">შეეხეთ „უახლესის“ პერიოდის შესაცვლელად</string>
+    <string name="recents_cleared_title">ყველაფერი სუფთაა</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ამოღებულია · ახალი სამუშაო აქ გამოჩნდება</item>
+        <item quantity="other">%1$d ამოღებულია · ახალი სამუშაო აქ გამოჩნდება</item>
+    </plurals>
     <string name="recents_remove">„უახლესიდან“ ამოღება</string>
     <string name="recents_removed_label">ამოღებულია „უახლესიდან“</string>
     <string name="recents_show_in_recents">„უახლესში“ ჩვენება</string>

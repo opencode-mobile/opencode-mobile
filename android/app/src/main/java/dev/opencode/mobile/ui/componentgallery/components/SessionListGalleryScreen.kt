@@ -43,14 +43,29 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
     var removedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
     // Quiet: every sample idle and days old, so Recents shows its empty state with Earlier rows.
     var quiet by rememberSaveable { mutableStateOf(false) }
-    val clockEpochMs = remember(listMode, removedIds, quiet) { System.currentTimeMillis() }
+    // Cleared: every sample idle and every recent one removed, so Recents says All clear.
+    var cleared by rememberSaveable { mutableStateOf(false) }
+    val clockEpochMs = remember(listMode, removedIds, quiet, cleared) { System.currentTimeMillis() }
+    val cutoff = RecentWindow.cutoffEpochMs(RecentWindow.DEFAULT_HOURS, clockEpochMs)
+    val baseSamples =
+        remember(quiet, cleared) {
+            when {
+                quiet -> sessionListGallerySamples.map(::quietGallerySample)
+                cleared -> sessionListGallerySamples.map(::idleGallerySample)
+                else -> sessionListGallerySamples
+            }
+        }
+    val shownRemovedIds =
+        if (cleared) {
+            removedIds + baseSamples.filter { (it.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff }.map { it.id }
+        } else {
+            removedIds
+        }
     val samples =
-        remember(listMode, removedIds, clockEpochMs, quiet) {
-            val cutoff = RecentWindow.cutoffEpochMs(RecentWindow.DEFAULT_HOURS, clockEpochMs)
-            val base = if (quiet) sessionListGallerySamples.map(::quietGallerySample) else sessionListGallerySamples
-            base.map { session ->
+        remember(baseSamples, shownRemovedIds, cutoff) {
+            baseSamples.map { session ->
                 // All sessions labels a removal while the session is in the window.
-                session.copy(removedFromRecents = session.id in removedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
+                session.copy(removedFromRecents = session.id in shownRemovedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
             }
         }
     val grouping =
@@ -59,7 +74,7 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
             SessionListGalleryMode.AllSessions -> SessionListGrouping.AllSessions
             SessionListGalleryMode.Recents ->
                 SessionListGrouping.Recents(
-                    removedIds = removedIds,
+                    removedIds = shownRemovedIds,
                     clockEpochMs = clockEpochMs,
                     onShowAllSessions = { listMode = SessionListGalleryMode.AllSessions },
                     // OpenCodeSwipeToRemove: swipe a Recent row left. Running and Needs input rows
@@ -142,7 +157,22 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
                         onClick = { listMode = option },
                     )
                 }
-                OpenCodeChoiceBadge(label = "Quiet", selected = quiet, onClick = { quiet = !quiet })
+                OpenCodeChoiceBadge(
+                    label = "Quiet",
+                    selected = quiet,
+                    onClick = {
+                        quiet = !quiet
+                        cleared = false
+                    },
+                )
+                OpenCodeChoiceBadge(
+                    label = "Cleared",
+                    selected = cleared,
+                    onClick = {
+                        cleared = !cleared
+                        quiet = false
+                    },
+                )
                 if (removedIds.isNotEmpty()) {
                     OpenCodeChoiceBadge(label = "Reset", selected = false, onClick = { removedIds = emptySet() })
                 }
@@ -294,6 +324,15 @@ private val sessionListGallerySamples: List<SessionListSession>
     }
 
 /** [session] as a quiet scope has it: idle and four days older, so nothing is recent. */
+private fun idleGallerySample(session: SessionListSession): SessionListSession =
+    session.copy(
+        status = SessionListStatus.Idle,
+        isBusy = false,
+        isUnseenFinish = false,
+        statusStale = false,
+        retryAttempt = null,
+    )
+
 private fun quietGallerySample(session: SessionListSession): SessionListSession =
     session.copy(
         status = SessionListStatus.Idle,

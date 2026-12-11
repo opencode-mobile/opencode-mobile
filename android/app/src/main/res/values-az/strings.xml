@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Son %1$s ərzində heç nə yoxdur</string>
     <string name="recents_widen_window">Son sessiyalar müddətini artırmaq üçün toxunun</string>
     <string name="recents_change_window">Son sessiyalar müddətini dəyişmək üçün toxunun</string>
+    <string name="recents_cleared_title">Hər şey təmizdir</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sessiya çıxarıldı · Yeni sessiyalar burada görünəcək</item>
+        <item quantity="other">%1$d sessiya çıxarıldı · Yeni sessiyalar burada görünəcək</item>
+    </plurals>
     <string name="recents_remove">“Son” siyahısından çıxar</string>
     <string name="recents_removed_label">“Son” siyahısından çıxarılıb</string>
     <string name="recents_show_in_recents">“Son” siyahısında göstər</string>
