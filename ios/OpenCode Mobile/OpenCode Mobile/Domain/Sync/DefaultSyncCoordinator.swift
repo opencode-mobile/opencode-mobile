@@ -174,6 +174,11 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
 
     func invalidate(_ key: ProjectionKey?) {
         lock.lock()
+        invalidateLocked(key)
+        lock.unlock()
+    }
+
+    private func invalidateLocked(_ key: ProjectionKey?) {
         let keys: [ProjectionKey]
         if let key {
             keys = records[key] == nil ? [] : [key]
@@ -190,7 +195,6 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
             records[item] = record
             publishStateLocked(item, .stale)
         }
-        lock.unlock()
     }
 
     func bootstrap(_ reason: SyncBootstrapReason) async {
@@ -278,22 +282,22 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         })
     }
 
-    private func onConnectionState(_ state: EventStreamConnectionState) {
+    func onConnectionState(_ state: EventStreamConnectionState) {
         lock.lock()
         let previous = lastConnectionState
         lastConnectionState = state
-        let dropped = previous == .connected && state != .connected
-        if dropped {
+        if previous == .connected, state != .connected {
             // The drop may already have recovered by the time it is handled
             // (`canCatchUpNow` reads the live snapshot, not this state), so
             // forget that catch-up was possible: the next evaluation must
-            // reload the projections this drop just made stale.
+            // reload the projections this drop just made stale. Both steps
+            // share one critical section: a snapshot evaluation landing
+            // between them would record "could catch up" while nothing is
+            // stale yet, and the reload would never be scheduled.
+            invalidateLocked(nil)
             lastCouldCatchUp = false
         }
         lock.unlock()
-        if dropped {
-            invalidate(nil)
-        }
         onCatchUpMayHaveChanged()
     }
 
@@ -394,9 +398,11 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         }
     }
 
-    private func onCatchUpMayHaveChanged() {
-        let can = canCatchUpNow()
+    func onCatchUpMayHaveChanged() {
         lock.lock()
+        // Read inside the lock so this edge is evaluated against the same
+        // records and `lastCouldCatchUp` that a concurrent drop just wrote.
+        let can = canCatchUpLocked()
         let was = lastCouldCatchUp
         lastCouldCatchUp = can
         let hasStaleVisible = records.contains { _, record in
