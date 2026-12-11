@@ -44,4 +44,29 @@ class OpenCodeSwipeToRemoveTest {
         assertTrue(isSwipeToRemoveArmed(-120f, threshold))
         assertFalse(isSwipeToRemoveArmed(120f, threshold))
     }
+
+    @Test
+    fun release_removesAnArmedRowWhateverTheVelocity() {
+        val threshold = 96f
+        // The finger stopped before lifting.
+        assertTrue(swipeToRemoveReleases(-150f, 0f, threshold))
+        // The finger eased back a little but the row still shows armed.
+        assertTrue(swipeToRemoveReleases(-150f, 300f, threshold))
+        assertTrue(swipeToRemoveReleases(-96f, 0f, threshold))
+    }
+
+    @Test
+    fun release_keepsAnUnarmedRowWithoutAFling() {
+        val threshold = 96f
+        assertFalse(swipeToRemoveReleases(-95f, 0f, threshold))
+        assertFalse(swipeToRemoveReleases(-60f, -100f, threshold))
+        assertFalse(swipeToRemoveReleases(-60f, 2_000f, threshold))
+    }
+
+    @Test
+    fun release_removesAShortRowFlungFarEnough() {
+        val threshold = 96f
+        assertTrue(swipeToRemoveReleases(-40f, -3_000f, threshold))
+        assertFalse(swipeToRemoveReleases(0f, -200f, threshold))
+    }
 }

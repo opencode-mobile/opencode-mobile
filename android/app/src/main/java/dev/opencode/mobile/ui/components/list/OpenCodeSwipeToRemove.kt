@@ -1,9 +1,13 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -12,33 +16,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -50,9 +49,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
@@ -101,7 +98,6 @@ fun OpenCodeSwipeToRemove(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemovableSwipe(
     label: String,
@@ -110,69 +106,80 @@ private fun RemovableSwipe(
     content: @Composable () -> Unit,
 ) {
     val currentOnRemove by rememberUpdatedState(onRemove)
-    val thresholdPx = with(LocalDensity.current) { SwipeToRemoveThreshold.toPx() }
-    val labelFadePx = with(LocalDensity.current) { SwipeToRemoveLabelFade.toPx() }
-    val state = rememberSwipeToDismissBoxState(positionalThreshold = { thresholdPx })
+    val density = LocalDensity.current
+    val thresholdPx = with(density) { SwipeToRemoveThreshold.toPx() }
+    val labelFadePx = with(density) { SwipeToRemoveLabelFade.toPx() }
     val haptic = LocalHapticFeedback.current
-
-    // From the travel itself, like iOS: targetValue does not follow the release threshold, so
-    // a release could remove the row before it ever showed as armed.
-    val armed by remember(state, thresholdPx) {
-        derivedStateOf {
-            isSwipeToRemoveArmed(runCatching { state.requireOffset() }.getOrDefault(0f), thresholdPx)
-        }
-    }
-    LaunchedEffect(state) {
-        // Only while the finger drives it: not when the row slides out or settles back.
-        snapshotFlow { armed }.drop(1).collect { isArmed ->
-            if (state.currentValue != SwipeToDismissBoxValue.Settled) return@collect
-            haptic.performHapticFeedback(
-                if (isArmed) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
-            )
-        }
-    }
-    LaunchedEffect(state.currentValue) {
-        if (state.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            // Settle first: removing can take the row out of composition before a later snap
-            // runs, and the saved state would bring an undone row back dismissed. Settling
-            // changes this effect's key, so both steps run as one, not cancelled between them.
-            withContext(NonCancellable) {
-                state.snapTo(SwipeToDismissBoxValue.Settled)
-                currentOnRemove()
+    // Row offset in pixels; negative while it slides toward the start.
+    var offset by remember { mutableFloatStateOf(0f) }
+    var rowWidth by remember { mutableIntStateOf(0) }
+    // Spring-back and slide-out; a new drag stops it and takes the row from where it is.
+    val motion = remember { Animatable(0f) }
+    val armed = isSwipeToRemoveArmed(offset, thresholdPx)
+    val dragState =
+        rememberDraggableState { delta ->
+            val floor = -(rowWidth.toFloat().takeIf { it > 0f } ?: Float.MAX_VALUE)
+            val next = (offset + delta).coerceIn(floor, 0f)
+            if (isSwipeToRemoveArmed(next, thresholdPx) != isSwipeToRemoveArmed(offset, thresholdPx)) {
+                haptic.performHapticFeedback(
+                    if (next < offset) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                )
             }
+            offset = next
         }
-    }
 
     val armSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
     val armProgress by animateFloatAsState(if (armed) 1f else 0f, armSpring, label = "swipeArm")
     val fill = openCodeColor("surface-raised-base")
     val tint = openCodeColor("text-strong")
 
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
+    Box(
         modifier =
-            modifier.semantics {
-                customActions =
-                    listOf(
-                        CustomAccessibilityAction(label) {
+            modifier
+                .onSizeChanged { rowWidth = it.width }
+                .clipToBounds()
+                .semantics {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(label) {
+                                currentOnRemove()
+                                true
+                            },
+                        )
+                }.draggable(
+                    state = dragState,
+                    orientation = Orientation.Horizontal,
+                    // Catching the row mid-animation stops it where it is.
+                    startDragImmediately = offset != 0f,
+                    onDragStarted = { motion.stop() },
+                    onDragStopped = { velocity ->
+                        if (swipeToRemoveReleases(offset, velocity, thresholdPx)) {
+                            // Slide the row out, then remove it while it is off screen, so it never
+                            // flashes back in place as the rows below close up (matches iOS).
+                            val width = rowWidth.toFloat().takeIf { it > 0f } ?: thresholdPx * 4
+                            motion.snapTo(offset)
+                            motion.animateTo(-width, tween(SLIDE_OUT_MILLIS, easing = LinearOutSlowInEasing)) {
+                                offset = value
+                            }
                             currentOnRemove()
-                            true
-                        },
-                    )
-            },
-        backgroundContent = {
-            // Drawn only while swiping: list rows are see-through when they rest.
-            if (state.dismissDirection != SwipeToDismissBoxValue.EndToStart) return@SwipeToDismissBox
+                            // A list that keeps the row (or a removal that is ignored) gets it back.
+                            delay(KEPT_ROW_RETURN_MILLIS)
+                        }
+                        motion.snapTo(offset)
+                        motion.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) {
+                            offset = value
+                        }
+                    },
+                ),
+    ) {
+        // Drawn only while swiping: list rows are see-through when they rest.
+        if (offset < 0f) {
             Row(
                 modifier =
                     Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val travel = -(runCatching { state.requireOffset() }.getOrDefault(0f))
-                            alpha = (travel / labelFadePx).coerceIn(0f, 1f)
-                        }.background(fill)
+                        .matchParentSize()
+                        .graphicsLayer { alpha = (-offset / labelFadePx).coerceIn(0f, 1f) }
+                        .background(fill)
                         .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
@@ -190,10 +197,37 @@ private fun RemovableSwipe(
                     maxLines = 1,
                 )
             }
-        },
-    ) {
-        Box(modifier = Modifier.background(openCodeColor("background-base"))) { content() }
+        }
+        Box(
+            modifier =
+                Modifier
+                    .offset { IntOffset(offset.roundToInt(), 0) }
+                    .background(openCodeColor("background-base")),
+        ) { content() }
     }
+}
+
+/** Slide-out time for a removed row. Matches iOS. */
+private const val SLIDE_OUT_MILLIS = 200
+
+/** Longer than the list's removal animation, so a removed row is gone before it would return. Matches iOS. */
+private const val KEPT_ROW_RETURN_MILLIS = 400L
+
+/**
+ * Whether releasing a removable swipe at [offset] (negative toward the start) with [velocity]
+ * (px/s) removes the row: it is armed ([isSwipeToRemoveArmed]), or a fling toward the start would
+ * carry it twice [threshold]. Decided here rather than by anchors, so a row that showed as armed
+ * always goes, even when the finger stopped before lifting. Matches iOS.
+ */
+internal fun swipeToRemoveReleases(
+    offset: Float,
+    velocity: Float,
+    threshold: Float,
+): Boolean {
+    if (isSwipeToRemoveArmed(offset, threshold)) return true
+    if (velocity >= 0f) return false
+    val projected = exponentialDecay<Float>().calculateTargetValue(offset, velocity)
+    return -projected >= threshold * 2
 }
 
 /**
