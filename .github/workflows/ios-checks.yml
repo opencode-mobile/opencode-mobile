@@ -76,7 +76,7 @@ jobs:
     runs-on: [self-hosted, macOS, mac-mini]
     # Normally 5–8 minutes. The test step has its own hang watchdog; this
     # catches anything else before it holds the shared runner for hours.
-    timeout-minutes: 45
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: ios/OpenCode Mobile
@@ -153,7 +153,8 @@ jobs:
             RUN_CLANG_STATIC_ANALYZER=YES
 
       - name: Run unit tests
-        timeout-minutes: 32
+        # Two 15-minute watchdog attempts plus the simulator reset between them.
+        timeout-minutes: 40
         run: |
           bash ../../.github/scripts/run-ios-unit-tests.sh \
             "${{ steps.simulator.outputs.udid }}" 15 \

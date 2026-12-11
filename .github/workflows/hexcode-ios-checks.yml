@@ -60,7 +60,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) }}
     runs-on: [self-hosted, macOS, mac-mini]
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: ios/OpenCode Mobile
@@ -95,7 +95,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Run unit tests
-        timeout-minutes: 22
+        # Two 10-minute watchdog attempts plus the simulator reset between them.
+        timeout-minutes: 28
         run: |
           bash ../../.github/scripts/run-ios-unit-tests.sh \
             "${{ steps.simulator.outputs.udid }}" 10 \
