@@ -8,13 +8,9 @@ enum PushNotificationsStatus: Equatable {
     case unavailableInBuild
     /// A v1 server: push is a v2 API.
     case requiresV2
-    /// Core push is missing or refuses the relay, and the notifications plugin doesn't answer.
-    /// The choice is kept; Set Up installs the plugin.
-    case pluginNeeded
-    /// The setup prompt was sent; waiting for the plugin's `info` to answer.
-    case pluginInstalling
-    /// Registered through the notifications plugin instead of core push.
-    case usingPlugin
+    /// A v2 server whose opencode is older than 2.4.5: it doesn't offer push or refuses this
+    /// app's relay. The choice is kept and sent again once the server is updated.
+    case serverUpdateNeeded
     /// Notifications are off for the app in iOS Settings.
     case permissionDenied
     /// Offline, a timeout, or the relay or server failing. The choice is kept and sent again
@@ -25,9 +21,6 @@ enum PushNotificationsStatus: Equatable {
 struct PushNotificationsSettingsState: Equatable {
     var level: PushNotificationLevel = .off
     var status: PushNotificationsStatus = .none
-    /// This build's relay origin, for the note that a server owner can allow it instead of
-    /// installing the plugin. Nil when the build has no relay.
-    var relayOrigin: String?
     /// A change is being sent.
     var isWorking = false
     var isLoaded = false
@@ -36,21 +29,17 @@ struct PushNotificationsSettingsState: Equatable {
     var levelsEnabled: Bool {
         guard isLoaded, !isWorking else { return false }
         switch status {
-        case .unavailableInBuild, .requiresV2, .pluginInstalling: return false
-        case .none, .pluginNeeded, .usingPlugin, .permissionDenied, .failed: return true
+        case .unavailableInBuild, .requiresV2: return false
+        case .none, .serverUpdateNeeded, .permissionDenied, .failed: return true
         }
     }
 
     /// iOS Settings is the only way back from a denied permission.
     var offersSystemSettings: Bool { status == .permissionDenied }
-
-    /// Set Up opens a session that installs the plugin.
-    var offersPluginSetup: Bool { status == .pluginNeeded && !isWorking }
 }
 
 /// Screen Model of a Connection Profile's Notifications section (#1171): Off, Needs me or
-/// Everything, which path the server uses (core push or the notifications plugin), and why the
-/// choice can't take effect when it can't.
+/// Everything, and why the choice can't take effect when it can't.
 @MainActor
 @Observable
 final class PushNotificationsSettingsViewModel {
@@ -78,30 +67,21 @@ final class PushNotificationsSettingsViewModel {
         }
         let record = await service.savedRegistration(profileID: profileID)
         var next = PushNotificationsSettingsState(level: record?.level ?? .off, isLoaded: true)
-        next.relayOrigin = service.relayOrigin
         if await service.serverProtocol(profileID: profileID) == .v1 {
             next.status = .requiresV2
-        } else if service.isSettingUpPlugin(profileID: profileID) {
-            next.status = .pluginInstalling
         } else if let record, record.level != .off, let reason = record.pendingReason {
-            next.status = reason == .failed ? .failed : .pluginNeeded
+            next.status = reason == .failed ? .failed : .serverUpdateNeeded
         } else if next.level != .off, await service.authorization() == .denied {
             next.status = .permissionDenied
-        } else if let record, record.accepted, record.path == .plugin {
-            next.status = .usingPlugin
-        } else if record == nil, await service.offersPush(profileID: profileID) == false,
-                  await service.pluginAnswers(profileID: profileID) == false {
-            next.status = .pluginNeeded
+        } else if record == nil, await service.offersPush(profileID: profileID) == false {
+            next.status = .serverUpdateNeeded
         }
         state = next
-        if next.status == .pluginInstalling {
-            await finishPluginSetup(chosen: next.level)
-        }
     }
 
     func select(_ level: PushNotificationLevel) async {
         guard isVisible, state.levelsEnabled else { return }
-        if level == state.level, state.status == .none || state.status == .usingPlugin { return }
+        if level == state.level, state.status == .none { return }
         if level != .off {
             var authorization = await service.authorization()
             if authorization == .notDetermined {
@@ -118,36 +98,18 @@ final class PushNotificationsSettingsViewModel {
         apply(outcome, chosen: level)
     }
 
-    /// Set Up: sends the install prompt in a new session (which the app then shows), and waits
-    /// for the plugin to load before registering the kept choice.
-    func setUpPlugin() async {
-        guard isVisible, state.offersPluginSetup else { return }
-        let chosen = state.level
-        state.status = .pluginInstalling
-        guard await service.startPluginSetup(profileID: profileID, level: chosen) else {
-            state.status = .failed
-            return
-        }
-        await finishPluginSetup(chosen: chosen)
-    }
-
-    private func finishPluginSetup(chosen: PushNotificationLevel) async {
-        guard let outcome = await service.pluginSetupOutcome(profileID: profileID) else { return }
-        apply(outcome, chosen: chosen)
-    }
-
     private func apply(_ outcome: PushRegistrationOutcome, chosen: PushNotificationLevel) {
         switch outcome {
         case .off:
             state.level = .off
             state.status = .none
-        case let .registered(level, path):
+        case let .registered(level):
             state.level = level
-            state.status = path == .plugin ? .usingPlugin : .none
-        case .pluginNeeded:
-            // Kept so a later retry, or the plugin setup, can succeed.
+            state.status = .none
+        case .serverUpdateNeeded:
+            // Kept so a refresh after the server is updated sends it.
             state.level = chosen
-            state.status = .pluginNeeded
+            state.status = .serverUpdateNeeded
         case .requiresV2:
             state.status = .requiresV2
         case .unavailable:

@@ -13,6 +13,9 @@ import java.io.File
  * The same bounds as iOS's tombstone list: at most [MAX_COUNT] entries, each dropped when the
  * callback the server pushes through expires (never later than [MAX_RETENTION_MS]). Android
  * keeps no tombstone for display: a push for a ref without a key is dropped unread anyway.
+ *
+ * Entries saved by older builds also carry per-destination flags; the store ignores unknown
+ * keys, and every decoded entry is sent to core push, where an unknown device is not an error.
  */
 @Serializable
 data class PushPendingDeletes(
@@ -23,10 +26,6 @@ data class PushPendingDeletes(
         val ref: String,
         /** The profile to send the unregister as. */
         val profileId: String,
-        /** Core push still has to be told. */
-        val core: Boolean,
-        /** The notifications plugin still has to be told. */
-        val plugin: Boolean,
         val forgottenAtMillis: Long,
         val expiresAtMillis: Long,
     )
@@ -35,15 +34,13 @@ data class PushPendingDeletes(
     fun add(
         ref: String,
         profileId: String,
-        core: Boolean,
-        plugin: Boolean,
         callbackExpiresAtMillis: Long?,
         now: Long,
     ): PushPendingDeletes {
         val kept = expired(now).entries.filterNot { it.ref == ref }
         val expiresAt = minOf(callbackExpiresAtMillis ?: (now + DEFAULT_RETENTION_MS), now + MAX_RETENTION_MS)
-        if (expiresAt <= now || (!core && !plugin)) return PushPendingDeletes(kept)
-        val added = kept + Entry(ref, profileId, core, plugin, now, expiresAt)
+        if (expiresAt <= now) return PushPendingDeletes(kept)
+        val added = kept + Entry(ref, profileId, now, expiresAt)
         // Oldest first: the newest forgotten refs are the ones still likely to get pushes.
         return PushPendingDeletes(added.sortedBy { it.forgottenAtMillis }.takeLast(MAX_COUNT))
     }
@@ -51,19 +48,8 @@ data class PushPendingDeletes(
     /** Entries still waiting to be told, not yet expired. */
     fun due(now: Long): List<Entry> = entries.filter { it.expiresAtMillis > now }
 
-    /** The server confirmed one or both removals; an entry with nothing left goes. */
-    fun confirmed(
-        ref: String,
-        core: Boolean,
-        plugin: Boolean,
-    ): PushPendingDeletes =
-        PushPendingDeletes(
-            entries.mapNotNull { entry ->
-                if (entry.ref != ref) return@mapNotNull entry
-                val next = entry.copy(core = entry.core && !core, plugin = entry.plugin && !plugin)
-                next.takeIf { it.core || it.plugin }
-            },
-        )
+    /** The server confirmed the removal of [ref]. */
+    fun confirmed(ref: String): PushPendingDeletes = PushPendingDeletes(entries.filterNot { it.ref == ref })
 
     fun expired(now: Long): PushPendingDeletes {
         val live = entries.filter { it.expiresAtMillis > now }

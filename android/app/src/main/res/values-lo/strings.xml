@@ -1805,11 +1805,7 @@
     <string name="push_settings_status_requires_v2">ຕ້ອງການ opencode v2</string>
     <string name="push_settings_status_permission_denied">ການແຈ້ງເຕືອນຂອງ OpenCode ຖືກປິດໃນການຕັ້ງຄ່າລະບົບ.</string>
     <string name="push_settings_status_retry_later">ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້. OpenCode ຈະລອງໃໝ່ໃນເທື່ອຕໍ່ໄປທີ່ເປີດ.</string>
-    <string name="push_settings_status_plugin_needed">ເຊີບເວີນີ້ຕ້ອງການປລັກອິນການແຈ້ງເຕືອນ OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">ຫຼື, ໃນ opencode ທີ່ໃໝ່ກວ່າ 2.4.3, ຕັ້ງ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s ໃນເຊີບເວີ ແລ້ວເລີ່ມມັນໃໝ່.</string>
-    <string name="push_settings_action_setup_plugin">ຕັ້ງຄ່າ</string>
-    <string name="push_settings_status_plugin_installing">ກຳລັງລໍຖ້າປລັກອິນໂຫຼດ…</string>
-    <string name="push_settings_status_using_plugin">ກຳລັງໃຊ້ປລັກອິນການແຈ້ງເຕືອນ OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">ອັບເດດ opencode ໃນເຊີບເວີນີ້ເປັນ 2.4.5 ຫຼື ໃໝ່ກວ່າ ເພື່ອຮັບການແຈ້ງເຕືອນ.</string>
     <string name="push_action_answer">ຕອບ</string>
     <string name="push_action_reply">ຕອບກັບ</string>
     <string name="push_action_failed">ບໍ່ສາມາດສົ່ງໄດ້. ເປີດ OpenCode ເພື່ອລອງໃໝ່.</string>

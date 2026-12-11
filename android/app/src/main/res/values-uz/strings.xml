@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">opencode v2 kerak</string>
     <string name="push_settings_status_permission_denied">OpenCode bildirishnomalari tizim sozlamalarida o‘chirilgan.</string>
     <string name="push_settings_status_retry_later">Serverga ulanib bo‘lmadi. OpenCode keyingi safar ochilganda yana urinib ko‘radi.</string>
-    <string name="push_settings_status_plugin_needed">Bu serverga OpenCode Mobile bildirishnoma plagini kerak.</string>
-    <string name="push_settings_status_plugin_needed_relay">Yoki 2.4.3 dan yangi opencode’da serverda OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s ni sozlang va uni qayta ishga tushiring.</string>
-    <string name="push_settings_action_setup_plugin">Sozlash</string>
-    <string name="push_settings_status_plugin_installing">Plagin yuklanishi kutilmoqda…</string>
-    <string name="push_settings_status_using_plugin">OpenCode Mobile bildirishnoma plagini ishlatilmoqda.</string>
+    <string name="push_settings_status_update_server">Bildirishnomalarni olish uchun bu serverdagi opencode’ni 2.4.5 yoki undan yangi versiyaga yangilang.</string>
     <string name="push_action_answer">Javob berish</string>
     <string name="push_action_reply">Javob yozish</string>
     <string name="push_action_failed">Yuborib bo‘lmadi. Qayta urinish uchun OpenCode’ni oching.</string>

@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">Vaatii opencode v2:n</string>
     <string name="push_settings_status_permission_denied">OpenCoden ilmoitukset on poistettu käytöstä järjestelmän asetuksissa.</string>
     <string name="push_settings_status_retry_later">Palvelimeen ei saatu yhteyttä. OpenCode yrittää uudelleen, kun se avataan seuraavan kerran.</string>
-    <string name="push_settings_status_plugin_needed">Tämä palvelin tarvitsee OpenCode Mobilen ilmoituslaajennuksen.</string>
-    <string name="push_settings_status_plugin_needed_relay">Tai jos opencode on uudempi kuin 2.4.3, aseta palvelimelle OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s ja käynnistä se uudelleen.</string>
-    <string name="push_settings_action_setup_plugin">Määritä</string>
-    <string name="push_settings_status_plugin_installing">Odotetaan laajennuksen latautumista…</string>
-    <string name="push_settings_status_using_plugin">Käytössä on OpenCode Mobilen ilmoituslaajennus.</string>
+    <string name="push_settings_status_update_server">Päivitä tämän palvelimen opencode versioon 2.4.5 tai uudempaan, jotta saat ilmoituksia.</string>
     <string name="push_action_answer">Vastaa</string>
     <string name="push_action_reply">Vastaa</string>
     <string name="push_action_failed">Lähetys epäonnistui. Avaa OpenCode ja yritä uudelleen.</string>

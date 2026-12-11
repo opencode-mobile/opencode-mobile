@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">Kërkon opencode v2</string>
     <string name="push_settings_status_permission_denied">Njoftimet për OpenCode janë çaktivizuar te cilësimet e sistemit.</string>
     <string name="push_settings_status_retry_later">Serveri nuk u arrit. OpenCode do të provojë përsëri herën tjetër që hapet.</string>
-    <string name="push_settings_status_plugin_needed">Ky server ka nevojë për shtojcën e njoftimeve të OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">Ose, në opencode më të ri se 2.4.3, vendos OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s në server dhe rinise.</string>
-    <string name="push_settings_action_setup_plugin">Konfiguro</string>
-    <string name="push_settings_status_plugin_installing">Në pritje të ngarkimit të shtojcës…</string>
-    <string name="push_settings_status_using_plugin">Po përdoret shtojca e njoftimeve të OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">Përditëso opencode në këtë server në versionin 2.4.5 ose më të ri për të marrë njoftime.</string>
     <string name="push_action_answer">Përgjigju</string>
     <string name="push_action_reply">Përgjigju</string>
     <string name="push_action_failed">Nuk u dërgua dot. Hap OpenCode për të provuar sërish.</string>

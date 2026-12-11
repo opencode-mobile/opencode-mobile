@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">Պահանջվում է opencode v2</string>
     <string name="push_settings_status_permission_denied">OpenCode-ի ծանուցումներն անջատված են համակարգի կարգավորումներում։</string>
     <string name="push_settings_status_retry_later">Չհաջողվեց կապվել սերվերի հետ։ OpenCode-ը նորից կփորձի հաջորդ անգամ բացվելիս։</string>
-    <string name="push_settings_status_plugin_needed">Այս սերվերին անհրաժեշտ է OpenCode Mobile ծանուցումների պլագինը։</string>
-    <string name="push_settings_status_plugin_needed_relay">Կամ 2.4.3-ից նոր opencode-ում սերվերում սահմանեք OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s և վերագործարկեք այն։</string>
-    <string name="push_settings_action_setup_plugin">Կարգավորել</string>
-    <string name="push_settings_status_plugin_installing">Սպասում ենք պլագինի բեռնմանը…</string>
-    <string name="push_settings_status_using_plugin">Օգտագործվում է OpenCode Mobile ծանուցումների պլագինը։</string>
+    <string name="push_settings_status_update_server">Ծանուցումներ ստանալու համար թարմացրեք opencode-ը այս սերվերում մինչև 2.4.5 կամ ավելի նոր տարբերակ։</string>
     <string name="push_action_answer">Պատասխանել</string>
     <string name="push_action_reply">Պատասխանել</string>
     <string name="push_action_failed">Չհաջողվեց ուղարկել։ Բացեք OpenCode-ը՝ նորից փորձելու համար։</string>

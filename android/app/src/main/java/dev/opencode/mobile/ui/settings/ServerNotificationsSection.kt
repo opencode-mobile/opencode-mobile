@@ -20,7 +20,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
-import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.push.PushLevel
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
@@ -62,8 +61,6 @@ fun ServerNotificationsSection(
                     } else {
                         viewModel.onPermissionResult(granted = false)
                     }
-                // Opens the install session, switching to this profile first when needed.
-                is ServerNotificationsEvent.OpenSession -> PushDeepLinks.open(event.link)
             }
         }
     }
@@ -77,7 +74,6 @@ fun ServerNotificationsSection(
         state = state,
         onSelect = viewModel::select,
         onRetry = viewModel::retry,
-        onSetUpPlugin = viewModel::setUpPlugin,
         onOpenSystemSettings = { externalOpener.open(ExternalTarget.AppNotificationSettings) },
         modifier = modifier,
     )
@@ -90,7 +86,6 @@ fun ServerNotificationsContent(
     onRetry: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onSetUpPlugin: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxWidth().testTag("serverNotifications"),
@@ -105,17 +100,15 @@ fun ServerNotificationsContent(
                 onClick = { onSelect(level) },
             )
         }
-        ServerNotificationsNotice(state.status, state.relayOrigin, onRetry, onOpenSystemSettings, onSetUpPlugin)
+        ServerNotificationsNotice(state.status, onRetry, onOpenSystemSettings)
     }
 }
 
 @Composable
 private fun ServerNotificationsNotice(
     status: ServerNotificationsStatus,
-    relayOrigin: String?,
     onRetry: () -> Unit,
     onOpenSystemSettings: () -> Unit,
-    onSetUpPlugin: () -> Unit,
 ) {
     val retry = OpenCodeInlineNoticeAction(stringResource(R.string.common_retry), onRetry)
     val (message, action, tone) =
@@ -131,16 +124,9 @@ private fun ServerNotificationsNotice(
                     OpenCodeInlineNoticeAction(stringResource(R.string.dictation_action_open_settings), onOpenSystemSettings),
                     OpenCodeInlineNoticeTone.Error,
                 )
-            ServerNotificationsStatus.PluginNeeded ->
-                Triple(
-                    pluginNeededText(relayOrigin),
-                    OpenCodeInlineNoticeAction(stringResource(R.string.push_settings_action_setup_plugin), onSetUpPlugin),
-                    OpenCodeInlineNoticeTone.Neutral,
-                )
-            ServerNotificationsStatus.PluginInstalling ->
-                Triple(stringResource(R.string.push_settings_status_plugin_installing), null, OpenCodeInlineNoticeTone.Neutral)
-            ServerNotificationsStatus.UsingPlugin ->
-                Triple(stringResource(R.string.push_settings_status_using_plugin), null, OpenCodeInlineNoticeTone.Neutral)
+            // Core push needs opencode 2.4.5 or newer (anomalyco/opencode#68153); Retry checks again after an update.
+            ServerNotificationsStatus.ServerUpdateNeeded ->
+                Triple(stringResource(R.string.push_settings_status_update_server), retry, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.Failed ->
                 Triple(stringResource(R.string.push_settings_status_retry_later), retry, OpenCodeInlineNoticeTone.Error)
         }
@@ -155,17 +141,6 @@ private fun ServerNotificationsNotice(
                 .padding(horizontal = 16.dp)
                 .testTag("serverNotificationsNotice"),
     )
-}
-
-/**
- * The plugin note, and the alternative: the server owner allows this app's relay
- * (anomalyco/opencode#67567, after opencode 2.4.3).
- */
-@Composable
-private fun pluginNeededText(relayOrigin: String?): String {
-    val needed = stringResource(R.string.push_settings_status_plugin_needed)
-    if (relayOrigin == null) return needed
-    return needed + "\n" + stringResource(R.string.push_settings_status_plugin_needed_relay, relayOrigin)
 }
 
 @Composable
@@ -202,10 +177,10 @@ private fun LevelRow(
 
 @Preview(showBackground = true)
 @Composable
-private fun ServerNotificationsUsingPluginPreview() {
+private fun ServerNotificationsReadyPreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
-            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.UsingPlugin),
+            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.Ready),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},
@@ -228,16 +203,10 @@ private fun ServerNotificationsUnavailablePreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun ServerNotificationsPluginNeededPreview() {
+private fun ServerNotificationsServerUpdateNeededPreview() {
     OpenCodeTheme {
         ServerNotificationsContent(
-            state =
-                ServerNotificationsUiState(
-                    "Studio",
-                    PushLevel.NeedsMe,
-                    ServerNotificationsStatus.PluginNeeded,
-                    relayOrigin = "https://relay.example.com",
-                ),
+            state = ServerNotificationsUiState("Studio", PushLevel.NeedsMe, ServerNotificationsStatus.ServerUpdateNeeded),
             onSelect = {},
             onRetry = {},
             onOpenSystemSettings = {},
