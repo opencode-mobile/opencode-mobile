@@ -401,7 +401,7 @@ object SessionChatTimelineBlocks {
                     blocks +=
                         SessionChatTimelineBlock.ImageGallery(
                             blockID = PresentationBlockId.imageGallery(PresentationBlockId.direct(images[0].id)),
-                            images = images.toList(),
+                            images = distinctGalleryImages(images),
                             fromTool = false,
                         )
             }
@@ -440,10 +440,19 @@ object SessionChatTimelineBlocks {
         if (images.isEmpty()) return null
         return SessionChatTimelineBlock.ImageGallery(
             blockID = PresentationBlockId.imageGallery(sourceId),
-            images = images,
+            images = distinctGalleryImages(images),
             fromTool = true,
         )
     }
+
+    /**
+     * [images] with each id once, first one kept. Tool image ids come from the provider's call
+     * id, which can repeat across the assistant messages a group, step rail or activity card
+     * merges. The loader, thumbnails and the viewer all find a picture by id, so a repeat could
+     * only show the first picture again, and a repeated viewer page key crashes Compose.
+     */
+    internal fun distinctGalleryImages(images: List<SessionChatAttachmentItem>): List<SessionChatAttachmentItem> =
+        images.distinctBy { it.id }
 
     fun build(
         role: MessageRole,

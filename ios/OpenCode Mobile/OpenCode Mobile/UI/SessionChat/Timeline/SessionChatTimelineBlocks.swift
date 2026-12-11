@@ -1950,7 +1950,7 @@ nonisolated enum SessionChatTimelineBlocks {
                 blockID: PresentationBlockId.imageGallery(run.images.map(\.id)),
                 gallery: SessionChatImageGalleryBlock(
                     source: role == .user ? .user : .assistant,
-                    images: run.images.map(AttachmentPreviewCache.shared.resolved)
+                    images: distinctGalleryImages(run.images).map(AttachmentPreviewCache.shared.resolved)
                 )
             ),
             run.end
@@ -1991,7 +1991,7 @@ nonisolated enum SessionChatTimelineBlocks {
         _ tools: [ToolPart],
         ownerID: String
     ) -> [SessionChatTimelineBlock] {
-        let images = tools.flatMap(\.images).map(AttachmentPreviewCache.shared.resolved)
+        let images = distinctGalleryImages(tools.flatMap(\.images)).map(AttachmentPreviewCache.shared.resolved)
         guard !images.isEmpty else { return [] }
         return [
             .imageGallery(
@@ -1999,6 +1999,15 @@ nonisolated enum SessionChatTimelineBlocks {
                 gallery: SessionChatImageGalleryBlock(source: .tool, images: images)
             ),
         ]
+    }
+
+    /// `images` with each id once, first one kept. Tool image ids come from the provider's call
+    /// id, which can repeat across the assistant messages a group, step rail or activity card
+    /// merges. The loader, thumbnails and the viewer all find a picture by id, so a repeat could
+    /// only show the first picture again.
+    static func distinctGalleryImages(_ images: [FilePart]) -> [FilePart] {
+        var seen = Set<String>()
+        return images.filter { seen.insert($0.id).inserted }
     }
 
     /// Parts that never become timeline blocks. Grouping looks through them so

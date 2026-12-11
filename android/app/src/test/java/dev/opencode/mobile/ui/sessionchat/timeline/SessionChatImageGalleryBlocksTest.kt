@@ -69,6 +69,35 @@ class SessionChatImageGalleryBlocksTest {
     }
 
     @Test
+    fun mergedMessagesWithARepeatedToolCallId_galleryKeepsEachImageIdOnce() {
+        // Providers can reuse a call id across replies; merged messages then repeat image ids.
+        val bodies = listOf(toolOnlyBody("a1", "call_0_x", images = 2), toolOnlyBody("a2", "call_0_x", images = 1))
+
+        for (style in listOf("collapse", "stepRail", "activityCard")) {
+            val merged =
+                SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+                    bodies,
+                    collapseConsecutiveToolCalls = true,
+                    stepRail = style == "stepRail",
+                    activityCard = style == "activityCard",
+                )
+
+            val galleries = merged.single().blocks.filterIsInstance<SessionChatTimelineBlock.ImageGallery>()
+            val gallery = galleries.single()
+            assertEquals(style, listOf("call_0_x:image:0", "call_0_x:image:1"), gallery.images.map { it.id })
+        }
+    }
+
+    @Test
+    fun attachmentBlocks_dropARepeatedImageId() {
+        val items = listOf(image("f1"), image("f2"), image("f1")).map(AttachmentPresentationMapper::from)
+
+        val gallery = SessionChatTimelineBlocks.attachmentBlocks(items).single() as SessionChatTimelineBlock.ImageGallery
+
+        assertEquals(listOf("f1", "f2"), gallery.images.map { it.id })
+    }
+
+    @Test
     fun assistantFiles_twoOrMoreImagesFormAGalleryAfterTheText() {
         val blocks =
             build(

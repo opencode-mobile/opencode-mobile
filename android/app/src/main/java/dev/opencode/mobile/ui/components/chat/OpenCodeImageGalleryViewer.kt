@@ -382,11 +382,27 @@ private fun FullImageFailure(
  * [images]. Compose builds the pager's key map from the previous page count, so after the open
  * gallery shrinks it can ask for a page that no longer exists. An index key (an [Int]) never
  * collides with an image id (a [String]).
+ *
+ * Pager keys must be unique, so a repeated id (the gallery builder drops them, but the viewer
+ * must not crash if one gets through) keys as the id plus how many times it came before.
  */
 internal fun openCodeGalleryPageKey(
     images: List<OpenCodeGalleryImage>,
     page: Int,
-): Any = images.getOrNull(page)?.id ?: page
+): Any {
+    val id = images.getOrNull(page)?.id ?: return page
+    var occurrence = 0
+    for (earlier in 0 until page) {
+        if (images[earlier].id == id) occurrence += 1
+    }
+    return if (occurrence == 0) id else RepeatedImagePageKey(id, occurrence)
+}
+
+/** Key for the [occurrence]th repeat of image [id]; never equal to a plain id or index key. */
+private data class RepeatedImagePageKey(
+    val id: String,
+    val occurrence: Int,
+)
 
 // Sits on pictures, not on theme surfaces, so it stays dark in both themes.
 private val ViewerPillScrim = Color.Black.copy(alpha = 0.6f)

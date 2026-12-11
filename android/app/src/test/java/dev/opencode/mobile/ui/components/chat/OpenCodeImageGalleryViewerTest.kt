@@ -25,4 +25,22 @@ class OpenCodeImageGalleryViewerTest {
         val numericIds = listOf(OpenCodeGalleryImage(id = "1"))
         assertNotEquals(openCodeGalleryPageKey(numericIds, 0), openCodeGalleryPageKey(numericIds, 1))
     }
+
+    @Test
+    fun pageKeysStayUniqueWhenImageIdsRepeat() {
+        // Crashlytics: `Key "call_0_…:image:0" was already used` from the viewer's pager.
+        val repeated =
+            listOf(
+                OpenCodeGalleryImage(id = "call_0_x:image:0"),
+                OpenCodeGalleryImage(id = "call_0_x:image:1"),
+                OpenCodeGalleryImage(id = "call_0_x:image:0"),
+                OpenCodeGalleryImage(id = "call_0_x:image:0"),
+            )
+
+        val keys = repeated.indices.map { openCodeGalleryPageKey(repeated, it) }
+
+        assertEquals(keys.size, keys.toSet().size)
+        assertEquals("call_0_x:image:0", keys[0])
+        assertEquals(keys, repeated.indices.map { openCodeGalleryPageKey(repeated, it) })
+    }
 }
