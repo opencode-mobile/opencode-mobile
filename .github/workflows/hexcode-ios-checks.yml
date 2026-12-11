@@ -24,6 +24,7 @@ jobs:
     # a workflow that never starts leaves a required check pending. A job
     # skipped by `if:` reports as skipped, which counts as passing.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       relevant: ${{ steps.match.outputs.relevant }}
     steps:
@@ -49,6 +50,7 @@ jobs:
             shared/voice-engine/adapter/ios/**
             .github/scripts/resolve-ios-packages.sh
             .github/scripts/select-ios-simulator.sh
+            .github/scripts/run-ios-unit-tests.sh
             .github/workflows/hexcode-ios-checks.yml
             .github/scripts/changed-paths.py
         run: python3 .github/scripts/changed-paths.py
@@ -58,6 +60,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) }}
     runs-on: [self-hosted, macOS, mac-mini]
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ios/OpenCode Mobile
@@ -70,15 +73,17 @@ jobs:
       - name: Resolve Swift Package dependencies
         run: bash ../../.github/scripts/resolve-ios-packages.sh "Hex Code.xcodeproj" "Hex Code"
 
+      # Its own simulator, freshly booted: see ios-checks.yml.
       - name: Select iOS Simulator
         id: simulator
-        run: bash ../../.github/scripts/select-ios-simulator.sh
+        run: bash ../../.github/scripts/select-ios-simulator.sh "Hex Code CI"
 
-      # xcodebuild shuts down a simulator it had to boot itself, so every run
-      # would start cold. Boot it now so that overlaps with the build instead of
-      # holding up the test step. Already booted is fine.
-      - name: Boot iOS Simulator in the background
-        run: xcrun simctl boot "${{ steps.simulator.outputs.udid }}" || true
+      - name: Restart iOS Simulator in the background
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$UDID"
 
       - name: Build app and tests
         run: |
@@ -90,8 +95,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Run unit tests
+        timeout-minutes: 22
         run: |
-          xcodebuild test-without-building \
+          bash ../../.github/scripts/run-ios-unit-tests.sh \
+            "${{ steps.simulator.outputs.udid }}" 10 \
             -project "Hex Code.xcodeproj" \
             -scheme "Hex Code" \
             -configuration Debug \
