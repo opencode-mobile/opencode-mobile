@@ -647,7 +647,10 @@ class DefaultForegroundEventStreamTest {
                 )
             try {
                 stream.start()
-                delay(2_500)
+                // Same 2.5 s budget for three attempts, but returns as soon as the third lands.
+                withTimeout(2_500) {
+                    while (attempts.get() < 3) delay(10)
+                }
                 assertTrue(attempts.get() >= 3)
             } finally {
                 stream.stop()
