@@ -124,9 +124,10 @@ private fun ServerNotificationsNotice(
                     OpenCodeInlineNoticeAction(stringResource(R.string.dictation_action_open_settings), onOpenSystemSettings),
                     OpenCodeInlineNoticeTone.Error,
                 )
-            // Core push needs opencode 2.4.5 or newer (anomalyco/opencode#68153); Retry checks again after an update.
+            // Core push needs opencode 2.4.5 or newer (anomalyco/opencode#68153). No action, as on iOS:
+            // the kept level registers on the next refresh, or when the user picks a level again.
             ServerNotificationsStatus.ServerUpdateNeeded ->
-                Triple(stringResource(R.string.push_settings_status_update_server), retry, OpenCodeInlineNoticeTone.Neutral)
+                Triple(stringResource(R.string.push_settings_status_update_server), null, OpenCodeInlineNoticeTone.Neutral)
             ServerNotificationsStatus.Failed ->
                 Triple(stringResource(R.string.push_settings_status_retry_later), retry, OpenCodeInlineNoticeTone.Error)
         }
