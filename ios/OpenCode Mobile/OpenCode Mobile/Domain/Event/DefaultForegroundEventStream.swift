@@ -67,7 +67,8 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     private var protocolUnverified = false
     /// Counts leases going live, so a recheck can tell its no-answer result went stale.
     private var leaseLiveEpoch: UInt64 = 0
-    private let reconnectWake = ReconnectWakeGate()
+    private let reconnectWake: ReconnectWakeGate
+    private let time: StreamTime
 
     private let idleTimeout: Duration
     private let firstFrameTimeout: Duration
@@ -91,8 +92,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         protocolProbe: (@Sendable () async -> ServerProtocol)? = nil,
         protocolRedetect: (@Sendable () async -> ProtocolRedetection)? = nil,
         protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval,
-        healthObserver: any ServerHealthStreamObserver = NoOpServerHealthStreamObserver()
+        healthObserver: any ServerHealthStreamObserver = NoOpServerHealthStreamObserver(),
+        time: StreamTime = .live
     ) {
+        self.time = time
+        self.reconnectWake = ReconnectWakeGate(sleep: time.sleep)
         self.healthObserver = healthObserver
         self.api = api
         self.eventIngress = SseEventIngress(adapter: adapter)
@@ -536,7 +540,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     }
 
     private func startLease(_ target: SseSubscribeTargets.Target, generation: UInt64) -> Lease {
-        let lease = Lease(target: target)
+        let lease = Lease(target: target, now: time.now)
         let retry = RetryBox()
         lease.retry = retry
         lease.setLoopTask(Task { [weak self, weak lease] in
@@ -550,7 +554,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 _ = self.reconnectWake.consumePending()
                 lease.activity.touch()
                 let attemptId = lease.nextAttempt()
-                let handshake = HandshakeBox()
+                let handshake = HandshakeBox(sleep: self.time.sleep)
                 let streamTask = Task<SseAttemptOutcome, Error> {
                     handshake.attachCurrentStream()
                     self.api.installFreshStreamingSession(token: generation)
@@ -616,7 +620,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                             streamTask.cancel()
                             return
                         }
-                        try? await Task.sleep(for: remaining)
+                        try? await self.time.sleep(remaining)
                     }
                 }
                 let pathTask = Task {
@@ -881,7 +885,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         lock.lock()
         defer { lock.unlock() }
         guard occupancyTask != nil, streamGeneration == generation else { return }
-        let now = ContinuousClock.now
+        let now = time.now()
         let wait = ProtocolRecheckPolicy.delayUntilDue(
             now: now,
             lastRecheck: lastProtocolRecheck,
@@ -908,13 +912,13 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             guard let self else { return }
             self.lock.lock()
             let wait = ProtocolRecheckPolicy.delayUntilDue(
-                now: .now,
+                now: self.time.now(),
                 lastRecheck: self.lastProtocolRecheck,
                 minInterval: self.protocolRecheckInterval
             )
             self.lock.unlock()
             if wait > .zero {
-                try? await Task.sleep(for: wait)
+                try? await self.time.sleep(wait)
             }
             guard !Task.isCancelled else { return }
             self.lock.lock()
@@ -1155,7 +1159,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
 
     private final class Lease: @unchecked Sendable {
         let target: SseSubscribeTargets.Target
-        let activity = ActivityBox()
+        let activity: ActivityBox
         private let liveLock = NSLock()
         private var _live = false
         // The loop task writes `streamTask` while `stop()` cancels the lease from another thread, so
@@ -1186,8 +1190,9 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             return _live
         }
 
-        init(target: SseSubscribeTargets.Target) {
+        init(target: SseSubscribeTargets.Target, now: @escaping @Sendable () -> ContinuousClock.Instant) {
             self.target = target
+            self.activity = ActivityBox(now: now)
         }
 
         func setLive(_ live: Bool) {
@@ -1261,11 +1266,17 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
 
     private final class ActivityBox: @unchecked Sendable {
         private let lock = NSLock()
-        private var last = ContinuousClock.now
+        private let now: @Sendable () -> ContinuousClock.Instant
+        private var last: ContinuousClock.Instant
+
+        init(now: @escaping @Sendable () -> ContinuousClock.Instant) {
+            self.now = now
+            last = now()
+        }
 
         func touch() {
             lock.lock()
-            last = .now
+            last = now()
             lock.unlock()
         }
 
@@ -1273,7 +1284,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             lock.lock()
             let last = last
             lock.unlock()
-            return ContinuousClock.now - last
+            return now() - last
         }
     }
 
@@ -1284,6 +1295,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         private var _error: SseHandshakeError?
         private var timeoutTask: Task<Void, Never>?
         private var cancelStream: (@Sendable () -> Void)?
+        private let sleep: @Sendable (Duration) async throws -> Void
+
+        init(sleep: @escaping @Sendable (Duration) async throws -> Void) {
+            self.sleep = sleep
+        }
 
         private enum State {
             case pending
@@ -1347,7 +1363,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             lock.lock()
             timeoutTask?.cancel()
             timeoutTask = Task {
-                try? await Task.sleep(for: timeout)
+                try? await self.sleep(timeout)
                 if self.fail(.timeout) {
                     onTimeout()
                 }
@@ -1386,6 +1402,11 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         private let lock = NSLock()
         private var waiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
         private var pending = false
+        private let sleep: @Sendable (Duration) async throws -> Void
+
+        init(sleep: @escaping @Sendable (Duration) async throws -> Void) {
+            self.sleep = sleep
+        }
 
         func signal() {
             lock.lock()
@@ -1431,7 +1452,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                     waiters[id] = continuation
                     lock.unlock()
                     Task {
-                        try? await Task.sleep(for: .milliseconds(milliseconds))
+                        try? await self.sleep(.milliseconds(milliseconds))
                         self.finish(id, woke: false)
                     }
                 }
