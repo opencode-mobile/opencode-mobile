@@ -43,9 +43,7 @@ struct TimelineScrollControllerTests {
         #expect(performer.calls == [.init(animated: true)])
         #expect(controller.isProgrammaticScrolling)
 
-        try? await Task.sleep(for: .milliseconds(300))
-
-        #expect(!controller.isProgrammaticScrolling)
+        #expect(await settles(controller))
         #expect(controller.isPinnedToEnd)
         controller.updateMessageCount(3)
         #expect(performer.calls.count == 2)
@@ -71,9 +69,7 @@ struct TimelineScrollControllerTests {
         ])
         #expect(controller.isProgrammaticScrolling)
 
-        try? await Task.sleep(for: .milliseconds(400))
-
-        #expect(!controller.isProgrammaticScrolling)
+        #expect(await settles(controller))
         #expect(performer.calls.count == 2)
     }
 
@@ -479,4 +475,15 @@ struct TimelineScrollControllerTests {
         controller.notifyContentGrew()
         #expect(!controller.isPinnedToEnd)
     }
+}
+
+/// Waits for the controller's settle task instead of sleeping past it. The settle task finishes
+/// its bookkeeping synchronously after clearing the flag, so the state is final once it reads false.
+@MainActor
+private func settles(_ controller: TimelineScrollController, timeoutMs: Int = 3_000) async -> Bool {
+    let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
+    while controller.isProgrammaticScrolling, ContinuousClock.now < deadline {
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return !controller.isProgrammaticScrolling
 }
