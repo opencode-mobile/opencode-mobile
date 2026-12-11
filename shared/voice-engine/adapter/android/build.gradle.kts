@@ -88,6 +88,11 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    // Tests are not shipped; linting them only adds CI time.
+    lint {
+        ignoreTestSources = true
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

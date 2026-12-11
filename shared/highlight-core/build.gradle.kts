@@ -35,6 +35,11 @@ android {
     defaultConfig {
         minSdk = 24
     }
+
+    // Tests are not shipped; linting them only adds CI time.
+    lint {
+        ignoreTestSources = true
+    }
 }
 
 // The randomized run reads HIGHLIGHT_FUZZ_SECONDS / HIGHLIGHT_FUZZ_SEED; pass them through to tests.

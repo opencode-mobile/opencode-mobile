@@ -62,4 +62,9 @@ android {
     defaultConfig {
         minSdk = 24
     }
+
+    // Tests are not shipped; linting them only adds CI time.
+    lint {
+        ignoreTestSources = true
+    }
 }

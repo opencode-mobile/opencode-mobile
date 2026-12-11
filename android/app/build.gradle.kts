@@ -160,6 +160,14 @@ android {
         // A language missing a string, or keeping one gone from English, fails lint too
         // (scripts/check-translations.mjs is the CI gate).
         error += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity")
+        // Unit and instrumented tests are not shipped; lint on them doubled :app's lint time and
+        // has reported nothing.
+        ignoreTestSources = true
+        // Network lookups that slow lint and vary run to run; Dependabot tracks versions.
+        disable += listOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+        // Release builds skip lintVital (about 100 s of analysis across modules next to R8). Android
+        // Checks runs lintDebug, with fatal issues as errors, on every pull request.
+        checkReleaseBuilds = false
     }
 
     signingConfigs {
@@ -339,3 +347,8 @@ dependencies {
 
 // Every unit test runs under the network block and isolation guard (android/test-guard).
 apply(from = rootProject.file("gradle/test-guard.gradle.kts"))
+
+// Unit tests spend most of their time waiting on delays, so separate test JVMs overlap well.
+tasks.withType<Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+}
