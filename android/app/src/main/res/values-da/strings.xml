@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Installeret</string>
     <string name="whats_new_settings_subtitle">Udgivelsesnoter for alle versioner</string>
     <string name="push_settings_title">Meddelelser</string>
+    <string name="push_settings_footnote">Ændringer træder i kraft med det samme.</string>
+    <string name="push_settings_saving">Gemmer…</string>
     <string name="push_settings_level_off">Fra</string>
     <string name="push_settings_level_off_subtitle">Ingen meddelelser fra denne server</string>
     <string name="push_settings_level_needs_me">Når jeg skal bruges</string>

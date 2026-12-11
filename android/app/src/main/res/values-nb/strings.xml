@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Installert</string>
     <string name="whats_new_settings_subtitle">Utgivelsesnotater for alle versjoner</string>
     <string name="push_settings_title">Varsler</string>
+    <string name="push_settings_footnote">Endringer trer i kraft med en gang.</string>
+    <string name="push_settings_saving">Lagrer…</string>
     <string name="push_settings_level_off">Av</string>
     <string name="push_settings_level_off_subtitle">Ingen varsler fra denne serveren</string>
     <string name="push_settings_level_needs_me">Når jeg trengs</string>

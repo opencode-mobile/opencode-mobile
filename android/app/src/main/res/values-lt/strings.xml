@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Įdiegta</string>
     <string name="whats_new_settings_subtitle">Kiekvienos versijos laidos pastabos</string>
     <string name="push_settings_title">Pranešimai</string>
+    <string name="push_settings_footnote">Pakeitimai įsigalioja iš karto.</string>
+    <string name="push_settings_saving">Saugoma…</string>
     <string name="push_settings_level_off">Išjungta</string>
     <string name="push_settings_level_off_subtitle">Jokių pranešimų iš šio serverio</string>
     <string name="push_settings_level_needs_me">Kai manęs reikia</string>

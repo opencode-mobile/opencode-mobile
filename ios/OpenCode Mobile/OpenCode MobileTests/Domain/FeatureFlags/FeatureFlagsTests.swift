@@ -25,23 +25,18 @@ import Testing
         #expect(flags.resolution(.sessionComposerDocked) == FeatureFlagResolution(value: false, source: .default))
     }
 
-    @Test func pushNotificationsDefaultOff() {
-        #expect(FeatureFlag(rawValue: "push_notifications") == .pushNotifications)
-        let flags = FeatureFlags(defaults: makeDefaults("pushDefault"))
-        #expect(flags.resolution(.pushNotifications) == FeatureFlagResolution(value: false, source: .default))
-        #expect(!flags.isEnabled(.pushNotifications))
+    @Test func overrideAppliesAtOnce() {
+        let flags = FeatureFlags(defaults: makeDefaults("overrideAtOnce"))
+        flags.setOverride(.sessionComposerDocked, true)
+        #expect(flags.isEnabled(.sessionComposerDocked))
+        flags.setOverride(.sessionComposerDocked, nil)
+        #expect(!flags.isEnabled(.sessionComposerDocked))
     }
 
-    @Test func pushNotificationsOverrideAppliesAtOnce() {
-        let flags = FeatureFlags(defaults: makeDefaults("pushOverride"))
-        flags.setOverride(.pushNotifications, true)
-        #expect(flags.isEnabled(.pushNotifications))
-        flags.setOverride(.pushNotifications, nil)
-        #expect(!flags.isEnabled(.pushNotifications))
-    }
-
-    @Test func removedChipTimelineKeyIsUnknown() {
+    @Test func removedKeysAreUnknown() {
         #expect(FeatureFlag(rawValue: "session_chat_chip_timeline") == nil)
+        // Push notifications shipped without a flag (#1171).
+        #expect(FeatureFlag(rawValue: "push_notifications") == nil)
     }
 
     @Test func remoteSnapshotAppliesKnownKeysOnly() {
@@ -68,11 +63,14 @@ import Testing
         flags.setOverride(.sessionComposerDocked, true)
         // An override left behind by the removed Chip timeline flag (#1120).
         defaults.set(true, forKey: "featureFlagOverride_session_chat_chip_timeline")
+        // And one left behind by the removed push notifications flag (#1171).
+        defaults.set(true, forKey: "featureFlagOverride_push_notifications")
 
         flags.clearOverrides()
 
         #expect(flags.isEnabled(.sessionComposerDocked) == false)
         #expect(defaults.object(forKey: "featureFlagOverride_session_composer_docked") == nil)
         #expect(defaults.object(forKey: "featureFlagOverride_session_chat_chip_timeline") == nil)
+        #expect(defaults.object(forKey: "featureFlagOverride_push_notifications") == nil)
     }
 }

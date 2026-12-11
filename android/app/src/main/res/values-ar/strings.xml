@@ -2315,6 +2315,8 @@
     <string name="whats_new_installed">مثبّت</string>
     <string name="whats_new_settings_subtitle">ملاحظات الإصدار لكل نسخة</string>
     <string name="push_settings_title">الإشعارات</string>
+    <string name="push_settings_footnote">تُطبَّق التغييرات فورًا.</string>
+    <string name="push_settings_saving">جارٍ الحفظ…</string>
     <string name="push_settings_level_off">إيقاف</string>
     <string name="push_settings_level_off_subtitle">لا إشعارات من هذا الخادم</string>
     <string name="push_settings_level_needs_me">عندما أُطلب</string>

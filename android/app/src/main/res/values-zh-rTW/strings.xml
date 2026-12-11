@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">已安裝</string>
     <string name="whats_new_settings_subtitle">各版本的更新說明</string>
     <string name="push_settings_title">通知</string>
+    <string name="push_settings_footnote">變更會立即生效。</string>
+    <string name="push_settings_saving">儲存中…</string>
     <string name="push_settings_level_off">關閉</string>
     <string name="push_settings_level_off_subtitle">不接收此伺服器的通知</string>
     <string name="push_settings_level_needs_me">需要我時</string>

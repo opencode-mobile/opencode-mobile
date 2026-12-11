@@ -47,14 +47,13 @@ enum class ServerNotificationsStatus {
 
 data class ServerNotificationsUiState(
     val profileName: String = "",
+    /** The latest choice; it moves as soon as a level is tapped, before the server answers. */
     val level: PushLevel = PushLevel.Off,
     val status: ServerNotificationsStatus = ServerNotificationsStatus.Loading,
-    /** False while push is switched off: the section isn't shown at all. */
-    val isVisible: Boolean = true,
 ) {
     val levels: List<PushLevel> get() = PushLevel.entries
 
-    /** The choices are disabled where no choice could work, and while one is being saved. */
+    /** The choices are disabled only where no choice could work; never while one is being saved. */
     val canChoose: Boolean
         get() =
             status !in
@@ -62,7 +61,6 @@ data class ServerNotificationsUiState(
                     ServerNotificationsStatus.Loading,
                     ServerNotificationsStatus.Unavailable,
                     ServerNotificationsStatus.RequiresV2,
-                    ServerNotificationsStatus.Saving,
                 )
 }
 
@@ -76,6 +74,12 @@ sealed interface ServerNotificationsEvent {
  * Everything, and why a choice can't work. A choice the server didn't take (a server too old for
  * core push, or a failure while it was unreachable) stays chosen, and the next foreground sends it
  * again (#1176).
+ *
+ * A tap shows its level at once and applies right away, without the screen's Save button. Each tap
+ * gets a number, and only the outcome of the latest tap sets the level and status. Saves run one
+ * at a time and are never cancelled: a tap while one is sent waits for it, then the latest choice
+ * is sent unless it is the level just sent. A choice that can't apply (permission refused, no
+ * relay, a v1 server) goes back to the level in effect.
  */
 @HiltViewModel
 class ServerNotificationsViewModel
@@ -84,15 +88,35 @@ class ServerNotificationsViewModel
         private val backend: ServerNotificationsBackend,
         private val permission: NotificationPermission,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(ServerNotificationsUiState(isVisible = backend.isEnabled))
+        private val mutableState = MutableStateFlow(ServerNotificationsUiState())
         val state: StateFlow<ServerNotificationsUiState> = mutableState.asStateFlow()
 
         private val eventChannel = Channel<ServerNotificationsEvent>(Channel.BUFFERED)
         val events: Flow<ServerNotificationsEvent> = eventChannel.receiveAsFlow()
 
+        private data class Choice(
+            val level: PushLevel,
+            val tap: Int,
+        )
+
         private var profileId: String? = null
-        private var pendingLevel: PushLevel? = null
-        private var work: Job? = null
+
+        /** The number of the latest tap; also tells a load that started earlier not to overwrite it. */
+        private var latestTap = 0
+
+        /** A choice waiting for the permission prompt's answer. */
+        private var pendingChoice: Choice? = null
+
+        /** The choice to send once the save in flight finishes. */
+        private var queuedChoice: Choice? = null
+
+        /** The level being sent right now. */
+        private var sendingLevel: PushLevel? = null
+
+        /** The level in effect: what the registration keeps as the choice. */
+        private var keptLevel: PushLevel = PushLevel.Off
+        private var loading: Job? = null
+        private var saving: Job? = null
 
         fun bind(profileId: String) {
             if (this.profileId == profileId) return
@@ -103,104 +127,154 @@ class ServerNotificationsViewModel
         /** Reads the saved choice and the server again; also after the user returns from system settings. */
         fun refresh() {
             val id = profileId ?: return
-            if (work?.isActive == true) return
-            work = viewModelScope.launch { load(id) }
+            if (loading?.isActive == true || saving?.isActive == true) return
+            loading = viewModelScope.launch { load(id) }
         }
 
         fun select(level: PushLevel) {
             val id = profileId ?: return
             val state = mutableState.value
-            if (!state.isVisible || !state.canChoose || work?.isActive == true) return
-            if (level == state.level && state.status == ServerNotificationsStatus.Ready) return
-            saveWithPermission(id, level)
+            if (!state.canChoose || level == state.level && state.status in settledOrSaving) return
+            choose(id, level)
         }
 
         fun onPermissionResult(granted: Boolean) {
             val id = profileId ?: return
-            val level = pendingLevel ?: return
-            pendingLevel = null
-            if (granted) {
-                save(id, level)
-            } else {
-                mutableState.update { it.copy(level = level, status = ServerNotificationsStatus.PermissionDenied) }
-            }
+            val choice = pendingChoice ?: return
+            pendingChoice = null
+            // A later tap replaced this choice; that one is what counts now.
+            if (choice.tap != latestTap) return
+            if (granted) enqueueSave(id, choice) else denyPermission()
         }
 
         /** Tries the shown choice again, after a failure, a server update or a permission change. */
         fun retry() {
             val id = profileId ?: return
-            if (!mutableState.value.isVisible || work?.isActive == true) return
+            if (saving?.isActive == true) return
             val level = mutableState.value.level
-            if (level == PushLevel.Off) refresh() else saveWithPermission(id, level)
+            if (level == PushLevel.Off) refresh() else choose(id, level)
         }
 
-        private fun saveWithPermission(
+        private fun choose(
             profileId: String,
             level: PushLevel,
         ) {
-            if (level == PushLevel.Off || permission.isGranted()) {
-                save(profileId, level)
-                return
-            }
-            if (permission.canRequest()) {
-                pendingLevel = level
-                eventChannel.trySend(ServerNotificationsEvent.RequestPermission)
-            } else {
-                mutableState.update { it.copy(level = level, status = ServerNotificationsStatus.PermissionDenied) }
+            latestTap += 1
+            val choice = Choice(level, latestTap)
+            // This tap replaces whatever earlier one still waits to be sent or for the prompt.
+            pendingChoice = null
+            queuedChoice = null
+            mutableState.update { it.copy(level = level) }
+            when {
+                level == PushLevel.Off || permission.isGranted() -> enqueueSave(profileId, choice)
+                permission.canRequest() -> {
+                    pendingChoice = choice
+                    eventChannel.trySend(ServerNotificationsEvent.RequestPermission)
+                }
+                else -> denyPermission()
             }
         }
 
-        private fun save(
+        /** Not sent: the choice goes back to the level in effect, counting the one being sent. */
+        private fun denyPermission() {
+            val inEffect = sendingLevel ?: keptLevel
+            mutableState.update { it.copy(level = inEffect, status = ServerNotificationsStatus.PermissionDenied) }
+        }
+
+        private fun enqueueSave(
             profileId: String,
-            level: PushLevel,
+            choice: Choice,
         ) {
-            if (work?.isActive == true) return
-            val previous = mutableState.value.level
-            mutableState.update { it.copy(level = level, status = ServerNotificationsStatus.Saving) }
-            work = viewModelScope.launch { applyOutcome(level, previous, backend.setLevel(profileId, level)) }
+            queuedChoice = choice
+            mutableState.update { it.copy(status = ServerNotificationsStatus.Saving) }
+            if (saving?.isActive == true) return
+            saving = viewModelScope.launch { saveQueued(profileId) }
         }
 
-        private fun applyOutcome(
+        /** Sends queued choices one at a time until the latest one has its outcome. */
+        private suspend fun saveQueued(profileId: String) {
+            var choice = queuedChoice ?: return
+            while (true) {
+                queuedChoice = null
+                sendingLevel = choice.level
+                val outcome =
+                    try {
+                        backend.setLevel(profileId, choice.level)
+                    } finally {
+                        sendingLevel = null
+                    }
+                keptLevel = keptLevelAfter(choice.level, keptLevel, outcome)
+                val next = queuedChoice
+                if (next == null || next.level == choice.level) {
+                    // The level just sent needs no second call; its outcome answers the later tap.
+                    queuedChoice = null
+                    applyOutcome(next ?: choice, outcome)
+                    return
+                }
+                choice = next
+            }
+        }
+
+        private fun keptLevelAfter(
             level: PushLevel,
             previous: PushLevel,
             outcome: PushRegistrationOutcome,
+        ): PushLevel =
+            when (outcome) {
+                PushRegistrationOutcome.Registered, PushRegistrationOutcome.Unregistered -> level
+                // Not saved: without a relay, or on a v1 server.
+                PushRegistrationOutcome.Unavailable, PushRegistrationOutcome.Unsupported -> previous
+                // Kept, so a refresh, a retry or a server update can still make it work.
+                PushRegistrationOutcome.ServerUpdateNeeded -> level
+                // A failed switch to Off leaves the earlier level in effect.
+                PushRegistrationOutcome.NoToken, PushRegistrationOutcome.ProfileMissing, PushRegistrationOutcome.Failed ->
+                    if (level == PushLevel.Off) previous else level
+            }
+
+        private fun applyOutcome(
+            choice: Choice,
+            outcome: PushRegistrationOutcome,
         ) {
-            val next =
-                when (outcome) {
-                    PushRegistrationOutcome.Registered, PushRegistrationOutcome.Unregistered -> level to ServerNotificationsStatus.Ready
-                    // Not saved without a relay: the choice goes back.
-                    PushRegistrationOutcome.Unavailable -> previous to outcome.toStatus()
-                    // Kept, so a refresh, a retry or a server update can still make it work.
-                    else -> level to outcome.toStatus()
+            mutableState.update { state ->
+                when {
+                    choice.tap == latestTap -> state.copy(level = keptLevel, status = outcome.toStatus())
+                    // The latest tap waits for the permission prompt; its answer sets the status.
+                    pendingChoice != null -> state.copy(status = ServerNotificationsStatus.Ready)
+                    // The latest tap was refused permission: show the level now in effect.
+                    else -> state.copy(level = keptLevel)
                 }
-            mutableState.update { it.copy(level = next.first, status = next.second) }
+            }
         }
 
         private suspend fun load(profileId: String) {
-            if (!backend.isEnabled) {
-                mutableState.value = ServerNotificationsUiState(isVisible = false)
-                return
-            }
+            val tap = latestTap
             val profile = backend.profile(profileId)
             val name = profile?.displayName.orEmpty()
-            if (!backend.isAvailable) {
-                mutableState.value = ServerNotificationsUiState(name, PushLevel.Off, ServerNotificationsStatus.Unavailable)
-                return
-            }
-            if (profile?.serverProtocol == ServerProtocol.V1) {
-                mutableState.value = ServerNotificationsUiState(name, PushLevel.Off, ServerNotificationsStatus.RequiresV2)
-                return
-            }
-            val record = backend.record(profileId)
-            val level = record?.desired ?: PushLevel.Off
-            mutableState.update { it.copy(profileName = name, level = level, isVisible = true) }
-            val status =
-                when (backend.availability(profileId)) {
-                    PushAvailability.Unsupported -> ServerNotificationsStatus.RequiresV2
-                    PushAvailability.NotOffered -> ServerNotificationsStatus.ServerUpdateNeeded
-                    PushAvailability.Offered, null -> savedStatus(record, level)
+            val loaded =
+                when {
+                    !backend.isAvailable -> ServerNotificationsUiState(name, PushLevel.Off, ServerNotificationsStatus.Unavailable)
+                    profile?.serverProtocol == ServerProtocol.V1 ->
+                        ServerNotificationsUiState(name, PushLevel.Off, ServerNotificationsStatus.RequiresV2)
+                    else -> {
+                        val record = backend.record(profileId)
+                        val level = record?.desired ?: PushLevel.Off
+                        val status =
+                            when (backend.availability(profileId)) {
+                                PushAvailability.Unsupported -> ServerNotificationsStatus.RequiresV2
+                                PushAvailability.NotOffered -> ServerNotificationsStatus.ServerUpdateNeeded
+                                PushAvailability.Offered, null -> savedStatus(record, level)
+                            }
+                        ServerNotificationsUiState(name, level, status)
+                    }
                 }
-            mutableState.value = ServerNotificationsUiState(name, level, status)
+            // A tap while this loaded wins, as does a choice waiting for the permission prompt
+            // (which pauses and resumes the screen) or being saved: what this read may be stale.
+            if (tap != latestTap || pendingChoice != null || saving?.isActive == true) {
+                mutableState.update { it.copy(profileName = name) }
+                return
+            }
+            keptLevel = loaded.level
+            mutableState.value = loaded
         }
 
         private fun savedStatus(
@@ -224,4 +298,9 @@ class ServerNotificationsViewModel
                 PushRegistrationOutcome.NoToken, PushRegistrationOutcome.ProfileMissing, PushRegistrationOutcome.Failed ->
                     ServerNotificationsStatus.Failed
             }
+
+        private companion object {
+            /** A tap on the shown level changes nothing while it is saved or being saved. */
+            val settledOrSaving = setOf(ServerNotificationsStatus.Ready, ServerNotificationsStatus.Saving)
+        }
     }

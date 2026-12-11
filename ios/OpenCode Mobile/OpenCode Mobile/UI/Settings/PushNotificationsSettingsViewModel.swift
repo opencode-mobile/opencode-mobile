@@ -19,15 +19,16 @@ enum PushNotificationsStatus: Equatable {
 }
 
 struct PushNotificationsSettingsState: Equatable {
+    /// The level the rows show: the user's latest choice, even while it is being sent.
     var level: PushNotificationLevel = .off
     var status: PushNotificationsStatus = .none
-    /// A change is being sent.
-    var isWorking = false
+    /// A choice is being sent. The rows stay usable.
+    var isSaving = false
     var isLoaded = false
 
-    /// The level rows can't be used in these states.
+    /// The level rows can't be used in these states: no choice could take effect.
     var levelsEnabled: Bool {
-        guard isLoaded, !isWorking else { return false }
+        guard isLoaded else { return false }
         switch status {
         case .unavailableInBuild, .requiresV2: return false
         case .none, .serverUpdateNeeded, .permissionDenied, .failed: return true
@@ -40,6 +41,10 @@ struct PushNotificationsSettingsState: Equatable {
 
 /// Screen Model of a Connection Profile's Notifications section (#1171): Off, Needs me or
 /// Everything, and why the choice can't take effect when it can't.
+///
+/// A choice applies at once: the row is selected on tap and sent in the background. Sends run one
+/// at a time; a choice made while one runs is sent after it, and only the latest choice's outcome
+/// decides what the section says.
 @MainActor
 @Observable
 final class PushNotificationsSettingsViewModel {
@@ -47,21 +52,25 @@ final class PushNotificationsSettingsViewModel {
 
     @ObservationIgnored private let profileID: String
     @ObservationIgnored private let service: any PushNotificationSettingsServing
+    /// The level in effect on this phone: loaded, or what the last send left.
+    @ObservationIgnored private var committed: PushNotificationLevel = .off
+    /// The latest authorised choice waiting to be sent, with its tap number.
+    @ObservationIgnored private var queued: (level: PushNotificationLevel, choice: Int)?
+    /// The choice being sent now.
+    @ObservationIgnored private var sending: PushNotificationLevel?
+    /// Counts taps, so a choice still asking for permission knows a later tap replaced it.
+    @ObservationIgnored private var choice = 0
+    /// Choices still waiting on the notification permission.
+    @ObservationIgnored private var authorizing = 0
 
     init(profileID: String, service: any PushNotificationSettingsServing) {
         self.profileID = profileID
         self.service = service
     }
 
-    /// False while push is switched off: the section isn't shown and nothing is asked or sent.
-    var isVisible: Bool { service.isEnabled }
-
     func load() async {
-        guard isVisible else {
-            state = PushNotificationsSettingsState()
-            return
-        }
         guard service.isAvailable else {
+            committed = .off
             state = PushNotificationsSettingsState(level: .off, status: .unavailableInBuild, isLoaded: true)
             return
         }
@@ -78,48 +87,88 @@ final class PushNotificationsSettingsViewModel {
         } else if next.level != .off, await service.authorization() == .denied {
             next.status = .permissionDenied
         }
+        committed = next.level
         state = next
     }
 
+    /// Selects `level` at once and sends it. Returns when this call has nothing left to do: at
+    /// once when a send already runs (that send picks the choice up), otherwise after sending.
     func select(_ level: PushNotificationLevel) async {
-        guard isVisible, state.levelsEnabled else { return }
-        if level == state.level, state.status == .none { return }
+        guard state.levelsEnabled else { return }
+        if level == state.level, state.status == .none || state.isSaving || authorizing > 0 { return }
+        choice += 1
+        let mine = choice
+        state.level = level
         if level != .off {
+            authorizing += 1
             var authorization = await service.authorization()
             if authorization == .notDetermined {
                 authorization = await service.requestAuthorization()
             }
+            authorizing -= 1
+            // A later tap replaced this choice while the permission was asked.
+            guard mine == choice else { return }
             guard authorization == .authorized else {
+                state.level = queued?.level ?? sending ?? committed
                 state.status = .permissionDenied
                 return
             }
         }
-        state.isWorking = true
-        let outcome = await service.setLevel(level, profileID: profileID)
-        state.isWorking = false
-        apply(outcome, chosen: level)
+        queued = (level, mine)
+        await sendQueued()
     }
 
-    private func apply(_ outcome: PushRegistrationOutcome, chosen: PushNotificationLevel) {
+    /// Sends queued choices one at a time until none is left. A running send is never cancelled.
+    private func sendQueued() async {
+        guard sending == nil else { return }
+        state.isSaving = true
+        var last: (outcome: PushRegistrationOutcome, level: PushNotificationLevel, choice: Int)?
+        while let next = queued {
+            queued = nil
+            // Chosen again after a detour: it was just sent, and its outcome stands for this tap.
+            if let sent = last, sent.level == next.level {
+                last?.choice = next.choice
+                continue
+            }
+            sending = next.level
+            let outcome = await service.setLevel(next.level, profileID: profileID)
+            sending = nil
+            last = (outcome, next.level, next.choice)
+        }
+        state.isSaving = false
+        if let last { apply(last.outcome, chosen: last.level, choice: last.choice) }
+    }
+
+    private func apply(_ outcome: PushRegistrationOutcome, chosen: PushNotificationLevel, choice sent: Int) {
+        let level: PushNotificationLevel
+        let status: PushNotificationsStatus
         switch outcome {
         case .off:
-            state.level = .off
-            state.status = .none
-        case let .registered(level):
-            state.level = level
-            state.status = .none
+            level = .off
+            status = .none
+        case let .registered(registered):
+            level = registered
+            status = .none
         case .serverUpdateNeeded:
             // Kept so a refresh after the server is updated sends it.
-            state.level = chosen
-            state.status = .serverUpdateNeeded
+            level = chosen
+            status = .serverUpdateNeeded
         case .requiresV2:
-            state.status = .requiresV2
+            level = committed
+            status = .requiresV2
         case .unavailable:
-            state.status = .unavailableInBuild
+            level = committed
+            status = .unavailableInBuild
         case .failed:
-            // Kept: the next refresh sends it, as on Android.
-            if chosen != .off { state.level = chosen }
-            state.status = .failed
+            // Kept: the next refresh sends it, as on Android. Turning off that failed leaves
+            // the earlier level in place.
+            level = chosen == .off ? committed : chosen
+            status = .failed
         }
+        committed = level
+        // A later tap, still waiting on the permission, decides what the section shows.
+        guard sent == choice else { return }
+        state.level = level
+        state.status = status
     }
 }

@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Установлено</string>
     <string name="whats_new_settings_subtitle">Примечания к выпуску каждой версии</string>
     <string name="push_settings_title">Уведомления</string>
+    <string name="push_settings_footnote">Изменения применяются сразу.</string>
+    <string name="push_settings_saving">Сохранение…</string>
     <string name="push_settings_level_off">Выкл.</string>
     <string name="push_settings_level_off_subtitle">Без уведомлений от этого сервера</string>
     <string name="push_settings_level_needs_me">Когда я нужен</string>

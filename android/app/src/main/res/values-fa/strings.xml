@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">نصب‌شده</string>
     <string name="whats_new_settings_subtitle">یادداشت‌های انتشار برای هر نسخه</string>
     <string name="push_settings_title">اعلان‌ها</string>
+    <string name="push_settings_footnote">تغییرات بلافاصله اعمال می‌شوند.</string>
+    <string name="push_settings_saving">در حال ذخیره…</string>
     <string name="push_settings_level_off">خاموش</string>
     <string name="push_settings_level_off_subtitle">بدون اعلان از این سرور</string>
     <string name="push_settings_level_needs_me">وقتی به من نیاز است</string>

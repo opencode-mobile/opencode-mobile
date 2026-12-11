@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">O‘rnatilgan</string>
     <string name="whats_new_settings_subtitle">Har bir versiya uchun yangilanish qaydlari</string>
     <string name="push_settings_title">Bildirishnomalar</string>
+    <string name="push_settings_footnote">Oʻzgarishlar darhol qoʻllanadi.</string>
+    <string name="push_settings_saving">Saqlanmoqda…</string>
     <string name="push_settings_level_off">O‘chiq</string>
     <string name="push_settings_level_off_subtitle">Bu serverdan bildirishnoma kelmaydi</string>
     <string name="push_settings_level_needs_me">Men kerak bo‘lganda</string>

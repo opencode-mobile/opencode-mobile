@@ -20,18 +20,21 @@ struct PushNotificationsSection: View {
     }
 
     var body: some View {
-        if model.isVisible {
-            content
-        }
-    }
-
-    private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
-            OpenCodeSectionHeader(title: "push.settings.title", inset: .flush)
+            VStack(alignment: .leading, spacing: 0) {
+                OpenCodeSectionHeader(title: "push.settings.title", inset: .flush)
+                Text("push.settings.footnote")
+                    .font(OpenCodeTypography.caption)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("pushNotificationsFootnote")
+            }
             ForEach(PushNotificationLevel.allCases, id: \.self) { level in
                 levelRow(level)
             }
-            if let notice = Self.notice(for: model.state) {
+            if model.state.isSaving {
+                savingLine
+            } else if let notice = Self.notice(for: model.state) {
                 OpenCodeInlineNotice(
                     message: notice,
                     tone: model.state.status == .failed ? .error : .neutral,
@@ -43,6 +46,20 @@ struct PushNotificationsSection: View {
         }
         .task { await model.load() }
         .accessibilityIdentifier("pushNotificationsSection")
+    }
+
+    /// Shown while a choice is sent; the rows stay usable.
+    private var savingLine: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .controlSize(.small)
+            Text("push.settings.saving")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textBase)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pushNotificationsSaving")
     }
 
     private var noticeAction: OpenCodeInlineNoticeAction? {

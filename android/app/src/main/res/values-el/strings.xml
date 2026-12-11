@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Εγκατεστημένη</string>
     <string name="whats_new_settings_subtitle">Σημειώσεις έκδοσης για κάθε έκδοση</string>
     <string name="push_settings_title">Ειδοποιήσεις</string>
+    <string name="push_settings_footnote">Οι αλλαγές εφαρμόζονται αμέσως.</string>
+    <string name="push_settings_saving">Αποθήκευση…</string>
     <string name="push_settings_level_off">Ανενεργές</string>
     <string name="push_settings_level_off_subtitle">Καμία ειδοποίηση από αυτόν τον διακομιστή</string>
     <string name="push_settings_level_needs_me">Όταν με χρειάζεται</string>

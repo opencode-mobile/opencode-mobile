@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Nainštalované</string>
     <string name="whats_new_settings_subtitle">Poznámky k vydaniu každej verzie</string>
     <string name="push_settings_title">Upozornenia</string>
+    <string name="push_settings_footnote">Zmeny sa prejavia okamžite.</string>
+    <string name="push_settings_saving">Ukladá sa…</string>
     <string name="push_settings_level_off">Vypnuté</string>
     <string name="push_settings_level_off_subtitle">Žiadne upozornenia z tohto servera</string>
     <string name="push_settings_level_needs_me">Keď ma treba</string>

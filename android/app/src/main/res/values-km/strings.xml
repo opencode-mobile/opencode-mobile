@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">បានដំឡើង</string>
     <string name="whats_new_settings_subtitle">កំណត់ចំណាំអំពីការចេញផ្សាយសម្រាប់គ្រប់កំណែ</string>
     <string name="push_settings_title">ការជូនដំណឹង</string>
+    <string name="push_settings_footnote">ការផ្លាស់ប្ដូរត្រូវបានអនុវត្តភ្លាមៗ។</string>
+    <string name="push_settings_saving">កំពុងរក្សាទុក…</string>
     <string name="push_settings_level_off">បិទ</string>
     <string name="push_settings_level_off_subtitle">គ្មានការជូនដំណឹងពីម៉ាស៊ីនមេនេះទេ</string>
     <string name="push_settings_level_needs_me">ពេលត្រូវការខ្ញុំ</string>

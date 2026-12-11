@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Насбшуда</string>
     <string name="whats_new_settings_subtitle">Ёддоштҳои нашр барои ҳар версия</string>
     <string name="push_settings_title">Огоҳиҳо</string>
+    <string name="push_settings_footnote">Тағйирот фавран татбиқ мешаванд.</string>
+    <string name="push_settings_saving">Нигоҳ дошта мешавад…</string>
     <string name="push_settings_level_off">Хомӯш</string>
     <string name="push_settings_level_off_subtitle">Аз ин сервер огоҳӣ нест</string>
     <string name="push_settings_level_needs_me">Вақте ки ман лозим</string>

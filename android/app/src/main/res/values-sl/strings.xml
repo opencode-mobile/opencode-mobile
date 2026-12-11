@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Nameščeno</string>
     <string name="whats_new_settings_subtitle">Opombe ob izidu za vsako različico</string>
     <string name="push_settings_title">Obvestila</string>
+    <string name="push_settings_footnote">Spremembe začnejo veljati takoj.</string>
+    <string name="push_settings_saving">Shranjevanje …</string>
     <string name="push_settings_level_off">Izklopljeno</string>
     <string name="push_settings_level_off_subtitle">Brez obvestil s tega strežnika</string>
     <string name="push_settings_level_needs_me">Ko me potrebuje</string>

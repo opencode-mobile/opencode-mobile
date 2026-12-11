@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Asennettu</string>
     <string name="whats_new_settings_subtitle">Kaikkien versioiden julkaisutiedot</string>
     <string name="push_settings_title">Ilmoitukset</string>
+    <string name="push_settings_footnote">Muutokset tulevat voimaan heti.</string>
+    <string name="push_settings_saving">Tallennetaan…</string>
     <string name="push_settings_level_off">Pois</string>
     <string name="push_settings_level_off_subtitle">Ei ilmoituksia tältä palvelimelta</string>
     <string name="push_settings_level_needs_me">Kun minua tarvitaan</string>

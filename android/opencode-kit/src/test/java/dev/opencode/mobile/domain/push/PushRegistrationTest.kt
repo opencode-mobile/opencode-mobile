@@ -111,12 +111,10 @@ class PushRegistrationTest {
             ): T? = if (profileId in profiles) block(remote) else null
         }
 
-    private var enabled = true
     private val pending = InMemoryPushPendingDeleteStore()
 
     private fun registration(relay: RelayClient? = this.relay) =
         PushRegistration(
-            enabled = { enabled },
             store = store,
             keyStore = keys,
             relay = relay,
@@ -258,18 +256,17 @@ class PushRegistrationTest {
         }
 
     @Test
-    fun whileSwitchedOffNothingRegistersOrRefreshes() =
+    fun withoutARelayNothingRefreshesAndSavedRecordsStayKnown() =
         runTest {
-            val registration = registration()
-            registration.setLevel(profile, PushLevel.NeedsMe)
+            registration().setLevel(profile, PushLevel.NeedsMe)
             val calls = relay.calls.size
             val registered = remote.registered.size
             var tokenReads = 0
-            val counting =
+            val relayless =
                 PushRegistration(
                     store = store,
                     keyStore = keys,
-                    relay = relay,
+                    relay = null,
                     remotes = remotes,
                     tokens = {
                         tokenReads += 1
@@ -277,39 +274,29 @@ class PushRegistrationTest {
                     },
                     clock = clock,
                     deviceName = "Test phone",
-                    enabled = { enabled },
                 )
 
-            enabled = false
             token = "token-2"
             clock.now += 2 * day
-            assertFalse(counting.isEnabled)
-            assertFalse(counting.isAvailable)
-            assertEquals(PushRegistrationOutcome.Unavailable, counting.setLevel(profile, PushLevel.Everything))
-            assertTrue(counting.refreshAll(force = true).isEmpty())
-            assertNull(counting.refresh(profile, force = true))
+            assertFalse(relayless.isAvailable)
+            assertEquals(PushRegistrationOutcome.Unavailable, relayless.setLevel(profile, PushLevel.Everything))
+            assertTrue(relayless.refreshAll(force = true).isEmpty())
+            assertNull(relayless.refresh(profile, force = true))
             assertEquals(0, tokenReads)
             assertEquals(calls, relay.calls.size)
             assertEquals(registered, remote.registered.size)
             // What was registered before stays known, so its pushes can still be opened.
             assertEquals(PushLevel.NeedsMe, store.records[profile]?.desired)
-            assertEquals(profile, counting.profileIdForRef(requireNotNull(store.records[profile]).ref))
-
-            // Switched back on without a restart.
-            enabled = true
-            assertTrue(counting.isAvailable)
-            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), counting.refreshAll())
+            assertEquals(profile, relayless.profileIdForRef(requireNotNull(store.records[profile]).ref))
         }
 
     @Test
-    fun whileSwitchedOffARegisteredProfileCanStillBeUnregistered() =
+    fun withoutARelayARegisteredProfileCanStillBeUnregistered() =
         runTest {
-            val registration = registration()
-            registration.setLevel(profile, PushLevel.NeedsMe)
+            registration().setLevel(profile, PushLevel.NeedsMe)
             val ref = requireNotNull(store.records[profile]).ref
 
-            enabled = false
-            registration.forget(profile)
+            registration(relay = null).forget(profile)
             assertEquals(listOf(ref), remote.unregistered)
             assertNull(store.records[profile])
             assertNull(keys.sharedKey(ref))

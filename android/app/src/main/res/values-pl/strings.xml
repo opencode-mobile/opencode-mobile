@@ -2107,6 +2107,8 @@
     <string name="whats_new_installed">Zainstalowano</string>
     <string name="whats_new_settings_subtitle">Informacje o wydaniu dla każdej wersji</string>
     <string name="push_settings_title">Powiadomienia</string>
+    <string name="push_settings_footnote">Zmiany są stosowane od razu.</string>
+    <string name="push_settings_saving">Zapisywanie…</string>
     <string name="push_settings_level_off">Wyłączone</string>
     <string name="push_settings_level_off_subtitle">Brak powiadomień z tego serwera</string>
     <string name="push_settings_level_needs_me">Gdy jestem potrzebny</string>

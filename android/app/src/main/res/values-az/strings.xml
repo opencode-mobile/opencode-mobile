@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Quraşdırılıb</string>
     <string name="whats_new_settings_subtitle">Hər versiya üçün buraxılış qeydləri</string>
     <string name="push_settings_title">Bildirişlər</string>
+    <string name="push_settings_footnote">Dəyişikliklər dərhal tətbiq olunur.</string>
+    <string name="push_settings_saving">Saxlanılır…</string>
     <string name="push_settings_level_off">Söndürülüb</string>
     <string name="push_settings_level_off_subtitle">Bu serverdən bildiriş yoxdur</string>
     <string name="push_settings_level_needs_me">Mənə ehtiyac olanda</string>

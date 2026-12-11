@@ -6,6 +6,7 @@ import dev.opencode.mobile.domain.push.PushAvailability
 import dev.opencode.mobile.domain.push.PushLevel
 import dev.opencode.mobile.domain.push.PushRegistrationOutcome
 import dev.opencode.mobile.domain.push.PushRegistrationRecord
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -28,7 +30,6 @@ class ServerNotificationsViewModelTest {
     private val profileId = "profile-1"
 
     private class FakeBackend : ServerNotificationsBackend {
-        override var isEnabled = true
         override var isAvailable = true
         var asked = 0
         var profile: ConnectionProfile? =
@@ -44,6 +45,10 @@ class ServerNotificationsViewModelTest {
         var outcome = PushRegistrationOutcome.Registered
         val saved = mutableListOf<PushLevel>()
 
+        /** When set, each save waits for its own gate, so a test controls when the server answers. */
+        var gated = false
+        val gates = mutableListOf<CompletableDeferred<PushRegistrationOutcome>>()
+
         override suspend fun profile(profileId: String): ConnectionProfile? = profile.also { asked += 1 }
 
         override suspend fun record(profileId: String): PushRegistrationRecord? = record.also { asked += 1 }
@@ -55,7 +60,10 @@ class ServerNotificationsViewModelTest {
             level: PushLevel,
         ): PushRegistrationOutcome {
             saved += level
-            return outcome
+            if (!gated) return outcome
+            val gate = CompletableDeferred<PushRegistrationOutcome>()
+            gates += gate
+            return gate.await()
         }
     }
 
@@ -108,49 +116,6 @@ class ServerNotificationsViewModelTest {
             assertEquals(ServerNotificationsStatus.Ready, state.status)
             assertTrue(state.canChoose)
             assertEquals(listOf(PushLevel.Off, PushLevel.NeedsMe, PushLevel.Everything), state.levels)
-        }
-
-    @Test
-    fun whileSwitchedOffTheSectionIsHiddenAndNothingIsAsked() =
-        runTest(dispatcher) {
-            backend.isEnabled = false
-            backend.record = record(PushLevel.NeedsMe)
-            permission.granted = false
-            val created = ServerNotificationsViewModel(backend, permission)
-            // Hidden before anything loads, so the section never flashes.
-            assertFalse(created.state.value.isVisible)
-
-            val viewModel = loaded()
-            assertEquals(ServerNotificationsUiState(isVisible = false), viewModel.state.value)
-            viewModel.select(PushLevel.Everything)
-            viewModel.retry()
-            viewModel.refresh()
-            advanceUntilIdle()
-            assertEquals(0, backend.asked)
-            assertTrue(backend.saved.isEmpty())
-            assertFalse(viewModel.state.value.isVisible)
-        }
-
-    @Test
-    fun switchingOnShowsTheSectionAtTheNextRefresh() =
-        runTest(dispatcher) {
-            backend.isEnabled = false
-            backend.record = record(PushLevel.NeedsMe)
-            val viewModel = loaded()
-            assertFalse(viewModel.state.value.isVisible)
-
-            backend.isEnabled = true
-            viewModel.refresh()
-            advanceUntilIdle()
-            val state = viewModel.state.value
-            assertTrue(state.isVisible)
-            assertEquals(PushLevel.NeedsMe, state.level)
-            assertEquals(ServerNotificationsStatus.Ready, state.status)
-
-            backend.isEnabled = false
-            viewModel.refresh()
-            advanceUntilIdle()
-            assertFalse(viewModel.state.value.isVisible)
         }
 
     @Test
@@ -232,10 +197,208 @@ class ServerNotificationsViewModelTest {
             val viewModel = loaded()
             viewModel.select(PushLevel.NeedsMe)
             assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
-            assertFalse(viewModel.state.value.canChoose)
             advanceUntilIdle()
             assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
             assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aTappedLevelShowsAtOnceAndTheChoicesStayEnabledWhileItSaves() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            runCurrent()
+            val saving = viewModel.state.value
+            assertEquals(PushLevel.NeedsMe, saving.level)
+            assertEquals(ServerNotificationsStatus.Saving, saving.status)
+            assertTrue(saving.canChoose)
+
+            backend.gates.single().complete(PushRegistrationOutcome.Registered)
+            advanceUntilIdle()
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aTapWhileSavingIsSentOnceTheSaveInFlightFinishes() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            runCurrent()
+            viewModel.select(PushLevel.Everything)
+            viewModel.select(PushLevel.Off)
+            viewModel.select(PushLevel.Everything)
+            runCurrent()
+            // The first save isn't cancelled, and nothing else is sent while it runs.
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
+
+            // A failure of the older choice doesn't show: only the latest choice's outcome does.
+            backend.gates[0].complete(PushRegistrationOutcome.Failed)
+            runCurrent()
+            assertEquals(listOf(PushLevel.NeedsMe, PushLevel.Everything), backend.saved)
+            assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
+
+            backend.gates[1].complete(PushRegistrationOutcome.Registered)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe, PushLevel.Everything), backend.saved)
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun tappingBackToTheLevelBeingSavedSendsNothingMore() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            runCurrent()
+            viewModel.select(PushLevel.Everything)
+            viewModel.select(PushLevel.NeedsMe)
+            backend.gates.single().complete(PushRegistrationOutcome.Registered)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun tappingBackToTheLevelBeingSentTakesItsOutcome() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            runCurrent()
+            viewModel.select(PushLevel.Everything)
+            viewModel.select(PushLevel.NeedsMe)
+            backend.gates.single().complete(PushRegistrationOutcome.Failed)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+        }
+
+    @Test
+    fun theSavingLineReplacesANoticeUntilTheOutcomeArrives() =
+        runTest(dispatcher) {
+            backend.outcome = PushRegistrationOutcome.Failed
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            advanceUntilIdle()
+            assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+
+            backend.gated = true
+            viewModel.select(PushLevel.Everything)
+            assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
+            runCurrent()
+            backend.gates.single().complete(PushRegistrationOutcome.ServerUpdateNeeded)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.ServerUpdateNeeded, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aV1AnswerMovesTheChoiceBack() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.NeedsMe)
+            backend.outcome = PushRegistrationOutcome.Unsupported
+            val viewModel = loaded()
+            viewModel.select(PushLevel.Everything)
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            advanceUntilIdle()
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.RequiresV2, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aFailedSwitchToOffKeepsTheEarlierLevel() =
+        runTest(dispatcher) {
+            backend.record = record(PushLevel.Everything)
+            backend.outcome = PushRegistrationOutcome.Failed
+            val viewModel = loaded()
+            viewModel.select(PushLevel.Off)
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Failed, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aTapWhileThePermissionPromptIsUpReplacesThePendingChoice() =
+        runTest(dispatcher) {
+            permission.granted = false
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            assertEquals(ServerNotificationsEvent.RequestPermission, viewModel.events.first())
+            viewModel.select(PushLevel.Everything)
+            assertEquals(ServerNotificationsEvent.RequestPermission, viewModel.events.first())
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+
+            permission.granted = true
+            viewModel.onPermissionResult(granted = true)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.Everything), backend.saved)
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aRefusedChoiceDuringASaveShowsTheLevelThatSaveLeavesInEffect() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            runCurrent()
+            permission.granted = false
+            permission.requestable = false
+            viewModel.select(PushLevel.Everything)
+            // The level being sent is the one in effect once it lands.
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
+
+            backend.gates.single().complete(PushRegistrationOutcome.Unavailable)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
+        }
+
+    @Test
+    fun aRefreshDuringASaveDoesNotOverwriteTheChoice() =
+        runTest(dispatcher) {
+            backend.gated = true
+            val viewModel = loaded()
+            viewModel.select(PushLevel.Everything)
+            runCurrent()
+            viewModel.refresh()
+            runCurrent()
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Saving, viewModel.state.value.status)
+            backend.gates.single().complete(PushRegistrationOutcome.Registered)
+            advanceUntilIdle()
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
+        }
+
+    @Test
+    fun aResumeWhileThePermissionPromptIsUpKeepsTheChoice() =
+        runTest(dispatcher) {
+            permission.granted = false
+            val viewModel = loaded()
+            viewModel.select(PushLevel.NeedsMe)
+            assertEquals(ServerNotificationsEvent.RequestPermission, viewModel.events.first())
+            // The prompt pauses the screen; returning refreshes before the result arrives.
+            viewModel.refresh()
+            advanceUntilIdle()
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
+
+            permission.granted = true
+            viewModel.onPermissionResult(granted = true)
+            advanceUntilIdle()
+            assertEquals(listOf(PushLevel.NeedsMe), backend.saved)
             assertEquals(ServerNotificationsStatus.Ready, viewModel.state.value.status)
         }
 
@@ -284,8 +447,10 @@ class ServerNotificationsViewModelTest {
             backend.outcome = PushRegistrationOutcome.Unavailable
             val viewModel = loaded()
             viewModel.select(PushLevel.NeedsMe)
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
             advanceUntilIdle()
             assertEquals(PushLevel.Off, viewModel.state.value.level)
+            assertEquals(ServerNotificationsStatus.Unavailable, viewModel.state.value.status)
         }
 
     @Test
@@ -295,6 +460,7 @@ class ServerNotificationsViewModelTest {
             val viewModel = loaded()
             viewModel.select(PushLevel.NeedsMe)
             assertEquals(ServerNotificationsEvent.RequestPermission, viewModel.events.first())
+            assertEquals(PushLevel.NeedsMe, viewModel.state.value.level)
             assertTrue(backend.saved.isEmpty())
 
             permission.granted = true
@@ -310,10 +476,14 @@ class ServerNotificationsViewModelTest {
             permission.granted = false
             val viewModel = loaded()
             viewModel.select(PushLevel.Everything)
+            assertEquals(PushLevel.Everything, viewModel.state.value.level)
             viewModel.onPermissionResult(granted = false)
             advanceUntilIdle()
             assertTrue(backend.saved.isEmpty())
+            // Back to the level in effect.
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
             assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
+            assertTrue(viewModel.state.value.canChoose)
         }
 
     @Test
@@ -323,6 +493,7 @@ class ServerNotificationsViewModelTest {
             permission.requestable = false
             val viewModel = loaded()
             viewModel.select(PushLevel.NeedsMe)
+            assertEquals(PushLevel.Off, viewModel.state.value.level)
             assertEquals(ServerNotificationsStatus.PermissionDenied, viewModel.state.value.status)
             assertTrue(backend.saved.isEmpty())
         }

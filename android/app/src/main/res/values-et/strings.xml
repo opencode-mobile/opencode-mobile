@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Installitud</string>
     <string name="whats_new_settings_subtitle">Iga versiooni väljalaskemärkmed</string>
     <string name="push_settings_title">Teavitused</string>
+    <string name="push_settings_footnote">Muudatused rakenduvad kohe.</string>
+    <string name="push_settings_saving">Salvestamine…</string>
     <string name="push_settings_level_off">Väljas</string>
     <string name="push_settings_level_off_subtitle">Sellest serverist teavitusi ei tule</string>
     <string name="push_settings_level_needs_me">Kui mind on vaja</string>

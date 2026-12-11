@@ -4,7 +4,6 @@ import Testing
 
 @MainActor
 final class FakePushSettingsService: PushNotificationSettingsServing {
-    var isEnabled = true
     var isAvailable = true
     /// Reads of the saved registration, the server or the permission.
     private(set) var asked = 0
@@ -13,9 +12,45 @@ final class FakePushSettingsService: PushNotificationSettingsServing {
     var offers: Bool? = true
     var authorizationStatus: PushAuthorization = .authorized
     var authorizationAfterRequest: PushAuthorization = .authorized
-    var outcome: PushRegistrationOutcome = .registered(.everything)
+    /// Nil answers each level as registered (`.off` for off).
+    var outcome: PushRegistrationOutcome?
+    /// Per-level answers, ahead of `outcome`.
+    var outcomes: [PushNotificationLevel: PushRegistrationOutcome] = [:]
     private(set) var requestedAuthorization = 0
     private(set) var setLevels: [PushNotificationLevel] = []
+
+    /// When true, `setLevel` waits until `finishSetLevel()` lets it return.
+    var holdsSetLevel = false
+    private var heldSetLevels: [CheckedContinuation<Void, Never>] = []
+    private var setLevelWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+    /// When true, `requestAuthorization` waits until `answerAuthorization()`.
+    var holdsAuthorizationRequest = false
+    private var heldAuthorization: CheckedContinuation<Void, Never>?
+    private var authorizationWaiter: CheckedContinuation<Void, Never>?
+
+    /// Returns once `setLevel` has been called `count` times.
+    func waitForSetLevel(count: Int) async {
+        guard setLevels.count < count else { return }
+        await withCheckedContinuation { setLevelWaiters.append((count, $0)) }
+    }
+
+    /// Lets the oldest held `setLevel` return.
+    func finishSetLevel() {
+        heldSetLevels.removeFirst().resume()
+    }
+
+    /// Returns once the permission prompt is up.
+    func waitForAuthorizationRequest() async {
+        guard heldAuthorization == nil else { return }
+        await withCheckedContinuation { authorizationWaiter = $0 }
+    }
+
+    /// Answers the held permission prompt with `authorizationAfterRequest`.
+    func answerAuthorization() {
+        heldAuthorization?.resume()
+        heldAuthorization = nil
+    }
 
     func savedRegistration(profileID _: String) async -> PushRegistrationRecord? {
         asked += 1
@@ -39,15 +74,31 @@ final class FakePushSettingsService: PushNotificationSettingsServing {
 
     func requestAuthorization() async -> PushAuthorization {
         requestedAuthorization += 1
+        if holdsAuthorizationRequest {
+            await withCheckedContinuation { continuation in
+                heldAuthorization = continuation
+                authorizationWaiter?.resume()
+                authorizationWaiter = nil
+            }
+        }
         authorizationStatus = authorizationAfterRequest
         return authorizationAfterRequest
     }
 
     func setLevel(_ level: PushNotificationLevel, profileID _: String) async -> PushRegistrationOutcome {
         setLevels.append(level)
-        return outcome
+        let ready = setLevelWaiters.filter { $0.count <= setLevels.count }
+        setLevelWaiters.removeAll { $0.count <= setLevels.count }
+        if holdsSetLevel {
+            await withCheckedContinuation { continuation in
+                heldSetLevels.append(continuation)
+                ready.forEach { $0.continuation.resume() }
+            }
+        } else {
+            ready.forEach { $0.continuation.resume() }
+        }
+        return outcomes[level] ?? outcome ?? (level == .off ? .off : .registered(level))
     }
-
 }
 
 @MainActor
@@ -68,42 +119,6 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(model.state.level == .off)
         #expect(model.state.status == .none)
         #expect(model.state.levelsEnabled)
-    }
-
-    @Test func switchedOff_hidesTheSectionAndAsksNothing() async {
-        service.isEnabled = false
-        service.record = Self.record(level: .needsMe, accepted: true)
-        service.authorizationStatus = .notDetermined
-        let model = model()
-        #expect(!model.isVisible)
-        await model.load()
-        await model.select(.everything)
-        await model.select(.off)
-        #expect(!model.isVisible)
-        #expect(model.state == PushNotificationsSettingsState())
-        #expect(service.asked == 0)
-        #expect(service.requestedAuthorization == 0)
-        #expect(service.setLevels.isEmpty)
-    }
-
-    @Test func switchingOn_showsTheSectionWithoutARestart() async {
-        service.isEnabled = false
-        service.record = Self.record(level: .needsMe, accepted: true)
-        let model = model()
-        await model.load()
-        #expect(!model.isVisible)
-
-        service.isEnabled = true
-        #expect(model.isVisible)
-        await model.load()
-        #expect(model.state.level == .needsMe)
-        #expect(model.state.status == .none)
-        #expect(model.state.levelsEnabled)
-
-        service.isEnabled = false
-        await model.select(.everything)
-        #expect(!model.isVisible)
-        #expect(service.setLevels.isEmpty)
     }
 
     @Test func unavailableBuild_disablesTheChoice() async {
@@ -189,7 +204,7 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(service.setLevels == [.needsMe])
         #expect(model.state.level == .needsMe)
         #expect(model.state.status == .none)
-        #expect(!model.state.isWorking)
+        #expect(!model.state.isSaving)
     }
 
     @Test func deniedPermission_keepsTheLevelAndRegistersNothing() async {
@@ -246,6 +261,178 @@ struct PushNotificationsSettingsViewModelTests {
         #expect(service.setLevels == [.off])
         #expect(model.state.level == .off)
         #expect(model.state.status == .none)
+    }
+
+    // MARK: Instant choice
+
+    @Test func choosing_selectsAtOnceAndKeepsTheRowsUsableWhileSaving() async {
+        service.holdsSetLevel = true
+        let model = model()
+        await model.load()
+        let saving = Task { await model.select(.needsMe) }
+        await service.waitForSetLevel(count: 1)
+
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.isSaving)
+        #expect(model.state.levelsEnabled)
+
+        service.finishSetLevel()
+        await saving.value
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.status == .none)
+        #expect(!model.state.isSaving)
+        #expect(service.setLevels == [.needsMe])
+    }
+
+    @Test func latestTapWins_sendsTheLatestChoiceAfterTheRunningSave() async {
+        service.holdsSetLevel = true
+        let model = model()
+        await model.load()
+        let first = Task { await model.select(.needsMe) }
+        await service.waitForSetLevel(count: 1)
+
+        // Two more taps while the first save runs: the rows follow each at once.
+        await model.select(.everything)
+        #expect(model.state.level == .everything)
+        await model.select(.off)
+        #expect(model.state.level == .off)
+        #expect(service.setLevels == [.needsMe])
+
+        service.finishSetLevel()
+        await service.waitForSetLevel(count: 2)
+        // The outcome for the first choice doesn't move the rows back.
+        #expect(model.state.level == .off)
+        #expect(model.state.isSaving)
+
+        service.finishSetLevel()
+        await first.value
+        #expect(service.setLevels == [.needsMe, .off])
+        #expect(model.state.level == .off)
+        #expect(model.state.status == .none)
+        #expect(!model.state.isSaving)
+    }
+
+    @Test func latestTapWins_onlyTheLatestOutcomeSetsTheStatus() async {
+        service.holdsSetLevel = true
+        service.outcomes = [.needsMe: .failed, .everything: .registered(.everything)]
+        let model = model()
+        await model.load()
+        let first = Task { await model.select(.needsMe) }
+        await service.waitForSetLevel(count: 1)
+        await model.select(.everything)
+
+        service.finishSetLevel()
+        await service.waitForSetLevel(count: 2)
+        #expect(model.state.status == .none)
+        service.finishSetLevel()
+        await first.value
+        #expect(model.state.level == .everything)
+        #expect(model.state.status == .none)
+    }
+
+    @Test func latestTapWins_noExtraSendWhenTheLatestWasJustSent() async {
+        service.holdsSetLevel = true
+        let model = model()
+        await model.load()
+        let first = Task { await model.select(.everything) }
+        await service.waitForSetLevel(count: 1)
+        await model.select(.needsMe)
+        await model.select(.everything)
+        #expect(model.state.level == .everything)
+
+        service.finishSetLevel()
+        await first.value
+        #expect(service.setLevels == [.everything])
+        #expect(model.state.level == .everything)
+        #expect(!model.state.isSaving)
+    }
+
+    @Test func tappingTheChoiceBeingSaved_sendsNothingMore() async {
+        service.holdsSetLevel = true
+        let model = model()
+        await model.load()
+        let first = Task { await model.select(.needsMe) }
+        await service.waitForSetLevel(count: 1)
+        await model.select(.needsMe)
+
+        service.finishSetLevel()
+        await first.value
+        #expect(service.setLevels == [.needsMe])
+    }
+
+    @Test func permissionPrompt_rowMovesBeforeTheAnswer() async {
+        service.authorizationStatus = .notDetermined
+        service.holdsAuthorizationRequest = true
+        let model = model()
+        await model.load()
+        let choosing = Task { await model.select(.everything) }
+        await service.waitForAuthorizationRequest()
+        #expect(model.state.level == .everything)
+        #expect(service.setLevels.isEmpty)
+
+        service.answerAuthorization()
+        await choosing.value
+        #expect(service.setLevels == [.everything])
+        #expect(model.state.level == .everything)
+        #expect(model.state.status == .none)
+    }
+
+    @Test func permissionDenied_returnsToTheLevelInEffectAndLinksToSettings() async {
+        service.record = Self.record(level: .off, accepted: true)
+        service.authorizationStatus = .notDetermined
+        service.authorizationAfterRequest = .denied
+        service.holdsAuthorizationRequest = true
+        let model = model()
+        await model.load()
+        let choosing = Task { await model.select(.needsMe) }
+        await service.waitForAuthorizationRequest()
+        #expect(model.state.level == .needsMe)
+
+        service.answerAuthorization()
+        await choosing.value
+        #expect(service.setLevels.isEmpty)
+        #expect(model.state.level == .off)
+        #expect(model.state.status == .permissionDenied)
+        #expect(model.state.offersSystemSettings)
+        #expect(model.state.levelsEnabled)
+    }
+
+    @Test func aTapDuringThePermissionPrompt_replacesThatChoice() async {
+        service.authorizationStatus = .notDetermined
+        service.holdsAuthorizationRequest = true
+        let model = model()
+        await model.load()
+        let prompting = Task { await model.select(.everything) }
+        await service.waitForAuthorizationRequest()
+        // Off needs no permission and is sent at once.
+        await model.select(.off)
+        #expect(service.setLevels == [.off])
+
+        service.answerAuthorization()
+        await prompting.value
+        #expect(service.setLevels == [.off])
+        #expect(model.state.level == .off)
+    }
+
+    @Test func unavailableOutcome_returnsToTheLevelInEffect() async {
+        service.record = Self.record(level: .needsMe, accepted: true)
+        service.outcome = .unavailable
+        let model = model()
+        await model.load()
+        await model.select(.everything)
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.status == .unavailableInBuild)
+        #expect(!model.state.levelsEnabled)
+    }
+
+    @Test func failedTurningOff_keepsTheEarlierLevel() async {
+        service.record = Self.record(level: .needsMe, accepted: true)
+        service.outcome = .failed
+        let model = model()
+        await model.load()
+        await model.select(.off)
+        #expect(model.state.level == .needsMe)
+        #expect(model.state.status == .failed)
     }
 
     @Test func everyStatusHasANote() {

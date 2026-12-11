@@ -1795,6 +1795,8 @@
     <string name="whats_new_installed">설치됨</string>
     <string name="whats_new_settings_subtitle">모든 버전의 릴리스 노트</string>
     <string name="push_settings_title">알림</string>
+    <string name="push_settings_footnote">변경 사항은 바로 적용됩니다.</string>
+    <string name="push_settings_saving">저장 중…</string>
     <string name="push_settings_level_off">끔</string>
     <string name="push_settings_level_off_subtitle">이 서버에서 알림 받지 않음</string>
     <string name="push_settings_level_needs_me">내가 필요할 때</string>

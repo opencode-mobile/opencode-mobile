@@ -18,9 +18,6 @@ import javax.inject.Inject
 
 /** Push registration as the Notifications setting needs it; [DefaultServerNotificationsBackend] in the app. */
 interface ServerNotificationsBackend {
-    /** Whether push is switched on; when it isn't the setting is hidden and nothing is asked. */
-    val isEnabled: Boolean
-
     val isAvailable: Boolean
 
     suspend fun profile(profileId: String): ConnectionProfile?
@@ -49,8 +46,6 @@ class DefaultServerNotificationsBackend
         private val registration: PushRegistration,
         private val remotes: ProfilePushRemotes,
     ) : ServerNotificationsBackend {
-        override val isEnabled: Boolean get() = registration.isEnabled
-
         override val isAvailable: Boolean get() = registration.isAvailable
 
         override suspend fun profile(profileId: String): ConnectionProfile? = remotes.profile(profileId)

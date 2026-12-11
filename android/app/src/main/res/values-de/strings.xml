@@ -1899,6 +1899,8 @@
     <string name="whats_new_installed">Installiert</string>
     <string name="whats_new_settings_subtitle">Versionshinweise für alle Versionen</string>
     <string name="push_settings_title">Benachrichtigungen</string>
+    <string name="push_settings_footnote">Änderungen gelten sofort.</string>
+    <string name="push_settings_saving">Wird gespeichert…</string>
     <string name="push_settings_level_off">Aus</string>
     <string name="push_settings_level_off_subtitle">Keine Benachrichtigungen von diesem Server</string>
     <string name="push_settings_level_needs_me">Wenn ich gebraucht werde</string>
