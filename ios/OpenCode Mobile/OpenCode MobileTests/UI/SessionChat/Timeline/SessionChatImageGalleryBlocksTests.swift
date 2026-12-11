@@ -73,6 +73,34 @@ struct SessionChatImageGalleryBlocksTests {
         #expect(gallery.images.map(\.id) == ["a1_call:file:0", "a2_call:file:0"])
     }
 
+    @Test(arguments: ["collapse", "stepRail", "activityCard"])
+    func mergedRepliesWithARepeatedToolCallIdKeepEachImageIdOnce(style: String) {
+        // Providers can reuse a call id across replies; merged messages then repeat image ids.
+        let bodies = [("a1", 2), ("a2", 1)].map { id, count in
+            body(id, parts: [tool("call_0_x", name: "bash", images: count)], collapse: true)
+        }
+        let merged = SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+            bodies,
+            collapseConsecutiveToolCalls: true,
+            stepRail: style == "stepRail",
+            activityCard: style == "activityCard"
+        )
+        let galleries = merged.flatMap(\.blocks).compactMap { block -> SessionChatImageGalleryBlock? in
+            if case .imageGallery(_, let gallery) = block { gallery } else { nil }
+        }
+        #expect(galleries.count == 1)
+        #expect(galleries.first?.images.map(\.id) == ["call_0_x:file:0", "call_0_x:file:1"])
+    }
+
+    @Test func aRepeatedSentImageIdShowsOnceInTheGallery() {
+        let blocks = build(role: .user, parts: [file("f1"), file("f2"), file("f1")])
+        guard case .imageGallery(_, let gallery) = blocks.first else {
+            Issue.record("Expected a gallery, got \(blocks)")
+            return
+        }
+        #expect(gallery.images.map(\.id) == ["f1", "f2"])
+    }
+
     @Test func textBetweenToolsKeepsEachToolsGalleryUnderItsCard() {
         let blocks = build(
             parts: [

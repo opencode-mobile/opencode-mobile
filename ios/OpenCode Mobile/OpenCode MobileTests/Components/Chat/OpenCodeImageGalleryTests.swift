@@ -37,6 +37,17 @@ struct OpenCodeImageGalleryTests {
         }
     }
 
+    @Test func pageIDsStayUniqueWhenImageIdsRepeat() {
+        let items = ["call_0_x:file:0", "call_0_x:file:1", "call_0_x:file:0", "call_0_x:file:0"]
+            .map { OpenCodeImageGalleryItem(id: $0) }
+
+        let ids = OpenCodeImagePageID.of(items)
+
+        #expect(Set(ids).count == items.count)
+        #expect(ids.map(\.imageID) == items.map(\.id))
+        #expect(ids == OpenCodeImagePageID.of(items))
+    }
+
     @Test func layoutBySelectsTheArrangementForTheCount() {
         #expect(OpenCodeImageGalleryLayout(count: 1) == .single)
         #expect(OpenCodeImageGalleryLayout(count: 2) == .pair)
