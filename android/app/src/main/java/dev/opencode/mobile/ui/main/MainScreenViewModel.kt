@@ -355,6 +355,8 @@ class MainScreenViewModel
                     val active = connectionProfileStore.activeProfile()
                     val pending = serversRegion.pendingId
                     if (pending != null && active?.id != pending) return@collect
+                    // The switch's paint already reset and seeded this server's projects and worktrees.
+                    val painted = pending != null && paintedProfileId == pending
                     serversRegion.completeSwitch()
                     // The bound server is the shown one now.
                     paintedProfileId = null
@@ -362,7 +364,9 @@ class MainScreenViewModel
                     needsInputSource.stop()
                     // A switch already painted its projects; their skeletons stay until sessions arrive.
                     projectList.resetLoads(clearFirstLoads = pending == null)
-                    worktreesRegion.reset()
+                    // Resetting again would publish projects without their resolutions until the
+                    // reload seeds them back: the scope stops matching and Recent shows empty.
+                    if (!painted) worktreesRegion.reset()
                     refresh()
                 }
             }

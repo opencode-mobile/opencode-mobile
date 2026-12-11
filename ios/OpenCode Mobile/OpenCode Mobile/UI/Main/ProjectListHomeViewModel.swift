@@ -344,11 +344,11 @@ final class ProjectListHomeViewModel {
         servers.onChange = { [weak self] in self?.publishUiState() }
         projectList.isSwitchPending = { [weak self] in self?.servers.pendingID != nil }
         servers.onSwitchStarted = { [weak self] target, generation, showTarget in
-            guard let self else { return }
+            guard let self else { return nil }
             // Drop the previous server's live updates immediately. Local projects paint next;
             // the connection switch and session lists catch up in the background.
             self.projectList.stopLiveObservations()
-            Task { [weak self] in
+            return Task { [weak self] in
                 guard let self else { return }
                 let isCurrent = { [weak self] in
                     self?.servers.isCurrent(id: target.id, generation: generation) ?? false

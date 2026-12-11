@@ -296,6 +296,17 @@ class MainScreenViewModelTest {
                     }.distinctUntilChanged()
                     .collect { frames += it }
             }
+            // Every state, not only frames: once painted, a project never drops back to an
+            // unresolved folder (which narrows the scope to nothing and empties Recent).
+            val unresolved = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect { state ->
+                    val loaded = state.content as? MainScreenUiState.Loaded ?: return@collect
+                    loaded.projects
+                        .filter { it.key.startsWith(dev.opencode.mobile.domain.home.HomeProjectGrouping.PATH_KEY_PREFIX) }
+                        .forEach { unresolved += "${state.servers.active?.id} ${it.key}" }
+                }
+            }
             runCurrent()
 
             // The cached paint lands while the server still binds (about 100 ms on a device).
@@ -313,6 +324,110 @@ class MainScreenViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf("A all a1,a2,a3", "B p-app b1", "A all a1,a2,a3", "B p-app b1"), frames)
+            assertEquals(emptyList<String>(), unresolved)
+        }
+
+    @Test
+    fun switchProfile_bindsTheServerOnlyAfterASlowCachedPaint() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/b"))
+            store.applyProfile("a")
+            val slowCache = CompletableDeferred<Unit>()
+            lateinit var coordinator: ConnectionSessionCoordinator
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    onCoordinator = { coordinator = it },
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? {
+                                slowCache.await()
+                                return listOf(Session(id = "b1", title = "b1", directory = "/b", updatedAtEpochMs = 1L))
+                            }
+                        },
+                )
+            advanceUntilIdle()
+
+            viewModel.switchProfile("b")
+            advanceUntilIdle()
+            // The cache read is still running: nothing moved, and the server is not bound yet.
+            assertEquals(UiText.verbatim("A"), viewModel.uiState.value.servers.title)
+            assertEquals("a", coordinator.currentProfile()?.id)
+            assertEquals(listOf("/a"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+
+            slowCache.complete(Unit)
+            runCurrent()
+            assertEquals(UiText.verbatim("B"), viewModel.uiState.value.servers.title)
+            assertEquals(listOf("/b"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).sections.map { it.worktree })
+            advanceUntilIdle()
+            assertEquals("b", coordinator.currentProfile()?.id)
+        }
+
+    @Test
+    fun switchProfile_aBranchAnswerDuringTheCachedReadsKeepsTheRowsOnScreenResolved() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/r/app"))
+            store.add(ConnectionProfile(id = "b", baseUrl = other, username = "opencode", password = "", name = "B"), listOf("/r/app"))
+            store.applyProfile("a")
+            val resolution = dev.opencode.mobile.domain.home.ResolvedHomePath("p-app", "/r/app", "app", isRepository = true)
+            val switchedRead = CompletableDeferred<Unit>()
+            val sessions = mutableMapOf("/r/app" to listOf(Session(id = "a1", title = "a1", directory = "/r/app", updatedAtEpochMs = 1L)))
+            val repository = FakeSessionRepository(sessions, branches = mapOf("/r/app" to "main"))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionRepository = repository,
+                    projectRepository = FakeProjectRepository(projectsByDirectory = mapOf("/r/app" to Project(id = "p-app", worktree = "/r/app", displayName = "app", isRepository = true))),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = listOf(Session(id = "b1", title = "b1", directory = "/r/app", updatedAtEpochMs = 1L))
+
+                            override suspend fun seedProjectResolution(
+                                worktree: String,
+                                connectionId: String?,
+                            ): dev.opencode.mobile.domain.home.ResolvedHomePath? {
+                                if (connectionId == "b") switchedRead.await()
+                                return resolution
+                            }
+                        },
+                )
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, listOf("/r/app"))
+            advanceUntilIdle()
+            val unresolved = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.uiState.collect { state ->
+                    val loaded = state.content as? MainScreenUiState.Loaded ?: return@collect
+                    loaded.projects
+                        .filter { it.key.startsWith(dev.opencode.mobile.domain.home.HomeProjectGrouping.PATH_KEY_PREFIX) }
+                        .forEach { unresolved += it.key }
+                }
+            }
+
+            viewModel.switchProfile("b")
+            runCurrent()
+            // The rows still on screen ask for their branch again, and the answer lands while the
+            // switch still reads B's cached projects.
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, emptyList())
+            viewModel.showBranches(HomeBranchLookups.Source.HomeRows, listOf("/r/app"))
+            runCurrent()
+            switchedRead.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(emptyList<String>(), unresolved)
+            assertEquals(listOf("p-app"), (viewModel.uiState.value.content as MainScreenUiState.Loaded).projects.map { it.key })
         }
 
     @Test
