@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">지난 %1$s 동안 세션이 없어요</string>
     <string name="recents_widen_window">탭하여 최근 기간 늘리기</string>
     <string name="recents_change_window">탭하여 최근 기간 변경</string>
+    <string name="recents_cleared_title">모두 비웠어요</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">%1$d개 제거됨 · 새 작업은 여기에 표시돼요</item>
+    </plurals>
     <string name="recents_remove">최근에서 제거</string>
     <string name="recents_removed_label">최근에서 제거됨</string>
     <string name="recents_show_in_recents">최근에 표시</string>

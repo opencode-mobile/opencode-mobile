@@ -112,6 +112,25 @@ nonisolated enum RecentsMembership {
             .map(\.item)
     }
 
+    /// How many sessions of `items` the user removed from Recents while they were still inside the
+    /// Recent window. An empty Recent with any of these was cleared by hand: it says so ("All
+    /// clear") and lists no Earlier sessions. Zero means Recent is empty because the scope was
+    /// quiet, which keeps the Earlier section.
+    static func clearedCount<Item>(
+        _ items: [Item],
+        candidate: (Item) -> RecentsCandidate,
+        removals: [String: RecentsRemoval],
+        windowHours: Int,
+        nowEpochMs: Int64
+    ) -> Int {
+        guard !removals.isEmpty else { return 0 }
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: windowHours, nowEpochMs: nowEpochMs)
+        return items.reduce(0) { count, item in
+            let current = candidate(item)
+            return showsRemovedLabel(current, removal: removals[current.id], cutoffEpochMs: cutoff) ? count + 1 : count
+        }
+    }
+
     /// What an empty Recent lists under Earlier (#1217): the newest `limit` sessions that are out
     /// of Recent by age alone, updated before the window and not needing attention. Sessions
     /// removed from Recents but still inside the window stay out, as do sessions with no update

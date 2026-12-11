@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Pēdējās %1$s: nekā nav</string>
     <string name="recents_widen_window">Pieskaries, lai paildzinātu nesenības periodu</string>
     <string name="recents_change_window">Pieskaries, lai mainītu nesenības periodu</string>
+    <string name="recents_cleared_title">Viss tīrs</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="zero">Noņemtas %1$d sesijas · Jaunās sesijas parādīsies šeit</item>
+        <item quantity="one">Noņemta %1$d sesija · Jaunās sesijas parādīsies šeit</item>
+        <item quantity="other">Noņemtas %1$d sesijas · Jaunās sesijas parādīsies šeit</item>
+    </plurals>
     <string name="recents_remove">Noņemt no Nesenajām</string>
     <string name="recents_removed_label">Noņemta no Nesenajām</string>
     <string name="recents_show_in_recents">Rādīt Nesenajās</string>

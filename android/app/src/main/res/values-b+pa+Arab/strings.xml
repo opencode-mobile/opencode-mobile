@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">پچھلے %1$s وچ کجھ نہیں</string>
     <string name="recents_widen_window">حالیہ دا وقفہ ودھاؤن لئی دباؤ</string>
     <string name="recents_change_window">حالیہ دا وقفہ بدلن لئی دباؤ</string>
+    <string name="recents_cleared_title">سب صاف اے</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ہٹایا گیا · نواں کم ایتھے وکھائی دیوے گا</item>
+        <item quantity="other">%1$d ہٹائے گئے · نواں کم ایتھے وکھائی دیوے گا</item>
+    </plurals>
     <string name="recents_remove">حالیہ وچوں ہٹاؤ</string>
     <string name="recents_removed_label">حالیہ وچوں ہٹایا گیا</string>
     <string name="recents_show_in_recents">حالیہ وچ وکھاؤ</string>

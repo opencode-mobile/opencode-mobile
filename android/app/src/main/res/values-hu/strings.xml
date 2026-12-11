@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Semmi az elmúlt %1$s alatt</string>
     <string name="recents_widen_window">Koppints a legutóbbi időablak bővítéséhez</string>
     <string name="recents_change_window">Koppints a legutóbbi időablak módosításához</string>
+    <string name="recents_cleared_title">Minden tiszta</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d munkamenet eltávolítva · Az új munkamenetek itt jelennek meg</item>
+        <item quantity="other">%1$d munkamenet eltávolítva · Az új munkamenetek itt jelennek meg</item>
+    </plurals>
     <string name="recents_remove">Eltávolítás a Legutóbbiakból</string>
     <string name="recents_removed_label">Eltávolítva a Legutóbbiakból</string>
     <string name="recents_show_in_recents">Megjelenítés a Legutóbbiakban</string>

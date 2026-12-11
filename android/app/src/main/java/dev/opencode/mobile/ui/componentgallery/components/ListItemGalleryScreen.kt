@@ -37,6 +37,7 @@ private enum class GalleryDecoratorKind {
     LetterWorktree,
     Icon,
     IconCircle,
+    IconCircleSuccess,
     ;
 
     val label: String
@@ -47,6 +48,7 @@ private enum class GalleryDecoratorKind {
                 LetterWorktree -> "Letter + worktree"
                 Icon -> "Icon"
                 IconCircle -> "Icon circle"
+                IconCircleSuccess -> "Icon circle success"
             }
 }
 
@@ -118,6 +120,12 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
                 StartDecorator.Icon(imageVector = OpenCodeIcons.Folder, contentDescription = "Folder")
             GalleryDecoratorKind.IconCircle ->
                 StartDecorator.IconCircle(imageVector = OpenCodeIcons.Widgets, contentDescription = "All projects")
+            GalleryDecoratorKind.IconCircleSuccess ->
+                StartDecorator.IconCircle(
+                    imageVector = OpenCodeIcons.Check,
+                    contentDescription = null,
+                    tone = OpenCodeListItemStatusTone.Success,
+                )
         }
 
     val subtitle: String? = if (subtitleKind == GallerySubtitleKind.Plain) "http://127.0.0.1:4096/" else null

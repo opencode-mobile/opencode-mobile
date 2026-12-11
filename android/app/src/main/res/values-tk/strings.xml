@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Soňky %1$s içinde hiç zat ýok</string>
     <string name="recents_widen_window">Soňky wagt aralygyny giňeltmek üçin basyň</string>
     <string name="recents_change_window">Soňky wagt aralygyny üýtgetmek üçin basyň</string>
+    <string name="recents_cleared_title">Hemmesi arassa</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
+        <item quantity="other">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
+    </plurals>
     <string name="recents_remove">“Soňky” sanawyndan aýyryň</string>
     <string name="recents_removed_label">“Soňky” sanawyndan aýryldy</string>
     <string name="recents_show_in_recents">“Soňky” sanawynda görkeziň</string>

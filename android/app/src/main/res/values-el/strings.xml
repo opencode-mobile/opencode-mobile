@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Τίποτα τις τελευταίες %1$s</string>
     <string name="recents_widen_window">Πατήστε για να διευρύνετε το παράθυρο πρόσφατων</string>
     <string name="recents_change_window">Πατήστε για να αλλάξετε το παράθυρο πρόσφατων</string>
+    <string name="recents_cleared_title">Όλα καθαρά</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Αφαιρέθηκε %1$d · Οι νέες συνεδρίες θα εμφανίζονται εδώ</item>
+        <item quantity="other">Αφαιρέθηκαν %1$d · Οι νέες συνεδρίες θα εμφανίζονται εδώ</item>
+    </plurals>
     <string name="recents_remove">Αφαίρεση από τις Πρόσφατες</string>
     <string name="recents_removed_label">Αφαιρέθηκε από τις Πρόσφατες</string>
     <string name="recents_show_in_recents">Εμφάνιση στις Πρόσφατες</string>

@@ -1972,6 +1972,13 @@
     <string name="recents_nothing_recent">Paskutinės %1$s: nieko</string>
     <string name="recents_widen_window">Bakstelėkite, kad pailgintumėte naujausių laikotarpį</string>
     <string name="recents_change_window">Bakstelėkite, kad pakeistumėte naujausių laikotarpį</string>
+    <string name="recents_cleared_title">Viskas tvarkinga</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Pašalinta %1$d sesija · Naujos sesijos atsiras čia</item>
+        <item quantity="few">Pašalintos %1$d sesijos · Naujos sesijos atsiras čia</item>
+        <item quantity="many">Pašalinta %1$d sesijos · Naujos sesijos atsiras čia</item>
+        <item quantity="other">Pašalinta %1$d sesijų · Naujos sesijos atsiras čia</item>
+    </plurals>
     <string name="recents_remove">Pašalinti iš „Naujausi“</string>
     <string name="recents_removed_label">Pašalinta iš „Naujausi“</string>
     <string name="recents_show_in_recents">Rodyti sąraše „Naujausi“</string>

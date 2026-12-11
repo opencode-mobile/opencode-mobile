@@ -7,5 +7,7 @@ enum StartDecorator {
     /// `pulsing` fades it slowly while work is in progress.
     case compactLetter(Character, LetterAccent, statusDot: OpenCodeListItemStatusTone? = nil, pulsing: Bool = false)
     case icon(OpenCodeIcon, accessibilityLabel: OpenCodeText? = nil)
-    case iconCircle(OpenCodeIcon, accessibilityLabel: OpenCodeText? = nil)
+    /// An icon in a soft circle. `tone` colours the icon and its circle, such as a success check;
+    /// nil keeps the neutral text colour.
+    case iconCircle(OpenCodeIcon, accessibilityLabel: OpenCodeText? = nil, tone: OpenCodeListItemStatusTone? = nil)
 }

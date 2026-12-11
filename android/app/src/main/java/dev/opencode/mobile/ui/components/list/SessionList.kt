@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -345,7 +346,8 @@ sealed interface SessionListGrouping {
      * the moment the Recent window ends at; it moves when the list is rebuilt (new rows, refresh,
      * foreground, and the reorder tick, reported through [onReorderTick]), never on a timer of its
      * own, so rows do not vanish while nothing changes. An empty Recent offers the Recent window
-     * through [onChangeRecentWindow] and lists a few Earlier sessions ([RecentsMembership.earlier]).
+     * through [onChangeRecentWindow] and lists a few Earlier sessions ([RecentsMembership.earlier]);
+     * one the user cleared by removing its sessions says All clear instead, with no Earlier rows.
      */
     data class Recents(
         val removedIds: Set<String>,
@@ -421,6 +423,21 @@ internal fun recentsEarlierRows(
         facts = SessionListSession::recentsFacts,
         windowHours = windowHours,
         nowEpochMs = clockEpochMs,
+    )
+
+/** Sessions of [sessions] (one scope) removed from Recents while inside the Recent window. */
+internal fun recentsClearedCount(
+    sessions: List<SessionListSession>,
+    windowHours: Int,
+    clockEpochMs: Long,
+    removedIds: Set<String>,
+): Int =
+    RecentsMembership.clearedCount(
+        rows = sessions,
+        facts = SessionListSession::recentsFacts,
+        windowHours = windowHours,
+        nowEpochMs = clockEpochMs,
+        removedIds = removedIds,
     )
 
 /** Rows of an empty Recent's Earlier section at LazyColumn [indices], top to bottom. */
@@ -675,11 +692,20 @@ private fun SessionListFeedPage(
             }
         }
     val ladderSections = rememberStabilizedLadder(filterId, desiredSections, onReorderTick = recents?.onReorderTick)
-    // An empty Recent lists a few older sessions under Earlier (#1217).
+    // An empty Recent lists a few older sessions under Earlier (#1217), unless the user cleared
+    // it: then it says All clear and lists none.
     val recentIsEmpty = recents != null && ladderSections.isEmpty()
-    val earlierRows =
-        remember(visibleSessions, recentWindowHours, recents?.clockEpochMs, recentIsEmpty) {
+    val recentsClearedCount =
+        remember(visibleSessions, recentWindowHours, recents?.clockEpochMs, recents?.removedIds, recentIsEmpty) {
             if (recents != null && recentIsEmpty) {
+                recentsClearedCount(visibleSessions, recentWindowHours, recents.clockEpochMs, recents.removedIds)
+            } else {
+                0
+            }
+        }
+    val earlierRows =
+        remember(visibleSessions, recentWindowHours, recents?.clockEpochMs, recentIsEmpty, recentsClearedCount) {
+            if (recents != null && recentIsEmpty && recentsClearedCount == 0) {
                 recentsEarlierRows(visibleSessions, recentWindowHours, recents.clockEpochMs)
             } else {
                 emptyList()
@@ -814,6 +840,7 @@ private fun SessionListFeedPage(
         onRetryScopeLoad = onRetryScopeLoad,
         ladderSections = ladderSections,
         earlierRows = earlierRows,
+        recentsClearedCount = recentsClearedCount,
         listState = listState,
         listBottomFadeHeight = listBottomFadeHeight,
         dockCoverHeight = dockCoverHeight,
@@ -841,6 +868,7 @@ private fun SessionListFeed(
     onRetryScopeLoad: (String) -> Unit,
     ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
     earlierRows: List<SessionListSession>,
+    recentsClearedCount: Int,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
     dockCoverHeight: Dp,
@@ -924,6 +952,7 @@ private fun SessionListFeed(
                         visibleSessions = visibleSessions,
                         ladderSections = ladderSections,
                         earlierRows = earlierRows,
+                        recentsClearedCount = recentsClearedCount,
                         listState = listState,
                         listBottomFadeHeight = listBottomFadeHeight,
                         dockCoverHeight = dockCoverHeight,
@@ -946,6 +975,7 @@ private fun SessionListFeedRows(
     visibleSessions: List<SessionListSession>,
     ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
     earlierRows: List<SessionListSession>,
+    recentsClearedCount: Int,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
     dockCoverHeight: Dp,
@@ -974,6 +1004,7 @@ private fun SessionListFeedRows(
             RecentsEmptyRows(
                 recents = recents,
                 earlierRows = earlierRows,
+                clearedCount = recentsClearedCount,
                 listState = listState,
                 listBottomFadeHeight = listBottomFadeHeight,
                 selectedSessionId = selectedSessionId,
@@ -1173,13 +1204,15 @@ private class RecentsHeaderHold {
 
 /**
  * An empty Recent (#1217): the Recent header, a row that names the window and opens its picker,
- * up to [RecentsMembership.EARLIER_LIMIT] Earlier sessions, then the All sessions row. It scrolls
- * like the full list, so pull to refresh still works.
+ * up to [RecentsMembership.EARLIER_LIMIT] Earlier sessions, then the All sessions row. A Recent
+ * the user cleared ([clearedCount] above zero) shows an All clear row and no Earlier sessions
+ * instead. It scrolls like the full list, so pull to refresh still works.
  */
 @Composable
 private fun RecentsEmptyRows(
     recents: SessionListGrouping.Recents,
     earlierRows: List<SessionListSession>,
+    clearedCount: Int,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
     selectedSessionId: String?,
@@ -1199,8 +1232,14 @@ private fun RecentsEmptyRows(
                 RecentsHeader(recents = recents)
             }
         }
-        item(key = RECENTS_NOTHING_KEY) {
-            RecentsNothingRow(windowHours = windowHours, onClick = recents.onChangeRecentWindow)
+        if (clearedCount > 0) {
+            item(key = RECENTS_CLEARED_KEY) {
+                RecentsClearedRow(clearedCount = clearedCount)
+            }
+        } else {
+            item(key = RECENTS_NOTHING_KEY) {
+                RecentsNothingRow(windowHours = windowHours, onClick = recents.onChangeRecentWindow)
+            }
         }
         if (earlierRows.isNotEmpty()) {
             item(key = RECENTS_EARLIER_HEADER_KEY) {
@@ -1266,6 +1305,24 @@ private fun RecentsNothingRow(
     }
 }
 
+/** Says the user cleared Recent: a success check, All clear, and how many sessions went. */
+@Composable
+private fun RecentsClearedRow(clearedCount: Int) {
+    OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+        OpenCodeListItem(
+            title = stringResource(R.string.recents_cleared_title),
+            subtitle = pluralStringResource(R.plurals.recents_cleared_subtitle, clearedCount, clearedCount),
+            startDecorator =
+                StartDecorator.IconCircle(
+                    imageVector = OpenCodeIcons.Check,
+                    contentDescription = null,
+                    tone = OpenCodeListItemStatusTone.Success,
+                ),
+            modifier = Modifier.testTag(SessionListRecentsTags.CLEARED),
+        )
+    }
+}
+
 /** The destination row at the end of Recent: All sessions, by day, with search. */
 @Composable
 private fun RecentsAllSessionsRow(
@@ -1285,6 +1342,7 @@ private fun RecentsAllSessionsRow(
 }
 
 private const val RECENTS_NOTHING_KEY = "recents-nothing"
+private const val RECENTS_CLEARED_KEY = "recents-cleared"
 private const val RECENTS_EARLIER_HEADER_KEY = "header-recents-earlier"
 
 /** Test tags of the Recents style's list (#1217). */
@@ -1294,6 +1352,9 @@ object SessionListRecentsTags {
 
     /** The row that names an empty Recent window. */
     const val EMPTY = "recentsEmpty"
+
+    /** The All clear row of a Recent the user cleared. */
+    const val CLEARED = "recentsCleared"
 
     /** The Recent header, which shows the Recent window and opens its picker. */
     const val HEADER = "recentsHeader"

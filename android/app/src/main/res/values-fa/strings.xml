@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">در %1$s گذشته چیزی نیست</string>
     <string name="recents_widen_window">برای افزایش بازه‌ی اخیر ضربه بزنید</string>
     <string name="recents_change_window">برای تغییر بازه‌ی اخیر ضربه بزنید</string>
+    <string name="recents_cleared_title">همه پاک شد</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d مورد برداشته شد · کارهای تازه اینجا نمایش داده می‌شوند</item>
+        <item quantity="other">%1$d مورد برداشته شد · کارهای تازه اینجا نمایش داده می‌شوند</item>
+    </plurals>
     <string name="recents_remove">برداشتن از «اخیر»</string>
     <string name="recents_removed_label">برداشته‌شده از «اخیر»</string>
     <string name="recents_show_in_recents">نمایش در «اخیر»</string>

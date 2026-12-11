@@ -747,12 +747,13 @@ internal fun ListItemStartDecoration(
         }
         is StartDecorator.IconCircle -> {
             val textStrong = openCodeColor("text-strong")
+            val tone = decorator.tone
             Box(
                 modifier =
                     Modifier
                         .size(ListItemLetterBadgeSize)
                         .clip(CircleShape)
-                        .background(textStrong.copy(alpha = 0.10f))
+                        .background(tone?.background() ?: textStrong.copy(alpha = 0.10f))
                         .then(emphasize),
                 contentAlignment = Alignment.Center,
             ) {
@@ -760,7 +761,7 @@ internal fun ListItemStartDecoration(
                     imageVector = decorator.imageVector,
                     contentDescription = decorator.contentDescription,
                     modifier = Modifier.size(ListItemIconCircleGlyphSize),
-                    tint = textStrong,
+                    tint = tone?.foreground() ?: textStrong,
                 )
             }
         }

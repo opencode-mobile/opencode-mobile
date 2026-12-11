@@ -1972,6 +1972,13 @@
     <string name="recents_nothing_recent">Nič v zadnjem obdobju (%1$s)</string>
     <string name="recents_widen_window">Tapnite za razširitev okna nedavnih</string>
     <string name="recents_change_window">Tapnite za spremembo okna nedavnih</string>
+    <string name="recents_cleared_title">Vse počiščeno</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Odstranjena %1$d seja · Nove seje se bodo prikazale tukaj</item>
+        <item quantity="two">Odstranjeni %1$d seji · Nove seje se bodo prikazale tukaj</item>
+        <item quantity="few">Odstranjene %1$d seje · Nove seje se bodo prikazale tukaj</item>
+        <item quantity="other">Odstranjenih %1$d sej · Nove seje se bodo prikazale tukaj</item>
+    </plurals>
     <string name="recents_remove">Odstrani iz Nedavno</string>
     <string name="recents_removed_label">Odstranjeno iz Nedavno</string>
     <string name="recents_show_in_recents">Pokaži v Nedavno</string>

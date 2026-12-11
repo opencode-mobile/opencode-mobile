@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">過去%1$sのセッションはありません</string>
     <string name="recents_widen_window">タップして最近の期間を延長</string>
     <string name="recents_change_window">タップして最近の期間を変更</string>
+    <string name="recents_cleared_title">すっきり片付きました</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">%1$d件を外しました · 新しい作業はここに表示されます</item>
+    </plurals>
     <string name="recents_remove">「最近」から外す</string>
     <string name="recents_removed_label">「最近」から除外済み</string>
     <string name="recents_show_in_recents">「最近」に表示</string>

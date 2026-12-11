@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">אין כלום בטווח של %1$s</string>
     <string name="recents_widen_window">הקש כדי להרחיב את חלון האחרונות</string>
     <string name="recents_change_window">הקש כדי לשנות את חלון האחרונות</string>
+    <string name="recents_cleared_title">הכול נקי</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">הוסרה הפעלה אחת · הפעלות חדשות יופיעו כאן</item>
+        <item quantity="two">הוסרו שתי הפעלות · הפעלות חדשות יופיעו כאן</item>
+        <item quantity="other">הוסרו %1$d הפעלות · הפעלות חדשות יופיעו כאן</item>
+    </plurals>
     <string name="recents_remove">הסר מהאחרונות</string>
     <string name="recents_removed_label">הוסרה מהאחרונות</string>
     <string name="recents_show_in_recents">הצג באחרונות</string>

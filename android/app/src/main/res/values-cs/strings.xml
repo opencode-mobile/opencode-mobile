@@ -1972,6 +1972,13 @@
     <string name="recents_nothing_recent">Nic za %1$s</string>
     <string name="recents_widen_window">Klepnutím rozšíříte okno nedávných</string>
     <string name="recents_change_window">Klepnutím změníte okno nedávných</string>
+    <string name="recents_cleared_title">Vše vyřízeno</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Odebrána %1$d relace · Nové relace se zobrazí tady</item>
+        <item quantity="few">Odebrány %1$d relace · Nové relace se zobrazí tady</item>
+        <item quantity="many">Odebráno %1$d relace · Nové relace se zobrazí tady</item>
+        <item quantity="other">Odebráno %1$d relací · Nové relace se zobrazí tady</item>
+    </plurals>
     <string name="recents_remove">Odebrat z Nedávných</string>
     <string name="recents_removed_label">Odebráno z Nedávných</string>
     <string name="recents_show_in_recents">Zobrazit v Nedávných</string>

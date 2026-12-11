@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Niente da %1$s</string>
     <string name="recents_widen_window">Tocca per ampliare la finestra dei recenti</string>
     <string name="recents_change_window">Tocca per cambiare la finestra dei recenti</string>
+    <string name="recents_cleared_title">Tutto in ordine</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sessione rimossa · Le nuove sessioni appariranno qui</item>
+        <item quantity="many">%1$d di sessioni rimosse · Le nuove sessioni appariranno qui</item>
+        <item quantity="other">%1$d sessioni rimosse · Le nuove sessioni appariranno qui</item>
+    </plurals>
     <string name="recents_remove">Rimuovi da Recenti</string>
     <string name="recents_removed_label">Rimossa da Recenti</string>
     <string name="recents_show_in_recents">Mostra in Recenti</string>

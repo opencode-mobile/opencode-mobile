@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">ပြီးခဲ့သော %1$s အတွင်း ဘာမှမရှိပါ</string>
     <string name="recents_widen_window">မကြာသေးမီ ကာလကို တိုးရန် တို့ပါ</string>
     <string name="recents_change_window">မကြာသေးမီ ကာလကို ပြောင်းရန် တို့ပါ</string>
+    <string name="recents_cleared_title">အားလုံး ရှင်းပြီ</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">ဆက်ရှင် %1$d ခု ဖယ်ရှားပြီး · ဆက်ရှင်အသစ်များ ဤနေရာတွင် ပေါ်လာမည်</item>
+    </plurals>
     <string name="recents_remove">မကြာသေးမီမှ ဖယ်ရှားရန်</string>
     <string name="recents_removed_label">မကြာသေးမီမှ ဖယ်ရှားထားသည်</string>
     <string name="recents_show_in_recents">မကြာသေးမီတွင် ပြရန်</string>

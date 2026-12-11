@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Res des de fa %1$s</string>
     <string name="recents_widen_window">Toca per ampliar la finestra de recents</string>
     <string name="recents_change_window">Toca per canviar la finestra de recents</string>
+    <string name="recents_cleared_title">Tot net</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sessió treta · Les sessions noves apareixeran aquí</item>
+        <item quantity="many">%1$d de sessions tretes · Les sessions noves apareixeran aquí</item>
+        <item quantity="other">%1$d sessions tretes · Les sessions noves apareixeran aquí</item>
+    </plurals>
     <string name="recents_remove">Treu de Recents</string>
     <string name="recents_removed_label">Tret de Recents</string>
     <string name="recents_show_in_recents">Mostra a Recents</string>

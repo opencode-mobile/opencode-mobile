@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Ingenting de siste %1$s</string>
     <string name="recents_widen_window">Trykk for å utvide tidsvinduet for nylige</string>
     <string name="recents_change_window">Trykk for å endre tidsvinduet for nylige</string>
+    <string name="recents_cleared_title">Alt er ryddet</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sesjon fjernet · Nye sesjoner vises her</item>
+        <item quantity="other">%1$d sesjoner fjernet · Nye sesjoner vises her</item>
+    </plurals>
     <string name="recents_remove">Fjern fra Nylige</string>
     <string name="recents_removed_label">Fjernet fra Nylige</string>
     <string name="recents_show_in_recents">Vis i Nylige</string>

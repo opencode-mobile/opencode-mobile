@@ -39,7 +39,8 @@ enum class RecentsActiveReason {
  * Which sessions the Recents Home style shows (#1217), as a pure function of the rows of one
  * scope. A session is in Recent when it is not removed from Recents and it was updated within
  * the Recent window, or it is Running/Retrying, finished unseen, or Needs input. Recent is never
- * padded with older sessions; a quiet scope lists [earlier] ones under their own header. Rows come back
+ * padded with older sessions; a quiet scope lists [earlier] ones under their own header, and a
+ * scope the user cleared ([clearedCount]) lists none. Rows come back
  * newest update first.
  */
 object RecentsMembership {
@@ -57,6 +58,27 @@ object RecentsMembership {
         return candidates.filter { row ->
             val fact = facts(row)
             fact.isAttention || (fact.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff
+        }
+    }
+
+    /**
+     * How many sessions of [rows] the user removed from Recents while they were still inside the
+     * Recent window. An empty Recent with any of these was cleared by hand: it says so ("All
+     * clear") and lists no Earlier sessions. Zero means Recent is empty because the scope was
+     * quiet, which keeps the Earlier section.
+     */
+    fun <T> clearedCount(
+        rows: List<T>,
+        facts: (T) -> RecentsRowFacts,
+        windowHours: Int,
+        nowEpochMs: Long,
+        removedIds: Set<String>,
+    ): Int {
+        if (rows.isEmpty() || removedIds.isEmpty()) return 0
+        val cutoff = RecentWindow.cutoffEpochMs(windowHours, nowEpochMs)
+        return rows.count { row ->
+            val fact = facts(row)
+            fact.id in removedIds && (fact.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff
         }
     }
 

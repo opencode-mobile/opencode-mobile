@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Intet i de seneste %1$s</string>
     <string name="recents_widen_window">Tryk for at udvide vinduet for seneste</string>
     <string name="recents_change_window">Tryk for at ændre vinduet for seneste</string>
+    <string name="recents_cleared_title">Alt er ryddet</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d session fjernet · Nye sessioner vises her</item>
+        <item quantity="other">%1$d sessioner fjernet · Nye sessioner vises her</item>
+    </plurals>
     <string name="recents_remove">Fjern fra Seneste</string>
     <string name="recents_removed_label">Fjernet fra Seneste</string>
     <string name="recents_show_in_recents">Vis i Seneste</string>

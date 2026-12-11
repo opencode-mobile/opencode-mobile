@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">پچھلے %1$s میں کچھ نہیں</string>
     <string name="recents_widen_window">حالیہ مدت بڑھانے کے لیے تھپتھپائیں</string>
     <string name="recents_change_window">حالیہ مدت تبدیل کرنے کے لیے تھپتھپائیں</string>
+    <string name="recents_cleared_title">سب صاف</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d ہٹایا گیا · نیا کام یہاں نظر آئے گا</item>
+        <item quantity="other">%1$d ہٹائے گئے · نیا کام یہاں نظر آئے گا</item>
+    </plurals>
     <string name="recents_remove">حالیہ سے ہٹائیں</string>
     <string name="recents_removed_label">حالیہ سے ہٹایا گیا</string>
     <string name="recents_show_in_recents">حالیہ میں دکھائیں</string>

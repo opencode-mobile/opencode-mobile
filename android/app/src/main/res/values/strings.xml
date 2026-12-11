@@ -1992,6 +1992,13 @@
     <string name="recents_widen_window">Tap to widen the Recent window</string>
     <!-- Subtitle of the placeholder row when Recent is empty and the Recent window is already the longest option. -->
     <string name="recents_change_window">Tap to change the Recent window</string>
+    <!-- Row that replaces the empty Recent placeholder after the user removed every recent session from Recents. -->
+    <string name="recents_cleared_title">All clear</string>
+    <!-- Subtitle of the All clear row. %1$d is how many sessions the user removed from Recents inside the Recent window. -->
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d cleared · New work shows up here</item>
+        <item quantity="other">%1$d cleared · New work shows up here</item>
+    </plurals>
     <string name="recents_remove">Remove from Recents</string>
     <string name="recents_removed_label">Removed from Recents</string>
     <string name="recents_show_in_recents">Show in Recents</string>

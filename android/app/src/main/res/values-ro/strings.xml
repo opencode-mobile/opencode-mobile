@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Nimic în ultimele %1$s</string>
     <string name="recents_widen_window">Atinge pentru a extinde fereastra Recente</string>
     <string name="recents_change_window">Atinge pentru a schimba fereastra Recente</string>
+    <string name="recents_cleared_title">Totul e curat</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sesiune eliminată · Sesiunile noi vor apărea aici</item>
+        <item quantity="few">%1$d sesiuni eliminate · Sesiunile noi vor apărea aici</item>
+        <item quantity="other">%1$d de sesiuni eliminate · Sesiunile noi vor apărea aici</item>
+    </plurals>
     <string name="recents_remove">Elimină din Recente</string>
     <string name="recents_removed_label">Eliminată din Recente</string>
     <string name="recents_show_in_recents">Afișează în Recente</string>

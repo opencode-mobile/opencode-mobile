@@ -1672,6 +1672,10 @@
     <string name="recents_nothing_recent">Không có gì trong %1$s qua</string>
     <string name="recents_widen_window">Chạm để mở rộng khoảng thời gian gần đây</string>
     <string name="recents_change_window">Chạm để thay đổi khoảng thời gian gần đây</string>
+    <string name="recents_cleared_title">Đã dọn sạch</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="other">Đã bỏ %1$d phiên · Phiên mới sẽ hiện ở đây</item>
+    </plurals>
     <string name="recents_remove">Bỏ khỏi Gần đây</string>
     <string name="recents_removed_label">Đã bỏ khỏi Gần đây</string>
     <string name="recents_show_in_recents">Hiện trong Gần đây</string>

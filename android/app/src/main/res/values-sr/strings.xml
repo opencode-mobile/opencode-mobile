@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Ништа уназад %1$s</string>
     <string name="recents_widen_window">Додирните да проширите прозор недавних</string>
     <string name="recents_change_window">Додирните да промените прозор недавних</string>
+    <string name="recents_cleared_title">Све је чисто</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">Уклоњена %1$d сесија · Нове сесије ће се појавити овде</item>
+        <item quantity="few">Уклоњене %1$d сесије · Нове сесије ће се појавити овде</item>
+        <item quantity="other">Уклоњено %1$d сесија · Нове сесије ће се појавити овде</item>
+    </plurals>
     <string name="recents_remove">Уклони из „Недавно“</string>
     <string name="recents_removed_label">Уклоњено из „Недавно“</string>
     <string name="recents_show_in_recents">Прикажи у „Недавно“</string>

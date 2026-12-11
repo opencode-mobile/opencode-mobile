@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">පසුගිය %1$s තුළ කිසිවක් නැත</string>
     <string name="recents_widen_window">මෑත කාල පරාසය දීර්ඝ කිරීමට තට්ටු කරන්න</string>
     <string name="recents_change_window">මෑත කාල පරාසය වෙනස් කිරීමට තට්ටු කරන්න</string>
+    <string name="recents_cleared_title">සියල්ල පිරිසිදුයි</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">සැසි %1$dක් ඉවත් කළා · නව සැසි මෙහි පෙන්වයි</item>
+        <item quantity="other">සැසි %1$dක් ඉවත් කළා · නව සැසි මෙහි පෙන්වයි</item>
+    </plurals>
     <string name="recents_remove">මෑත වෙතින් ඉවත් කරන්න</string>
     <string name="recents_removed_label">මෑත වෙතින් ඉවත් කළා</string>
     <string name="recents_show_in_recents">මෑත තුළ පෙන්වන්න</string>

@@ -30,9 +30,14 @@ sealed class StartDecorator {
         val contentDescription: String?,
     ) : StartDecorator()
 
+    /**
+     * An icon in a soft circle. [tone] colours the icon and its circle, such as a success check;
+     * null keeps the neutral text colour.
+     */
     data class IconCircle(
         val imageVector: ImageVector,
         val contentDescription: String?,
+        val tone: OpenCodeListItemStatusTone? = null,
     ) : StartDecorator()
 }
 

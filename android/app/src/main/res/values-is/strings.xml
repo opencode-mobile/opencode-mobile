@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Síðustu %1$s: ekkert</string>
     <string name="recents_widen_window">Ýttu til að lengja tímabil nýlegra</string>
     <string name="recents_change_window">Ýttu til að breyta tímabili nýlegra</string>
+    <string name="recents_cleared_title">Allt hreint</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d lota fjarlægð · Nýjar lotur birtast hér</item>
+        <item quantity="other">%1$d lotur fjarlægðar · Nýjar lotur birtast hér</item>
+    </plurals>
     <string name="recents_remove">Fjarlægja úr Nýlegt</string>
     <string name="recents_removed_label">Fjarlægð úr Nýlegt</string>
     <string name="recents_show_in_recents">Sýna í Nýlegt</string>

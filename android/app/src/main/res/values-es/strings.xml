@@ -1872,6 +1872,12 @@
     <string name="recents_nothing_recent">Nada desde hace %1$s</string>
     <string name="recents_widen_window">Toca para ampliar la ventana de recientes</string>
     <string name="recents_change_window">Toca para cambiar la ventana de recientes</string>
+    <string name="recents_cleared_title">Todo despejado</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sesión quitada · Las sesiones nuevas aparecerán aquí</item>
+        <item quantity="many">%1$d de sesiones quitadas · Las sesiones nuevas aparecerán aquí</item>
+        <item quantity="other">%1$d sesiones quitadas · Las sesiones nuevas aparecerán aquí</item>
+    </plurals>
     <string name="recents_remove">Quitar de Recientes</string>
     <string name="recents_removed_label">Quitada de Recientes</string>
     <string name="recents_show_in_recents">Mostrar en Recientes</string>

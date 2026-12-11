@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Дар давоми охирин %1$s чизе нест</string>
     <string name="recents_widen_window">Барои дароз кардани фосилаи охирин зер кунед</string>
     <string name="recents_change_window">Барои тағйир додани фосилаи охирин зер кунед</string>
+    <string name="recents_cleared_title">Ҳама тоза</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d хориҷ шуд · Кори нав дар ин ҷо пайдо мешавад</item>
+        <item quantity="other">%1$d хориҷ шуд · Кори нав дар ин ҷо пайдо мешавад</item>
+    </plurals>
     <string name="recents_remove">Хориҷ кардан аз «Охирин»</string>
     <string name="recents_removed_label">Аз «Охирин» хориҷ шуд</string>
     <string name="recents_show_in_recents">Нишон додан дар «Охирин»</string>

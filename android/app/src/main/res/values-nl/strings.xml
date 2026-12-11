@@ -1772,6 +1772,11 @@
     <string name="recents_nothing_recent">Niets in de afgelopen %1$s</string>
     <string name="recents_widen_window">Tik om de Recent-periode te verlengen</string>
     <string name="recents_change_window">Tik om de Recent-periode te wijzigen</string>
+    <string name="recents_cleared_title">Alles opgeruimd</string>
+    <plurals name="recents_cleared_subtitle">
+        <item quantity="one">%1$d sessie verwijderd · Nieuwe sessies verschijnen hier</item>
+        <item quantity="other">%1$d sessies verwijderd · Nieuwe sessies verschijnen hier</item>
+    </plurals>
     <string name="recents_remove">Verwijderen uit Recent</string>
     <string name="recents_removed_label">Verwijderd uit Recent</string>
     <string name="recents_show_in_recents">Tonen in Recent</string>

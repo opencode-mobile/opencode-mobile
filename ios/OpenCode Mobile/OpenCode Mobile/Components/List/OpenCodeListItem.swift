@@ -775,11 +775,11 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .foregroundStyle(OpenCodeColors.iconStrongBase)
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
-        case let .iconCircle(icon, accessibilityLabel):
+        case let .iconCircle(icon, accessibilityLabel, tone):
             OpenCodeIconImage(icon: icon, size: listItemIconCircleGlyphSize)
-                .foregroundStyle(OpenCodeColors.textStrong)
+                .foregroundStyle(tone.map(statusForeground) ?? OpenCodeColors.textStrong)
                 .frame(width: listItemLetterBadgeSize, height: listItemLetterBadgeSize)
-                .background(OpenCodeColors.textStrong.opacity(0.10), in: Circle())
+                .background(tone.map(statusBackground) ?? OpenCodeColors.textStrong.opacity(0.10), in: Circle())
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
         }
