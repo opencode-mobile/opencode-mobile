@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.components
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,5 +33,15 @@ class OpenCodeSwipeToRemoveTest {
         }
         // 96 dp arms a removable row; a blocked one stays short of it.
         assertTrue(last < 96f)
+    }
+
+    @Test
+    fun armed_atTheReleaseThresholdTowardTheStart() {
+        val threshold = 96f
+        assertFalse(isSwipeToRemoveArmed(0f, threshold))
+        assertFalse(isSwipeToRemoveArmed(-95f, threshold))
+        assertTrue(isSwipeToRemoveArmed(-96f, threshold))
+        assertTrue(isSwipeToRemoveArmed(-120f, threshold))
+        assertFalse(isSwipeToRemoveArmed(120f, threshold))
     }
 }

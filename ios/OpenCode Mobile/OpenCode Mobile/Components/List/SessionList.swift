@@ -1261,6 +1261,25 @@ private struct SessionListFlushTaskID: Hashable {
     let recentWindowHours: Int
 }
 
+/// How the Recents list animates a change in the rows it shows (#1239). Matches Android's
+/// `animateItem()` on Recent rows: only the Recents Home style, and only when rows leave, come
+/// back or move. Other styles and All sessions change without animation, as before.
+enum SessionListRecentsMotion {
+    static let rowChange: Animation = .easeInOut(duration: 0.25)
+
+    static func animation(
+        mode: SessionListMode,
+        from old: [HomeSessionLadderSection<SessionListSession>],
+        to new: [HomeSessionLadderSection<SessionListSession>]
+    ) -> Animation? {
+        guard mode.isRecents, !old.isEmpty else { return nil }
+        let rowIDs = { (sections: [HomeSessionLadderSection<SessionListSession>]) in
+            sections.flatMap { $0.items.map(\.id) }
+        }
+        return rowIDs(old) == rowIDs(new) ? nil : rowChange
+    }
+}
+
 private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     let visible: [SessionListSession]
     let mode: SessionListMode
@@ -1374,7 +1393,13 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             previousSeenIds: seenIds,
             nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
-        displayedSections = snapshot.sections
+        // Recent rows that leave, come back or move animate there, as on Android: the rows
+        // below close up after Remove from Recents and open again on Undo.
+        if let motion = SessionListRecentsMotion.animation(mode: mode, from: displayedSections, to: snapshot.sections) {
+            withAnimation(motion) { displayedSections = snapshot.sections }
+        } else {
+            displayedSections = snapshot.sections
+        }
         previousSections = snapshot.sections
         lastAppliedAtEpochMs = snapshot.lastAppliedAtEpochMs
         nextApplyAtEpochMs = snapshot.nextApplyAtEpochMs
