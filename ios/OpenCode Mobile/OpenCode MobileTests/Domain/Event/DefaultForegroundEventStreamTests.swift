@@ -77,7 +77,8 @@ struct DefaultForegroundEventStreamTests {
     }
 
     @Test func http401SurfacesAuthFailedAndBacksOffInsteadOfHotLooping() async {
-        let harness = makeStream(responses: [""], statusCode: 401)
+        let time = Self.fastTime
+        let harness = makeStream(responses: [""], statusCode: 401, time: time)
         var states: [EventStreamConnectionState] = []
         let stateTask = Task { @MainActor in
             for await state in harness.stream.connectionStateUpdates() {
@@ -85,8 +86,8 @@ struct DefaultForegroundEventStreamTests {
             }
         }
         harness.stream.start()
-        let failed = await waitUntil(timeoutMs: 5_000) { states.contains(.authFailed) }
-        let hotLooped = await waitUntil(timeoutMs: 2_000) {
+        let failed = await time.waitUntil(timeout: .seconds(5)) { states.contains(.authFailed) }
+        let hotLooped = await time.waitUntil(timeout: .seconds(2)) {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         await harness.stream.stop()
@@ -124,10 +125,11 @@ struct DefaultForegroundEventStreamTests {
         let harness = makeStream(
             responses: [""],
             statusCode: 404,
-            cachedProtocol: { nil }
+            cachedProtocol: { nil },
+            time: Self.fastTime
         )
         harness.stream.start()
-        let retried = await waitUntil(timeoutMs: 2_500) {
+        let retried = await Self.fastTime.waitUntil(timeout: .milliseconds(2_500)) {
             MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
         }
         await harness.stream.stop()
@@ -388,10 +390,11 @@ struct DefaultForegroundEventStreamTests {
                 saved.value = .v1
                 return .detected(.v1)
             },
-            protocolRecheckInterval: .zero
+            protocolRecheckInterval: .zero,
+            time: Self.fastTime
         )
         harness.stream.start()
-        let movedToV1 = await waitUntil(timeoutMs: 8_000) {
+        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(8)) {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && MockForegroundSSEURLProtocol.paths(streamID: harness.streamID)
                 .contains { $0.hasSuffix("/global/event") }
@@ -416,11 +419,14 @@ struct DefaultForegroundEventStreamTests {
                 saved.value = .v1
                 return .detected(.v1)
             },
-            protocolRecheckInterval: .seconds(5)
+            protocolRecheckInterval: .seconds(5),
+            time: Self.fastTime
         )
         harness.stream.start()
-        let offline = await waitUntil { harness.stream.connectionState == .disconnected }
-        let movedToV1 = await waitUntil(timeoutMs: 15_000) {
+        let offline = await Self.fastTime.waitUntil(timeout: .seconds(5)) {
+            harness.stream.connectionState == .disconnected
+        }
+        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(15)) {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && harness.stream.connectionState == .connected
         }
@@ -429,6 +435,9 @@ struct DefaultForegroundEventStreamTests {
         #expect(movedToV1)
         #expect(checks.value == 2)
     }
+
+    /// Stream time for tests that sit in backoff or recheck windows.
+    private static let fastTime = StreamTime.compressed(5)
 
     private struct StreamHarness {
         let stream: DefaultForegroundEventStream
@@ -453,7 +462,8 @@ struct DefaultForegroundEventStreamTests {
         failFirstRequests: Int = 0,
         statusByPathSuffix: [String: Int] = [:],
         protocolRedetect: (@Sendable () async -> ProtocolRedetection)? = nil,
-        protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval
+        protocolRecheckInterval: Duration = ProtocolRecheckPolicy.minInterval,
+        time: StreamTime = .live
     ) -> StreamHarness {
         let streamID = UUID().uuidString
         let configuration = URLSessionConfiguration.ephemeral
@@ -487,7 +497,8 @@ struct DefaultForegroundEventStreamTests {
             cachedProtocol: cachedProtocol,
             protocolProbe: protocolProbe,
             protocolRedetect: protocolRedetect,
-            protocolRecheckInterval: protocolRecheckInterval
+            protocolRecheckInterval: protocolRecheckInterval,
+            time: time
         )
         return StreamHarness(stream: stream, streamID: streamID)
     }
