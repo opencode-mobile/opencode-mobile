@@ -26,6 +26,7 @@ jobs:
     # GitHub-hosted on purpose: a plain check with no secrets.
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -55,6 +56,7 @@ jobs:
     if: github.repository == 'opencode-mobile/opencode-mobile' && github.ref == 'refs/heads/main'
     needs: version
     runs-on: [self-hosted, Linux, X64, android]
+    timeout-minutes: 60
     environment: android-release
     defaults:
       run:
@@ -86,6 +88,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
+          cache-disabled: true
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
@@ -169,6 +174,7 @@ jobs:
     # android-v* tags that release-notes.mjs reads for OpenCode Mobile.
     needs: [version, release]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
