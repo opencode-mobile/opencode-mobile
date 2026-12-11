@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">opencode v2 درکار ہے</string>
     <string name="push_settings_status_permission_denied">سسٹم ترتیبات میں OpenCode کی اطلاعات بند ہیں۔</string>
     <string name="push_settings_status_retry_later">سرور تک رسائی نہیں ہو سکی۔ OpenCode اگلی بار کھلنے پر دوبارہ کوشش کرے گا۔</string>
-    <string name="push_settings_status_plugin_needed">اس سرور کو OpenCode Mobile اطلاعاتی پلگ اِن درکار ہے۔</string>
-    <string name="push_settings_status_plugin_needed_relay">یا، 2.4.3 سے نئے opencode پر، سرور پر OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s سیٹ کریں اور اسے دوبارہ شروع کریں۔</string>
-    <string name="push_settings_action_setup_plugin">سیٹ اپ کریں</string>
-    <string name="push_settings_status_plugin_installing">پلگ اِن لوڈ ہونے کا انتظار ہے…</string>
-    <string name="push_settings_status_using_plugin">OpenCode Mobile اطلاعاتی پلگ اِن استعمال ہو رہا ہے۔</string>
+    <string name="push_settings_status_update_server">اطلاعات حاصل کرنے کے لیے اس سرور پر opencode کو 2.4.5 یا اس سے نئے ورژن پر اپ ڈیٹ کریں۔</string>
     <string name="push_action_answer">جواب دیں</string>
     <string name="push_action_reply">جواب بھیجیں</string>
     <string name="push_action_failed">بھیجا نہیں جا سکا۔ دوبارہ کوشش کرنے کے لیے OpenCode کھولیں۔</string>

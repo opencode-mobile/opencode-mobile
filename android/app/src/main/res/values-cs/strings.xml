@@ -2117,11 +2117,7 @@
     <string name="push_settings_status_requires_v2">Vyžaduje opencode v2</string>
     <string name="push_settings_status_permission_denied">Oznámení pro OpenCode jsou vypnutá v nastavení systému.</string>
     <string name="push_settings_status_retry_later">Server není dostupný. OpenCode to zkusí znovu při příštím otevření.</string>
-    <string name="push_settings_status_plugin_needed">Tento server potřebuje plugin oznámení OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">Nebo v opencode novějším než 2.4.3 nastavte na serveru OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s a restartujte ho.</string>
-    <string name="push_settings_action_setup_plugin">Nastavit</string>
-    <string name="push_settings_status_plugin_installing">Čekání na načtení pluginu…</string>
-    <string name="push_settings_status_using_plugin">Používá se plugin oznámení OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">Chcete-li dostávat oznámení, aktualizujte opencode na tomto serveru na verzi 2.4.5 nebo novější.</string>
     <string name="push_action_answer">Odpovědět</string>
     <string name="push_action_reply">Odpovědět</string>
     <string name="push_action_failed">Odeslání se nezdařilo. Otevřete OpenCode a zkuste to znovu.</string>

@@ -1,8 +1,11 @@
 package dev.opencode.mobile.domain.push
 
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import kotlin.io.path.createTempDirectory
 
 class PushPendingDeletesTest {
     private val day = 24L * 60 * 60 * 1000
@@ -12,7 +15,7 @@ class PushPendingDeletesTest {
     fun keepsAtMostTheNewestEntries() {
         var list = PushPendingDeletes()
         repeat(PushPendingDeletes.MAX_COUNT + 5) { index ->
-            list = list.add("ref-$index", "profile", core = true, plugin = false, callbackExpiresAtMillis = null, now = now + index)
+            list = list.add("ref-$index", "profile", callbackExpiresAtMillis = null, now = now + index)
         }
         assertEquals(PushPendingDeletes.MAX_COUNT, list.entries.size)
         assertEquals("ref-5", list.entries.first().ref)
@@ -23,9 +26,9 @@ class PushPendingDeletesTest {
     fun expiresWithTheCallbackAndNeverLaterThanTheCap() {
         val list =
             PushPendingDeletes()
-                .add("short", "p", core = true, plugin = false, callbackExpiresAtMillis = now + 2 * day, now = now)
-                .add("unknown", "p", core = true, plugin = false, callbackExpiresAtMillis = null, now = now)
-                .add("long", "p", core = true, plugin = false, callbackExpiresAtMillis = now + 365 * day, now = now)
+                .add("short", "p", callbackExpiresAtMillis = now + 2 * day, now = now)
+                .add("unknown", "p", callbackExpiresAtMillis = null, now = now)
+                .add("long", "p", callbackExpiresAtMillis = now + 365 * day, now = now)
         assertEquals(now + 2 * day, list.entries.first { it.ref == "short" }.expiresAtMillis)
         assertEquals(now + PushPendingDeletes.DEFAULT_RETENTION_MS, list.entries.first { it.ref == "unknown" }.expiresAtMillis)
         assertEquals(now + PushPendingDeletes.MAX_RETENTION_MS, list.entries.first { it.ref == "long" }.expiresAtMillis)
@@ -34,20 +37,30 @@ class PushPendingDeletesTest {
     }
 
     @Test
-    fun anAlreadyExpiredCallbackOrNothingLeftIsNotListed() {
-        val list =
-            PushPendingDeletes()
-                .add("gone", "p", core = true, plugin = false, callbackExpiresAtMillis = now - 1, now = now)
-                .add("told", "p", core = false, plugin = false, callbackExpiresAtMillis = null, now = now)
+    fun anAlreadyExpiredCallbackIsNotListed() {
+        val list = PushPendingDeletes().add("gone", "p", callbackExpiresAtMillis = now - 1, now = now)
         assertTrue(list.entries.isEmpty())
     }
 
     @Test
-    fun confirmingOnePathKeepsTheOther() {
-        val list = PushPendingDeletes().add("ref", "p", core = true, plugin = true, callbackExpiresAtMillis = null, now = now)
-        val coreDone = list.confirmed("ref", core = true, plugin = false)
-        assertEquals(false, coreDone.entries.single().core)
-        assertEquals(true, coreDone.entries.single().plugin)
-        assertTrue(coreDone.confirmed("ref", core = false, plugin = true).entries.isEmpty())
+    fun confirmingRemovesTheEntry() {
+        val list =
+            PushPendingDeletes()
+                .add("ref", "p", callbackExpiresAtMillis = null, now = now)
+                .add("other", "p", callbackExpiresAtMillis = null, now = now)
+        assertEquals(listOf("other"), list.confirmed("ref").entries.map { it.ref })
     }
+
+    @Test
+    fun entriesSavedWithPerDestinationFlagsStillDecode() =
+        runTest {
+            val file = File(createTempDirectory().toFile(), "pending.json")
+            file.writeText(
+                """{"entries":[{"ref":"ref-1","profileId":"p","core":false,"plugin":true,""" +
+                    """"forgottenAtMillis":$now,"expiresAtMillis":${now + day}}]}""",
+            )
+            val entries = FilePushPendingDeleteStore(file).read().entries
+            assertEquals(listOf(PushPendingDeletes.Entry("ref-1", "p", now, now + day)), entries)
+            file.parentFile?.deleteRecursively()
+        }
 }

@@ -326157,390 +326157,6 @@
         }
       }
     },
-    "push.settings.action.setup_plugin" : {
-      "comment" : "Button that opens a session asking the agent to install the notifications plugin.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ያዋቅሩ"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إعداد"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quraşdır"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройване"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "সেট আপ করুন"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Postavi"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configura"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavit"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konfigurer"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einrichten"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ސެޓަޕް ކުރޭ"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "སྒྲིག་འཇུག་འབད།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ρύθμιση"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Up"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seadista"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "راه‌اندازی"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Määritä"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set upp"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurer"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הגדר"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सेट अप करें"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Postavi"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beállítás"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Կարգավորել"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siapkan"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setja upp"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configura"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "დაყენება"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "រៀបចំ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ຕັ້ງຄ່າ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nustatyti"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iestatīt"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Постави"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тохируулах"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sediakan"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "စနစ်ထည့်ရန်"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konfigurer"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सेटअप गर्नुहोस्"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instellen"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سیٹ اپ کرو"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skonfiguruj"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurează"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настроить"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "සකසන්න"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastaviť"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavi"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konfiguro"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подеси"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konfigurera"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Танзим кардан"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตั้งค่า"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sazla"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Налаштувати"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سیٹ اپ کریں"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sozlash"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiết lập"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
-          }
-        }
-      }
-    },
     "push.settings.level.everything" : {
       "comment" : "Notification level: all notifications.",
       "extractionState" : "manual",
@@ -329229,1158 +328845,6 @@
         }
       }
     },
-    "push.settings.status.plugin_installing" : {
-      "comment" : "Notifications setting note while the app waits for the newly installed plugin.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ተሰኪው እስኪጫን በመጠበቅ ላይ…"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "في انتظار تحميل المكوّن الإضافي…"
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plaginin yüklənməsi gözlənilir…"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изчакване на приставката да се зареди…"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "প্লাগইন লোড হওয়ার অপেক্ষায়…"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Čeka se da se dodatak učita…"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "S’està esperant que es carregui el connector…"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Čekání na načtení pluginu…"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Venter på, at plugin’et indlæses…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warte, bis das Plug-in geladen ist…"
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ޕްލަގިން ލޯޑުވަންދެން މަޑުކުރަނީ…"
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "པ་ལག་ཨིན་མངོན་གསལ་འབད་ནི་ལུ་བསྒུག་དོ…"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αναμονή για φόρτωση της προσθήκης…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the plugin to load…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esperando a que se cargue el plugin…"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ootan pistikprogrammi laadimist…"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "در انتظار بارگیری افزونه…"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odotetaan laajennuksen latautumista…"
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bíðar eftir, at íkoyslan verður løgd inn…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente du chargement du plugin…"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ממתין לטעינת התוסף…"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्लगइन लोड होने का इंतज़ार…"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Čeka se učitavanje dodatka…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Várakozás a bővítmény betöltésére…"
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Սպասում ենք պլագինի բեռնմանը…"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menunggu plugin dimuat…"
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bíður eftir að viðbótin hlaðist…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In attesa del caricamento del plugin…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プラグインの読み込みを待っています…"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ველოდებით დანამატის ჩატვირთვას…"
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "កំពុងរង់ចាំកម្មវិធីជំនួយផ្ទុក…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "플러그인 로드를 기다리는 중…"
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ກຳລັງລໍຖ້າປລັກອິນໂຫຼດ…"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laukiama, kol bus įkeltas papildinys…"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gaida spraudņa ielādi…"
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Се чека приклучокот да се вчита…"
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Залгаас ачаалагдахыг хүлээж байна…"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menunggu pemalam dimuatkan…"
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ပလပ်ဂင် ဖွင့်လာရန် စောင့်နေသည်…"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Venter på at programtillegget lastes inn…"
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "प्लगइन लोड हुन पर्खँदै…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wachten tot de plug-in is geladen…"
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "پلگ اِن دے لوڈ ہون دی اڈیک…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Czekanie na załadowanie wtyczki…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aguardando o plugin carregar…"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se așteaptă încărcarea pluginului…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ожидание загрузки плагина…"
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ප්ලගිනය පූරණය වන තෙක් රැඳී සිටිමින්…"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Čaká sa na načítanie doplnku…"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Čakanje na nalaganje vtičnika…"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Në pritje të ngarkimit të shtojcës…"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чека се да се додатак учита…"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Väntar på att tillägget ska läsas in…"
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Интизори боршавии плагин…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กำลังรอให้ปลั๊กอินโหลด…"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goşmaçanyň ýüklenmegine garaşylýar…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eklentinin yüklenmesi bekleniyor…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Очікування завантаження плагіна…"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "پلگ اِن لوڈ ہونے کا انتظار ہے…"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plagin yuklanishi kutilmoqda…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang chờ plugin tải…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待插件加载…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待外掛程式載入…"
-          }
-        }
-      }
-    },
-    "push.settings.status.plugin_needed" : {
-      "comment" : "Notifications setting note when the server's own push can't be used and the plugin isn't installed; shown with a Set Up button.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ይህ አገልጋይ የOpenCode Mobile ማሳወቂያዎች ተሰኪ ያስፈልገዋል።"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يحتاج هذا الخادم إلى مكوّن إشعارات OpenCode Mobile الإضافي."
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu serverə OpenCode Mobile bildiriş plagini lazımdır."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Този сървър се нуждае от приставката за известия на OpenCode Mobile."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এই সার্ভারে OpenCode Mobile বিজ্ঞপ্তি প্লাগইন দরকার।"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ovom serveru treba OpenCode Mobile dodatak za obavještenja."
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquest servidor necessita el connector de notificacions d’OpenCode Mobile."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento server potřebuje plugin oznámení OpenCode Mobile."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denne server skal bruge OpenCode Mobile-meddelelsesplugin’et."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Server benötigt das Benachrichtigungs-Plug-in von OpenCode Mobile."
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "މި ސަރވަރަށް OpenCode Mobile ގެ ނޮޓިފިކޭޝަން ޕްލަގިން ބޭނުންވޭ."
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "སར་བར་འདི་ལུ་ OpenCode Mobile བརྡ་བསྐུལ་གྱི་པ་ལག་ཨིན་དགོ།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αυτός ο διακομιστής χρειάζεται την προσθήκη ειδοποιήσεων του OpenCode Mobile."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This server needs the OpenCode Mobile notifications plugin."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este servidor necesita el plugin de notificaciones de OpenCode Mobile."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See server vajab OpenCode Mobile’i teavituste pistikprogrammi."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "این سرور به افزونه اعلان OpenCode Mobile نیاز دارد."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tämä palvelin tarvitsee OpenCode Mobilen ilmoituslaajennuksen."
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesin ambætarin tørvar fráboðanaríkoyksluna hjá OpenCode Mobile."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce serveur a besoin du plugin de notifications OpenCode Mobile."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "השרת הזה צריך את תוסף ההתראות של OpenCode Mobile."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस सर्वर को OpenCode Mobile सूचना प्लगइन की ज़रूरत है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ovom poslužitelju treba dodatak za obavijesti OpenCode Mobile."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ennek a kiszolgálónak szüksége van az OpenCode Mobile értesítési bővítményére."
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Այս սերվերին անհրաժեշտ է OpenCode Mobile ծանուցումների պլագինը։"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server ini memerlukan plugin notifikasi OpenCode Mobile."
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Þessi netþjónn þarf tilkynningaviðbót OpenCode Mobile."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo server richiede il plugin di notifiche di OpenCode Mobile."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このサーバーには OpenCode Mobile 通知プラグインが必要です。"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ამ სერვერს სჭირდება OpenCode Mobile-ის შეტყობინებების დანამატი."
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ម៉ាស៊ីនមេនេះត្រូវការកម្មវិធីជំនួយការជូនដំណឹង OpenCode Mobile។"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 서버에는 OpenCode Mobile 알림 플러그인이 필요해요."
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ເຊີບເວີນີ້ຕ້ອງການປລັກອິນການແຈ້ງເຕືອນ OpenCode Mobile."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šiam serveriui reikia OpenCode Mobile pranešimų papildinio."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šim serverim nepieciešams OpenCode Mobile paziņojumu spraudnis."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На овој сервер му треба приклучокот за известувања на OpenCode Mobile."
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Энэ серверт OpenCode Mobile мэдэгдлийн залгаас хэрэгтэй."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pelayan ini memerlukan pemalam notifikasi OpenCode Mobile."
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ဤဆာဗာသည် OpenCode Mobile အကြောင်းကြားချက် ပလပ်ဂင် လိုအပ်သည်။"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denne serveren trenger varselprogramtillegget for OpenCode Mobile."
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यो सर्भरलाई OpenCode Mobile सूचना प्लगइन चाहिन्छ।"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze server heeft de meldingsplug-in van OpenCode Mobile nodig."
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ایس سرور نوں OpenCode Mobile نوٹیفکیشن پلگ اِن دی لوڑ اے۔"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ten serwer potrzebuje wtyczki powiadomień OpenCode Mobile."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este servidor precisa do plugin de notificações do OpenCode Mobile."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acest server are nevoie de pluginul de notificări OpenCode Mobile."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этому серверу нужен плагин уведомлений OpenCode Mobile."
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "මෙම සේවාදායකයට OpenCode Mobile දැනුම්දීම් ප්ලගිනය අවශ්‍යයි."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tento server potrebuje doplnok upozornení OpenCode Mobile."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta strežnik potrebuje vtičnik za obvestila OpenCode Mobile."
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ky server ka nevojë për shtojcën e njoftimeve të OpenCode Mobile."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Овом серверу је потребан OpenCode Mobile додатак за обавештења."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den här servern behöver aviseringstillägget för OpenCode Mobile."
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ба ин сервер плагини огоҳиҳои OpenCode Mobile лозим аст."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เซิร์ฟเวอร์นี้ต้องใช้ปลั๊กอินการแจ้งเตือนของ OpenCode Mobile"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu serwere OpenCode Mobile bildiriş goşmaçasy gerek."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sunucunun OpenCode Mobile bildirim eklentisine ihtiyacı var."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цьому серверу потрібен плагін сповіщень OpenCode Mobile."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اس سرور کو OpenCode Mobile اطلاعاتی پلگ اِن درکار ہے۔"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu serverga OpenCode Mobile bildirishnoma plagini kerak."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Máy chủ này cần plugin thông báo của OpenCode Mobile."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此服务器需要 OpenCode Mobile 通知插件。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此伺服器需要 OpenCode Mobile 通知外掛程式。"
-          }
-        }
-      }
-    },
-    "push.settings.status.plugin_needed.relay" : {
-      "comment" : "Second line of the plugin note: the alternative to installing the plugin. The argument is this app's notification relay address, such as https://relay.example.com. Keep OPENCODE_EXPERIMENTAL_PUSH_RELAYS, opencode and 2.4.3 as written.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ወይም፣ ከ2.4.3 በኋላ ባለ opencode ላይ፣ በአገልጋዩ ላይ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ያዘጋጁ እና እንደገና ያስጀምሩት።"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أو، في opencode الأحدث من 2.4.3، اضبط OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ على الخادم ثم أعد تشغيله."
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Və ya 2.4.3-dən yeni opencode-da serverdə OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ təyin edin və onu yenidən başladın."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Или в opencode, по-нов от 2.4.3, задайте OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на сървъра и го рестартирайте."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অথবা, 2.4.3-এর চেয়ে নতুন opencode-এ সার্ভারে OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ সেট করুন এবং সেটি রিস্টার্ট করুন।"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ili, na opencode verziji novijoj od 2.4.3, postavi OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ na serveru i ponovo ga pokreni."
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O bé, amb opencode posterior a 2.4.3, defineix OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ al servidor i reinicia’l."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nebo v opencode novějším než 2.4.3 nastavte na serveru OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ a restartujte ho."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eller, med opencode nyere end 2.4.3, sæt OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på serveren, og genstart den."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oder setze bei opencode neuer als 2.4.3 auf dem Server OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ und starte ihn neu."
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ނުވަތަ، 2.4.3 އަށްވުރެ އާ opencode ގައި، ސަރވަރުގައި OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ސެޓް ކޮށް، އޭތި އަލުން ފަށާ."
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ཡང་ན་ opencode 2.4.3 ལས་གསརཔ་ནང་ སར་བར་གུ་ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ གཞི་སྒྲིག་འབད་ཞིནམ་ལས་ ལོག་སྟེ་འགོ་བཙུགས།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εναλλακτικά, σε opencode νεότερο από 2.4.3, ορίστε OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ στον διακομιστή και επανεκκινήστε τον."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or, on opencode newer than 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ on the server and restart it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O bien, con opencode posterior a 2.4.3, define OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ en el servidor y reinícialo."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Või, kui opencode on uuem kui 2.4.3, määra serveris OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ja taaskäivita see."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یا در opencode جدیدتر از 2.4.3، روی سرور OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ را تنظیم کنید و سرور را دوباره راه‌اندازی کنید."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tai jos opencode on uudempi kuin 2.4.3, aseta palvelimelle OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ja käynnistä se uudelleen."
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ella, við opencode nýggjari enn 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ á ambætaranum og byrja hann umaftur."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou, avec opencode plus récent que 2.4.3, définissez OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ sur le serveur et redémarrez-le."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לחלופין, ב-opencode חדש מ-2.4.3, הגדר בשרת OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ והפעל אותו מחדש."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "या, 2.4.3 से नए opencode पर, सर्वर पर OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ सेट करें और उसे रीस्टार्ट करें।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ili, na opencode verziji novijoj od 2.4.3, postavi OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ na poslužitelju i ponovno ga pokreni."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vagy 2.4.3-nál újabb opencode esetén állítsd be a kiszolgálón az OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ értéket, és indítsd újra."
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Կամ 2.4.3-ից նոր opencode-ում սերվերում սահմանեք OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ և վերագործարկեք այն։"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atau, di opencode yang lebih baru dari 2.4.3, atur OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ di server lalu mulai ulang server."
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eða, í opencode nýrra en 2.4.3, stilltu OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ á netþjóninum og endurræstu hann."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oppure, con opencode successivo alla 2.4.3, imposta OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ sul server e riavvialo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "または、2.4.3 より新しい opencode では、サーバーで OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ を設定して再起動してください。"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ან, 2.4.3-ზე ახალ opencode-ში, სერვერზე დააყენეთ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ და გადატვირთეთ ის."
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ឬ នៅលើ opencode ដែលថ្មីជាង 2.4.3 សូមកំណត់ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ នៅលើម៉ាស៊ីនមេ ហើយចាប់ផ្ដើមវាឡើងវិញ។"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "또는 2.4.3보다 최신인 opencode에서는 서버에 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@을(를) 설정하고 서버를 다시 시작하세요."
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ຫຼື, ໃນ opencode ທີ່ໃໝ່ກວ່າ 2.4.3, ຕັ້ງ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ໃນເຊີບເວີ ແລ້ວເລີ່ມມັນໃໝ່."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arba naujesnėje nei 2.4.3 opencode versijoje serveryje nustatykite OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ir paleiskite jį iš naujo."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vai arī opencode versijā, kas jaunāka par 2.4.3, iestati serverī OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ un restartē to."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Или, на opencode понов од 2.4.3, поставете OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на серверот и рестартирајте го."
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Эсвэл 2.4.3-аас шинэ opencode дээр сервер дээрээ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@-г тохируулаад дахин эхлүүлнэ үү."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atau, pada opencode yang lebih baharu daripada 2.4.3, tetapkan OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ pada pelayan dan mulakan semula pelayan."
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "သို့မဟုတ် 2.4.3 ထက်သစ်သော opencode တွင် ဆာဗာ၌ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ကို သတ်မှတ်ပြီး ပြန်စတင်ပါ။"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eller, med opencode nyere enn 2.4.3, sett OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på serveren og start den på nytt."
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वा, 2.4.3 भन्दा नयाँ opencode मा, सर्भरमा OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ सेट गर्नुहोस् र यसलाई पुनः सुरु गर्नुहोस्।"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Of stel bij opencode nieuwer dan 2.4.3 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ in op de server en start die opnieuw."
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یا، 2.4.3 توں نویں opencode اُتے، سرور اُتے OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ سیٹ کرو تے اوہنوں دوبارہ شروع کرو۔"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Albo w opencode nowszym niż 2.4.3 ustaw na serwerze OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ i uruchom go ponownie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou, no opencode mais recente que 2.4.3, defina OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ no servidor e reinicie-o."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sau, în opencode mai nou de 2.4.3, setează OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ pe server și repornește-l."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Или в opencode новее 2.4.3 задайте на сервере OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ и перезапустите его."
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "නැතහොත්, 2.4.3 ට වඩා අලුත් opencode හි, සේවාදායකයේ OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ සකසා එය නැවත ආරම්භ කරන්න."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alebo v opencode novšom ako 2.4.3 nastavte na serveri OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ a reštartujte ho."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ali pa v opencode, novejšem od 2.4.3, na strežniku nastavite OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ in ga znova zaženite."
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ose, në opencode më të ri se 2.4.3, vendos OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ në server dhe rinise."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Или, на opencode новијем од 2.4.3, подесите OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ на серверу и поново га покрените."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eller, med opencode nyare än 2.4.3, ange OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ på servern och starta om den."
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ё дар opencode-и навтар аз 2.4.3, дар сервер OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@-ро танзим кунед ва онро аз нав оғоз кунед."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หรือใน opencode ที่ใหม่กว่า 2.4.3 ให้ตั้งค่า OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ บนเซิร์ฟเวอร์แล้วรีสตาร์ต"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ýa-da 2.4.3-den täze opencode-da serwerde OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ belläň we ony täzeden başlatyň."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ya da 2.4.3'ten yeni opencode'da sunucuda OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ayarla ve sunucuyu yeniden başlat."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Або в opencode, новішому за 2.4.3, задайте на сервері OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ і перезапустіть його."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "یا، 2.4.3 سے نئے opencode پر، سرور پر OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ سیٹ کریں اور اسے دوبارہ شروع کریں۔"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yoki 2.4.3 dan yangi opencode’da serverda OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ ni sozlang va uni qayta ishga tushiring."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoặc, với opencode mới hơn 2.4.3, hãy đặt OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ trên máy chủ rồi khởi động lại máy chủ."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "或者，在高于 2.4.3 的 opencode 上，在服务器上设置 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ 并重启服务器。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "或者，在高於 2.4.3 的 opencode 上，於伺服器設定 OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%@ 並重新啟動伺服器。"
-          }
-        }
-      }
-    },
     "push.settings.status.requires_v2" : {
       "comment" : "Notifications setting note for a server on the older API.",
       "extractionState" : "manual",
@@ -331533,386 +329997,386 @@
         }
       }
     },
-    "push.settings.status.using_plugin" : {
-      "comment" : "Notifications setting note when this server sends notifications through the plugin.",
+    "push.settings.status.update_server" : {
+      "comment" : "Notifications setting note when the server's opencode is too old for notifications: it doesn't offer them or refuses this app's relay. Keep opencode and 2.4.5 as written.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "የOpenCode Mobile ማሳወቂያዎች ተሰኪን በመጠቀም ላይ።"
+            "value" : "ማሳወቂያዎችን ለማግኘት በዚህ አገልጋይ ላይ ያለውን opencode ወደ 2.4.5 ወይም ከዚያ በላይ ያዘምኑ።"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتم استخدام مكوّن إشعارات OpenCode Mobile الإضافي."
+            "value" : "حدّث opencode على هذا الخادم إلى الإصدار 2.4.5 أو أحدث لتلقي الإشعارات."
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile bildiriş plagini istifadə olunur."
+            "value" : "Bildirişlər almaq üçün bu serverdə opencode-u 2.4.5 və ya daha yeni versiyaya yeniləyin."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Използва се приставката за известия на OpenCode Mobile."
+            "value" : "За да получавате известия, обновете opencode на този сървър до версия 2.4.5 или по-нова."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile বিজ্ঞপ্তি প্লাগইন ব্যবহার করা হচ্ছে।"
+            "value" : "বিজ্ঞপ্তি পেতে এই সার্ভারে opencode 2.4.5 বা তার নতুন সংস্করণে আপডেট করুন।"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koristi se OpenCode Mobile dodatak za obavještenja."
+            "value" : "Da bi primao obavještenja, ažuriraj opencode na ovom serveru na verziju 2.4.5 ili noviju."
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S’utilitza el connector de notificacions d’OpenCode Mobile."
+            "value" : "Actualitza opencode en aquest servidor a la versió 2.4.5 o posterior per rebre notificacions."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Používá se plugin oznámení OpenCode Mobile."
+            "value" : "Chcete-li dostávat oznámení, aktualizujte opencode na tomto serveru na verzi 2.4.5 nebo novější."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bruger OpenCode Mobile-meddelelsesplugin’et."
+            "value" : "Opdater opencode på denne server til 2.4.5 eller nyere for at få meddelelser."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwendet das Benachrichtigungs-Plug-in von OpenCode Mobile."
+            "value" : "Aktualisiere opencode auf diesem Server auf 2.4.5 oder neuer, um Benachrichtigungen zu erhalten."
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile ގެ ނޮޓިފިކޭޝަން ޕްލަގިން ބޭނުންކުރަނީ."
+            "value" : "ނޮޓިފިކޭޝަންތައް ލިބޭނެ ގޮތަށް މި ސަރވަރުގައިވާ opencode، 2.4.5 ނުވަތަ އޭގެ ފަހުގެ ވަރޝަނަކަށް އަޕްޑޭޓް ކުރޭ."
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile བརྡ་བསྐུལ་གྱི་པ་ལག་ཨིན་ལག་ལེན་འཐབ་དོ།"
+            "value" : "བརྡ་བསྐུལ་ཚུ་ཐོབ་ནིའི་དོན་ལུ་ སར་བར་འདི་གུ་ཡོད་མི་ opencode འདི་ 2.4.5 ཡང་ན་ དེ་ལས་གསརཔ་ལུ་ དུས་མཐུན་བཟོ།"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Χρησιμοποιείται η προσθήκη ειδοποιήσεων του OpenCode Mobile."
+            "value" : "Για να λαμβάνετε ειδοποιήσεις, ενημερώστε το opencode σε αυτόν τον διακομιστή στην έκδοση 2.4.5 ή νεότερη."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using the OpenCode Mobile notifications plugin."
+            "value" : "Update opencode on this server to 2.4.5 or newer to get notifications."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usando el plugin de notificaciones de OpenCode Mobile."
+            "value" : "Actualiza opencode en este servidor a la versión 2.4.5 o posterior para recibir notificaciones."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kasutusel on OpenCode Mobile’i teavituste pistikprogramm."
+            "value" : "Teavituste saamiseks uuenda selle serveri opencode versioonile 2.4.5 või uuemale."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "با استفاده از افزونه اعلان OpenCode Mobile."
+            "value" : "برای دریافت اعلان‌ها، opencode را روی این سرور به نسخهٔ 2.4.5 یا جدیدتر به‌روزرسانی کنید."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Käytössä on OpenCode Mobilen ilmoituslaajennus."
+            "value" : "Päivitä tämän palvelimen opencode versioon 2.4.5 tai uudempaan, jotta saat ilmoituksia."
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nýtir fráboðanaríkoyksluna hjá OpenCode Mobile."
+            "value" : "Dagfør opencode á hesum ambætaranum til 2.4.5 ella nýggjari fyri at fáa fráboðanir."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilise le plugin de notifications OpenCode Mobile."
+            "value" : "Mettez à jour opencode sur ce serveur vers la version 2.4.5 ou ultérieure pour recevoir des notifications."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נעשה שימוש בתוסף ההתראות של OpenCode Mobile."
+            "value" : "כדי לקבל התראות, עדכן את opencode בשרת הזה לגרסה 2.4.5 ומעלה."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile सूचना प्लगइन का उपयोग हो रहा है।"
+            "value" : "सूचनाएँ पाने के लिए इस सर्वर पर opencode को 2.4.5 या नए संस्करण में अपडेट करें।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koristi se dodatak za obavijesti OpenCode Mobile."
+            "value" : "Da bi primao obavijesti, ažuriraj opencode na ovom poslužitelju na verziju 2.4.5 ili noviju."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az OpenCode Mobile értesítési bővítménye van használatban."
+            "value" : "Az értesítésekhez frissítsd az opencode-ot ezen a kiszolgálón 2.4.5-ös vagy újabb verzióra."
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Օգտագործվում է OpenCode Mobile ծանուցումների պլագինը։"
+            "value" : "Ծանուցումներ ստանալու համար թարմացրեք opencode-ը այս սերվերում մինչև 2.4.5 կամ ավելի նոր տարբերակ։"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menggunakan plugin notifikasi OpenCode Mobile."
+            "value" : "Perbarui opencode di server ini ke versi 2.4.5 atau yang lebih baru untuk menerima notifikasi."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notar tilkynningaviðbót OpenCode Mobile."
+            "value" : "Uppfærðu opencode á þessum netþjóni í 2.4.5 eða nýrra til að fá tilkynningar."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa il plugin di notifiche di OpenCode Mobile."
+            "value" : "Aggiorna opencode su questo server alla versione 2.4.5 o successiva per ricevere le notifiche."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile 通知プラグインを使用しています。"
+            "value" : "通知を受け取るには、このサーバーの opencode を 2.4.5 以降に更新してください。"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "გამოიყენება OpenCode Mobile-ის შეტყობინებების დანამატი."
+            "value" : "შეტყობინებების მისაღებად განაახლეთ opencode ამ სერვერზე 2.4.5 ან უფრო ახალ ვერსიამდე."
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "កំពុងប្រើកម្មវិធីជំនួយការជូនដំណឹង OpenCode Mobile។"
+            "value" : "ដើម្បីទទួលបានការជូនដំណឹង សូមធ្វើបច្ចុប្បន្នភាព opencode នៅលើម៉ាស៊ីនមេនេះទៅកំណែ 2.4.5 ឬថ្មីជាងនេះ។"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile 알림 플러그인을 사용 중이에요."
+            "value" : "알림을 받으려면 이 서버의 opencode를 2.4.5 이상으로 업데이트하세요."
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ກຳລັງໃຊ້ປລັກອິນການແຈ້ງເຕືອນ OpenCode Mobile."
+            "value" : "ອັບເດດ opencode ໃນເຊີບເວີນີ້ເປັນ 2.4.5 ຫຼື ໃໝ່ກວ່າ ເພື່ອຮັບການແຈ້ງເຕືອນ."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naudojamas OpenCode Mobile pranešimų papildinys."
+            "value" : "Kad gautumėte pranešimus, atnaujinkite opencode šiame serveryje į 2.4.5 ar naujesnę versiją."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiek izmantots OpenCode Mobile paziņojumu spraudnis."
+            "value" : "Lai saņemtu paziņojumus, atjaunini opencode šajā serverī uz versiju 2.4.5 vai jaunāku."
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Се користи приклучокот за известувања на OpenCode Mobile."
+            "value" : "За да добивате известувања, ажурирајте го opencode на овој сервер на верзија 2.4.5 или понова."
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile мэдэгдлийн залгаасыг ашиглаж байна."
+            "value" : "Мэдэгдэл авахын тулд энэ сервер дээрх opencode-ийг 2.4.5 буюу түүнээс шинэ хувилбар руу шинэчилнэ үү."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menggunakan pemalam notifikasi OpenCode Mobile."
+            "value" : "Kemas kini opencode pada pelayan ini kepada versi 2.4.5 atau lebih baharu untuk menerima notifikasi."
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile အကြောင်းကြားချက် ပလပ်ဂင်ကို အသုံးပြုနေသည်။"
+            "value" : "အကြောင်းကြားချက်များ ရရှိရန် ဤဆာဗာပေါ်ရှိ opencode ကို 2.4.5 သို့မဟုတ် ပိုသစ်သော ဗားရှင်းသို့ အပ်ဒိတ်လုပ်ပါ။"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bruker varselprogramtillegget for OpenCode Mobile."
+            "value" : "Oppdater opencode på denne serveren til 2.4.5 eller nyere for å få varsler."
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile सूचना प्लगइन प्रयोग हुँदैछ।"
+            "value" : "सूचनाहरू पाउन यो सर्भरमा opencode लाई 2.4.5 वा नयाँ संस्करणमा अपडेट गर्नुहोस्।"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De meldingsplug-in van OpenCode Mobile wordt gebruikt."
+            "value" : "Werk opencode op deze server bij naar 2.4.5 of nieuwer om meldingen te krijgen."
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile نوٹیفکیشن پلگ اِن ورتیا جا رہیا اے۔"
+            "value" : "نوٹیفکیشن لین لئی، ایس سرور اُتے opencode نوں 2.4.5 یا نویں ورژن تک اپ ڈیٹ کرو۔"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Używana jest wtyczka powiadomień OpenCode Mobile."
+            "value" : "Aby otrzymywać powiadomienia, zaktualizuj opencode na tym serwerze do wersji 2.4.5 lub nowszej."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usando o plugin de notificações do OpenCode Mobile."
+            "value" : "Atualize o opencode neste servidor para a versão 2.4.5 ou mais recente para receber notificações."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se folosește pluginul de notificări OpenCode Mobile."
+            "value" : "Actualizează opencode pe acest server la versiunea 2.4.5 sau mai nouă ca să primești notificări."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Используется плагин уведомлений OpenCode Mobile."
+            "value" : "Чтобы получать уведомления, обновите opencode на этом сервере до версии 2.4.5 или новее."
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile දැනුම්දීම් ප්ලගිනය භාවිත කරමින්."
+            "value" : "දැනුම්දීම් ලබා ගැනීමට මෙම සේවාදායකයේ opencode 2.4.5 හෝ ඊට නවතම අනුවාදයකට යාවත්කාලීන කරන්න."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Používa sa doplnok upozornení OpenCode Mobile."
+            "value" : "Ak chcete dostávať upozornenia, aktualizujte opencode na tomto serveri na verziu 2.4.5 alebo novšiu."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uporablja se vtičnik za obvestila OpenCode Mobile."
+            "value" : "Če želite prejemati obvestila, posodobite opencode na tem strežniku na različico 2.4.5 ali novejšo."
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Po përdoret shtojca e njoftimeve të OpenCode Mobile."
+            "value" : "Përditëso opencode në këtë server në versionin 2.4.5 ose më të ri për të marrë njoftime."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Користи се OpenCode Mobile додатак за обавештења."
+            "value" : "Да бисте добијали обавештења, ажурирајте opencode на овом серверу на верзију 2.4.5 или новију."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Använder aviseringstillägget för OpenCode Mobile."
+            "value" : "Uppdatera opencode på den här servern till 2.4.5 eller senare för att få aviseringar."
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Плагини огоҳиҳои OpenCode Mobile истифода мешавад."
+            "value" : "Барои гирифтани огоҳиҳо opencode-ро дар ин сервер то версияи 2.4.5 ё навтар навсозӣ кунед."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กำลังใช้ปลั๊กอินการแจ้งเตือนของ OpenCode Mobile"
+            "value" : "อัปเดต opencode บนเซิร์ฟเวอร์นี้เป็น 2.4.5 ขึ้นไปเพื่อรับการแจ้งเตือน"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile bildiriş goşmaçasy ulanylýar."
+            "value" : "Bildirişleri almak üçin bu serwerdäki opencode-y 2.4.5 ýa-da has täze wersiýa täzeläň."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile bildirim eklentisi kullanılıyor."
+            "value" : "Bildirim almak için bu sunucudaki opencode'u 2.4.5 veya daha yeni bir sürüme güncelle."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використовується плагін сповіщень OpenCode Mobile."
+            "value" : "Щоб отримувати сповіщення, оновіть opencode на цьому сервері до версії 2.4.5 або новішої."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile اطلاعاتی پلگ اِن استعمال ہو رہا ہے۔"
+            "value" : "اطلاعات حاصل کرنے کے لیے اس سرور پر opencode کو 2.4.5 یا اس سے نئے ورژن پر اپ ڈیٹ کریں۔"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenCode Mobile bildirishnoma plagini ishlatilmoqda."
+            "value" : "Bildirishnomalarni olish uchun bu serverdagi opencode’ni 2.4.5 yoki undan yangi versiyaga yangilang."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang dùng plugin thông báo của OpenCode Mobile."
+            "value" : "Hãy cập nhật opencode trên máy chủ này lên 2.4.5 trở lên để nhận thông báo."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在使用 OpenCode Mobile 通知插件。"
+            "value" : "请将此服务器上的 opencode 更新到 2.4.5 或更高版本以接收通知。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在使用 OpenCode Mobile 通知外掛程式。"
+            "value" : "請將此伺服器上的 opencode 更新至 2.4.5 或更新版本以接收通知。"
           }
         }
       }

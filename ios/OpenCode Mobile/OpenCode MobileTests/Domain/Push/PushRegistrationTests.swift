@@ -32,13 +32,6 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
     let serverPrivateKey = PushCrypto.newPrivateKey()
     private(set) var registrations: [PushDeviceRegistration] = []
     private(set) var removed: [String] = []
-    /// Plugin RPC: `info` answers when this is set.
-    var pluginInfoResult: Result<PushPluginInfo?, Error> = .success(nil)
-    var pluginRegisterError: Error?
-    let pluginPrivateKey = PushCrypto.newPrivateKey()
-    private(set) var pluginRegistrations: [PushDeviceRegistration] = []
-    private(set) var pluginRemoved: [String] = []
-    private(set) var pluginInfoCalls = 0
 
     func offersPush() async throws -> Bool { try offers.get() }
 
@@ -54,23 +47,6 @@ final class FakePushRemote: PushRemote, @unchecked Sendable {
     }
 
     func updateDevice(deviceID _: String, paused _: Bool?, level _: PushNotificationLevel?) async throws {}
-
-    func pluginInfo() async throws -> PushPluginInfo? {
-        lock.withLock { pluginInfoCalls += 1 }
-        return try pluginInfoResult.get()
-    }
-
-    func pluginRegisterDevice(_ registration: PushDeviceRegistration) async throws -> String {
-        lock.withLock { pluginRegistrations.append(registration) }
-        if let pluginRegisterError { throw pluginRegisterError }
-        return try PushCrypto.publicKeyBase64(privateKey: pluginPrivateKey)
-    }
-
-    func pluginRemoveDevice(deviceID: String) async throws {
-        lock.withLock { pluginRemoved.append(deviceID) }
-    }
-
-    func pluginUpdateDevice(deviceID _: String, paused _: Bool?, level _: PushNotificationLevel?) async throws {}
 }
 
 final class PushTestClock: @unchecked Sendable {
@@ -173,7 +149,7 @@ struct PushRegistrationTests {
     @Test func turningOn_mintsRegistersAndStoresTheSharedKey() async throws {
         let h = Harness()
         let outcome = await h.registration.setLevel(.needsMe, connection: Self.v2)
-        #expect(outcome == .registered(.needsMe, .core))
+        #expect(outcome == .registered(.needsMe))
         #expect(h.relay.calls.count == 1)
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(PushCrypto.isValidRef(record.ref))
@@ -218,7 +194,7 @@ struct PushRegistrationTests {
         _ = await h.registration.setLevel(.everything, connection: Self.v2)
         h.token.value = "fcm-token-2"
         let outcome = await h.registration.refresh(connection: Self.v2, tokenChanged: true)
-        #expect(outcome == .registered(.everything, .core))
+        #expect(outcome == .registered(.everything))
         #expect(h.relay.calls.count == 2)
         #expect(h.relay.calls[0].ref == h.relay.calls[1].ref)
     }
@@ -228,7 +204,7 @@ struct PushRegistrationTests {
         _ = await h.registration.setLevel(.everything, connection: Self.v2)
         #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == nil)
         h.clock.advance(days: 1)
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.everything, .core))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.everything))
         #expect(h.remote.registrations.count == 2)
     }
 
@@ -250,27 +226,39 @@ struct PushRegistrationTests {
         #expect(h.relay.calls.isEmpty)
     }
 
-    @Test func noCoreAndNoPlugin_needsThePluginAndMintsNothing() async throws {
+    @Test func pushNotOffered_needsAServerUpdateAndMintsNothing() async throws {
         let h = Harness()
         h.remote.offers = .success(false)
-        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .pluginNeeded)
+        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .serverUpdateNeeded)
         #expect(h.relay.calls.isEmpty)
-        #expect(h.remote.pluginRegistrations.isEmpty)
+        #expect(h.remote.registrations.isEmpty)
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(record.level == .everything)
         #expect(!record.accepted)
+        #expect(record.pendingReason == .serverUpdateNeeded)
+        #expect(h.keys.privateKey(ref: record.ref) == nil)
     }
 
-    @Test func relayRefusal_keepsTheChoiceForALaterRetry() async throws {
+    @Test func aDeviceRegister404_needsAServerUpdate() async throws {
+        let h = Harness()
+        h.remote.registerError = PushRemoteError.notOffered
+        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .serverUpdateNeeded)
+        #expect(h.store.record(profileID: "profile-1")?.pendingReason == .serverUpdateNeeded)
+    }
+
+    @Test func relayRefusal_needsAServerUpdateAndKeepsTheChoiceForALaterRetry() async throws {
         let h = Harness()
         h.remote.registerError = PushRemoteError.relayNotAllowed
-        #expect(await h.registration.setLevel(.needsMe, connection: Self.v2) == .pluginNeeded)
+        #expect(await h.registration.setLevel(.needsMe, connection: Self.v2) == .serverUpdateNeeded)
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(record.level == .needsMe)
         #expect(!record.accepted)
-        // The next foreground retries even within the day.
+        #expect(record.pendingReason == .serverUpdateNeeded)
+        // Keys and callback stay, so the retry after the server update mints nothing new.
+        #expect(h.keys.privateKey(ref: record.ref) != nil)
+        // The server is updated: the next foreground retries even within the day.
         h.remote.registerError = nil
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe, .core))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe))
         #expect(h.relay.calls.count == 1)
         #expect(h.store.record(profileID: "profile-1")?.accepted == true)
     }
@@ -302,7 +290,7 @@ struct PushRegistrationTests {
 
         // Back: the kept choice goes out, and nothing is deleted for the ref that never registered.
         h.remote.offers = .success(true)
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe, .core))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe))
         let record = try #require(h.store.record(profileID: "profile-1"))
         #expect(record.accepted)
         #expect(record.pendingReason == nil)
@@ -321,24 +309,9 @@ struct PushRegistrationTests {
         #expect(kept.level == .needsMe)
         #expect(!kept.accepted)
         h.remote.offers = .success(true)
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe, .core))
+        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe))
         #expect(h.remote.registrations.last?.deviceID == ref)
         #expect(h.remote.registrations.last?.level == .needsMe)
-    }
-
-    @Test func aKeptChoiceOnThePlugin_stillLeavesThePluginWhenCoreAccepts() async throws {
-        let h = Harness()
-        h.remote.registerError = PushRemoteError.relayNotAllowed
-        h.remote.pluginInfoResult = .success(PushPluginInfo(version: "1.0.0", protocolVersion: 1))
-        #expect(await h.registration.setLevel(.everything, connection: Self.v2) == .registered(.everything, .plugin))
-        let ref = try #require(h.store.record(profileID: "profile-1")?.ref)
-        h.remote.offers = .failure(URLError(.timedOut))
-        #expect(await h.registration.setLevel(.needsMe, connection: Self.v2) == .failed)
-        // Back, and core now takes the relay: the plugin's copy goes, so events arrive once.
-        h.remote.offers = .success(true)
-        h.remote.registerError = nil
-        #expect(await h.registration.refresh(connection: Self.v2, tokenChanged: false) == .registered(.needsMe, .core))
-        #expect(h.remote.pluginRemoved == [ref])
     }
 
     @Test func aFailedRefreshOfTheLevelTheServerHas_changesNothing() async throws {
@@ -352,17 +325,41 @@ struct PushRegistrationTests {
         #expect(record.pendingReason == nil)
     }
 
-    @Test func pluginNeeded_isTheReasonOfAKeptChoice() async throws {
-        let h = Harness()
-        h.remote.offers = .success(false)
-        _ = await h.registration.setLevel(.everything, connection: Self.v2)
-        #expect(h.store.record(profileID: "profile-1")?.pendingReason == .pluginNeeded)
-        // Records saved before the reason existed were all plugin-needed.
+    @Test func recordsWithoutAReason_waitForAServerUpdate() async throws {
+        // Records saved before the reason existed were all waiting on the server.
         let legacy = PushRegistrationRecord(profileID: "p", ref: PushCrypto.newRef(), level: .needsMe)
-        #expect(legacy.pendingReason == .pluginNeeded)
+        #expect(legacy.pendingReason == .serverUpdateNeeded)
         let data = try JSONEncoder().encode(legacy)
         let decoded = try JSONDecoder().decode(PushRegistrationRecord.self, from: data)
         #expect(decoded.failure == nil)
+    }
+
+    /// Records saved by earlier builds: a `path` key, and reasons since retired. They still
+    /// decode, and nothing else in the list is lost.
+    @Test func recordsFromEarlierBuilds_decode() throws {
+        let json = #"""
+        [
+          {"profileID":"a","ref":"ref-a","level":"everything","accepted":true,"platform":"ios","path":"plugin"},
+          {"profileID":"b","ref":"ref-b","level":"needsMe","accepted":false,"platform":"ios","path":"core","failure":"pluginNeeded"},
+          {"profileID":"c","ref":"ref-c","level":"needsMe","accepted":false,"platform":"ios","failure":"relayNotAllowed"},
+          {"profileID":"d","ref":"ref-d","level":"needsMe","accepted":false,"platform":"ios","failure":"failed"},
+          {"profileID":"e","ref":"ref-e","level":"needsMe","accepted":false,"platform":"ios","failure":"somethingNew"}
+        ]
+        """#
+        let defaults = try #require(UserDefaults(suiteName: "push-legacy-\(UUID().uuidString)"))
+        defaults.set(Data(json.utf8), forKey: "push_registrations_v1")
+        let records = UserDefaultsPushRegistrationStore(defaults: defaults).records()
+        #expect(records.map(\.profileID) == ["a", "b", "c", "d", "e"])
+        #expect(records.map(\.pendingReason) == [nil, .serverUpdateNeeded, .serverUpdateNeeded, .failed, .failed])
+        #expect(records[0].accepted)
+    }
+
+    @Test func tombstonesFromEarlierBuilds_decode() throws {
+        let json = #"""
+        {"entries":[{"ref":"ref-a","forgottenAt":1,"expiresAt":2,"pendingProfileID":"a","pendingPath":"plugin"}]}
+        """#
+        let tombstones = try JSONDecoder().decode(PushTombstones.self, from: Data(json.utf8))
+        #expect(tombstones.entries.map(\.pendingProfileID) == ["a"])
     }
 
     @Test func noRelay_isUnavailable() async {
@@ -630,9 +627,12 @@ struct PushHTTPTests {
         )
         PushStubURLProtocol.reset { _ in (400, #"{"error":"callbackURL must be a /v2/notify/ URL on a notification relay"}"#) }
         await #expect(throws: PushRemoteError.relayNotAllowed) { try await remote.registerDevice(registration) }
+        PushStubURLProtocol.reset { _ in (400, #"{"error":"Not allowed: not a notification relay"}"#) }
+        await #expect(throws: PushRemoteError.relayNotAllowed) { try await remote.registerDevice(registration) }
         PushStubURLProtocol.reset { _ in (400, #"{"error":"bad"}"#) }
         await #expect(throws: PushRemoteError.httpStatus(400)) { try await remote.registerDevice(registration) }
         PushStubURLProtocol.reset { _ in (404, "") }
+        await #expect(throws: PushRemoteError.notOffered) { try await remote.registerDevice(registration) }
         #expect(try await remote.offersPush() == false)
         PushStubURLProtocol.reset { _ in (200, #"{"settings":{},"devices":[],"sessions":[]}"#) }
         #expect(try await remote.offersPush() == true)

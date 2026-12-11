@@ -2013,11 +2013,7 @@
     <string name="push_settings_status_requires_v2">Requiere opencode v2</string>
     <string name="push_settings_status_permission_denied">Las notificaciones de OpenCode están desactivadas en los ajustes del sistema.</string>
     <string name="push_settings_status_retry_later">No se pudo conectar con el servidor. OpenCode lo volverá a intentar la próxima vez que se abra.</string>
-    <string name="push_settings_status_plugin_needed">Este servidor necesita el plugin de notificaciones de OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">O bien, con opencode posterior a 2.4.3, define OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s en el servidor y reinícialo.</string>
-    <string name="push_settings_action_setup_plugin">Configurar</string>
-    <string name="push_settings_status_plugin_installing">Esperando a que se cargue el plugin…</string>
-    <string name="push_settings_status_using_plugin">Usando el plugin de notificaciones de OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">Actualiza opencode en este servidor a la versión 2.4.5 o posterior para recibir notificaciones.</string>
     <string name="push_action_answer">Responder</string>
     <string name="push_action_reply">Responder</string>
     <string name="push_action_failed">No se pudo enviar. Abre OpenCode para volver a intentarlo.</string>

@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">Vajab opencode v2</string>
     <string name="push_settings_status_permission_denied">OpenCode’i teavitused on süsteemi seadetes välja lülitatud.</string>
     <string name="push_settings_status_retry_later">Serveriga ei saanud ühendust. OpenCode proovib järgmisel avamisel uuesti.</string>
-    <string name="push_settings_status_plugin_needed">See server vajab OpenCode Mobile’i teavituste pistikprogrammi.</string>
-    <string name="push_settings_status_plugin_needed_relay">Või, kui opencode on uuem kui 2.4.3, määra serveris OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s ja taaskäivita see.</string>
-    <string name="push_settings_action_setup_plugin">Seadista</string>
-    <string name="push_settings_status_plugin_installing">Ootan pistikprogrammi laadimist…</string>
-    <string name="push_settings_status_using_plugin">Kasutusel on OpenCode Mobile’i teavituste pistikprogramm.</string>
+    <string name="push_settings_status_update_server">Teavituste saamiseks uuenda selle serveri opencode versioonile 2.4.5 või uuemale.</string>
     <string name="push_action_answer">Vasta</string>
     <string name="push_action_reply">Vasta</string>
     <string name="push_action_failed">Saatmine ebaõnnestus. Ava OpenCode, et uuesti proovida.</string>

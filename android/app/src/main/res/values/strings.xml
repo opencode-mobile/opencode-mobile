@@ -2151,16 +2151,8 @@
     <string name="push_settings_status_permission_denied">Notifications are turned off for OpenCode in system settings.</string>
     <!-- Notifications setting note when the server couldn't be reached to save the choice; the choice stays selected and is sent again when the app next opens. Shown with a Retry button on Android. -->
     <string name="push_settings_status_retry_later">Couldn’t reach the server. OpenCode will try again the next time it opens.</string>
-    <!-- Notifications setting note when core push can't be used and the server has no notifications plugin; shown with a Set Up button. -->
-    <string name="push_settings_status_plugin_needed">This server needs the OpenCode Mobile notifications plugin.</string>
-    <!-- Second line of the plugin note: the alternative to installing the plugin. %1$s is this app's notification relay address, such as https://relay.example.com. Keep OPENCODE_EXPERIMENTAL_PUSH_RELAYS, opencode and 2.4.3 as written. -->
-    <string name="push_settings_status_plugin_needed_relay">Or, on opencode newer than 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s on the server and restart it.</string>
-    <!-- Button on the plugin-needed note: starts a session on the server that installs the plugin. -->
-    <string name="push_settings_action_setup_plugin">Set Up</string>
-    <!-- Notifications setting note after Set Up, while the app waits for the plugin to load on the server. -->
-    <string name="push_settings_status_plugin_installing">Waiting for the plugin to load…</string>
-    <!-- Notifications setting note when this phone is registered through the notifications plugin. -->
-    <string name="push_settings_status_using_plugin">Using the OpenCode Mobile notifications plugin.</string>
+    <!-- Notifications setting note when the server's opencode is too old for core push notifications; shown with a Retry button on Android. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_status_update_server">Update opencode on this server to 2.4.5 or newer to get notifications.</string>
     <!-- Notification button: approve this permission request and save its patterns for the project. -->
     <!-- Notification button that opens a text field to answer an agent's question. -->
     <string name="push_action_answer">Answer</string>

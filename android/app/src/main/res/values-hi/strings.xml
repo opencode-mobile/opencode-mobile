@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">opencode v2 आवश्यक है</string>
     <string name="push_settings_status_permission_denied">सिस्टम सेटिंग्स में OpenCode की सूचनाएँ बंद हैं।</string>
     <string name="push_settings_status_retry_later">सर्वर तक नहीं पहुँच सके। OpenCode अगली बार खुलने पर फिर से कोशिश करेगा।</string>
-    <string name="push_settings_status_plugin_needed">इस सर्वर को OpenCode Mobile सूचना प्लगइन की ज़रूरत है।</string>
-    <string name="push_settings_status_plugin_needed_relay">या, 2.4.3 से नए opencode पर, सर्वर पर OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s सेट करें और उसे रीस्टार्ट करें।</string>
-    <string name="push_settings_action_setup_plugin">सेट अप करें</string>
-    <string name="push_settings_status_plugin_installing">प्लगइन लोड होने का इंतज़ार…</string>
-    <string name="push_settings_status_using_plugin">OpenCode Mobile सूचना प्लगइन का उपयोग हो रहा है।</string>
+    <string name="push_settings_status_update_server">सूचनाएँ पाने के लिए इस सर्वर पर opencode को 2.4.5 या नए संस्करण में अपडेट करें।</string>
     <string name="push_action_answer">उत्तर दें</string>
     <string name="push_action_reply">जवाब दें</string>
     <string name="push_action_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए OpenCode खोलें।</string>

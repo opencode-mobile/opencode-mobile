@@ -1805,11 +1805,7 @@
     <string name="push_settings_status_requires_v2">Memerlukan opencode v2</string>
     <string name="push_settings_status_permission_denied">Notifikasi untuk OpenCode dinonaktifkan di pengaturan sistem.</string>
     <string name="push_settings_status_retry_later">Tidak dapat menjangkau server. OpenCode akan mencoba lagi saat dibuka berikutnya.</string>
-    <string name="push_settings_status_plugin_needed">Server ini memerlukan plugin notifikasi OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">Atau, di opencode yang lebih baru dari 2.4.3, atur OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s di server lalu mulai ulang server.</string>
-    <string name="push_settings_action_setup_plugin">Siapkan</string>
-    <string name="push_settings_status_plugin_installing">Menunggu plugin dimuat…</string>
-    <string name="push_settings_status_using_plugin">Menggunakan plugin notifikasi OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">Perbarui opencode di server ini ke versi 2.4.5 atau yang lebih baru untuk menerima notifikasi.</string>
     <string name="push_action_answer">Jawab</string>
     <string name="push_action_reply">Balas</string>
     <string name="push_action_failed">Tidak dapat mengirim. Buka OpenCode untuk mencoba lagi.</string>

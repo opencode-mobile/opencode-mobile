@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">opencode v2 ބޭނުންވޭ</string>
     <string name="push_settings_status_permission_denied">ސިސްޓަމް ސެޓިންގްސްގައި OpenCode ގެ ނޮޓިފިކޭޝަންތައް ނިވާލާފައިވޭ.</string>
     <string name="push_settings_status_retry_later">ސަރވަރަށް ގުޅޭކަށް ނުކެރުނު. OpenCode ދެން ހުޅުވާއިރު އަލުން މަސައްކަތް ކުރާނެ.</string>
-    <string name="push_settings_status_plugin_needed">މި ސަރވަރަށް OpenCode Mobile ގެ ނޮޓިފިކޭޝަން ޕްލަގިން ބޭނުންވޭ.</string>
-    <string name="push_settings_status_plugin_needed_relay">ނުވަތަ، 2.4.3 އަށްވުރެ އާ opencode ގައި، ސަރވަރުގައި OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s ސެޓް ކޮށް، އޭތި އަލުން ފަށާ.</string>
-    <string name="push_settings_action_setup_plugin">ސެޓަޕް ކުރޭ</string>
-    <string name="push_settings_status_plugin_installing">ޕްލަގިން ލޯޑުވަންދެން މަޑުކުރަނީ…</string>
-    <string name="push_settings_status_using_plugin">OpenCode Mobile ގެ ނޮޓިފިކޭޝަން ޕްލަގިން ބޭނުންކުރަނީ.</string>
+    <string name="push_settings_status_update_server">ނޮޓިފިކޭޝަންތައް ލިބޭނެ ގޮތަށް މި ސަރވަރުގައިވާ opencode، 2.4.5 ނުވަތަ އޭގެ ފަހުގެ ވަރޝަނަކަށް އަޕްޑޭޓް ކުރޭ.</string>
     <string name="push_action_answer">ޖަވާބު ދޭ</string>
     <string name="push_action_reply">ރިޕްލައި ކުރޭ</string>
     <string name="push_action_failed">ނުފޮނުވުނު. އަލުން ޖައްސަވާލުމަށް OpenCode ހުޅުވާ.</string>

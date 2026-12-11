@@ -1909,11 +1909,7 @@
     <string name="push_settings_status_requires_v2">Krefst opencode v2</string>
     <string name="push_settings_status_permission_denied">Slökkt er á tilkynningum fyrir OpenCode í kerfisstillingum.</string>
     <string name="push_settings_status_retry_later">Ekki náðist í netþjóninn. OpenCode reynir aftur næst þegar það er opnað.</string>
-    <string name="push_settings_status_plugin_needed">Þessi netþjónn þarf tilkynningaviðbót OpenCode Mobile.</string>
-    <string name="push_settings_status_plugin_needed_relay">Eða, í opencode nýrra en 2.4.3, stilltu OPENCODE_EXPERIMENTAL_PUSH_RELAYS=%1$s á netþjóninum og endurræstu hann.</string>
-    <string name="push_settings_action_setup_plugin">Setja upp</string>
-    <string name="push_settings_status_plugin_installing">Bíður eftir að viðbótin hlaðist…</string>
-    <string name="push_settings_status_using_plugin">Notar tilkynningaviðbót OpenCode Mobile.</string>
+    <string name="push_settings_status_update_server">Uppfærðu opencode á þessum netþjóni í 2.4.5 eða nýrra til að fá tilkynningar.</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
     <string name="push_action_failed">Ekki tókst að senda. Opnaðu OpenCode til að reyna aftur.</string>

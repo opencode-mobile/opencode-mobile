@@ -8,6 +8,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import kotlin.io.path.createTempDirectory
 
 class PushRegistrationTest {
     private val day = 24L * 60 * 60 * 1000
@@ -81,42 +83,6 @@ class PushRegistrationTest {
         }
 
         override suspend fun update(
-            deviceID: String,
-            paused: Boolean?,
-            level: PushLevel?,
-        ) = Unit
-
-        /** The plugin: loaded when true. */
-        var pluginLoaded = false
-        var pluginRemoveFailure: Exception? = null
-        val pluginRegistered = mutableListOf<Pair<String, PushDeviceRegistration>>()
-        val pluginRemoved = mutableListOf<String>()
-        val pluginKey: String
-        val pluginPrivate: ByteArray
-
-        init {
-            val pair = PushCrypto.generateKeyPair()
-            pluginPrivate = pair.privateKey
-            pluginKey = PushCrypto.encodeKey(pair.publicKey)
-        }
-
-        override suspend fun pluginInfo(): PushPluginInfo? = if (pluginLoaded) PushPluginInfo("1.0.0", 1) else null
-
-        override suspend fun pluginRegister(
-            deviceID: String,
-            registration: PushDeviceRegistration,
-        ): String {
-            if (!pluginLoaded) throw PushRemoteException(PushRemoteException.Reason.PluginMissing, 404)
-            pluginRegistered += deviceID to registration
-            return pluginKey
-        }
-
-        override suspend fun pluginRemove(deviceID: String) {
-            pluginRemoveFailure?.let { throw it }
-            pluginRemoved += deviceID
-        }
-
-        override suspend fun pluginUpdate(
             deviceID: String,
             paused: Boolean?,
             level: PushLevel?,
@@ -238,12 +204,12 @@ class PushRegistrationTest {
         runTest {
             val registration = registration()
             remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            // Without the plugin, a relay refusal asks for the plugin.
-            assertEquals(PushRegistrationOutcome.PluginNeeded, registration.setLevel(profile, PushLevel.NeedsMe))
+            // opencode before 2.4.5 refuses relays other than its own: the server needs an update.
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, registration.setLevel(profile, PushLevel.NeedsMe))
             val record = requireNotNull(store.records[profile])
             assertEquals(PushLevel.NeedsMe, record.desired)
             assertNull(record.accepted)
-            assertEquals(PushRegistrationOutcome.PluginNeeded.name, record.lastFailure)
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded.name, record.lastFailure)
             assertNotNull(record.callbackURL)
 
             remote.registerFailure = null
@@ -257,12 +223,28 @@ class PushRegistrationTest {
     @Test
     fun serversWithoutPushAreReported() =
         runTest {
+            // A v2 server without core push: no callback is minted for it.
             remote.availability = PushAvailability.NotOffered
-            assertEquals(PushRegistrationOutcome.PluginNeeded, registration().setLevel(profile, PushLevel.NeedsMe))
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, registration().setLevel(profile, PushLevel.NeedsMe))
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded.name, store.records[profile]?.lastFailure)
             remote.availability = PushAvailability.Unsupported
             assertEquals(PushRegistrationOutcome.Unsupported, registration().setLevel(profile, PushLevel.NeedsMe))
             assertTrue(relay.calls.isEmpty())
             assertTrue(remote.registered.isEmpty())
+        }
+
+    @Test
+    fun aDeviceRegisterThatAnswers404NeedsAServerUpdate() =
+        runTest {
+            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.NotOffered, 404)
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, registration().setLevel(profile, PushLevel.NeedsMe))
+        }
+
+    @Test
+    fun otherServerRefusalsAreFailures() =
+        runTest {
+            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.Rejected, 400)
+            assertEquals(PushRegistrationOutcome.Failed, registration().setLevel(profile, PushLevel.NeedsMe))
         }
 
     @Test
@@ -387,173 +369,6 @@ class PushRegistrationTest {
             assertNull(registration.profileIdForRef(PushCrypto.newRef()))
         }
 
-    // Paths: core first, then the notifications plugin.
-
-    @Test
-    fun coreIsPreferredAndRecordedAsThePath() =
-        runTest {
-            remote.pluginLoaded = true
-            assertEquals(PushRegistrationOutcome.Registered, registration().setLevel(profile, PushLevel.NeedsMe))
-            assertEquals(PushPath.Core, store.records[profile]?.registeredPath)
-            assertEquals(1, remote.registered.size)
-            assertTrue(remote.pluginRegistered.isEmpty())
-        }
-
-    @Test
-    fun aRelayRefusalFallsBackToThePluginWithTheSameCallbackAndKeys() =
-        runTest {
-            remote.pluginLoaded = true
-            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            assertEquals(PushRegistrationOutcome.Registered, registration().setLevel(profile, PushLevel.Everything))
-            val record = requireNotNull(store.records[profile])
-            assertEquals(PushPath.Plugin, record.registeredPath)
-            assertEquals(PushLevel.Everything, record.accepted)
-            val (deviceID, body) = remote.pluginRegistered.single()
-            assertEquals(record.ref, deviceID)
-            assertEquals(record.callbackURL, body.callbackURL)
-            assertEquals(PushLevel.Everything, body.level)
-            assertEquals(1, relay.calls.size)
-            // The shared key is the plugin's.
-            val pluginSide = PushCrypto.sharedKey(remote.pluginPrivate, body.publicKey, record.ref)
-            val box = PushCrypto.seal("{}", record.ref, pluginSide, ByteArray(12))
-            assertEquals("{}", PushCrypto.open(box, record.ref, requireNotNull(keys.sharedKey(record.ref))))
-        }
-
-    @Test
-    fun aServerWithoutCorePushUsesThePlugin() =
-        runTest {
-            remote.availability = PushAvailability.NotOffered
-            remote.pluginLoaded = true
-            assertEquals(PushRegistrationOutcome.Registered, registration().setLevel(profile, PushLevel.NeedsMe))
-            assertEquals(PushPath.Plugin, store.records[profile]?.registeredPath)
-            assertTrue(remote.registered.isEmpty())
-        }
-
-    @Test
-    fun withoutCorePushOrThePluginNothingIsMinted() =
-        runTest {
-            remote.availability = PushAvailability.NotOffered
-            assertEquals(PushRegistrationOutcome.PluginNeeded, registration().setLevel(profile, PushLevel.NeedsMe))
-            assertTrue(relay.calls.isEmpty())
-            assertEquals(false, registration().pluginAvailable(profile))
-            remote.pluginLoaded = true
-            assertEquals(true, registration().pluginAvailable(profile))
-        }
-
-    @Test
-    fun aPluginRegistrationMovesToCoreOnceCoreAcceptsThenLeavesThePlugin() =
-        runTest {
-            val registration = registration()
-            remote.pluginLoaded = true
-            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            registration.setLevel(profile, PushLevel.NeedsMe)
-            val ref = requireNotNull(store.records[profile]).ref
-
-            // A day later core accepts the relay.
-            remote.registerFailure = null
-            clock.now += day
-            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), registration.refreshAll())
-            val record = requireNotNull(store.records[profile])
-            assertEquals(PushPath.Core, record.registeredPath)
-            assertEquals(listOf(ref), remote.pluginRemoved)
-            assertEquals(false, record.pluginRemovalPending)
-            // Core's key now opens pushes.
-            val body = remote.registered.single().second
-            val coreSide = PushCrypto.sharedKey(remote.serverPrivate, body.publicKey, ref)
-            val box = PushCrypto.seal("{}", ref, coreSide, ByteArray(12))
-            assertEquals("{}", PushCrypto.open(box, ref, requireNotNull(keys.sharedKey(ref))))
-        }
-
-    @Test
-    fun aFailedPluginRemoveIsRetriedOnTheNextRefresh() =
-        runTest {
-            val registration = registration()
-            remote.pluginLoaded = true
-            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            registration.setLevel(profile, PushLevel.NeedsMe)
-            remote.registerFailure = null
-            remote.pluginRemoveFailure = PushRemoteException(PushRemoteException.Reason.Failed, 503)
-            clock.now += day
-            registration.refreshAll()
-            assertEquals(true, store.records[profile]?.pluginRemovalPending)
-
-            remote.pluginRemoveFailure = null
-            // Due at once, not a day later.
-            assertEquals(mapOf(profile to PushRegistrationOutcome.Registered), registration.refreshAll())
-            assertEquals(1, remote.pluginRemoved.size)
-            assertEquals(false, store.records[profile]?.pluginRemovalPending)
-        }
-
-    @Test
-    fun aPluginThatRefusesTheInputIsAFailure() =
-        runTest {
-            remote.availability = PushAvailability.NotOffered
-            remote.pluginLoaded = true
-            val registration =
-                PushRegistration(
-                    store = store,
-                    keyStore = keys,
-                    relay = relay,
-                    remotes =
-                        object : PushRemoteProvider {
-                            override suspend fun <T> withRemote(
-                                profileId: String,
-                                block: suspend (PushRemote) -> T,
-                            ): T? =
-                                block(
-                                    object : PushRemote by remote {
-                                        override suspend fun pluginRegister(
-                                            deviceID: String,
-                                            registration: PushDeviceRegistration,
-                                        ): String = throw PushRemoteException(PushRemoteException.Reason.Invalid, 400, "bad expiry")
-                                    },
-                                )
-                        },
-                    tokens = { token },
-                    clock = clock,
-                    deviceName = "Test phone",
-                )
-            assertEquals(PushRegistrationOutcome.Failed, registration.setLevel(profile, PushLevel.NeedsMe))
-        }
-
-    @Test
-    fun turningOffRemovesFromThePathThatIsRegistered() =
-        runTest {
-            val registration = registration()
-            remote.pluginLoaded = true
-            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            registration.setLevel(profile, PushLevel.NeedsMe)
-            val ref = requireNotNull(store.records[profile]).ref
-            registration.setLevel(profile, PushLevel.Off)
-            assertEquals(listOf(ref), remote.pluginRemoved)
-            assertTrue(remote.unregistered.isEmpty())
-
-            remote.registerFailure = null
-            registration.setLevel(profile, PushLevel.NeedsMe)
-            val coreRef = requireNotNull(store.records[profile]).ref
-            registration.forget(profile)
-            assertEquals(listOf(coreRef), remote.unregistered)
-            assertEquals(listOf(ref), remote.pluginRemoved)
-        }
-
-    @Test
-    fun aRecordWithoutAPathIsRemovedFromBoth() =
-        runTest {
-            val ref = PushCrypto.newRef()
-            store.put(
-                PushRegistrationRecord(
-                    profileId = profile,
-                    ref = ref,
-                    desiredLevel = PushLevel.NeedsMe.wireValue,
-                    acceptedLevel = PushLevel.NeedsMe.wireValue,
-                    callbackURL = "$origin/v2/notify/old",
-                ),
-            )
-            registration().setLevel(profile, PushLevel.Off)
-            assertEquals(listOf(ref), remote.unregistered)
-            assertEquals(listOf(ref), remote.pluginRemoved)
-        }
-
     // A choice made while the server is unreachable (#1176).
 
     @Test
@@ -589,8 +404,6 @@ class PushRegistrationTest {
             assertNull(keys.sharedKey(ref))
             val entry = pending.read().entries.single()
             assertEquals(ref, entry.ref)
-            assertTrue(entry.core)
-            assertFalse(entry.plugin)
 
             // Still unreachable: the entry waits.
             registration.retryPendingDeletes()
@@ -633,42 +446,48 @@ class PushRegistrationTest {
             assertTrue(pending.read().entries.isEmpty())
         }
 
+    // Data saved by older builds.
+
     @Test
-    fun aServerWithoutThePluginHasNothingToRemoveThere() =
+    fun oldLastFailureNamesMapToServerUpdateNeeded() {
+        for (name in listOf("PluginNeeded", "RelayNotAllowed", "NotOffered")) {
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, PushRegistrationOutcome.fromSaved(name))
+        }
+        assertEquals(PushRegistrationOutcome.Failed, PushRegistrationOutcome.fromSaved("Failed"))
+        assertNull(PushRegistrationOutcome.fromSaved(null))
+        assertNull(PushRegistrationOutcome.fromSaved("SomethingNew"))
+        val record = PushRegistrationRecord(profileId = profile, ref = "r", desiredLevel = "all", lastFailure = "PluginNeeded")
+        assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, record.lastFailureOutcome)
+    }
+
+    @Test
+    fun aRecordSavedWithAPathStillDecodesAndUnregistersFromCore() =
         runTest {
             val ref = PushCrypto.newRef()
-            store.put(
-                PushRegistrationRecord(
-                    profileId = profile,
-                    ref = ref,
-                    desiredLevel = PushLevel.NeedsMe.wireValue,
-                    acceptedLevel = PushLevel.NeedsMe.wireValue,
-                    callbackURL = "$origin/v2/notify/old",
-                ),
+            val file = File(createTempDirectory().toFile(), "push.json")
+            file.writeText(
+                """[{"profileId":"$profile","ref":"$ref","desiredLevel":"attention","acceptedLevel":"attention",""" +
+                    """"callbackURL":"$origin/v2/notify/old","lastFailure":"PluginNeeded","path":"plugin","pluginRemovalPending":true}]""",
             )
-            remote.pluginRemoveFailure = PushRemoteException(PushRemoteException.Reason.PluginMissing, 404)
-            registration().setLevel(profile, PushLevel.Off)
-            assertTrue(pending.read().entries.isEmpty())
-        }
+            val fileStore = FilePushRegistrationStore(file)
+            val record = requireNotNull(fileStore.get(profile))
+            assertEquals(ref, record.ref)
+            assertEquals(PushLevel.NeedsMe, record.accepted)
+            assertEquals(PushRegistrationOutcome.ServerUpdateNeeded, record.lastFailureOutcome)
 
-    @Test
-    fun aFailedPluginRemoveIsRetriedOnItsOwn() =
-        runTest {
-            val registration = registration()
-            remote.pluginLoaded = true
-            remote.registerFailure = PushRemoteException(PushRemoteException.Reason.RelayNotAllowed, 400)
-            registration.setLevel(profile, PushLevel.NeedsMe)
-            val ref = requireNotNull(store.records[profile]).ref
-            remote.pluginRemoveFailure = PushRemoteException(PushRemoteException.Reason.Failed, 503)
+            val registration =
+                PushRegistration(
+                    store = fileStore,
+                    keyStore = keys,
+                    relay = relay,
+                    remotes = remotes,
+                    tokens = { token },
+                    clock = clock,
+                    deviceName = "Test phone",
+                )
             registration.setLevel(profile, PushLevel.Off)
-            val entry = pending.read().entries.single()
-            assertFalse(entry.core)
-            assertTrue(entry.plugin)
-
-            remote.pluginRemoveFailure = null
-            registration.retryPendingDeletes()
-            assertEquals(listOf(ref), remote.pluginRemoved)
-            assertTrue(remote.unregistered.isEmpty())
-            assertTrue(pending.read().entries.isEmpty())
+            assertEquals(listOf(ref), remote.unregistered)
+            assertNull(fileStore.get(profile))
+            file.parentFile?.deleteRecursively()
         }
 }

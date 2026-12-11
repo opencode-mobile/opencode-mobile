@@ -49,11 +49,6 @@ struct PushNotificationsSection: View {
         if model.state.offersSystemSettings {
             return OpenCodeInlineNoticeAction(title: "dictation.action.open_settings", action: openSystemSettings)
         }
-        if model.state.offersPluginSetup {
-            return OpenCodeInlineNoticeAction(title: "push.settings.action.setup_plugin") {
-                Task { await model.setUpPlugin() }
-            }
-        }
         return nil
     }
 
@@ -101,26 +96,9 @@ struct PushNotificationsSection: View {
         case .none: nil
         case .unavailableInBuild: "push.settings.status.unavailable"
         case .requiresV2: "push.settings.status.requires_v2"
-        case .pluginNeeded: pluginNeeded(relayOrigin: state.relayOrigin)
-        case .pluginInstalling: "push.settings.status.plugin_installing"
-        case .usingPlugin: "push.settings.status.using_plugin"
+        case .serverUpdateNeeded: "push.settings.status.update_server"
         case .permissionDenied: "push.settings.status.permission_denied"
         case .failed: "push.settings.status.retry_later"
         }
-    }
-
-    /// The plugin note, and the alternative: the server owner allows this app's relay
-    /// (anomalyco/opencode#67567, after opencode 2.4.3).
-    static func pluginNeeded(relayOrigin: String?) -> OpenCodeText {
-        let needed = String(
-            localized: "push.settings.status.plugin_needed",
-            defaultValue: "This server needs the OpenCode Mobile notifications plugin."
-        )
-        guard let relayOrigin else { return .localized(needed) }
-        let relay = String(
-            localized: "push.settings.status.plugin_needed.relay",
-            defaultValue: "Or, on opencode newer than 2.4.3, set OPENCODE_EXPERIMENTAL_PUSH_RELAYS=\(relayOrigin) on the server and restart it."
-        )
-        return .localized(needed + "\n" + relay)
     }
 }
