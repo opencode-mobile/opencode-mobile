@@ -437,7 +437,7 @@ struct DefaultForegroundEventStreamTests {
     }
 
     /// Stream time for tests that sit in backoff or recheck windows.
-    private static let fastTime = StreamTime.compressed(20)
+    private static let fastTime = StreamTime.compressed(5)
 
     private struct StreamHarness {
         let stream: DefaultForegroundEventStream
