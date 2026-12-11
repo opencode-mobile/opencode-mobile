@@ -53,8 +53,17 @@ private val TextSizeTrackHeight = 2.dp
 private val TextSizeTickSize = 8.dp
 private val TextSizeThumbSize = 22.dp
 
+/** How an [OpenCodeTextSizeSlider] sits in its container. */
+enum class OpenCodeTextSizeSliderStyle {
+    /** Its own bordered card, for a screen's column of cards (Appearance). */
+    Card,
+
+    /** No card: a plain row whose container sets the inset, such as a bottom sheet (#1250). */
+    Plain,
+}
+
 /**
- * A card that picks one of [stepNames] as a text size (#1044): a title, the current step's
+ * A card (or with [OpenCodeTextSizeSliderStyle.Plain], a plain row) that picks one of [stepNames] as a text size (#1044): a title, the current step's
  * name on the right, and a stepped slider between a small and a large "A", with a tick at each
  * step and [defaultIndex] marked.
  */
@@ -70,6 +79,7 @@ fun OpenCodeTextSizeSlider(
     /** What the slider sizes, for screen readers, such as "Home list text size". */
     accessibilityLabel: String = title,
     enabled: Boolean = true,
+    style: OpenCodeTextSizeSliderStyle = OpenCodeTextSizeSliderStyle.Card,
 ) {
     require(stepNames.size >= 2) { "Text Size Slider needs at least two steps" }
     val lastIndex = stepNames.lastIndex
@@ -87,16 +97,20 @@ fun OpenCodeTextSizeSlider(
 
     Column(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .background(openCodeColor("surface-base"), TextSizeCardShape)
-                .border(1.dp, openCodeColor("border-weaker-base"), TextSizeCardShape)
-                .padding(
-                    start = TextSizeCardPaddingHorizontal,
-                    end = TextSizeCardPaddingHorizontal,
-                    top = TextSizeCardPaddingTop,
-                    bottom = TextSizeCardPaddingBottom,
-                ),
+            when (style) {
+                OpenCodeTextSizeSliderStyle.Card ->
+                    modifier
+                        .fillMaxWidth()
+                        .background(openCodeColor("surface-base"), TextSizeCardShape)
+                        .border(1.dp, openCodeColor("border-weaker-base"), TextSizeCardShape)
+                        .padding(
+                            start = TextSizeCardPaddingHorizontal,
+                            end = TextSizeCardPaddingHorizontal,
+                            top = TextSizeCardPaddingTop,
+                            bottom = TextSizeCardPaddingBottom,
+                        )
+                OpenCodeTextSizeSliderStyle.Plain -> modifier.fillMaxWidth()
+            },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},

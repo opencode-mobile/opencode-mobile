@@ -32,8 +32,8 @@ import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.SessionChatScreen
 import dev.opencode.mobile.ui.sessionchat.SessionChatTitleMenu
-import dev.opencode.mobile.ui.settings.settingsSubtitleRes
-import dev.opencode.mobile.ui.settings.settingsTitleRes
+import dev.opencode.mobile.ui.viewoptions.settingsSubtitleRes
+import dev.opencode.mobile.ui.viewoptions.settingsTitleRes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

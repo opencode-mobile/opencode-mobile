@@ -119,6 +119,7 @@ import dev.opencode.mobile.ui.sessionchat.SessionConnectionStatus
 import dev.opencode.mobile.ui.settings.RecentWindowPickerSheet
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
+import dev.opencode.mobile.ui.viewoptions.HomeViewOptionsSheet
 import dev.opencode.mobile.ui.worktrees.WorktreesTags
 import kotlinx.coroutines.delay
 
@@ -379,6 +380,7 @@ internal fun MainScreen(
     var homeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     // Saveable like the picker it mirrors, so a restored open picker never reads as idle Home.
     var projectPickerShown by rememberSaveable { mutableStateOf(false) }
+    var viewOptionsShown by rememberSaveable { mutableStateOf(false) }
 
     /** Height of Home's floating dock (Add project, New session); the snackbar sits above it. */
     var homeDockHeight by remember { mutableStateOf(0.dp) }
@@ -393,7 +395,8 @@ internal fun MainScreen(
             pendingOpenSession == null &&
             !homeMenuExpanded &&
             !search.state.open &&
-            !projectPickerShown
+            !projectPickerShown &&
+            !viewOptionsShown
     LaunchedEffect(homeIdle) { onHomeIdleChange(homeIdle) }
     // Counts only: the menu subtitle needs no session list.
     val loadedWorktrees =
@@ -470,6 +473,17 @@ internal fun MainScreen(
                             onWorktreesClick()
                         },
                         testTag = WorktreesTags.MENU_ENTRY,
+                    ),
+                    HomeMenu.viewOptionsEntry(
+                        title = stringResource(R.string.view_options_title),
+                        onClick = {
+                            homeMenuExpanded = false
+                            ProductAnalytics.logUserAction(
+                                screenId = ProductAnalytics.Screen.HOME,
+                                actionId = ProductAnalytics.Action.HOME_OPEN_VIEW_OPTIONS,
+                            )
+                            viewOptionsShown = true
+                        },
                     ),
                 ),
             settingsTitle = stringResource(R.string.common_settings),
@@ -723,6 +737,11 @@ internal fun MainScreen(
                     ),
         )
     }
+
+    HomeViewOptionsSheet(
+        visible = viewOptionsShown,
+        onDismiss = { viewOptionsShown = false },
+    )
 
     OpenCodeBottomSheet(
         visible = serversChrome.sheetVisible,

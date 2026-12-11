@@ -22,10 +22,10 @@ struct SettingsTextTests {
     }
 
     @Test func recentWindowHours_isSanitizedAndPlural() {
-        #expect(SettingsView.recentWindowHoursLabel(4).resolved == "4 hours")
+        #expect(RecentWindowLabel.long(4).resolved == "4 hours")
         // 1 is not an option and becomes the default.
-        #expect(SettingsView.recentWindowHoursLabel(1).resolved == "24 hours")
-        #expect(SettingsView.recentWindowHoursLabel(72).resolved == "3 days")
+        #expect(RecentWindowLabel.long(1).resolved == "24 hours")
+        #expect(RecentWindowLabel.long(72).resolved == "3 days")
     }
 
     @Test func presetText_keysMatchThemeAndBuiltInBlurbs() {

@@ -128,6 +128,7 @@ enum StoreScreenshotSeeder {
         AnalyticsConsentPreferences.shared.clear()
         AppOnboardingPreferences.shared.clear()
         PerformanceOverlayPreferences.shared.clear()
+        DeveloperToolsPreferences.shared.clear()
         SessionChatDisplayPreferences.shared.clear()
         SplitPanePreferences.shared.clear()
         FeatureFlags.shared.clearOverrides()

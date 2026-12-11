@@ -48,28 +48,47 @@ fun RecentWindowPickerSheet(
             onDismiss()
         },
     ) {
-        Text(
-            text = stringResource(R.string.settings_recent_window_message),
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-base"),
-            modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 8.dp),
+        RecentWindowOptions(
+            selectedHours = selectedHours,
+            analyticsScreenId = analyticsScreenId,
+            onSelect = { hours ->
+                onSelect(hours)
+                onDismiss()
+            },
         )
-        RecentWindow.OPTIONS_HOURS.forEach { hours ->
-            OpenCodeBottomSheetEntry(
-                title = recentWindowHoursLabel(hours).resolve(),
-                selected = hours == selectedHours,
-                modifier = Modifier.openCodeBottomSheetScrollTarget(hours),
-                onClick = {
-                    ProductAnalytics.logUserAction(
-                        screenId = analyticsScreenId,
-                        actionId = ProductAnalytics.Action.RECENT_WINDOW_SELECT_HOURS,
-                        parameters = mapOf(ProductAnalytics.Param.HOURS to hours.toString()),
-                    )
-                    onSelect(hours)
-                    onDismiss()
-                },
-            )
-        }
+    }
+}
+
+/**
+ * The Recent window picker's body: its note and one entry per option. Also a page of Home ›
+ * View options (#1250). Picking an option logs it under [analyticsScreenId] and calls [onSelect].
+ */
+@Composable
+internal fun RecentWindowOptions(
+    selectedHours: Int,
+    analyticsScreenId: String,
+    onSelect: (Int) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.settings_recent_window_message),
+        style = MaterialTheme.typography.bodySmall,
+        color = openCodeColor("text-base"),
+        modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 8.dp),
+    )
+    RecentWindow.OPTIONS_HOURS.forEach { hours ->
+        OpenCodeBottomSheetEntry(
+            title = recentWindowHoursLabel(hours).resolve(),
+            selected = hours == selectedHours,
+            modifier = Modifier.openCodeBottomSheetScrollTarget(hours),
+            onClick = {
+                ProductAnalytics.logUserAction(
+                    screenId = analyticsScreenId,
+                    actionId = ProductAnalytics.Action.RECENT_WINDOW_SELECT_HOURS,
+                    parameters = mapOf(ProductAnalytics.Param.HOURS to hours.toString()),
+                )
+                onSelect(hours)
+            },
+        )
     }
 }
 

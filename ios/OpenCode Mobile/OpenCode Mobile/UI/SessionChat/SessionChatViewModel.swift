@@ -1096,6 +1096,12 @@ final class SessionChatViewModel {
         composer.toggleFollowUp()
     }
 
+    /// View options changed the default Send while working mode: the open composer takes it.
+    func setFollowUpDelivery(_ mode: FollowUpDelivery) {
+        SessionChatDisplayPreferences.shared.setFollowUpDelivery(mode)
+        composer.applyFollowUpDelivery(mode)
+    }
+
     func steerPendingPrompt(_ id: String) {
         runPendingPromptAction(.steer, id: id, actionId: ProductAnalytics.Action.chatSteerPendingPrompt)
     }

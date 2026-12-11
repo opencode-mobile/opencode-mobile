@@ -61,9 +61,9 @@ import dev.opencode.mobile.domain.feedback.FeedbackScreen
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeStyle
-import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.platform.ExternalTarget
@@ -180,6 +180,7 @@ import dev.opencode.mobile.ui.push.PushOpenViewModel
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
 import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
+import dev.opencode.mobile.ui.settings.AboutScreen
 import dev.opencode.mobile.ui.settings.AppearanceSettingsScreen
 import dev.opencode.mobile.ui.settings.AppearanceSettingsViewModel
 import dev.opencode.mobile.ui.settings.DeveloperToolsScreen
@@ -189,14 +190,17 @@ import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
 import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
 import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
 import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
+import dev.opencode.mobile.ui.settings.PrivacySecurityScreen
 import dev.opencode.mobile.ui.settings.ServerNotificationsSection
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
 import dev.opencode.mobile.ui.settings.SettingsDetail
 import dev.opencode.mobile.ui.settings.SettingsScreen
 import dev.opencode.mobile.ui.settings.SettingsViewModel
+import dev.opencode.mobile.ui.settings.StorageScreen
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
+import dev.opencode.mobile.ui.settings.aboutVersionLabel
 import dev.opencode.mobile.ui.terminal.TerminalsCatalogScreen
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.whatsnew.WhatsNewHistoryViewModel
@@ -311,8 +315,13 @@ fun MainNavigation(appCovered: Boolean = false) {
             rootViewModel.consumePresentConnectionSetup()
         }
     }
-    val settingsDetailContent: @Composable (SettingsDetail, OpenCodeSplitPaneDetailControl?, () -> Unit) -> Unit =
-        { detail, detailControl, onNavigateBack ->
+    // Compact width: a Settings detail opened from another detail (About's Developer Tools) stacks.
+    val openStackedSettingsDetail: (SettingsDetail) -> Unit = { detail -> backStack.addRouteUnlessTop(detail.route) }
+    val settingsDetailContent:
+        @Composable (SettingsDetail, OpenCodeSplitPaneDetailControl?, (SettingsDetail) -> Unit, () -> Unit) -> Unit =
+        { detail, detailControl, openDetail, onNavigateBack ->
+            val detailPresentation =
+                if (detailControl != null) ProductAnalytics.Presentation.EMBEDDED else ProductAnalytics.Presentation.ROUTE
             when (detail) {
                 SettingsDetail.Servers -> {
                     LaunchedEffect(Unit) {
@@ -354,6 +363,8 @@ fun MainNavigation(appCovered: Boolean = false) {
                         appearanceViewModel.refresh()
                         onPauseOrDispose {}
                     }
+                    // The View options sheets set text sizes too, also beside this screen in the split view.
+                    LaunchedEffect(AppearancePreferences.textSizes) { appearanceViewModel.refresh() }
                     AppearanceSettingsScreen(
                         state = appearanceState,
                         onModeSelect = appearanceViewModel::selectMode,
@@ -428,6 +439,55 @@ fun MainNavigation(appCovered: Boolean = false) {
                         state = whatsNewHistoryState,
                         onNavigateBack = onNavigateBack,
                         detailControl = detailControl,
+                    )
+                }
+                SettingsDetail.PrivacySecurity -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_PRIVACY_SECURITY,
+                        presentation = detailPresentation,
+                    )
+                    val context = LocalContext.current
+                    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+                    PrivacySecurityScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        appLockEnabled = AppLockPreferences.enabled,
+                        // Re-checked on resume: the user may have just set a screen lock.
+                        appLockAvailable =
+                            remember(context, lifecycleState) {
+                                AppLockAvailability.canAuthenticate(context)
+                            },
+                        onAppLockEnabledChange = settingsViewModel::setAppLockEnabled,
+                        productAnalyticsConsented = AnalyticsConsentPreferences.productAnalyticsConsented,
+                        onProductAnalyticsConsentedChange = settingsViewModel::setProductAnalyticsConsented,
+                    )
+                }
+                SettingsDetail.Storage -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_STORAGE,
+                        presentation = detailPresentation,
+                    )
+                    StorageScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        sessionCacheSizeLabel = sessionCacheSizeLabel,
+                        onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
+                        onClearSessionCache = settingsViewModel::clearSessionCache,
+                        onClearData = settingsViewModel::clearAllData,
+                    )
+                }
+                SettingsDetail.About -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_ABOUT,
+                        presentation = detailPresentation,
+                    )
+                    val context = LocalContext.current
+                    val appVersion = remember(context) { AppVersion.from(context) }
+                    AboutScreen(
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                        versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
+                        onDeveloperToolsClick = { openDetail(SettingsDetail.DeveloperTools) },
                     )
                 }
                 // Each tool opens as a full-screen route, also on wide windows.
@@ -584,7 +644,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onAddServerClick = {
                                                         presentConnectionSetup(initialProfile = null, mode = ConnectionSetupMode.Add)
                                                     },
-                                                    onManageServersClick = { backStack.add(SettingsHome) },
+                                                    onManageServersClick = { backStack.addAll(manageServersRoutes(useSplitLayout)) },
                                                     selectedSessionId = if (useSplitLayout) paneSelection?.sessionId else null,
                                                     sessionKeyboardNavigationEnabled = useSplitLayout,
                                                     onHomeIdleChange = { homeContentIdle = it },
@@ -623,7 +683,6 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             }
                                             val context = LocalContext.current
                                             val appVersion = remember(context) { AppVersion.from(context) }
-                                            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
                                             val useSplitLayout = currentOpenCodeUsesSplitLayout()
                                             var settingsDetail by rememberSaveable { mutableStateOf(SettingsDetail.Servers) }
                                             val visibleSettingsDetail = settingsDetail
@@ -681,6 +740,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onAppearanceClick = {
                                                         openSettingsDetail(SettingsDetail.Appearance)
                                                     },
+                                                    onPrivacySecurityClick = {
+                                                        openSettingsDetail(SettingsDetail.PrivacySecurity)
+                                                    },
+                                                    onStorageClick = {
+                                                        openSettingsDetail(SettingsDetail.Storage)
+                                                    },
+                                                    onAboutClick = {
+                                                        openSettingsDetail(SettingsDetail.About)
+                                                    },
                                                     languageSummary = languageSummary,
                                                     onLanguageClick = {
                                                         openSettingsDetail(SettingsDetail.Language)
@@ -691,50 +759,12 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     whatsNewBadgePending = whatsNewBadgePending,
                                                     selectedDetail = if (useSplitLayout) visibleSettingsDetail else null,
                                                     serversSummary = serversSummary,
-                                                    onClearData = settingsViewModel::clearAllData,
-                                                    onClearSessionCache = settingsViewModel::clearSessionCache,
                                                     sessionCacheSizeLabel = sessionCacheSizeLabel,
                                                     onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
-                                                    version = appVersion.version,
-                                                    build = appVersion.build,
-                                                    hideUserDirectoryPrefix =
-                                                        HomeDisplayPreferences.hideUserDirectoryPrefix,
-                                                    onHideUserDirectoryPrefixChange =
-                                                        settingsViewModel::setHideUserDirectoryPrefix,
-                                                    showsWorktrees = HomeDisplayPreferences.showsWorktrees,
-                                                    onShowsWorktreesChange = settingsViewModel::setShowsWorktrees,
-                                                    sessionRowStyle = HomeDisplayPreferences.sessionRowStyle,
-                                                    onSessionRowStyleChange = settingsViewModel::setSessionRowStyle,
-                                                    homeStyle = HomeDisplayPreferences.homeStyle,
-                                                    onHomeStyleChange = settingsViewModel::setHomeStyle,
-                                                    recentWindowHours = HomeDisplayPreferences.recentWindowHours,
-                                                    onRecentWindowHoursChange =
-                                                        settingsViewModel::setRecentWindowHours,
-                                                    collapseConsecutiveToolCalls =
-                                                        SessionChatDisplayPreferences.collapseConsecutiveToolCalls,
-                                                    onCollapseConsecutiveToolCallsChange =
-                                                        settingsViewModel::setCollapseConsecutiveToolCalls,
-                                                    linkCards = SessionChatDisplayPreferences.linkCards,
-                                                    onLinkCardsChange = settingsViewModel::setLinkCards,
-                                                    timelineStyle = SessionChatDisplayPreferences.timelineStyle,
-                                                    onTimelineStyleChange = settingsViewModel::setTimelineStyle,
-                                                    followUpDelivery =
-                                                        SessionChatDisplayPreferences.followUpDelivery,
-                                                    onFollowUpDeliveryChange =
-                                                        settingsViewModel::setFollowUpDelivery,
+                                                    versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
                                                     supportsFollowUpDelivery =
                                                         settingsViewModel.supportsFollowUpDelivery(),
-                                                    productAnalyticsConsented =
-                                                        AnalyticsConsentPreferences.productAnalyticsConsented,
-                                                    onProductAnalyticsConsentedChange =
-                                                        settingsViewModel::setProductAnalyticsConsented,
-                                                    appLockEnabled = AppLockPreferences.enabled,
-                                                    // Re-checked on resume: the user may have just set a screen lock.
-                                                    appLockAvailable =
-                                                        remember(context, lifecycleState) {
-                                                            AppLockAvailability.canAuthenticate(context)
-                                                        },
-                                                    onAppLockEnabledChange = settingsViewModel::setAppLockEnabled,
+                                                    pinDeveloperTools = DeveloperToolsPreferences.pinInSettings,
                                                 )
                                             }
                                             if (useSplitLayout) {
@@ -746,7 +776,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             KeyboardShortcutAction.ToggleSidebar,
                                                             onShortcut = control.toggle,
                                                         )
-                                                        settingsDetailContent(visibleSettingsDetail, control) {}
+                                                        settingsDetailContent(visibleSettingsDetail, control, ::openSettingsDetail) {}
                                                     },
                                                 )
                                             } else {
@@ -756,14 +786,14 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<AppearanceHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.Appearance, null) {
+                                            settingsDetailContent(SettingsDetail.Appearance, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
                                     }
                                     entry<LanguageHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.Language, null) {
+                                            settingsDetailContent(SettingsDetail.Language, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -792,7 +822,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<ServersHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.Servers, null) {
+                                            settingsDetailContent(SettingsDetail.Servers, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -863,7 +893,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<DeveloperToolsHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.DeveloperTools, null) {
+                                            settingsDetailContent(SettingsDetail.DeveloperTools, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -875,14 +905,35 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     }
                                     entry<WhatsNewHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.WhatsNew, null) {
+                                            settingsDetailContent(SettingsDetail.WhatsNew, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<PrivacySecurityHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.PrivacySecurity, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<StorageHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Storage, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<AboutHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.About, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
                                     }
                                     entry<DiagnosticLogsHome> {
                                         RouteSurface {
-                                            settingsDetailContent(SettingsDetail.DiagnosticLogs, null) {
+                                            settingsDetailContent(SettingsDetail.DiagnosticLogs, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -1163,6 +1214,14 @@ private fun SessionOpenTarget.toSessionChatRoute(): SessionChat =
         optimisticNavigationInstanceId = optimisticNavigationInstanceId,
     )
 
+/**
+ * Routes Home's "Manage in Settings" pushes: Settings with Servers open (#1250). On compact width
+ * Servers stacks on Settings, so Back returns to the Settings root; the split view shows Servers
+ * as Settings' default detail.
+ */
+internal fun manageServersRoutes(useSplitLayout: Boolean): List<NavKey> =
+    if (useSplitLayout) listOf(SettingsHome) else listOf(SettingsHome, ServersHome)
+
 /** Stacked route that shows a Settings detail on compact width. */
 private val SettingsDetail.route: NavKey
     get() =
@@ -1173,6 +1232,9 @@ private val SettingsDetail.route: NavKey
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome
             SettingsDetail.DeveloperTools -> DeveloperToolsHome
             SettingsDetail.WhatsNew -> WhatsNewHome
+            SettingsDetail.PrivacySecurity -> PrivacySecurityHome
+            SettingsDetail.Storage -> StorageHome
+            SettingsDetail.About -> AboutHome
         }
 
 /**

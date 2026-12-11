@@ -1061,6 +1061,13 @@ final class SessionChatComposer {
         schedulePersistDraft()
     }
 
+    /// The default mode changed in View options; no snackbar, unlike the long-press switch.
+    func applyFollowUpDelivery(_ mode: FollowUpDelivery) {
+        guard state.composer.followUpDelivery != mode else { return }
+        state.composer.followUpDelivery = mode
+        notifyChange()
+    }
+
     @discardableResult
     func toggleFollowUp() -> FollowUpDelivery {
         let next = state.composer.followUpDelivery.toggled

@@ -4,6 +4,10 @@ import SwiftUI
 struct ProjectListHomeView: View {
     @State private var viewModel: ProjectListHomeViewModel
     @State private var showSettings = false
+    /// Sub-screen Settings opens on: Servers from the servers sheet's "Manage in Settings".
+    @State private var settingsInitialDetail: SettingsDetail?
+    /// Home's View options sheet (#1250), from the ⋯ menu.
+    @State private var showViewOptions = false
     @State private var homeMenuPresented = false
     /// Home's stack as typed routes, so a layout flip can find the open session.
     /// The `NavigationStack` itself binds a type-erased `NavigationPath`: a typed
@@ -119,7 +123,8 @@ struct ProjectListHomeView: View {
                             mode: .edit
                         )
                     },
-                    serversRefreshToken: serversRefreshToken
+                    serversRefreshToken: serversRefreshToken,
+                    initialDetail: settingsInitialDetail
                 )
             }
             .navigationDestination(for: HomeRoute.self) { route in
@@ -243,6 +248,7 @@ struct ProjectListHomeView: View {
                     viewModel.onHomeRevealed()
                 }
             }
+            .homeViewOptionsSheet(isPresented: $showViewOptions)
             .openCodeBottomSheet(
                 isPresented: addProjectPresentedBinding,
                 title: "add_project.title",
@@ -369,6 +375,7 @@ struct ProjectListHomeView: View {
                     }
                     OpenCodeButton(variant: .fullWidthText(title: "home.servers_sheet.manage"), contrast: .low) {
                         viewModel.dismissServersSheet()
+                        settingsInitialDetail = .servers
                         showSettings = true
                     }
                 }
@@ -663,6 +670,8 @@ struct ProjectListHomeView: View {
               !presentConnectionSetupOnAppear,
               !homeMenuPresented,
               !showProjectPicker,
+              !showViewOptions,
+              !showRecentWindowPicker,
               !sessionSearch.isPresented,
               !viewModel.uiState.addProject.isPresented,
               !viewModel.uiState.servers.sheetVisible,
@@ -1137,7 +1146,17 @@ struct ProjectListHomeView: View {
             actionId: ProductAnalytics.Action.homeOpenSettings
         )
         homeMenuPresented = false
+        settingsInitialDetail = nil
         showSettings = true
+    }
+
+    private func openViewOptions() {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.home,
+            actionId: ProductAnalytics.Action.homeOpenViewOptions
+        )
+        homeMenuPresented = false
+        showViewOptions = true
     }
 
     private func selectProjectFromKeyboard(_ index: Int) {
@@ -1250,7 +1269,8 @@ struct ProjectListHomeView: View {
             ),
         ] : []
         return HomeMenu.entries(
-            features: search + [archivedMenuEntry, worktreesMenuEntry].compactMap { $0 },
+            features: search + [archivedMenuEntry, worktreesMenuEntry].compactMap { $0 }
+                + [HomeMenu.viewOptionsEntry(action: openViewOptions)],
             openSettings: openSettings
         )
     }

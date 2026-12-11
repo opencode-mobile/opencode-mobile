@@ -10,6 +10,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 object HomeMenu {
     const val SETTINGS_TEST_TAG = "homeMenuSettings"
     const val ARCHIVED_SESSIONS_TEST_TAG = "homeMenuArchivedSessions"
+    const val VIEW_OPTIONS_TEST_TAG = "homeMenuViewOptions"
 
     fun entries(
         features: List<OpenCodeOverflowMenuEntry>,
@@ -24,4 +25,16 @@ object HomeMenu {
                 testTag = SETTINGS_TEST_TAG,
                 dividerAbove = features.isNotEmpty(),
             )
+
+    /** View options (#1250): the last feature entry, after Worktrees. */
+    fun viewOptionsEntry(
+        title: String,
+        onClick: () -> Unit,
+    ): OpenCodeOverflowMenuEntry =
+        OpenCodeOverflowMenuEntry(
+            title = title,
+            icon = OpenCodeIcons.Widgets,
+            onClick = onClick,
+            testTag = VIEW_OPTIONS_TEST_TAG,
+        )
 }

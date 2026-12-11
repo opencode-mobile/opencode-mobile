@@ -29,6 +29,8 @@ struct SessionChatView: View {
     @State private var changesTarget: ChangesNavigationTarget?
     @State private var menuExpanded = false
     @State private var showDeleteConfirmation = false
+    /// Session Chat's View options sheet (#1250), from the ⋯ menu.
+    @State private var showViewOptions = false
     /// Report-a-problem sheet (#721); set to open it.
     @State private var feedbackModel: FeedbackViewModel?
     @State private var messageActionsTarget: SessionChatMessageActionsTarget?
@@ -711,6 +713,11 @@ struct SessionChatView: View {
             .onChange(of: viewSheetOpen, initial: true) { _, open in
                 viewModel.setScreenSheetOpen(open)
             }
+            .sessionChatViewOptionsSheet(
+                isPresented: $showViewOptions,
+                supportsFollowUpDelivery: viewModel.uiState.composer.supportsFollowUpDelivery,
+                onFollowUpDelivery: { viewModel.setFollowUpDelivery($0) }
+            )
             .sessionChatMessageActionsSheet(
                 target: $messageActionsTarget,
                 selectTextTarget: $selectTextTarget,
@@ -1327,6 +1334,7 @@ struct SessionChatView: View {
             || showAttachmentSources
             || activePicker != nil
             || showDeleteConfirmation
+            || showViewOptions
     }
 
     /// Restarts output reading when the open shell or the app's activity changes.
@@ -1634,6 +1642,8 @@ struct SessionChatView: View {
         )
     }
 
+    static let viewOptionsMenuEntryID = "sessionMenuViewOptions"
+
     private var sessionOverflowMenuEntries: [OpenCodeOverflowMenuEntry] {
         if isDraft {
             return [
@@ -1748,6 +1758,19 @@ struct SessionChatView: View {
                 )
             )
         }
+        entries.append(
+            OpenCodeOverflowMenuEntry(
+                id: Self.viewOptionsMenuEntryID,
+                title: "view_options.title",
+                icon: .list,
+                accessibilityIdentifier: Self.viewOptionsMenuEntryID,
+                action: {
+                    logOverflowAction(ProductAnalytics.Action.chatOpenViewOptions)
+                    menuExpanded = false
+                    showViewOptions = true
+                }
+            )
+        )
         entries.append(
             OpenCodeOverflowMenuEntry(
                 title: "session_chat.menu.report_problem",

@@ -6,7 +6,7 @@ import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineState
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineStyleOption
-import dev.opencode.mobile.ui.settings.settingsTitleRes
+import dev.opencode.mobile.ui.viewoptions.settingsTitleRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

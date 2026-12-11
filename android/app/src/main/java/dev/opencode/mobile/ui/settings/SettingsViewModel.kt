@@ -16,6 +16,7 @@ import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.preferences.HomeStyle
@@ -101,6 +102,7 @@ class SettingsViewModel
                 AppLockPreferences.clear()
                 AppOnboardingPreferences.clear()
                 PerformanceOverlayPreferences.clear()
+                DeveloperToolsPreferences.clear()
                 SessionChatDisplayPreferences.clear()
                 // A wipe is a fresh install: settle the timeline and the Recents promo now, so the
                 // update-only picker never shows and the promo waits for Home to load again.

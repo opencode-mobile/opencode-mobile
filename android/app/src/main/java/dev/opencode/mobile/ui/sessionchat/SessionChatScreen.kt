@@ -188,6 +188,7 @@ import dev.opencode.mobile.ui.sessionchat.view.toRoute
 import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.rememberUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
+import dev.opencode.mobile.ui.viewoptions.SessionChatViewOptionsSheet
 import dev.opencode.mobile.ui.worktree.NewWorktreeRow
 import dev.opencode.mobile.ui.worktree.WorktreeCreateFormActions
 import dev.opencode.mobile.ui.worktree.WorktreeCreateFormBody
@@ -342,6 +343,7 @@ private fun SessionChatScreenBody(
     var toolDetailTarget by remember { mutableStateOf<SessionChatToolDetailTarget?>(null) }
     var showSessionTodosSheet by rememberSaveable { mutableStateOf(false) }
     var showSubagentsSheet by rememberSaveable { mutableStateOf(false) }
+    var showViewOptionsSheet by rememberSaveable { mutableStateOf(false) }
     var holdingFinishedTodos by remember { mutableStateOf(false) }
     var sawUnfinishedTodos by remember { mutableStateOf(false) }
     var composerOverlayHeightPx by remember { mutableStateOf(0) }
@@ -969,6 +971,18 @@ private fun SessionChatScreenBody(
                                 ),
                             )
                         }
+                        add(
+                            OpenCodeOverflowMenuEntry(
+                                title = stringResource(R.string.view_options_title),
+                                icon = OpenCodeIcons.Widgets,
+                                testTag = SESSION_MENU_VIEW_OPTIONS_TEST_TAG,
+                                onClick = {
+                                    logChatAction(ProductAnalytics.Action.CHAT_OPEN_VIEW_OPTIONS)
+                                    menuExpanded = false
+                                    showViewOptionsSheet = true
+                                },
+                            ),
+                        )
                         add(
                             OpenCodeOverflowMenuEntry(
                                 title = stringResource(R.string.session_chat_menu_report_problem),
@@ -1845,12 +1859,18 @@ private fun SessionChatScreenBody(
                 uiState.presentedThought != null ||
                 showSessionTodosSheet ||
                 showSubagentsSheet ||
+                showViewOptionsSheet ||
                 uiState.shellOutput != null ||
                 uiState.goal?.sheetOpen == true ||
                 showAttachmentSource ||
                 activePicker != null ||
                 showDeleteConfirmation
         LaunchedEffect(screenSheetOpen) { viewModel.setScreenSheetOpen(screenSheetOpen) }
+        SessionChatViewOptionsSheet(
+            visible = showViewOptionsSheet,
+            supportsFollowUpDelivery = uiState.composer.supportsFollowUpDelivery,
+            onDismiss = { showViewOptionsSheet = false },
+        )
         SessionChatTimelineStylePickerSheet(
             visible = uiState.timelineStylePickerVisible && !screenSheetOpen,
             options = uiState.timelineStylePickerOptions,
@@ -2149,6 +2169,9 @@ private fun logChatAction(actionId: String) {
         actionId = actionId,
     )
 }
+
+/** Session Chat ⋯ menu's View options entry (#1250). */
+internal const val SESSION_MENU_VIEW_OPTIONS_TEST_TAG = "sessionMenuViewOptions"
 
 private fun logOverflowAction(actionId: String) {
     ProductAnalytics.logUserAction(

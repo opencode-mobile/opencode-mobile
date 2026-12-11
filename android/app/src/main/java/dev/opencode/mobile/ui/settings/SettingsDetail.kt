@@ -8,4 +8,7 @@ enum class SettingsDetail {
     DiagnosticLogs,
     DeveloperTools,
     WhatsNew,
+    PrivacySecurity,
+    Storage,
+    About,
 }
