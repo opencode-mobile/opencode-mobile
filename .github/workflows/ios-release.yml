@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "App Store marketing version: MAJOR.MINOR.PATCH. Leave empty to use ios/VERSION (or the repo VERSION file when it is absent)."
+        description: "App Store marketing version: MAJOR.MINOR.PATCH. Leave empty to use the repo VERSION file."
         required: false
         type: string
       verify_crashlytics:

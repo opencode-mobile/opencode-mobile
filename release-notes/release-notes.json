@@ -2,12 +2,204 @@
   "releases": [
     {
       "android": {
-        "version": "1.5.4",
+        "version": "1.6.0",
         "released": null
       },
       "ios": {
-        "version": "1.4.4",
+        "version": "1.6.0",
         "released": null
+      },
+      "items": [
+        {
+          "kind": "new",
+          "icon": "phone",
+          "title": "Push notifications",
+          "body": "Get a notification when a session finishes or needs your input. Pick a level per server in Edit Server → Notifications, and tap a notification to open its session, even on another server. Needs opencode 2.4.5 or newer.",
+          "prs": [
+            1173,
+            1175,
+            1177,
+            1244,
+            1249,
+            1269
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "time",
+          "title": "Recents Home",
+          "body": "A new Home style that lists only what’s recent: sessions from the last few hours, plus anything running or waiting on you. Swipe a session out when you’re done with it, and open All sessions to search the rest.",
+          "prs": [
+            1221,
+            1245,
+            1261,
+            1266
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "folder",
+          "title": "Copy, share and save files",
+          "body": "The File Viewer menu can copy a file’s contents, share the file, or save it to your device.",
+          "prs": [
+            1204
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "terminal",
+          "title": "Paste in the terminal",
+          "body": "Paste the clipboard into the terminal from its top bar. Multi-line text lands on the prompt for you to review.",
+          "prs": [
+            1197
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "note",
+          "title": "Link Cards",
+          "body": "Turn on Link Cards in Session Chat’s View options to end each message with a card for every web link in it.",
+          "prs": [
+            1235
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "View options",
+          "body": "Home and Session Chat each have a View options sheet in their ⋯ menu for style, rows and text size. Settings is shorter, with new Privacy & security, Storage and About pages.",
+          "prs": [
+            1256
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "server",
+          "title": "Smoother server switch",
+          "body": "Switching servers crossfades Home straight to the next server’s list, with no in-between states.",
+          "prs": [
+            1262,
+            1271
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Faster session loading",
+          "body": "Sessions load as soon as the server is reachable instead of waiting for every live stream, and the model shows sooner in Session Chat.",
+          "prs": [
+            1264,
+            1237
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "mic",
+          "title": "Dictation keeps listening",
+          "body": "Dictation no longer stops and restarts when you pause, so words right after a pause are not lost.",
+          "prs": [
+            1234
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "Sheets animate in",
+          "body": "Bottom sheets slide in when they open instead of appearing at once.",
+          "prs": [
+            1233
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Message alignment",
+          "body": "Text in your message bubbles lines up at the leading edge.",
+          "prs": [
+            1201
+          ],
+          "platforms": [
+            "ios"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Raw markdown in replies",
+          "body": "Replies split by tools or thoughts keep their formatting, in every timeline style.",
+          "prs": [
+            1194,
+            1270
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Stale or missing messages",
+          "body": "Opening a session while another one streams, or after a reconnect, no longer shows an old transcript or leaves gaps.",
+          "prs": [
+            1202,
+            1207,
+            1209,
+            1258
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "keyboard",
+          "title": "Text fields that stopped responding",
+          "body": "Closing one sheet while another opens no longer leaves the keyboard unable to appear.",
+          "prs": [
+            1220
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crashes",
+          "body": "Fixed crashes when copying very large text, in the image viewer, and when a link, picker or share sheet has no app to open it.",
+          "prs": [
+            1225,
+            1230,
+            1231,
+            1260
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash in long chats",
+          "body": "Fixed a crash when opening Session Chat. A link or Settings that can’t open now says so.",
+          "prs": [
+            1226,
+            1232
+          ],
+          "platforms": [
+            "ios"
+          ]
+        }
+      ]
+    },
+    {
+      "android": {
+        "version": "1.5.4",
+        "released": "2026-12-03"
+      },
+      "ios": {
+        "version": "1.4.4",
+        "released": "2026-12-03"
       },
       "items": [
         {

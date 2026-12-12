@@ -5,15 +5,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLATFORM="${1:-}"
 VERSION_FILE="${ROOT}/VERSION"
 
-# iOS ships on its own version line while ios/VERSION exists (it has not had a
-# public App Store release yet). Delete ios/VERSION to rejoin the shared one.
+# Android and iOS share the repo VERSION file. The `ios` argument is accepted
+# for callers that name their platform.
 case "$PLATFORM" in
-  "") ;;
-  ios)
-    if [[ -f "${ROOT}/ios/VERSION" ]]; then
-      VERSION_FILE="${ROOT}/ios/VERSION"
-    fi
-    ;;
+  "" | ios) ;;
   *)
     echo "Unknown platform: ${PLATFORM} (expected: ios, or no argument)." >&2
     exit 1
