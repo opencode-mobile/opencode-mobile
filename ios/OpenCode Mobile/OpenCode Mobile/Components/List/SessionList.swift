@@ -617,6 +617,7 @@ struct SessionList<EmptyContent: View>: View {
     /// List height, and where the All sessions row ends in list content (#1217).
     @State private var listHeight: CGFloat = 0
     @State private var recentsEndRowMaxY: CGFloat?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         sessions: [SessionListSession],
@@ -824,20 +825,6 @@ struct SessionList<EmptyContent: View>: View {
                 .onAppear {
                     if isCurrent { onDisplayedSessionsChange?([]) }
                 }
-            } else if mode.isRecents, recentsIsEmpty(visible) {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        recentsEmptyContent(visible, filterId: filterId)
-                    }
-                    .padding(.bottom, bottomClearance)
-                    .accessibilityIdentifier("sessionListRecentsEmpty")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(OpenCodeColors.backgroundBase)
-                .modifier(SessionListRefreshableModifier(onRefresh: isCurrent ? onRefresh : nil))
-                .onAppear {
-                    if isCurrent { onDisplayedSessionsChange?([]) }
-                }
             } else {
                 let nearEnd = isCurrent && onNearEnd != nil
                     ? Set(visible.suffix(Self.nearEndRowCount).map(\.id))
@@ -862,6 +849,16 @@ struct SessionList<EmptyContent: View>: View {
                     case .day, .week:
                         dayOrWeekSection(section, filterId: filterId, nearEnd: nearEnd)
                     }
+                } trailingContent: { sectionsAreEmpty in
+                    // Recents ends in All sessions, and an empty Recent draws its rows just above
+                    // it in the same list, so the last swipe animates like any other: the header
+                    // holds, the row leaves, All sessions slides up and All clear comes in.
+                    if mode.isRecents {
+                        if sectionsAreEmpty {
+                            recentsEmptyContent(visible, filterId: filterId)
+                        }
+                        recentsEndRow
+                    }
                 }
                 // A new mode starts its own order: Recent and All sessions share no sections.
                 .id(filterId + "|" + mode.kindID)
@@ -879,18 +876,6 @@ struct SessionList<EmptyContent: View>: View {
     /// Space under placeholder and empty content: clear of the dock, or a small margin without one.
     private var bottomClearance: CGFloat {
         mode.showsDock ? max(dockHeight, sessionListFallbackBottomSpacer) : 24
-    }
-
-    /// Recent lists nothing for these rows: none in the scope, or all removed.
-    private func recentsIsEmpty(_ visible: [SessionListSession]) -> Bool {
-        guard let clock = mode.clockEpochMs else { return false }
-        return RecentsMembership.members(
-            visible,
-            candidate: \.recentsCandidate,
-            removals: mode.removals,
-            windowHours: homeDisplayPreferences.recentWindowHours,
-            nowEpochMs: clock
-        ).isEmpty
     }
 
     private func nearEndTrigger(filterId: String, visible: [SessionListSession]) -> SessionListPaging.Trigger {
@@ -935,6 +920,8 @@ struct SessionList<EmptyContent: View>: View {
             value: mode.isRecents ? recentWindowValue : nil,
             trailing: recentHeaderTrailing
         )
+        // The empty Recent draws the same header in the same place: swap it without a fade.
+        .transition(.identity)
 
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: true, filterId: filterId, nearEnd: nearEnd)
@@ -946,14 +933,26 @@ struct SessionList<EmptyContent: View>: View {
                     action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
                 )
         }
+    }
 
-        if mode.isRecents {
-            allSessionsRow
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
-                    recentsEndRowMaxY = maxY
-                }
-                .onDisappear { recentsEndRowMaxY = nil }
-        }
+    /// The All sessions row that ends Recent, empty or not. It reports where it ends, for the
+    /// RECENT header's All sessions link.
+    private var recentsEndRow: some View {
+        allSessionsRow
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
+                recentsEndRowMaxY = maxY
+            }
+            .onDisappear { recentsEndRowMaxY = nil }
+    }
+
+    /// All clear grows in with a light spring as the last row leaves; it only fades under
+    /// Reduce Motion. A transition, so it plays only when the user clears rows, not on launch.
+    private var recentsClearedTransition: AnyTransition {
+        let insertion: AnyTransition = reduceMotion
+            ? .opacity
+            : .opacity.combined(with: .scale(scale: 0.9, anchor: .leading))
+                .animation(.spring(response: 0.4, dampingFraction: 0.6))
+        return .asymmetric(insertion: insertion, removal: .opacity)
     }
 
     /// RECENT's window, "· 24h", which opens the Recent window picker (Recents mode).
@@ -996,8 +995,8 @@ struct SessionList<EmptyContent: View>: View {
     }
 
     /// An empty Recent (#1217): RECENT with a placeholder row that opens the Recent window
-    /// picker, the newest older sessions under EARLIER, then All sessions. A Recent the user
-    /// cleared by removing its sessions shows an All clear row and no EARLIER instead.
+    /// picker and the newest older sessions under EARLIER; All sessions follows. A Recent the
+    /// user cleared by removing its sessions shows an All clear row and no EARLIER instead.
     @ViewBuilder
     private func recentsEmptyContent(_ visible: [SessionListSession], filterId: String) -> some View {
         let windowHours = homeDisplayPreferences.recentWindowHours
@@ -1020,12 +1019,15 @@ struct SessionList<EmptyContent: View>: View {
             )
         } ?? []
         OpenCodeSectionHeader(title: SessionListRecentsCopy.recentTitle, value: recentWindowValue)
+            .transition(.identity)
+            .accessibilityIdentifier("sessionListRecentsEmpty")
         if clearedCount > 0 {
             OpenCodeListItem(
                 title: SessionListRecentsCopy.clearedTitle,
                 subtitle: SessionListRecentsCopy.clearedSubtitle(count: clearedCount),
                 startDecorator: .iconCircle(.check, tone: .success)
             )
+            .transition(recentsClearedTransition)
             .accessibilityIdentifier("sessionListRecentsCleared")
         } else {
             OpenCodeListItem(
@@ -1034,15 +1036,17 @@ struct SessionList<EmptyContent: View>: View {
                 startDecorator: .iconCircle(.clock),
                 action: onChangeRecentWindow
             )
+            .transition(.opacity)
             .accessibilityIdentifier("sessionListRecentsNothing")
         }
         if !earlier.isEmpty {
             OpenCodeSectionHeader(title: SessionListRecentsCopy.earlier)
+                .transition(.opacity)
             ForEach(earlier, id: \.id) { session in
                 sessionRow(session, showStatusDot: false, filterId: filterId, nearEnd: [])
+                    .transition(.opacity)
             }
         }
-        allSessionsRow
     }
 
     @ViewBuilder
@@ -1310,7 +1314,7 @@ enum SessionListRecentsMotion {
     }
 }
 
-private struct SessionListStabilizedScrollView<SectionContent: View>: View {
+private struct SessionListStabilizedScrollView<SectionContent: View, TrailingContent: View>: View {
     let visible: [SessionListSession]
     let mode: SessionListMode
     let recentWindowHours: Int
@@ -1325,6 +1329,8 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     let onReorderTick: (() -> Void)?
     let showsLoadingFooter: Bool
     let sectionContent: (HomeSessionLadderSection<SessionListSession>) -> SectionContent
+    /// After the sections; told whether there are none, as shown now.
+    let trailingContent: (Bool) -> TrailingContent
 
     @State private var previousSections: [HomeSessionLadderSection<SessionListSession>]
     @State private var lastAppliedAtEpochMs: Int64?
@@ -1346,7 +1352,8 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         onDisplayedSessionsChange: (([SessionListSession]) -> Void)?,
         onReorderTick: (() -> Void)?,
         showsLoadingFooter: Bool,
-        @ViewBuilder sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent
+        @ViewBuilder sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent,
+        @ViewBuilder trailingContent: @escaping (Bool) -> TrailingContent
     ) {
         self.visible = visible
         self.mode = mode
@@ -1361,6 +1368,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
         self.onReorderTick = onReorderTick
         self.showsLoadingFooter = showsLoadingFooter
         self.sectionContent = sectionContent
+        self.trailingContent = trailingContent
         let seeded = SessionListStabilizedOrder.apply(
             visible: visible,
             mode: mode,
@@ -1390,7 +1398,8 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
             followingTop: $followingTop,
             onRefresh: onRefresh,
             showsLoadingFooter: showsLoadingFooter,
-            sectionContent: sectionContent
+            sectionContent: sectionContent,
+            trailingContent: trailingContent
         )
         .onAppear { ingest() }
         .onChange(of: visible) { _, _ in ingest() }
@@ -1439,7 +1448,7 @@ private struct SessionListStabilizedScrollView<SectionContent: View>: View {
     }
 }
 
-private struct SessionListScrollView<SectionContent: View>: View {
+private struct SessionListScrollView<SectionContent: View, TrailingContent: View>: View {
     let ladderSections: [HomeSessionLadderSection<SessionListSession>]
     let newestSessionId: String?
     let revealNewestToken: Int
@@ -1452,6 +1461,8 @@ private struct SessionListScrollView<SectionContent: View>: View {
     let onRefresh: (() async -> Void)?
     let showsLoadingFooter: Bool
     let sectionContent: (HomeSessionLadderSection<SessionListSession>) -> SectionContent
+    /// After the sections, in the same stack; told whether there are none.
+    let trailingContent: (Bool) -> TrailingContent
 
     @State private var viewportHeight: CGFloat = 0
     @State private var selectedRowFrame: CGRect?
@@ -1467,7 +1478,8 @@ private struct SessionListScrollView<SectionContent: View>: View {
         followingTop: Binding<Bool>,
         onRefresh: (() async -> Void)?,
         showsLoadingFooter: Bool,
-        @ViewBuilder sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent
+        sectionContent: @escaping (HomeSessionLadderSection<SessionListSession>) -> SectionContent,
+        trailingContent: @escaping (Bool) -> TrailingContent
     ) {
         self.ladderSections = ladderSections
         self.newestSessionId = newestSessionId
@@ -1480,6 +1492,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
         self.onRefresh = onRefresh
         self.showsLoadingFooter = showsLoadingFooter
         self.sectionContent = sectionContent
+        self.trailingContent = trailingContent
     }
 
     var body: some View {
@@ -1492,6 +1505,7 @@ private struct SessionListScrollView<SectionContent: View>: View {
                     ForEach(ladderSections, id: \.id) { section in
                         sectionContent(section)
                     }
+                    trailingContent(ladderSections.isEmpty)
                     if showsLoadingFooter {
                         OpenCodeSessionListSkeleton(rowCount: 1)
                             .accessibilityIdentifier("sessionListLoadingMore")
