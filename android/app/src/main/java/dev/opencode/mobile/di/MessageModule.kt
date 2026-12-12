@@ -111,6 +111,7 @@ abstract class MessageModule {
             activeConnectionManager: dev.opencode.mobile.network.ActiveConnectionManager,
             sessionCache: SessionCache,
             worldSignals: dev.opencode.mobile.domain.event.WorldSignals,
+            sessionLiveStore: dev.opencode.mobile.domain.live.SessionLiveStore,
         ): MessageSync =
             MessageSync(
                 listMessages = { sessionId, directory ->
@@ -173,6 +174,7 @@ abstract class MessageModule {
                     }
                 },
                 sessionCache = sessionCache,
+                knownSessionUpdatedAt = { sessionId -> sessionLiveStore.knownSession(sessionId)?.updatedAtEpochMs },
             )
     }
 }

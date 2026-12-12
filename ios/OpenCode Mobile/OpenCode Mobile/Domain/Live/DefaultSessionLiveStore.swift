@@ -15,7 +15,7 @@ final class DefaultSessionLiveStore: SessionLiveStore {
     private let onListFresh: @Sendable (String, [Session]?, Set<String>) -> Void
     private let activeDirectories = ActiveDirectorySet()
     private let viewedWatermarks = SessionViewedWatermarks()
-    private let loops = SessionListLoopRegistry()
+    private let loops: SessionListLoopRegistry
     private let windows = SessionWindowRegistry()
     let ancestry: SessionAncestry
     private var cache: [String: SharedLiveObservation<SessionListSnapshot>] = [:]
@@ -30,8 +30,10 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         capabilities: @escaping @Sendable () -> ServerCapabilities = { .forProtocol(.v1) },
         connectionEpoch: @escaping @Sendable () -> UInt64 = { 0 },
         clock: any SyncClock = SystemSyncClock(),
-        onListFresh: @escaping @Sendable (String, [Session]?, Set<String>) -> Void = { _, _, _ in }
+        onListFresh: @escaping @Sendable (String, [Session]?, Set<String>) -> Void = { _, _, _ in },
+        loops: SessionListLoopRegistry = SessionListLoopRegistry()
     ) {
+        self.loops = loops
         self.connectionEpoch = connectionEpoch
         self.clock = clock
         self.onListFresh = onListFresh

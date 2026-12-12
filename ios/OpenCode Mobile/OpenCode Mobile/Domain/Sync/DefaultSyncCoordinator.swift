@@ -37,10 +37,6 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
     private var occupancy: StreamOccupancy
     private var connectionState: EventStreamConnectionState
     private var pathLost = false
-    /// Back from Stopped while the restarting stream has not published its targets yet: a
-    /// painted key still waits the head start, so its read starts after its lease goes live
-    /// and counts as the confirm (one read per key in the common case).
-    private var awaitingLeaseTargets = false
     /// The timing window the coordinator tracks keys for, and the keys it waits on: visible at
     /// its start, visible since, or named by `openTimingWindow`. Empty means "not settled".
     private var timingWindowID: UInt64?
@@ -476,9 +472,6 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         lock.lock()
         connectionState = snapshot.connectionState
         let transition = coverage.update(required: snapshot.requiredTargets, live: snapshot.liveTargets)
-        if !snapshot.requiredTargets.isEmpty {
-            awaitingLeaseTargets = false
-        }
         let now = clock.nowMs()
         timing.markLeases(live: coverage.liveTargets.count, total: snapshot.requiredTargets.count, nowMs: now)
         if transition.wentLive.contains(where: { everLiveTargets.contains($0) }) {
@@ -510,7 +503,6 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
             coverage.forgetAllLoads()
             pauseRetriesLocked()
         } else if previous == .stopped {
-            awaitingLeaseTargets = coverage.liveTargets.count < max(coverage.requiredTargets.count, 1)
             wakeLocked { _ in true }
         }
         pumpLocked(&effects)
@@ -647,7 +639,6 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
                 }
             }
             guard due else { continue }
-            let leaseExpected = coverage.coveringTarget(for: key) != nil || awaitingLeaseTargets
             // A group already starting (queued or collecting) takes this key along: one
             // connection-wide read answers all of them, so its own head start does not apply.
             let joinsGroupStart = record.spec.group.map { group in
@@ -655,8 +646,10 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
                     other.key != key && other.value.spec.group == group && other.value.phase == .queued
                 }
             } ?? false
+            // Same rule as Android: a painted key waits whenever its covering lease is not live,
+            // also before the starting stream published any target (cold start, resume).
             if !manual, !quiet, !joinsGroupStart, record.painted, headStartMs > 0, !record.headStartExpired,
-               leaseExpected, !coverage.isCovered(key)
+               !coverage.isCovered(key)
             {
                 let token = UUID()
                 record.phase = .headStart
@@ -1010,11 +1003,14 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
     func openTimingWindow(_ kind: ResumeTiming.Window, waitingFor key: ProjectionKey) {
         lock.lock()
         let now = clock.nowMs()
-        if timing.beginIfIdle(kind, nowMs: now) {
-            timingWindowID = timing.openWindowID
-            timingKeys = [key]
-            timingFocusKey = key
-        }
+        // A session open always starts its own window (logging one still open, e.g. a cold
+        // start or reconnect that cannot settle while SSE is in auth backoff): it must never
+        // merge into another window, and it closes on its own transcript alone.
+        timing.begin(kind, nowMs: now)
+        timingWindowID = timing.openWindowID
+        timingKeys = [key]
+        timingFocusKey = key
+        framePaintWaitWindowID = nil
         lock.unlock()
     }
 

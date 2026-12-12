@@ -35,6 +35,32 @@ struct MessageSyncCacheFlushTests {
     }
 }
 
+/// #1263 smoke: an authoritative open writes the transcript freshness record (the session
+/// `updatedAt` Home lists), so prefetch does not read the session again.
+@Suite(.serialized)
+struct MessageSyncOpenFreshnessTests {
+    @Test func anOpenRecordsTheSessionUpdatedAtAsFreshness() async {
+        let cache = RecordingTranscriptCache()
+        let events = FakeForegroundEventStream()
+        events.setConnectionState(.connected)
+        let sync = MessageSync(
+            listMessages: { _, _ in [] },
+            listMessagePage: { _, _, _ in
+                .complete([Message(id: "m1", role: .user, text: "Hi", model: nil, mode: nil, sentAtEpochMs: 1)])
+            },
+            store: InMemoryMessageStore(),
+            eventStream: events,
+            recoveryDelay: { _ in },
+            sessionCache: cache,
+            knownSessionUpdatedAt: { $0 == "ses-1" ? 42 : nil }
+        )
+        let stream = sync.observeMessages(sessionID: "ses-1", directory: "/repo")
+        let task = Task { for await _ in stream {} }
+        defer { task.cancel() }
+        #expect(await coordinatorWaitUntil { cache.freshness == ["ses-1@/repo": 42] })
+    }
+}
+
 private final class FlushHarness: @unchecked Sendable {
     let world = FakeWorldSignals()
     let events = FakeForegroundEventStream()
@@ -66,6 +92,13 @@ private final class FlushHarness: @unchecked Sendable {
 
 private final class RecordingTranscriptCache: SessionCache, @unchecked Sendable {
     let handle = RecordingMessageCacheHandle()
+    private let lock = NSLock()
+    private var _freshness: [String: Int64] = [:]
+    var freshness: [String: Int64] { lock.withLock { _freshness } }
+
+    func rememberTranscriptFreshness(sessionID: String, worktree: String, updatedAtEpochMs: Int64) async {
+        lock.withLock { _freshness["\(sessionID)@\(worktree)"] = updatedAtEpochMs }
+    }
 
     func seedSessions(worktree _: String) async -> [Session]? { nil }
     func rememberSessions(worktree _: String, sessions _: [Session]) async {}

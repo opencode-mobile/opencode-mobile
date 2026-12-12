@@ -1038,6 +1038,74 @@ class DefaultSyncCoordinatorTest {
             listGate.complete(Unit)
         }
 
+    /** Same as iOS: a session open never merges into an open window; leases and auth do not matter. */
+    @Test
+    fun aSessionOpenNeverMergesIntoAnOpenWindow() =
+        runTest(dispatcher) {
+            ResumeTiming.reset()
+            // v1 with no lease live (as in an auth backoff): a reconnect window cannot settle.
+            val env = env(connected = false, protocol = ServerProtocol.V1, directories = listOf("/repo"))
+            val before = syncLines().size
+            ResumeTiming.begin(dev.opencode.mobile.domain.event.SyncWindowKind.Reconnect, dispatcher.scheduler.currentTime)
+            val transcript = ProjectionKey.Transcript("/repo", "ses-1")
+            env.coordinator.openTimingWindow(dev.opencode.mobile.domain.event.SyncWindowKind.SessionOpen, transcript)
+            assertEquals(before + 1, syncLines().size)
+            assertTrue(syncLines().last().startsWith("sync[reconnect]:"))
+            assertEquals(dev.opencode.mobile.domain.event.SyncWindowKind.SessionOpen, ResumeTiming.openWindowKind())
+            env.coordinator.register(transcript) { }
+            env.coordinator.visible(transcript, true)
+            env.coordinator.ensureFresh(transcript)
+            runCurrent()
+            ResumeTiming.markTranscriptFrame(dispatcher.scheduler.currentTime, "rest")
+            assertEquals(before + 2, syncLines().size)
+            assertTrue(syncLines().last().startsWith("sync[session-open]:"))
+
+            // A second open while the first is still open: a new window too.
+            val other = ProjectionKey.Transcript("/repo", "ses-2")
+            ResumeTiming.begin(dev.opencode.mobile.domain.event.SyncWindowKind.Reconnect, dispatcher.scheduler.currentTime)
+            env.coordinator.openTimingWindow(dev.opencode.mobile.domain.event.SyncWindowKind.SessionOpen, other)
+            env.coordinator.openTimingWindow(dev.opencode.mobile.domain.event.SyncWindowKind.SessionOpen, transcript)
+            assertEquals(before + 4, syncLines().size)
+            assertTrue(syncLines().last().startsWith("sync[session-open]:"))
+            ResumeTiming.reset()
+        }
+
+    /** Same as iOS: before the starting stream published any target, a painted key still waits its head start. */
+    @Test
+    fun coldStartPaintedKeysWaitTheHeadStartBeforeAnyTargetIsPublished() =
+        runTest(dispatcher) {
+            val stream = FakeForegroundEventStream()
+            val coordinator =
+                DefaultSyncCoordinator(
+                    liveConnection = stream,
+                    worldSignals = FakeWorldSignals(),
+                    scope = backgroundScope,
+                    nowMs = { dispatcher.scheduler.currentTime },
+                    wait = { delay(it) },
+                    unitRandom = { 0.5 },
+                )
+            runCurrent()
+            val key = ProjectionKey.SessionList("/repo")
+            val loadedAt = CopyOnWriteArrayList<Long>()
+            coordinator.register(key) { loadedAt += dispatcher.scheduler.currentTime }
+            coordinator.visible(key, true)
+            coordinator.markPainted(key)
+            backgroundScope.launch { coordinator.ensureFresh(key) }
+            advanceTimeBy(100)
+            runCurrent()
+            assertTrue(loadedAt.isEmpty())
+
+            stream.applyConfig("profile", ServerProtocol.V1, listOf("/repo"))
+            stream.setConnectionState(EventStreamConnectionState.Connecting)
+            stream.openTarget("global/event")
+            stream.openTarget("event:/repo")
+            runCurrent()
+            advanceTimeBy(10_000)
+            runCurrent()
+
+            assertEquals("one read, once its lease is live", listOf(100L), loadedAt.toList())
+        }
+
     /** #1263 E2E: closes when the first frame is painted, or after the bounded wait (same as iOS). */
     @Test
     fun aSessionOpenWindowWaitsBoundedlyForTheFirstPaintedFrame() =

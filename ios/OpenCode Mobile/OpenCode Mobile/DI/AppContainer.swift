@@ -340,7 +340,10 @@ extension Container {
                 },
                 sessionCache: self.sessionCache(),
                 syncCoordinator: self.syncCoordinator(),
-                twoStepFirstPaint: true
+                twoStepFirstPaint: true,
+                knownSessionUpdatedAt: { [loops = self.sessionListLoops()] id in
+                    loops.session(id: id)?.updatedAtEpochMs
+                }
             )
         }.singleton
     }
@@ -730,9 +733,15 @@ extension Container {
                 connectionEpoch: { manager.connectionEpoch },
                 onListFresh: { [prefetcher = self.transcriptPrefetcher()] directory, sessions, observed in
                     prefetcher.listRows(directory: directory, sessions: sessions, observed: observed)
-                }
+                },
+                loops: self.sessionListLoops()
             )
         }.singleton
+    }
+
+    /// The sessions Home lists, shared with MessageSync (transcript freshness, #1263).
+    var sessionListLoops: Factory<SessionListLoopRegistry> {
+        onMainActor { SessionListLoopRegistry() }.singleton
     }
 
     /// Warms up to three transcripts per foreground once Home lists are fresh (#1263).

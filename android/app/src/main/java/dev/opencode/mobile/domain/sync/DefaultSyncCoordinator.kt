@@ -683,14 +683,24 @@ class DefaultSyncCoordinator(
         waitingFor: ProjectionKey,
     ) {
         synchronized(lock) {
-            if (ResumeTiming.beginIfIdle(kind, nowMs())) {
+            if (kind == SyncWindowKind.SessionOpen) {
+                // A session open always starts its own window (logging one still open, e.g. a cold
+                // start or reconnect that cannot settle while SSE is in auth backoff): it never
+                // merges into another window and closes on its own transcript alone (as iOS).
+                ResumeTiming.begin(kind, nowMs())
+                timingWindowId = ResumeTiming.openWindowId()
+                timingKeys.clear()
+                timingKeys += waitingFor
+                timingSessionKey = waitingFor
+                framePaintWaitWindowId = null
+            } else if (ResumeTiming.beginIfIdle(kind, nowMs())) {
                 timingWindowId = ResumeTiming.openWindowId()
                 timingKeys.clear()
                 timingKeys += visibleKeysLocked() + waitingFor
-                // A session-open window measures that transcript only.
-                timingSessionKey = waitingFor.takeIf { kind == SyncWindowKind.SessionOpen }
+                timingSessionKey = null
             }
         }
+        pump()
     }
 
     private fun visibleKeysLocked(): Set<ProjectionKey> =

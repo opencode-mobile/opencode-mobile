@@ -88,6 +88,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
     /// Two-step first paint: an open with nothing cached asks for ``MessageHistoryPaging/firstFrameLimit``
     /// first. Off in tests that count REST reads.
     private let twoStepFirstPaint: Bool
+    /// The `updatedAt` of a session Home lists (the shared Session List registry), for the
+    /// transcript freshness record.
+    private let knownSessionUpdatedAt: @Sendable (String) -> Int64?
     /// Flushes every open transcript's cache write when the app leaves the screen.
     private var backgroundFlushTask: Task<Void, Never>?
 
@@ -114,9 +117,11 @@ nonisolated final class MessageSync: @unchecked Sendable {
             try? await Task.sleep(for: .milliseconds(ms))
         },
         liveCommitObserver: (@Sendable (LiveCommitStage) -> Void)? = nil,
-        twoStepFirstPaint: Bool = false
+        twoStepFirstPaint: Bool = false,
+        knownSessionUpdatedAt: @escaping @Sendable (String) -> Int64? = { _ in nil }
     ) {
         self.twoStepFirstPaint = twoStepFirstPaint
+        self.knownSessionUpdatedAt = knownSessionUpdatedAt
         self.retentionSleep = retentionSleep
         self.recoveryDelay = recoveryDelay
         self.liveCommitObserver = liveCommitObserver
@@ -196,7 +201,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         retentionSleep: @escaping @Sendable (Int) async -> Void = { ms in
             try? await Task.sleep(for: .milliseconds(ms))
         },
-        twoStepFirstPaint: Bool = false
+        twoStepFirstPaint: Bool = false,
+        knownSessionUpdatedAt: @escaping @Sendable (String) -> Int64? = { _ in nil }
     ) {
         self.init(
             listMessages: listMessages,
@@ -214,7 +220,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
             sessionCache: sessionCache,
             syncCoordinator: syncCoordinator,
             retentionSleep: retentionSleep,
-            twoStepFirstPaint: twoStepFirstPaint
+            twoStepFirstPaint: twoStepFirstPaint,
+            knownSessionUpdatedAt: knownSessionUpdatedAt
         )
     }
 
@@ -657,7 +664,12 @@ nonisolated final class MessageSync: @unchecked Sendable {
         switch state {
         case .fresh:
             clearQuietRefresh(for: key.storeSlot)
-            if awaitingCache {
+            let streamState = eventStream.connectionState
+            if streamState == .disconnected || streamState == .reconnecting {
+                // Fresh from a load that may have answered before the drop: the stream is still
+                // down, so the transport chrome stays until a load lands with it back.
+                showTransportChrome(for: key)
+            } else if awaitingCache {
                 setHealth(.recovering(.reconnect), for: key)
             } else {
                 setHealth(.healthy, for: key)
@@ -682,8 +694,11 @@ nonisolated final class MessageSync: @unchecked Sendable {
         setHealth(.stale(.transportUnavailable), for: key)
     }
 
-    /// A tail load landed: the transport chrome a drop raised is settled.
+    /// A tail load landed: the transport chrome a drop raised is settled, unless the stream is
+    /// still down (the load may have answered before the drop, and live events stay missing).
     private func clearTransportChrome(for key: MessageSessionKey) {
+        let state = eventStream.connectionState
+        guard state != .disconnected, state != .reconnecting else { return }
         lock.lock()
         let showing = healthByKey[key] == .stale(.transportUnavailable)
         lock.unlock()
@@ -908,6 +923,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
                     setHealth(.healthy, for: key)
                     clearTransportChrome(for: key)
+                    recordTranscriptFreshness(for: key)
                     lock.lock()
                     lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
                     lock.unlock()
@@ -957,6 +973,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                         )
                         _ = staging.completeAuthorityWindow(.accepted)
                         scheduleBackfill(key: key, stillCurrent: runIsCurrent) { publishMessages($0, false) }
+                        recordTranscriptFreshness(for: key)
                         lock.lock()
                         lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
                         lock.unlock()
@@ -1074,6 +1091,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                 _ = staging.completeAuthorityWindow(.accepted)
                 scheduleBackfill(key: key, stillCurrent: runIsCurrent) { publishMessages($0, false) }
                 clearTransportChrome(for: key)
+                recordTranscriptFreshness(for: key)
                 lock.lock()
                 lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
                 lock.unlock()
@@ -1284,6 +1302,20 @@ nonisolated final class MessageSync: @unchecked Sendable {
         }
         if let updated = session.updatedAtEpochMs {
             await sessionCache.rememberTranscriptFreshness(sessionID: session.id, worktree: directory, updatedAtEpochMs: updated)
+        }
+    }
+
+    /// An authoritative tail load wrote this transcript: record the session `updatedAt` it is
+    /// current with, so prefetch does not read it again (#1263). Unknown sessions are skipped.
+    private func recordTranscriptFreshness(for key: MessageSessionKey) {
+        guard let updated = knownSessionUpdatedAt(key.sessionID) else { return }
+        let cache = sessionCache
+        Task.detached {
+            await cache.rememberTranscriptFreshness(
+                sessionID: key.sessionID,
+                worktree: key.directory,
+                updatedAtEpochMs: updated
+            )
         }
     }
 

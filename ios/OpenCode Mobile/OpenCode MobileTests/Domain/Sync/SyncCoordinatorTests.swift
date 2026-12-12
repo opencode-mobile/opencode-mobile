@@ -794,6 +794,59 @@ struct SyncCoordinatorTests {
         #expect(requests.value == 1)
     }
 
+    /// #1263 smoke: a session open while another window cannot settle (a reconnect waiting on
+    /// a lease in auth backoff) starts its own window, logs the open one, and closes on its own
+    /// tail-Fresh and first paint whatever the leases do.
+    @Test func aSessionOpenNeverMergesIntoAnOpenWindow() async {
+        let lines = Locked<[String]>([])
+        let timing = ResumeTiming { line in lines.mutate { $0.append(line) } }
+        let connection = ScriptedLiveConnection(snapshot: .v1(directories: ["/repo"], live: []))
+        let coordinator = DefaultSyncCoordinator(
+            connection: connection, worldSignals: ScriptedWorldSignals(), eventStream: connection, timing: timing, headStartMs: 0
+        )
+        timing.begin(.reconnect)
+        let transcript = ProjectionKey.transcript(directory: "/repo", sessionID: "ses-1")
+        coordinator.openTimingWindow(.sessionOpen, waitingFor: transcript)
+        #expect(lines.value.count == 1)
+        #expect(lines.value.first?.hasPrefix("sync[reconnect]:") == true)
+        #expect(timing.openWindowKind == .sessionOpen)
+        let registration = coordinator.register(key: transcript) {}
+        defer { coordinator.unregister(registration) }
+        coordinator.visible(transcript, true)
+        _ = await coordinatorWaitUntil { coordinator.state(of: transcript) == .fresh }
+        timing.markTranscriptFrame(source: .rest)
+        #expect(await coordinatorWaitUntil { lines.value.count == 2 })
+        #expect(lines.value[1].hasPrefix("sync[session-open]:"))
+        // A second open while the first is still open: a new window too.
+        let other = ProjectionKey.transcript(directory: "/repo", sessionID: "ses-2")
+        timing.begin(.reconnect)
+        coordinator.openTimingWindow(.sessionOpen, waitingFor: other)
+        coordinator.openTimingWindow(.sessionOpen, waitingFor: transcript)
+        #expect(lines.value.count == 4)
+        #expect(lines.value[3].hasPrefix("sync[session-open]:"))
+    }
+
+    /// #1263 smoke: cold start, before the starting stream published any target: a painted key
+    /// still waits the head start, so the read that starts once its lease is live is the one read.
+    @Test func coldStartPaintedKeysWaitTheHeadStartBeforeAnyTargetIsPublished() async {
+        let clock = FakeSyncClock()
+        let env = CoordinatorHarness(snapshot: LiveConnectionSnapshot(connectionState: .idle), clock: clock, headStartMs: 250)
+        let key = ProjectionKey.sessionList(directory: "/repo")
+        let loads = Locked(0)
+        let registration = env.coordinator.register(key: key) { loads.mutate { $0 += 1 } }
+        defer { env.coordinator.unregister(registration) }
+        env.coordinator.markPainted(key)
+        env.coordinator.visible(key, true)
+        let waiting = await coordinatorWaitUntil { clock.pendingDelays == [250] }
+        #expect(waiting)
+        #expect(loads.value == 0)
+        env.coordinator.onSnapshot(.v1(directories: ["/repo"], live: []))
+        env.coordinator.onSnapshot(.v1(directories: ["/repo"], live: ["/repo"]))
+        let loaded = await coordinatorWaitUntil { loads.value == 1 && env.state(of: key) == .fresh }
+        #expect(loaded)
+        #expect(!(await coordinatorWaitUntil(timeoutMs: 200) { loads.value > 1 }))
+    }
+
     @Test func beginProfileSwitchDiscardsInFlightLoaderFromOldGeneration() async {
         let env = CoordinatorHarness()
         let key = ProjectionKey.sessionList(directory: "/repo")

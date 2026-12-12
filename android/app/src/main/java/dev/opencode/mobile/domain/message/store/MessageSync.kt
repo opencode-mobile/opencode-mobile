@@ -85,6 +85,8 @@ class MessageSync(
     private val connectionProfileIdProvider: () -> String = { "local" },
     private val nowMs: () -> Long = { System.currentTimeMillis() },
     private val sessionCache: SessionCache = NoOpSessionCache,
+    /** The session's `updatedAt` as Home's lists know it, for transcript freshness; null when unknown. */
+    private val knownSessionUpdatedAt: (sessionId: String) -> Long? = { null },
     /** Test-only hook (see [LiveCommitStage]); null in production. */
     @VisibleForTesting
     private val liveCommitObserver: (suspend (LiveCommitStage) -> Unit)? = null,
@@ -483,11 +485,41 @@ class MessageSync(
         setCatchUpSlot(key, true)
     }
 
-    /** A tail load landed: the transport chrome a drop raised is settled. */
+    /**
+     * An authoritative tail load landed (a commit, a cache tail confirm, a complete short first
+     * page): the transcript is Fresh, the drop's transport chrome settles, and the Session Cache
+     * records which session `updatedAt` it is current with, so prefetch does not read it again.
+     */
+    private fun onTailLoaded(key: MessageSessionKey) {
+        recordTranscriptFreshness(key)
+        if (streamDown()) {
+            // The load may have answered just before a drop: live events stay missing, so the
+            // chrome stays until a load lands with the stream back (as iOS).
+            showTransportChrome(key)
+            return
+        }
+        healthByKey[key] = MessageSyncHealth.Fresh
+        clearTransportChrome(key)
+    }
+
+    private fun streamDown(): Boolean =
+        eventStream.connectionState.value.let {
+            it == EventStreamConnectionState.Disconnected || it == EventStreamConnectionState.Reconnecting
+        }
+
+    /** The transport chrome a drop raised is settled. */
     private fun clearTransportChrome(key: MessageSessionKey) {
         val slot = key.storeSlot
         if (!transportChromeSlots.remove(slot)) return
         if (slot !in awaitingCacheSyncConfirm) setCatchUpSlot(key, false)
+    }
+
+    /** Records the session `updatedAt` an authoritative load is current with (unknown: skipped). */
+    private fun recordTranscriptFreshness(key: MessageSessionKey) {
+        val updated = knownSessionUpdatedAt(key.sessionId) ?: return
+        liveStoreScope.coroutineScope.launch {
+            sessionCache.rememberTranscriptFreshness(key.sessionId, key.directory, updated)
+        }
     }
 
     /** Reconnect and cache-confirm raise Syncing. A live send/pull refresh stays quiet (OPE-253). */
@@ -501,6 +533,11 @@ class MessageSync(
             state != ProjectionState.Fresh &&
             !awaitingCache
         ) {
+            return
+        }
+        if (state == ProjectionState.Fresh && streamDown() && storeSlot in transportChromeSlots) {
+            // Fresh from a load that may have answered before the drop: the chrome stays.
+            showTransportChrome(key)
             return
         }
         healthByKey[key] =
@@ -822,8 +859,7 @@ class MessageSync(
                         }
                     if (firstFrameResult == FirstFrame.Complete && !overflowed.get()) {
                         // The short page was the whole tail: it is the authoritative load.
-                        healthByKey[key] = MessageSyncHealth.Fresh
-                        clearTransportChrome(key)
+                        onTailLoaded(key)
                         return@register
                     }
                     val firstFrame = firstFrameResult == FirstFrame.Painted
@@ -875,8 +911,7 @@ class MessageSync(
                                         followUpPending.set(true)
                                         throw IllegalStateException("live text may be lost")
                                     }
-                                    healthByKey[key] = MessageSyncHealth.Fresh
-                                    clearTransportChrome(key)
+                                    onTailLoaded(key)
                                     startBackfill()
                                     return@register
                                 }
@@ -886,8 +921,7 @@ class MessageSync(
                                 } else {
                                     publishCommittedPage(underLiveEdits = false)
                                 }
-                                healthByKey[key] = MessageSyncHealth.Fresh
-                                clearTransportChrome(key)
+                                onTailLoaded(key)
                                 startBackfill()
                             }
                             is ReloadResult.Failure -> {

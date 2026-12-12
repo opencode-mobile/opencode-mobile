@@ -184,6 +184,78 @@ class MessageSyncBackfillTest {
             job.cancel()
         }
 
+    /** iOS parity: opening a session records its freshness, so prefetch does not read it again. */
+    @Test
+    fun anAuthoritativeTailLoadRecordsTranscriptFreshness() =
+        runTest(dispatcher) {
+            val cache = FreshnessRecordingCache()
+            val env = env(cache = cache, knownUpdatedAt = 42L)
+            val job = launch { env.sync.observeMessages("ses-1", "/repo").collect { } }
+            runCurrent()
+
+            assertEquals(mapOf("ses-1" to 42L), cache.freshness.toMap())
+            job.cancel()
+        }
+
+    @Test
+    fun aCompleteShortFirstPageRecordsTranscriptFreshness() =
+        runTest(dispatcher) {
+            val cache = FreshnessRecordingCache()
+            val env = env(firstFrame = true, firstFramePage = emptyList(), cache = cache, knownUpdatedAt = 7L)
+            val job = launch { env.sync.observeMessages("ses-1", "/repo").collect { } }
+            runCurrent()
+
+            assertEquals(listOf("first-frame"), env.fetches.toList())
+            assertEquals(mapOf("ses-1" to 7L), cache.freshness.toMap())
+            job.cancel()
+        }
+
+    /** iOS race: a tail load answering just before an SSE drop must not clear the stream-down chrome. */
+    @Test
+    fun aTailLoadAnsweringAcrossADrop_keepsTheTransportChromeUntilTheStreamIsBack() =
+        runTest(dispatcher) {
+            val tailGate = CompletableDeferred<Unit>()
+            val env = env(tailGates = mapOf(2 to tailGate))
+            val chrome = CopyOnWriteArrayList<Boolean>()
+            val job = launch { env.sync.observeMessages("ses-1", "/repo").collect { } }
+            val chromeJob = launch { env.sync.observeCatchUpChrome("ses-1", "/repo").collect { chrome += it } }
+            runCurrent()
+            assertEquals(false, chrome.last())
+
+            // A refresh is in flight; the stream drops; the read answers after the drop.
+            val refresh = launch { env.sync.refreshMessages("ses-1", "/repo") }
+            runCurrent()
+            env.stream.setConnectionState(EventStreamConnectionState.Reconnecting)
+            runCurrent()
+            assertEquals(true, chrome.last())
+            tailGate.complete(Unit)
+            runCurrent()
+            refresh.join()
+
+            assertEquals("still down: the chrome stays", true, chrome.last())
+            assertEquals(MessageSyncHealth.Stale, env.sync.syncHealth("ses-1", "/repo"))
+
+            // The stream is back: its confirm read lands and clears it.
+            env.stream.setConnectionState(EventStreamConnectionState.Connected)
+            runCurrent()
+            assertEquals(false, chrome.last())
+            assertEquals(MessageSyncHealth.Fresh, env.sync.syncHealth("ses-1", "/repo"))
+            chromeJob.cancel()
+            job.cancel()
+        }
+
+    private class FreshnessRecordingCache : SessionCache by dev.opencode.mobile.domain.sessioncache.NoOpSessionCache {
+        val freshness = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+        override suspend fun rememberTranscriptFreshness(
+            sessionId: String,
+            worktree: String,
+            updatedAtEpochMs: Long,
+        ) {
+            freshness[sessionId] = updatedAtEpochMs
+        }
+    }
+
     private class FlushCountingCache : SessionCache by dev.opencode.mobile.domain.sessioncache.NoOpSessionCache {
         val flushes =
             java.util.concurrent.atomic
@@ -211,6 +283,9 @@ class MessageSyncBackfillTest {
         firstFrame: Boolean = false,
         cached: List<Message>? = null,
         cache: SessionCache? = null,
+        knownUpdatedAt: Long? = null,
+        /** Tail loads (1-based) held until their gate completes. */
+        tailGates: Map<Int, CompletableDeferred<Unit>> = emptyMap(),
         /** A full first page: as many messages as the first-frame limit, newest `a20` last. */
         firstFramePage: List<Message> =
             (1 until MessageHistoryWindow.FIRST_FRAME_LIMIT).map { assistant("old-$it") } + assistant("a20"),
@@ -245,6 +320,7 @@ class MessageSyncBackfillTest {
             MessageSync(
                 listMessageTail = { _, _ ->
                     fetches += "tail"
+                    tailGates[fetches.count { it == "tail" }]?.await()
                     if (firstFrame) {
                         MessagePage(listOf(user("u1"), assistant("a20")), olderCursor = null, hasOlder = false)
                     } else {
@@ -269,6 +345,7 @@ class MessageSyncBackfillTest {
                 nowMs = { dispatcher.scheduler.currentTime },
                 sessionCache = cache ?: cached?.let(::SeededCache) ?: dev.opencode.mobile.domain.sessioncache.NoOpSessionCache,
                 worldSignals = world,
+                knownSessionUpdatedAt = { knownUpdatedAt },
             )
         return Env(sync, coordinator, stream, olderCalls, cancellations, fetches, world)
     }

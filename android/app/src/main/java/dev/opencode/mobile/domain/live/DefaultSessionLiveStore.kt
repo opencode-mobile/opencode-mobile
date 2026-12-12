@@ -129,6 +129,8 @@ class DefaultSessionLiveStore
             }
         }
 
+        override fun knownSession(sessionId: String): Session? = knownSessions.value[sessionId]
+
         override fun observeKnownSession(sessionId: String): Flow<Session?> = knownSessions.map { it[sessionId] }.distinctUntilChanged()
 
         override fun applySessionViewed(
