@@ -30,6 +30,7 @@ final class PushNavigation {
     private(set) var pending: PushOpenRequest?
 
     func request(_ request: PushOpenRequest) {
+        DiagnosticLog.info(.connection, "push open link received session=\(request.sessionID ?? "none")")
         pending = request
     }
 

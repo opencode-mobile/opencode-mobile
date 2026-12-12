@@ -57,7 +57,7 @@ struct ProjectListHomeView: View {
     /// Notification taps (#1171).
     @State private var pushNavigation = PushNavigation.shared
     /// A tap for another server: opened once Home shows that server.
-    @State private var pushOpenAfterSwitch: PushOpenRequest?
+    @State private var pushOpen = PushOpenSequence()
     @Environment(\.scenePhase) private var scenePhase
     var splitGate = OpenCodeSplitLayoutGate()
     @Binding private var presentConnectionSetupOnAppear: Bool
@@ -201,8 +201,7 @@ struct ProjectListHomeView: View {
                 sessionSearch.close()
                 closeAllSessions()
                 // A notification tap that switched servers opens its session once the switch landed.
-                if let request = pushOpenAfterSwitch, request.profileID == activeID {
-                    pushOpenAfterSwitch = nil
+                if let request = pushOpen.activeServerChanged(to: activeID) {
                     openPushSession(request)
                 }
             }
@@ -808,26 +807,34 @@ struct ProjectListHomeView: View {
         let covered = connectionSetupPresentation != nil || showSettings
         connectionSetupPresentation = nil
         showSettings = false
-        if viewModel.uiState.servers.active?.id == request.profileID {
-            if covered {
-                Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    openPushSession(request)
-                }
-            } else {
+        Task {
+            // The store, not Home's chrome: on a cold launch from the tap, Home has not loaded
+            // its servers yet.
+            let store = Container.shared.connectionProfileStore()
+            let activeID = await store.activeProfile()?.id
+            let savedIDs = Set(await store.listProfiles().map(\.id))
+            switch pushOpen.start(request, activeProfileID: activeID, savedProfileIDs: savedIDs) {
+            case .missing:
+                return
+            case .active:
+                if covered { try? await Task.sleep(for: .milliseconds(450)) }
                 openPushSession(request)
+            case .switched:
+                // Like a pick in the server switcher: the previous server's chats close now, so
+                // Back from the notification's session never lands in one of them. The session
+                // opens once Home shows the new server (`activeServerChanged`), after it bound.
+                homeRoutes = []
+                selectedSession = nil
+                await Container.shared.connectionSessionCoordinator().switchProfile(id: request.profileID)
             }
-            return
         }
-        pushOpenAfterSwitch = request
-        Task { await Container.shared.connectionSessionCoordinator().switchProfile(id: request.profileID) }
     }
 
     /// Without a session and folder the tap only brings the server's Home forward.
     private func openPushSession(_ request: PushOpenRequest) {
-        guard let sessionID = request.sessionID, let directory = request.directory, !directory.isEmpty else { return }
-        if homeRoutes.last?.session?.id == sessionID || selectedSession?.id == sessionID { return }
-        openSession(SessionListItem(id: sessionID, title: request.title ?? "", worktree: directory, directory: directory))
+        let openIDs = Set([homeRoutes.last?.session?.id, selectedSession?.id].compactMap { $0 })
+        guard let session = PushOpenSequence.session(for: request, openSessionIDs: openIDs) else { return }
+        openSession(session)
     }
 
     private static func makeChatViewModel(_ session: SessionListItem) -> SessionChatViewModel {

@@ -177,6 +177,7 @@ import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.onboarding.AppOnboardingScreen
 import dev.opencode.mobile.ui.playground.SessionChatPlaygroundScreen
 import dev.opencode.mobile.ui.push.PushOpenViewModel
+import dev.opencode.mobile.ui.push.handlePushOpens
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
 import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
@@ -279,24 +280,34 @@ fun MainNavigation(appCovered: Boolean = false) {
 
     // A tapped push notification (#1171): switch to its profile, then open its session.
     val pushOpenViewModel: PushOpenViewModel = hiltViewModel()
-    val pushLink by PushDeepLinks.requests.collectAsStateWithLifecycle()
-    LaunchedEffect(pushLink, rootState) {
-        val link = pushLink ?: return@LaunchedEffect
-        if (rootState != AppRootState.Home) return@LaunchedEffect
-        PushDeepLinks.consume(link)
-        val resetBefore = rootViewModel.homeResetGeneration.value
-        val result = pushOpenViewModel.activate(link)
-        if (result == PushOpenViewModel.Result.Missing) return@LaunchedEffect
-        if (result == PushOpenViewModel.Result.Switched) {
-            // The switch clears session routes; open the session after that, not before.
-            withTimeoutOrNull(PUSH_OPEN_RESET_WAIT_MS) { rootViewModel.homeResetGeneration.first { it != resetBefore } }
-            withFrameNanos {}
-            withFrameNanos {}
-        }
-        val sessionId = link.sessionId ?: return@LaunchedEffect
-        val directory = link.directory ?: return@LaunchedEffect
-        val route = SessionChat(sessionId = sessionId, sessionTitle = link.title, worktree = directory)
-        backStack.addRouteUnlessTop(route)
+    // Keyed on Home only, not on the pending link: consuming the link must not cancel the server
+    // switch and session open that follow it, or a tap for another server opens only its Home.
+    val homeShown = rootState == AppRootState.Home
+    LaunchedEffect(homeShown) {
+        if (!homeShown) return@LaunchedEffect
+        var resetBefore = rootViewModel.homeResetGeneration.value
+        handlePushOpens(
+            requests = PushDeepLinks.requests,
+            consume = PushDeepLinks::consume,
+            activate = { link ->
+                resetBefore = rootViewModel.homeResetGeneration.value
+                pushOpenViewModel.activate(link)
+            },
+            awaitSwitchReset = {
+                // The switch clears session routes; open the session after that, not before.
+                withTimeoutOrNull(PUSH_OPEN_RESET_WAIT_MS) {
+                    rootViewModel.homeResetGeneration.first { it != resetBefore }
+                }
+                withFrameNanos {}
+                withFrameNanos {}
+            },
+            openSession = { target ->
+                val route = SessionChat(sessionId = target.sessionId, sessionTitle = target.title, worktree = target.directory)
+                val opens = backStack.lastOrNull() != route
+                backStack.addRouteUnlessTop(route)
+                opens
+            },
+        )
     }
 
     fun presentConnectionSetup(
