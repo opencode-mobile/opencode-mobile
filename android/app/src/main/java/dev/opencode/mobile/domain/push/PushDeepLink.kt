@@ -1,6 +1,8 @@
 package dev.opencode.mobile.domain.push
 
 import android.content.Intent
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +51,7 @@ object PushDeepLinks {
 
     fun offer(intent: Intent?): Boolean {
         val link = PushDeepLink.read(intent) ?: return false
+        DiagnosticLog.info(DiagnosticLogArea.Push, "push open link received session=${link.sessionId ?: "none"}")
         pending.value = link
         return true
     }
