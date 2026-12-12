@@ -50,6 +50,8 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
     private var framePaintWaitWindowID: UInt64?
     private var everLiveTargets: Set<String> = []
     private var lastParseResyncMs: [String: Int64] = [:]
+    /// The parse-failure throttle key for a failure with no source lease (Android `ALL_TARGETS`).
+    private static let allTargets = "*"
     private var collectors: [Task<Void, Never>] = []
     private var idleWaiters: [(priority: SyncPriority, continuation: CheckedContinuation<Void, Never>)] = []
     private var _profileGeneration: UInt64 = 0
@@ -105,6 +107,9 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         focused = nil
         dispatcher.reset()
         coverage.forgetAllLoads()
+        // Another server: its leases were never live here, and its parse failures are its own.
+        everLiveTargets.removeAll()
+        lastParseResyncMs.removeAll()
         for key in Array(records.keys) {
             guard var record = records[key] else { continue }
             record.staleSerial &+= 1
@@ -127,7 +132,7 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         }
         for (id, job) in jobs {
             job.task?.cancel()
-            effects.jobs.append((job.continuation, false))
+            effects.jobs.append((job.continuation, .preempted))
             jobs.removeValue(forKey: id)
         }
         lock.unlock()
@@ -357,15 +362,15 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         effects.run()
     }
 
-    func runBackground(_ work: @escaping @Sendable () async throws -> Void) async -> Bool {
+    func runBackground(_ work: @escaping @Sendable () async throws -> Void) async -> BackgroundOutcome {
         let id = UUID()
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            await withCheckedContinuation { (continuation: CheckedContinuation<BackgroundOutcome, Never>) in
                 var effects = Effects()
                 lock.lock()
                 if cancelledJobs.remove(id) != nil {
                     lock.unlock()
-                    continuation.resume(returning: false)
+                    continuation.resume(returning: .preempted)
                     return
                 }
                 jobs[id] = JobRecord(work: work, continuation: continuation)
@@ -383,7 +388,7 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
                 } else {
                     dispatcher.remove(.job(id))
                     jobs.removeValue(forKey: id)
-                    effects.jobs.append((job.continuation, false))
+                    effects.jobs.append((job.continuation, .preempted))
                 }
             } else {
                 cancelledJobs.insert(id)
@@ -517,8 +522,8 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         case .foreground:
             // Back from Grace: no reads unless a covering lease went silent.
             for target in coverage.liveTargets {
-                if let age = connection.lastFrameAgeMs(targetKey: target), age > SyncPolicy.silenceResyncMs {
-                    coverage.requireReread(coveredBy: target)
+                if let age = connection.lastFrameAgeMs(targetKey: target), age >= SyncPolicy.silenceResyncMs {
+                    forceConfirmLocked(coveredBy: target)
                 }
             }
             wakeLocked { _ in true }
@@ -547,20 +552,37 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         case "sse.parse.failed":
             var effects = Effects()
             lock.lock()
-            let directory = event.directory ?? ""
-            if let target = SseSubscribeTargets.coveringKey(requiredKeys: coverage.requiredTargets, directory: directory) {
-                let now = clock.nowMs()
-                let last = lastParseResyncMs[target]
-                if last == nil || now - last! >= SyncPolicy.parseFailureResyncMinIntervalMs {
-                    lastParseResyncMs[target] = now
-                    coverage.requireReread(coveredBy: target)
-                    pumpLocked(&effects)
-                }
+            // Same rule as Android: the lease the frame arrived on; without one, every lease.
+            let target = event.sourceTarget
+            let throttleKey = target ?? Self.allTargets
+            let now = clock.nowMs()
+            let last = lastParseResyncMs[throttleKey]
+            if last == nil || now - last! >= SyncPolicy.parseFailureResyncMinIntervalMs {
+                lastParseResyncMs[throttleKey] = now
+                forceConfirmLocked(coveredBy: target)
+                pumpLocked(&effects)
             }
             lock.unlock()
             effects.run()
         default:
             break
+        }
+    }
+
+    /// One forced quiet confirm of every visible key the lease covers (nil: every lease), as
+    /// Android's `confirmLocked(force = true)`. A key whose read is queued or running confirms
+    /// after that read, which may answer from before the cause.
+    private func forceConfirmLocked(coveredBy target: String?) {
+        for (key, var record) in records
+            where record.visibleCount > 0 && (target.map { coverage.covers(key, target: $0) } ?? true)
+        {
+            switch record.phase {
+            case .queued, .running:
+                record.confirmAfterRun = true
+                records[key] = record
+            case .idle, .headStart:
+                coverage.requireReread(key)
+            }
         }
     }
 
@@ -776,13 +798,14 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
             }
             let work = job.work
             job.task = Task.detached { [weak self] in
-                var ok = true
+                var outcome = BackgroundOutcome.finished
                 do {
                     try await work()
                 } catch {
-                    ok = false
+                    outcome = BackgroundOutcome(error: error)
                 }
-                self?.finishJob(id, slot: slot, ok: ok && !Task.isCancelled)
+                if Task.isCancelled { outcome = .preempted }
+                self?.finishJob(id, slot: slot, outcome: outcome)
             }
             jobs[id] = job
         }
@@ -867,6 +890,12 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         switch outcome {
         case .success:
             coverage.loadSucceeded(key, startSeq: startSeq)
+            if record.confirmAfterRun {
+                // A parse failure arrived while this read ran: its answer may predate the
+                // failure, so one more quiet read follows (Android `confirmAfterRun`).
+                record.confirmAfterRun = false
+                coverage.requireReread(key)
+            }
             record.retryAttempt = 0
             record.retryTask?.cancel()
             record.retryTask = nil
@@ -947,12 +976,12 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
         }
     }
 
-    private func finishJob(_ id: UUID, slot: UInt64, ok: Bool) {
+    private func finishJob(_ id: UUID, slot: UInt64, outcome: BackgroundOutcome) {
         var effects = Effects()
         lock.lock()
         dispatcher.finish(slot: slot, member: .job(id))
         if let job = jobs.removeValue(forKey: id) {
-            effects.jobs.append((job.continuation, ok))
+            effects.jobs.append((job.continuation, outcome))
         }
         pumpLocked(&effects)
         lock.unlock()
@@ -1085,7 +1114,7 @@ private nonisolated enum LoadOutcome {
 
 private nonisolated struct JobRecord {
     let work: @Sendable () async throws -> Void
-    let continuation: CheckedContinuation<Bool, Never>
+    let continuation: CheckedContinuation<BackgroundOutcome, Never>
     var task: Task<Void, Never>?
 }
 
@@ -1093,7 +1122,7 @@ private nonisolated struct JobRecord {
 private nonisolated struct Effects {
     var waiters: [CheckedContinuation<Void, Never>] = []
     var manual: [(CheckedContinuation<Result<Void, any Error>, Never>, Result<Void, any Error>)] = []
-    var jobs: [(CheckedContinuation<Bool, Never>, Bool)] = []
+    var jobs: [(CheckedContinuation<BackgroundOutcome, Never>, BackgroundOutcome)] = []
 
     mutating func take(from record: inout KeyRecord, result: Result<Void, any Error>) {
         waiters.append(contentsOf: record.waiters)
@@ -1139,6 +1168,9 @@ private nonisolated struct KeyRecord {
     var requested = false
     /// A quiet confirm read failed: retry it quietly.
     var confirmRetry = false
+    /// A forced confirm (parse failure) arrived while a read was queued or running: confirm
+    /// once more after it succeeds.
+    var confirmAfterRun = false
     var headStartExpired = false
     var headStartTask: Task<Void, Never>?
     var headStartToken: UUID?

@@ -48,6 +48,10 @@ nonisolated final class BackgroundAssertion: @unchecked Sendable {
             return ended
         }
         if endNow, let id {
+            // Unowned on purpose: `end()` already ran (the grace finished before the system
+            // granted the time), so nothing is left to wait on or cancel this. Ending the
+            // assertion must happen even if the caller goes away, and `end(_:)` is a short
+            // main-actor call that cannot hang.
             Task { await execution.end(id) }
         }
     }

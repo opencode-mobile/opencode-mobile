@@ -7,7 +7,9 @@ import dev.opencode.mobile.domain.event.FakeWorldSignals
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.event.WorldSignal
+import dev.opencode.mobile.domain.message.MessageError
 import dev.opencode.mobile.domain.session.CoalescedRead
+import dev.opencode.mobile.domain.session.SessionError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -335,6 +337,72 @@ class DefaultSyncCoordinatorTest {
 
             assertEquals(1, loads.get())
         }
+
+    /** PR review: a key shown after its lease went live (while it was hidden) gets its confirm read. */
+    @Test
+    fun aKeyBecomingVisibleAfterItsLeaseWentLive_isConfirmedOnce() =
+        runTest(dispatcher) {
+            val env = env(connected = false, protocol = ServerProtocol.V2)
+            val key = ProjectionKey.SessionList("/repo")
+            val loads = AtomicInteger(0)
+            env.coordinator.register(key) { loads.incrementAndGet() }
+            env.coordinator.visible(key, true)
+            env.coordinator.ensureFresh(key)
+            runCurrent()
+            env.coordinator.visible(key, false)
+            env.stream.openTarget("api/event")
+            runCurrent()
+            assertEquals("hidden: no confirm yet", 1, loads.get())
+
+            env.coordinator.visible(key, true)
+            runCurrent()
+            assertEquals(2, loads.get())
+            assertEquals(ProjectionState.Fresh, env.coordinator.observe(key).first())
+
+            env.coordinator.visible(key, false)
+            env.coordinator.visible(key, true)
+            runCurrent()
+            assertEquals("once per lease-live transition", 2, loads.get())
+        }
+
+    /** PR review: 401/403/404 are terminal for the key (same rule as iOS), others retry. */
+    @Test
+    fun aTerminalFailureStopsRetries_untilAnExplicitRequest() =
+        runTest(dispatcher) {
+            val env = env()
+            val key = ProjectionKey.Transcript("/repo", "ses-gone")
+            val attempts = AtomicInteger(0)
+            env.coordinator.register(key) {
+                attempts.incrementAndGet()
+                // As a store wraps it.
+                throw IllegalStateException("load failed", SessionError.Http(404, "Session not found"))
+            }
+            env.coordinator.visible(key, true)
+            env.coordinator.ensureFresh(key)
+            runCurrent()
+            advanceTimeBy(60_000)
+            env.world.emit(WorldSignal.PathReady)
+            env.coordinator.bootstrap(SyncBootstrapReason.ServerConnected)
+            runCurrent()
+            assertEquals("no retry, no wake, no pass", 1, attempts.get())
+            assertEquals(ProjectionState.Stale, env.coordinator.observe(key).first())
+
+            env.coordinator.ensureFresh(key)
+            runCurrent()
+            assertEquals("an explicit request reads once more", 2, attempts.get())
+        }
+
+    @Test
+    fun failureClassifier_terminalOnly401_403_404_throughWrappers() {
+        fun http(code: Int) = IllegalStateException("wrapped", SessionError.Http(code, null))
+        assertTrue(SyncFailureClassifier.isTerminal(http(401)))
+        assertTrue(SyncFailureClassifier.isTerminal(http(403)))
+        assertTrue(SyncFailureClassifier.isTerminal(http(404)))
+        assertTrue(SyncFailureClassifier.isTerminal(MessageError.Http(404, null)))
+        assertFalse(SyncFailureClassifier.isTerminal(http(500)))
+        assertFalse(SyncFailureClassifier.isTerminal(http(429)))
+        assertFalse(SyncFailureClassifier.isTerminal(java.io.IOException("offline")))
+    }
 
     @Test
     fun leaseThatGoesLiveDuringALoad_confirmsOnceAfterIt() =
@@ -1270,6 +1338,33 @@ class DefaultSyncCoordinatorTest {
 
             assertEquals(2, loads.get())
             assertEquals(listOf(ProjectionState.Fresh), states.distinct())
+        }
+
+    /** iOS review: a parse failure during a key's first load must not be dropped. */
+    @Test
+    fun parseFailureDuringTheFirstLoad_rereadsExactlyOnceAfterIt() =
+        runTest(dispatcher) {
+            val env = env(connected = false, protocol = ServerProtocol.V1, directories = listOf("/a"))
+            listOf("global/event", "event:/a").forEach(env.stream::openTarget)
+            runCurrent()
+            val key = ProjectionKey.SessionList("/a")
+            val gate = CompletableDeferred<Unit>()
+            val loads = AtomicInteger(0)
+            env.coordinator.register(key) { if (loads.incrementAndGet() == 1) gate.await() }
+            env.coordinator.visible(key, true)
+            backgroundScope.launch { env.coordinator.ensureFresh(key) }
+            runCurrent()
+            assertEquals(ProjectionState.Syncing, env.coordinator.observe(key).first())
+
+            env.stream.emit(OpencodeEvent(type = "sse.parse.failed", sourceTarget = "event:/a"))
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals("the first load plus exactly one confirm after it", 2, loads.get())
+            assertEquals(ProjectionState.Fresh, env.coordinator.observe(key).first())
         }
 
     @Test

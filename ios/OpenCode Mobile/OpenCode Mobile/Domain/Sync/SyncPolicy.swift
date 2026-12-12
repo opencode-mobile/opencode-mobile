@@ -11,7 +11,7 @@ nonisolated enum SyncPolicy {
     /// Loads below ``SyncPriority/interactive`` use at most this many, so P0 always has a slot.
     static let maxNonInteractiveLoads = 3
     /// ``SyncPriority/secondary`` and ``SyncPriority/background`` together use at most this many.
-    static let maxSecondaryLoads = 2
+    static let maxSecondaryAndBackgroundLoads = 2
     /// ``SyncPriority/background`` uses at most this many; P0 preempts it.
     static let maxBackgroundLoads = 1
     /// `SECONDARY_DEFER_MAX_MS`: P2 loads wait for the focused transcript's first frame, at most this long.

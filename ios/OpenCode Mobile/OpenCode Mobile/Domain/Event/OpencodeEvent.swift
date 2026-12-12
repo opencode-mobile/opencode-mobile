@@ -9,14 +9,18 @@ nonisolated struct OpencodeEvent: Sendable, Equatable {
     /// envelope's `directory`, or the lease's own directory for v1 `/event?directory=`. Nil when
     /// the stream does not say (v2 carries a location in the payload; see `eventDirectory`).
     let directory: String?
+    /// The SSE lease (target key) the frame arrived on; nil for synthetic events.
+    let sourceTarget: String?
 
     init(
         type: String,
         sessionID: String?,
         rawProperties: [String: AnySendable]? = nil,
         id: String? = nil,
-        directory: String? = nil
+        directory: String? = nil,
+        sourceTarget: String? = nil
     ) {
+        self.sourceTarget = sourceTarget
         self.type = type
         self.sessionID = sessionID
         self.rawProperties = rawProperties
@@ -28,7 +32,19 @@ nonisolated struct OpencodeEvent: Sendable, Equatable {
     /// The same event attributed to `directory` when it names none yet.
     func attributed(to directory: String?) -> OpencodeEvent {
         guard self.directory == nil, let directory else { return self }
-        return OpencodeEvent(type: type, sessionID: sessionID, rawProperties: rawProperties, id: id, directory: directory)
+        return OpencodeEvent(
+            type: type, sessionID: sessionID, rawProperties: rawProperties, id: id,
+            directory: directory, sourceTarget: sourceTarget
+        )
+    }
+
+    /// The same event, stamped with the lease it arrived on and (when it names none) that
+    /// lease's directory.
+    func arrived(on target: String, directory leaseDirectory: String?) -> OpencodeEvent {
+        OpencodeEvent(
+            type: type, sessionID: sessionID, rawProperties: rawProperties, id: id,
+            directory: directory ?? leaseDirectory, sourceTarget: target
+        )
     }
 
     var triggersMessageRefresh: Bool {

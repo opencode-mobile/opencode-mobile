@@ -227,11 +227,20 @@ nonisolated final class TranscriptPrefetcher: @unchecked Sendable {
             pickedThisRun.insert(next.session.id)
             budget -= 1
             let prefetch = prefetch
-            let finished = await coordinator.runBackground {
+            let outcome = await coordinator.runBackground {
                 try await prefetch(next.session, next.directory)
             }
-            // Preempted by P0 work: stop; the next fresh list starts over.
-            if !finished { return }
+            switch outcome {
+            case .finished:
+                break
+            case .preempted:
+                // Cancelled or preempted by P0 work: stop; the next fresh list starts over.
+                return
+            case let .failed(errorType):
+                // Same as Android: log it (identifiers only) and go on with the next candidate.
+                DiagnosticLog.warning(.chat, "prefetch failed session=\(next.session.id) error=\(errorType)")
+                continue
+            }
             lock.withLock {
                 let mark = Self.mark(next)
                 if done.insert(mark).inserted { doneOrder.append(mark) }

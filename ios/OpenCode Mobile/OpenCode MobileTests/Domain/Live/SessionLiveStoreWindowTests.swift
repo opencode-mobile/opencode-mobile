@@ -136,6 +136,37 @@ struct SessionLiveStoreWindowTests {
         #expect(repository.limits.count == 1)
     }
 
+    /// #1263 review: a delete or rename during an uncached first load is not dropped: the ledger
+    /// keeps the deleted id out and applies the rename when the load commits, with no extra read.
+    @Test func aDeleteAndRenameDuringTheUncachedFirstLoadSurviveItsCommit() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        repository.holdNext()
+        let eventStream = FakeForegroundEventStream()
+        let store = DefaultSessionLiveStore(
+            sessionRepository: repository,
+            eventStream: eventStream,
+            sessionCache: NoOpSessionCache.shared,
+            capabilities: { .forProtocol(.v2) }
+        )
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { repository.isHeld && eventStream.hasEventSubscriber })
+        #expect(latest.value == nil)
+        eventStream.emit(OpencodeEvent(type: "session.deleted", sessionID: "root-1", directory: "/repo"))
+        eventStream.emit(OpencodeEvent(
+            type: "session.updated",
+            sessionID: "root-0",
+            rawProperties: ["info": .dictionary(["id": .string("root-0"), "title": .string("Renamed")])],
+            directory: "/repo"
+        ))
+        try? await Task.sleep(for: .milliseconds(100))
+        repository.release()
+        #expect(await windowWaitUntil { latest.value?.isFromCache == false })
+        #expect(latest.value?.sessions.map(\.id) == ["root-0", "root-2"])
+        #expect(latest.value?.sessions.first?.title == "Renamed")
+        #expect(!(await windowWaitUntil(timeoutMs: 1_500) { repository.limits.count > 1 }))
+    }
+
     @Test func loadMoreIsANoOpWhenTheWindowHoldsEverything() async {
         let repository = WindowFakeSessionRepository(rootCount: 30)
         let store = makeStore(repository)
@@ -360,4 +391,47 @@ private final class WindowFakeSessionRepository: SessionRepository, @unchecked S
         directory _: String?,
         message _: String?
     ) async throws -> Bool { fatalError() }
+}
+
+/// #1263 review: the ledger a list load keeps while it has no rows yet.
+struct SessionListPatchJournalTests {
+    private func row(_ id: String, _ title: String, updated: Int64) -> Session {
+        Session(id: id, title: title, slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: updated)
+    }
+
+    @Test func deletesStayDeletedAndRenamesApplyOnCommit() {
+        let journal = SessionListPatchJournal()
+        journal.beginLoad()
+        journal.note(deleted: "b")
+        journal.note(title: "Renamed", sessionID: "a")
+        journal.note(title: "Ignored", sessionID: "b")
+        let seen = journal.endLoad()
+        let rows = SessionListPatch.merge(
+            rest: [row("a", "Old", updated: 3), row("b", "B", updated: 2), row("c", "C", updated: 1)],
+            patched: seen.patched,
+            deleted: seen.deleted,
+            titles: seen.titles
+        )
+        #expect(rows.map(\.id) == ["a", "c"])
+        #expect(rows.map(\.title) == ["Renamed", "C"])
+    }
+
+    @Test func nothingIsRecordedOutsideALoad() {
+        let journal = SessionListPatchJournal()
+        journal.note(deleted: "b")
+        journal.note(title: "Renamed", sessionID: "a")
+        journal.beginLoad()
+        let seen = journal.endLoad()
+        #expect(seen.deleted.isEmpty && seen.titles.isEmpty && seen.patched.isEmpty)
+    }
+
+    @Test func aLaterUpsertWinsOverAnEarlierRename() {
+        let journal = SessionListPatchJournal()
+        journal.beginLoad()
+        journal.note(title: "Renamed", sessionID: "a")
+        journal.note(upserted: row("a", "Upserted", updated: 9))
+        let seen = journal.endLoad()
+        #expect(seen.titles.isEmpty)
+        #expect(seen.patched["a"]?.title == "Upserted")
+    }
 }

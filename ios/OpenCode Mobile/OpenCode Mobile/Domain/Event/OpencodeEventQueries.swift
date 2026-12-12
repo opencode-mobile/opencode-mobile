@@ -183,15 +183,17 @@ nonisolated extension OpencodeEvent {
 
     /// What a Home session list does with this event; nil when it does not touch the list (a
     /// v2 agent or model switch is projected onto `session.updated` but changes no row).
-    var sessionListChange: SessionListChange? {
+    /// `fullSessionPayloads` is true where `session.created` / `session.updated` carry the whole
+    /// session (``ServerCapabilities/sessionEventsCarrySession``, v1).
+    func sessionListChange(fullSessionPayloads: Bool) -> SessionListChange? {
         switch type {
         case OpencodeEventTypes.sessionDeleted, OpencodeEventTypes.sessionArchived:
             guard let id = sessionDeletedID ?? sessionID else { return .refetch }
             return .remove(sessionID: id)
         case OpencodeEventTypes.sessionUnarchived, OpencodeEventTypes.sessionCreated:
-            return createdOrUpdatedChange ?? .refetch
+            return createdOrUpdatedChange(fullSessionPayloads: fullSessionPayloads) ?? .refetch
         case OpencodeEventTypes.sessionUpdated:
-            if let change = createdOrUpdatedChange { return change }
+            if let change = createdOrUpdatedChange(fullSessionPayloads: fullSessionPayloads) { return change }
             let properties = rawProperties ?? [:]
             if properties["info"] == nil, properties["location"] == nil,
                properties["agent"] != nil || properties["model"] != nil
@@ -204,12 +206,13 @@ nonisolated extension OpencodeEvent {
         }
     }
 
-    private var createdOrUpdatedChange: SessionListChange? {
+    private func createdOrUpdatedChange(fullSessionPayloads: Bool) -> SessionListChange? {
         guard let info = rawProperties?["info"]?.dictionaryValue else { return nil }
         let id = info["id"]?.stringValue ?? sessionID
         guard let id, !id.isEmpty else { return nil }
-        // v1 sends the whole session (it has `time`); v2's rename projection only id and title.
-        if info["time"] != nil, type != OpencodeEventTypes.sessionUnarchived {
+        // A server whose session events carry the whole session (v1) upserts the row; v2's
+        // rename projection carries only id and title.
+        if fullSessionPayloads, info["time"] != nil, type != OpencodeEventTypes.sessionUnarchived {
             return .upsert(sessionID: id, info: info)
         }
         if type == OpencodeEventTypes.sessionUpdated, let title = info["title"]?.stringValue,

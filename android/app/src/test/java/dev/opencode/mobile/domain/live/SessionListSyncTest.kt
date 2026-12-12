@@ -410,6 +410,65 @@ class SessionListSyncTest {
             job.cancel()
         }
 
+    /** PR review: a delete or rename during an uncached first load is not lost. */
+    @Test
+    fun aDeleteAndRenameDuringAnUncachedFirstLoad_applyOnItsCommit() =
+        runTest(dispatcher) {
+            val env = env(ServerProtocol.V2)
+            val gate = CompletableDeferred<Unit>()
+            env.repository.nextListGate = gate
+            // The read answers with the server state from before the events.
+            env.repository.sessions = listOf(session("ses-1"), session("ses-2"))
+            val emissions = CopyOnWriteArrayList<SessionListSnapshot>()
+            val job = launch { env.store.observeSessions("/a").collect { emissions += it } }
+            runCurrent()
+            assertTrue(emissions.isEmpty())
+
+            env.stream.emit(OpencodeEvent(type = "session.deleted", sessionId = "ses-2"))
+            env.stream.emit(
+                OpencodeEvent(
+                    type = "session.updated",
+                    sessionId = "ses-1",
+                    rawProperties =
+                        buildJsonObject {
+                            putJsonObject("info") {
+                                put("id", "ses-1")
+                                put("title", "Renamed")
+                            }
+                        },
+                ),
+            )
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("ses-1"), emissions.first().sessions.map { it.id })
+            val renamed = emissions.first().sessions.single()
+            assertEquals("Renamed", renamed.title)
+            job.cancel()
+        }
+
+    @Test
+    fun throttle_aRequestDuringAReadIsTimedFromItsOwnArrival() =
+        runTest(dispatcher) {
+            val waits = CopyOnWriteArrayList<Long>()
+            val throttle =
+                ListRefreshThrottle(nowMs = { dispatcher.scheduler.currentTime }, wait = { delay(it) }) { eventWaitMs ->
+                    waits += eventWaitMs
+                    delay(300)
+                }
+            backgroundScope.launch { throttle.run() }
+            runCurrent()
+            throttle.request()
+            advanceTimeBy(LiveStoreRefreshPolicy.LIST_REFRESH_SETTLE_MS + 100)
+            throttle.request()
+            advanceTimeBy(5_000)
+            runCurrent()
+
+            // Second request at 250: the next read starts 1000 after the first (at 1150).
+            assertEquals(listOf(LiveStoreRefreshPolicy.LIST_REFRESH_SETTLE_MS, 900L), waits.toList())
+        }
+
     @Test
     fun aCancelledListRead_isNotPublishedAsAFailedLoad() =
         runTest(dispatcher) {

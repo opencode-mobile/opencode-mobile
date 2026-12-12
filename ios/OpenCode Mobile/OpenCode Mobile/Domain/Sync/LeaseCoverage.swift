@@ -90,13 +90,11 @@ nonisolated struct LeaseCoverage: Sendable {
         confirmAskedFor[key] = since
     }
 
-    /// Makes every loaded key covered by `target` due for one more confirm read (silence after
-    /// Grace, a frame that failed to parse).
-    mutating func requireReread(coveredBy target: String) {
-        for key in Array(lastLoadStart.keys) where covers(key, target: target) {
-            lastLoadStart[key] = 0
-            confirmAskedFor.removeValue(forKey: key)
-        }
+    /// `key` (if loaded) is due one confirm read once its lease is live.
+    mutating func requireReread(_ key: ProjectionKey) {
+        guard lastLoadStart[key] != nil else { return }
+        lastLoadStart[key] = 0
+        confirmAskedFor.removeValue(forKey: key)
     }
 
     /// Every loaded key is due one confirm read once its lease is live and REST may run (path

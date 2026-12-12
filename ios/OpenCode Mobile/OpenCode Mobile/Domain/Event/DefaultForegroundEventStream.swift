@@ -589,7 +589,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                                 await self.publishDataLine(
                                     dataLine,
                                     generation: generation,
-                                    directory: target.directory,
+                                    target: target,
                                     handshake: handshake,
                                     onConnected: {
                                         guard lease.currentAttempt() == attemptId else { return }
@@ -755,7 +755,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
     private func publishDataLine(
         _ dataLine: String,
         generation: UInt64,
-        directory: String?,
+        target: SseSubscribeTargets.Target,
         handshake: HandshakeBox,
         onConnected: @escaping @Sendable () -> Void,
         onUnexpectedFirstFrame: @escaping @Sendable () -> Void
@@ -775,12 +775,12 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
         } else if handshake.failed {
             return
         }
-        await publishDataLine(dataLine, generation: generation, directory: directory)
+        await publishDataLine(dataLine, generation: generation, target: target)
     }
 
-    /// `directory`: the lease's own directory (v1 `/event?directory=`), stamped on events the
-    /// frame does not attribute itself.
-    private func publishDataLine(_ dataLine: String, generation: UInt64, directory: String?) async {
+    /// Stamps the lease the frame arrived on, and its directory (v1 `/event?directory=`) on
+    /// events the frame does not attribute itself.
+    private func publishDataLine(_ dataLine: String, generation: UInt64, target: SseSubscribeTargets.Target) async {
         guard generation == currentGeneration() else { return }
         let result = eventIngress.accept(dataLine)
         if result.parsed.isEmpty {
@@ -788,7 +788,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 DiagnosticLog.warning(.sse, SseDiagnosticLogging.parseFailedMessage(dataLine))
                 publishSnapshot()
                 for event in result.toEmit {
-                    _ = publishIfCurrent(event.attributed(to: directory), generation: generation)
+                    _ = publishIfCurrent(event.arrived(on: target.key, directory: target.directory), generation: generation)
                 }
             } else if let droppedType = result.droppedType {
                 DiagnosticLog.debug(.sse, SseDiagnosticLogging.droppedMessage(type: droppedType))
@@ -803,7 +803,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
             }
         }
         for event in result.toEmit {
-            _ = publishIfCurrent(event.attributed(to: directory), generation: generation)
+            _ = publishIfCurrent(event.arrived(on: target.key, directory: target.directory), generation: generation)
         }
     }
 

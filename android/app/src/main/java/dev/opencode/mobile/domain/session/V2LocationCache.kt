@@ -146,6 +146,9 @@ class V2LocationCache(
     ): Entry {
         val (deferred, owner) =
             synchronized(lock) {
+                // Answered while this caller was suspended (seeding, waiting for the first list):
+                // reuse it rather than read again (same fix as iOS).
+                entries[key]?.takeIf(::isFresh)?.let { return it }
                 inFlight[key]?.let { return@synchronized it to false }
                 CompletableDeferred<Entry>().also { inFlight[key] = it } to true
             }

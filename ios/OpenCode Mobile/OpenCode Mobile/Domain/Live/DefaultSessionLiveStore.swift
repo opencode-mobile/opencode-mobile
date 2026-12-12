@@ -211,7 +211,8 @@ final class DefaultSessionLiveStore: SessionLiveStore {
                     let merged = SessionListPatch.merge(
                         rest: loaded.window.sessions,
                         patched: journaled.patched,
-                        deleted: journaled.deleted
+                        deleted: journaled.deleted,
+                        titles: journaled.titles
                     )
                     // REST can race a `session.viewed`; the viewed watermark only moves forward.
                     let sessions = viewedWatermarks.apply(to: merged)
@@ -317,11 +318,27 @@ final class DefaultSessionLiveStore: SessionLiveStore {
     ) async {
         // v2 run end moves `time.idle` / `outcome` without a `session.updated`, so refetch for
         // the unread state. v1 has no server unread state: unchanged.
-        let runEndNeedsRefresh = event.isSessionRunEnd && capabilities().supportsSessionViewed
-        let listChange = event.sessionListChange
+        let serverCapabilities = capabilities()
+        let runEndNeedsRefresh = event.isSessionRunEnd && serverCapabilities.supportsSessionViewed
+        let listChange = event.sessionListChange(fullSessionPayloads: serverCapabilities.sessionEventsCarrySession)
         guard let change = listChange ?? (runEndNeedsRefresh ? .refetch : nil) else { return }
         let latest = loop.latestSnapshot()
         let current = latest?.sessions ?? []
+        if latest == nil {
+            // No rows yet (an uncached first load): no list holds the session, so the filter
+            // below would drop a delete or rename. Record it for the load in flight instead:
+            // ids deleted since it started stay deleted, renames apply on commit.
+            switch change {
+            case let .remove(id):
+                journal.note(deleted: id)
+                return
+            case let .patchTitle(id, title):
+                journal.note(title: title, sessionID: id)
+                return
+            case .upsert, .refetch:
+                break
+            }
+        }
         // A run end changes rows a list holds; it never adds one.
         guard SessionListEventFilter.isRelevant(
             event,

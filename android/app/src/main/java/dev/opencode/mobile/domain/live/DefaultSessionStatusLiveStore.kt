@@ -332,6 +332,7 @@ class DefaultSessionStatusLiveStore
                 val registration =
                     syncCoordinator.register(key, spec) {
                         val loadStamp = syncCoordinator.loadStamp()
+                        var readFailure: Throwable? = null
                         val reconcile = reconcileRefreshRequested
                         reconcileRefreshRequested = false
                         val outcome =
@@ -340,13 +341,17 @@ class DefaultSessionStatusLiveStore
                                     touchedSinceLoadStart.clear()
                                     runCatching {
                                         sessionRepository.getAllSessionStatuses(directory = directory)
-                                    }.onFailure(::rethrowIfCancellation).getOrNull()
+                                    }.onFailure {
+                                        rethrowIfCancellation(it)
+                                        readFailure = it
+                                    }.getOrNull()
                                 },
                                 commit = { loaded -> commitLoaded(loaded, reconcile) },
                                 isCurrent = { syncCoordinator.isCurrent(loadStamp) },
                             )
                         if (outcome == LiveStoreRefreshOutcome.FAILED) {
-                            error("status refresh failed directory=$directory")
+                            // The cause stays: the coordinator stops on a terminal one (401/403/404).
+                            throw IllegalStateException("status refresh failed", readFailure)
                         }
                         if (outcome == LiveStoreRefreshOutcome.DISCARDED) {
                             DiagnosticLog.info(

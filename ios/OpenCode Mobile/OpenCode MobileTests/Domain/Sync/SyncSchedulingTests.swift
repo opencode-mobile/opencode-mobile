@@ -65,14 +65,14 @@ struct LeaseCoverageTests {
         #expect(coverage.needsConfirm(list))
     }
 
-    @Test func requireRereadAffectsOnlyTheLeaseKeys() {
+    @Test func requireRereadAffectsOnlyThatKey() {
         var coverage = LeaseCoverage()
         _ = coverage.update(required: ["global/event", "event:/a", "event:/b"], live: ["global/event", "event:/a", "event:/b"])
         for key in [list, other] {
             let start = coverage.beginLoad()
             coverage.loadSucceeded(key, startSeq: start)
         }
-        coverage.requireReread(coveredBy: "event:/a")
+        coverage.requireReread(list)
         #expect(coverage.needsConfirm(list))
         #expect(!coverage.needsConfirm(other))
     }

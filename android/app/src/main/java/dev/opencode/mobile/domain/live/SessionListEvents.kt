@@ -129,12 +129,22 @@ internal class SessionListPatchLedger {
     private val lock = Any()
     private val patched = HashMap<String, Session>()
     private val removed = HashSet<String>()
+    private val titles = HashMap<String, String>()
 
     fun beginRead() {
         synchronized(lock) {
             patched.clear()
             removed.clear()
+            titles.clear()
         }
+    }
+
+    /** A rename during the read of a list that had no row to patch yet: applied on commit. */
+    fun noteTitle(
+        sessionId: String,
+        title: String,
+    ) {
+        synchronized(lock) { titles[sessionId] = title }
     }
 
     fun notePatched(session: Session) {
@@ -148,17 +158,24 @@ internal class SessionListPatchLedger {
         synchronized(lock) {
             removed += sessionId
             patched.remove(sessionId)
+            titles.remove(sessionId)
         }
     }
 
-    /** [rest] with the newer of each patched row and without removed ids. */
+    /** [rest] with the newer of each patched row, renames applied, and without removed ids. */
     fun merge(rest: List<Session>): List<Session> =
         synchronized(lock) {
             rest
                 .filterNot { it.id in removed }
                 .map { row ->
-                    val live = patched[row.id] ?: return@map row
-                    if ((live.updatedAtEpochMs ?: Long.MIN_VALUE) > (row.updatedAtEpochMs ?: Long.MIN_VALUE)) live else row
+                    val live = patched[row.id]
+                    val newer =
+                        if (live != null && (live.updatedAtEpochMs ?: Long.MIN_VALUE) > (row.updatedAtEpochMs ?: Long.MIN_VALUE)) {
+                            live
+                        } else {
+                            row
+                        }
+                    titles[row.id]?.let { title -> newer.copy(title = title) } ?: newer
                 }
         }
 }

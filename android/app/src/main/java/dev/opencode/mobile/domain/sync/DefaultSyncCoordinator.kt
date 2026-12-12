@@ -154,6 +154,8 @@ class DefaultSyncCoordinator(
                 val running = entry.job != null
                 if (entry.state.value == ProjectionState.Fresh && !(running && !entry.runningQuiet)) return
                 entry.demand = true
+                // An explicit request reads a terminal key once more.
+                entry.terminal = false
                 if (!running && !dispatcher.isPending(key) && entry.retryJob == null) {
                     if (!canAttemptNowLocked()) return
                     entry.awaitingWake = false
@@ -229,8 +231,13 @@ class DefaultSyncCoordinator(
         synchronized(lock) {
             val entry = entries.getOrPut(key) { Entry(key) }
             // Counted: a replaced flow's teardown must not hide the flow that took over this key.
+            val wasVisible = entry.visible
             entry.visibleHolders = if (visible) entry.visibleHolders + 1 else maxOf(0, entry.visibleHolders - 1)
+            // Shown after its lease went live while it was hidden: the confirm read it missed
+            // (at most once per lease-live transition, as everywhere else).
+            if (!wasVisible && entry.visible && entry.loader != null) confirmLocked(entry, force = false)
         }
+        if (visible) pump()
     }
 
     override suspend fun runBackground(block: suspend () -> Unit): Boolean {
@@ -293,6 +300,7 @@ class DefaultSyncCoordinator(
                     entry.retryJob?.cancel()
                     entry.retryJob = null
                     entry.awaitingWake = false
+                    entry.terminal = false
                     entry.attempt = 0
                     entry.hasSucceededOnce = false
                     entry.painted = false
@@ -446,6 +454,7 @@ class DefaultSyncCoordinator(
     private fun coveringLocked(key: ProjectionKey): String? = liveConnection.snapshot.value.coveringTarget(key.directory)
 
     private fun invalidateLocked(entry: Entry) {
+        entry.terminal = false
         entry.staleSerial += 1
         if (entry.state.value != ProjectionState.Syncing) entry.state.value = ProjectionState.Stale
     }
@@ -454,7 +463,7 @@ class DefaultSyncCoordinator(
     private fun schedulePassLocked(headStart: Boolean) {
         if (!canAttemptNowLocked()) return
         entries.values
-            .filter { it.visible && it.loader != null && it.state.value != ProjectionState.Fresh }
+            .filter { it.visible && it.loader != null && it.state.value != ProjectionState.Fresh && !it.terminal }
             .forEach { entry ->
                 entry.demand = true
                 if (entry.job == null && !dispatcher.isPending(entry.key) && entry.retryJob == null) {
@@ -482,11 +491,13 @@ class DefaultSyncCoordinator(
         entry: Entry,
         force: Boolean,
     ) {
-        if (entry.state.value != ProjectionState.Fresh) return
         if (entry.job != null || dispatcher.isPending(entry.key)) {
+            // A load in flight or queued (a first load too) may answer from before the failure
+            // that forced this: confirm once more after it succeeds (as iOS).
             if (force) entry.confirmAfterRun = true
             return
         }
+        if (entry.state.value != ProjectionState.Fresh) return
         val target = coveringLocked(entry.key)
         if (!force && !coverage.needsConfirm(entry.key, target)) return
         coverage.markConfirmIssued(entry.key, target)
@@ -850,6 +861,7 @@ class DefaultSyncCoordinator(
         entry.painted = true
         entry.attempt = 0
         entry.awaitingWake = false
+        entry.terminal = false
         entry.externalCancelRequeued = false
         coverage.recordSuccess(entry.key, run.startSeq)
         noteFreshLocked(entry.key)
@@ -887,6 +899,13 @@ class DefaultSyncCoordinator(
         if (entry.manual) {
             // A manual refresh arrived during this attempt: it runs now, not after a backoff.
             enqueueLocked(entry, quiet = false, headStart = false)
+            return
+        }
+        if (SyncFailureClassifier.isTerminal(error)) {
+            // 401/403 or a missing session: retrying cannot help. The store surfaced it; the key
+            // waits for an explicit request (ensureFresh, refresh, invalidate) or a new profile.
+            entry.terminal = true
+            entry.settle()
             return
         }
         if (!(entry.visible || entry.hasWaiters)) {
@@ -1024,6 +1043,9 @@ class DefaultSyncCoordinator(
         var confirmAfterRun = false
         var confirmQueued = false
         var externalCancelRequeued = false
+
+        /** The last read failed terminally ([SyncFailureClassifier]): no retries, no passes. */
+        var terminal = false
         var preempted = false
         var notBeforeMs: Long? = null
 

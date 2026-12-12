@@ -149,7 +149,8 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
         // Cold start on a persisted scope: the directory's first list goes out first.
         if known == nil { _ = await seedEntry(key, directory: directory) }
         await awaitFirstList(key)
-        guard let location = try await load(key, fetch: fetch).location else { throw LocationUnavailable() }
+        guard let location = try await load(key, fetch: fetch, serves: { $0.location != nil }).location
+        else { throw LocationUnavailable() }
         return location
     }
 
@@ -188,13 +189,22 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
         await gate.wait(maxMs: firstListWaitMs, sleep: sleep)
     }
 
-    private func load(_ key: Key, fetch: @escaping Fetch) async throws -> Entry {
-        let task: Task<Entry, any Error> = lock.withLock {
-            if let running = inFlight[key] { return running }
+    /// Reads the location unless a fresh entry `serves` (one may have landed while the caller
+    /// was suspended, e.g. seeding); a read in flight is shared.
+    private func load(
+        _ key: Key,
+        fetch: @escaping Fetch,
+        serves: (Entry) -> Bool = { _ in true }
+    ) async throws -> Entry {
+        let pick: (known: Entry?, task: Task<Entry, any Error>?) = lock.withLock {
+            if let known = entries[key], isFresh(known), serves(known) { return (known, nil) }
+            if let running = inFlight[key] { return (nil, running) }
             let running = Task { try await self.resolve(key, fetch: fetch) }
             inFlight[key] = running
-            return running
+            return (nil, running)
         }
+        if let known = pick.known { return known }
+        guard let task = pick.task else { preconditionFailure("a known entry or a read") }
         defer { lock.withLock { if inFlight[key] == task { inFlight[key] = nil } } }
         return try await task.value
     }

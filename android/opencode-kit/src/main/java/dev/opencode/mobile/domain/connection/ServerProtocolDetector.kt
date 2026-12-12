@@ -192,18 +192,16 @@ class ServerProtocolDetector(
                 if (!currentCoroutineContext().isActive) {
                     throw CancellationException("probe $path cancelled").apply { initCause(error) }
                 }
+                val mapped = adapter.mapProbeError(error)
+                // A call cancelled under the probe (its client replaced) fails the probe, but is
+                // logged as cancelled, not as a failure.
                 if (isCancellation(error)) {
                     DiagnosticLog.info(DiagnosticLogArea.Connection, "probe $path cancelled")
-                    return Result.failure(adapter.mapProbeError(error))
+                } else {
+                    DiagnosticLog.warning(DiagnosticLogArea.Connection, "probe $path failed ${describeProbeFailure(mapped)}")
                 }
-                Result.failure(adapter.mapProbeError(error))
+                Result.failure(mapped)
             }
-        result.exceptionOrNull()?.let { error ->
-            DiagnosticLog.warning(
-                DiagnosticLogArea.Connection,
-                "probe $path failed ${describeProbeFailure(error)}",
-            )
-        }
         return result
     }
 

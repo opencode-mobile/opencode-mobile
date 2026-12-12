@@ -260,6 +260,40 @@ class V2SessionReadsTest {
             assertEquals(3, read.read(fetch))
         }
 
+    /** iOS review: a caller suspended in seeding must reuse the answer another caller stored. */
+    @Test
+    fun aCallerSuspendedInSeeding_reusesTheAnswerStoredMeanwhile() =
+        runTest {
+            val seedGate = CompletableDeferred<Unit>()
+            var seeds = 0
+            var fetches = 0
+            val cache =
+                V2LocationCache(
+                    seed = {
+                        // The first caller's seed read is slow (disk); no scope is persisted.
+                        if (++seeds == 1) seedGate.await()
+                        null
+                    },
+                )
+            val fetch: suspend () -> V2LocationInfoDto = {
+                fetches += 1
+                json.decodeFromString(
+                    V2LocationInfoDto.serializer(),
+                    """{"directory":"/a","project":{"id":"proj","directory":"/a","canonical":"/a"}}""",
+                )
+            }
+
+            val slow = async { cache.scope("/a", fetch) }
+            testScheduler.runCurrent()
+            val fast = cache.scope("/a", fetch)
+            assertEquals(1, fetches)
+            seedGate.complete(Unit)
+
+            assertEquals("proj", slow.await().projectId)
+            assertEquals("proj", fast.projectId)
+            assertEquals("one location read", 1, fetches)
+        }
+
     @Test
     fun location_transportFailureWithoutAKnownAnswer_failsTheRead() =
         runTest {

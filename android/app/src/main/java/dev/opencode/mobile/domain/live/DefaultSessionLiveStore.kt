@@ -228,6 +228,7 @@ class DefaultSessionLiveStore
                 val registration =
                     syncCoordinator.register(key) {
                         val loadStamp = syncCoordinator.loadStamp()
+                        var readFailure: Throwable? = null
                         ledger.beginRead()
                         val outcome =
                             gate.refresh(
@@ -235,7 +236,10 @@ class DefaultSessionLiveStore
                                     // One request for the current window, never every page (#981).
                                     runCatching {
                                         sessionRepository.listRootSessionsWindow(directory = directory, limit = windowSize(directory))
-                                    }.onFailure(::rethrowIfCancellation).getOrNull()
+                                    }.onFailure {
+                                        rethrowIfCancellation(it)
+                                        readFailure = it
+                                    }.getOrNull()
                                 },
                                 commit = { window ->
                                     windows.markCommitted(directory)
@@ -275,7 +279,8 @@ class DefaultSessionLiveStore
                                     ),
                                 )
                             }
-                            error("session list refresh failed")
+                            // The cause stays: the coordinator stops on a terminal one (401/403/404).
+                            throw IllegalStateException("session list refresh failed", readFailure)
                         }
                     }
                 syncCoordinator.visible(key, true)
@@ -292,6 +297,21 @@ class DefaultSessionLiveStore
                     // A project's worktrees changed: re-resolve which project each list reads.
                     if (event.isWorktreeUpdated) sessionRepository.invalidateListScope(null)
                     val change = listChange(event) ?: return
+                    if (latest == null) {
+                        // No snapshot yet (uncached first load in flight): nothing to patch, but a
+                        // delete or rename must not be lost to the read that answers next.
+                        when (change) {
+                            is SessionListChange.Remove -> {
+                                ledger.noteRemoved(change.sessionId)
+                                return
+                            }
+                            is SessionListChange.PatchTitle -> {
+                                ledger.noteTitle(change.sessionId, change.title)
+                                return
+                            }
+                            else -> Unit
+                        }
+                    }
                     // A run end changes rows a list holds; it never adds one.
                     val canAddRow = !event.isSessionRunEnd
                     if (!SessionListEvents.concerns(event, change, directory, latest, canAddRow)) {

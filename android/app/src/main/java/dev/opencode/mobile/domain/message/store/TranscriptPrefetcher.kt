@@ -154,7 +154,11 @@ class TranscriptPrefetcher(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
-                DiagnosticLog.warning(DiagnosticLogArea.Chat, "prefetch failed session=${candidate.sessionId}", error)
+                // Identifiers only: a transport error's message can carry the request URL and path.
+                DiagnosticLog.warning(
+                    DiagnosticLogArea.Chat,
+                    "prefetch failed session=${candidate.sessionId} error=${error::class.simpleName}",
+                )
             }
         }
     }

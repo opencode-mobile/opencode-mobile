@@ -21,8 +21,12 @@ internal class ListRefreshThrottle(
     private var oldestRequestMs: Long? = null
 
     fun request() {
-        synchronized(lock) { if (oldestRequestMs == null) oldestRequestMs = nowMs() }
-        requests.trySend(Unit)
+        // One step with the drain in [run]: a request is either answered by the read starting
+        // now (its time counted) or left for the next read (its signal and time both kept).
+        synchronized(lock) {
+            if (oldestRequestMs == null) oldestRequestMs = nowMs()
+            requests.trySend(Unit)
+        }
     }
 
     /** Runs reads until cancelled. */
@@ -33,8 +37,11 @@ internal class ListRefreshThrottle(
             val untilInterval = if (sinceLast == null) 0L else (minIntervalMs - sinceLast).coerceAtLeast(0L)
             wait(maxOf(settleMs, untilInterval))
             // Requests that arrived while settling are answered by this read.
-            requests.tryReceive()
-            val requestedAt = synchronized(lock) { oldestRequestMs.also { oldestRequestMs = null } }
+            val requestedAt =
+                synchronized(lock) {
+                    requests.tryReceive()
+                    oldestRequestMs.also { oldestRequestMs = null }
+                }
             val start = nowMs()
             lastStartMs = start
             read(requestedAt?.let { start - it } ?: 0L)

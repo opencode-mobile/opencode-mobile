@@ -65,22 +65,22 @@ struct SessionListEventFilterTests {
 
     @Test func anEventForAnotherDirectoryDoesNotRefetch() {
         let event = OpencodeEvent(type: "session.created", sessionID: "ses-9", directory: "/b")
-        let change = event.sessionListChange!
+        let change = event.sessionListChange(fullSessionPayloads: true)!
         #expect(!SessionListEventFilter.isRelevant(event, change: change, directory: "/a", sessions: rows))
     }
 
     @Test func anEventForThisDirectoryOrAKnownSessionOrProjectIsRelevant() {
         let created = OpencodeEvent(type: "session.created", sessionID: "ses-9", directory: "/a")
-        #expect(SessionListEventFilter.isRelevant(created, change: created.sessionListChange!, directory: "/a", sessions: rows))
+        #expect(SessionListEventFilter.isRelevant(created, change: created.sessionListChange(fullSessionPayloads: true)!, directory: "/a", sessions: rows))
         let known = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["location": .dictionary([:])], directory: "/elsewhere")
-        #expect(SessionListEventFilter.isRelevant(known, change: known.sessionListChange!, directory: "/a", sessions: rows))
+        #expect(SessionListEventFilter.isRelevant(known, change: known.sessionListChange(fullSessionPayloads: true)!, directory: "/a", sessions: rows))
         let project = OpencodeEvent(type: "session.created", sessionID: "ses-8", rawProperties: ["projectID": .string("prj-a")])
-        #expect(SessionListEventFilter.isRelevant(project, change: project.sessionListChange!, directory: "/a", sessions: rows))
+        #expect(SessionListEventFilter.isRelevant(project, change: project.sessionListChange(fullSessionPayloads: true)!, directory: "/a", sessions: rows))
     }
 
     @Test func anUnattributedEventForAnUnknownSessionRefetchesAsTheSafeDefault() {
         let event = OpencodeEvent(type: "session.created", sessionID: "ses-9")
-        #expect(SessionListEventFilter.isRelevant(event, change: event.sessionListChange!, directory: "/a", sessions: rows))
+        #expect(SessionListEventFilter.isRelevant(event, change: event.sessionListChange(fullSessionPayloads: true)!, directory: "/a", sessions: rows))
     }
 
     /// #1263 E2E: a v2 run end (`session.idle`, session id only) for a session this list does
@@ -94,7 +94,7 @@ struct SessionListEventFilterTests {
 
     @Test func aDeleteOfASessionNotInTheListIsIgnored() {
         let event = OpencodeEvent(type: "session.deleted", sessionID: "ses-9")
-        #expect(!SessionListEventFilter.isRelevant(event, change: event.sessionListChange!, directory: "/a", sessions: rows))
+        #expect(!SessionListEventFilter.isRelevant(event, change: event.sessionListChange(fullSessionPayloads: true)!, directory: "/a", sessions: rows))
     }
 }
 
@@ -104,9 +104,22 @@ struct SessionListChangeTests {
             "id": .string("ses-1"), "title": .string("T"), "time": .dictionary(["updated": .int(5)]),
         ]
         let updated = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["info": .dictionary(info)])
-        #expect(updated.sessionListChange == .upsert(sessionID: "ses-1", info: info))
+        #expect(updated.sessionListChange(fullSessionPayloads: true) == .upsert(sessionID: "ses-1", info: info))
         let deleted = OpencodeEvent(type: "session.deleted", sessionID: nil, rawProperties: ["info": .dictionary(["id": .string("ses-1")])])
-        #expect(deleted.sessionListChange == .remove(sessionID: "ses-1"))
+        #expect(deleted.sessionListChange(fullSessionPayloads: true) == .remove(sessionID: "ses-1"))
+    }
+
+    /// #1263 review: whether an event upserts the row is the server's capability
+    /// (`sessionEventsCarrySession`), not a guess from the payload shape.
+    @Test func onlyServersWhoseEventsCarryTheSessionUpsert() {
+        let info: [String: AnySendable] = [
+            "id": .string("ses-1"), "title": .string("T"), "time": .dictionary(["updated": .int(5)]),
+        ]
+        let updated = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["info": .dictionary(info)])
+        #expect(ServerCapabilities.forProtocol(.v1).sessionEventsCarrySession)
+        #expect(!ServerCapabilities.forProtocol(.v2).sessionEventsCarrySession)
+        #expect(updated.sessionListChange(fullSessionPayloads: true) == .upsert(sessionID: "ses-1", info: info))
+        #expect(updated.sessionListChange(fullSessionPayloads: false) == .refetch)
     }
 
     @Test func v2RenamePatchesArchiveRemovesAndTheRestRefetch() {
@@ -115,21 +128,21 @@ struct SessionListChangeTests {
             sessionID: "ses-1",
             rawProperties: ["info": .dictionary(["id": .string("ses-1"), "sessionID": .string("ses-1"), "title": .string("New")])]
         )
-        #expect(renamed.sessionListChange == .patchTitle(sessionID: "ses-1", title: "New"))
-        #expect(OpencodeEvent(type: "session.archived", sessionID: "ses-1").sessionListChange == .remove(sessionID: "ses-1"))
-        #expect(OpencodeEvent(type: "session.unarchived", sessionID: "ses-1").sessionListChange == .refetch)
+        #expect(renamed.sessionListChange(fullSessionPayloads: false) == .patchTitle(sessionID: "ses-1", title: "New"))
+        #expect(OpencodeEvent(type: "session.archived", sessionID: "ses-1").sessionListChange(fullSessionPayloads: false) == .remove(sessionID: "ses-1"))
+        #expect(OpencodeEvent(type: "session.unarchived", sessionID: "ses-1").sessionListChange(fullSessionPayloads: false) == .refetch)
         let forked = OpencodeEvent(type: "session.created", sessionID: "ses-2", rawProperties: ["forkedFromSessionID": .string("ses-1")])
-        #expect(forked.sessionListChange == .refetch)
+        #expect(forked.sessionListChange(fullSessionPayloads: false) == .refetch)
         let moved = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["location": .dictionary(["directory": .string("/b")])])
-        #expect(moved.sessionListChange == .refetch)
+        #expect(moved.sessionListChange(fullSessionPayloads: false) == .refetch)
     }
 
     @Test func v2AgentAndModelSwitchesTouchNoRow() {
         let agent = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["agent": .string("build")])
-        #expect(agent.sessionListChange == nil)
+        #expect(agent.sessionListChange(fullSessionPayloads: false) == nil)
         let model = OpencodeEvent(type: "session.updated", sessionID: "ses-1", rawProperties: ["model": .dictionary([:])])
-        #expect(model.sessionListChange == nil)
-        #expect(OpencodeEvent(type: "message.updated", sessionID: "ses-1").sessionListChange == nil)
+        #expect(model.sessionListChange(fullSessionPayloads: false) == nil)
+        #expect(OpencodeEvent(type: "message.updated", sessionID: "ses-1").sessionListChange(fullSessionPayloads: false) == nil)
     }
 
     @Test func eventDirectoryComesFromTheStreamOrThePayload() {
@@ -314,6 +327,30 @@ struct V2LocationCacheTests {
         gate.release()
         let results = try await [first, second]
         #expect(results == [.directory, .directory])
+        #expect(fetches.value == 1)
+    }
+
+    /// A caller suspended while seeding, while another caller's read lands, reuses that answer
+    /// instead of reading again (the race behind a `concurrentCallersShareOneFetch` flake).
+    @Test func aCallerThatWasSeedingReusesTheAnswerThatLandedMeanwhile() async throws {
+        let seeds = Locked(0)
+        let seedGate = LoaderGate()
+        let cache = V2LocationCache(nowMs: { 0 }, seed: { _ in
+            seeds.mutate { $0 += 1 }
+            if seeds.value == 1 { await seedGate.wait() }
+            return nil
+        })
+        let fetches = Locked(0)
+        let fetch: V2LocationCache.Fetch = {
+            fetches.mutate { $0 += 1 }
+            return location(project: nil)
+        }
+        // The first caller is held in its seed; the second reads and stores the answer.
+        async let held = cache.scope(connection: "c", directory: "/a", fetch: fetch)
+        _ = await coordinatorWaitUntil { seeds.value == 1 }
+        #expect(try await cache.scope(connection: "c", directory: "/a", fetch: fetch) == .directory)
+        seedGate.release()
+        #expect(try await held == .directory)
         #expect(fetches.value == 1)
     }
 
@@ -595,6 +632,35 @@ struct TranscriptPrefetchPolicyTests {
         #expect(!(await coordinatorWaitUntil(timeoutMs: 200) { !prefetched.value.isEmpty }))
         prefetcher.listRows(directory: "/b", sessions: [session("b1", updated: 2)], observed: ["/a", "/b"])
         #expect(await coordinatorWaitUntil { prefetched.value == ["b1", "a1"] })
+    }
+
+    /// #1263 review: a failed prefetch is logged as a warning with identifiers only, and the pass
+    /// goes on; a cancelled one is not a failure.
+    @Test func aFailedPrefetchIsLoggedAndThePassGoesOn() async {
+        struct ReadFailed: Error {}
+        let prefetched = Locked<[String]>([])
+        let prefetcher = TranscriptPrefetcher(
+            coordinator: ImmediateSyncCoordinator(),
+            worldSignals: ScriptedWorldSignals(),
+            isHot: { _ in true },
+            isConstrained: { false },
+            prefetch: { session, _ in
+                if session.id == "fail-1263" { throw ReadFailed() }
+                prefetched.mutate { $0.append(session.id) }
+            }
+        )
+        prefetcher.listFresh(directory: "/a", sessions: [session("fail-1263", updated: 5), session("ok", updated: 1)])
+        #expect(await coordinatorWaitUntil { prefetched.value == ["ok"] })
+        let warning = DiagnosticLogBuffer.shared.snapshot().entries.last { $0.message.contains("prefetch failed session=fail-1263") }
+        #expect(warning?.level == .warning)
+        #expect(warning?.message.contains("error=ReadFailed") == true)
+        #expect(warning?.message.contains("/a") == false)
+    }
+
+    @Test func aCancelledBackgroundWorkIsAPreemptionNotAFailure() {
+        #expect(BackgroundOutcome(error: CancellationError()) == .preempted)
+        #expect(BackgroundOutcome(error: URLError(.cancelled)) == .preempted)
+        #expect(BackgroundOutcome(error: URLError(.timedOut)) == .failed(errorType: "URLError(-1001)"))
     }
 
     @Test func aConstrainedNetworkPrefetchesNothing() async {

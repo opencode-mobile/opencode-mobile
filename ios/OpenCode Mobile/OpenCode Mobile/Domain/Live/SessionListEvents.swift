@@ -178,7 +178,13 @@ nonisolated enum SessionListPatch {
     /// Merges a REST read with what events changed since it started: per id the row with the
     /// newer `updatedAt` wins; ids deleted since the load started stay deleted; rows created
     /// since stay.
-    static func merge(rest: [Session], patched: [String: Session], deleted: Set<String>) -> [Session] {
+    /// `titles`: renames seen while the list had no rows yet, applied to the rows REST returns.
+    static func merge(
+        rest: [Session],
+        patched: [String: Session],
+        deleted: Set<String>,
+        titles: [String: String] = [:]
+    ) -> [Session] {
         var rows: [Session] = []
         var seen = Set<String>()
         for row in rest where !deleted.contains(row.id) {
@@ -186,6 +192,8 @@ nonisolated enum SessionListPatch {
             if let newer = patched[row.id], (newer.updatedAtEpochMs ?? 0) >= (row.updatedAtEpochMs ?? 0) {
                 rows.append(newer)
             } else {
+                var row = row
+                if let title = titles[row.id] { row.title = title }
                 rows.append(row)
             }
         }
@@ -210,12 +218,15 @@ nonisolated final class SessionListPatchJournal: @unchecked Sendable {
     private var open = false
     private var patched: [String: Session] = [:]
     private var deleted: Set<String> = []
+    /// Renames of rows the list did not hold yet (no snapshot during its first load).
+    private var titles: [String: String] = [:]
 
     func beginLoad() {
         lock.withLock {
             open = true
             patched.removeAll()
             deleted.removeAll()
+            titles.removeAll()
         }
     }
 
@@ -225,10 +236,12 @@ nonisolated final class SessionListPatchJournal: @unchecked Sendable {
             if let upserted {
                 patched[upserted.id] = upserted
                 deleted.remove(upserted.id)
+                titles.removeValue(forKey: upserted.id)
             }
             if let id {
                 deleted.insert(id)
                 patched.removeValue(forKey: id)
+                titles.removeValue(forKey: id)
             }
         }
     }
@@ -238,13 +251,27 @@ nonisolated final class SessionListPatchJournal: @unchecked Sendable {
         note(upserted: row)
     }
 
+    /// A rename of a row the list does not hold yet: applied to that row when the load commits.
+    func note(title: String, sessionID: String) {
+        lock.withLock {
+            guard open, !deleted.contains(sessionID) else { return }
+            if var row = patched[sessionID] {
+                row.title = title
+                patched[sessionID] = row
+            } else {
+                titles[sessionID] = title
+            }
+        }
+    }
+
     /// Ends the window and returns what it saw.
-    func endLoad() -> (patched: [String: Session], deleted: Set<String>) {
+    func endLoad() -> (patched: [String: Session], deleted: Set<String>, titles: [String: String]) {
         lock.withLock {
             open = false
-            let result = (patched, deleted)
+            let result = (patched, deleted, titles)
             patched.removeAll()
             deleted.removeAll()
+            titles.removeAll()
             return result
         }
     }

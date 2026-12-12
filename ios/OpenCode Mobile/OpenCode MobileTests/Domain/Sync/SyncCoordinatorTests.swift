@@ -309,13 +309,125 @@ struct SyncCoordinatorTests {
         env.coordinator.visible(a, true)
         env.coordinator.visible(b, true)
         _ = await coordinatorWaitUntil { env.state(of: a) == .fresh && env.state(of: b) == .fresh }
-        let failure = OpencodeEvent(type: "sse.parse.failed", sessionID: nil, directory: "/a")
+        let failure = OpencodeEvent(type: "sse.parse.failed", sessionID: nil, sourceTarget: "event:/a")
         env.coordinator.onEvent(failure)
         let confirmed = await coordinatorWaitUntil { loadsA.value == 2 }
         #expect(confirmed)
         env.coordinator.onEvent(failure)
         let extra = await coordinatorWaitUntil(timeoutMs: 200) { loadsA.value > 2 || loadsB.value > 1 }
         #expect(!extra)
+    }
+
+    /// #1263 review (Android parity): the resync goes to the lease the frame arrived on, not to
+    /// the lease covering the event's directory.
+    @Test func parseFailureConfirmsTheLeaseTheFrameArrivedOn() async {
+        let clock = FakeSyncClock(now: 100_000)
+        let env = CoordinatorHarness(snapshot: .v1(directories: ["/a", "/b"], live: ["/a", "/b"]), clock: clock)
+        let a = ProjectionKey.sessionList(directory: "/a")
+        let b = ProjectionKey.sessionList(directory: "/b")
+        let loadsA = Locked(0)
+        let loadsB = Locked(0)
+        let regA = env.coordinator.register(key: a) { loadsA.mutate { $0 += 1 } }
+        let regB = env.coordinator.register(key: b) { loadsB.mutate { $0 += 1 } }
+        defer {
+            env.coordinator.unregister(regA)
+            env.coordinator.unregister(regB)
+        }
+        env.coordinator.visible(a, true)
+        env.coordinator.visible(b, true)
+        _ = await coordinatorWaitUntil { env.state(of: a) == .fresh && env.state(of: b) == .fresh }
+        env.coordinator.onEvent(OpencodeEvent(type: "sse.parse.failed", sessionID: nil, directory: "/a", sourceTarget: "event:/b"))
+        #expect(await coordinatorWaitUntil { loadsB.value == 2 })
+        #expect(!(await coordinatorWaitUntil(timeoutMs: 200) { loadsA.value > 1 }))
+    }
+
+    /// Android parity: a parse failure with no source lease confirms every visible key.
+    @Test func aParseFailureWithoutASourceLeaseConfirmsEveryVisibleKey() async {
+        let clock = FakeSyncClock(now: 100_000)
+        let env = CoordinatorHarness(snapshot: .v1(directories: ["/a", "/b"], live: ["/a", "/b"]), clock: clock)
+        let a = ProjectionKey.sessionList(directory: "/a")
+        let b = ProjectionKey.sessionList(directory: "/b")
+        let loadsA = Locked(0)
+        let loadsB = Locked(0)
+        let regA = env.coordinator.register(key: a) { loadsA.mutate { $0 += 1 } }
+        let regB = env.coordinator.register(key: b) { loadsB.mutate { $0 += 1 } }
+        defer {
+            env.coordinator.unregister(regA)
+            env.coordinator.unregister(regB)
+        }
+        env.coordinator.visible(a, true)
+        env.coordinator.visible(b, true)
+        _ = await coordinatorWaitUntil { env.state(of: a) == .fresh && env.state(of: b) == .fresh }
+        env.coordinator.onEvent(OpencodeEvent(type: "sse.parse.failed", sessionID: nil, directory: "/a"))
+        #expect(await coordinatorWaitUntil { loadsA.value == 2 && loadsB.value == 2 })
+    }
+
+    /// A parse failure while a read is in flight: that read may answer from before the failure,
+    /// so one more quiet read follows it (Android `confirmAfterRun`). The smoke of this round
+    /// lost the confirm: the in-flight read's success overwrote the reread requirement.
+    @Test func aParseFailureDuringAReadConfirmsAfterIt() async {
+        let clock = FakeSyncClock(now: 100_000)
+        let env = CoordinatorHarness(snapshot: .v1(directories: ["/a"], live: ["/a"]), clock: clock)
+        let a = ProjectionKey.sessionList(directory: "/a")
+        let loads = Locked(0)
+        let gate = LoaderGate()
+        let registration = env.coordinator.register(key: a) {
+            loads.mutate { $0 += 1 }
+            if loads.value == 2 { await gate.wait() }
+        }
+        defer { env.coordinator.unregister(registration) }
+        env.coordinator.visible(a, true)
+        _ = await coordinatorWaitUntil { env.state(of: a) == .fresh && loads.value == 1 }
+        // A quiet confirm (the lease came back) is in flight when the failure arrives.
+        env.coordinator.onSnapshot(.v1(directories: ["/a"], live: []))
+        env.coordinator.onSnapshot(.v1(directories: ["/a"], live: ["/a"]))
+        #expect(await coordinatorWaitUntil { loads.value == 2 })
+        env.coordinator.onEvent(OpencodeEvent(type: "sse.parse.failed", sessionID: nil, sourceTarget: "event:/a"))
+        gate.release()
+        #expect(await coordinatorWaitUntil { loads.value == 3 })
+        #expect(!(await coordinatorWaitUntil(timeoutMs: 200) { loads.value > 3 }))
+    }
+
+    /// #1263 review (Android parity): a profile switch forgets the parse-failure throttle.
+    @Test func aProfileSwitchForgetsTheParseFailureThrottle() async {
+        let clock = FakeSyncClock(now: 100_000)
+        let env = CoordinatorHarness(snapshot: .v1(directories: ["/a"], live: ["/a"]), clock: clock)
+        let a = ProjectionKey.sessionList(directory: "/a")
+        let loads = Locked(0)
+        let registration = env.coordinator.register(key: a) { loads.mutate { $0 += 1 } }
+        defer { env.coordinator.unregister(registration) }
+        env.coordinator.visible(a, true)
+        _ = await coordinatorWaitUntil { env.state(of: a) == .fresh }
+        let failure = OpencodeEvent(type: "sse.parse.failed", sessionID: nil, sourceTarget: "event:/a")
+        env.coordinator.onEvent(failure)
+        #expect(await coordinatorWaitUntil { loads.value == 2 && env.state(of: a) == .fresh })
+        env.coordinator.beginProfileSwitch(generation: 1)
+        env.coordinator.invalidate(a)
+        _ = await coordinatorWaitUntil { env.state(of: a) == .fresh && loads.value >= 3 }
+        let before = loads.value
+        // Same fake instant: inside the window, but the throttle belonged to the old server.
+        env.coordinator.onEvent(failure)
+        #expect(await coordinatorWaitUntil { loads.value == before + 1 })
+    }
+
+    /// #1263 review (Android parity): the new server's first lease is a connect, not a reconnect.
+    @Test func aProfileSwitchForgetsWhichLeasesWereEverLive() async {
+        let lines = Locked<[String]>([])
+        let timing = ResumeTiming { line in lines.mutate { $0.append(line) } }
+        let connection = ScriptedLiveConnection(snapshot: .v1(directories: ["/a"], live: ["/a"]))
+        let coordinator = DefaultSyncCoordinator(
+            connection: connection, worldSignals: ScriptedWorldSignals(), eventStream: connection, timing: timing, headStartMs: 0
+        )
+        coordinator.onSnapshot(.v1(directories: ["/a"], live: ["/a"]))
+        coordinator.beginProfileSwitch(generation: 1)
+        coordinator.onSnapshot(.v1(directories: ["/a"], live: []))
+        coordinator.onSnapshot(.v1(directories: ["/a"], live: ["/a"]))
+        #expect(timing.openWindowKind != .reconnect)
+        #expect(!lines.value.contains { $0.hasPrefix("sync[reconnect]") })
+        // Without a switch the same drop and return is a reconnect.
+        coordinator.onSnapshot(.v1(directories: ["/a"], live: []))
+        coordinator.onSnapshot(.v1(directories: ["/a"], live: ["/a"]))
+        #expect(timing.openWindowKind == .reconnect)
     }
 
     // MARK: Retry
@@ -527,8 +639,8 @@ struct SyncCoordinatorTests {
         #expect(running)
         // All four slots are busy (P0, two P1, P3): a manual refresh (P0) preempts the P3 work.
         let refresh = Task.detached { await env.coordinator.refresh(manual) }
-        let finished = await prefetch.value
-        #expect(!finished)
+        let outcome = await prefetch.value
+        #expect(outcome == .preempted)
         _ = await refresh.value
         #expect(manualLoaded.value)
         gate.release()

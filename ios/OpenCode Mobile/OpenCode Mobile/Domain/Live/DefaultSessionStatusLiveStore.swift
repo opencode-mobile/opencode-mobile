@@ -321,7 +321,7 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
 
         // Connection-wide statuses (v2): every project's status key starts in one group and
         // the remote coalesces them into one request.
-        let spec = LoadSpec(group: capabilities().connectionWideSessionStatuses ? Self.statusLoadGroup : nil)
+        let spec = LoadSpec(group: capabilities().statusesAreConnectionWide ? Self.statusLoadGroup : nil)
         let registration = syncCoordinator.register(key: key, spec: spec, loader: { try await loadAndCommit() })
         defer {
             syncCoordinator.visible(key, false)

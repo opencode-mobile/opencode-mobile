@@ -104,10 +104,12 @@ public nonisolated struct ProjectsAPIClient: Sendable {
         try await detectServer(expecting: nil)
     }
 
-    /// Returns on the first decisive answer: a healthy global endpoint is v1, and a usable v2
-    /// answer is v2 once the global endpoint has answered otherwise or had a short grace to say
-    /// v1. An endpoint that hangs then cannot hold up detection. `expected` no longer changes
-    /// the rule; it stays for callers that pass the protocol they last saw.
+    /// Same rules as Android's `ServerProtocolDetector.detectServer`:
+    /// - Saved v1: a healthy `/global/health` settles alone; otherwise all three answers decide.
+    /// - Saved v2: the first usable v2 answer settles once `/global/health` had a short grace to
+    ///   say the server is v1 now; with no usable v2 answer, all three decide.
+    /// - Nothing saved: the first decisive answer settles. A healthy `/global/health` is v1 on its
+    ///   own; a usable v2 answer gives `/global/health` the same grace.
     public func detectServer(expecting expected: ServerProtocol?) async throws -> ServerProbeOutcome {
         var globalResult = HealthFetch(health: nil, error: nil)
         var infoResult = HealthFetch(health: nil, error: nil)
@@ -129,8 +131,15 @@ public nonisolated struct ProjectsAPIClient: Sendable {
                     group.cancelAll()
                     return
                 }
-                _ = expected
-                if globalResult.health?.healthy == true {
+                if expected == .v1 {
+                    // Only the saved protocol's own answer settles early.
+                    if globalResult.health?.healthy == true {
+                        group.cancelAll()
+                        return
+                    }
+                    continue
+                }
+                if expected == nil, globalResult.health?.healthy == true {
                     group.cancelAll()
                     return
                 }

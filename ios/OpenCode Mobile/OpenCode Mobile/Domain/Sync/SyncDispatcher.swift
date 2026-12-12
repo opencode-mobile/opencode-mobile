@@ -3,14 +3,14 @@ import Foundation
 /// One priority queue for sync work, FIFO within a priority, with no barriers between classes.
 ///
 /// Slots: at most ``SyncPolicy/maxConcurrentLoads`` run at once. Work below P0 uses at most
-/// ``SyncPolicy/maxNonInteractiveLoads``, P2 and P3 together ``SyncPolicy/maxSecondaryLoads``,
+/// ``SyncPolicy/maxNonInteractiveLoads``, P2 and P3 together ``SyncPolicy/maxSecondaryAndBackgroundLoads``,
 /// P3 ``SyncPolicy/maxBackgroundLoads``. Members of one load group start together and take one
 /// slot. Pure: the coordinator owns the tasks and asks this what to start next.
 nonisolated struct SyncDispatcher<ID: Hashable & Sendable>: Sendable {
     struct Limits: Equatable, Sendable {
         var maxConcurrent = SyncPolicy.maxConcurrentLoads
         var maxNonInteractive = SyncPolicy.maxNonInteractiveLoads
-        var maxSecondary = SyncPolicy.maxSecondaryLoads
+        var maxSecondary = SyncPolicy.maxSecondaryAndBackgroundLoads
         var maxBackground = SyncPolicy.maxBackgroundLoads
     }
 

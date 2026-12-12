@@ -154,7 +154,9 @@ struct ConnectionProbeServiceTests {
         let detected = try await service.probe(connection: sampleConnection)
 
         #expect(detected == .v2)
-        #expect(Set(requestedPaths) == ["/global/health", "/api/info", "/api/health"])
+        // The deciding answers were read; `/api/info` may be cancelled before it is sent.
+        #expect(Set(["/global/health", "/api/health"]).isSubset(of: Set(requestedPaths)))
+        #expect(Set(requestedPaths).isSubset(of: ["/global/health", "/api/info", "/api/health"]))
     }
 
     @Test func probe_prefersUsableApiHealthOverUnhealthyApiInfo() async throws {
@@ -402,6 +404,121 @@ private final class SlowGlobalHealthURLProtocol: URLProtocol {
         } else {
             finish()
         }
+    }
+
+    override func stopLoading() {}
+}
+
+/// #1263 review: detection takes Android's branch for the saved protocol.
+@Suite(.serialized)
+struct ConnectionProbeSavedProtocolTests {
+    private var sampleConnection: ServerConnection {
+        ServerConnection(baseURL: URL(string: "https://example.test")!, username: "opencode", password: "test-password")
+    }
+
+    /// Saved v1: a usable v2 answer does not settle after the grace; the global answer decides.
+    @Test func savedV1WaitsForTheGlobalAnswerPastTheGrace() async throws {
+        GatedHealthURLProtocol.reset(held: ["/global/health"], responses: [
+            "/global/health": (404, "{}"),
+            "/api/info": (200, #"{"healthy":true,"version":"2.0.0","pid":123}"#),
+        ])
+        let done = Locked(false)
+        let task = Task {
+            defer { done.value = true }
+            return try await GatedHealthURLProtocol.service().confirmServer(connection: sampleConnection, expected: .v1)
+        }
+        // Past the 750 ms grace a no-expectation detection would already have settled on v2.
+        try await Task.sleep(for: .milliseconds(1_100))
+        #expect(!done.value)
+        GatedHealthURLProtocol.releaseAll()
+        #expect(try await task.value.serverProtocol == .v2)
+    }
+
+    /// Saved v2: a healthy global answer alone does not end detection; the v2 answer is awaited.
+    @Test func savedV2WaitsForAV2AnswerEvenAfterAHealthyGlobal() async throws {
+        GatedHealthURLProtocol.reset(held: ["/api/info", "/api/health"], responses: [
+            "/global/health": (200, #"{"healthy":true,"version":"1.18.4"}"#),
+            "/api/info": (200, #"{"healthy":true,"version":"2.0.0","pid":123}"#),
+        ])
+        let done = Locked(false)
+        let task = Task {
+            defer { done.value = true }
+            return try await GatedHealthURLProtocol.service().confirmServer(connection: sampleConnection, expected: .v2)
+        }
+        _ = await coordinatorWaitUntil { GatedHealthURLProtocol.answered.contains("/global/health") }
+        #expect(!(await coordinatorWaitUntil(timeoutMs: 300) { done.value }))
+        GatedHealthURLProtocol.releaseAll()
+        // The healthy global answer still classifies the server as v1.
+        #expect(try await task.value.serverProtocol == .v1)
+    }
+
+    /// No saved protocol: a healthy global answer settles at once.
+    @Test func noSavedProtocolSettlesOnAHealthyGlobalAnswer() async throws {
+        GatedHealthURLProtocol.reset(held: ["/api/info", "/api/health"], responses: [
+            "/global/health": (200, #"{"healthy":true,"version":"1.18.4"}"#),
+        ])
+        let outcome = try await GatedHealthURLProtocol.service().probeServer(connection: sampleConnection)
+        #expect(outcome.serverProtocol == .v1)
+        GatedHealthURLProtocol.releaseAll()
+    }
+}
+
+/// Answers from a table; paths in `held` wait until `releaseAll()`.
+private final class GatedHealthURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    private static var held: Set<String> = []
+    private static var responses: [String: (Int, String)] = [:]
+    private static var pending: [() -> Void] = []
+    private static var answeredPaths: Set<String> = []
+
+    static func reset(held: Set<String>, responses: [String: (Int, String)]) {
+        lock.withLock {
+            self.held = held
+            self.responses = responses
+            pending = []
+            answeredPaths = []
+        }
+    }
+
+    static var answered: Set<String> { lock.withLock { answeredPaths } }
+
+    static func releaseAll() {
+        let finishers = lock.withLock { () -> [() -> Void] in
+            held = []
+            defer { pending = [] }
+            return pending
+        }
+        finishers.forEach { $0() }
+    }
+
+    static func service() -> ConnectionProbeService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [GatedHealthURLProtocol.self]
+        return ConnectionProbeService(urlSession: URLSession(configuration: configuration))
+    }
+
+    override class func canInit(with _: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let path = url.path
+        let (status, body) = Self.lock.withLock { Self.responses[path] ?? (404, "{}") }
+        let finish = { [self] in
+            guard let response = HTTPURLResponse(
+                url: url, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"]
+            ) else { return }
+            Self.lock.withLock { _ = Self.answeredPaths.insert(path) }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        let hold = Self.lock.withLock { () -> Bool in
+            guard Self.held.contains(path) else { return false }
+            Self.pending.append(finish)
+            return true
+        }
+        if !hold { finish() }
     }
 
     override func stopLoading() {}

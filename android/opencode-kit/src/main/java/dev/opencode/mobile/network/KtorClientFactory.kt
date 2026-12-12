@@ -155,7 +155,11 @@ object KtorClientFactory {
         return Dispatcher(executor).apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST }
     }
 
-    /** Concurrent calls per host on one client. */
+    /**
+     * Concurrent calls per host on one client: the sync coordinator's `MAX_CONCURRENT_LOADS` (4)
+     * plus two for user actions (send, permission reply), which must never queue behind sync.
+     * Change both together. Same value on iOS (`httpMaximumConnectionsPerHost`).
+     */
     const val MAX_REQUESTS_PER_HOST = 6
 
     private object AndroidApiLogger : Logger {
