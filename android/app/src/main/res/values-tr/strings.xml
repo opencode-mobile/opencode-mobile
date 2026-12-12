@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode bildirimleri sistem ayarlarında kapalı.</string>
     <string name="push_settings_status_retry_later">Sunucuya ulaşılamadı. OpenCode bir sonraki açılışında yeniden deneyecek.</string>
     <string name="push_settings_status_update_server">Bildirim almak için bu sunucudaki opencode\'u 2.4.5 veya daha yeni bir sürüme güncelle.</string>
+    <string name="push_settings_intro">Bir oturum izin istediğinde, soru sorduğunda veya bittiğinde bildirim al. Her sunucu kendi bildirimlerini gönderir, bu yüzden her biri için ayrı seç. Sunucular opencode 2.4.5 veya daha yenisini gerektirir.</string>
+    <string name="push_settings_section_ready">Hazır</string>
+    <string name="push_settings_section_needs_setup">Sunucuda kurulum gerekiyor</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d sunucunun %1$d tanesinde açık</item>
+        <item quantity="other">%2$d sunucunun %1$d tanesinde açık</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Kayıtlı sunucu yok</string>
+    <string name="push_settings_summary_off_all">Tüm sunucularda kapalı</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d sunucunun güncellenmesi gerekiyor</item>
+        <item quantity="other">%d sunucunun güncellenmesi gerekiyor</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Sistem ayarlarında kapalı</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Açık</string>
+    <string name="push_settings_pill_blocked">Engellendi</string>
+    <string name="push_settings_pill_update_needed">Güncelleme gerekli</string>
+    <string name="push_settings_pill_not_supported">Desteklenmiyor</string>
+    <string name="push_settings_update_instructions">%1$s, opencode %2$s çalıştırıyor. Bildirimler için 2.4.5 veya daha yenisi gerekir. Bunu o makinede çalıştır, ardından opencode serve’ü yeniden başlat:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s, 2.4.5’ten eski bir opencode çalıştırıyor. Bunu o makinede çalıştır, ardından opencode serve’ü yeniden başlat:</string>
+    <string name="push_settings_copy_command">Komutu kopyala</string>
+    <string name="push_settings_copied">Kopyalandı</string>
+    <string name="push_settings_check_again">Tekrar kontrol et</string>
+    <string name="push_settings_checking">Kontrol ediliyor…</string>
+    <string name="push_settings_still_outdated">%1$s hâlâ opencode %2$s çalıştırıyor</string>
+    <string name="push_settings_still_outdated_unknown">%1$s hâlâ 2.4.5’ten eski bir opencode çalıştırıyor</string>
+    <string name="push_settings_requires_v2_detail">Bu sunucu eski opencode API’sini kullanıyor. Bildirim almak için sunucuya opencode v2 (2.4.5 veya daha yenisi) kur.</string>
+    <string name="push_settings_row_update">opencode’u 2.4.5+ sürümüne güncelle</string>
+    <string name="push_settings_row_requires_v2">opencode v2 gerekiyor</string>
     <string name="push_action_answer">Yanıtla</string>
     <string name="push_action_reply">Cevapla</string>
     <string name="push_action_failed">Gönderilemedi. Tekrar denemek için OpenCode’u aç.</string>

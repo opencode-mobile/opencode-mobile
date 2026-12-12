@@ -190,9 +190,11 @@ import dev.opencode.mobile.ui.settings.DiagnosticLogsViewModel
 import dev.opencode.mobile.ui.settings.FeatureFlagsRoute
 import dev.opencode.mobile.ui.settings.LanguageSettingsScreen
 import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
+import dev.opencode.mobile.ui.settings.NotificationsEditServerRow
+import dev.opencode.mobile.ui.settings.NotificationsSettingsRoute
+import dev.opencode.mobile.ui.settings.NotificationsSettingsViewModel
 import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
 import dev.opencode.mobile.ui.settings.PrivacySecurityScreen
-import dev.opencode.mobile.ui.settings.ServerNotificationsSection
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
 import dev.opencode.mobile.ui.settings.SettingsDetail
@@ -252,6 +254,10 @@ fun MainNavigation(appCovered: Boolean = false) {
     val whatsNewBadgePending by settingsViewModel.whatsNewBadgePending.collectAsStateWithLifecycle()
     val serversViewModel: ServersViewModel = hiltViewModel()
     val serversUiState by serversViewModel.uiState.collectAsStateWithLifecycle()
+    // Shared by the Settings row, the Notifications screen and Edit server's row (#1273), so a
+    // choice on the screen shows in both summaries at once.
+    val notificationsViewModel: NotificationsSettingsViewModel = hiltViewModel()
+    val notificationsState by notificationsViewModel.state.collectAsStateWithLifecycle()
 
     val backStack = rememberNavBackStack(ProjectListHome)
     // Home's Screen Model lives here, outside the route entries, so All sessions (#1217), pushed
@@ -358,6 +364,12 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onOpenHealth = serversViewModel::openHealth,
                     )
                 }
+                SettingsDetail.Notifications ->
+                    NotificationsSettingsRoute(
+                        viewModel = notificationsViewModel,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                    )
                 SettingsDetail.Appearance -> {
                     ProductRouteScreenViewEffect(
                         screenId = ProductAnalytics.Screen.SETTINGS_APPEARANCE,
@@ -691,6 +703,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             )
                                             LaunchedEffect(Unit) {
                                                 settingsViewModel.refreshServersSummary()
+                                                notificationsViewModel.refresh()
                                             }
                                             val context = LocalContext.current
                                             val appVersion = remember(context) { AppVersion.from(context) }
@@ -770,6 +783,10 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     whatsNewBadgePending = whatsNewBadgePending,
                                                     selectedDetail = if (useSplitLayout) visibleSettingsDetail else null,
                                                     serversSummary = serversSummary,
+                                                    notificationsSummary = notificationsState.settingsSummary.resolve(),
+                                                    onNotificationsClick = {
+                                                        openSettingsDetail(SettingsDetail.Notifications)
+                                                    },
                                                     sessionCacheSizeLabel = sessionCacheSizeLabel,
                                                     onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
                                                     versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
@@ -838,6 +855,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             }
                                         }
                                     }
+                                    entry<NotificationsHome> { key ->
+                                        RouteSurface {
+                                            NotificationsSettingsRoute(
+                                                viewModel = notificationsViewModel,
+                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                focusProfileId = key.focusProfileId,
+                                            )
+                                        }
+                                    }
                                     entry<ServerHealth> { key ->
                                         RouteSurface {
                                             ProductRouteScreenViewEffect(
@@ -887,9 +913,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
                                                 onDismissSaveConflict = setupViewModel::dismissSaveConflict,
                                                 notificationsSection = {
-                                                    ServerNotificationsSection(
-                                                        profileId = setupUiState.profileId,
-                                                        modifier = Modifier.padding(top = 24.dp),
+                                                    val profileId = setupUiState.profileId
+                                                    LaunchedEffect(profileId) { notificationsViewModel.refresh() }
+                                                    NotificationsEditServerRow(
+                                                        summary = notificationsState.editRowSummary(profileId)?.resolve(),
+                                                        onClick = {
+                                                            backStack.addRouteUnlessTop(
+                                                                NotificationsHome(focusProfileId = profileId),
+                                                            )
+                                                        },
+                                                        modifier = Modifier.padding(top = 24.dp).padding(horizontal = 20.dp),
                                                     )
                                                 },
                                                 onRemove = {
@@ -1238,6 +1271,7 @@ private val SettingsDetail.route: NavKey
     get() =
         when (this) {
             SettingsDetail.Servers -> ServersHome
+            SettingsDetail.Notifications -> NotificationsHome()
             SettingsDetail.Appearance -> AppearanceHome
             SettingsDetail.Language -> LanguageHome
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome

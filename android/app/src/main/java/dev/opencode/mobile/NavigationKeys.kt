@@ -13,6 +13,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ServersHome : NavKey
 
+/** The Notifications screen (#1273); [focusProfileId] is the server it opens on, from Edit server. */
+@Serializable data class NotificationsHome(
+    val focusProfileId: String? = null,
+) : NavKey
+
 /** Server Health of Connection Profile [profileId]. */
 @Serializable data class ServerHealth(
     val profileId: String,

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCoden ilmoitukset on poistettu käytöstä järjestelmän asetuksissa.</string>
     <string name="push_settings_status_retry_later">Palvelimeen ei saatu yhteyttä. OpenCode yrittää uudelleen, kun se avataan seuraavan kerran.</string>
     <string name="push_settings_status_update_server">Päivitä tämän palvelimen opencode versioon 2.4.5 tai uudempaan, jotta saat ilmoituksia.</string>
+    <string name="push_settings_intro">Saat ilmoituksen, kun istunto tarvitsee käyttöoikeuden, kysyy jotain tai valmistuu. Jokainen palvelin lähettää omansa, joten valitse kullekin erikseen. Palvelimet tarvitsevat opencode 2.4.5:n tai uudemman.</string>
+    <string name="push_settings_section_ready">Valmiina</string>
+    <string name="push_settings_section_needs_setup">Vaatii määrityksiä palvelimella</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Päällä %1$d/%2$d palvelimella</item>
+        <item quantity="other">Päällä %1$d/%2$d palvelimella</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Ei tallennettuja palvelimia</string>
+    <string name="push_settings_summary_off_all">Pois kaikilta palvelimilta</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d tarvitsee päivityksen</item>
+        <item quantity="other">%d tarvitsee päivityksen</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Poistettu käytöstä järjestelmäasetuksissa</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Päällä</string>
+    <string name="push_settings_pill_blocked">Estetty</string>
+    <string name="push_settings_pill_update_needed">Päivitys tarvitaan</string>
+    <string name="push_settings_pill_not_supported">Ei tuettu</string>
+    <string name="push_settings_update_instructions">%1$s käyttää opencode-versiota %2$s. Ilmoitukset vaativat version 2.4.5 tai uudemman. Suorita tämä kyseisellä koneella ja käynnistä sitten opencode serve uudelleen:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s käyttää opencode-versiota, joka on vanhempi kuin 2.4.5. Suorita tämä kyseisellä koneella ja käynnistä sitten opencode serve uudelleen:</string>
+    <string name="push_settings_copy_command">Kopioi komento</string>
+    <string name="push_settings_copied">Kopioitu</string>
+    <string name="push_settings_check_again">Tarkista uudelleen</string>
+    <string name="push_settings_checking">Tarkistetaan…</string>
+    <string name="push_settings_still_outdated">%1$s käyttää yhä opencode-versiota %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s käyttää yhä opencode-versiota, joka on vanhempi kuin 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Tämä palvelin käyttää vanhempaa opencode-rajapintaa (API). Asenna siihen opencode v2 (2.4.5 tai uudempi), niin saat ilmoituksia.</string>
+    <string name="push_settings_row_update">Päivitä opencode versioon 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Vaatii opencode v2:n</string>
     <string name="push_action_answer">Vastaa</string>
     <string name="push_action_reply">Vastaa</string>
     <string name="push_action_failed">Lähetys epäonnistui. Avaa OpenCode ja yritä uudelleen.</string>

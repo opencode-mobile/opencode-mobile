@@ -145,7 +145,7 @@ struct PushNotificationsSettingsViewModelTests {
         await model.load()
         #expect(model.state.status == .serverUpdateNeeded)
         #expect(model.state.levelsEnabled)
-        let note = PushNotificationsSection.notice(for: model.state)?.resolved ?? ""
+        let note = PushNotificationsText.notice(for: model.state)?.resolved ?? ""
         #expect(note.contains("2.4.5"))
     }
 
@@ -437,8 +437,8 @@ struct PushNotificationsSettingsViewModelTests {
 
     @Test func everyStatusHasANote() {
         for status in [PushNotificationsStatus.unavailableInBuild, .requiresV2, .serverUpdateNeeded, .permissionDenied, .failed] {
-            #expect(PushNotificationsSection.notice(for: PushNotificationsSettingsState(status: status)) != nil)
+            #expect(PushNotificationsText.notice(for: PushNotificationsSettingsState(status: status)) != nil)
         }
-        #expect(PushNotificationsSection.notice(for: PushNotificationsSettingsState(status: .none)) == nil)
+        #expect(PushNotificationsText.notice(for: PushNotificationsSettingsState(status: .none)) == nil)
     }
 }

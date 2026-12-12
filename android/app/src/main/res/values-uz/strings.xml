@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode bildirishnomalari tizim sozlamalarida o‘chirilgan.</string>
     <string name="push_settings_status_retry_later">Serverga ulanib bo‘lmadi. OpenCode keyingi safar ochilganda yana urinib ko‘radi.</string>
     <string name="push_settings_status_update_server">Bildirishnomalarni olish uchun bu serverdagi opencode’ni 2.4.5 yoki undan yangi versiyaga yangilang.</string>
+    <string name="push_settings_intro">Seansga ruxsat kerak boʻlganda, u savol berganda yoki tugaganda bildirishnoma oling. Har bir server oʻz bildirishnomalarini yuboradi, shuning uchun har biri uchun alohida tanlang. Serverlarga opencode 2.4.5 yoki yangiroq kerak.</string>
+    <string name="push_settings_section_ready">Tayyor</string>
+    <string name="push_settings_section_needs_setup">Serverda sozlash kerak</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d ta serverdan %1$d tasida yoqilgan</item>
+        <item quantity="other">%2$d ta serverdan %1$d tasida yoqilgan</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Saqlangan serverlar yo‘q</string>
+    <string name="push_settings_summary_off_all">Barcha serverlarda oʻchiq</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d ta serverni yangilash kerak</item>
+        <item quantity="other">%d ta serverni yangilash kerak</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Tizim sozlamalarida oʻchirilgan</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Yoqilgan</string>
+    <string name="push_settings_pill_blocked">Bloklangan</string>
+    <string name="push_settings_pill_update_needed">Yangilash kerak</string>
+    <string name="push_settings_pill_not_supported">Qoʻllab-quvvatlanmaydi</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s ishlatmoqda. Bildirishnomalar uchun 2.4.5 yoki yangiroq kerak. Buni oʻsha kompyuterda ishga tushiring, soʻng opencode serve’ni qayta ishga tushiring:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 2.4.5 dan eski opencode ishlatmoqda. Buni oʻsha kompyuterda ishga tushiring, soʻng opencode serve’ni qayta ishga tushiring:</string>
+    <string name="push_settings_copy_command">Buyruqni nusxalash</string>
+    <string name="push_settings_copied">Koʻchirildi</string>
+    <string name="push_settings_check_again">Qayta tekshirish</string>
+    <string name="push_settings_checking">Tekshirilmoqda…</string>
+    <string name="push_settings_still_outdated">%1$s hali ham opencode %2$s ishlatmoqda</string>
+    <string name="push_settings_still_outdated_unknown">%1$s hali ham 2.4.5 dan eski opencode ishlatmoqda</string>
+    <string name="push_settings_requires_v2_detail">Bu server eski opencode API’dan foydalanadi. Bildirishnomalar olish uchun unga opencode v2 (2.4.5 yoki yangiroq) oʻrnating.</string>
+    <string name="push_settings_row_update">opencode’ni 2.4.5+ ga yangilang</string>
+    <string name="push_settings_row_requires_v2">opencode v2 kerak</string>
     <string name="push_action_answer">Javob berish</string>
     <string name="push_action_reply">Javob yozish</string>
     <string name="push_action_failed">Yuborib bo‘lmadi. Qayta urinish uchun OpenCode’ni oching.</string>

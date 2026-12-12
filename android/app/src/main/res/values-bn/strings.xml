@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">সিস্টেম সেটিংসে OpenCode-এর বিজ্ঞপ্তি বন্ধ আছে।</string>
     <string name="push_settings_status_retry_later">সার্ভারে পৌঁছানো যায়নি। OpenCode পরের বার খোলার সময় আবার চেষ্টা করবে।</string>
     <string name="push_settings_status_update_server">বিজ্ঞপ্তি পেতে এই সার্ভারে opencode 2.4.5 বা তার নতুন সংস্করণে আপডেট করুন।</string>
+    <string name="push_settings_intro">কোনো সেশনের অনুমতি দরকার হলে, প্রশ্ন করলে বা শেষ হলে বিজ্ঞপ্তি পান। প্রতিটি সার্ভার নিজের বিজ্ঞপ্তি পাঠায়, তাই প্রতিটির জন্য আলাদাভাবে বেছে নিন। সার্ভারগুলোর opencode 2.4.5 বা নতুন সংস্করণ দরকার।</string>
+    <string name="push_settings_section_ready">প্রস্তুত</string>
+    <string name="push_settings_section_needs_setup">সার্ভারে সেটআপ দরকার</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$dটি সার্ভারের মধ্যে %1$dটিতে চালু</item>
+        <item quantity="other">%2$dটি সার্ভারের মধ্যে %1$dটিতে চালু</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">কোনো সার্ভার সংরক্ষিত নেই</string>
+    <string name="push_settings_summary_off_all">সব সার্ভারে বন্ধ</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%dটি সার্ভারের আপডেট দরকার</item>
+        <item quantity="other">%dটি সার্ভারের আপডেট দরকার</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">সিস্টেম সেটিংসে বন্ধ করা আছে</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">চালু</string>
+    <string name="push_settings_pill_blocked">ব্লক করা</string>
+    <string name="push_settings_pill_update_needed">আপডেট দরকার</string>
+    <string name="push_settings_pill_not_supported">সমর্থিত নয়</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s চালাচ্ছে। বিজ্ঞপ্তির জন্য 2.4.5 বা নতুন সংস্করণ দরকার। ওই মেশিনে এটি চালান, তারপর opencode serve আবার চালু করুন:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 2.4.5-এর চেয়ে পুরোনো opencode চালাচ্ছে। ওই মেশিনে এটি চালান, তারপর opencode serve আবার চালু করুন:</string>
+    <string name="push_settings_copy_command">কমান্ড কপি করুন</string>
+    <string name="push_settings_copied">কপি করা হয়েছে</string>
+    <string name="push_settings_check_again">আবার যাচাই করুন</string>
+    <string name="push_settings_checking">যাচাই করা হচ্ছে…</string>
+    <string name="push_settings_still_outdated">%1$s এখনও opencode %2$s চালাচ্ছে</string>
+    <string name="push_settings_still_outdated_unknown">%1$s এখনও 2.4.5-এর চেয়ে পুরোনো opencode চালাচ্ছে</string>
+    <string name="push_settings_requires_v2_detail">এই সার্ভারটি পুরোনো opencode API ব্যবহার করে। বিজ্ঞপ্তি পেতে এতে opencode v2 (2.4.5 বা নতুন) ইনস্টল করুন।</string>
+    <string name="push_settings_row_update">opencode 2.4.5+ এ আপডেট করুন</string>
+    <string name="push_settings_row_requires_v2">opencode v2 দরকার</string>
     <string name="push_action_answer">উত্তর দিন</string>
     <string name="push_action_reply">জবাব দিন</string>
     <string name="push_action_failed">পাঠানো যায়নি। আবার চেষ্টা করতে OpenCode খুলুন।</string>

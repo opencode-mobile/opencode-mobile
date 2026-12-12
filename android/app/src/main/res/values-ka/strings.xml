@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode-ის შეტყობინებები გამორთულია სისტემის პარამეტრებში.</string>
     <string name="push_settings_status_retry_later">სერვერთან დაკავშირება ვერ მოხერხდა. OpenCode ხელახლა სცდის შემდეგ გახსნისას.</string>
     <string name="push_settings_status_update_server">შეტყობინებების მისაღებად განაახლეთ opencode ამ სერვერზე 2.4.5 ან უფრო ახალ ვერსიამდე.</string>
+    <string name="push_settings_intro">მიიღეთ შეტყობინება, როცა სესიას ნებართვა სჭირდება, კითხვას სვამს ან სრულდება. ყოველი სერვერი საკუთარ შეტყობინებებს აგზავნის, ამიტომ თითოეულისთვის ცალკე აირჩიეთ. სერვერებს სჭირდებათ opencode 2.4.5 ან უფრო ახალი.</string>
+    <string name="push_settings_section_ready">მზადაა</string>
+    <string name="push_settings_section_needs_setup">საჭიროა დაყენება სერვერზე</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">ჩართულია %2$d სერვერიდან %1$d-ზე</item>
+        <item quantity="other">ჩართულია %2$d სერვერიდან %1$d-ზე</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">შენახული სერვერები არ არის</string>
+    <string name="push_settings_summary_off_all">გამორთულია ყველა სერვერზე</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d სერვერს განახლება სჭირდება</item>
+        <item quantity="other">%d სერვერს განახლება სჭირდება</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">გამორთულია სისტემის პარამეტრებში</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">ჩართულია</string>
+    <string name="push_settings_pill_blocked">დაბლოკილია</string>
+    <string name="push_settings_pill_update_needed">საჭიროა განახლება</string>
+    <string name="push_settings_pill_not_supported">არ არის მხარდაჭერილი</string>
+    <string name="push_settings_update_instructions">%1$s იყენებს opencode %2$s-ს. შეტყობინებებს სჭირდება 2.4.5 ან უფრო ახალი. გაუშვით ეს იმ კომპიუტერზე, შემდეგ გადატვირთეთ opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s იყენებს 2.4.5-ზე ძველ opencode-ს. გაუშვით ეს იმ კომპიუტერზე, შემდეგ გადატვირთეთ opencode serve:</string>
+    <string name="push_settings_copy_command">ბრძანების კოპირება</string>
+    <string name="push_settings_copied">კოპირებულია</string>
+    <string name="push_settings_check_again">ხელახლა შემოწმება</string>
+    <string name="push_settings_checking">მოწმდება…</string>
+    <string name="push_settings_still_outdated">%1$s ჯერ კიდევ იყენებს opencode %2$s-ს</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ჯერ კიდევ იყენებს 2.4.5-ზე ძველ opencode-ს</string>
+    <string name="push_settings_requires_v2_detail">ეს სერვერი იყენებს opencode-ის ძველ API-ს. შეტყობინებების მისაღებად დააინსტალირეთ მასზე opencode v2 (2.4.5 ან უფრო ახალი).</string>
+    <string name="push_settings_row_update">განაახლეთ opencode 2.4.5+-მდე</string>
+    <string name="push_settings_row_requires_v2">საჭიროა opencode v2</string>
     <string name="push_action_answer">პასუხი</string>
     <string name="push_action_reply">პასუხის გაცემა</string>
     <string name="push_action_failed">გაგზავნა ვერ მოხერხდა. ხელახლა საცდელად გახსენით OpenCode.</string>

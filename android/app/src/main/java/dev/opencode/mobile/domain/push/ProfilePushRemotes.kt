@@ -74,6 +74,25 @@ class ProfilePushRemotes
 
         suspend fun profile(profileId: String): ConnectionProfile? = profileStore.listProfiles().firstOrNull { it.id == profileId }
 
+        /** Every saved profile, in the order the Servers screen lists them. */
+        suspend fun profiles(): List<ConnectionProfile> = profileStore.listProfiles()
+
+        /**
+         * One check of [profile]'s server for the Notifications screen (#1273): its protocol and
+         * opencode version from the health probe, then, on v2, whether it offers core push. Asked at
+         * the saved address that answers now ([PushAddress]). Throws when the server can't be reached.
+         */
+        suspend fun probePush(profile: ConnectionProfile): ServerPushProbe {
+            val target = PushAddress.reachable(profile, probing)
+            val server = probing.probeServer(ServerConnection.fromProfile(target))
+            if (server.protocol == ServerProtocol.V1) {
+                return ServerPushProbe(ServerProtocol.V1, server.version, PushAvailability.Unsupported)
+            }
+            val availability =
+                withClient(target.copy(serverProtocol = server.protocol)) { client -> HttpPushRemote(client, json).availability() }
+            return ServerPushProbe(server.protocol, server.version, availability)
+        }
+
         private suspend fun <T> withClient(
             profile: ConnectionProfile,
             block: suspend (HttpClient) -> T,
@@ -86,6 +105,13 @@ class ProfilePushRemotes
             }
         }
     }
+
+/** What one check of a server says about notifications (#1273). [version] is null when the server didn't say. */
+data class ServerPushProbe(
+    val protocol: ServerProtocol,
+    val version: String?,
+    val availability: PushAvailability,
+)
 
 /**
  * Which of a profile's saved addresses a notification reply, a reconcile or a registration goes

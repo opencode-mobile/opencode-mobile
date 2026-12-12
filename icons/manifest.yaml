@@ -239,3 +239,6 @@ icons:
   - name: download
     lucide: download
     notes: File Viewer Save to device / Save to Files
+  - name: bell
+    lucide: bell
+    notes: Notifications row in Settings and Edit server

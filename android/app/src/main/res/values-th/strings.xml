@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">การแจ้งเตือนของ OpenCode ถูกปิดอยู่ในการตั้งค่าระบบ</string>
     <string name="push_settings_status_retry_later">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ OpenCode จะลองอีกครั้งเมื่อเปิดครั้งถัดไป</string>
     <string name="push_settings_status_update_server">อัปเดต opencode บนเซิร์ฟเวอร์นี้เป็น 2.4.5 ขึ้นไปเพื่อรับการแจ้งเตือน</string>
+    <string name="push_settings_intro">รับการแจ้งเตือนเมื่อเซสชันต้องการสิทธิ์ ถามคำถาม หรือทำงานเสร็จ แต่ละเซิร์ฟเวอร์ส่งการแจ้งเตือนของตัวเอง จึงต้องเลือกแยกกันทีละเซิร์ฟเวอร์ เซิร์ฟเวอร์ต้องใช้ opencode 2.4.5 ขึ้นไป</string>
+    <string name="push_settings_section_ready">พร้อมใช้งาน</string>
+    <string name="push_settings_section_needs_setup">ต้องตั้งค่าบนเซิร์ฟเวอร์</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">เปิดอยู่ %1$d จาก %2$d เซิร์ฟเวอร์</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">ไม่มีเซิร์ฟเวอร์ที่บันทึกไว้</string>
+    <string name="push_settings_summary_off_all">ปิดสำหรับทุกเซิร์ฟเวอร์</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d เซิร์ฟเวอร์ต้องอัปเดต</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">ปิดอยู่ในการตั้งค่าระบบ</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">เปิด</string>
+    <string name="push_settings_pill_blocked">ถูกบล็อก</string>
+    <string name="push_settings_pill_update_needed">ต้องอัปเดต</string>
+    <string name="push_settings_pill_not_supported">ไม่รองรับ</string>
+    <string name="push_settings_update_instructions">%1$s ใช้ opencode %2$s การแจ้งเตือนต้องใช้ 2.4.5 ขึ้นไป เรียกใช้คำสั่งนี้บนเครื่องนั้น แล้วรีสตาร์ต opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s ใช้ opencode ที่เก่ากว่า 2.4.5 เรียกใช้คำสั่งนี้บนเครื่องนั้น แล้วรีสตาร์ต opencode serve:</string>
+    <string name="push_settings_copy_command">คัดลอกคำสั่ง</string>
+    <string name="push_settings_copied">คัดลอกแล้ว</string>
+    <string name="push_settings_check_again">ตรวจสอบอีกครั้ง</string>
+    <string name="push_settings_checking">กำลังตรวจสอบ…</string>
+    <string name="push_settings_still_outdated">%1$s ยังใช้ opencode %2$s อยู่</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ยังใช้ opencode ที่เก่ากว่า 2.4.5 อยู่</string>
+    <string name="push_settings_requires_v2_detail">เซิร์ฟเวอร์นี้ใช้ API ของ opencode รุ่นเก่า ติดตั้ง opencode v2 (2.4.5 ขึ้นไป) บนเซิร์ฟเวอร์เพื่อรับการแจ้งเตือน</string>
+    <string name="push_settings_row_update">อัปเดต opencode เป็น 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">ต้องใช้ opencode v2</string>
     <string name="push_action_answer">ตอบ</string>
     <string name="push_action_reply">ตอบกลับ</string>
     <string name="push_action_failed">ส่งไม่ได้ เปิด OpenCode เพื่อลองอีกครั้ง</string>

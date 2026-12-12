@@ -2169,6 +2169,63 @@
     <string name="push_settings_status_retry_later">Couldn’t reach the server. OpenCode will try again the next time it opens.</string>
     <!-- Notifications setting note when the server's opencode is too old for core push notifications; shown with a Retry button on Android. Keep opencode and 2.4.5 as written. -->
     <string name="push_settings_status_update_server">Update opencode on this server to 2.4.5 or newer to get notifications.</string>
+    <!-- Notifications screen in Settings (#1273) -->
+    <!-- Intro at the top of the Notifications screen, which lists every saved server. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_intro">Get a notification when a session needs permission, asks a question, or finishes. Each server sends its own, so choose for each one. Servers need opencode 2.4.5 or newer.</string>
+    <!-- Notifications screen section header: servers that can send notifications. -->
+    <string name="push_settings_section_ready">Ready</string>
+    <!-- Notifications screen section header: servers that need opencode updated or installed before they can send notifications. -->
+    <string name="push_settings_section_needs_setup">Needs setup on the server</string>
+    <!-- Summary of notifications across servers, in the Settings row and the Notifications screen's top bar. %1$d is how many servers have notifications on, %2$d is how many servers are saved; the quantity follows %2$d. -->
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">On for %1$d of %2$d server</item>
+        <item quantity="other">On for %1$d of %2$d servers</item>
+    </plurals>
+    <!-- Settings row summary when no server is saved. -->
+    <string name="push_settings_summary_no_servers">No servers saved</string>
+    <!-- Settings row summary when no server has notifications on. -->
+    <string name="push_settings_summary_off_all">Off for all servers</string>
+    <!-- Added to the Settings row summary after a separator: how many servers need opencode updated before they can send notifications. -->
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d needs an update</item>
+        <item quantity="other">%d need an update</item>
+    </plurals>
+    <!-- Settings row summary: %1$s is the summary such as "On for 1 of 4 servers", %2$s is the update count such as "1 needs an update". -->
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <!-- Settings row summary, and a server's Notifications row in Edit server, when the system blocks the app's notifications. -->
+    <string name="push_settings_summary_system_off">Turned off in system settings</string>
+    <!-- A server card's second line: the opencode version the server runs, such as "opencode 2.4.7". Keep opencode as written. -->
+    <string name="push_settings_version">opencode %1$s</string>
+    <!-- Status pill on a server card: notifications are on for this server. -->
+    <string name="push_settings_pill_on">On</string>
+    <!-- Status pill on a server card: a level is chosen but the system blocks the app's notifications. -->
+    <string name="push_settings_pill_blocked">Blocked</string>
+    <!-- Status pill on a server card: the server's opencode is too old for notifications. -->
+    <string name="push_settings_pill_update_needed">Update needed</string>
+    <!-- Status pill on a server card: the server uses the older opencode API, which has no notifications. -->
+    <string name="push_settings_pill_not_supported">Not supported</string>
+    <!-- How to update a server too old for notifications, above the command to run. %1$s is the server name, %2$s its opencode version such as 2.3.1. Keep opencode, 2.4.5 and opencode serve as written. -->
+    <string name="push_settings_update_instructions">%1$s runs opencode %2$s. Notifications need 2.4.5 or newer. Run this on that machine, then restart opencode serve:</string>
+    <!-- Like push_settings_update_instructions, when the server didn't report its version. %1$s is the server name. Keep opencode, 2.4.5 and opencode serve as written. -->
+    <string name="push_settings_update_instructions_unknown">%1$s runs an opencode older than 2.4.5. Run this on that machine, then restart opencode serve:</string>
+    <!-- Accessibility label of the button that copies the update command. -->
+    <string name="push_settings_copy_command">Copy command</string>
+    <!-- Snackbar after the update command was copied. -->
+    <string name="push_settings_copied">Copied</string>
+    <!-- Button that checks a server's opencode version again after the user updated it. -->
+    <string name="push_settings_check_again">Check again</string>
+    <!-- Shown with a spinner on the Check again button while the server is checked. -->
+    <string name="push_settings_checking">Checking…</string>
+    <!-- Snackbar when Check again found the server still too old. %1$s is the server name, %2$s its opencode version. Keep opencode as written. -->
+    <string name="push_settings_still_outdated">%1$s still runs opencode %2$s</string>
+    <!-- Like push_settings_still_outdated, when the server didn't report its version. %1$s is the server name. Keep opencode and 2.4.5 as written. -->
+    <string name="push_settings_still_outdated_unknown">%1$s still runs an opencode older than 2.4.5</string>
+    <!-- On a v1 server's card. Keep opencode, v2 and 2.4.5 as written. -->
+    <string name="push_settings_requires_v2_detail">This server uses the older opencode API. Install opencode v2 (2.4.5 or newer) on it to get notifications.</string>
+    <!-- Subtitle of the Notifications row in Edit server when the server's opencode is too old. Keep opencode and 2.4.5+ as written. -->
+    <string name="push_settings_row_update">Update opencode to 2.4.5+</string>
+    <!-- Subtitle of the Notifications row in Edit server for a server on the older API. Keep opencode and v2 as written. -->
+    <string name="push_settings_row_requires_v2">Needs opencode v2</string>
     <!-- Notification button: approve this permission request and save its patterns for the project. -->
     <!-- Notification button that opens a text field to answer an agent's question. -->
     <string name="push_action_answer">Answer</string>

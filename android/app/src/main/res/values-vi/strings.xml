@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">Thông báo cho OpenCode đang tắt trong cài đặt hệ thống.</string>
     <string name="push_settings_status_retry_later">Không thể kết nối tới máy chủ. OpenCode sẽ thử lại vào lần mở tiếp theo.</string>
     <string name="push_settings_status_update_server">Hãy cập nhật opencode trên máy chủ này lên 2.4.5 trở lên để nhận thông báo.</string>
+    <string name="push_settings_intro">Nhận thông báo khi một phiên cần quyền, đặt câu hỏi hoặc hoàn tất. Mỗi máy chủ gửi thông báo riêng, vì vậy hãy chọn cho từng máy chủ. Máy chủ cần opencode 2.4.5 trở lên.</string>
+    <string name="push_settings_section_ready">Sẵn sàng</string>
+    <string name="push_settings_section_needs_setup">Cần thiết lập trên máy chủ</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">Bật trên %1$d/%2$d máy chủ</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Chưa lưu máy chủ nào</string>
+    <string name="push_settings_summary_off_all">Tắt trên mọi máy chủ</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d máy chủ cần cập nhật</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Đã tắt trong cài đặt hệ thống</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Bật</string>
+    <string name="push_settings_pill_blocked">Bị chặn</string>
+    <string name="push_settings_pill_update_needed">Cần cập nhật</string>
+    <string name="push_settings_pill_not_supported">Không hỗ trợ</string>
+    <string name="push_settings_update_instructions">%1$s đang chạy opencode %2$s. Thông báo cần 2.4.5 trở lên. Hãy chạy lệnh này trên máy đó, rồi khởi động lại opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s đang chạy opencode cũ hơn 2.4.5. Hãy chạy lệnh này trên máy đó, rồi khởi động lại opencode serve:</string>
+    <string name="push_settings_copy_command">Sao chép lệnh</string>
+    <string name="push_settings_copied">Đã sao chép</string>
+    <string name="push_settings_check_again">Kiểm tra lại</string>
+    <string name="push_settings_checking">Đang kiểm tra…</string>
+    <string name="push_settings_still_outdated">%1$s vẫn đang chạy opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s vẫn đang chạy opencode cũ hơn 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Máy chủ này dùng API opencode cũ. Hãy cài opencode v2 (2.4.5 trở lên) trên máy chủ để nhận thông báo.</string>
+    <string name="push_settings_row_update">Cập nhật opencode lên 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Cần opencode v2</string>
     <string name="push_action_answer">Trả lời</string>
     <string name="push_action_reply">Phản hồi</string>
     <string name="push_action_failed">Không gửi được. Hãy mở OpenCode để thử lại.</string>

@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">OpenCode 的通知已在系统设置中关闭。</string>
     <string name="push_settings_status_retry_later">无法连接服务器。OpenCode 下次打开时会再试一次。</string>
     <string name="push_settings_status_update_server">请将此服务器上的 opencode 更新到 2.4.5 或更高版本以接收通知。</string>
+    <string name="push_settings_intro">当会话需要权限、提出问题或完成时收到通知。每台服务器各自发送通知，请分别为每台服务器选择。服务器需要 opencode 2.4.5 或更高版本。</string>
+    <string name="push_settings_section_ready">已就绪</string>
+    <string name="push_settings_section_needs_setup">需要在服务器上设置</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">已在 %2$d 台服务器中的 %1$d 台开启</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">未保存服务器</string>
+    <string name="push_settings_summary_off_all">所有服务器均已关闭</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d 台需要更新</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">已在系统设置中关闭</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">已开启</string>
+    <string name="push_settings_pill_blocked">已阻止</string>
+    <string name="push_settings_pill_update_needed">需要更新</string>
+    <string name="push_settings_pill_not_supported">不支持</string>
+    <string name="push_settings_update_instructions">%1$s 运行的是 opencode %2$s。通知需要 2.4.5 或更高版本。请在那台机器上运行以下命令，然后重启 opencode serve：</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 运行的 opencode 低于 2.4.5。请在那台机器上运行以下命令，然后重启 opencode serve：</string>
+    <string name="push_settings_copy_command">复制命令</string>
+    <string name="push_settings_copied">已复制</string>
+    <string name="push_settings_check_again">重新检查</string>
+    <string name="push_settings_checking">正在检查…</string>
+    <string name="push_settings_still_outdated">%1$s 仍在运行 opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s 仍在运行低于 2.4.5 的 opencode</string>
+    <string name="push_settings_requires_v2_detail">此服务器使用旧版 opencode API。请在其上安装 opencode v2（2.4.5 或更高版本）以接收通知。</string>
+    <string name="push_settings_row_update">将 opencode 更新到 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">需要 opencode v2</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">回复</string>
     <string name="push_action_failed">无法发送。请打开 OpenCode 重试。</string>

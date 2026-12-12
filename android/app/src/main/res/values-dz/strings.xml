@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">རིམ་ལུགས་སྒྲིག་སྟངས་ནང་ OpenCode གི་བརྡ་བསྐུལ་ཚུ་ཁ་བསྡམས་ཏེ་འདུག།</string>
     <string name="push_settings_status_retry_later">སར་བར་ལུ་ལྷོད་མ་ཚུགས། OpenCode འདི་ ཤུལ་མམ་ཁ་ཕྱེ་བའི་སྐབས་ ལོག་སྟེ་འབད་རྩོལ་བསྐྱེད་འོང་།</string>
     <string name="push_settings_status_update_server">བརྡ་བསྐུལ་ཚུ་ཐོབ་ནིའི་དོན་ལུ་ སར་བར་འདི་གུ་ཡོད་མི་ opencode འདི་ 2.4.5 ཡང་ན་ དེ་ལས་གསརཔ་ལུ་ དུས་མཐུན་བཟོ།</string>
+    <string name="push_settings_intro">ལཱ་ཡུན་ལུ་ གནང་བ་དགོཔ་ད་ དྲི་བ་འདྲི་བ་ད་ ཡང་ན་ མཇུག་བསྡུཝ་ད་ བརྡ་བསྐུལ་ཐོབ་འོང་། སར་བར་རེ་རེ་གིས་ རང་སོའི་བརྡ་བསྐུལ་གཏངམ་ལས་ སར་བར་རེ་རེ་གི་དོན་ལུ་ སོ་སོར་གདམ་ཁ་རྐྱབ། སར་བར་ཚུ་ལུ་ opencode 2.4.5 ཡང་ན་ དེ་ལས་གསརཔ་དགོ།</string>
+    <string name="push_settings_section_ready">གྲ་སྒྲིག་ཐོན་ཡོད།</string>
+    <string name="push_settings_section_needs_setup">སར་བར་གུ་ སྒྲིག་བཀོད་དགོ</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">སར་བར་ %2$d ནང་ལས་ %1$d ལུ་ ཨོན་ཨིན།</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">སར་བར་ཅི་ཡང་ཉར་ཚགས་མིན་འདུག</string>
+    <string name="push_settings_summary_off_all">སར་བར་ཆ་མཉམ་ལུ་ ཨོཕ་ཨིན།</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">སར་བར་ %d ལུ་ དུས་མཐུན་དགོ</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">རིམ་ལུགས་སྒྲིག་སྟངས་ནང་ ཨོཕ་འབད་ཡོད།</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">ཨོན།</string>
+    <string name="push_settings_pill_blocked">བཀག་ཡོད།</string>
+    <string name="push_settings_pill_update_needed">དུས་མཐུན་དགོ</string>
+    <string name="push_settings_pill_not_supported">རྒྱབ་སྐྱོར་མེད།</string>
+    <string name="push_settings_update_instructions">%1$s གིས་ opencode %2$s ལག་ལེན་འཐབ་དོ། བརྡ་བསྐུལ་ལུ་ 2.4.5 ཡང་ན་ དེ་ལས་གསརཔ་དགོ། འཕྲུལ་ཆས་དེ་གུ་ འདི་གཡོག་བཀོལ་ཞིནམ་ལས་ opencode serve ལོག་འགོ་བཙུགས་འབད:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s གིས་ 2.4.5 ལས་རྙིངམ་གི་ opencode ལག་ལེན་འཐབ་དོ། འཕྲུལ་ཆས་དེ་གུ་ འདི་གཡོག་བཀོལ་ཞིནམ་ལས་ opencode serve ལོག་འགོ་བཙུགས་འབད:</string>
+    <string name="push_settings_copy_command">བཀོད་ཚིག་འདྲ་བཤུས།</string>
+    <string name="push_settings_copied">འདྲ་བཤུས་འབད་ཡོདཔ།</string>
+    <string name="push_settings_check_again">ལོག་ཞིབ་དཔྱད་འབད།</string>
+    <string name="push_settings_checking">ཞིབ་དཔྱད་འབད་དོ…</string>
+    <string name="push_settings_still_outdated">%1$s གིས་ ད་ལྟོ་ཡང་ opencode %2$s ལག་ལེན་འཐབ་དོ།</string>
+    <string name="push_settings_still_outdated_unknown">%1$s གིས་ ད་ལྟོ་ཡང་ 2.4.5 ལས་རྙིངམ་གི་ opencode ལག་ལེན་འཐབ་དོ།</string>
+    <string name="push_settings_requires_v2_detail">སར་བར་འདི་གིས་ opencode གི་ API རྙིངམ་ ལག་ལེན་འཐབ་དོ། བརྡ་བསྐུལ་ཐོབ་ནིའི་དོན་ལུ་ དེ་གུ་ opencode v2 (2.4.5 ཡང་ན་ དེ་ལས་གསརཔ་) གཞི་བཙུགས་འབད།</string>
+    <string name="push_settings_row_update">opencode 2.4.5+ ལུ་ དུས་མཐུན་བཟོ།</string>
+    <string name="push_settings_row_requires_v2">opencode v2 དགོ</string>
     <string name="push_action_answer">ལན་བྱིན།</string>
     <string name="push_action_reply">ལན་སློག།</string>
     <string name="push_action_failed">གཏང་མ་ཚུགས། ལོག་འབད་ནིའི་དོན་ལུ་ OpenCode ཁ་ཕྱེ།</string>

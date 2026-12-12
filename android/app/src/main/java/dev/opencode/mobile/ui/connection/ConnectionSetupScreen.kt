@@ -164,8 +164,8 @@ fun ConnectionSetupScreen(
                             onScanInstead = onShowScanInstructions,
                         )
                         if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
-                            // Last in the scrolling content, so it sits above the pinned Save button; it
-                            // applies on tap and brings its own top spacing.
+                            // Last in the scrolling content, so it sits above the pinned Save button. It
+                            // opens the Notifications screen (#1273) and brings its own spacing.
                             notificationsSection()
                         }
                     }

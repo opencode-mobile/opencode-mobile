@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">سسٹم ترتیبات وچ OpenCode لئی نوٹیفکیشن بند نیں۔</string>
     <string name="push_settings_status_retry_later">سرور تک نہیں اپڑ سکے۔ OpenCode اگلی وار کھلن تے فیر کوشش کرے گا۔</string>
     <string name="push_settings_status_update_server">نوٹیفکیشن لین لئی، ایس سرور اُتے opencode نوں 2.4.5 یا نویں ورژن تک اپ ڈیٹ کرو۔</string>
+    <string name="push_settings_intro">جدوں کسے سیشن نوں اجازت چاہیدی ہووے، اوہ کوئی سوال پچھے یا مکمل ہو جاوے تاں نوٹیفکیشن لوو۔ ہر سرور اپنے نوٹیفکیشن آپ گھلدا اے، ایس لئی ہر اک لئی وکھرا چنو۔ سروراں نوں opencode 2.4.5 یا نواں ورژن چاہیدا اے۔</string>
+    <string name="push_settings_section_ready">تیار</string>
+    <string name="push_settings_section_needs_setup">سرور تے سیٹ اپ چاہیدا اے</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d وچوں %1$d سرور تے چالو</item>
+        <item quantity="other">%2$d وچوں %1$d سروراں تے چالو</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">کوئی سرور محفوظ نہیں</string>
+    <string name="push_settings_summary_off_all">سارے سروراں تے بند</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d سرور نوں اپڈیٹ چاہیدا اے</item>
+        <item quantity="other">%d سروراں نوں اپڈیٹ چاہیدا اے</item>
+    </plurals>
+    <string name="push_settings_summary_joined">‏%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">سسٹم دیاں ترتیبات وچ بند اے</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">چالو</string>
+    <string name="push_settings_pill_blocked">روکیا گیا</string>
+    <string name="push_settings_pill_update_needed">اپڈیٹ چاہیدا</string>
+    <string name="push_settings_pill_not_supported">سپورٹ نہیں</string>
+    <string name="push_settings_update_instructions">%1$s تے opencode %2$s چل رہیا اے۔ نوٹیفکیشن لئی 2.4.5 یا نواں ورژن چاہیدا اے۔ اوس مشین تے ایہہ چلاؤ، فیر opencode serve دوبارہ شروع کرو:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s تے 2.4.5 توں پرانا opencode چل رہیا اے۔ اوس مشین تے ایہہ چلاؤ، فیر opencode serve دوبارہ شروع کرو:</string>
+    <string name="push_settings_copy_command">کمانڈ کاپی کرو</string>
+    <string name="push_settings_copied">کاپی کیتا گیا</string>
+    <string name="push_settings_check_again">فیر چیک کرو</string>
+    <string name="push_settings_checking">چیک ہو رہیا اے…</string>
+    <string name="push_settings_still_outdated">%1$s تے ہن وی opencode %2$s چل رہیا اے</string>
+    <string name="push_settings_still_outdated_unknown">%1$s تے ہن وی 2.4.5 توں پرانا opencode چل رہیا اے</string>
+    <string name="push_settings_requires_v2_detail">ایہہ سرور پرانا opencode API ورتدا اے۔ نوٹیفکیشن لین لئی ایہدے تے opencode v2 (2.4.5 یا نواں) انسٹال کرو۔</string>
+    <string name="push_settings_row_update">opencode نوں 2.4.5+ تے اپڈیٹ کرو</string>
+    <string name="push_settings_row_requires_v2">opencode v2 چاہیدا اے</string>
     <string name="push_action_answer">جواب دیو</string>
     <string name="push_action_reply">جواب گھلو</string>
     <string name="push_action_failed">گھلیا نہیں جا سکیا۔ فیر کوشش کرن لئی OpenCode کھولو۔</string>

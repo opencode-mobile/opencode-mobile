@@ -23,6 +23,10 @@ struct ConnectionSetupView: View {
     /// is not trapped under the keys. No keyboard toolbar: iOS 26 draws that Done
     /// control as a floating pill over the primary action.
     @State private var keyboardOverlap: CGFloat = 0
+    /// The Notifications screen pushed from the row, focused on this server (#1273).
+    @State private var notificationsFocusID: String?
+    /// Shared by the Notifications row and the screen it opens.
+    @State private var notifications = NotificationsSettingsViewModel.live()
 
     var body: some View {
         NavigationStack {
@@ -64,12 +68,16 @@ struct ConnectionSetupView: View {
                                             connectionNameField
                                             manualCredentials
                                         }
-                                        // Its own section, above Save and Connect: a choice there
-                                        // applies at once and isn't part of the form they submit.
+                                        // A row, above Save and Connect, to this server on the
+                                        // Notifications screen (#1273): a choice there applies at
+                                        // once and isn't part of the form they submit.
                                         if let profileID = viewModel.notificationsProfileID {
-                                            PushNotificationsSection(profileID: profileID)
-                                                .id(profileID)
-                                                .padding(.top, 8)
+                                            NotificationsEditServerRow(
+                                                profileID: profileID,
+                                                model: notifications,
+                                                action: { notificationsFocusID = profileID }
+                                            )
+                                            .padding(.top, 8)
                                         }
                                         if !pinsPrimaryActions {
                                             connectionSetupActions
@@ -199,6 +207,9 @@ struct ConnectionSetupView: View {
             )
         }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $notificationsFocusID) { profileID in
+            NotificationsSettingsView(model: notifications, focusProfileID: profileID)
+        }
         .background {
             GeometryReader { geo in
                 Color.clear

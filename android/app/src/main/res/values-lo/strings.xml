@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">ການແຈ້ງເຕືອນຂອງ OpenCode ຖືກປິດໃນການຕັ້ງຄ່າລະບົບ.</string>
     <string name="push_settings_status_retry_later">ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້. OpenCode ຈະລອງໃໝ່ໃນເທື່ອຕໍ່ໄປທີ່ເປີດ.</string>
     <string name="push_settings_status_update_server">ອັບເດດ opencode ໃນເຊີບເວີນີ້ເປັນ 2.4.5 ຫຼື ໃໝ່ກວ່າ ເພື່ອຮັບການແຈ້ງເຕືອນ.</string>
+    <string name="push_settings_intro">ຮັບການແຈ້ງເຕືອນເມື່ອເຊດຊັນຕ້ອງການສິດ, ຖາມຄຳຖາມ ຫຼື ສຳເລັດ. ແຕ່ລະເຊີບເວີສົ່ງການແຈ້ງເຕືອນຂອງຕົນເອງ, ສະນັ້ນເລືອກສຳລັບແຕ່ລະເຊີບເວີ. ເຊີບເວີຕ້ອງການ opencode 2.4.5 ຫຼື ໃໝ່ກວ່າ.</string>
+    <string name="push_settings_section_ready">ພ້ອມ</string>
+    <string name="push_settings_section_needs_setup">ຕ້ອງຕັ້ງຄ່າຢູ່ເຊີບເວີ</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">ເປີດຢູ່ %1$d ຈາກ %2$d ເຊີບເວີ</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">ບໍ່ມີເຊີບເວີທີ່ບັນທຶກໄວ້</string>
+    <string name="push_settings_summary_off_all">ປິດສຳລັບທຸກເຊີບເວີ</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d ເຊີບເວີຕ້ອງອັບເດດ</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">ປິດຢູ່ໃນການຕັ້ງຄ່າລະບົບ</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">ເປີດ</string>
+    <string name="push_settings_pill_blocked">ຖືກບລັອກ</string>
+    <string name="push_settings_pill_update_needed">ຕ້ອງອັບເດດ</string>
+    <string name="push_settings_pill_not_supported">ບໍ່ຮອງຮັບ</string>
+    <string name="push_settings_update_instructions">%1$s ໃຊ້ opencode %2$s. ການແຈ້ງເຕືອນຕ້ອງການ 2.4.5 ຫຼື ໃໝ່ກວ່າ. ແລ່ນຄຳສັ່ງນີ້ຢູ່ເຄື່ອງນັ້ນ, ຈາກນັ້ນຣີສະຕາດ opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s ໃຊ້ opencode ທີ່ເກົ່າກວ່າ 2.4.5. ແລ່ນຄຳສັ່ງນີ້ຢູ່ເຄື່ອງນັ້ນ, ຈາກນັ້ນຣີສະຕາດ opencode serve:</string>
+    <string name="push_settings_copy_command">ສຳເນົາຄຳສັ່ງ</string>
+    <string name="push_settings_copied">ສຳເນົາແລ້ວ</string>
+    <string name="push_settings_check_again">ກວດອີກຄັ້ງ</string>
+    <string name="push_settings_checking">ກຳລັງກວດ…</string>
+    <string name="push_settings_still_outdated">%1$s ຍັງໃຊ້ opencode %2$s ຢູ່</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ຍັງໃຊ້ opencode ທີ່ເກົ່າກວ່າ 2.4.5 ຢູ່</string>
+    <string name="push_settings_requires_v2_detail">ເຊີບເວີນີ້ໃຊ້ API ຂອງ opencode ລຸ້ນເກົ່າ. ຕິດຕັ້ງ opencode v2 (2.4.5 ຫຼື ໃໝ່ກວ່າ) ໃສ່ເຊີບເວີເພື່ອຮັບການແຈ້ງເຕືອນ.</string>
+    <string name="push_settings_row_update">ອັບເດດ opencode ເປັນ 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">ຕ້ອງການ opencode v2</string>
     <string name="push_action_answer">ຕອບ</string>
     <string name="push_action_reply">ຕອບກັບ</string>
     <string name="push_action_failed">ບໍ່ສາມາດສົ່ງໄດ້. ເປີດ OpenCode ເພື່ອລອງໃໝ່.</string>

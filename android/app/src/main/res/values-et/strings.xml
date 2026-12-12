@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode’i teavitused on süsteemi seadetes välja lülitatud.</string>
     <string name="push_settings_status_retry_later">Serveriga ei saanud ühendust. OpenCode proovib järgmisel avamisel uuesti.</string>
     <string name="push_settings_status_update_server">Teavituste saamiseks uuenda selle serveri opencode versioonile 2.4.5 või uuemale.</string>
+    <string name="push_settings_intro">Saad teavituse, kui seanss vajab luba, esitab küsimuse või lõpetab. Iga server saadab oma teavitused, seega vali iga serveri jaoks eraldi. Serverid vajavad opencode 2.4.5 või uuemat.</string>
+    <string name="push_settings_section_ready">Valmis</string>
+    <string name="push_settings_section_needs_setup">Vajab serveris seadistamist</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Sees %1$d serveris %2$d-st</item>
+        <item quantity="other">Sees %1$d serveris %2$d-st</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Servereid pole salvestatud</string>
+    <string name="push_settings_summary_off_all">Kõigis serverites väljas</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d vajab uuendust</item>
+        <item quantity="other">%d vajavad uuendust</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Süsteemi seadetes välja lülitatud</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Sees</string>
+    <string name="push_settings_pill_blocked">Blokeeritud</string>
+    <string name="push_settings_pill_update_needed">Vajab uuendust</string>
+    <string name="push_settings_pill_not_supported">Pole toetatud</string>
+    <string name="push_settings_update_instructions">%1$s kasutab opencode %2$s. Teavitused vajavad versiooni 2.4.5 või uuemat. Käivita see selles masinas ja taaskäivita siis opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s kasutab opencode’i versiooni, mis on vanem kui 2.4.5. Käivita see selles masinas ja taaskäivita siis opencode serve:</string>
+    <string name="push_settings_copy_command">Kopeeri käsk</string>
+    <string name="push_settings_copied">Kopeeritud</string>
+    <string name="push_settings_check_again">Kontrolli uuesti</string>
+    <string name="push_settings_checking">Kontrollimine…</string>
+    <string name="push_settings_still_outdated">%1$s kasutab endiselt opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s kasutab endiselt opencode’i versiooni, mis on vanem kui 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">See server kasutab vanemat opencode’i API-t. Teavituste saamiseks paigalda sellesse opencode v2 (2.4.5 või uuem).</string>
+    <string name="push_settings_row_update">Uuenda opencode versioonile 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Vajab opencode v2</string>
     <string name="push_action_answer">Vasta</string>
     <string name="push_action_reply">Vasta</string>
     <string name="push_action_failed">Saatmine ebaõnnestus. Ava OpenCode, et uuesti proovida.</string>

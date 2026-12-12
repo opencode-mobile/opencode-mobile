@@ -50,6 +50,9 @@ enum class SettingsRootRow {
     /** Developer Tools, pinned above everything while its Show at top of Settings toggle is on. */
     DeveloperToolsPinned,
     Servers,
+
+    /** Every server's notifications (#1273), directly under Servers. */
+    Notifications,
     Appearance,
     Language,
     Home,
@@ -75,7 +78,7 @@ object SettingsRootLayout {
         listOfNotNull(
             SettingsRootSection(titleRes = null, rows = listOf(SettingsRootRow.DeveloperToolsPinned))
                 .takeIf { pinDeveloperTools },
-            SettingsRootSection(R.string.settings_section_server, listOf(SettingsRootRow.Servers)),
+            SettingsRootSection(R.string.settings_section_server, listOf(SettingsRootRow.Servers, SettingsRootRow.Notifications)),
             SettingsRootSection(
                 R.string.settings_section_app,
                 listOf(
@@ -150,6 +153,9 @@ fun SettingsScreen(
     timelineStyle: SessionChatTimelineStyle = SessionChatDisplayPreferences.timelineStyle,
     serversSummary: ServersSummary = ServersSummary(),
     selectedDetail: SettingsDetail? = null,
+    /** The Notifications row's subtitle (#1273), such as "On for 1 of 4 servers". */
+    notificationsSummary: String? = null,
+    onNotificationsClick: () -> Unit = {},
 ) {
     var showHomeOptions by rememberSaveable { mutableStateOf(false) }
     var showSessionChatOptions by rememberSaveable { mutableStateOf(false) }
@@ -212,6 +218,19 @@ fun SettingsScreen(
                                     },
                                     modifier = rowModifier,
                                 )
+                            SettingsRootRow.Notifications -> {
+                                val title = stringResource(R.string.push_settings_title)
+                                OpenCodeListItem(
+                                    title = title,
+                                    selected = selectedDetail == SettingsDetail.Notifications,
+                                    subtitle = notificationsSummary,
+                                    style = OpenCodeListItemStyle.Card,
+                                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Bell, title),
+                                    accessory = OpenCodeListItemAccessory.Disclosure,
+                                    onClick = onNotificationsClick,
+                                    modifier = rowModifier.testTag(NotificationsSettingsTags.SETTINGS_ROW),
+                                )
+                            }
                             SettingsRootRow.Appearance -> {
                                 val title = stringResource(R.string.appearance_title)
                                 OpenCodeListItem(

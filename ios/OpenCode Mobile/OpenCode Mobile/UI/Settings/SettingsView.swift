@@ -5,6 +5,7 @@ import UIKit
 /// Settings sub-screen shown in the trailing pane of the tablet split view.
 enum SettingsDetail: Hashable {
     case servers
+    case notifications
     case appearance
     case language
     case diagnosticLogs
@@ -48,6 +49,9 @@ struct SettingsView: View {
     /// Set once the opening route (`initialDetail`) has been applied.
     @State private var appliedInitialDetail = false
     @State private var showServers = false
+    @State private var showNotifications = false
+    /// Shared by the Notifications row and screen: loaded once when Settings appears (#1273).
+    @State private var notifications = NotificationsSettingsViewModel.live()
     @State private var serversSubtitleState: OpenCodeText = "settings.servers_summary.none"
     @State private var serversLetter: Character = "S"
     @State private var serversLetterAccent: LetterAccent = .blue
@@ -129,7 +133,14 @@ struct SettingsView: View {
                 refreshToken: serversRefreshToken
             )
         }
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsSettingsView(model: notifications)
+        }
         .task { await refreshServersSubtitle() }
+        .task { await notifications.loadIfNeeded() }
+        .onChange(of: serversRefreshToken) { _, _ in
+            Task { await notifications.load() }
+        }
         .onChange(of: showServers) { _, visible in
             if !visible {
                 Task { await refreshServersSubtitle() }
@@ -172,6 +183,18 @@ struct SettingsView: View {
                 }
             )
             .padding(.horizontal, 16)
+        case .notifications:
+            OpenCodeListItem(
+                title: "push.settings.title",
+                subtitle: notifications.isLoaded ? notifications.rowSummary : nil,
+                selected: isDetailSelected(.notifications),
+                style: .card,
+                startDecorator: .icon(.bell, accessibilityLabel: "push.settings.title"),
+                accessory: .disclosure,
+                action: { open(.notifications) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsNotifications")
         case .appearance:
             OpenCodeListItem(
                 title: "appearance.title",
@@ -397,6 +420,7 @@ struct SettingsView: View {
     private func push(_ detail: SettingsDetail) {
         switch detail {
         case .servers: showServers = true
+        case .notifications: showNotifications = true
         case .appearance: showAppearance = true
         case .language: showLanguage = true
         case .diagnosticLogs: showDiagnosticLogs = true
@@ -429,6 +453,8 @@ struct SettingsView: View {
                 refreshToken: serversRefreshToken,
                 detailControl: control
             )
+        case .notifications:
+            NotificationsSettingsView(model: notifications, detailControl: control)
         case .appearance:
             AppearanceSettingsView(detailControl: control)
         case .language:

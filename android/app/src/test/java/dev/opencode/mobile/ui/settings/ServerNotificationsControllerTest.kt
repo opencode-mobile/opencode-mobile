@@ -6,7 +6,9 @@ import dev.opencode.mobile.domain.push.PushAvailability
 import dev.opencode.mobile.domain.push.PushLevel
 import dev.opencode.mobile.domain.push.PushRegistrationOutcome
 import dev.opencode.mobile.domain.push.PushRegistrationRecord
+import dev.opencode.mobile.domain.push.ServerPushProbe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -25,7 +27,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ServerNotificationsViewModelTest {
+class ServerNotificationsControllerTest {
     private val dispatcher = StandardTestDispatcher()
     private val profileId = "profile-1"
 
@@ -42,6 +44,7 @@ class ServerNotificationsViewModelTest {
             )
         var record: PushRegistrationRecord? = null
         var availability: PushAvailability? = PushAvailability.Offered
+        var version: String? = "2.4.7"
         var outcome = PushRegistrationOutcome.Registered
         val saved = mutableListOf<PushLevel>()
 
@@ -53,7 +56,12 @@ class ServerNotificationsViewModelTest {
 
         override suspend fun record(profileId: String): PushRegistrationRecord? = record.also { asked += 1 }
 
-        override suspend fun availability(profileId: String): PushAvailability? = availability.also { asked += 1 }
+        override suspend fun profiles(): List<ConnectionProfile> = listOfNotNull(profile)
+
+        override fun activeProfileId(): String? = profile?.id
+
+        override suspend fun probe(profileId: String): ServerPushProbe? =
+            availability?.let { ServerPushProbe(ServerProtocol.V2, version, it) }.also { asked += 1 }
 
         override suspend fun setLevel(
             profileId: String,
@@ -89,9 +97,10 @@ class ServerNotificationsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun TestScope.loaded(): ServerNotificationsViewModel =
-        ServerNotificationsViewModel(backend, permission).also {
-            it.bind(profileId)
+    private fun TestScope.loaded(): ServerNotificationsController =
+        // Like a Screen Model's scope: on the test dispatcher, outliving the test body.
+        ServerNotificationsController(profileId, CoroutineScope(dispatcher), backend, permission).also {
+            it.refresh()
             advanceUntilIdle()
         }
 

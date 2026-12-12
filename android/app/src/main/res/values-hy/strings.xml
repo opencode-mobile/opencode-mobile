@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode-ի ծանուցումներն անջատված են համակարգի կարգավորումներում։</string>
     <string name="push_settings_status_retry_later">Չհաջողվեց կապվել սերվերի հետ։ OpenCode-ը նորից կփորձի հաջորդ անգամ բացվելիս։</string>
     <string name="push_settings_status_update_server">Ծանուցումներ ստանալու համար թարմացրեք opencode-ը այս սերվերում մինչև 2.4.5 կամ ավելի նոր տարբերակ։</string>
+    <string name="push_settings_intro">Ստացեք ծանուցում, երբ նիստին թույլտվություն է պետք, այն հարց է տալիս կամ ավարտվում է։ Յուրաքանչյուր սերվեր ուղարկում է իր ծանուցումները, ուստի ընտրեք յուրաքանչյուրի համար առանձին։ Սերվերներին անհրաժեշտ է opencode 2.4.5 կամ ավելի նոր։</string>
+    <string name="push_settings_section_ready">Պատրաստ են</string>
+    <string name="push_settings_section_needs_setup">Անհրաժեշտ է կարգավորել սերվերում</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Միացված է %2$d սերվերից %1$d-ի համար</item>
+        <item quantity="other">Միացված է %2$d սերվերից %1$d-ի համար</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Պահված սերվերներ չկան</string>
+    <string name="push_settings_summary_off_all">Անջատված է բոլոր սերվերների համար</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d սերվերին թարմացում է պետք</item>
+        <item quantity="other">%d սերվերին թարմացում է պետք</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Անջատված է համակարգի կարգավորումներում</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Միացված</string>
+    <string name="push_settings_pill_blocked">Արգելափակված</string>
+    <string name="push_settings_pill_update_needed">Պետք է թարմացնել</string>
+    <string name="push_settings_pill_not_supported">Չի աջակցվում</string>
+    <string name="push_settings_update_instructions">%1$s-ն աշխատեցնում է opencode %2$s։ Ծանուցումների համար պետք է 2.4.5 կամ ավելի նոր։ Գործարկեք սա այդ համակարգչում, ապա վերագործարկեք opencode serve-ը՝</string>
+    <string name="push_settings_update_instructions_unknown">%1$s-ն աշխատեցնում է 2.4.5-ից հին opencode։ Գործարկեք սա այդ համակարգչում, ապա վերագործարկեք opencode serve-ը՝</string>
+    <string name="push_settings_copy_command">Պատճենել հրամանը</string>
+    <string name="push_settings_copied">Պատճենված</string>
+    <string name="push_settings_check_again">Կրկին ստուգել</string>
+    <string name="push_settings_checking">Ստուգվում է…</string>
+    <string name="push_settings_still_outdated">%1$s-ն դեռ աշխատեցնում է opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s-ն դեռ աշխատեցնում է 2.4.5-ից հին opencode</string>
+    <string name="push_settings_requires_v2_detail">Այս սերվերն օգտագործում է opencode-ի հին API-ն։ Ծանուցումներ ստանալու համար տեղադրեք դրա վրա opencode v2 (2.4.5 կամ ավելի նոր)։</string>
+    <string name="push_settings_row_update">Թարմացնել opencode-ը մինչև 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Պետք է opencode v2</string>
     <string name="push_action_answer">Պատասխանել</string>
     <string name="push_action_reply">Պատասխանել</string>
     <string name="push_action_failed">Չհաջողվեց ուղարկել։ Բացեք OpenCode-ը՝ նորից փորձելու համար։</string>
