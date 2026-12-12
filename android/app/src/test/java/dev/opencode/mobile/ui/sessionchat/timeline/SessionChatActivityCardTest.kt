@@ -175,6 +175,17 @@ class SessionChatActivityCardTest {
     }
 
     @Test
+    fun textFromMergedMessages_keepsEachMessagesMarkdown() {
+        val merged =
+            SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+                mergedTextBodies { parts -> build(parts) },
+                collapseConsecutiveToolCalls = false,
+                activityCard = true,
+            )
+        assertMergedTextKeepsMarkdown(merged)
+    }
+
+    @Test
     fun thinking_onlyForLiveCardWithNothingRunning() {
         val settled = cards(listOf(tool("p1"))).single()
         val running = cards(listOf(tool("p1", status = ToolStatus.Running))).single()

@@ -150,6 +150,17 @@ class SessionChatStepRailTest {
     }
 
     @Test
+    fun textFromMergedMessages_keepsEachMessagesMarkdown() {
+        val merged =
+            SessionChatTimelineBlocks.mergeConsecutiveToolOnlyAssistantBodies(
+                mergedTextBodies { parts -> build(parts) },
+                collapseConsecutiveToolCalls = false,
+                stepRail = true,
+            )
+        assertMergedTextKeepsMarkdown(merged)
+    }
+
+    @Test
     fun worstStatus_failedWhenAnyStepFailed() {
         val ok = rails(listOf(tool("p1"), tool("p2"))).single()
         val failed = rails(listOf(tool("p1"), tool("p2", status = ToolStatus.Error, error = "boom"))).single()

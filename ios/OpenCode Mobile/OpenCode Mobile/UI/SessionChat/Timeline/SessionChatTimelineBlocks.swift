@@ -677,17 +677,18 @@ nonisolated enum SessionChatTimelineBlocks {
         parts: [MessagePart],
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
-        activityCard: Bool = false
+        activityCard: Bool = false,
+        messageStarts: Set<Int> = []
     ) -> SessionChatTimelineBlocksResult {
         guard !parts.isEmpty else { return .ok([]) }
         if role == .notice {
             return .ok(noticeBlocks(parts))
         }
         if stepRail, role == .assistant {
-            return buildStepRails(parts: parts)
+            return buildStepRails(parts: parts, messageStarts: messageStarts)
         }
         if activityCard, role == .assistant {
-            return buildActivityCards(parts: parts)
+            return buildActivityCards(parts: parts, messageStarts: messageStarts)
         }
 
         let allowToolCards = role == .assistant
@@ -813,7 +814,8 @@ nonisolated enum SessionChatTimelineBlocks {
         fallbackText: String,
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
-        activityCard: Bool = false
+        activityCard: Bool = false,
+        messageStarts: Set<Int> = []
     ) -> [SessionChatTimelineBlock] {
         func fallbackBlocks() -> [SessionChatTimelineBlock] {
             let trimmed = fallbackText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -832,7 +834,8 @@ nonisolated enum SessionChatTimelineBlocks {
             parts: parts,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
-            activityCard: activityCard
+            activityCard: activityCard,
+            messageStarts: messageStarts
         ) {
         case .ok(let blocks):
             return blocks.isEmpty ? fallbackBlocks() : blocks
@@ -1033,6 +1036,9 @@ nonisolated enum SessionChatTimelineBlocks {
             }
             let run = bodies[index..<end]
             let parts = run.flatMap(\.message.parts)
+            let messageStarts = Set(run.reduce(into: [0]) { starts, body in
+                starts.append(starts[starts.count - 1] + body.message.parts.count)
+            })
             let first = bodies[index]
             var blocks = buildOrFallback(
                 role: .assistant,
@@ -1040,8 +1046,9 @@ nonisolated enum SessionChatTimelineBlocks {
                 messageId: first.message.id,
                 fallbackText: "",
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
-                    stepRail: stepRail,
-                activityCard: activityCard
+                stepRail: stepRail,
+                activityCard: activityCard,
+                messageStarts: messageStarts
             )
             if blocks.isEmpty {
                 blocks = run.flatMap(\.blocks)
@@ -1161,8 +1168,8 @@ nonisolated enum SessionChatTimelineBlocks {
     /// settled thoughts between them becomes one step rail. Hidden tools, empty
     /// text and a streaming thought are see-through: they neither show nor
     /// break a run.
-    private static func buildStepRails(parts: [MessagePart]) -> SessionChatTimelineBlocksResult {
-        buildStepRuns(parts: parts) { first, steps in
+    private static func buildStepRails(parts: [MessagePart], messageStarts: Set<Int>) -> SessionChatTimelineBlocksResult {
+        buildStepRuns(parts: parts, messageStarts: messageStarts) { first, steps in
             let id = PresentationBlockId.stepRail(first)
             return .stepRail(blockID: id, rail: SessionChatStepRailBlock(id: id, steps: markBranches(steps)))
         }
@@ -1194,8 +1201,8 @@ nonisolated enum SessionChatTimelineBlocks {
     }
 
     /// The same runs as `buildStepRails`, each as one activity card.
-    private static func buildActivityCards(parts: [MessagePart]) -> SessionChatTimelineBlocksResult {
-        buildStepRuns(parts: parts) { first, steps in
+    private static func buildActivityCards(parts: [MessagePart], messageStarts: Set<Int>) -> SessionChatTimelineBlocksResult {
+        buildStepRuns(parts: parts, messageStarts: messageStarts) { first, steps in
             let id = PresentationBlockId.activityCard(first)
             return .activityCard(blockID: id, card: SessionChatActivityCardBlock(id: id, steps: steps))
         }
@@ -1229,8 +1236,13 @@ nonisolated enum SessionChatTimelineBlocks {
     /// Shared by the step rail and the activity card: text and the rest render
     /// as in the standard timeline; each maximal run of steps becomes one block
     /// from `makeRun(firstStepId, steps)`.
+    ///
+    /// `messageStarts` are the indexes in `parts` where a merged message begins. Text never
+    /// joins across one: each message's text keeps the block id, and so the markdown, it was
+    /// prepared under (#1267). Step runs still join across messages.
     private static func buildStepRuns(
         parts: [MessagePart],
+        messageStarts: Set<Int>,
         makeRun: (String, [SessionChatStep]) -> SessionChatTimelineBlock
     ) -> SessionChatTimelineBlocksResult {
         var blocks: [SessionChatTimelineBlock] = []
@@ -1257,7 +1269,8 @@ nonisolated enum SessionChatTimelineBlocks {
             pendingStepTools.removeAll()
         }
 
-        for part in parts {
+        for (index, part) in parts.enumerated() {
+            if messageStarts.contains(index) { flushText() }
             switch part {
             case .text(let textPart):
                 guard textPart.isDisplayable else { continue }
