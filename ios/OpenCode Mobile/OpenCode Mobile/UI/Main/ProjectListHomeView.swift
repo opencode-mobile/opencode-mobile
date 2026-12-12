@@ -194,6 +194,8 @@ struct ProjectListHomeView: View {
                 }
             }
             .onChange(of: viewModel.uiState.servers.active?.id) { _, activeID in
+                // The next server's Home painted in this same step: the previous one fades out over it.
+                ServerSwitchSnapshot.shared.release(animated: true)
                 // Clear All Data (active profile becomes nil) and profile switches
                 // drop every session the trailing pane could be showing.
                 selectedSession = nil
@@ -361,6 +363,9 @@ struct ProjectListHomeView: View {
                                     letterAccent(for: profile.id.isEmpty ? profile.displayName : profile.id)
                                 ),
                                 action: {
+                                    // The screen as it is now stays on top until the next server's
+                                    // Home paints, then fades out over it.
+                                    ServerSwitchSnapshot.shared.capture()
                                     withAnimation(.easeInOut(duration: 0.18)) {
                                         viewModel.switchProfile(id: profile.id)
                                         homeRoutes = []

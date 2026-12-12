@@ -594,7 +594,10 @@ struct ProjectListHomeViewModelTests {
         func session(_ id: String) -> Session {
             Session(id: id, title: id, slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: now - 60000)
         }
-        await cache("profile-other").rememberSessions(worktree: "/repo", sessions: [session("o1"), session("o2")])
+        // o1 finished a run nobody opened (v2 read state).
+        var unreadFinish = session("o1")
+        unreadFinish.idleAtEpochMs = now - 90000
+        await cache("profile-other").rememberSessions(worktree: "/repo", sessions: [unreadFinish, session("o2")])
         var seeded = false
         for _ in 0 ..< 100 where !seeded {
             seeded = await cache("profile-other").seedSessions(worktree: "/repo", connectionID: "profile-other")?.count == 2
@@ -608,6 +611,7 @@ struct ProjectListHomeViewModelTests {
         active.id = "profile-active"
         var other = ConnectionProfile(baseURL: "http://192.168.1.2:4096/", username: "opencode", password: "")
         other.id = "profile-other"
+        other.serverProtocol = .v2
         let profileStore = FakeConnectionProfileStore(
             initial: ["/repo"],
             activeProfile: active,
@@ -633,6 +637,8 @@ struct ProjectListHomeViewModelTests {
         #expect(await eventually { homeSession(viewModel, id: "o1") != nil })
         #expect(viewModel.uiState.servers.active?.id == other.id)
         #expect(viewModel.uiState.recentsRemovals["o2"] != nil)
+        // Done from the cached read state, so Recent keeps o1 from this first frame.
+        #expect(homeSession(viewModel, id: "o1")?.unreadOutcome == .succeeded)
         profileStore.releaseApply()
     }
 
@@ -2559,7 +2565,9 @@ struct ProjectListHomeViewModelTests {
         #expect(running)
     }
 
-    @Test func v2_serverUnreadHiddenUntilStatusSeeded() async {
+    /// The server's read state shows Done before status arrives, so Recent keeps the session from
+    /// the first paint; seeded status keeps it Done.
+    @Test func v2_serverUnreadShowsBeforeStatusSeeded() async {
         var session = Session(id: "ses-1", title: "Alpha", slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: 1)
         session.idleAtEpochMs = 100
         let sessionLive = ControllableSessionLiveStore()
@@ -2579,7 +2587,7 @@ struct ProjectListHomeViewModelTests {
         await viewModel.refresh()
         let listed = await waitUntil { homeSession(viewModel, id: "ses-1") != nil }
         #expect(listed)
-        #expect(homeSession(viewModel, id: "ses-1")?.sessionListStatus() == .idle)
+        #expect(homeSession(viewModel, id: "ses-1")?.sessionListStatus() == .done)
 
         statusLive.emit(directory: "/repo", statuses: [:])
         let done = await waitUntil {

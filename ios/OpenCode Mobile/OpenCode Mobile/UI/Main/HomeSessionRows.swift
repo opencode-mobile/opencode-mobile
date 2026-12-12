@@ -72,7 +72,12 @@ nonisolated enum HomeSessionRows {
         let items = roots.map { session in
             let sourceID = rollup.sourceByRoot[session.id] ?? session.id
             let busyStatus = input.activity?.busyStatus(for: sourceID)
-            let outcome = unreadOutcome(session, seeded: seeded, readsServerUnread: input.readsServerUnread)
+            let outcome = unreadOutcome(
+                session,
+                seeded: seeded,
+                knownBusy: busyStatus != nil,
+                readsServerUnread: input.readsServerUnread
+            )
             var item = adapter.listItem(
                 from: session,
                 worktree: input.worktree,
@@ -92,10 +97,17 @@ nonisolated enum HomeSessionRows {
         )
     }
 
-    /// Same seeding gate as Ready, so a session the status snapshot has not confirmed idle never
-    /// flashes Done. A missing outcome (older v2 server) reads as succeeded.
-    private static func unreadOutcome(_ session: Session, seeded: Bool, readsServerUnread: Bool) -> SessionIdleOutcome? {
-        guard readsServerUnread, seeded, session.isServerUnread else { return nil }
+    /// The server's read state on the session decides Done/Failed, also before status is seeded,
+    /// so Recent keeps its members from the first (cached) paint. Until then a session status
+    /// already knows to be running again shows Running instead; either way it stays in Recent.
+    /// A missing outcome (older v2 server) reads as succeeded.
+    private static func unreadOutcome(
+        _ session: Session,
+        seeded: Bool,
+        knownBusy: Bool,
+        readsServerUnread: Bool
+    ) -> SessionIdleOutcome? {
+        guard readsServerUnread, session.isServerUnread, seeded || !knownBusy else { return nil }
         return session.idleOutcome ?? .succeeded
     }
 }

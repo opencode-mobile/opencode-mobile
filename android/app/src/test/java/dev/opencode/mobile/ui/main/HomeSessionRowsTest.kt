@@ -10,6 +10,7 @@ import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionActivitySource
 import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
+import dev.opencode.mobile.domain.session.SessionIdleOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -139,16 +140,54 @@ class HomeSessionRowsTest {
             assertNull(rows.summaries.firstOrNull { it.id.startsWith("child-") })
         }
 
+    @Test
+    fun beforeStatusIsSeededAnUnreadFinishShowsItsOutcomeUnlessKnownToRunAgain() =
+        runTest(dispatcher) {
+            val ancestry = ancestry(SessionLookupFake(emptyMap()))
+            // Both finished a run nobody opened (v2 read state); "again" is known to run once more.
+            val window =
+                listOf(
+                    session("done", updated = 2L).copy(idleAtEpochMs = 30L),
+                    session("again", updated = 1L).copy(idleAtEpochMs = 30L),
+                )
+            ancestry.record(window)
+            val cached =
+                SessionActivitySnapshot(
+                    entries =
+                        mapOf(
+                            "again" to
+                                SessionActivityEntry(
+                                    activity = SessionActivity.Running,
+                                    source = SessionActivitySource.Cached,
+                                    observedAtMs = 1L,
+                                ),
+                        ),
+                    fromCache = true,
+                )
+
+            val rows =
+                build(ancestry, SessionListSnapshot(window), cached, serverReadState = true)
+                    .summaries
+                    .associateBy { it.id }
+
+            // Done before status arrives, so Recent keeps the session from the first paint.
+            assertEquals(SessionIdleOutcome.Succeeded, rows.getValue("done").unreadOutcome)
+            // Running instead of a stale Done; either way it stays in Recent.
+            assertNull(rows.getValue("again").unreadOutcome)
+            assertEquals(SessionBusyStatus.Running, rows.getValue("again").busyStatus)
+        }
+
     private fun build(
         ancestry: SessionAncestry,
         snapshot: SessionListSnapshot,
         activity: SessionActivitySnapshot,
+        serverReadState: Boolean = false,
     ) = HomeSessionRows.build(
         directory = "/repo",
         snapshot = snapshot,
         activity = activity,
         readyIds = emptySet(),
-        serverReadState = false,
+        serverReadState = serverReadState,
         adapter = SessionDomainAdapter(),
         rootOf = ancestry::rootOf,
         rootSession = ancestry::rootSession,
