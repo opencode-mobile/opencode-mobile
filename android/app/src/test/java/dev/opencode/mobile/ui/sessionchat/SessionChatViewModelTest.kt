@@ -22,7 +22,9 @@ import dev.opencode.mobile.domain.event.LiveUpdates
 import dev.opencode.mobile.domain.event.LiveUpdatesChrome
 import dev.opencode.mobile.domain.event.LiveUpdatesLabel
 import dev.opencode.mobile.domain.event.OpencodeEvent
+import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.event.SilentWorldSignals
+import dev.opencode.mobile.domain.event.SyncWindowKind
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
 import dev.opencode.mobile.domain.home.HomeWorktree
@@ -199,6 +201,27 @@ class SessionChatViewModelTest {
         }
         assertEquals(SessionChatTimelineState.Ready, viewModel.uiState.value.timeline)
     }
+
+    /** #1263: the session-open line marks the frame the screen paints, with where it came from. */
+    @Test
+    fun firstPaintedFrame_marksTheTranscriptFrameForSyncTiming() =
+        runTest(testDispatcher) {
+            ResumeTiming.reset()
+            ResumeTiming.begin(SyncWindowKind.SessionOpen, System.currentTimeMillis())
+            val viewModel = createViewModel(repository = historyRepository())
+
+            viewModel.bind("ses-1", "Title", "/repo")
+            awaitReadyTimeline(viewModel)
+            ResumeTiming.markBootstrapDone(System.currentTimeMillis())
+
+            val line =
+                dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer.shared
+                    .snapshot()
+                    .entries
+                    .map { it.message }
+                    .last { it.startsWith("sync[session-open]") }
+            assertTrue(line, line.contains("transcript frame rest +"))
+        }
 
     @Test
     fun timelineStylePicker_pending_showsAfterDelayOnceHistoryLoads() =

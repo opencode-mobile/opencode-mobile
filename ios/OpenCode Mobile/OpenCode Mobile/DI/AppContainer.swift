@@ -145,7 +145,9 @@ extension Container {
             DefaultProjectRepository(
                 api: self.projectsAPIClient(),
                 adapter: self.projectDomainAdapter(),
-                activeConnectionManager: self.activeConnectionManager()
+                activeConnectionManager: self.activeConnectionManager(),
+                locations: self.v2ListScopes(),
+                connectionIdentity: { [api = self.sessionsAPIClient()] in api.connectionIdentity }
             )
         }.singleton
     }
@@ -177,7 +179,24 @@ extension Container {
                 adapter: self.sessionDomainAdapter(),
                 sessionModelSelectionStore: self.sessionModelSelectionStore(),
                 composerDraftStore: self.composerDraftStore(),
-                activeConnectionManager: self.activeConnectionManager()
+                activeConnectionManager: self.activeConnectionManager(),
+                listScopes: self.v2ListScopes()
+            )
+        }.singleton
+    }
+
+    /// v2 list scopes: persisted in the Session Cache for cold starts and revalidated as
+    /// background (P3) sync work (#1263).
+    var v2ListScopes: Factory<V2LocationCache> {
+        onMainActor {
+            let cache = self.sessionCache()
+            let coordinator = self.syncCoordinator()
+            return V2LocationCache(
+                seed: { await cache.seedListScope(worktree: $0) },
+                persist: { cache.rememberListScope(worktree: $0, scope: $1) },
+                revalidateInBackground: { work in
+                    Task { _ = await coordinator.runBackground { await work() } }
+                }
             )
         }.singleton
     }
@@ -272,7 +291,9 @@ extension Container {
 
     var syncCoordinator: Factory<DefaultSyncCoordinator> {
         onMainActor {
-            DefaultSyncCoordinator(
+            // Request counts by route class for the sync timing line (paths only, no hosts).
+            NetworkActivity.shared.observeRequests { ResumeTiming.shared.countRequest(path: $0) }
+            return DefaultSyncCoordinator(
                 connection: self.foregroundEventStream(),
                 worldSignals: self.worldSignals(),
                 eventStream: self.foregroundEventStream()
@@ -318,7 +339,11 @@ extension Container {
                     )
                 },
                 sessionCache: self.sessionCache(),
-                syncCoordinator: self.syncCoordinator()
+                syncCoordinator: self.syncCoordinator(),
+                twoStepFirstPaint: true,
+                knownSessionUpdatedAt: { [loops = self.sessionListLoops()] id in
+                    loops.session(id: id)?.updatedAtEpochMs
+                }
             )
         }.singleton
     }
@@ -499,7 +524,9 @@ extension Container {
         onMainActor {
             EventsAPIClient(
                 connectionProvider: self.connectionProvider(),
-                onConnectBudgetExceeded: { OpenCodeURLSessions.replaceRest() }
+                // Only when nothing else got through lately: a slow SSE connect next to working
+                // REST must not cancel unrelated reads.
+                onConnectBudgetExceeded: { OpenCodeURLSessions.replaceRestIfQuiet() }
             )
         }.singleton
     }
@@ -612,7 +639,8 @@ extension Container {
                 hasActiveConnection: {
                     manager.connection != nil || manager.currentProfile() != nil
                 },
-                activeConnectionManager: manager
+                activeConnectionManager: manager,
+                backgroundExecution: UIKitBackgroundExecution()
             )
         }.singleton
     }
@@ -640,7 +668,11 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
                 sessionCache: self.sessionCache(),
-                connectionEpoch: { [manager = self.activeConnectionManager()] in manager.connectionEpoch }
+                connectionEpoch: { [manager = self.activeConnectionManager()] in manager.connectionEpoch },
+                capabilities: { [manager = self.activeConnectionManager()] in manager.capabilities },
+                onActivity: { [prefetcher = self.transcriptPrefetcher()] directory, busy in
+                    prefetcher.activity(directory: directory, busy: busy)
+                }
             )
         }.singleton
     }
@@ -698,7 +730,34 @@ extension Container {
                 worldSignals: self.worldSignals(),
                 syncCoordinator: self.syncCoordinator(),
                 capabilities: { manager.capabilities },
-                connectionEpoch: { manager.connectionEpoch }
+                connectionEpoch: { manager.connectionEpoch },
+                onListFresh: { [prefetcher = self.transcriptPrefetcher()] directory, sessions, observed in
+                    prefetcher.listRows(directory: directory, sessions: sessions, observed: observed)
+                },
+                loops: self.sessionListLoops()
+            )
+        }.singleton
+    }
+
+    /// The sessions Home lists, shared with MessageSync (transcript freshness, #1263).
+    var sessionListLoops: Factory<SessionListLoopRegistry> {
+        onMainActor { SessionListLoopRegistry() }.singleton
+    }
+
+    /// Warms up to three transcripts per foreground once Home lists are fresh (#1263).
+    var transcriptPrefetcher: Factory<TranscriptPrefetcher> {
+        onMainActor {
+            let stream = self.foregroundEventStream()
+            let path = self.deviceNetworkPath()
+            let messageSync = self.messageSync()
+            return TranscriptPrefetcher(
+                coordinator: self.syncCoordinator(),
+                worldSignals: self.worldSignals(),
+                isHot: { TranscriptPrefetchPolicy.isHot(directory: $0, snapshot: stream.snapshot) },
+                isConstrained: { path.isConstrained },
+                prefetch: { session, directory in
+                    try await messageSync.prefetchTail(session: session, directory: directory)
+                }
             )
         }.singleton
     }

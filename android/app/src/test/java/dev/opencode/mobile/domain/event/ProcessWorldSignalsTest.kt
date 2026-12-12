@@ -24,6 +24,29 @@ class ProcessWorldSignalsTest {
     private val testDispatcher = StandardTestDispatcher()
 
     @Test
+    fun repeatedForegroundWhileActive_opensNoSecondWindow() =
+        runTest(testDispatcher) {
+            ResumeTiming.reset()
+            val signals = processWorldSignals(FakeForegroundEventStream(), this)
+            signals.onForeground()
+            val coldStart = ResumeTiming.openWindowId()
+            assertEquals(SyncWindowKind.ColdStart, ResumeTiming.openWindowKind())
+            signals.onForeground()
+            runCurrent()
+            assertEquals(coldStart, ResumeTiming.openWindowId())
+
+            signals.onBackground()
+            signals.onForeground()
+            assertEquals(SyncWindowKind.ResumeGrace, ResumeTiming.openWindowKind())
+            ResumeTiming.reset()
+        }
+
+    @Test
+    fun stopGrace_isTwentySeconds() {
+        assertEquals(20_000L, ProcessWorldSignals.STOP_GRACE_MS)
+    }
+
+    @Test
     fun briefBackgroundDoesNotStopStreamWhenForegroundCancelsGrace() =
         runTest(testDispatcher) {
             val stream = FakeForegroundEventStream()
@@ -220,8 +243,8 @@ class ProcessWorldSignalsTest {
                     .snapshot()
                     .entries
                     .map { it.message }
-                    .lastOrNull { it.startsWith("resume:") }
-            assertTrue(line != null && line.startsWith("resume: cache painted +"))
+                    .lastOrNull { it.startsWith("sync[") }
+            assertTrue(line, line != null && line.startsWith("sync[resume-stopped]: cache +"))
             ResumeTiming.reset()
         }
 

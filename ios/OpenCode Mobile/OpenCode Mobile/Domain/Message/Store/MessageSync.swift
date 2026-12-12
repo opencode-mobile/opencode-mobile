@@ -82,6 +82,17 @@ nonisolated final class MessageSync: @unchecked Sendable {
     private var discardStreakBySlot: [String: Int] = [:]
     /// A follow-up wake waiting out its backoff, per slot.
     private var followUpWakeBySlot: [String: Task<Void, Never>] = [:]
+    /// Split-turn backfill running as P3 background work, per slot (#1263). Cancelled on
+    /// release, by a new tail load, and by P0 preemption.
+    private var backfillBySlot: [String: Task<Void, Never>] = [:]
+    /// Two-step first paint: an open with nothing cached asks for ``MessageHistoryPaging/firstFrameLimit``
+    /// first. Off in tests that count REST reads.
+    private let twoStepFirstPaint: Bool
+    /// The `updatedAt` of a session Home lists (the shared Session List registry), for the
+    /// transcript freshness record.
+    private let knownSessionUpdatedAt: @Sendable (String) -> Int64?
+    /// Flushes every open transcript's cache write when the app leaves the screen.
+    private var backgroundFlushTask: Task<Void, Never>?
 
     init(
         listMessages: @escaping MessageListFetcher,
@@ -105,8 +116,12 @@ nonisolated final class MessageSync: @unchecked Sendable {
         retentionSleep: @escaping @Sendable (Int) async -> Void = { ms in
             try? await Task.sleep(for: .milliseconds(ms))
         },
-        liveCommitObserver: (@Sendable (LiveCommitStage) -> Void)? = nil
+        liveCommitObserver: (@Sendable (LiveCommitStage) -> Void)? = nil,
+        twoStepFirstPaint: Bool = false,
+        knownSessionUpdatedAt: @escaping @Sendable (String) -> Int64? = { _ in nil }
     ) {
+        self.twoStepFirstPaint = twoStepFirstPaint
+        self.knownSessionUpdatedAt = knownSessionUpdatedAt
         self.retentionSleep = retentionSleep
         self.recoveryDelay = recoveryDelay
         self.liveCommitObserver = liveCommitObserver
@@ -133,6 +148,34 @@ nonisolated final class MessageSync: @unchecked Sendable {
             worldSignals: worldSignals,
             eventStream: eventStream
         )
+        // A transcript write waits out the cache's debounce; the process may be killed soon
+        // after the app leaves the screen, so write what is pending now (off the main thread,
+        // inside the stop grace's background time).
+        // Occupancy, not `signals()`: Grace is Background, Stopped is BackgroundStop, and a
+        // signals subscriber here could take the backlog meant for the sync coordinator.
+        let occupancy = worldSignals.occupancyUpdates()
+        backgroundFlushTask = Task.detached { [weak self] in
+            var previous: StreamOccupancy?
+            for await next in occupancy {
+                defer { previous = next }
+                guard next != .active, previous != nil, next != previous else { continue }
+                await self?.flushOpenTranscriptCaches()
+            }
+        }
+    }
+
+    deinit {
+        backgroundFlushTask?.cancel()
+    }
+
+    /// Writes every open transcript's pending Session Cache write now.
+    func flushOpenTranscriptCaches() async {
+        lock.lock()
+        let handles = Array(messageCacheHandles.values)
+        lock.unlock()
+        for handle in handles {
+            await handle.flush()
+        }
     }
 
     /// Convenience for call sites that still construct an in-memory store.
@@ -157,7 +200,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
         syncCoordinator: (any SyncCoordinator)? = nil,
         retentionSleep: @escaping @Sendable (Int) async -> Void = { ms in
             try? await Task.sleep(for: .milliseconds(ms))
-        }
+        },
+        twoStepFirstPaint: Bool = false,
+        knownSessionUpdatedAt: @escaping @Sendable (String) -> Int64? = { _ in nil }
     ) {
         self.init(
             listMessages: listMessages,
@@ -174,7 +219,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
             nowMs: nowMs,
             sessionCache: sessionCache,
             syncCoordinator: syncCoordinator,
-            retentionSleep: retentionSleep
+            retentionSleep: retentionSleep,
+            twoStepFirstPaint: twoStepFirstPaint,
+            knownSessionUpdatedAt: knownSessionUpdatedAt
         )
     }
 
@@ -261,6 +308,11 @@ nonisolated final class MessageSync: @unchecked Sendable {
             return
         }
         observerCounts.removeValue(forKey: key)
+        // The last screen left: write the transcript now rather than after the debounce and
+        // the observation's stop timeout, which a killed process would never reach.
+        if let handle = messageCacheHandles[key] {
+            Task.detached { await handle.flush() }
+        }
         closedCounter &+= 1
         closedOrder[key] = closedCounter
         let sleep = retentionSleep
@@ -300,6 +352,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         followUpPendingBySlot.remove(slot)
         discardStreakBySlot.removeValue(forKey: slot)
         let pendingWake = followUpWakeBySlot.removeValue(forKey: slot)
+        let backfill = backfillBySlot.removeValue(forKey: slot)
         seedUnconfirmedSlots.remove(slot)
         healthByKey.removeValue(forKey: key)
         catchUpSlots.remove(slot)
@@ -313,6 +366,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lock.unlock()
         grace?.cancel()
         pendingWake?.cancel()
+        backfill?.cancel()
         observation?.finish()
         closeMessageCacheHandle(for: key)
         store.release(sessionID: slot)
@@ -332,15 +386,19 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lock.unlock()
         if observing {
             setQuietRefresh(true, for: key.storeSlot)
-            syncCoordinator.invalidate(projection)
-            await syncCoordinator.ensureFresh(projection)
+            // Manual: reads now at P0, even while SSE is down, and returns its failure.
+            let result = await syncCoordinator.refresh(projection)
             lock.lock()
-            let error = lastLoadErrorBySlot[key.storeSlot]
+            let loadError = lastLoadErrorBySlot[key.storeSlot]
             lock.unlock()
+            let error: (any Error)? = switch result {
+            case .success: nil
+            case let .failure(failure): failure is CancellationError ? loadError : failure
+            }
             // Leave quiet up while a serial-mismatch retry is still syncing;
-            // Fresh (or a failed/uncatchable hop) clears it. Do not wait here:
+            // Fresh (or a failed hop) clears it. Do not wait here:
             // a second observe can let `.loadFailed` paint send-reload errors.
-            if error != nil || !canCatchUp(
+            if error != nil || !canAttemptRest(
                 occupancy: worldSignals.occupancy,
                 snapshot: liveConnection.snapshot
             ) {
@@ -356,7 +414,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
             }
         }
         if worldSignals.occupancy != .active, publishedFrame(for: key.storeSlot) != nil,
-           !canCatchUp(occupancy: worldSignals.occupancy, snapshot: liveConnection.snapshot) {
+           !canAttemptRest(occupancy: worldSignals.occupancy, snapshot: liveConnection.snapshot) {
             setHealth(.stale(.transportUnavailable), for: key)
         }
         return store.messages(sessionID: key.storeSlot)
@@ -392,6 +450,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
         discardStreakBySlot.removeAll()
         let pendingWakes = Array(followUpWakeBySlot.values)
         followUpWakeBySlot.removeAll()
+        let backfills = Array(backfillBySlot.values)
+        backfillBySlot.removeAll()
         seedUnconfirmedSlots.removeAll()
         healthByKey.removeAll()
         catchUpSlots.removeAll()
@@ -408,6 +468,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
         lock.unlock()
         graces.forEach { $0.cancel() }
         pendingWakes.forEach { $0.cancel() }
+        backfills.forEach { $0.cancel() }
         stale.forEach { $0.finish() }
         store.clear()
         syncCoordinator.invalidate(nil)
@@ -596,14 +657,19 @@ nonisolated final class MessageSync: @unchecked Sendable {
         if quiet, state != .fresh, !awaitingCache {
             return
         }
-        let catchingUp = canCatchUp(
+        let catchingUp = canAttemptRest(
             occupancy: worldSignals.occupancy,
             snapshot: liveConnection.snapshot
         )
         switch state {
         case .fresh:
             clearQuietRefresh(for: key.storeSlot)
-            if awaitingCache {
+            let streamState = eventStream.connectionState
+            if streamState == .disconnected || streamState == .reconnecting {
+                // Fresh from a load that may have answered before the drop: the stream is still
+                // down, so the transport chrome stays until a load lands with it back.
+                showTransportChrome(for: key)
+            } else if awaitingCache {
                 setHealth(.recovering(.reconnect), for: key)
             } else {
                 setHealth(.healthy, for: key)
@@ -619,6 +685,25 @@ nonisolated final class MessageSync: @unchecked Sendable {
             } else {
                 setHealth(.recovering(.reconnect), for: key)
             }
+        }
+    }
+
+    /// The stream dropped or the path was lost while a frame is on screen.
+    private func showTransportChrome(for key: MessageSessionKey) {
+        guard publishedFrame(for: key.storeSlot) != nil else { return }
+        setHealth(.stale(.transportUnavailable), for: key)
+    }
+
+    /// A tail load landed: the transport chrome a drop raised is settled, unless the stream is
+    /// still down (the load may have answered before the drop, and live events stay missing).
+    private func clearTransportChrome(for key: MessageSessionKey) {
+        let state = eventStream.connectionState
+        guard state != .disconnected, state != .reconnecting else { return }
+        lock.lock()
+        let showing = healthByKey[key] == .stale(.transportUnavailable)
+        lock.unlock()
+        if showing {
+            setHealth(.healthy, for: key)
         }
     }
 
@@ -734,6 +819,8 @@ nonisolated final class MessageSync: @unchecked Sendable {
     ) async {
         let startedGeneration = nextObservationGeneration()
         registerObservation(key: key, generation: startedGeneration)
+        // A session-open window (when none is open) waits for this transcript's tail.
+        syncCoordinator.openTimingWindow(.sessionOpen, waitingFor: transcriptKey(key))
         let run = UUID()
         setRunToken(run, for: key)
         @Sendable func runIsCurrent() -> Bool {
@@ -795,6 +882,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
             self.lastPublishedProfileID = key.connectionProfileID
             self.lock.unlock()
             yield(.messages(messages, isFromCache: isFromCache))
+            self.syncCoordinator.markPainted(projection)
             self.setIdentity(
                 MessageFrameIdentity.of(
                     messages: messages,
@@ -807,11 +895,40 @@ nonisolated final class MessageSync: @unchecked Sendable {
 
         @Sendable func loadTail() async throws {
             let generation = syncCoordinator.profileGeneration
+            // A new tail load supersedes a backfill still running for the old one.
+            cancelBackfill(for: key.storeSlot)
             staging.beginAuthorityWindow()
             let window = beginLiveEdits(for: key.storeSlot)
             defer { endLiveEdits(for: key.storeSlot, window: window) }
             let isFollowUp = takeFollowUp(for: key.storeSlot)
             do {
+                if twoStepFirstPaint, publishedFrame(for: key.storeSlot) == nil,
+                   store.messages(sessionID: key.storeSlot).isEmpty,
+                   case let .complete(firstPage) = await paintFirstFrame(
+                       key: key,
+                       runIsCurrent: runIsCurrent,
+                       publishMessages: { publishMessages($0, false) }
+                   ),
+                   !staging.needsAuthoritativeRecovery
+                {
+                    // The short page held fewer than its limit: it is the whole tail (an empty
+                    // session too), so it is the authoritative load and no second read follows.
+                    rememberWindow(firstPage, for: key.storeSlot, update: .replace)
+                    await applyQueuedIncrementalEvents(
+                        staging.takeQueuedIncrementalEvents(),
+                        key: key,
+                        publishMessages: { publishMessages($0, false) }
+                    )
+                    _ = staging.completeAuthorityWindow(.accepted)
+                    setAwaitingCacheSyncConfirm(false, for: key.storeSlot)
+                    setHealth(.healthy, for: key)
+                    clearTransportChrome(for: key)
+                    recordTranscriptFreshness(for: key)
+                    lock.lock()
+                    lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
+                    lock.unlock()
+                    return
+                }
                 let identityBeforeReload = frameIdentity(for: key.storeSlot)
                 let expectedRevision = store.revision(sessionID: key.storeSlot)
                 let started = Date()
@@ -854,12 +971,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
                             .chat,
                             "fullReload session=\(key.sessionID) reason=\(StoreRefreshReason.initialSubscribe) count=\(cached.count) ms=\(elapsedMs(since: started)) confirm=tail-identity"
                         )
-                        await backfillSplitTurnIfNeeded(
-                            key: key,
-                            stillCurrent: runIsCurrent,
-                            publishMessages: { publishMessages($0, false) }
-                        )
                         _ = staging.completeAuthorityWindow(.accepted)
+                        scheduleBackfill(key: key, stillCurrent: runIsCurrent) { publishMessages($0, false) }
+                        recordTranscriptFreshness(for: key)
                         lock.lock()
                         lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
                         lock.unlock()
@@ -933,7 +1047,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     requestFollowUpReload(
                         staging,
                         for: key.storeSlot,
-                        afterMs: streak >= 2 ? SyncRetryBackoff.delayMs(attempt: streak - 1) : 0
+                        afterMs: streak >= 2 ? SyncRetryBackoff.baseDelayMs(attempt: streak - 1) : 0
                     )
                     return
                 }
@@ -974,12 +1088,10 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     requestFollowUpReload(staging, for: key.storeSlot)
                     return
                 }
-                await backfillSplitTurnIfNeeded(
-                    key: key,
-                    stillCurrent: runIsCurrent,
-                    publishMessages: { publishMessages($0, false) }
-                )
                 _ = staging.completeAuthorityWindow(.accepted)
+                scheduleBackfill(key: key, stillCurrent: runIsCurrent) { publishMessages($0, false) }
+                clearTransportChrome(for: key)
+                recordTranscriptFreshness(for: key)
                 lock.lock()
                 lastLoadErrorBySlot.removeValue(forKey: key.storeSlot)
                 lock.unlock()
@@ -993,8 +1105,9 @@ nonisolated final class MessageSync: @unchecked Sendable {
             }
         }
 
+        // Registered, but not visible until the cache seed is painted, so a painted key gets its
+        // lease head start and the first load never races the seed.
         let registration = syncCoordinator.register(key: projection, loader: loadTail)
-        syncCoordinator.visible(projection, true)
         syncCoordinator.invalidate(projection)
         let chromeTask = Task { [weak self] in
             guard let self else { return }
@@ -1003,9 +1116,34 @@ nonisolated final class MessageSync: @unchecked Sendable {
                 self.applyCoordinatorHealth(state, for: key)
             }
         }
+        // A dropped stream or a lost path leaves the key Fresh (#1263) but the transcript may
+        // fall behind: show the transport chrome until the next tail load lands.
+        let transportTask = Task { [weak self] in
+            guard let self else { return }
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    for await state in self.eventStream.connectionStateUpdates() {
+                        guard self.observationStillCurrent(key: key, startedGeneration: startedGeneration) else { return }
+                        if state == .disconnected || state == .reconnecting {
+                            self.showTransportChrome(for: key)
+                        }
+                    }
+                }
+                group.addTask {
+                    for await signal in self.worldSignals.signals() where signal == .pathLost {
+                        guard self.observationStillCurrent(key: key, startedGeneration: startedGeneration) else { return }
+                        self.showTransportChrome(for: key)
+                    }
+                }
+            }
+        }
         defer {
             producer.cancel()
             chromeTask.cancel()
+            transportTask.cancel()
+            if runIsCurrent() {
+                cancelBackfill(for: key.storeSlot)
+            }
             staging.finish()
             syncCoordinator.visible(projection, false)
             syncCoordinator.unregister(registration)
@@ -1024,16 +1162,18 @@ nonisolated final class MessageSync: @unchecked Sendable {
             ResumeTiming.shared.markCachePainted()
             publishStoreFrame(for: key.storeSlot) { seededMerged, _ in publishMessages(seededMerged, true) }
         }
+        syncCoordinator.visible(projection, true)
 
+        // Returns after the tail commit: the event loop below starts at once, and a split-turn
+        // backfill runs beside it as background work.
         await syncCoordinator.ensureFresh(projection)
-        if frameIdentity(for: key.storeSlot) == nil, publishedFrame(for: key.storeSlot) == nil {
-            do {
-                try await loadTail()
-            } catch {
-                if !canCatchUp(occupancy: worldSignals.occupancy, snapshot: liveConnection.snapshot) {
-                    yield(.loadFailed(error))
-                }
-            }
+        lock.lock()
+        let coordinatorFailed = lastLoadErrorBySlot[key.storeSlot] != nil
+        lock.unlock()
+        if frameIdentity(for: key.storeSlot) == nil, publishedFrame(for: key.storeSlot) == nil, !coordinatorFailed {
+            // The coordinator could not attempt REST (stopped, path lost): one direct read so
+            // the screen gets a frame or an error rather than nothing.
+            try? await loadTail()
         }
 
         await runEventRefreshLoop(
@@ -1102,6 +1242,124 @@ nonisolated final class MessageSync: @unchecked Sendable {
         )
     }
 
+    /// Starts the split-turn backfill as P3 background work owned by the observation. Live
+    /// events keep applying meanwhile (`prependOlderIfRevision` is revision-guarded).
+    private func scheduleBackfill(
+        key: MessageSessionKey,
+        stillCurrent: @escaping @Sendable () -> Bool,
+        publishMessages: @escaping @Sendable ([Message]) -> Void
+    ) {
+        guard MessageHistoryMerge.beginsMidTurn(store.messages(sessionID: key.storeSlot)) else {
+            ResumeTiming.shared.markBackfillDone()
+            return
+        }
+        let slot = key.storeSlot
+        let coordinator = syncCoordinator
+        let task = Task.detached { [weak self] in
+            _ = await coordinator.runBackground {
+                guard let self else { return }
+                await self.backfillSplitTurnIfNeeded(key: key, stillCurrent: stillCurrent, publishMessages: publishMessages)
+                try Task.checkCancellation()
+            }
+            ResumeTiming.shared.markBackfillDone()
+        }
+        lock.lock()
+        let previous = backfillBySlot.updateValue(task, forKey: slot)
+        lock.unlock()
+        previous?.cancel()
+    }
+
+    private func cancelBackfill(for storeSlot: String) {
+        lock.lock()
+        let task = backfillBySlot.removeValue(forKey: storeSlot)
+        lock.unlock()
+        task?.cancel()
+    }
+
+    /// Prefetch (#1263): writes a short tail of a session nobody has open to the Session Cache,
+    /// unless the cache is already at least as new. Run as P3 work by ``TranscriptPrefetcher``.
+    ///
+    /// Freshness is the session `updatedAt` the cached transcript was fetched against (recorded
+    /// also for an empty transcript), not its last message's time: on v1 `time.updated` trails
+    /// the last message, so a message-time check never matched and every start re-fetched.
+    func prefetchTail(session: Session, directory: String) async throws {
+        guard !retainsTranscript(sessionID: session.id, directory: directory) else { return }
+        let fetchedAgainst = await sessionCache.seedTranscriptFreshness(sessionID: session.id, worktree: directory)
+        if TranscriptPrefetchPolicy.isFresh(fetchedAgainst: fetchedAgainst, session: session) { return }
+        let page = try await fetchHistoryPage(
+            sessionID: session.id,
+            directory: directory.isEmpty ? nil : directory,
+            query: .newest(limit: MessageHistoryPaging.prefetchLimit),
+            reason: "prefetch"
+        )
+        try Task.checkCancellation()
+        guard !retainsTranscript(sessionID: session.id, directory: directory) else { return }
+        if !page.messages.isEmpty {
+            let handle = sessionCache.openMessages(sessionID: session.id, worktree: directory)
+            handle.note(messages: page.messages)
+            await handle.flush()
+            handle.close()
+        }
+        if let updated = session.updatedAtEpochMs {
+            await sessionCache.rememberTranscriptFreshness(sessionID: session.id, worktree: directory, updatedAtEpochMs: updated)
+        }
+    }
+
+    /// An authoritative tail load wrote this transcript: record the session `updatedAt` it is
+    /// current with, so prefetch does not read it again (#1263). Unknown sessions are skipped.
+    private func recordTranscriptFreshness(for key: MessageSessionKey) {
+        guard let updated = knownSessionUpdatedAt(key.sessionID) else { return }
+        let cache = sessionCache
+        Task.detached {
+            await cache.rememberTranscriptFreshness(
+                sessionID: key.sessionID,
+                worktree: key.directory,
+                updatedAtEpochMs: updated
+            )
+        }
+    }
+
+    /// Test seam: waits for the slot's background backfill, if one runs.
+    func awaitBackfill(sessionID: String, directory: String?) async {
+        let slot = sessionKey(sessionID: sessionID, directory: directory).storeSlot
+        lock.lock()
+        let task = backfillBySlot[slot]
+        lock.unlock()
+        await task?.value
+    }
+
+    /// Two-step first paint: with nothing cached, a short newest page paints first; the caller
+    /// then reads the authoritative tail. The short page sets no history window, so load more
+    /// starts from the full tail's cursor.
+    private enum FirstFrame {
+        case notPainted
+        case painted
+        /// Painted, and the page held fewer than its limit: the whole tail.
+        case complete(MessageHistoryPage)
+    }
+
+    private func paintFirstFrame(
+        key: MessageSessionKey,
+        runIsCurrent: @Sendable () -> Bool,
+        publishMessages: @escaping @Sendable ([Message]) -> Void
+    ) async -> FirstFrame {
+        let directory = key.directory.isEmpty ? nil : key.directory
+        guard let page = try? await fetchHistoryPage(
+            sessionID: key.sessionID,
+            directory: directory,
+            query: .newest(limit: MessageHistoryPaging.firstFrameLimit),
+            reason: "first-frame"
+        ), runIsCurrent() else { return .notPainted }
+        let revision = store.revision(sessionID: key.storeSlot)
+        guard store.messages(sessionID: key.storeSlot).isEmpty else { return .notPainted }
+        if !page.messages.isEmpty {
+            guard store.replaceAllIfRevision(sessionID: key.storeSlot, messages: page.messages, expectedRevision: revision)
+            else { return .notPainted }
+        }
+        publishStoreFrame(for: key.storeSlot) { messages, _ in publishMessages(messages) }
+        return page.messages.count < MessageHistoryPaging.firstFrameLimit ? .complete(page) : .painted
+    }
+
     private func backfillSplitTurnIfNeeded(
         key: MessageSessionKey,
         stillCurrent: @Sendable () -> Bool = { true },
@@ -1109,7 +1367,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
     ) async {
         let directory = key.directory.isEmpty ? nil : key.directory
         var extra = 0
-        while extra < MessageHistoryPaging.maxSplitTurnBackfillPages {
+        while extra < MessageHistoryPaging.maxSplitTurnBackfillPages, !Task.isCancelled {
             let local = store.messages(sessionID: key.storeSlot)
             guard MessageHistoryMerge.beginsMidTurn(local) else { return }
             lock.lock()
@@ -1124,7 +1382,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     query: .older(cursor: cursor, limit: MessageHistoryPaging.splitTurnPageLimit),
                     reason: "split-turn"
                 )
-                if older.messages.isEmpty || !stillCurrent() { return }
+                if older.messages.isEmpty || !stillCurrent() || Task.isCancelled { return }
                 var applied = false
                 while !applied {
                     applied = store.prependOlderIfRevision(
@@ -1467,7 +1725,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                 _ = staging.completeAuthorityWindow(.accepted)
             }
             publishStoreFrame(for: key.storeSlot) { messages, _ in publishMessages(messages) }
-            await backfillSplitTurnIfNeeded(key: key, publishMessages: publishMessages)
+            scheduleBackfill(key: key, stillCurrent: { true }, publishMessages: publishMessages)
         case .discarded:
             if let staging {
                 _ = staging.completeAuthorityWindow(.discarded)

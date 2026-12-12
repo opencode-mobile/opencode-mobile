@@ -1616,10 +1616,14 @@ final class SessionChatViewModel {
         timeline.row(from: message, previous: previous)
     }
 
+    /// Waits for the timeline's first load to settle, at most 15 s, on its signal (no polling).
     private func waitForTimelineResolution() async {
-        let deadline = Date().addingTimeInterval(15)
-        while Date() < deadline, timeline.state.timeline == .loading || timeline.state.timeline == .creating {
-            try? await Task.sleep(for: .milliseconds(10))
+        let timeline = timeline
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { @MainActor in await timeline.waitForResolution() }
+            group.addTask { try? await Task.sleep(for: .seconds(15)) }
+            await group.next()
+            group.cancelAll()
         }
     }
 

@@ -51,6 +51,12 @@ enum class SessionCacheKind {
     Activity,
     ProjectResolution,
     WorktreeLayout,
+
+    /** v2: the scope a directory's session list reads (its project, or the directory alone). */
+    ListScope,
+
+    /** The session `updatedAt` a cached transcript was fetched against (written for empty ones too). */
+    TranscriptFreshness,
 }
 
 data class SessionCacheKey(
@@ -67,6 +73,8 @@ data class SessionCacheKey(
                 SessionCacheKind.Activity -> "$connectionId|$worktree|activity"
                 SessionCacheKind.ProjectResolution -> "$connectionId|$worktree|project"
                 SessionCacheKind.WorktreeLayout -> "$connectionId|$worktree|worktrees"
+                SessionCacheKind.ListScope -> "$connectionId|$worktree|list-scope"
+                SessionCacheKind.TranscriptFreshness -> "$connectionId|$worktree|fresh|$entryId"
             }
 }
 

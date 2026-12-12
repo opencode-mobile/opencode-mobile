@@ -36,6 +36,12 @@ node scripts/scenario-harness/harness.mjs --protocol v1 --state-dir <scratch>/ha
   or the Start v1/v2 buttons. Restart the process after editing harness code.
 - `--fresh` re-seeds the project. Every Run/Arm resets project files with
   `git reset --hard && git clean -fd` (`keepFiles: true` skips it).
+- `--projects N` seeds N projects (`acme-invoices`, `acme-ledger`,
+  `acme-billing`, ...), each its own git repo with `--sessions-per-project`
+  sessions (default 3; the first has one turn). v1 apps then open N+1 event
+  streams and v2 Home shows N sections. Scenarios still run in `acme-invoices`.
+  Android seeding takes `harnessWorktrees` (comma-separated paths; one
+  `harnessWorktree` still works); iOS seeding adds every project.
 - State, data and config dirs are isolated from the user's real opencode data.
   Put `--state-dir` in the session scratchpad.
 - Open the web UI in the built-in browser pane for the user; drive the API with
@@ -74,7 +80,8 @@ adb -s <serial> shell am start -n dev.opencode.mobile/.MainActivity
 ```
 
 Run `adb shell pm clear dev.opencode.mobile` before seeding. Always pass
-`harnessWorktree`, or Home shows "No projects yet". Reseed with the matching
+`harnessWorktree` (or `harnessWorktrees` with comma-separated paths for
+`--projects N`), or Home shows "No projects yet". Reseed with the matching
 `harnessProtocol` after switching protocol.
 
 ## Run scenarios
@@ -125,6 +132,17 @@ Useful control calls (all `POST`, JSON body):
 | Slow down or speed up streams | `/harness/pacing {"value":2}` |
 | Drop app SSE now / offline / 401 | `/harness/fault/drop`, `/harness/fault {"offlineMs":4000}`, `/harness/fault {"rejectAuthMs":10000}`; 401 on event streams only: `{"rejectSseAuthMs":30000}` (state's `proxy.sseAttempts` counts reconnects) |
 | Silent or heartbeat-only stream | `/harness/fault {"stall":true}` or `{"heartbeatOnly":true}`; clear with `/harness/fault/clear` |
+| Latency, REST and SSE apart | `/harness/fault {"restLatencyMs":150,"sseLatencyMs":150}` (`latencyMs` sets both) |
+| Hold one stream's first frame | `/harness/fault {"sseFirstFrameDelayMs":4000,"sseFirstFrameMatch":"acme-ledger"}`; headers go out at once, data waits. No match = every new stream |
+| Stall one stream | `/harness/fault {"stallMatch":"acme-ledger"}` or `{"stallStreamId":<id from state proxy.streams>}` (`unstallStreamId` undoes it) |
+
+A match is a substring of the decoded path and query (plus the
+`x-opencode-directory` header): a project name, `/global/event`, `/api/event`,
+or `re:<regex>`. The same faults work as startup flags (`--rest-latency-ms`,
+`--sse-latency-ms`, `--latency-ms`, `--sse-first-frame-delay-ms`,
+`--sse-first-frame-match`, `--stall-match`); those are a baseline that Run and
+`/harness/fault/clear` return to. `/harness/fault/clear {"baseline":true}`
+drops them too.
 
 Faults affect only the apps; the harness observer talks to opencode directly.
 
@@ -152,6 +170,24 @@ Faults affect only the apps; the harness observer talks to opencode directly.
   no re-recording. Harness data only.
 - A feature change is verified only when it behaves on both apps and both
   protocols, or the gap is reported per platform and protocol.
+
+## Measure sync traffic
+
+The proxy counts app requests by route class (`location`, `list`, `active`,
+`status`, `message`, `inbox`, `event`, `other`) with times since the last
+reset. `GET /harness/history/requests` (`?full=1` lists every request) returns
+counts, first session-list response per directory and each event stream's open
+and first-frame time; `GET /harness/history?include=requests` returns
+`{events, requests}`; `POST /harness/history/reset` zeroes the counters
+(`{"events":true}` also clears the history).
+
+```bash
+node scripts/scenario-harness/sync-bench.mjs --label <build> --settle 3
+```
+
+resets the counters, waits for the app (Enter, `--seconds N`, or `--settle N`
+quiet seconds after the first request), and prints a table plus one JSON line.
+`--fault '<json>'` applies a fault right after the reset.
 
 ## Add or change a scenario
 

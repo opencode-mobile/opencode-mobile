@@ -162,3 +162,69 @@ fun OpencodeEvent.sessionDeletedId(): String? {
         ?: info?.string("sessionID")
         ?: info?.string("sessionId")
 }
+
+/** How a session list should react to an event (design 5.3 to 5.5). Wire keys stay here. */
+sealed interface SessionListChange {
+    /** v1: the event carries the whole session as REST returns it under `info`. */
+    data class Upsert(
+        val sessionId: String,
+        val info: JsonObject,
+    ) : SessionListChange
+
+    /** v2 rename: only the title changed. */
+    data class PatchTitle(
+        val sessionId: String,
+        val title: String,
+    ) : SessionListChange
+
+    /** Deleted or archived: the row leaves the list. */
+    data class Remove(
+        val sessionId: String,
+    ) : SessionListChange
+
+    /** Something a row may show changed and the event cannot say what: read the list. */
+    data object Refetch : SessionListChange
+}
+
+/**
+ * The list change this event implies, or null when lists do not care. [fullSessionPayloads] is
+ * true where `session.created` / `session.updated` carry the whole session (v1).
+ * [runEndChangesRows] is true where a run end changes a row's unread state (v2 viewed state).
+ */
+fun OpencodeEvent.sessionListChange(
+    fullSessionPayloads: Boolean,
+    runEndChangesRows: Boolean,
+): SessionListChange? {
+    fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+    val info = rawProperties?.get("info") as? JsonObject
+    val id = sessionId ?: info?.string("id") ?: info?.string("sessionID")
+    return when (type) {
+        "session.created",
+        OpencodeEventTypes.SESSION_UPDATED,
+        -> {
+            if (info == null) {
+                // v2 agent or model switches are projected onto `session.updated` without `info`:
+                // no row shows them. A move changes where the session lists, so it reads.
+                val properties = rawProperties
+                val switchOnly =
+                    type == OpencodeEventTypes.SESSION_UPDATED &&
+                        properties != null &&
+                        properties["location"] == null &&
+                        (properties["agent"] != null || properties["model"] != null)
+                return if (switchOnly) null else SessionListChange.Refetch
+            }
+            when {
+                fullSessionPayloads && id != null && info["time"] != null -> SessionListChange.Upsert(id, info)
+                type == OpencodeEventTypes.SESSION_UPDATED && id != null && info["time"] == null ->
+                    info.string("title")?.let { SessionListChange.PatchTitle(id, it) } ?: SessionListChange.Refetch
+                else -> SessionListChange.Refetch
+            }
+        }
+        OpencodeEventTypes.SESSION_DELETED,
+        OpencodeEventTypes.SESSION_ARCHIVED,
+        -> (sessionDeletedId() ?: id)?.let(SessionListChange::Remove) ?: SessionListChange.Refetch
+        OpencodeEventTypes.SESSION_UNARCHIVED -> SessionListChange.Refetch
+        OpencodeEventTypes.SESSION_IDLE -> if (runEndChangesRows) SessionListChange.Refetch else null
+        else -> null
+    }
+}

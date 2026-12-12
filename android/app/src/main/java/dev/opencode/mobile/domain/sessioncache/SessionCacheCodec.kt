@@ -10,14 +10,15 @@ import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessageContextEstimate
 import dev.opencode.mobile.domain.message.MessagePart
 import dev.opencode.mobile.domain.message.MessageRole
-import dev.opencode.mobile.domain.message.SessionFailure
-import dev.opencode.mobile.domain.message.TimelineNoticeCodec
 import dev.opencode.mobile.domain.message.MessageStopReason
 import dev.opencode.mobile.domain.message.MessageTokenUsage
+import dev.opencode.mobile.domain.message.SessionFailure
+import dev.opencode.mobile.domain.message.TimelineNoticeCodec
 import dev.opencode.mobile.domain.message.ToolStatus
 import dev.opencode.mobile.domain.session.Session
 import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionIdleOutcome
+import dev.opencode.mobile.domain.session.SessionListScope
 import dev.opencode.mobile.domain.session.SessionRevert
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -254,6 +255,23 @@ object SessionCacheCodec {
             DiagnosticLog.warning(DiagnosticLogArea.Session, "project resolution decode failed", error)
         }.getOrNull()
 
+    fun encodeListScope(
+        scope: SessionListScope,
+        json: Json,
+    ): String = json.encodeToString(CachedListScopePayload(schemaVersion = SCHEMA_VERSION, projectId = scope.projectId))
+
+    fun decodeListScope(
+        raw: String,
+        json: Json,
+    ): SessionListScope? =
+        runCatching {
+            val payload = json.decodeFromString<CachedListScopePayload>(raw)
+            if (payload.schemaVersion != SCHEMA_VERSION) return null
+            SessionListScope(projectId = payload.projectId)
+        }.onFailure { error ->
+            DiagnosticLog.warning(DiagnosticLogArea.Session, "list scope decode failed", error)
+        }.getOrNull()
+
     fun encodeWorktreeLayout(
         layout: WorktreeLayout,
         json: Json,
@@ -278,6 +296,13 @@ object SessionCacheCodec {
             DiagnosticLog.warning(DiagnosticLogArea.Session, "worktree layout decode failed", error)
         }.getOrNull()
 }
+
+@Serializable
+internal data class CachedListScopePayload(
+    val schemaVersion: Int,
+    /** Null: the directory is listed on its own (no git project). */
+    val projectId: String? = null,
+)
 
 @Serializable
 internal data class CachedWorktreeLayoutPayload(

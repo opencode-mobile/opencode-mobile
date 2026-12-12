@@ -1,6 +1,7 @@
 package dev.opencode.mobile.di
 
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -76,6 +77,10 @@ abstract class ProjectModule {
     @Binds
     abstract fun bindProjectFileExportStaging(impl: CacheProjectFileExportStaging): ProjectFileExportStaging
 
+    /** Present in this app (shared v2 location answers); Hex Code builds its repository without it. */
+    @BindsOptionalOf
+    abstract fun optionalV2LocationSource(): dev.opencode.mobile.domain.project.V2LocationSource
+
     companion object {
         @Provides
         @Singleton
@@ -96,6 +101,11 @@ abstract class ProjectModule {
         @Provides
         @Singleton
         fun provideProjectDomainAdapter(): ProjectDomainAdapter = ProjectDomainAdapter()
+
+        @Provides
+        fun provideV2LocationSource(
+            reads: dev.opencode.mobile.domain.session.V2SessionReads,
+        ): dev.opencode.mobile.domain.project.V2LocationSource = reads.location
 
         @Provides
         @Singleton

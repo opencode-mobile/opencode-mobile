@@ -245,10 +245,11 @@ import Testing
 
     // MARK: - #2: a load that outlived its observation must not end a newer window
 
-    /// Loads for one session can overlap: the coordinator does not cancel a closed session's
-    /// in-flight load, and once it ends the coordinator starts another load next to the reopened
-    /// loop's own. Each load keeps its own window: one ending must not end or replace another's,
-    /// or that load commits its page without the live edits made during it.
+    /// Loads for one session can overlap: a closed session's load may still be waiting on its
+    /// page when the session reopens (#1263: unregistering cancels it, but a fetch may not stop
+    /// at once). Each load keeps its own window: the stale one ending must not end or replace
+    /// the new one's, and must not start another load, or the new load commits its page
+    /// without the live edits made during it.
     @Test func overlappingLoads_eachCommitUnderItsOwnWindowsEdits() async {
         let pages = GatedPages(page: page(lastText: "Work"))
         let harness = Harness(cache: nil, pages: pages, stopTimeoutMs: 20)
@@ -276,15 +277,12 @@ import Testing
             textPart("prt-4", in: "msg-4", text: "Work"),
             delta("prt-4", in: "msg-4", "ing"),
         ])
-        // A's stale load ends. Then the coordinator starts its own load for B next to B's loop's.
-        pages.hold(call: 4)
+        // A's stale load ends: it neither commits nor starts another load next to B's.
         pages.release(call: 2)
         _ = await refresh.value
-        #expect(await harness.waitUntil { pages.isWaiting(call: 4) })
-        // The coordinator's load ends first; B's own page, which also carries a newer prompt
-        // (so it is not behind the store as a whole), ends after it.
-        pages.release(call: 4)
-        #expect(await harness.waitFor { $0.last?.id == "msg-4" && $0.last?.text == "Working" })
+        #expect(pages.calls == 3)
+        // B's page, which also carries a newer prompt (so it is not behind the store as a
+        // whole), commits under B's window with its live edits kept.
         pages.page = page(lastText: "Work") + [Message(
             id: "msg-5",
             role: .user,
@@ -728,7 +726,9 @@ private final class Harness: @unchecked Sendable {
         let sync = self.sync
         let frames = self.frames
         task = Task { await frames.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        _ = await waitUntil { self.stream.hasEventSubscriber }
+        // The sync coordinator subscribes to events too: wait for the message loop's own
+        // subscription, or an event emitted next can reach only the coordinator.
+        _ = await waitUntil { self.stream.eventSubscriberCount >= 2 }
     }
 
     func close() {

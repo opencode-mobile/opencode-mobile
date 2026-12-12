@@ -28,8 +28,8 @@ import dev.opencode.mobile.domain.home.HomeWorktreesSnapshot
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
 import dev.opencode.mobile.domain.home.RecentsActiveReason
 import dev.opencode.mobile.domain.home.RecentsPromoPolicy
-import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
+import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.live.IdlePermissionLiveStore
 import dev.opencode.mobile.domain.live.IdleQuestionLiveStore
 import dev.opencode.mobile.domain.live.PermissionLiveStore
@@ -40,6 +40,7 @@ import dev.opencode.mobile.domain.live.SessionLiveStore
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
 import dev.opencode.mobile.domain.message.MessageRepository
+import dev.opencode.mobile.domain.message.TranscriptPrefetcher
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
@@ -111,6 +112,7 @@ class MainScreenViewModel
         private val permissionLiveStore: PermissionLiveStore = IdlePermissionLiveStore,
         private val questionLiveStore: QuestionLiveStore = IdleQuestionLiveStore,
         recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
+        transcriptPrefetcher: TranscriptPrefetcher? = null,
     ) : ViewModel() {
         /** Wall clock for the Recent window and removals; tests set their own. */
         internal var clock: () -> Long = System::currentTimeMillis
@@ -281,6 +283,7 @@ class MainScreenViewModel
                 switchPending = { serversRegion.pendingId != null },
                 onProbed = archivedMenuRegion::recheck,
                 now = { clock() },
+                prefetch = { candidates -> transcriptPrefetcher?.offer(candidates) },
                 onChange = { list ->
                     if (list.content is MainScreenUiState.Loaded) {
                         // A fresh install's first loaded Home lines the Recents promo up for the next launch.

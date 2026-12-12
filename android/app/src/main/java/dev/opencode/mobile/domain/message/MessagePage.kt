@@ -27,6 +27,9 @@ object MessageHistoryWindow {
     const val TAIL_LIMIT = 20
     const val OLDER_LIMIT = 200
     const val SPLIT_TURN_MAX_PAGES = 3
+
+    /** An uncached open paints this many messages first, then the [TAIL_LIMIT] tail. Same on iOS. */
+    const val FIRST_FRAME_LIMIT = 12
 }
 
 fun MessagePage.plusOlder(older: MessagePage): MessagePage {

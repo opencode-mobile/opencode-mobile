@@ -73,6 +73,13 @@ nonisolated struct LiveConnectionSnapshot: Equatable, Sendable {
 nonisolated protocol LiveConnection: ForegroundEventStream {
     var snapshot: LiveConnectionSnapshot { get }
     func snapshotUpdates() -> AsyncStream<LiveConnectionSnapshot>
+    /// Milliseconds since the live lease `targetKey` last delivered a frame (heartbeats count);
+    /// nil when it is not live or unknown.
+    func lastFrameAgeMs(targetKey: String) -> Int64?
+}
+
+extension LiveConnection {
+    func lastFrameAgeMs(targetKey _: String) -> Int64? { nil }
 }
 
 extension LiveConnectionSnapshot {
@@ -87,17 +94,24 @@ extension LiveConnectionSnapshot {
         !requiredTargets.isEmpty && requiredTargets.allSatisfy { liveTargets.contains($0) }
     }
 
-    /// Non-force REST catch-up: occupancy is live and every required lease is up.
-    nonisolated var canCatchUp: Bool {
-        connectionState == .connected && isFullyLive
+    /// The lease covering state read for `directory` is live (see `SseSubscribeTargets.covering`).
+    nonisolated func isCoveredLive(directory: String) -> Bool {
+        guard let target = SseSubscribeTargets.coveringKey(requiredKeys: requiredTargets, directory: directory) else {
+            return false
+        }
+        return liveTargets.contains(target)
     }
 }
 
-nonisolated func canCatchUp(
+/// REST may run: the app is not stopped and the stream does not report rejected credentials.
+/// `Grace` counts (the stream is still up by design). SSE liveness is never required: a key
+/// loaded before its lease went live is confirmed later (see `LeaseCoverage`).
+nonisolated func canAttemptRest(
     occupancy: StreamOccupancy,
-    snapshot: LiveConnectionSnapshot
+    snapshot: LiveConnectionSnapshot,
+    pathReady: Bool = true
 ) -> Bool {
-    occupancy == .active && snapshot.canCatchUp
+    occupancy != .stopped && pathReady && snapshot.connectionState != .authFailed
 }
 
 extension ForegroundEventStream {

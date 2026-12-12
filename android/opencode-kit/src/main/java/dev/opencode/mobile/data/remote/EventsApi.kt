@@ -3,6 +3,7 @@ package dev.opencode.mobile.data.remote
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.network.NetworkActivity
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.network.applyDirectory
 import io.ktor.client.HttpClient
@@ -120,6 +121,7 @@ class EventsApi private constructor(
                             try {
                                 while (!channel.isClosedForRead) {
                                     val line = channel.readUTF8Line() ?: break
+                                    NetworkActivity.shared.markSseFrame()
                                     onActivity()
                                     for (payload in parser.ingest(line)) {
                                         onDataLine(payload)
@@ -163,8 +165,25 @@ class EventsApi private constructor(
 
 fun sessionEventsApi(
     sseHttpClient: OpencodeSseHttpClient,
+    activity: NetworkActivity = NetworkActivity.shared,
     rebuildRest: () -> Unit,
-): EventsApi = EventsApi(sseHttpClient, onEvict = rebuildRest)
+): EventsApi = EventsApi(sseHttpClient, onEvict = narrowRestRebuild(activity, rebuildRest))
+
+/**
+ * A slow SSE connect rebuilds the REST pool only when nothing arrived on either for a while;
+ * otherwise one slow stream would cancel unrelated reads that are working.
+ */
+fun narrowRestRebuild(
+    activity: NetworkActivity,
+    rebuildRest: () -> Unit,
+): () -> Unit =
+    {
+        if (activity.shouldRebuildRestPool()) {
+            rebuildRest()
+        } else {
+            DiagnosticLog.info(DiagnosticLogArea.Sse, "SSE connect budget exceeded; REST pool healthy, kept")
+        }
+    }
 
 fun sessionEventsApi(
     sse: HttpClient,

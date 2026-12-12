@@ -197,6 +197,26 @@ nonisolated enum SessionCacheCodec {
         )
     }
 
+    static func encodeListScope(_ scope: V2LocationCache.Scope) throws -> String {
+        let payload = CachedListScopePayload(schemaVersion: schemaVersion, projectId: scope.projectID)
+        let data = try encoder.encode(payload)
+        guard let string = String(data: data, encoding: .utf8) else {
+            throw SessionCacheCodecError.utf8EncodingFailed
+        }
+        return string
+    }
+
+    static func decodeListScope(_ raw: String) -> V2LocationCache.Scope? {
+        guard let data = raw.data(using: .utf8),
+              let payload = try? decoder.decode(CachedListScopePayload.self, from: data),
+              payload.schemaVersion == schemaVersion
+        else {
+            DiagnosticLog.warning(.session, "list scope decode failed")
+            return nil
+        }
+        return V2LocationCache.Scope(projectID: payload.projectId)
+    }
+
     static func encodeWorktreeLayout(_ layout: HomeWorktreeLayout) throws -> String {
         let payload = CachedWorktreeLayoutPayload(
             schemaVersion: schemaVersion,
@@ -238,6 +258,12 @@ nonisolated private struct CachedEnvelope: Codable, Sendable {
     let sessions: CachedSessionListPayload?
     let messages: CachedMessageListPayload?
     let activity: CachedActivityListPayload?
+}
+
+/// nil `projectId`: list the directory alone.
+nonisolated private struct CachedListScopePayload: Codable, Sendable {
+    let schemaVersion: Int
+    let projectId: String?
 }
 
 nonisolated private struct CachedProjectResolutionPayload: Codable, Sendable {

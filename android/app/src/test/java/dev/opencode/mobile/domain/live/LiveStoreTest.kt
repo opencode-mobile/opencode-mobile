@@ -463,7 +463,7 @@ class MessageSyncTest {
         }
 
     @Test
-    fun observeMessages_transportDropEntersStaleWhileRetainingFrame() =
+    fun observeMessages_transportDropShowsTransportChrome_untilTheConfirmingTailLoad() =
         runTest(testDispatcher) {
             val repository = FakeMessageRepository()
             val eventStream = FakeForegroundEventStream()
@@ -480,25 +480,32 @@ class MessageSyncTest {
 
             eventStream.start()
             advanceTimeBy(1)
-            eventStream.setConnectionState(EventStreamConnectionState.Disconnected)
-            advanceTimeBy(1)
-
-            val health = sync.syncHealth("ses-1", "/repo")
-            assertTrue(health is MessageSyncHealth.Stale)
-            assertEquals("Hello", emissions.last().single().text)
+            runCurrent()
+            val loadsWhileLive = repository.listMessagesCallCount
             val chrome = mutableListOf<Boolean>()
             val chromeJob =
                 launch {
                     sync.observeCatchUpChrome("ses-1", "/repo").collect { chrome.add(it) }
                 }
-            advanceTimeBy(1)
-            assertEquals(true, chrome.lastOrNull())
-
-            eventStream.emit(textPartEvent(partId = "prt-1", messageId = "msg-1", text = "Hello"))
+            eventStream.setConnectionState(EventStreamConnectionState.Disconnected)
             advanceTimeBy(1)
             runCurrent()
+
+            // A drop reads nothing and keeps the frame; the transcript may fall behind, so it
+            // shows transport chrome (same as iOS).
+            assertEquals(MessageSyncHealth.Stale, sync.syncHealth("ses-1", "/repo"))
+            assertEquals("Hello", emissions.last().single().text)
             assertEquals(true, chrome.lastOrNull())
-            assertTrue(sync.syncHealth("ses-1", "/repo") is MessageSyncHealth.Stale)
+            assertEquals(loadsWhileLive, repository.listMessagesCallCount)
+
+            eventStream.setConnectionState(EventStreamConnectionState.Connected)
+            advanceTimeBy(1)
+            runCurrent()
+
+            // The lease's return re-reads once; that tail load clears the chrome.
+            assertEquals(loadsWhileLive + 1, repository.listMessagesCallCount)
+            assertEquals(false, chrome.lastOrNull())
+            assertEquals(MessageSyncHealth.Fresh, sync.syncHealth("ses-1", "/repo"))
             chromeJob.cancel()
             collectJob.cancel()
             advanceTimeBy(LiveStoreRefreshPolicy.SUBSCRIBER_STOP_TIMEOUT_MS)
@@ -2039,7 +2046,8 @@ class SessionStatusLiveStoreTest {
                     statuses = listOf(SessionStatus(sessionId = "ses-1", raw = mapOf("type" to "busy"))),
                 )
             val store = createStatusStore(repository, FakeForegroundEventStream())
-            val snapshot = store.observeActivity("/repo").first()
+            // The flow starts with an unseeded value so a combine never waits on the read.
+            val snapshot = store.observeActivity("/repo").first { it.seeded }
             assertTrue(snapshot.seeded)
             assertEquals(SessionActivity.Running, snapshot.entries["ses-1"]?.activity)
             assertEquals(SessionActivitySource.Server, snapshot.entries["ses-1"]?.source)
@@ -2746,6 +2754,7 @@ class SessionStatusLiveStoreTest {
                         nowMs = { testDispatcher.scheduler.currentTime },
                         wait = { delay(it) },
                         connectionIdentity = { connection },
+                        unitRandom = { 0.5 },
                     ),
                 )
             val snapshots = mutableListOf<dev.opencode.mobile.domain.session.SessionActivitySnapshot>()
@@ -2915,12 +2924,13 @@ class SessionLiveStoreTest {
 
             repository.shouldFailList = true
             eventStream.emit(OpencodeEvent(type = "session.updated", sessionId = "ses-1"))
-            advanceTimeBy(550)
-            advanceUntilIdle()
+            // The refetch runs (REST never waits for SSE), fails, and keeps retrying with backoff.
+            advanceTimeBy(1_200)
+            runCurrent()
             collectJob.cancel()
 
-            assertEquals(1, emissions.size)
-            assertEquals("First", emissions.single().single().title)
+            assertTrue(emissions.isNotEmpty())
+            assertTrue(emissions.all { sessions -> sessions.single().title == "First" })
         }
 
     @Test
@@ -2935,16 +2945,20 @@ class SessionLiveStoreTest {
             val store = sessionStore(repository, eventStream, ServerProtocol.V1)
             val emissions = mutableListOf<SessionListSnapshot>()
             val collectJob = launch { store.observeSessions("/repo").collect { emissions.add(it) } }
-            advanceUntilIdle()
+            // The failed first read keeps retrying with backoff while the list is observed; every
+            // attempt republishes the failure.
+            advanceTimeBy(100)
+            runCurrent()
 
-            val failed = emissions.single()
+            assertTrue(emissions.all { it.loadFailed })
+            val failed = emissions.first()
             assertTrue(failed.loadFailed)
             assertTrue(failed.isFromCache)
             assertTrue(failed.sessions.isEmpty())
 
             repository.shouldFailList = false
             store.invalidate("/repo")
-            advanceUntilIdle()
+            runCurrent()
             collectJob.cancel()
 
             val loaded = emissions.last()
@@ -3104,9 +3118,9 @@ class SessionLiveStoreTest {
             val gate = CompletableDeferred<Unit>()
             repository.nextListGate = gate
             val first = launch { store.loadMore("/repo") }
-            advanceUntilIdle()
+            runCurrent()
             val second = launch { store.loadMore("/repo") }
-            advanceUntilIdle()
+            runCurrent()
             assertTrue(second.isCompleted)
             gate.complete(Unit)
             advanceUntilIdle()
@@ -3249,6 +3263,9 @@ class LiveObservationTeardownTest {
             eventStream.emit(OpencodeEvent(type = "server.connected"))
             advanceTimeBy(300L + 50)
             advanceUntilIdle()
+            // A parse failure re-reads its lease's keys at most once per window.
+            advanceTimeBy(dev.opencode.mobile.domain.sync.SyncPolicy.PARSE_FAILURE_RESYNC_MIN_INTERVAL_MS)
+            advanceUntilIdle()
             val fetchesPerEventBefore = repository.statusFetchCount
             eventStream.openGap()
             eventStream.emit(OpencodeEvent(type = "server.connected"))
@@ -3262,6 +3279,8 @@ class LiveObservationTeardownTest {
             homeJob = observeHome(statusStore, readyStore, mutableListOf())
             advanceUntilIdle()
 
+            advanceTimeBy(dev.opencode.mobile.domain.sync.SyncPolicy.PARSE_FAILURE_RESYNC_MIN_INTERVAL_MS)
+            advanceUntilIdle()
             val fetchesAfterSwitch = repository.statusFetchCount
             eventStream.openGap()
             eventStream.emit(OpencodeEvent(type = "server.connected"))
@@ -4077,7 +4096,7 @@ private class GatedSessionCache(
     override suspend fun estimatedSizeBytes(): Long = 0L
 }
 
-private fun testSession(
+internal fun testSession(
     id: String,
     title: String,
 ): Session =
@@ -4163,7 +4182,7 @@ private class FakeMessageRepository(
     ) = Unit
 }
 
-private class FakeSessionRepository(
+internal class FakeSessionRepository(
     var sessions: List<Session> = emptyList(),
     var statuses: List<SessionStatus> = emptyList(),
     var todos: List<SessionTodo> = emptyList(),
@@ -4176,6 +4195,9 @@ private class FakeSessionRepository(
     var permissionFetchCount = 0
     var questionFetchCount = 0
     var nextListGate: CompletableDeferred<Unit>? = null
+
+    /** Thrown by the next list reads (e.g. OkHttp's `IOException("Canceled")`). */
+    var listError: Throwable? = null
     var statusDelayMs: Long = 0
     val permissionScript: MutableList<Pair<Long, List<PermissionRequest>>> = mutableListOf()
     var permissions: List<PermissionRequest> = emptyList()
@@ -4200,6 +4222,7 @@ private class FakeSessionRepository(
             nextListGate = null
             it.await()
         }
+        listError?.let { throw it }
         if (shouldFailList) error("list failed")
         return sessions
     }

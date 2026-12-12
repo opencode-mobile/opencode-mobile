@@ -5,11 +5,14 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ServerProbeError
+import dev.opencode.mobile.network.isCancellation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -124,8 +127,37 @@ class ServerProtocolDetector(
                     ProbeRound(globalAnswer, usable, null, null)
                 }
             }
-            null -> null
+            // No saved protocol: the first decisive answer ends detection. A healthy
+            // `/global/health` is v1 on its own; a usable v2 answer still gives `/global/health`
+            // the same grace to say the server is v1.
+            null -> firstDecisiveAnswer(global, info, health)
         }
+
+    private suspend fun firstDecisiveAnswer(
+        global: Deferred<Result<HealthDto>>,
+        info: Deferred<Result<HealthDto>>,
+        health: Deferred<Result<HealthDto>>,
+    ): ProbeRound? {
+        val remaining = mutableListOf(global, info, health)
+        while (remaining.isNotEmpty()) {
+            val (finished, answer) =
+                select {
+                    remaining.forEach { candidate ->
+                        candidate.onAwait { result -> candidate to result }
+                    }
+                }
+            remaining.remove(finished)
+            val dto = answer.getOrNull() ?: continue
+            if (finished === global) {
+                if (dto.healthy == true) return ProbeRound(dto, null, null, null)
+                continue
+            }
+            if (dto.pid == null || dto.healthy == false) continue
+            val globalAnswer = withTimeoutOrNull(SAVED_V2_GLOBAL_GRACE_MS) { global.await() }?.getOrNull()
+            return ProbeRound(globalAnswer, dto, null, null)
+        }
+        return null
+    }
 
     /** The first of the two v2 endpoints to answer with a usable payload; null when neither does. */
     private suspend fun firstUsableV2(
@@ -156,14 +188,20 @@ class ServerProtocolDetector(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
-                Result.failure(adapter.mapProbeError(error))
+                // The losing probes are cancelled once another answer decides: not a failure.
+                if (!currentCoroutineContext().isActive) {
+                    throw CancellationException("probe $path cancelled").apply { initCause(error) }
+                }
+                val mapped = adapter.mapProbeError(error)
+                // A call cancelled under the probe (its client replaced) fails the probe, but is
+                // logged as cancelled, not as a failure.
+                if (isCancellation(error)) {
+                    DiagnosticLog.info(DiagnosticLogArea.Connection, "probe $path cancelled")
+                } else {
+                    DiagnosticLog.warning(DiagnosticLogArea.Connection, "probe $path failed ${describeProbeFailure(mapped)}")
+                }
+                Result.failure(mapped)
             }
-        result.exceptionOrNull()?.let { error ->
-            DiagnosticLog.warning(
-                DiagnosticLogArea.Connection,
-                "probe $path failed ${describeProbeFailure(error)}",
-            )
-        }
         return result
     }
 

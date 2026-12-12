@@ -25,6 +25,17 @@ nonisolated struct EventDomainAdapter: Sendable {
 
     func parse(_ dataLine: String) -> EventParseOutcome {
         guard let json = jsonObject(dataLine) else { return .unrecognized }
+        switch parseUnattributed(json) {
+        case let .events(events):
+            // The v1 `/global/event` envelope names the instance directory.
+            let directory = json["directory"] as? String
+            return .events(events.map { $0.attributed(to: directory) })
+        case let other:
+            return other
+        }
+    }
+
+    private func parseUnattributed(_ json: [String: Any]) -> EventParseOutcome {
 
         let payload = json["payload"] as? [String: Any]
         let dataProperties = properties(fromData: json["data"])
@@ -89,7 +100,8 @@ nonisolated struct EventDomainAdapter: Sendable {
                 type: event.type,
                 sessionID: event.sessionID,
                 rawProperties: event.rawProperties,
-                id: events.count == 1 ? id : "\(id):\(index)"
+                id: events.count == 1 ? id : "\(id):\(index)",
+                directory: event.directory
             )
         }
     }

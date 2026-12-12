@@ -745,6 +745,8 @@ class DisplayMessagePipelineCharacterizationTest {
                 harness.emissions.filterIsInstance<DisplayMessageListUpdate.Messages>()
             assertEquals(1, messages.size)
             assertFalse(messages.single().isFromCache)
+            // #1263 E2E: the rows still came from the cache seed; sync timing labels the paint `cache`.
+            assertTrue(messages.single().contentFromCache)
             assertEquals(
                 "cached",
                 messages

@@ -133,10 +133,8 @@ enum SseFaultOracleDriver {
                 let state = try unwrap(step.state, "connectionState step needs state")
                 applyConnectionState(stream, state)
             case "epoch.bump", "openGap":
+                // Visible keys reload on their own once invalidated (no bootstrap pass).
                 coordinator.invalidate(nil)
-                Task {
-                    await coordinator.bootstrap(.manual)
-                }
             case "cache.clear":
                 sync.clearCache()
             case "protocol.set":

@@ -1,5 +1,7 @@
 package dev.opencode.mobile.domain.live
 
+import dev.opencode.mobile.domain.connection.ServerCapabilities
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.EventDomainAdapter
@@ -9,7 +11,7 @@ import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.event.StreamOccupancy
 import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.event.asLiveConnection
-import dev.opencode.mobile.domain.event.canCatchUp
+import dev.opencode.mobile.domain.event.isCovered
 import dev.opencode.mobile.domain.session.SessionActivity
 import dev.opencode.mobile.domain.session.SessionActivityEntry
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
@@ -20,9 +22,10 @@ import dev.opencode.mobile.domain.session.toSessionActivity
 import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
 import dev.opencode.mobile.domain.sessioncache.SessionActivityCacheEntry
 import dev.opencode.mobile.domain.sessioncache.SessionCache
+import dev.opencode.mobile.domain.sync.LoadSpec
 import dev.opencode.mobile.domain.sync.ProjectionKey
 import dev.opencode.mobile.domain.sync.SyncCoordinator
-import kotlinx.coroutines.CancellationException
+import dev.opencode.mobile.network.ActiveConnectionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,6 +60,7 @@ class DefaultSessionStatusLiveStore
         private val sessionCache: SessionCache = NoOpSessionCache,
         private val nowMs: () -> Long = { System.currentTimeMillis() },
         private val wait: suspend (Long) -> Unit = { delay(it) },
+        private val capabilities: () -> ServerCapabilities = { ServerCapabilities.forProtocol(ServerProtocol.V1) },
     ) : SessionStatusLiveStore {
         @Inject
         constructor(
@@ -67,6 +71,7 @@ class DefaultSessionStatusLiveStore
             worldSignals: WorldSignals,
             syncCoordinator: SyncCoordinator,
             sessionCache: SessionCache,
+            activeConnectionManager: ActiveConnectionManager,
         ) : this(
             sessionRepository = sessionRepository,
             eventStream = eventStream,
@@ -77,6 +82,7 @@ class DefaultSessionStatusLiveStore
             sessionCache = sessionCache,
             nowMs = { System.currentTimeMillis() },
             wait = { delay(it) },
+            capabilities = { activeConnectionManager.currentCapabilities() },
         )
 
         private val cache = LiveStoreFlowCache<SessionActivitySnapshot>(liveStoreScope)
@@ -136,10 +142,8 @@ class DefaultSessionStatusLiveStore
                 keys
                     .map { key ->
                         async {
-                            val projection = ProjectionKey.SessionStatuses(key)
-                            syncCoordinator.invalidate(projection)
                             withTimeoutOrNull(LiveStoreRefreshPolicy.INVALIDATION_ACK_TIMEOUT_MS) {
-                                syncCoordinator.ensureFresh(projection)
+                                syncCoordinator.refresh(ProjectionKey.SessionStatuses(key))
                             }
                         }
                     }.awaitAll()
@@ -203,9 +207,8 @@ class DefaultSessionStatusLiveStore
                                 wait(LiveStoreRefreshPolicy.STATUS_IDLE_CONFIRM_MS)
                                 if (idleUnconfirmed.isEmpty()) return@launch
                                 if (worldSignals.occupancy.value != StreamOccupancy.Active) continue
-                                if (!canCatchUp(worldSignals.occupancy.value, liveConnection.snapshot.value)) {
-                                    continue
-                                }
+                                // A confirming read, not a poll: only while events for it arrive.
+                                if (!liveConnection.snapshot.value.isCovered(directory)) continue
                                 reconcileRefreshRequested = true
                                 syncCoordinator.invalidate(key)
                                 syncCoordinator.ensureFresh(key)
@@ -323,9 +326,13 @@ class DefaultSessionStatusLiveStore
                     scheduleIdleConfirmRefresh()
                 }
 
+                // Connection-wide statuses (v2): every visible directory starts in one slot and the
+                // remote shares one request between them.
+                val spec = LoadSpec(group = STATUS_GROUP.takeIf { capabilities().statusesAreConnectionWide })
                 val registration =
-                    syncCoordinator.register(key) {
+                    syncCoordinator.register(key, spec) {
                         val loadStamp = syncCoordinator.loadStamp()
+                        var readFailure: Throwable? = null
                         val reconcile = reconcileRefreshRequested
                         reconcileRefreshRequested = false
                         val outcome =
@@ -334,13 +341,17 @@ class DefaultSessionStatusLiveStore
                                     touchedSinceLoadStart.clear()
                                     runCatching {
                                         sessionRepository.getAllSessionStatuses(directory = directory)
-                                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                                    }.onFailure {
+                                        rethrowIfCancellation(it)
+                                        readFailure = it
+                                    }.getOrNull()
                                 },
                                 commit = { loaded -> commitLoaded(loaded, reconcile) },
                                 isCurrent = { syncCoordinator.isCurrent(loadStamp) },
                             )
                         if (outcome == LiveStoreRefreshOutcome.FAILED) {
-                            error("status refresh failed directory=$directory")
+                            // The cause stays: the coordinator stops on a terminal one (401/403/404).
+                            throw IllegalStateException("status refresh failed", readFailure)
                         }
                         if (outcome == LiveStoreRefreshOutcome.DISCARDED) {
                             DiagnosticLog.info(
@@ -370,7 +381,13 @@ class DefaultSessionStatusLiveStore
                             }
                         fromCache = true
                         ResumeTiming.markCachePainted(nowMs())
+                        syncCoordinator.markPainted(key)
                         emitSnapshot()
+                    } ?: run {
+                        // No cache: publish the unseeded value now (optimistic rows included), so
+                        // Home's combine never waits on the first status read.
+                        current = composeSnapshot(directory, server, seeded, fromCache)
+                        send(current)
                     }
                     val eventsJob =
                         launch {
@@ -461,7 +478,8 @@ class DefaultSessionStatusLiveStore
                     val live = composeSnapshot(directory, server(), seeded(), fromCache())
                     if (!live.entries.values.any { it.activity.isBusy() }) return@launch
                     if (worldSignals.occupancy.value != StreamOccupancy.Active) continue
-                    if (!canCatchUp(worldSignals.occupancy.value, liveConnection.snapshot.value)) continue
+                    // No REST polling while the covering lease is down.
+                    if (!liveConnection.snapshot.value.isCovered(directory)) continue
                     markReconcile()
                     syncCoordinator.invalidate(key)
                     syncCoordinator.ensureFresh(key)
@@ -553,6 +571,9 @@ class DefaultSessionStatusLiveStore
             ) : StatusMutation()
         }
     }
+
+/** Load group of connection-wide status projections. */
+private const val STATUS_GROUP = "session-statuses"
 
 /**
  * Copy without [Map.toMap]. Kotlin's one-entry fast path calls `iterator().next()` after

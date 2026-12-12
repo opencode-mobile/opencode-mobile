@@ -27,6 +27,16 @@ public nonisolated struct SessionsAPIClient: Sendable {
         )
     }
 
+    /// Identifies the bound server for caches keyed per connection: profile and base URL, no
+    /// credentials. Empty without a connection.
+    ///
+    /// Never log this value or put it in diagnostics, analytics or exports: it holds the
+    /// server URL. Use it only as an in-memory or on-device cache key.
+    public var connectionIdentity: String {
+        guard let connection = connectionProvider() else { return "" }
+        return "\(connection.profileID)|\(connection.baseURL.absoluteString)"
+    }
+
     public func resolvedURLSession() -> URLSession {
         resolveURLSession()
     }

@@ -62,6 +62,16 @@ data class ServerCapabilities(
      * through `time.archived` but has no way to clear it.
      */
     val supportsArchivedSessions: Boolean = false,
+    /**
+     * One status read answers for every directory (v2 `GET /api/session/active`), so status
+     * projections load as one group sharing one request. v1 reads statuses per directory.
+     */
+    val statusesAreConnectionWide: Boolean = false,
+    /**
+     * `session.created` / `session.updated` carry the whole session as REST returns it (v1
+     * `info`), so a list can upsert the row without a read. v2 events carry partial changes.
+     */
+    val sessionEventsCarrySession: Boolean = false,
 ) {
     companion object {
         fun forProtocol(
@@ -77,6 +87,7 @@ data class ServerCapabilities(
                         supportsSessionViewed = false,
                         commandKeepsClientMessageId = true,
                         supportsAgentShells = true,
+                        sessionEventsCarrySession = true,
                     )
                 ServerProtocol.V2 ->
                     ServerCapabilities(
@@ -91,6 +102,7 @@ data class ServerCapabilities(
                         supportsAgentShells = v2Features.agentShells,
                         supportsAgentShellStop = v2Features.agentShells,
                         supportsArchivedSessions = v2Features.sessionArchive,
+                        statusesAreConnectionWide = true,
                     )
             }
     }

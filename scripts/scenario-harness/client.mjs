@@ -16,17 +16,19 @@ export function createClient({ getServer, password, emit }) {
     return server;
   }
 
-  async function call(method, path, body, { query } = {}) {
+  // directory: another seeded project (--projects); defaults to the primary one.
+  async function call(method, path, body, { query, directory } = {}) {
     const server = base();
+    const dir = directory ?? server.project;
     const url = new URL(`http://127.0.0.1:${server.port}${path}`);
-    if (server.protocol === "v1") url.searchParams.set("directory", server.project);
+    if (server.protocol === "v1") url.searchParams.set("directory", dir);
     for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
     const res = await fetch(url, {
       method,
       headers: {
         authorization: auth,
         "content-type": "application/json",
-        ...(server.protocol === "v1" ? { "x-opencode-directory": server.project } : {}),
+        ...(server.protocol === "v1" ? { "x-opencode-directory": dir } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -45,15 +47,17 @@ export function createClient({ getServer, password, emit }) {
   const unwrap = (value) => (value && typeof value === "object" && "data" in value ? value.data : value);
 
   const actions = {
-    async listSessions() {
-      const { protocol, project } = base();
-      if (protocol === "v1") return call("GET", "/session");
+    async listSessions({ directory } = {}) {
+      const { protocol, project: primary } = base();
+      const project = directory ?? primary;
+      if (protocol === "v1") return call("GET", "/session", undefined, { directory: project });
       const list = unwrap(await call("GET", "/api/session", undefined, { query: { directory: project } }));
       return list;
     },
-    async createSession({ title, model } = {}) {
-      const { protocol, project } = base();
-      if (protocol === "v1") return call("POST", "/session", title ? { title } : {});
+    async createSession({ title, model, directory } = {}) {
+      const { protocol, project: primary } = base();
+      const project = directory ?? primary;
+      if (protocol === "v1") return call("POST", "/session", title ? { title } : {}, { directory: project });
       return unwrap(
         await call("POST", "/api/session", {
           ...(title ? { title } : {}),
@@ -62,14 +66,19 @@ export function createClient({ getServer, password, emit }) {
         }),
       );
     },
-    async prompt({ sessionID, text, model }) {
+    async prompt({ sessionID, text, model, directory }) {
       const { protocol } = base();
       busy.set(sessionID, true);
       if (protocol === "v1") {
-        return call("POST", `/session/${sessionID}/prompt_async`, {
-          parts: [{ type: "text", text }],
-          model: { providerID: "harness", modelID: model ?? "scripted" },
-        });
+        return call(
+          "POST",
+          `/session/${sessionID}/prompt_async`,
+          {
+            parts: [{ type: "text", text }],
+            model: { providerID: "harness", modelID: model ?? "scripted" },
+          },
+          { directory },
+        );
       }
       if (model) await call("POST", `/api/session/${sessionID}/model`, { model: { providerID: "harness", id: model } });
       return unwrap(await call("POST", `/api/session/${sessionID}/prompt`, { text }));

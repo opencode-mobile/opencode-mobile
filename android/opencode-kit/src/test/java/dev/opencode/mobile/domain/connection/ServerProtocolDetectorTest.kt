@@ -19,6 +19,47 @@ class ServerProtocolDetectorTest {
     private val v2Health = HealthDto(healthy = true, version = "2.0.0", pid = 42)
 
     @Test
+    fun noSavedProtocol_healthyGlobalHealthIsDecisiveAtOnce() =
+        runTest {
+            val detected =
+                detector.detectServer(
+                    fetchGlobalHealth = { v1Health },
+                    fetchApiInfo = { awaitCancellation() },
+                    fetchApiHealth = { awaitCancellation() },
+                )
+
+            assertEquals(ServerProtocol.V1, detected.protocol)
+            assertEquals(0L, currentTime)
+        }
+
+    @Test
+    fun noSavedProtocol_aV2AnswerReturnsWithinTheGraceWhileTheOthersHang() =
+        runTest {
+            val detected =
+                detector.detectServer(
+                    fetchGlobalHealth = { awaitCancellation() },
+                    fetchApiInfo = { awaitCancellation() },
+                    fetchApiHealth = { v2Health },
+                )
+
+            assertEquals(ServerProtocol.V2, detected.protocol)
+            assertTrue(currentTime <= ServerProtocolDetector.SAVED_V2_GLOBAL_GRACE_MS)
+        }
+
+    @Test
+    fun noSavedProtocol_aFailedEndpointIsNotDecisive() =
+        runTest {
+            val detected =
+                detector.detectServer(
+                    fetchGlobalHealth = { throw IllegalStateException("no route") },
+                    fetchApiInfo = { throw IllegalStateException("no route") },
+                    fetchApiHealth = { v2Health },
+                )
+
+            assertEquals(ServerProtocol.V2, detected.protocol)
+        }
+
+    @Test
     fun savedV1_returnsOnGlobalHealthWithoutWaitingForTheOthers() =
         runTest {
             val detected =

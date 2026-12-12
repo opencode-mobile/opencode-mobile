@@ -18,13 +18,23 @@ class DefaultSessionRepository
         private val sessionModelSelectionStore: SessionModelSelectionStore? = null,
         private val composerDraftStore: ComposerDraftStore? = null,
         private val activeConnectionManager: ActiveConnectionManager? = null,
+        v2Reads: V2SessionReads? = null,
     ) : SessionRepository {
         private val remote: SessionRemote =
             ProtocolSelectedSessionRemote(
                 v1 = V1SessionRemote(api, adapter),
-                v2 = V2SessionRemote(api, adapter),
+                v2 =
+                    if (v2Reads == null) {
+                        V2SessionRemote(api, adapter)
+                    } else {
+                        V2SessionRemote(api, adapter, v2Reads.location, v2Reads.activeSessions)
+                    },
                 activeConnectionManager = activeConnectionManager,
             )
+
+        override fun invalidateListScope(directory: String?) {
+            remote.invalidateListScope(directory)
+        }
 
         override suspend fun listPendingPermissions(directory: String?): List<PermissionRequest> =
             mapped { remote.listPendingPermissions(directory) }

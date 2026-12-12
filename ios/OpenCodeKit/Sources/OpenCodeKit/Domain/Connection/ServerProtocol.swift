@@ -48,6 +48,12 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
     /// `PATCH /api/session/{id}` with `archived: false`; v2 releases with archive). v1 archives
     /// through `time.archived` but has no way to clear it.
     public var supportsArchivedSessions: Bool = false
+    /// One status read answers every directory (v2 `GET /api/session/active`), so status loads
+    /// of all projects share one request. v1 reads statuses per directory.
+    public var statusesAreConnectionWide: Bool = false
+    /// `session.created` / `session.updated` carry the whole session as REST returns it (v1
+    /// `info`), so a list can upsert the row without a read. v2 events carry partial changes.
+    public var sessionEventsCarrySession: Bool = false
 
     public static func forProtocol(_ serverProtocol: ServerProtocol, v2Features: V2ServerFeatures = V2ServerFeatures()) -> ServerCapabilities {
         switch serverProtocol {
@@ -59,7 +65,8 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
                 supportsSessionViewed: false,
                 supportsSessionMove: false,
                 commandKeepsClientMessageID: true,
-                supportsAgentShells: true
+                supportsAgentShells: true,
+                sessionEventsCarrySession: true
             )
         case .v2:
             return ServerCapabilities(
@@ -72,7 +79,8 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
                 supportsStreamedUpload: v2Features.streamedUpload,
                 recordsTimelineChangeNotices: true,
                 supportsAgentShells: v2Features.agentShells,
-                supportsArchivedSessions: v2Features.sessionArchive
+                supportsArchivedSessions: v2Features.sessionArchive,
+                statusesAreConnectionWide: true
             )
         }
     }
@@ -88,7 +96,9 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
         supportsStreamedUpload: Bool = false,
         recordsTimelineChangeNotices: Bool = false,
         supportsAgentShells: Bool = false,
-        supportsArchivedSessions: Bool = false
+        supportsArchivedSessions: Bool = false,
+        statusesAreConnectionWide: Bool = false,
+        sessionEventsCarrySession: Bool = false
     ) {
         self.supportsSessionMessageDiff = supportsSessionMessageDiff
         self.supportsSessionArchive = supportsSessionArchive
@@ -101,5 +111,7 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
         self.recordsTimelineChangeNotices = recordsTimelineChangeNotices
         self.supportsAgentShells = supportsAgentShells
         self.supportsArchivedSessions = supportsArchivedSessions
+        self.statusesAreConnectionWide = statusesAreConnectionWide
+        self.sessionEventsCarrySession = sessionEventsCarrySession
     }
 }
