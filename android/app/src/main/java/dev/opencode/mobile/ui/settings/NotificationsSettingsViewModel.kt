@@ -247,7 +247,11 @@ class NotificationsSettingsViewModel
                 } finally {
                     setChecking(profileId, false)
                 }
-                val after = mutableState.value.row(profileId) ?: return@launch
+                // The controller's own state: the row's copy is updated by a collector that may not
+                // have run yet.
+                val after =
+                    mutableState.value.row(profileId)?.copy(notifications = handle.controller.state.value)
+                        ?: return@launch
                 if (after.section == NotificationsServerSection.NeedsUpdate) {
                     eventChannel.trySend(NotificationsSettingsEvent.StillOutdated(after.name, after.version))
                 }

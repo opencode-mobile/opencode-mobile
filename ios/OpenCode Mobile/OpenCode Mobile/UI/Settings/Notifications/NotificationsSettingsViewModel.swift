@@ -119,19 +119,22 @@ final class NotificationsServerRow: Identifiable {
     }
 
     /// Server answers first: a v1 server can't take push whatever is saved, and a server that
-    /// offers push can, whatever version it reports. A server that couldn't be asked about push
-    /// is sorted by its version, and stays Ready when it reported none.
+    /// doesn't offer push needs an update. A release older than 2.4.5 needs one too, even when it
+    /// answers the push route. A server with no readable version stays Ready.
     static func section(server: PushServerInfo?, status: PushNotificationsStatus) -> NotificationsServerSection {
         if status == .requiresV2 || server?.serverProtocol == .v1 { return .requiresV2 }
         if status == .serverUpdateNeeded { return .updateNeeded }
         guard let server, server.serverProtocol == .v2 else { return .ready }
-        switch server.offersPush {
-        case true?: return .ready
-        case false?: return .updateNeeded
-        case nil:
-            if let version = server.version.flatMap(OpencodeVersion.init), version < .push { return .updateNeeded }
-            return .ready
-        }
+        if server.offersPush == false || isBeforePush(server.version) { return .updateNeeded }
+        return .ready
+    }
+
+    /// True for a release older than 2.4.5: it may answer the push route but refuses this app's
+    /// relay. False for an unreadable version and for 0.x, which local development builds report
+    /// (same rule as Android).
+    static func isBeforePush(_ version: String?) -> Bool {
+        guard let version = version.flatMap(OpencodeVersion.init), (version.parts.first ?? 0) > 0 else { return false }
+        return version < .push
     }
 }
 
@@ -331,7 +334,7 @@ final class NotificationsSettingsViewModel {
     func checkAgain(profileID: String) async {
         guard let row = row(id: profileID), !row.isChecking else { return }
         row.isChecking = true
-        await probe(row)
+        await probe(row, resendingKeptChoice: true)
         row.isChecking = false
         guard !Task.isCancelled else { return }
         if row.section == .updateNeeded {
@@ -348,10 +351,18 @@ final class NotificationsSettingsViewModel {
         message = nil
     }
 
-    private func probe(_ row: NotificationsServerRow) async {
+    /// `resendingKeptChoice`: Check again sends a kept choice the server couldn't take before, so
+    /// an updated server moves to Ready without another tap (as on Android).
+    private func probe(_ row: NotificationsServerRow, resendingKeptChoice: Bool = false) async {
         let server = await service.serverInfo(profileID: row.id)
         guard !Task.isCancelled else { return }
-        let record = await service.savedRegistration(profileID: row.id)
+        var record = await service.savedRegistration(profileID: row.id)
+        if resendingKeptChoice, server.offersPush == true, !NotificationsServerRow.isBeforePush(server.version),
+           let kept = record, kept.level != .off, kept.pendingReason != nil {
+            _ = await service.setLevel(kept.level, profileID: row.id)
+            guard !Task.isCancelled else { return }
+            record = await service.savedRegistration(profileID: row.id)
+        }
         row.server = server
         await row.levels.load(record: record, server: server)
     }

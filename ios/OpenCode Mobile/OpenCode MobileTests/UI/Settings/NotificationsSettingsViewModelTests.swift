@@ -7,6 +7,8 @@ import Testing
 final class FakeServersPushService: PushNotificationSettingsServing {
     var isAvailable = true
     var levels: [String: PushNotificationLevel] = [:]
+    /// Profiles whose saved level the server hasn't taken yet.
+    var pending: Set<String> = []
     var servers: [String: PushServerInfo] = [:]
     var authorizationStatus: PushAuthorization = .authorized
     var authorizationAfterRequest: PushAuthorization = .authorized
@@ -15,7 +17,9 @@ final class FakeServersPushService: PushNotificationSettingsServing {
     private(set) var probed: [String] = []
 
     func savedRegistration(profileID: String) async -> PushRegistrationRecord? {
-        levels[profileID].map { PushRegistrationRecord(profileID: profileID, ref: "ref-\(profileID)", level: $0, accepted: true) }
+        levels[profileID].map {
+            PushRegistrationRecord(profileID: profileID, ref: "ref-\(profileID)", level: $0, accepted: !pending.contains(profileID))
+        }
     }
 
     func serverProtocol(profileID: String) async -> ServerProtocol? { servers[profileID]?.serverProtocol }
@@ -38,6 +42,7 @@ final class FakeServersPushService: PushNotificationSettingsServing {
     func setLevel(_ level: PushNotificationLevel, profileID: String) async -> PushRegistrationOutcome {
         setLevels.append((profileID, level))
         levels[profileID] = level
+        if servers[profileID]?.offersPush == true { pending.remove(profileID) }
         return level == .off ? .off : .registered(level)
     }
 }
@@ -116,11 +121,15 @@ struct NotificationsSettingsViewModelTests {
         #expect(row?.showsRetryLater == true)
     }
 
-    @Test func section_versionDecidesOnlyWhenPushWasNotAsked() {
+    @Test func section_olderReleasesNeedAnUpdateEvenWhenOfferingPush() {
         let section = NotificationsServerRow.section
         #expect(section(PushServerInfo(serverProtocol: .v2, version: "2.3.1", offersPush: nil), .none) == .updateNeeded)
         #expect(section(PushServerInfo(serverProtocol: .v2, version: nil, offersPush: nil), .none) == .ready)
-        #expect(section(PushServerInfo(serverProtocol: .v2, version: "2.3.1", offersPush: true), .none) == .ready)
+        // Before 2.4.5 the push route may answer but refuses this app's relay (same rule as Android).
+        #expect(section(PushServerInfo(serverProtocol: .v2, version: "2.3.1", offersPush: true), .none) == .updateNeeded)
+        // Local development builds report 0.x: treated as unknown.
+        #expect(section(PushServerInfo(serverProtocol: .v2, version: "0.0.0-dev", offersPush: true), .none) == .ready)
+        #expect(section(PushServerInfo(serverProtocol: .v2, version: "0.9.1", offersPush: nil), .none) == .ready)
         #expect(section(PushServerInfo(serverProtocol: .v2, version: "2.4.7", offersPush: false), .none) == .updateNeeded)
         #expect(section(PushServerInfo(serverProtocol: .v1), .none) == .requiresV2)
         #expect(section(nil, .none) == .ready)
@@ -288,6 +297,21 @@ struct NotificationsSettingsViewModelTests {
         await model.checkAgain(profileID: "build")
         #expect(model.row(id: "build")?.level == .needsMe)
         #expect(model.row(id: "build")?.pill(permissionDenied: false) == .on)
+    }
+
+    @Test func checkAgain_sendsAKeptChoiceSoTheUpdatedServerIsReady() async {
+        seedMixed()
+        service.levels["build"] = .everything
+        service.pending = ["build"]
+        let model = model()
+        await model.load()
+        #expect(model.row(id: "build")?.section == .updateNeeded)
+        service.servers["build"] = Self.ready
+        await model.checkAgain(profileID: "build")
+        #expect(service.setLevels.contains { $0.profileID == "build" && $0.level == .everything })
+        #expect(model.row(id: "build")?.section == .ready)
+        #expect(model.message == nil)
+        #expect(model.onCount == 2)
     }
 
     @Test func copyingTheCommand_saysCopied() {
