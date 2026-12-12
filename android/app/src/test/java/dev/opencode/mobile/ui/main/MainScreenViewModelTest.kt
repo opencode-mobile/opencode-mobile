@@ -431,6 +431,58 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun switchProfile_paintsAnUnreadFinishOfAV2ServerAsDoneBeforeItBinds() =
+        runTest(testDispatcher) {
+            val other = "http://192.0.2.2:4096/"
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(
+                ConnectionProfile(
+                    id = "b",
+                    baseUrl = other,
+                    username = "opencode",
+                    password = "",
+                    name = "B",
+                    serverProtocol = ServerProtocol.V2,
+                ),
+                listOf("/b"),
+            )
+            store.applyProfile("a")
+            // A finished run nobody opened (v2 read state).
+            val unreadFinish = Session(id = "b-done", title = "Done", directory = "/b", updatedAtEpochMs = 1L, idleAtEpochMs = 30L)
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = listOf(unreadFinish)
+                        },
+                )
+            advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+
+            viewModel.switchProfile("b")
+            runCurrent()
+
+            // The cached paint, before B binds: Done comes from the cached read state, so Recent
+            // keeps the session from this first frame instead of adding it when status arrives.
+            val painted =
+                (viewModel.uiState.value.content as MainScreenUiState.Loaded)
+                    .sections
+                    .single()
+                    .allSessions
+                    .single()
+            assertEquals(SessionIdleOutcome.Succeeded, painted.unreadOutcome)
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
     fun staleHomeLoad_fromThePreviousServer_doesNotPaintOverTheNewOne() =
         runTest(testDispatcher) {
             val other = "http://192.0.2.2:4096/"

@@ -9,6 +9,7 @@ import dev.opencode.mobile.domain.connection.AddressCheck
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
+import dev.opencode.mobile.domain.connection.ServerCapabilities
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.FixedLiveUpdates
@@ -218,7 +219,14 @@ class MainScreenViewModel
                             showTarget()
                         }
                         try {
-                            projectList.paintSwitchedServer(target.baseUrl, target.id, isCurrent, beforePaint = show)
+                            projectList.paintSwitchedServer(
+                                target.baseUrl,
+                                target.id,
+                                isCurrent,
+                                serverReadState =
+                                    target.serverProtocol?.let { ServerCapabilities.forProtocol(it).supportsSessionViewed } == true,
+                                beforePaint = show,
+                            )
                         } finally {
                             // A paint that stopped early still moves the title while the switch is current.
                             if (!shown && isCurrent()) show()

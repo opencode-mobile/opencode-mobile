@@ -1,10 +1,5 @@
 package dev.opencode.mobile.ui.main
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +16,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -122,6 +119,7 @@ import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.viewoptions.HomeViewOptionsSheet
 import dev.opencode.mobile.ui.worktrees.WorktreesTags
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Long-press session actions on home: sheet, rename/fork dialogs, delete confirm. */
 data class HomeSessionActionsCallbacks(
@@ -388,6 +386,8 @@ internal fun MainScreen(
 
     /** Height of Home's floating dock (Add project, New session); the snackbar sits above it. */
     var homeDockHeight by remember { mutableStateOf(0.dp) }
+    val serverSwitchCrossfade = rememberServerSwitchCrossfadeState()
+    val serverSwitchScope = rememberCoroutineScope()
     val recentsStyle = homeStyle == HomeStyle.Recents
     val homeIdle =
         (uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) &&
@@ -528,173 +528,172 @@ internal fun MainScreen(
     )
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            OpenCodeTopBarOverflowHost(
-                expanded = homeMenuExpanded,
-                onDismissRequest = { homeMenuExpanded = false },
-                entries = homeMenuEntries,
-            ) {
-                OpenCodeTopBar(
-                    title = serversChrome.title.resolve(),
-                    onTitleClick = if (serversChrome.isSwitcher) onTitleClick else null,
-                    titleMenuExpanded = serversChrome.sheetVisible,
-                    subtitleAccessory =
-                        if (showsLiveUpdatesStatus(uiState)) {
-                            OpenCodeTopBarSubtitleAccessory.StatusDot(
-                                liveUpdatesConnectionStatus.toOpenCodeSessionConnectionStatus(),
-                            )
-                        } else {
-                            null
-                        },
-                    actions =
-                        buildList {
-                            if (showTerminalAction) {
+        val activeServerId = serversChrome.active?.id.orEmpty()
+        // A server switch crossfades the whole Home, top bar included: the previous server's
+        // title, status and rows fade out together over the next server's.
+        ServerSwitchCrossfade(state = serverSwitchCrossfade, serverId = activeServerId, modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                OpenCodeTopBarOverflowHost(
+                    expanded = homeMenuExpanded,
+                    onDismissRequest = { homeMenuExpanded = false },
+                    entries = homeMenuEntries,
+                ) {
+                    OpenCodeTopBar(
+                        title = serversChrome.title.resolve(),
+                        onTitleClick = if (serversChrome.isSwitcher) onTitleClick else null,
+                        titleMenuExpanded = serversChrome.sheetVisible,
+                        subtitleAccessory =
+                            if (showsLiveUpdatesStatus(uiState)) {
+                                OpenCodeTopBarSubtitleAccessory.StatusDot(
+                                    liveUpdatesConnectionStatus.toOpenCodeSessionConnectionStatus(),
+                                )
+                            } else {
+                                null
+                            },
+                        actions =
+                            buildList {
+                                if (showTerminalAction) {
+                                    add(
+                                        OpenCodeTopBarAction.Icon(
+                                            imageVector = OpenCodeIcons.Terminal,
+                                            contentDescription = stringResource(R.string.common_terminal),
+                                            onClick = {
+                                                ProductAnalytics.logUserAction(
+                                                    screenId = ProductAnalytics.Screen.HOME,
+                                                    actionId = ProductAnalytics.Action.HOME_OPEN_TERMINAL,
+                                                )
+                                                onTerminalClick()
+                                            },
+                                        ),
+                                    )
+                                }
                                 add(
                                     OpenCodeTopBarAction.Icon(
-                                        imageVector = OpenCodeIcons.Terminal,
-                                        contentDescription = stringResource(R.string.common_terminal),
+                                        imageVector = OpenCodeIcons.MoreVert,
+                                        contentDescription = stringResource(R.string.home_more_options),
                                         onClick = {
                                             ProductAnalytics.logUserAction(
                                                 screenId = ProductAnalytics.Screen.HOME,
-                                                actionId = ProductAnalytics.Action.HOME_OPEN_TERMINAL,
+                                                actionId = ProductAnalytics.Action.HOME_OPEN_MENU,
                                             )
-                                            onTerminalClick()
+                                            // Before expanding, so the Archived sessions entry is in the menu from its first frame.
+                                            onHomeMenuOpen(selectedFilterId, worktreesEnabled)
+                                            homeMenuExpanded = true
                                         },
                                     ),
                                 )
-                            }
-                            add(
-                                OpenCodeTopBarAction.Icon(
-                                    imageVector = OpenCodeIcons.MoreVert,
-                                    contentDescription = stringResource(R.string.home_more_options),
-                                    onClick = {
-                                        ProductAnalytics.logUserAction(
-                                            screenId = ProductAnalytics.Screen.HOME,
-                                            actionId = ProductAnalytics.Action.HOME_OPEN_MENU,
-                                        )
-                                        // Before expanding, so the Archived sessions entry is in the menu from its first frame.
-                                        onHomeMenuOpen(selectedFilterId, worktreesEnabled)
-                                        homeMenuExpanded = true
-                                    },
-                                ),
-                            )
-                        },
-                )
-            }
+                            },
+                    )
+                }
 
-            val activeServerId = serversChrome.active?.id.orEmpty()
-            AnimatedContent(
-                targetState = activeServerId,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(180)) togetherWith ExitTransition.None
-                },
-                label = SERVER_SWITCH_ANIMATION_LABEL,
-                modifier = Modifier.weight(1f).fillMaxSize(),
-            ) { contentServerId ->
-                // Only the new server's Home fades in. The outgoing one would draw the same new state.
-                if (contentServerId != activeServerId) return@AnimatedContent
-                when (uiState) {
-                is MainScreenUiState.Disconnected -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        ConnectionOnboardingScreen(
-                            onConnectClick = {
-                                ProductAnalytics.logUserAction(
-                                    screenId = ProductAnalytics.Screen.HOME_CONNECTION_EMPTY,
-                                    actionId = ProductAnalytics.Action.HOME_CONNECT,
-                                )
-                                onConnectClick()
-                            },
-                        )
-                    }
-                }
-                MainScreenUiState.Probing,
-                MainScreenUiState.Loading,
-                -> {
-                    OpenCodeStatusStack(
-                        title = stringResource(R.string.common_loading_sessions),
-                        subtitle = stringResource(R.string.common_checking_server),
-                        testTag = "homeLoading",
-                        // Cold launch paints the Session Cache first; skip the loader frame when it lands in time.
-                        reveal = OpenCodeStatusStackReveal.AfterGrace,
-                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                    )
-                }
-                is MainScreenUiState.ProbeFailed -> {
-                    ProbeFailedContent(
-                        message = uiState.message,
-                        onRetry = onRetryProbe,
-                        onEditConnection = onEditConnection,
-                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                    )
-                }
-                is MainScreenUiState.Empty,
-                is MainScreenUiState.Loaded,
-                -> {
-                    val sections =
+                // The server's Home, below the top bar; the crossfade around the column covers both.
+                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    // Each server's Home is its own composition, as list state (held rows, scroll) belongs to one server.
+                    key(activeServerId) {
                         when (uiState) {
-                            is MainScreenUiState.Loaded -> uiState.sections
-                            else -> emptyList()
-                        }
-                    val projectSessionCreateError =
-                        when (uiState) {
-                            is MainScreenUiState.Empty -> uiState.projectSessionCreateError
-                            is MainScreenUiState.Loaded -> uiState.projectSessionCreateError
-                            else -> null
-                        }
-                    HomeProjectsContent(
-                        grouping =
-                            if (recentsStyle) {
-                                SessionListGrouping.Recents(
-                                    removedIds = recents.removedIds,
-                                    clockEpochMs = recents.clockEpochMs,
-                                    onShowAllSessions = { onShowAllSessions(selectedFilterId) },
-                                    onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
-                                    onReorderTick = onRecentsReorderTick,
+                        is MainScreenUiState.Disconnected -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ConnectionOnboardingScreen(
+                                    onConnectClick = {
+                                        ProductAnalytics.logUserAction(
+                                            screenId = ProductAnalytics.Screen.HOME_CONNECTION_EMPTY,
+                                            actionId = ProductAnalytics.Action.HOME_CONNECT,
+                                        )
+                                        onConnectClick()
+                                    },
                                 )
-                            } else {
-                                SessionListGrouping.TimeLadder
-                            },
-                        sections = sections,
-                        sessions = homeSessions,
-                        chromeProjects = chromeProjects,
-                        onRetryProjectLoad = onRetryProjectLoad,
-                        projectSessionCreateError = projectSessionCreateError,
-                        isRefreshing = isRefreshing,
-                        onRefresh = onRefresh,
-                        onBrowseProjectsClick = onAddProjectClick,
-                        onSessionClick = { target ->
-                            ProductAnalytics.logUserAction(
-                                screenId = ProductAnalytics.Screen.HOME,
-                                actionId = ProductAnalytics.Action.HOME_OPEN_SESSION,
+                            }
+                        }
+                        MainScreenUiState.Probing,
+                        MainScreenUiState.Loading,
+                        -> {
+                            OpenCodeStatusStack(
+                                title = stringResource(R.string.common_loading_sessions),
+                                subtitle = stringResource(R.string.common_checking_server),
+                                testTag = "homeLoading",
+                                // Cold launch paints the Session Cache first; skip the loader frame when it lands in time.
+                                reveal = OpenCodeStatusStackReveal.AfterGrace,
+                                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                             )
-                            onSessionClick(target)
-                        },
-                        onNewSessionAction = startNewSession,
-                        worktreesEnabled = worktreesEnabled,
-                        onRemoveProject = onRemoveProject,
-                        onReorderProjects = onReorderProjects,
-                        removalSnackbar = removalSnackbar,
-                        onSessionLongPress = sessionActionsCallbacks.onSessionLongPress,
-                        projects = loaded?.projects.orEmpty(),
-                        revealNewestToken = revealNewestToken,
-                        pendingScopeRequest = pendingScopeRequest,
-                        onConsumePendingScopeRequest = onConsumePendingScopeRequest,
-                        selectedFilterId = selectedFilterId,
-                        onSelectedFilterIdChange = { scopeByServer = scopeByServer + (scopeServerId to it) },
-                        loadingMoreScopeId = loadingMoreScopeId,
-                        onLoadMoreSessions = onLoadMoreSessions,
-                        onShowBranches = onShowBranches,
-                        canLoadMoreSessions = canLoadMoreSessions,
-                        selectedSessionId = selectedSessionId,
-                        sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
-                        onProjectPickerShownChange = { projectPickerShown = it },
-                        onDockHeightChange = { homeDockHeight = it },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                        }
+                        is MainScreenUiState.ProbeFailed -> {
+                            ProbeFailedContent(
+                                message = uiState.message,
+                                onRetry = onRetryProbe,
+                                onEditConnection = onEditConnection,
+                                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                            )
+                        }
+                        is MainScreenUiState.Empty,
+                        is MainScreenUiState.Loaded,
+                        -> {
+                            val sections =
+                                when (uiState) {
+                                    is MainScreenUiState.Loaded -> uiState.sections
+                                    else -> emptyList()
+                                }
+                            val projectSessionCreateError =
+                                when (uiState) {
+                                    is MainScreenUiState.Empty -> uiState.projectSessionCreateError
+                                    is MainScreenUiState.Loaded -> uiState.projectSessionCreateError
+                                    else -> null
+                                }
+                            HomeProjectsContent(
+                                grouping =
+                                    if (recentsStyle) {
+                                        SessionListGrouping.Recents(
+                                            removedIds = recents.removedIds,
+                                            clockEpochMs = recents.clockEpochMs,
+                                            onShowAllSessions = { onShowAllSessions(selectedFilterId) },
+                                            onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
+                                            onReorderTick = onRecentsReorderTick,
+                                        )
+                                    } else {
+                                        SessionListGrouping.TimeLadder
+                                    },
+                                sections = sections,
+                                sessions = homeSessions,
+                                chromeProjects = chromeProjects,
+                                onRetryProjectLoad = onRetryProjectLoad,
+                                projectSessionCreateError = projectSessionCreateError,
+                                isRefreshing = isRefreshing,
+                                onRefresh = onRefresh,
+                                onBrowseProjectsClick = onAddProjectClick,
+                                onSessionClick = { target ->
+                                    ProductAnalytics.logUserAction(
+                                        screenId = ProductAnalytics.Screen.HOME,
+                                        actionId = ProductAnalytics.Action.HOME_OPEN_SESSION,
+                                    )
+                                    onSessionClick(target)
+                                },
+                                onNewSessionAction = startNewSession,
+                                worktreesEnabled = worktreesEnabled,
+                                onRemoveProject = onRemoveProject,
+                                onReorderProjects = onReorderProjects,
+                                removalSnackbar = removalSnackbar,
+                                onSessionLongPress = sessionActionsCallbacks.onSessionLongPress,
+                                projects = loaded?.projects.orEmpty(),
+                                revealNewestToken = revealNewestToken,
+                                pendingScopeRequest = pendingScopeRequest,
+                                onConsumePendingScopeRequest = onConsumePendingScopeRequest,
+                                selectedFilterId = selectedFilterId,
+                                onSelectedFilterIdChange = { scopeByServer = scopeByServer + (scopeServerId to it) },
+                                loadingMoreScopeId = loadingMoreScopeId,
+                                onLoadMoreSessions = onLoadMoreSessions,
+                                onShowBranches = onShowBranches,
+                                canLoadMoreSessions = canLoadMoreSessions,
+                                selectedSessionId = selectedSessionId,
+                                sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
+                                onProjectPickerShownChange = { projectPickerShown = it },
+                                onDockHeightChange = { homeDockHeight = it },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        }
+                    }
                 }
             }
         }
@@ -809,7 +808,14 @@ internal fun MainScreen(
                             letterCharacterForProject(profile.displayName),
                             letterAccentForWorktree(profile.id.ifBlank { profile.displayName }),
                         ),
-                    onClick = { onSwitchProfile(profile.id) },
+                    onClick = {
+                        // Home as it is now stays on top until the next server's Home paints, then
+                        // fades out over it; the still is taken before the switch starts.
+                        serverSwitchScope.launch {
+                            serverSwitchCrossfade.freeze()
+                            onSwitchProfile(profile.id)
+                        }
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -854,9 +860,6 @@ internal fun MainScreen(
 @Composable
 internal fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
     OpenCodeSnackbarMessage(text = text.resolve(), variant = variant, actionLabel = action?.label?.resolve(), id = id)
-
-/** Animation inspector label, not user-facing. */
-private const val SERVER_SWITCH_ANIMATION_LABEL = "serverSwitch"
 
 /** How long Home stays idle before the Recents promo may show; matches iOS. */
 private const val RECENTS_PROMO_SETTLE_MS = 600L

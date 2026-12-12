@@ -364,6 +364,9 @@ final class ProjectListHomeViewModel {
                     baseURL: target.baseURL,
                     id: target.id,
                     isCurrent: isCurrent,
+                    readsServerUnread: target.serverProtocol.map {
+                        ServerCapabilities.forProtocol($0).supportsSessionViewed
+                    } ?? false,
                     beforePaint: show
                 )
                 // A paint that stopped early still moves the title while the switch is current.

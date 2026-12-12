@@ -44,6 +44,7 @@ import dev.opencode.mobile.ui.main.HomeProjectFirstLoads
 import dev.opencode.mobile.ui.main.HomeScopeRequest
 import dev.opencode.mobile.ui.main.HomeSessionPagingState
 import dev.opencode.mobile.ui.main.HomeSessionRows
+import dev.opencode.mobile.ui.main.homeUnreadOutcome
 import dev.opencode.mobile.ui.main.MainScreenUiState
 import dev.opencode.mobile.ui.main.ProjectFirstLoad
 import dev.opencode.mobile.ui.main.ProjectFirstLoadTiming
@@ -575,12 +576,14 @@ internal class HomeProjectList(
         baseUrl: String,
         id: String,
         isCurrent: () -> Boolean,
+        /** Whether the target server keeps read state (v2), so its cached rows show Done/Failed. */
+        serverReadState: Boolean = false,
         /** Runs in the same step as the paint, with no suspension between, so both land in one frame. */
         beforePaint: () -> Unit = {},
     ) {
         invalidateLoads()
         val worktrees = connectionProfileStore.addedWorktreesForProfile(id, baseUrl)
-        val sections = worktrees.map { worktree -> sectionFromCache(worktree, connectionId = id) }
+        val sections = worktrees.map { worktree -> sectionFromCache(worktree, connectionId = id, serverReadState = serverReadState) }
         val seeds = homeWorktrees.readSwitchSeeds(worktrees, connectionId = id)
         if (!isCurrent()) return
         // From here to the paint nothing suspends, so the rows on screen never see a reset index.
@@ -749,12 +752,23 @@ internal class HomeProjectList(
         }
     }
 
-    private suspend fun loadSectionsFromCache(worktrees: List<String>): List<ProjectSectionUi> =
-        worktrees.map { worktree -> sectionFromCache(worktree) }
+    private suspend fun loadSectionsFromCache(worktrees: List<String>): List<ProjectSectionUi> {
+        // Same server: a session Home already shows running stays running on the repaint.
+        val known =
+            (content as? MainScreenUiState.Loaded)
+                ?.sections
+                ?.flatMap { it.allSessions }
+                ?.associateBy { it.id }
+                .orEmpty()
+        return worktrees.map { worktree -> sectionFromCache(worktree, known = known) }
+    }
 
     private suspend fun sectionFromCache(
         worktree: String,
         connectionId: String? = null,
+        serverReadState: Boolean = supportsSessionViewed(),
+        /** Rows Home shows now for this server, by id; their running status carries over. */
+        known: Map<String, SessionSummary> = emptyMap(),
     ): ProjectSectionUi {
         val seeded =
             runCatching {
@@ -770,8 +784,18 @@ internal class HomeProjectList(
                 ?.rootSessions()
                 ?.sortedByDescending { it.updatedAtEpochMs ?: 0L }
                 .orEmpty()
-        // No status here, so no unread outcome: the live paint adds both once seeded.
-        val summaries = sessions.map { session -> sessionDomainAdapter.toSessionSummary(session) }
+        // The server's read state comes with the cached session, so a finished run nobody opened
+        // shows Done/Failed (and stays in Recent) from this first paint; live status corrects it.
+        // A session Home already shows running stays running instead.
+        val summaries =
+            sessions.map { session ->
+                val running = known[session.id]?.busyStatus
+                if (running != null) {
+                    sessionDomainAdapter.toSessionSummary(session, busyStatus = running, statusStale = true)
+                } else {
+                    sessionDomainAdapter.toSessionSummary(session, unreadOutcome = session.homeUnreadOutcome(serverReadState))
+                }
+            }
         val displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree)
         return ProjectSectionUi(
             worktree = worktree,
@@ -830,8 +854,12 @@ internal class HomeProjectList(
                 .activeSessions()
                 .rootSessions()
                 .sortedByDescending { it.updatedAtEpochMs ?: 0L }
-        // No status here, so no unread outcome: the live paint adds both once seeded.
-        val summaries = sessions.map { session -> sessionDomainAdapter.toSessionSummary(session) }
+        // Done/Failed from the listed read state, as on the cached paint; live status corrects it.
+        val serverReadState = supportsSessionViewed()
+        val summaries =
+            sessions.map { session ->
+                sessionDomainAdapter.toSessionSummary(session, unreadOutcome = session.homeUnreadOutcome(serverReadState))
+            }
         return ProjectSectionUi(
             worktree = worktree,
             displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree),

@@ -390,6 +390,8 @@ final class HomeProjectList {
         baseURL: String,
         id: String,
         isCurrent: @MainActor () -> Bool,
+        /// Whether the target server keeps read state (v2), so its cached rows show Done/Failed.
+        readsServerUnread targetReadsServerUnread: Bool = false,
         beforePaint: @MainActor () -> Void = {}
     ) async {
         // Any load still running belongs to the server being left.
@@ -401,7 +403,11 @@ final class HomeProjectList {
         }
         var sections: [ProjectSectionItem] = []
         for worktree in worktrees {
-            sections.append(await sectionFromCache(worktree: worktree, connectionID: id))
+            sections.append(await sectionFromCache(
+                worktree: worktree,
+                connectionID: id,
+                readsServerUnread: targetReadsServerUnread
+            ))
         }
         let resolutions = await self.worktrees.cachedResolutions(worktrees, connectionID: id)
         let layouts = await self.worktrees.cachedLayouts(worktrees, connectionID: id)
@@ -437,8 +443,21 @@ final class HomeProjectList {
     private func loadSectionsFromCache(worktrees: [String]) async -> [ProjectSectionItem] {
         var sections: [ProjectSectionItem] = []
         sections.reserveCapacity(worktrees.count)
+        // Same server: a session Home already shows running stays running on the repaint.
+        var knownRunning: Set<String> = []
+        if case let .loaded(current, _, _, _) = state.content {
+            for section in current {
+                for item in section.allSessions where item.busyStatus != nil {
+                    knownRunning.insert(item.id)
+                }
+            }
+        }
         for worktree in worktrees {
-            sections.append(await sectionFromCache(worktree: worktree))
+            sections.append(await sectionFromCache(
+                worktree: worktree,
+                readsServerUnread: readsServerUnread(),
+                knownRunning: knownRunning
+            ))
         }
         return sections
     }
@@ -462,7 +481,12 @@ final class HomeProjectList {
 
     /// `connectionID` reads another profile's cache (a switch before its server is bound); that
     /// paint has no cached activity, which belongs to the bound profile.
-    private func sectionFromCache(worktree: String, connectionID: String? = nil) async -> ProjectSectionItem {
+    private func sectionFromCache(
+        worktree: String,
+        connectionID: String? = nil,
+        readsServerUnread cachedReadsServerUnread: Bool,
+        knownRunning: Set<String> = []
+    ) async -> ProjectSectionItem {
         let seeded: [Session]?
         let cachedActivity: [SessionActivityCacheEntry]
         if let connectionID {
@@ -472,16 +496,20 @@ final class HomeProjectList {
             seeded = await sessionCache.seedSessions(worktree: worktree)
             cachedActivity = await sessionCache.seedActivity(directory: worktree) ?? []
         }
+        var cachedEntries = Dictionary(
+            cachedActivity.map { entry in
+                (
+                    entry.sessionId,
+                    SessionActivityEntry(activity: entry.activity, source: .cached, observedAtMs: entry.observedAtMs)
+                )
+            },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        for id in knownRunning where cachedEntries[id] == nil {
+            cachedEntries[id] = SessionActivityEntry(activity: .running, source: .cached, observedAtMs: 0)
+        }
         let cachedSnapshot = SessionActivitySnapshot(
-            entries: Dictionary(
-                cachedActivity.map { entry in
-                    (
-                        entry.sessionId,
-                        SessionActivityEntry(activity: entry.activity, source: .cached, observedAtMs: entry.observedAtMs)
-                    )
-                },
-                uniquingKeysWith: { _, latest in latest }
-            ),
+            entries: cachedEntries,
             seeded: false,
             fromCache: true
         )
@@ -492,7 +520,8 @@ final class HomeProjectList {
             readyIDs: [],
             ancestry: sessionLiveStore.ancestry.snapshot(),
             projectID: worktrees.rowScopeProjectID(worktree),
-            readsServerUnread: false
+            // The cached read state shows Done/Failed from this first paint; live status corrects it.
+            readsServerUnread: cachedReadsServerUnread
         )).items
         let name = ProjectDomainAdapter.displayName(from: worktree)
         return ProjectSectionItem(
