@@ -28,7 +28,13 @@ struct ProjectListHomeView: View {
     /// Expanded project, Show all and Edit in the project picker; reset on every open.
     @State private var projectPickerState = HomeProjectPickerState()
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
-    @State private var selectedSessionFilterId = SessionListFilterTab.allId
+    /// Each server keeps its own project scope: a server with one project must not narrow the
+    /// next server's Home to that project, and switching back restores where the user was.
+    @State private var scopeByServer: [String: String] = [:]
+    private var selectedSessionFilterId: String {
+        get { scopeByServer[viewModel.uiState.servers.active?.id ?? ""] ?? SessionListFilterTab.allId }
+        nonmutating set { scopeByServer[viewModel.uiState.servers.active?.id ?? ""] = newValue }
+    }
     /// Filter of the All sessions screen (#1217): All or a project key. Set from Home's filter on
     /// each push and never written back to it.
     @State private var allSessionsFilterId = HomeScope.allID

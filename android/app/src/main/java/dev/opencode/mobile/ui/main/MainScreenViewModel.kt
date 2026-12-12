@@ -151,10 +151,14 @@ class MainScreenViewModel
                 onSessionGone = { sessionId -> recentsRegion.forget(sessionId) },
             )
 
+        /** A switch's target once its cached rows painted, until the switch lands or fails. */
+        private var paintedProfileId: String? = null
+
         private val recentsRegion: HomeRecents =
             HomeRecents(
                 store = recentsRemovalStore,
-                profileId = ::currentProfileId,
+                // The server whose rows Home shows: a switch's target from its first paint, before it binds.
+                profileId = { paintedProfileId ?: currentProfileId() },
                 windowHours = { HomeDisplayPreferences.recentWindowHours },
                 now = { clock() },
                 onChange = { removed ->
@@ -196,15 +200,29 @@ class MainScreenViewModel
                 connectionSessionCoordinator = connectionSessionCoordinator,
                 currentProfile = { activeConnectionManager.currentProfile() },
                 scope = viewModelScope,
-                onSwitchStarted = { target, generation ->
+                onSwitchStarted = { target, generation, showTarget ->
                     // Drop the previous server's live updates immediately. Local projects paint next;
                     // the connection switch and session lists catch up in the background.
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
                     needsInputSource.stop()
                     DiagnosticLog.info(DiagnosticLogArea.Connection, "switch profile ui id=${target.id}")
+                    val isCurrent = { serversRegion.isCurrent(generation, target.id) }
                     viewModelScope.launch {
-                        projectList.paintSwitchedServer(target.baseUrl, target.id) { serversRegion.isCurrent(generation, target.id) }
+                        var shown = false
+                        // The title, the Recents removals and the cached rows change in one step.
+                        val show = {
+                            shown = true
+                            paintedProfileId = target.id
+                            recentsRegion.showProfile()
+                            showTarget()
+                        }
+                        try {
+                            projectList.paintSwitchedServer(target.baseUrl, target.id, isCurrent, beforePaint = show)
+                        } finally {
+                            // A paint that stopped early still moves the title while the switch is current.
+                            if (!shown && isCurrent()) show()
+                        }
                     }
                 },
                 onSwitchAbandoned = ::abandonSwitch,
@@ -337,12 +355,18 @@ class MainScreenViewModel
                     val active = connectionProfileStore.activeProfile()
                     val pending = serversRegion.pendingId
                     if (pending != null && active?.id != pending) return@collect
+                    // The switch's paint already reset and seeded this server's projects and worktrees.
+                    val painted = pending != null && paintedProfileId == pending
                     serversRegion.completeSwitch()
+                    // The bound server is the shown one now.
+                    paintedProfileId = null
                     projectList.stopLiveObservations()
                     needsInputSource.stop()
                     // A switch already painted its projects; their skeletons stay until sessions arrive.
                     projectList.resetLoads(clearFirstLoads = pending == null)
-                    worktreesRegion.reset()
+                    // Resetting again would publish projects without their resolutions until the
+                    // reload seeds them back: the scope stops matching and Recent shows empty.
+                    if (!painted) worktreesRegion.reset()
                     refresh()
                 }
             }
@@ -372,6 +396,7 @@ class MainScreenViewModel
             }
             viewModelScope.launch {
                 connectionSessionCoordinator.profileCleared.collect {
+                    paintedProfileId = null
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
                     needsInputSource.stop()
@@ -415,6 +440,9 @@ class MainScreenViewModel
 
         /** A switch did not stick: reload Home and its title from the server that is actually active. */
         private fun abandonSwitch() {
+            // Back to the bound server's removals before its rows repaint.
+            paintedProfileId = null
+            recentsRegion.showProfile()
             projectList.resetLoads()
             worktreesRegion.reset()
             refresh()

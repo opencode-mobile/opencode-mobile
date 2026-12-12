@@ -384,7 +384,14 @@ final class HomeProjectList {
     /// The target server's saved projects with their cached sessions, read by profile id because
     /// the switch has not bound that server yet. A project with no cache shows the skeleton.
     /// `isCurrent` is read after the cache reads, so a newer pick wins.
-    func paintSwitchedServer(baseURL: String, id: String, isCurrent: @MainActor () -> Bool) async {
+    /// `beforePaint` runs in the same step as the paint, with no suspension between, so both
+    /// land in one frame.
+    func paintSwitchedServer(
+        baseURL: String,
+        id: String,
+        isCurrent: @MainActor () -> Bool,
+        beforePaint: @MainActor () -> Void = {}
+    ) async {
         // Any load still running belongs to the server being left.
         loadSerial += 1
         let worktrees: [String] = if id.isEmpty {
@@ -411,12 +418,14 @@ final class HomeProjectList {
         }
         probeWaitsOnAddressCheck = false
         if sections.isEmpty {
+            beforePaint()
             state.content = .empty(showAddProjectSheet: false, addProjectSheet: nil, projectSessionCreateError: nil)
             return
         }
         for section in sections where !section.sessionsFromCache {
             beginProjectLoad(section.worktree, showImmediately: true)
         }
+        beforePaint()
         state.content = .loaded(
             sections: sections,
             showAddProjectSheet: false,

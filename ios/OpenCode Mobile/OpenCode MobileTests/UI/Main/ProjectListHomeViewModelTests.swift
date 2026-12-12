@@ -578,6 +578,102 @@ struct ProjectListHomeViewModelTests {
         #expect(await eventually { viewModel.uiState.projects.map(\.key) == ["prj_active"] })
     }
 
+    @Test func aSwitchPaintsTheTargetsTitleAndRecentsRemovalsWithItsCachedRows() async {
+        // Both servers have the same path saved; the other one has cached sessions, one of them
+        // removed from Recents.
+        let store = InMemorySessionCacheStore()
+        func cache(_ profileID: String) -> DefaultSessionCache {
+            DefaultSessionCache(
+                store: store,
+                connectionIdProvider: { profileID },
+                debounceMilliseconds: 0,
+                activityDebounceMilliseconds: 0
+            )
+        }
+        let now: Int64 = 10_000_000
+        func session(_ id: String) -> Session {
+            Session(id: id, title: id, slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: now - 60000)
+        }
+        await cache("profile-other").rememberSessions(worktree: "/repo", sessions: [session("o1"), session("o2")])
+        var seeded = false
+        for _ in 0 ..< 100 where !seeded {
+            seeded = await cache("profile-other").seedSessions(worktree: "/repo", connectionID: "profile-other")?.count == 2
+            if !seeded { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        #expect(seeded)
+        let persistence = InMemoryRecentsRemovalPersistence()
+        persistence.save([RecentsRemoval(sessionId: "o2", updatedAtMs: now - 60000, removedAtMs: now - 30000)], profileKey: "profile-other")
+
+        var active = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "")
+        active.id = "profile-active"
+        var other = ConnectionProfile(baseURL: "http://192.168.1.2:4096/", username: "opencode", password: "")
+        other.id = "profile-other"
+        let profileStore = FakeConnectionProfileStore(
+            initial: ["/repo"],
+            activeProfile: active,
+            profiles: [active, other]
+        )
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            connectionProfileStore: profileStore,
+            sessionCache: cache("profile-active"),
+            initialProfile: active,
+            recentsRemovalStore: RecentsRemovalStore(persistence: persistence),
+            nowEpochMs: { now }
+        )
+        await viewModel.refresh()
+        await viewModel.refreshServersChrome()
+
+        // The cached paint lands while the server still binds (about 100 ms on a device).
+        profileStore.holdApply()
+        viewModel.switchProfile(id: other.id)
+        // The title stays until the target's rows paint, then both change in one step.
+        #expect(viewModel.uiState.servers.active?.id == active.id)
+        #expect(viewModel.uiState.servers.sheetVisible == false)
+        #expect(await eventually { homeSession(viewModel, id: "o1") != nil })
+        #expect(viewModel.uiState.servers.active?.id == other.id)
+        #expect(viewModel.uiState.recentsRemovals["o2"] != nil)
+        profileStore.releaseApply()
+    }
+
+    @Test func aSwitchAppliesTheServerOnlyAfterASlowCachedPaint() async {
+        var active = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: "")
+        active.id = "profile-active"
+        var other = ConnectionProfile(baseURL: "http://192.168.1.2:4096/", username: "opencode", password: "")
+        other.id = "profile-other"
+        let profileStore = FakeConnectionProfileStore(
+            initial: ["/repo"],
+            activeProfile: active,
+            profiles: [active, other]
+        )
+        let cache = SlowSwitchPaintCache(sessions: [
+            Session(id: "o1", title: "o1", slug: nil, projectID: nil, directory: "/repo", parentID: nil, updatedAtEpochMs: 1),
+        ])
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            connectionProfileStore: profileStore,
+            sessionCache: cache,
+            initialProfile: active
+        )
+        await viewModel.refresh()
+        await viewModel.refreshServersChrome()
+
+        // Held so the switch, once it applies, does not fall back before the checks.
+        profileStore.holdApply()
+        viewModel.switchProfile(id: other.id)
+        try? await Task.sleep(for: .milliseconds(200))
+        // The cache read is still running: nothing moved, and the switch has not applied the server.
+        #expect(viewModel.uiState.servers.active?.id == active.id)
+        #expect(homeSession(viewModel, id: "o1") == nil)
+        #expect(!profileStore.applyStarted)
+
+        cache.open()
+        #expect(await eventually { homeSession(viewModel, id: "o1") != nil })
+        #expect(viewModel.uiState.servers.active?.id == other.id)
+        #expect(await eventually { profileStore.applyStarted })
+        profileStore.releaseApply()
+    }
+
     @Test func branchesOfWorktreesFoundAfterTheRefreshShowWithoutAPullToRefresh() async {
         // v2: the first inventory knows only the main checkout; the next one (after
         // POST /api/worktree/refresh) adds two worktrees while branch loads are still in flight.
@@ -2718,6 +2814,37 @@ struct ProjectListHomeViewModelTests {
     }
 }
 
+/// The switched-to server's cached sessions, held back until `open()`: a slow cache read.
+private final class SlowSwitchPaintCache: SessionCache, @unchecked Sendable {
+    private let lock = NSLock()
+    private var isOpen = false
+    private let sessions: [Session]
+
+    init(sessions: [Session]) {
+        self.sessions = sessions
+    }
+
+    func open() {
+        lock.withLock { isOpen = true }
+    }
+
+    func seedSessions(worktree: String) async -> [Session]? { nil }
+    func seedSessions(worktree: String, connectionID: String) async -> [Session]? {
+        while !lock.withLock({ isOpen }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return sessions
+    }
+    func rememberSessions(worktree: String, sessions: [Session]) async {}
+    func openMessages(sessionID: String, worktree: String) -> any SessionMessageCacheHandle {
+        NoOpSessionCache.shared.openMessages(sessionID: sessionID, worktree: worktree)
+    }
+    func purgeWorktree(serverBaseURL: String, worktree: String) async {}
+    func clearAll() async {}
+    func estimatedSizeBytes() async -> Int64 { 0 }
+    func maintainThumbnails() async {}
+}
+
 @MainActor
 private func homeSession(_ viewModel: ProjectListHomeViewModel, id: String) -> SessionListItem? {
     guard case let .loaded(sections, _, _, _) = viewModel.uiState.content else { return nil }
@@ -3044,8 +3171,20 @@ private final class FakeConnectionProfileStore: ConnectionProfileStore, @uncheck
         return applyHeld
     }
 
+    /// Whether a switch asked to apply a profile yet.
+    var applyStarted: Bool {
+        applyLock.lock()
+        defer { applyLock.unlock() }
+        return applyWasCalled
+    }
+
+    private var applyWasCalled = false
+
     /// Leaves the active profile alone, once released while held.
     func applyProfile(id _: String) async {
+        applyLock.lock()
+        applyWasCalled = true
+        applyLock.unlock()
         while isApplyHeld {
             try? await Task.sleep(for: .milliseconds(5))
         }

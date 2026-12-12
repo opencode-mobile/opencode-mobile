@@ -376,7 +376,11 @@ internal fun MainScreen(
             else -> null
         }
 
-    var selectedFilterId by rememberSaveable { mutableStateOf(SessionListFilterTab.ALL_ID) }
+    // Each server keeps its own project scope: a server with one project must not narrow the
+    // next server's Home to that project, and switching back restores where the user was.
+    var scopeByServer by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    val scopeServerId = serversChrome.active?.id.orEmpty()
+    val selectedFilterId = scopeByServer[scopeServerId] ?: SessionListFilterTab.ALL_ID
     var homeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     // Saveable like the picker it mirrors, so a restored open picker never reads as idle Home.
     var projectPickerShown by rememberSaveable { mutableStateOf(false) }
@@ -679,7 +683,7 @@ internal fun MainScreen(
                         pendingScopeRequest = pendingScopeRequest,
                         onConsumePendingScopeRequest = onConsumePendingScopeRequest,
                         selectedFilterId = selectedFilterId,
-                        onSelectedFilterIdChange = { selectedFilterId = it },
+                        onSelectedFilterIdChange = { scopeByServer = scopeByServer + (scopeServerId to it) },
                         loadingMoreScopeId = loadingMoreScopeId,
                         onLoadMoreSessions = onLoadMoreSessions,
                         onShowBranches = onShowBranches,

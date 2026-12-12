@@ -12,8 +12,10 @@ final class HomeServers {
 
     var onChange: (() -> Void)?
     /// A switch started: Home drops the previous server's live updates and paints `target`
-    /// from cache while `generation` is still current.
-    var onSwitchStarted: ((_ target: ConnectionProfile, _ generation: Int) -> Void)?
+    /// from cache while `generation` is still current. Home calls `showTarget` in the same step
+    /// as that paint, so the title and the rows change together. The returned paint finishes
+    /// before the connection switches, so a fast bind never overtakes it.
+    var onSwitchStarted: ((_ target: ConnectionProfile, _ generation: Int, _ showTarget: @escaping @MainActor () -> Void) -> Task<Void, Never>?)?
     /// The switch did not stick; Home reloads from the server that is actually active.
     var onSwitchAbandoned: (() async -> Void)?
 
@@ -55,20 +57,27 @@ final class HomeServers {
         generation += 1
         let generation = generation
         let previous = state.active
-        state = HomeServersChrome(
-            title: .verbatim(target.displayName),
-            isSwitcher: true,
-            active: target,
-            others: ([previous].compactMap { $0 } + state.others).filter { $0.id != id },
-            sheetVisible: false
-        )
+        let others = ([previous].compactMap { $0 } + state.others).filter { $0.id != id }
+        // The sheet closes now; the title moves with the target's rows, never ahead of them.
+        state.sheetVisible = false
         // Drop the previous server's live updates immediately. Local projects paint next;
         // the connection switch and session lists catch up in the background.
-        onSwitchStarted?(target, generation)
+        let paint = onSwitchStarted?(target, generation) { [weak self] in
+            guard let self, self.isCurrent(id: id, generation: generation) else { return }
+            self.state = HomeServersChrome(
+                title: .verbatim(target.displayName),
+                isSwitcher: true,
+                active: target,
+                others: others,
+                sheetVisible: self.state.sheetVisible
+            )
+        }
         DiagnosticLog.info(.connection, "switch profile ui id=\(id)")
         let previousSwitch = switchTask
         switchTask = Task { [weak self] in
             await previousSwitch?.value
+            // The cached paint reads only local data; the connection switches after it lands.
+            await paint?.value
             // A newer pick replaced this one before it started; only the newest one runs.
             guard let self, self.pendingID == id else { return }
             await self.connectionSessionCoordinator.switchProfile(id: id)

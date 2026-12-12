@@ -37,6 +37,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** What Home knows about its projects beyond the added paths. */
+/** A server's cached projects and worktree layouts, read before a switch paints it. */
+data class SwitchSeeds(
+    val resolutions: Map<String, ResolvedHomePath>,
+    val layouts: List<Pair<String, WorktreeLayout>>,
+)
+
 data class HomeWorktreesState(
     val index: HomeWorktreeIndex = HomeWorktreeIndex(),
 )
@@ -187,6 +193,48 @@ internal class HomeWorktrees(
                 .mapNotNull { path ->
                     runCatching { sessionCache.seedWorktreeLayout(path, connectionId) }.getOrNull()?.let { path to it }
                 }
+        applyLayouts(cached, server)
+    }
+
+    /**
+     * A switched-to server's cached projects and worktrees, read before anything changes. The
+     * switch applies them with [resetTo] in the same step as its paint, so the rows on screen
+     * never meet an index that was reset but not seeded yet.
+     */
+    suspend fun readSwitchSeeds(
+        worktrees: List<String>,
+        connectionId: String,
+    ): SwitchSeeds {
+        val resolutions =
+            worktrees
+                .mapNotNull { path ->
+                    runCatching { sessionCache.seedProjectResolution(path, connectionId) }.getOrNull()?.let { path to it }
+                }.toMap()
+        val layouts =
+            worktrees
+                .filter { resolutions[it]?.isMergeable == true }
+                .mapNotNull { path ->
+                    runCatching { sessionCache.seedWorktreeLayout(path, connectionId) }.getOrNull()?.let { path to it }
+                }
+        return SwitchSeeds(resolutions, layouts)
+    }
+
+    /** Forgets the previous server and applies [seeds], with no suspension between. */
+    fun resetTo(
+        seeds: SwitchSeeds,
+        server: String,
+    ) {
+        reset()
+        if (seeds.resolutions.isNotEmpty()) {
+            state = state.copy(index = index.copy(resolutions = seeds.resolutions))
+        }
+        applyLayouts(seeds.layouts, server)
+    }
+
+    private fun applyLayouts(
+        cached: List<Pair<String, WorktreeLayout>>,
+        server: String,
+    ) {
         if (cached.isEmpty()) return
         cached.forEach { (path, layout) ->
             rememberedLayouts[path] = layout
