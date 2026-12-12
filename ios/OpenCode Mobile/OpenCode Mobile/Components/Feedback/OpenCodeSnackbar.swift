@@ -34,7 +34,6 @@ private enum OpenCodeSnackbarMetrics {
     static let screenMarginHorizontal: CGFloat = 16
     static let screenMarginBottom: CGFloat = 16
     static let autoDismissNanoseconds: UInt64 = 4_000_000_000
-    static let actionAutoDismissNanoseconds: UInt64 = 10_000_000_000
     static let actionSpacing: CGFloat = 12
 }
 
@@ -147,11 +146,8 @@ struct OpenCodeSnackbarHost: View {
             return
         }
         presented = message
-        let delay = message.actionLabel == nil
-            ? OpenCodeSnackbarMetrics.autoDismissNanoseconds
-            : OpenCodeSnackbarMetrics.actionAutoDismissNanoseconds
         dismissTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: delay)
+            try? await Task.sleep(nanoseconds: OpenCodeSnackbarMetrics.autoDismissNanoseconds)
             guard !Task.isCancelled else { return }
             dismissPresented()
         }
