@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">ለOpenCode ማሳወቂያዎች በስርዓት ቅንጅቶች ውስጥ ጠፍተዋል።</string>
     <string name="push_settings_status_retry_later">አገልጋዩን ማግኘት አልተቻለም። OpenCode በሚቀጥለው ጊዜ ሲከፈት እንደገና ይሞክራል።</string>
     <string name="push_settings_status_update_server">ማሳወቂያዎችን ለማግኘት በዚህ አገልጋይ ላይ ያለውን opencode ወደ 2.4.5 ወይም ከዚያ በላይ ያዘምኑ።</string>
+    <string name="push_settings_intro">ክፍለ ጊዜ ፈቃድ ሲፈልግ፣ ጥያቄ ሲጠይቅ ወይም ሲጨርስ ማሳወቂያ ያግኙ። እያንዳንዱ አገልጋይ የራሱን ማሳወቂያ ስለሚልክ ለእያንዳንዱ ለየብቻ ይምረጡ። አገልጋዮች opencode 2.4.5 ወይም ከዚያ በላይ ያስፈልጋቸዋል።</string>
+    <string name="push_settings_section_ready">ዝግጁ</string>
+    <string name="push_settings_section_needs_setup">በአገልጋዩ ላይ ማዋቀር ያስፈልጋል</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">ከ%2$d አገልጋይ በ%1$d ላይ በርቷል</item>
+        <item quantity="other">ከ%2$d አገልጋዮች በ%1$d ላይ በርቷል</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">ምንም አገልጋይ አልተቀመጠም</string>
+    <string name="push_settings_summary_off_all">ለሁሉም አገልጋዮች ጠፍቷል</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d አገልጋይ ማዘመን ያስፈልገዋል</item>
+        <item quantity="other">%d አገልጋዮች ማዘመን ያስፈልጋቸዋል</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">በስርዓት ቅንጅቶች ውስጥ ጠፍቷል</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">በርቷል</string>
+    <string name="push_settings_pill_blocked">ታግዷል</string>
+    <string name="push_settings_pill_update_needed">ማዘመን ያስፈልጋል</string>
+    <string name="push_settings_pill_not_supported">አይደገፍም</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s እያሄደ ነው። ማሳወቂያዎች 2.4.5 ወይም ከዚያ በላይ ያስፈልጋቸዋል። ይህንን በዚያ ማሽን ላይ ያስኪዱ፣ ከዚያ opencode serve እንደገና ያስጀምሩ፦</string>
+    <string name="push_settings_update_instructions_unknown">%1$s ከ2.4.5 የቆየ opencode እያሄደ ነው። ይህንን በዚያ ማሽን ላይ ያስኪዱ፣ ከዚያ opencode serve እንደገና ያስጀምሩ፦</string>
+    <string name="push_settings_copy_command">ትዕዛዙን ኮፒ ያድርጉ</string>
+    <string name="push_settings_copied">የተገለበጠ</string>
+    <string name="push_settings_check_again">እንደገና ያረጋግጡ</string>
+    <string name="push_settings_checking">በማረጋገጥ ላይ…</string>
+    <string name="push_settings_still_outdated">%1$s አሁንም opencode %2$s እያሄደ ነው</string>
+    <string name="push_settings_still_outdated_unknown">%1$s አሁንም ከ2.4.5 የቆየ opencode እያሄደ ነው</string>
+    <string name="push_settings_requires_v2_detail">ይህ አገልጋይ የቆየውን የopencode API ይጠቀማል። ማሳወቂያዎችን ለማግኘት opencode v2 (2.4.5 ወይም ከዚያ በላይ) በላዩ ላይ ይጫኑ።</string>
+    <string name="push_settings_row_update">opencode ወደ 2.4.5+ ያዘምኑ</string>
+    <string name="push_settings_row_requires_v2">opencode v2 ያስፈልጋል</string>
     <string name="push_action_answer">መልስ ይስጡ</string>
     <string name="push_action_reply">ምላሽ ይስጡ</string>
     <string name="push_action_failed">ያንን መላክ አልተቻለም። እንደገና ለመሞከር OpenCodeን ይክፈቱ።</string>

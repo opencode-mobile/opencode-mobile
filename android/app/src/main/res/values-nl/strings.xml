@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Meldingen voor OpenCode staan uit in de systeeminstellingen.</string>
     <string name="push_settings_status_retry_later">Kan de server niet bereiken. OpenCode probeert het opnieuw wanneer het de volgende keer opent.</string>
     <string name="push_settings_status_update_server">Werk opencode op deze server bij naar 2.4.5 of nieuwer om meldingen te krijgen.</string>
+    <string name="push_settings_intro">Krijg een melding wanneer een sessie toestemming nodig heeft, een vraag stelt of klaar is. Elke server stuurt zijn eigen meldingen, dus kies per server. Servers hebben opencode 2.4.5 of nieuwer nodig.</string>
+    <string name="push_settings_section_ready">Klaar</string>
+    <string name="push_settings_section_needs_setup">Installatie nodig op de server</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Aan voor %1$d van %2$d server</item>
+        <item quantity="other">Aan voor %1$d van %2$d servers</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Geen servers opgeslagen</string>
+    <string name="push_settings_summary_off_all">Uit voor alle servers</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d heeft een update nodig</item>
+        <item quantity="other">%d hebben een update nodig</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Uitgeschakeld in de systeeminstellingen</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Aan</string>
+    <string name="push_settings_pill_blocked">Geblokkeerd</string>
+    <string name="push_settings_pill_update_needed">Update nodig</string>
+    <string name="push_settings_pill_not_supported">Niet ondersteund</string>
+    <string name="push_settings_update_instructions">%1$s draait opencode %2$s. Meldingen vereisen 2.4.5 of nieuwer. Voer dit uit op die computer en herstart daarna opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s draait een opencode-versie ouder dan 2.4.5. Voer dit uit op die computer en herstart daarna opencode serve:</string>
+    <string name="push_settings_copy_command">Opdracht kopiëren</string>
+    <string name="push_settings_copied">Gekopieerd</string>
+    <string name="push_settings_check_again">Opnieuw controleren</string>
+    <string name="push_settings_checking">Controleren…</string>
+    <string name="push_settings_still_outdated">%1$s draait nog steeds opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s draait nog steeds een opencode-versie ouder dan 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Deze server gebruikt de oudere opencode-API. Installeer er opencode v2 (2.4.5 of nieuwer) op om meldingen te krijgen.</string>
+    <string name="push_settings_row_update">Update opencode naar 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Vereist opencode v2</string>
     <string name="push_action_answer">Beantwoorden</string>
     <string name="push_action_reply">Reageren</string>
     <string name="push_action_failed">Kan niet verzenden. Open OpenCode om het opnieuw te proberen.</string>

@@ -86,6 +86,7 @@ private var _smartphone: ImageVector? = null
 private var _message_square: ImageVector? = null
 private var _share: ImageVector? = null
 private var _download: ImageVector? = null
+private var _bell: ImageVector? = null
 
   val Add: ImageVector
     get() {
@@ -3273,5 +3274,37 @@ private var _download: ImageVector? = null
     )
       }.build()
       return _download!!
+    }
+
+  val Bell: ImageVector
+    get() {
+      if (_bell != null) return _bell!!
+      _bell = ImageVector.Builder(
+        name = "Bell",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M10.268 21a2 2 0 0 0 3.464 0").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+    addPath(
+      pathData = PathParser().parsePathString("M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _bell!!
     }
 }

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Az OpenCode értesítései ki vannak kapcsolva a rendszerbeállításokban.</string>
     <string name="push_settings_status_retry_later">Nem érhető el a kiszolgáló. Az OpenCode a következő megnyitáskor újra megpróbálja.</string>
     <string name="push_settings_status_update_server">Az értesítésekhez frissítsd az opencode-ot ezen a kiszolgálón 2.4.5-ös vagy újabb verzióra.</string>
+    <string name="push_settings_intro">Kapj értesítést, ha egy munkamenetnek engedély kell, kérdést tesz fel vagy befejeződik. Minden kiszolgáló a sajátját küldi, ezért mindegyiknél külön válassz. A kiszolgálókhoz opencode 2.4.5 vagy újabb kell.</string>
+    <string name="push_settings_section_ready">Készen áll</string>
+    <string name="push_settings_section_needs_setup">Beállítás szükséges a kiszolgálón</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Bekapcsolva: %1$d/%2$d kiszolgáló</item>
+        <item quantity="other">Bekapcsolva: %1$d/%2$d kiszolgáló</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Nincs mentett kiszolgáló</string>
+    <string name="push_settings_summary_off_all">Minden kiszolgálón kikapcsolva</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d kiszolgálót frissíteni kell</item>
+        <item quantity="other">%d kiszolgálót frissíteni kell</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Kikapcsolva a rendszerbeállításokban</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Be</string>
+    <string name="push_settings_pill_blocked">Letiltva</string>
+    <string name="push_settings_pill_update_needed">Frissítés szükséges</string>
+    <string name="push_settings_pill_not_supported">Nem támogatott</string>
+    <string name="push_settings_update_instructions">%1$s az opencode %2$s verzióját futtatja. Az értesítésekhez 2.4.5 vagy újabb kell. Futtasd ezt azon a gépen, majd indítsd újra az opencode serve parancsot:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s a 2.4.5-nél régebbi opencode-ot futtat. Futtasd ezt azon a gépen, majd indítsd újra az opencode serve parancsot:</string>
+    <string name="push_settings_copy_command">Parancs másolása</string>
+    <string name="push_settings_copied">Másolva</string>
+    <string name="push_settings_check_again">Ellenőrzés újra</string>
+    <string name="push_settings_checking">Ellenőrzés…</string>
+    <string name="push_settings_still_outdated">%1$s még mindig az opencode %2$s verzióját futtatja</string>
+    <string name="push_settings_still_outdated_unknown">%1$s még mindig 2.4.5-nél régebbi opencode-ot futtat</string>
+    <string name="push_settings_requires_v2_detail">Ez a kiszolgáló a régebbi opencode API-t használja. Telepítsd rá az opencode v2-t (2.4.5 vagy újabb), hogy értesítéseket kapj.</string>
+    <string name="push_settings_row_update">Frissítsd az opencode-ot 2.4.5+ verzióra</string>
+    <string name="push_settings_row_requires_v2">opencode v2 szükséges</string>
     <string name="push_action_answer">Válasz</string>
     <string name="push_action_reply">Válasz</string>
     <string name="push_action_failed">Nem sikerült elküldeni. Nyisd meg az OpenCode-ot az újrapróbáláshoz.</string>

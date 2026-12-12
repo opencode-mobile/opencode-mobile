@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">システム設定で OpenCode の通知がオフになっています。</string>
     <string name="push_settings_status_retry_later">サーバーに接続できませんでした。次に OpenCode を開いたときに再試行します。</string>
     <string name="push_settings_status_update_server">通知を受け取るには、このサーバーの opencode を 2.4.5 以降に更新してください。</string>
+    <string name="push_settings_intro">セッションが許可を求めたとき、質問したとき、または完了したときに通知を受け取れます。通知はサーバーごとに送信されるため、サーバーごとに選択してください。サーバーには opencode 2.4.5 以降が必要です。</string>
+    <string name="push_settings_section_ready">準備完了</string>
+    <string name="push_settings_section_needs_setup">サーバー側での設定が必要</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">サーバー %2$d 台中 %1$d 台でオン</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">保存されたサーバーはありません</string>
+    <string name="push_settings_summary_off_all">すべてのサーバーでオフ</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d 台は更新が必要</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">システム設定でオフになっています</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">オン</string>
+    <string name="push_settings_pill_blocked">ブロック中</string>
+    <string name="push_settings_pill_update_needed">更新が必要</string>
+    <string name="push_settings_pill_not_supported">非対応</string>
+    <string name="push_settings_update_instructions">%1$s は opencode %2$s を実行しています。通知には 2.4.5 以降が必要です。そのマシンでこれを実行してから、opencode serve を再起動してください：</string>
+    <string name="push_settings_update_instructions_unknown">%1$s は 2.4.5 より古い opencode を実行しています。そのマシンでこれを実行してから、opencode serve を再起動してください：</string>
+    <string name="push_settings_copy_command">コマンドをコピー</string>
+    <string name="push_settings_copied">コピーしました</string>
+    <string name="push_settings_check_again">再確認</string>
+    <string name="push_settings_checking">確認中…</string>
+    <string name="push_settings_still_outdated">%1$s はまだ opencode %2$s を実行しています</string>
+    <string name="push_settings_still_outdated_unknown">%1$s はまだ 2.4.5 より古い opencode を実行しています</string>
+    <string name="push_settings_requires_v2_detail">このサーバーは古い opencode API を使用しています。通知を受け取るには、opencode v2（2.4.5 以降）をインストールしてください。</string>
+    <string name="push_settings_row_update">opencode を 2.4.5 以降に更新</string>
+    <string name="push_settings_row_requires_v2">opencode v2 が必要</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">返信</string>
     <string name="push_action_failed">送信できませんでした。OpenCode を開いてもう一度お試しください。</string>

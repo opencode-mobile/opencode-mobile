@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Aviseringar är avstängda för OpenCode i systeminställningarna.</string>
     <string name="push_settings_status_retry_later">Kunde inte nå servern. OpenCode försöker igen nästa gång den öppnas.</string>
     <string name="push_settings_status_update_server">Uppdatera opencode på den här servern till 2.4.5 eller senare för att få aviseringar.</string>
+    <string name="push_settings_intro">Få en avisering när en session behöver behörighet, ställer en fråga eller är klar. Varje server skickar sina egna, så välj för var och en. Servrar behöver opencode 2.4.5 eller senare.</string>
+    <string name="push_settings_section_ready">Klara</string>
+    <string name="push_settings_section_needs_setup">Behöver konfigureras på servern</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">På för %1$d av %2$d server</item>
+        <item quantity="other">På för %1$d av %2$d servrar</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Inga servrar sparade</string>
+    <string name="push_settings_summary_off_all">Av för alla servrar</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d behöver uppdateras</item>
+        <item quantity="other">%d behöver uppdateras</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Avstängt i systeminställningarna</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">På</string>
+    <string name="push_settings_pill_blocked">Blockerad</string>
+    <string name="push_settings_pill_update_needed">Behöver uppdateras</string>
+    <string name="push_settings_pill_not_supported">Stöds inte</string>
+    <string name="push_settings_update_instructions">%1$s kör opencode %2$s. Aviseringar kräver 2.4.5 eller senare. Kör det här på den datorn och starta sedan om opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s kör en opencode-version äldre än 2.4.5. Kör det här på den datorn och starta sedan om opencode serve:</string>
+    <string name="push_settings_copy_command">Kopiera kommando</string>
+    <string name="push_settings_copied">Kopierat</string>
+    <string name="push_settings_check_again">Kontrollera igen</string>
+    <string name="push_settings_checking">Kontrollerar …</string>
+    <string name="push_settings_still_outdated">%1$s kör fortfarande opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s kör fortfarande en opencode-version äldre än 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Den här servern använder det äldre opencode-API:et. Installera opencode v2 (2.4.5 eller senare) på den för att få aviseringar.</string>
+    <string name="push_settings_row_update">Uppdatera opencode till 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Kräver opencode v2</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
     <string name="push_action_failed">Det gick inte att skicka. Öppna OpenCode för att försöka igen.</string>

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Njoftimet për OpenCode janë çaktivizuar te cilësimet e sistemit.</string>
     <string name="push_settings_status_retry_later">Serveri nuk u arrit. OpenCode do të provojë përsëri herën tjetër që hapet.</string>
     <string name="push_settings_status_update_server">Përditëso opencode në këtë server në versionin 2.4.5 ose më të ri për të marrë njoftime.</string>
+    <string name="push_settings_intro">Merr një njoftim kur një sesion ka nevojë për leje, bën një pyetje ose përfundon. Çdo server dërgon njoftimet e veta, ndaj zgjidh për secilin. Serverët kanë nevojë për opencode 2.4.5 ose më të ri.</string>
+    <string name="push_settings_section_ready">Gati</string>
+    <string name="push_settings_section_needs_setup">Duhet konfigurim në server</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Aktive për %1$d nga %2$d server</item>
+        <item quantity="other">Aktive për %1$d nga %2$d serverë</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Asnjë server i ruajtur</string>
+    <string name="push_settings_summary_off_all">Joaktive për të gjithë serverët</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d ka nevojë për përditësim</item>
+        <item quantity="other">%d kanë nevojë për përditësim</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Çaktivizuar te cilësimet e sistemit</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Aktive</string>
+    <string name="push_settings_pill_blocked">Bllokuar</string>
+    <string name="push_settings_pill_update_needed">Duhet përditësim</string>
+    <string name="push_settings_pill_not_supported">Nuk mbështetet</string>
+    <string name="push_settings_update_instructions">%1$s ekzekuton opencode %2$s. Njoftimet kërkojnë 2.4.5 ose më të ri. Ekzekuto këtë në atë kompjuter, pastaj rinis opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s ekzekuton një opencode më të vjetër se 2.4.5. Ekzekuto këtë në atë kompjuter, pastaj rinis opencode serve:</string>
+    <string name="push_settings_copy_command">Kopjo komandën</string>
+    <string name="push_settings_copied">E kopjuar</string>
+    <string name="push_settings_check_again">Kontrollo përsëri</string>
+    <string name="push_settings_checking">Po kontrollohet…</string>
+    <string name="push_settings_still_outdated">%1$s ende ekzekuton opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ende ekzekuton një opencode më të vjetër se 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Ky server përdor API-në e vjetër të opencode. Instalo në të opencode v2 (2.4.5 ose më të ri) për të marrë njoftime.</string>
+    <string name="push_settings_row_update">Përditëso opencode në 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Kërkon opencode v2</string>
     <string name="push_action_answer">Përgjigju</string>
     <string name="push_action_reply">Përgjigju</string>
     <string name="push_action_failed">Nuk u dërgua dot. Hap OpenCode për të provuar sërish.</string>

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode-н мэдэгдэл системийн тохиргоонд унтраалттай байна.</string>
     <string name="push_settings_status_retry_later">Сервертэй холбогдож чадсангүй. OpenCode дараагийн удаа нээгдэхдээ дахин оролдоно.</string>
     <string name="push_settings_status_update_server">Мэдэгдэл авахын тулд энэ сервер дээрх opencode-ийг 2.4.5 буюу түүнээс шинэ хувилбар руу шинэчилнэ үү.</string>
+    <string name="push_settings_intro">Сесс зөвшөөрөл хүсэх, асуулт асуух эсвэл дуусах үед мэдэгдэл аваарай. Сервер бүр өөрийн мэдэгдлийг илгээдэг тул тус бүрд нь сонгоно уу. Серверт opencode 2.4.5 буюу түүнээс шинэ хувилбар шаардлагатай.</string>
+    <string name="push_settings_section_ready">Бэлэн</string>
+    <string name="push_settings_section_needs_setup">Сервер дээр тохиргоо хийх шаардлагатай</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d серверээс %1$d-д нь асаалттай</item>
+        <item quantity="other">%2$d серверээс %1$d-д нь асаалттай</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Хадгалсан сервер алга</string>
+    <string name="push_settings_summary_off_all">Бүх серверт унтраалттай</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d серверийг шинэчлэх шаардлагатай</item>
+        <item quantity="other">%d серверийг шинэчлэх шаардлагатай</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Системийн тохиргоонд унтраасан</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Асаалттай</string>
+    <string name="push_settings_pill_blocked">Хаагдсан</string>
+    <string name="push_settings_pill_update_needed">Шинэчлэх шаардлагатай</string>
+    <string name="push_settings_pill_not_supported">Дэмжигдээгүй</string>
+    <string name="push_settings_update_instructions">%1$s нь opencode %2$s ажиллуулж байна. Мэдэгдэлд 2.4.5 буюу түүнээс шинэ хувилбар хэрэгтэй. Үүнийг тэр компьютер дээр ажиллуулаад opencode serve-г дахин эхлүүлнэ үү:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s нь 2.4.5-аас хуучин opencode ажиллуулж байна. Үүнийг тэр компьютер дээр ажиллуулаад opencode serve-г дахин эхлүүлнэ үү:</string>
+    <string name="push_settings_copy_command">Тушаал хуулбарлах</string>
+    <string name="push_settings_copied">Хуулсан</string>
+    <string name="push_settings_check_again">Дахин шалгах</string>
+    <string name="push_settings_checking">Шалгаж байна…</string>
+    <string name="push_settings_still_outdated">%1$s нь opencode %2$s-г ажиллуулсаар байна</string>
+    <string name="push_settings_still_outdated_unknown">%1$s нь 2.4.5-аас хуучин opencode-г ажиллуулсаар байна</string>
+    <string name="push_settings_requires_v2_detail">Энэ сервер opencode-ийн хуучин API-г ашигладаг. Мэдэгдэл авахын тулд үүн дээр opencode v2 (2.4.5 буюу түүнээс шинэ) суулгана уу.</string>
+    <string name="push_settings_row_update">opencode-г 2.4.5+ болгож шинэчилнэ үү</string>
+    <string name="push_settings_row_requires_v2">opencode v2 шаардлагатай</string>
     <string name="push_action_answer">Хариулах</string>
     <string name="push_action_reply">Хариу бичих</string>
     <string name="push_action_failed">Илгээж чадсангүй. Дахин оролдохын тулд OpenCode-г нээнэ үү.</string>

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode üçün bildirişlər sistem tənzimləmələrində söndürülüb.</string>
     <string name="push_settings_status_retry_later">Serverə qoşulmaq mümkün olmadı. OpenCode növbəti dəfə açılanda yenidən cəhd edəcək.</string>
     <string name="push_settings_status_update_server">Bildirişlər almaq üçün bu serverdə opencode-u 2.4.5 və ya daha yeni versiyaya yeniləyin.</string>
+    <string name="push_settings_intro">Sessiyaya icazə lazım olanda, sual verəndə və ya bitəndə bildiriş alın. Hər server öz bildirişlərini göndərir, ona görə hər biri üçün ayrıca seçin. Serverlərə opencode 2.4.5 və ya daha yeni versiya lazımdır.</string>
+    <string name="push_settings_section_ready">Hazırdır</string>
+    <string name="push_settings_section_needs_setup">Serverdə quraşdırma lazımdır</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d serverdən %1$d üçün aktivdir</item>
+        <item quantity="other">%2$d serverdən %1$d üçün aktivdir</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Saxlanmış server yoxdur</string>
+    <string name="push_settings_summary_off_all">Bütün serverlər üçün söndürülüb</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d serverin yenilənməsi lazımdır</item>
+        <item quantity="other">%d serverin yenilənməsi lazımdır</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Sistem tənzimləmələrində söndürülüb</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Aktiv</string>
+    <string name="push_settings_pill_blocked">Bloklanıb</string>
+    <string name="push_settings_pill_update_needed">Yeniləmə lazımdır</string>
+    <string name="push_settings_pill_not_supported">Dəstəklənmir</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s işlədir. Bildirişlər üçün 2.4.5 və ya daha yeni versiya lazımdır. Bunu həmin kompüterdə işə salın, sonra opencode serve-i yenidən başladın:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 2.4.5-dən köhnə opencode işlədir. Bunu həmin kompüterdə işə salın, sonra opencode serve-i yenidən başladın:</string>
+    <string name="push_settings_copy_command">Əmri kopyala</string>
+    <string name="push_settings_copied">Kopyalandı</string>
+    <string name="push_settings_check_again">Yenidən yoxla</string>
+    <string name="push_settings_checking">Yoxlanılır…</string>
+    <string name="push_settings_still_outdated">%1$s hələ də opencode %2$s işlədir</string>
+    <string name="push_settings_still_outdated_unknown">%1$s hələ də 2.4.5-dən köhnə opencode işlədir</string>
+    <string name="push_settings_requires_v2_detail">Bu server köhnə opencode API-dən istifadə edir. Bildiriş almaq üçün ona opencode v2 (2.4.5 və ya daha yeni) quraşdırın.</string>
+    <string name="push_settings_row_update">opencode-u 2.4.5+ versiyasına yeniləyin</string>
+    <string name="push_settings_row_requires_v2">opencode v2 lazımdır</string>
     <string name="push_action_answer">Cavab ver</string>
     <string name="push_action_reply">Cavabla</string>
     <string name="push_action_failed">Göndərmək alınmadı. Yenidən cəhd etmək üçün OpenCode-u açın.</string>

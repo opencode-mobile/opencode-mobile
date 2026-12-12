@@ -6,7 +6,7 @@ import Testing
 struct SettingsStructureTests {
     @Test func root_holdsAppWideOptionsInOrder() {
         #expect(SettingsRootLayout.rows(pinDeveloperTools: false) == [
-            .servers,
+            .servers, .notifications,
             .appearance, .language, .home, .sessionChat, .privacySecurity,
             .storage,
             .sendFeedback, .gitHubIssue, .diagnosticLogs, .whatsNew, .about,

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Огоҳиҳои OpenCode дар танзимоти система хомӯш аст.</string>
     <string name="push_settings_status_retry_later">Ба сервер пайваст шуда нашуд. OpenCode дафъаи дигар ҳангоми кушода шудан боз кӯшиш мекунад.</string>
     <string name="push_settings_status_update_server">Барои гирифтани огоҳиҳо opencode-ро дар ин сервер то версияи 2.4.5 ё навтар навсозӣ кунед.</string>
+    <string name="push_settings_intro">Вақте ки сессия ба иҷозат ниёз дорад, савол медиҳад ё анҷом меёбад, огоҳӣ гиред. Ҳар сервер огоҳиҳои худро мефиристад, бинобар ин барои ҳар кадом алоҳида интихоб кунед. Серверҳо ба opencode 2.4.5 ё навтар ниёз доранд.</string>
+    <string name="push_settings_section_ready">Омода</string>
+    <string name="push_settings_section_needs_setup">Дар сервер танзим лозим аст</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Барои %1$d аз %2$d сервер фаъол</item>
+        <item quantity="other">Барои %1$d аз %2$d сервер фаъол</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Ягон сервер захира нашудааст</string>
+    <string name="push_settings_summary_off_all">Барои ҳамаи серверҳо хомӯш</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d сервер навсозӣ лозим дорад</item>
+        <item quantity="other">%d сервер навсозӣ лозим доранд</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Дар танзимоти система хомӯш карда шудааст</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Фаъол</string>
+    <string name="push_settings_pill_blocked">Манъ шудааст</string>
+    <string name="push_settings_pill_update_needed">Навсозӣ лозим</string>
+    <string name="push_settings_pill_not_supported">Дастгирӣ намешавад</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s-ро иҷро мекунад. Огоҳиҳо ба 2.4.5 ё навтар ниёз доранд. Инро дар ҳамон компютер иҷро кунед, баъд opencode serve-ро аз нав оғоз кунед:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s opencode-и аз 2.4.5 кӯҳнатарро иҷро мекунад. Инро дар ҳамон компютер иҷро кунед, баъд opencode serve-ро аз нав оғоз кунед:</string>
+    <string name="push_settings_copy_command">Нусхабардории фармон</string>
+    <string name="push_settings_copied">Нусхабардорӣ шуд</string>
+    <string name="push_settings_check_again">Аз нав санҷидан</string>
+    <string name="push_settings_checking">Санҷида мешавад…</string>
+    <string name="push_settings_still_outdated">%1$s ҳоло ҳам opencode %2$s-ро иҷро мекунад</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ҳоло ҳам opencode-и аз 2.4.5 кӯҳнатарро иҷро мекунад</string>
+    <string name="push_settings_requires_v2_detail">Ин сервер API-и кӯҳнаи opencode-ро истифода мебарад. Барои гирифтани огоҳиҳо дар он opencode v2 (2.4.5 ё навтар) насб кунед.</string>
+    <string name="push_settings_row_update">opencode-ро то 2.4.5+ навсозӣ кунед</string>
+    <string name="push_settings_row_requires_v2">opencode v2 лозим аст</string>
     <string name="push_action_answer">Ҷавоб додан</string>
     <string name="push_action_reply">Ҷавоб навиштан</string>
     <string name="push_action_failed">Фиристода нашуд. Барои кӯшиши дубора OpenCode-ро кушоед.</string>

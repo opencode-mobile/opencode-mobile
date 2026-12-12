@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">OpenCode üçin bildirişler ulgam sazlamalarynda öçürilen.</string>
     <string name="push_settings_status_retry_later">Serwere birigip bolmady. OpenCode indiki gezek açylanda täzeden synanyşar.</string>
     <string name="push_settings_status_update_server">Bildirişleri almak üçin bu serwerdäki opencode-y 2.4.5 ýa-da has täze wersiýa täzeläň.</string>
+    <string name="push_settings_intro">Sessiýa rugsat gerek bolanda, sorag soranda ýa-da tamamlananda bildiriş alyň. Her serwer öz bildirişlerini iberýär, şonuň üçin her biri üçin aýratyn saýlaň. Serwerlere opencode 2.4.5 ýa-da täzesi gerek.</string>
+    <string name="push_settings_section_ready">Taýýar</string>
+    <string name="push_settings_section_needs_setup">Serwerde sazlamak gerek</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d serwerden %1$d üçin açyk</item>
+        <item quantity="other">%2$d serwerden %1$d üçin açyk</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Saklanan serwer ýok</string>
+    <string name="push_settings_summary_off_all">Ähli serwerler üçin öçük</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d serweri täzelemek gerek</item>
+        <item quantity="other">%d serweri täzelemek gerek</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Ulgam sazlamalarynda öçürilen</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Açyk</string>
+    <string name="push_settings_pill_blocked">Petiklenen</string>
+    <string name="push_settings_pill_update_needed">Täzelemek gerek</string>
+    <string name="push_settings_pill_not_supported">Goldanmaýar</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s işledýär. Bildirişler üçin 2.4.5 ýa-da täzesi gerek. Muny şol kompýuterde işlediň, soňra opencode serve-ni täzeden başladyň:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 2.4.5-den köne opencode işledýär. Muny şol kompýuterde işlediň, soňra opencode serve-ni täzeden başladyň:</string>
+    <string name="push_settings_copy_command">Buýrugy göçüriň</string>
+    <string name="push_settings_copied">Göçürildi</string>
+    <string name="push_settings_check_again">Täzeden barlaň</string>
+    <string name="push_settings_checking">Barlanýar…</string>
+    <string name="push_settings_still_outdated">%1$s henizem opencode %2$s işledýär</string>
+    <string name="push_settings_still_outdated_unknown">%1$s henizem 2.4.5-den köne opencode işledýär</string>
+    <string name="push_settings_requires_v2_detail">Bu serwer köne opencode API-sini ulanýar. Bildiriş almak üçin oňa opencode v2 (2.4.5 ýa-da täzesi) gurnaň.</string>
+    <string name="push_settings_row_update">opencode-y 2.4.5+ wersiýa täzeläň</string>
+    <string name="push_settings_row_requires_v2">opencode v2 gerek</string>
     <string name="push_action_answer">Jogap ber</string>
     <string name="push_action_reply">Jogapla</string>
     <string name="push_action_failed">Iberip bolmady. Täzeden synanyşmak üçin OpenCode-y açyň.</string>

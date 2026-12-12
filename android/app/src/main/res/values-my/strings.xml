@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">စနစ်ဆက်တင်များတွင် OpenCode အတွက် အကြောင်းကြားချက်များ ပိတ်ထားသည်။</string>
     <string name="push_settings_status_retry_later">ဆာဗာကို ဆက်သွယ်၍ မရပါ။ OpenCode ကို နောက်တစ်ကြိမ်ဖွင့်သည့်အခါ ထပ်ကြိုးစားပါမည်။</string>
     <string name="push_settings_status_update_server">အကြောင်းကြားချက်များ ရရှိရန် ဤဆာဗာပေါ်ရှိ opencode ကို 2.4.5 သို့မဟုတ် ပိုသစ်သော ဗားရှင်းသို့ အပ်ဒိတ်လုပ်ပါ။</string>
+    <string name="push_settings_intro">ဆက်ရှင်တစ်ခုက ခွင့်ပြုချက်လိုသည့်အခါ၊ မေးခွန်းမေးသည့်အခါ သို့မဟုတ် ပြီးဆုံးသည့်အခါ အကြောင်းကြားချက် ရယူပါ။ ဆာဗာတစ်ခုစီက ကိုယ်ပိုင်အကြောင်းကြားချက်ကို ပို့သောကြောင့် ဆာဗာတစ်ခုစီအတွက် ရွေးပါ။ ဆာဗာများတွင် opencode 2.4.5 သို့မဟုတ် ပိုသစ်သောဗားရှင်း လိုအပ်သည်။</string>
+    <string name="push_settings_section_ready">အဆင်သင့်</string>
+    <string name="push_settings_section_needs_setup">ဆာဗာတွင် စနစ်ထည့်သွင်းရန် လိုအပ်သည်</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">ဆာဗာ %2$d ခုအနက် %1$d ခုတွင် ဖွင့်ထားသည်</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">သိမ်းထားသော ဆာဗာ မရှိပါ</string>
+    <string name="push_settings_summary_off_all">ဆာဗာအားလုံးတွင် ပိတ်ထားသည်</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d ခု အပ်ဒိတ်လုပ်ရန် လိုအပ်သည်</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">စနစ်ဆက်တင်များတွင် ပိတ်ထားသည်</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">ဖွင့်</string>
+    <string name="push_settings_pill_blocked">ပိတ်ဆို့ထားသည်</string>
+    <string name="push_settings_pill_update_needed">အပ်ဒိတ် လိုအပ်သည်</string>
+    <string name="push_settings_pill_not_supported">မပံ့ပိုးပါ</string>
+    <string name="push_settings_update_instructions">%1$s သည် opencode %2$s ကို အသုံးပြုနေသည်။ အကြောင်းကြားချက်များအတွက် 2.4.5 သို့မဟုတ် ပိုသစ်သောဗားရှင်း လိုအပ်သည်။ ထိုစက်တွင် ဤအမိန့်ကို လုပ်ဆောင်ပြီး opencode serve ကို ပြန်စတင်ပါ-</string>
+    <string name="push_settings_update_instructions_unknown">%1$s သည် 2.4.5 ထက် ဟောင်းသော opencode ကို အသုံးပြုနေသည်။ ထိုစက်တွင် ဤအမိန့်ကို လုပ်ဆောင်ပြီး opencode serve ကို ပြန်စတင်ပါ-</string>
+    <string name="push_settings_copy_command">အမိန့်ကို ကူးရန်</string>
+    <string name="push_settings_copied">ကူးယူထားသည်။</string>
+    <string name="push_settings_check_again">ထပ်စစ်ရန်</string>
+    <string name="push_settings_checking">စစ်ဆေးနေသည်…</string>
+    <string name="push_settings_still_outdated">%1$s သည် opencode %2$s ကို ဆက်လက်အသုံးပြုနေဆဲ</string>
+    <string name="push_settings_still_outdated_unknown">%1$s သည် 2.4.5 ထက် ဟောင်းသော opencode ကို ဆက်လက်အသုံးပြုနေဆဲ</string>
+    <string name="push_settings_requires_v2_detail">ဤဆာဗာသည် opencode API အဟောင်းကို အသုံးပြုသည်။ အကြောင်းကြားချက်များ ရယူရန် ၎င်းတွင် opencode v2 (2.4.5 သို့မဟုတ် ပိုသစ်) ကို ထည့်သွင်းပါ။</string>
+    <string name="push_settings_row_update">opencode ကို 2.4.5+ သို့ အပ်ဒိတ်လုပ်ပါ</string>
+    <string name="push_settings_row_requires_v2">opencode v2 လိုအပ်သည်</string>
     <string name="push_action_answer">ဖြေရန်</string>
     <string name="push_action_reply">ပြန်စာပို့ရန်</string>
     <string name="push_action_failed">ပို့၍မရပါ။ ထပ်စမ်းရန် OpenCode ကို ဖွင့်ပါ။</string>

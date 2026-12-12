@@ -53,6 +53,39 @@ protocol PushNotificationSettingsServing: AnyObject {
     func authorization() async -> PushAuthorization
     func requestAuthorization() async -> PushAuthorization
     func setLevel(_ level: PushNotificationLevel, profileID: String) async -> PushRegistrationOutcome
+    /// The server's protocol, opencode version and push support, from one health probe (#1273).
+    func serverInfo(profileID: String) async -> PushServerInfo
+}
+
+/// What one health probe says about a profile's server for the Notifications setting (#1273).
+struct PushServerInfo: Equatable, Sendable {
+    /// The detected protocol, or the stored one when the server couldn't be reached. Nil when
+    /// neither is known.
+    var serverProtocol: ServerProtocol?
+    /// The health `version`, when the server answered and reported one.
+    var version: String?
+    /// True when the server offers push, false on 404, nil when it couldn't be asked (v1 or
+    /// unreachable).
+    var offersPush: Bool?
+    /// False when the health probe failed.
+    var reachable: Bool
+
+    init(serverProtocol: ServerProtocol? = nil, version: String? = nil, offersPush: Bool? = nil, reachable: Bool = true) {
+        self.serverProtocol = serverProtocol
+        self.version = version
+        self.offersPush = offersPush
+        self.reachable = reachable
+    }
+}
+
+extension PushNotificationSettingsServing {
+    /// Built from `serverProtocol` and `offersPush`, with no version. Asks for push only when the
+    /// server isn't v1, as the section always has.
+    func serverInfo(profileID: String) async -> PushServerInfo {
+        let detected = await serverProtocol(profileID: profileID)
+        let offers = detected == .v1 ? nil : await offersPush(profileID: profileID)
+        return PushServerInfo(serverProtocol: detected, offersPush: offers, reachable: detected != nil)
+    }
 }
 
 /// Push notifications for OpenCode Mobile (#1171): registration per Connection Profile, the
@@ -175,6 +208,31 @@ final class PushNotificationService: PushNotificationSettingsServing {
               let connection = await connection(for: profile), connection.serverProtocol == .v2
         else { return nil }
         return try? await PushRemotes.make(connection: connection).offersPush()
+    }
+
+    /// One health probe at the saved address that answers now (two when the profile has several
+    /// addresses: picking one probes first), then the push route on a v2 server.
+    func serverInfo(profileID: String) async -> PushServerInfo {
+        guard let profile = await profile(id: profileID) else { return PushServerInfo(reachable: false) }
+        var target = profile
+        if ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs).count > 1,
+           let better = await ServerAddressProbe.betterAddress(for: profile, probing: probing) {
+            target.baseURL = better.baseURL
+        }
+        guard let connection = ServerConnection(profile: target) else {
+            return PushServerInfo(serverProtocol: profile.serverProtocol, reachable: false)
+        }
+        let outcome: ServerProbeOutcome
+        do {
+            outcome = try await probing.probeServer(connection: connection)
+        } catch {
+            return PushServerInfo(serverProtocol: connection.serverProtocol, reachable: false)
+        }
+        guard outcome.serverProtocol == .v2 else {
+            return PushServerInfo(serverProtocol: outcome.serverProtocol, version: outcome.serverVersion)
+        }
+        let offers = try? await PushRemotes.make(connection: connection.withProtocol(.v2)).offersPush()
+        return PushServerInfo(serverProtocol: .v2, version: outcome.serverVersion, offersPush: offers)
     }
 
     func authorization() async -> PushAuthorization {

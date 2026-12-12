@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">පද්ධති සැකසීම් තුළ OpenCode සඳහා දැනුම්දීම් අක්‍රිය කර ඇත.</string>
     <string name="push_settings_status_retry_later">සේවාදායකය වෙත ළඟා විය නොහැකි විය. OpenCode ඊළඟ වතාවේ විවෘත වන විට නැවත උත්සාහ කරයි.</string>
     <string name="push_settings_status_update_server">දැනුම්දීම් ලබා ගැනීමට මෙම සේවාදායකයේ opencode 2.4.5 හෝ ඊට නවතම අනුවාදයකට යාවත්කාලීන කරන්න.</string>
+    <string name="push_settings_intro">සැසියකට අවසර අවශ්‍ය වූ විට, ප්‍රශ්නයක් ඇසූ විට හෝ අවසන් වූ විට දැනුම්දීමක් ලබා ගන්න. සෑම සේවාදායකයක්ම තමන්ගේම දැනුම්දීම් යවන නිසා, එක් එක් සේවාදායකය සඳහා වෙන වෙනම තෝරන්න. සේවාදායකවලට opencode 2.4.5 හෝ නව අනුවාදයක් අවශ්‍යයි.</string>
+    <string name="push_settings_section_ready">සූදානම්</string>
+    <string name="push_settings_section_needs_setup">සේවාදායකයේ පිහිටුවීම අවශ්‍යයි</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">සේවාදායක %2$dන් %1$dක සක්‍රියයි</item>
+        <item quantity="other">සේවාදායක %2$dන් %1$dක සක්‍රියයි</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">සුරැකි සේවාදායක නැත</string>
+    <string name="push_settings_summary_off_all">සියලු සේවාදායකවල අක්‍රියයි</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">සේවාදායක %dක් යාවත්කාලීන කළ යුතුයි</item>
+        <item quantity="other">සේවාදායක %dක් යාවත්කාලීන කළ යුතුයි</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">පද්ධති සැකසීම්වල අක්‍රිය කර ඇත</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">සක්‍රියයි</string>
+    <string name="push_settings_pill_blocked">අවහිර කර ඇත</string>
+    <string name="push_settings_pill_update_needed">යාවත්කාලීන කළ යුතුයි</string>
+    <string name="push_settings_pill_not_supported">සහාය නොදක්වයි</string>
+    <string name="push_settings_update_instructions">%1$s opencode %2$s ධාවනය කරයි. දැනුම්දීම් සඳහා 2.4.5 හෝ නව අනුවාදයක් අවශ්‍යයි. එම යන්ත්‍රයේ මෙය ධාවනය කර, පසුව opencode serve නැවත ආරම්භ කරන්න:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s 2.4.5 ට වඩා පැරණි opencode ධාවනය කරයි. එම යන්ත්‍රයේ මෙය ධාවනය කර, පසුව opencode serve නැවත ආරම්භ කරන්න:</string>
+    <string name="push_settings_copy_command">විධානය පිටපත් කරන්න</string>
+    <string name="push_settings_copied">පිටපත් කර ඇත</string>
+    <string name="push_settings_check_again">නැවත පරීක්ෂා කරන්න</string>
+    <string name="push_settings_checking">පරීක්ෂා කරමින්…</string>
+    <string name="push_settings_still_outdated">%1$s තවමත් opencode %2$s ධාවනය කරයි</string>
+    <string name="push_settings_still_outdated_unknown">%1$s තවමත් 2.4.5 ට වඩා පැරණි opencode ධාවනය කරයි</string>
+    <string name="push_settings_requires_v2_detail">මෙම සේවාදායකය පැරණි opencode API භාවිත කරයි. දැනුම්දීම් ලබා ගැනීමට එයට opencode v2 (2.4.5 හෝ නව) ස්ථාපනය කරන්න.</string>
+    <string name="push_settings_row_update">opencode 2.4.5+ වෙත යාවත්කාලීන කරන්න</string>
+    <string name="push_settings_row_requires_v2">opencode v2 අවශ්‍යයි</string>
     <string name="push_action_answer">පිළිතුරු දෙන්න</string>
     <string name="push_action_reply">පිළිතුරු යවන්න</string>
     <string name="push_action_failed">යැවිය නොහැකි විය. නැවත උත්සාහ කිරීමට OpenCode විවෘත කරන්න.</string>

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">सिस्टम सेटिंग्स में OpenCode की सूचनाएँ बंद हैं।</string>
     <string name="push_settings_status_retry_later">सर्वर तक नहीं पहुँच सके। OpenCode अगली बार खुलने पर फिर से कोशिश करेगा।</string>
     <string name="push_settings_status_update_server">सूचनाएँ पाने के लिए इस सर्वर पर opencode को 2.4.5 या नए संस्करण में अपडेट करें।</string>
+    <string name="push_settings_intro">जब किसी सेशन को अनुमति चाहिए, वह कोई प्रश्न पूछे या पूरा हो जाए, तब सूचना पाएँ। हर सर्वर अपनी सूचनाएँ भेजता है, इसलिए हर एक के लिए अलग से चुनें। सर्वरों को opencode 2.4.5 या नया वर्शन चाहिए।</string>
+    <string name="push_settings_section_ready">तैयार</string>
+    <string name="push_settings_section_needs_setup">सर्वर पर सेटअप ज़रूरी</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d में से %1$d सर्वर पर चालू</item>
+        <item quantity="other">%2$d में से %1$d सर्वरों पर चालू</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">कोई सर्वर सहेजा नहीं गया</string>
+    <string name="push_settings_summary_off_all">सभी सर्वरों पर बंद</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d सर्वर को अपडेट चाहिए</item>
+        <item quantity="other">%d सर्वरों को अपडेट चाहिए</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">सिस्टम सेटिंग्स में बंद है</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">चालू</string>
+    <string name="push_settings_pill_blocked">ब्लॉक है</string>
+    <string name="push_settings_pill_update_needed">अपडेट ज़रूरी</string>
+    <string name="push_settings_pill_not_supported">समर्थित नहीं</string>
+    <string name="push_settings_update_instructions">%1$s पर opencode %2$s चल रहा है। सूचनाओं के लिए 2.4.5 या नया वर्शन चाहिए। उस मशीन पर यह चलाएँ, फिर opencode serve को रीस्टार्ट करें:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s पर 2.4.5 से पुराना opencode चल रहा है। उस मशीन पर यह चलाएँ, फिर opencode serve को रीस्टार्ट करें:</string>
+    <string name="push_settings_copy_command">कमांड कॉपी करें</string>
+    <string name="push_settings_copied">कॉपी किया गया</string>
+    <string name="push_settings_check_again">फिर से जाँचें</string>
+    <string name="push_settings_checking">जाँच हो रही है…</string>
+    <string name="push_settings_still_outdated">%1$s पर अब भी opencode %2$s चल रहा है</string>
+    <string name="push_settings_still_outdated_unknown">%1$s पर अब भी 2.4.5 से पुराना opencode चल रहा है</string>
+    <string name="push_settings_requires_v2_detail">यह सर्वर पुराना opencode API इस्तेमाल करता है। सूचनाएँ पाने के लिए इस पर opencode v2 (2.4.5 या नया) इंस्टॉल करें।</string>
+    <string name="push_settings_row_update">opencode को 2.4.5+ पर अपडेट करें</string>
+    <string name="push_settings_row_requires_v2">opencode v2 चाहिए</string>
     <string name="push_action_answer">उत्तर दें</string>
     <string name="push_action_reply">जवाब दें</string>
     <string name="push_action_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए OpenCode खोलें।</string>

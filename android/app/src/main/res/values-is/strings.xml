@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Slökkt er á tilkynningum fyrir OpenCode í kerfisstillingum.</string>
     <string name="push_settings_status_retry_later">Ekki náðist í netþjóninn. OpenCode reynir aftur næst þegar það er opnað.</string>
     <string name="push_settings_status_update_server">Uppfærðu opencode á þessum netþjóni í 2.4.5 eða nýrra til að fá tilkynningar.</string>
+    <string name="push_settings_intro">Fáðu tilkynningu þegar lota þarf heimild, spyr spurningar eða lýkur. Hver netþjónn sendir sínar eigin, svo veldu fyrir hvern og einn. Netþjónar þurfa opencode 2.4.5 eða nýrra.</string>
+    <string name="push_settings_section_ready">Tilbúnir</string>
+    <string name="push_settings_section_needs_setup">Þarf uppsetningu á netþjóninum</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Kveikt á %1$d af %2$d netþjóni</item>
+        <item quantity="other">Kveikt á %1$d af %2$d netþjónum</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Engir netþjónar vistaðir</string>
+    <string name="push_settings_summary_off_all">Slökkt á öllum netþjónum</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d þarf uppfærslu</item>
+        <item quantity="other">%d þurfa uppfærslu</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Slökkt í kerfisstillingum</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Kveikt</string>
+    <string name="push_settings_pill_blocked">Lokað</string>
+    <string name="push_settings_pill_update_needed">Uppfærslu þarf</string>
+    <string name="push_settings_pill_not_supported">Ekki stutt</string>
+    <string name="push_settings_update_instructions">%1$s keyrir opencode %2$s. Tilkynningar þurfa 2.4.5 eða nýrra. Keyrðu þetta á þeirri vél og endurræstu svo opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s keyrir opencode-útgáfu eldri en 2.4.5. Keyrðu þetta á þeirri vél og endurræstu svo opencode serve:</string>
+    <string name="push_settings_copy_command">Afrita skipun</string>
+    <string name="push_settings_copied">Afritað</string>
+    <string name="push_settings_check_again">Athuga aftur</string>
+    <string name="push_settings_checking">Athugar…</string>
+    <string name="push_settings_still_outdated">%1$s keyrir enn opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s keyrir enn opencode-útgáfu eldri en 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Þessi netþjónn notar eldra opencode-API. Settu upp opencode v2 (2.4.5 eða nýrra) á honum til að fá tilkynningar.</string>
+    <string name="push_settings_row_update">Uppfærðu opencode í 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Þarf opencode v2</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
     <string name="push_action_failed">Ekki tókst að senda. Opnaðu OpenCode til að reyna aftur.</string>

@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Οι ειδοποιήσεις για το OpenCode είναι απενεργοποιημένες στις ρυθμίσεις συστήματος.</string>
     <string name="push_settings_status_retry_later">Δεν ήταν δυνατή η σύνδεση με τον διακομιστή. Το OpenCode θα προσπαθήσει ξανά την επόμενη φορά που θα ανοίξει.</string>
     <string name="push_settings_status_update_server">Για να λαμβάνετε ειδοποιήσεις, ενημερώστε το opencode σε αυτόν τον διακομιστή στην έκδοση 2.4.5 ή νεότερη.</string>
+    <string name="push_settings_intro">Λάβετε ειδοποίηση όταν μια συνεδρία χρειάζεται άδεια, κάνει μια ερώτηση ή ολοκληρώνεται. Κάθε διακομιστής στέλνει τις δικές του, οπότε επιλέξτε για τον καθένα. Οι διακομιστές χρειάζονται opencode 2.4.5 ή νεότερο.</string>
+    <string name="push_settings_section_ready">Έτοιμοι</string>
+    <string name="push_settings_section_needs_setup">Απαιτείται ρύθμιση στον διακομιστή</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Ενεργές σε %1$d από %2$d διακομιστή</item>
+        <item quantity="other">Ενεργές σε %1$d από %2$d διακομιστές</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Δεν υπάρχουν αποθηκευμένοι διακομιστές</string>
+    <string name="push_settings_summary_off_all">Ανενεργές σε όλους τους διακομιστές</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d χρειάζεται ενημέρωση</item>
+        <item quantity="other">%d χρειάζονται ενημέρωση</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Απενεργοποιημένες στις ρυθμίσεις συστήματος</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Ενεργές</string>
+    <string name="push_settings_pill_blocked">Αποκλεισμένες</string>
+    <string name="push_settings_pill_update_needed">Απαιτείται ενημέρωση</string>
+    <string name="push_settings_pill_not_supported">Δεν υποστηρίζεται</string>
+    <string name="push_settings_update_instructions">Ο %1$s εκτελεί opencode %2$s. Οι ειδοποιήσεις απαιτούν 2.4.5 ή νεότερο. Εκτελέστε αυτό σε εκείνον τον υπολογιστή και, στη συνέχεια, επανεκκινήστε το opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">Ο %1$s εκτελεί opencode παλαιότερο από 2.4.5. Εκτελέστε αυτό σε εκείνον τον υπολογιστή και, στη συνέχεια, επανεκκινήστε το opencode serve:</string>
+    <string name="push_settings_copy_command">Αντιγραφή εντολής</string>
+    <string name="push_settings_copied">Αντιγράφηκε</string>
+    <string name="push_settings_check_again">Επανέλεγχος</string>
+    <string name="push_settings_checking">Έλεγχος…</string>
+    <string name="push_settings_still_outdated">Ο %1$s εκτελεί ακόμα opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">Ο %1$s εκτελεί ακόμα opencode παλαιότερο από 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Αυτός ο διακομιστής χρησιμοποιεί το παλαιότερο API του opencode. Εγκαταστήστε σε αυτόν το opencode v2 (2.4.5 ή νεότερο) για να λαμβάνετε ειδοποιήσεις.</string>
+    <string name="push_settings_row_update">Ενημερώστε το opencode σε 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Απαιτεί opencode v2</string>
     <string name="push_action_answer">Απάντηση</string>
     <string name="push_action_reply">Απάντηση</string>
     <string name="push_action_failed">Η αποστολή απέτυχε. Ανοίξτε το OpenCode για να δοκιμάσετε ξανά.</string>

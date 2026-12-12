@@ -68,27 +68,58 @@ final class PushNotificationsSettingsViewModel {
         self.service = service
     }
 
+    /// Already loaded with `state`, for previews and snapshots built from a fixed state.
+    init(profileID: String, service: any PushNotificationSettingsServing, loaded state: PushNotificationsSettingsState) {
+        self.profileID = profileID
+        self.service = service
+        self.state = state
+        committed = state.level
+    }
+
     func load() async {
         guard service.isAvailable else {
-            committed = .off
-            state = PushNotificationsSettingsState(level: .off, status: .unavailableInBuild, isLoaded: true)
+            loadUnavailable()
             return
         }
         let record = await service.savedRegistration(profileID: profileID)
+        let server = await service.serverInfo(profileID: profileID)
+        await load(record: record, server: server)
+    }
+
+    /// Loads with a saved record and server answers the caller already has, so the Notifications
+    /// screen probes each server once (#1273).
+    func load(record: PushRegistrationRecord?, server: PushServerInfo) async {
+        guard service.isAvailable else {
+            loadUnavailable()
+            return
+        }
+        var next = Self.loadedState(record: record, server: server)
+        if next.status == .none, next.level != .off, await service.authorization() == .denied {
+            next.status = .permissionDenied
+        }
+        // A choice made meanwhile stands; the next load picks it up.
+        guard !state.isSaving, authorizing == 0 else { return }
+        committed = next.level
+        state = next
+    }
+
+    /// What a load shows before the permission is read. Same order as Android: a server without
+    /// push needs the update whatever is saved, since nothing can be delivered until then.
+    static func loadedState(record: PushRegistrationRecord?, server: PushServerInfo) -> PushNotificationsSettingsState {
         var next = PushNotificationsSettingsState(level: record?.level ?? .off, isLoaded: true)
-        // Same order as Android: a server without push needs the update whatever is saved,
-        // since nothing can be delivered until then.
-        if await service.serverProtocol(profileID: profileID) == .v1 {
+        if server.serverProtocol == .v1 {
             next.status = .requiresV2
-        } else if await service.offersPush(profileID: profileID) == false {
+        } else if server.offersPush == false {
             next.status = .serverUpdateNeeded
         } else if let record, record.level != .off, let reason = record.pendingReason {
             next.status = reason == .failed ? .failed : .serverUpdateNeeded
-        } else if next.level != .off, await service.authorization() == .denied {
-            next.status = .permissionDenied
         }
-        committed = next.level
-        state = next
+        return next
+    }
+
+    private func loadUnavailable() {
+        committed = .off
+        state = PushNotificationsSettingsState(level: .off, status: .unavailableInBuild, isLoaded: true)
     }
 
     /// Selects `level` at once and sends it. Returns when this call has nothing left to do: at

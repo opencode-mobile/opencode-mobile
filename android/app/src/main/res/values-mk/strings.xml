@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">Известувањата за OpenCode се исклучени во системските поставки.</string>
     <string name="push_settings_status_retry_later">Не може да се поврзе со серверот. OpenCode ќе се обиде повторно следниот пат кога ќе се отвори.</string>
     <string name="push_settings_status_update_server">За да добивате известувања, ажурирајте го opencode на овој сервер на верзија 2.4.5 или понова.</string>
+    <string name="push_settings_intro">Добивајте известување кога на сесија ѝ треба дозвола, поставува прашање или завршува. Секој сервер испраќа свои, затоа изберете за секој посебно. На серверите им треба opencode 2.4.5 или понов.</string>
+    <string name="push_settings_section_ready">Подготвени</string>
+    <string name="push_settings_section_needs_setup">Потребно е поставување на серверот</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">Вклучено за %1$d од %2$d сервер</item>
+        <item quantity="other">Вклучено за %1$d од %2$d сервери</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Нема зачувани сервери</string>
+    <string name="push_settings_summary_off_all">Исклучено за сите сервери</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d сервер треба ажурирање</item>
+        <item quantity="other">%d сервери треба ажурирање</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Исклучено во системските поставки</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Вклучено</string>
+    <string name="push_settings_pill_blocked">Блокирано</string>
+    <string name="push_settings_pill_update_needed">Потребно ажурирање</string>
+    <string name="push_settings_pill_not_supported">Не е поддржано</string>
+    <string name="push_settings_update_instructions">%1$s користи opencode %2$s. Известувањата бараат 2.4.5 или понов. Извршете ја оваа наредба на тој компјутер, а потоа рестартирајте го opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s користи opencode постар од 2.4.5. Извршете ја оваа наредба на тој компјутер, а потоа рестартирајте го opencode serve:</string>
+    <string name="push_settings_copy_command">Копирај наредба</string>
+    <string name="push_settings_copied">Копирано</string>
+    <string name="push_settings_check_again">Провери повторно</string>
+    <string name="push_settings_checking">Се проверува…</string>
+    <string name="push_settings_still_outdated">%1$s сè уште користи opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s сè уште користи opencode постар од 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Овој сервер го користи постариот opencode API. Инсталирајте opencode v2 (2.4.5 или понов) на него за да добивате известувања.</string>
+    <string name="push_settings_row_update">Ажурирајте opencode на 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Потребен е opencode v2</string>
     <string name="push_action_answer">Одговори</string>
     <string name="push_action_reply">Одговори</string>
     <string name="push_action_failed">Испраќањето не успеа. Отворете OpenCode за да се обидете повторно.</string>

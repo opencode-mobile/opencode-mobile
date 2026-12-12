@@ -1912,6 +1912,37 @@
     <string name="push_settings_status_permission_denied">ސިސްޓަމް ސެޓިންގްސްގައި OpenCode ގެ ނޮޓިފިކޭޝަންތައް ނިވާލާފައިވޭ.</string>
     <string name="push_settings_status_retry_later">ސަރވަރަށް ގުޅޭކަށް ނުކެރުނު. OpenCode ދެން ހުޅުވާއިރު އަލުން މަސައްކަތް ކުރާނެ.</string>
     <string name="push_settings_status_update_server">ނޮޓިފިކޭޝަންތައް ލިބޭނެ ގޮތަށް މި ސަރވަރުގައިވާ opencode، 2.4.5 ނުވަތަ އޭގެ ފަހުގެ ވަރޝަނަކަށް އަޕްޑޭޓް ކުރޭ.</string>
+    <string name="push_settings_intro">ސެޝަނަކަށް ހުއްދަ ބޭނުންވުމުން، ސުވާލެއް ކުރުމުން، ނުވަތަ ނިމުމުން ނޮޓިފިކޭޝަނެއް ލިބޭނެ. ކޮންމެ ސަރވަރަކުން ވެސް އޭގެ އަމިއްލަ ނޮޓިފިކޭޝަން ފޮނުވާތީ، ކޮންމެ ސަރވަރަކަށް ވަކިން ހޮވާ. ސަރވަރުތަކަށް opencode 2.4.5 ނުވަތަ އެއަށްވުރެ އާ ވަރޝަނެއް ބޭނުންވޭ.</string>
+    <string name="push_settings_section_ready">ތައްޔާރު</string>
+    <string name="push_settings_section_needs_setup">ސަރވަރުގައި ސެޓަޕް ކުރަން ޖެހޭ</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="one">%2$d ސަރވަރުން %1$d ގައި އޮން</item>
+        <item quantity="other">%2$d ސަރވަރުން %1$d ގައި އޮން</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">ރައްކާކުރި ސަރވަރެއް ނެތް</string>
+    <string name="push_settings_summary_off_all">ހުރިހާ ސަރވަރެއްގައި އޮފް</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="one">%d ސަރވަރު އަޕްޑޭޓް ކުރަން ޖެހޭ</item>
+        <item quantity="other">%d ސަރވަރު އަޕްޑޭޓް ކުރަން ޖެހޭ</item>
+    </plurals>
+    <string name="push_settings_summary_joined">‏%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">ސިސްޓަމް ސެޓިންގސްގައި އޮފްކޮށްފައި</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">އޮން</string>
+    <string name="push_settings_pill_blocked">ބްލޮކްކޮށްފައި</string>
+    <string name="push_settings_pill_update_needed">އަޕްޑޭޓް ކުރަން ޖެހޭ</string>
+    <string name="push_settings_pill_not_supported">ސަޕޯޓް ނުކުރޭ</string>
+    <string name="push_settings_update_instructions">%1$s ގައި ހިންގަނީ opencode %2$s. ނޮޓިފިކޭޝަންތަކަށް 2.4.5 ނުވަތަ އެއަށްވުރެ އާ ވަރޝަނެއް ބޭނުންވޭ. އެ މެޝިނުގައި މި އަމުރު ހިންގާ، ދެން opencode serve އަލުން ފަށާ:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s ގައި ހިންގަނީ 2.4.5 އަށްވުރެ މުސްކުޅި opencode އެއް. އެ މެޝިނުގައި މި އަމުރު ހިންގާ، ދެން opencode serve އަލުން ފަށާ:</string>
+    <string name="push_settings_copy_command">އަމުރު ކޮޕީކުރޭ</string>
+    <string name="push_settings_copied">ކޮޕީކޮށްފައި</string>
+    <string name="push_settings_check_again">އަލުން ޗެކްކުރޭ</string>
+    <string name="push_settings_checking">ޗެކްކުރަނީ…</string>
+    <string name="push_settings_still_outdated">%1$s ގައި އަދިވެސް ހިންގަނީ opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s ގައި އަދިވެސް ހިންގަނީ 2.4.5 އަށްވުރެ މުސްކުޅި opencode އެއް</string>
+    <string name="push_settings_requires_v2_detail">މި ސަރވަރު ބޭނުންކުރަނީ opencode ގެ މުސްކުޅި API. ނޮޓިފިކޭޝަން ލިބޭތޯ އޭގައި opencode v2 (2.4.5 ނުވަތަ އާ) އިންސްޓޯލްކުރޭ.</string>
+    <string name="push_settings_row_update">opencode 2.4.5+ އަށް އަޕްޑޭޓްކުރޭ</string>
+    <string name="push_settings_row_requires_v2">opencode v2 ބޭނުންވޭ</string>
     <string name="push_action_answer">ޖަވާބު ދޭ</string>
     <string name="push_action_reply">ރިޕްލައި ކުރޭ</string>
     <string name="push_action_failed">ނުފޮނުވުނު. އަލުން ޖައްސަވާލުމަށް OpenCode ހުޅުވާ.</string>

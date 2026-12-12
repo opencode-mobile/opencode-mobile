@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">시스템 설정에서 OpenCode 알림이 꺼져 있어요.</string>
     <string name="push_settings_status_retry_later">서버에 연결할 수 없어요. 다음에 OpenCode를 열 때 다시 시도해요.</string>
     <string name="push_settings_status_update_server">알림을 받으려면 이 서버의 opencode를 2.4.5 이상으로 업데이트하세요.</string>
+    <string name="push_settings_intro">세션에 권한이 필요하거나, 질문하거나, 완료되면 알림을 받아요. 서버마다 따로 알림을 보내므로 서버별로 선택하세요. 서버에 opencode 2.4.5 이상이 필요해요.</string>
+    <string name="push_settings_section_ready">준비됨</string>
+    <string name="push_settings_section_needs_setup">서버에서 설정 필요</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">서버 %2$d개 중 %1$d개에서 켜짐</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">저장된 서버 없음</string>
+    <string name="push_settings_summary_off_all">모든 서버에서 꺼짐</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d개 업데이트 필요</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">시스템 설정에서 꺼져 있음</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">켜짐</string>
+    <string name="push_settings_pill_blocked">차단됨</string>
+    <string name="push_settings_pill_update_needed">업데이트 필요</string>
+    <string name="push_settings_pill_not_supported">지원 안 됨</string>
+    <string name="push_settings_update_instructions">%1$s에서 opencode %2$s을(를) 실행 중이에요. 알림을 받으려면 2.4.5 이상이 필요해요. 해당 컴퓨터에서 이 명령어를 실행한 다음 opencode serve를 다시 시작하세요:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s에서 2.4.5보다 오래된 opencode를 실행 중이에요. 해당 컴퓨터에서 이 명령어를 실행한 다음 opencode serve를 다시 시작하세요:</string>
+    <string name="push_settings_copy_command">명령어 복사</string>
+    <string name="push_settings_copied">복사됨</string>
+    <string name="push_settings_check_again">다시 확인</string>
+    <string name="push_settings_checking">확인 중…</string>
+    <string name="push_settings_still_outdated">%1$s에서 아직 opencode %2$s을(를) 실행 중이에요</string>
+    <string name="push_settings_still_outdated_unknown">%1$s에서 아직 2.4.5보다 오래된 opencode를 실행 중이에요</string>
+    <string name="push_settings_requires_v2_detail">이 서버는 이전 opencode API를 사용해요. 알림을 받으려면 opencode v2(2.4.5 이상)를 설치하세요.</string>
+    <string name="push_settings_row_update">opencode를 2.4.5 이상으로 업데이트</string>
+    <string name="push_settings_row_requires_v2">opencode v2 필요</string>
     <string name="push_action_answer">답변</string>
     <string name="push_action_reply">답장</string>
     <string name="push_action_failed">보내지 못했어요. OpenCode를 열어 다시 시도하세요.</string>

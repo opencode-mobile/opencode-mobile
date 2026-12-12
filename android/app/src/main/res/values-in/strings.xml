@@ -1807,6 +1807,35 @@
     <string name="push_settings_status_permission_denied">Notifikasi untuk OpenCode dinonaktifkan di pengaturan sistem.</string>
     <string name="push_settings_status_retry_later">Tidak dapat menjangkau server. OpenCode akan mencoba lagi saat dibuka berikutnya.</string>
     <string name="push_settings_status_update_server">Perbarui opencode di server ini ke versi 2.4.5 atau yang lebih baru untuk menerima notifikasi.</string>
+    <string name="push_settings_intro">Dapatkan notifikasi saat sesi memerlukan izin, mengajukan pertanyaan, atau selesai. Setiap server mengirim notifikasinya sendiri, jadi pilih untuk masing-masing. Server memerlukan opencode 2.4.5 atau yang lebih baru.</string>
+    <string name="push_settings_section_ready">Siap</string>
+    <string name="push_settings_section_needs_setup">Perlu penyiapan di server</string>
+    <plurals name="push_settings_summary_on">
+        <item quantity="other">Aktif untuk %1$d dari %2$d server</item>
+    </plurals>
+    <string name="push_settings_summary_no_servers">Belum ada server tersimpan</string>
+    <string name="push_settings_summary_off_all">Nonaktif untuk semua server</string>
+    <plurals name="push_settings_summary_needs_update">
+        <item quantity="other">%d perlu diperbarui</item>
+    </plurals>
+    <string name="push_settings_summary_joined">%1$s · %2$s</string>
+    <string name="push_settings_summary_system_off">Dinonaktifkan di pengaturan sistem</string>
+    <string name="push_settings_version">opencode %1$s</string>
+    <string name="push_settings_pill_on">Aktif</string>
+    <string name="push_settings_pill_blocked">Diblokir</string>
+    <string name="push_settings_pill_update_needed">Perlu pembaruan</string>
+    <string name="push_settings_pill_not_supported">Tidak didukung</string>
+    <string name="push_settings_update_instructions">%1$s menjalankan opencode %2$s. Notifikasi memerlukan 2.4.5 atau yang lebih baru. Jalankan ini di mesin tersebut, lalu mulai ulang opencode serve:</string>
+    <string name="push_settings_update_instructions_unknown">%1$s menjalankan opencode yang lebih lama dari 2.4.5. Jalankan ini di mesin tersebut, lalu mulai ulang opencode serve:</string>
+    <string name="push_settings_copy_command">Salin perintah</string>
+    <string name="push_settings_copied">Tersalin</string>
+    <string name="push_settings_check_again">Periksa lagi</string>
+    <string name="push_settings_checking">Memeriksa…</string>
+    <string name="push_settings_still_outdated">%1$s masih menjalankan opencode %2$s</string>
+    <string name="push_settings_still_outdated_unknown">%1$s masih menjalankan opencode yang lebih lama dari 2.4.5</string>
+    <string name="push_settings_requires_v2_detail">Server ini menggunakan API opencode versi lama. Instal opencode v2 (2.4.5 atau yang lebih baru) di server ini untuk mendapatkan notifikasi.</string>
+    <string name="push_settings_row_update">Perbarui opencode ke 2.4.5+</string>
+    <string name="push_settings_row_requires_v2">Memerlukan opencode v2</string>
     <string name="push_action_answer">Jawab</string>
     <string name="push_action_reply">Balas</string>
     <string name="push_action_failed">Tidak dapat mengirim. Buka OpenCode untuk mencoba lagi.</string>

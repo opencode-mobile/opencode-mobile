@@ -11,6 +11,7 @@ class SettingsRootLayoutTest {
         assertEquals(
             listOf(
                 SettingsRootRow.Servers,
+                SettingsRootRow.Notifications,
                 SettingsRootRow.Appearance,
                 SettingsRootRow.Language,
                 SettingsRootRow.Home,
