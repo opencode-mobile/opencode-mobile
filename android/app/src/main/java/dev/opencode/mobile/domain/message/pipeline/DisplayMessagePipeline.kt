@@ -61,6 +61,9 @@ class DisplayMessagePipeline(
             var isStreamingSession = false
             var sourceIsFromCache = false
 
+            // The origin of the newest snapshot's rows; a cache confirm does not change it.
+            var contentIsFromCache = false
+
             var sourceHasOlder = false
 
             suspend fun emitDisplayMessages(messages: List<DisplayMessage>) {
@@ -69,6 +72,7 @@ class DisplayMessagePipeline(
                         messages = messages,
                         isFromCache = sourceIsFromCache,
                         hasOlder = sourceHasOlder,
+                        contentFromCache = contentIsFromCache,
                     ),
                 )
             }
@@ -591,6 +595,7 @@ class DisplayMessagePipeline(
                         is MessageListUpdate.Messages -> {
                             val previousSourceIsFromCache = sourceIsFromCache
                             sourceIsFromCache = update.isFromCache
+                            contentIsFromCache = update.isFromCache
                             sourceHasOlder = update.hasOlder
                             if (hasStreamingDelta(update.messages)) {
                                 // Coalesce streaming tokens into pendingMessages. Do not bump

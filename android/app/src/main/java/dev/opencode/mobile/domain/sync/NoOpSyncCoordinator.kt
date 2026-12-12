@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object NoOpSyncCoordinator : SyncCoordinator {
     override fun register(
         key: ProjectionKey,
+        spec: LoadSpec,
         loader: suspend () -> Unit,
     ): SyncRegistration =
         object : SyncRegistration {

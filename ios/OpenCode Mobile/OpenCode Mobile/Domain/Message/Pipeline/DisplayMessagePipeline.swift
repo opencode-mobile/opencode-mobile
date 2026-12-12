@@ -151,6 +151,8 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                 /// True while coalescing a live streaming reply (including in-flight prepare).
                 var isStreamingSession = false
                 var sourceIsFromCache = false
+                /// The origin of the newest snapshot's rows; a cache confirm does not change it.
+                var contentIsFromCache = false
 
                 func isDueForMaxBatch() -> Bool {
                     guard let lastPublishedAt else { return true }
@@ -164,8 +166,8 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                 }
 
                 func emitDisplayMessages(_ messages: [DisplayMessage]) {
-                    let fromCache = synced { sourceIsFromCache }
-                    continuation.yield(.messages(messages, isFromCache: fromCache))
+                    let (fromCache, contentFromCache) = synced { (sourceIsFromCache, contentIsFromCache) }
+                    continuation.yield(.messages(messages, isFromCache: fromCache, contentFromCache: contentFromCache))
                 }
 
                 func invalidateInFlightWork() {
@@ -822,6 +824,7 @@ nonisolated final class DisplayMessagePipeline: @unchecked Sendable {
                             previousByID: [String: DisplayMessage]
                         ) in
                             sourceIsFromCache = isFromCache
+                            contentIsFromCache = isFromCache
                             streamingDocs = streamingDocumentsStillStreaming(streamingDocs, in: messages)
                             if messagesContainStreamingText(messages) {
                                 // Coalesce streaming tokens into `pendingMessages`. Do not bump

@@ -47,10 +47,12 @@ public nonisolated enum OpenCodeLog {
 public nonisolated enum OpenCodeAPITrace {
     public static func start(_ request: URLRequest) -> Date {
         OpenCodeLog.api.info("API request \(method(request)) \(path(request))")
+        NetworkActivity.shared.requestStarted(path: path(request))
         return Date()
     }
 
     public static func finish(_ request: URLRequest, statusCode: Int, startedAt: Date) {
+        NetworkActivity.shared.noteActivity()
         OpenCodeLog.api.info(
             "API response \(method(request)) \(path(request)) status=\(statusCode) durationMs=\(durationMs(since: startedAt))"
         )
@@ -63,9 +65,25 @@ public nonisolated enum OpenCodeAPITrace {
     }
 
     public static func failure(_ request: URLRequest, error: Error, startedAt: Date) {
+        // Cancelled by the caller (a protocol probe that lost the race, a load torn down): not a
+        // failure, so not a warning.
+        if isCancellation(error) {
+            OpenCodeLog.api.info(
+                "API cancelled \(method(request)) \(path(request)) durationMs=\(durationMs(since: startedAt))"
+            )
+            return
+        }
         OpenCodeLog.api.warning(
             "API failure \(method(request)) \(path(request)) durationMs=\(durationMs(since: startedAt)) error=\(String(describing: error))"
         )
+    }
+
+    /// `CancellationError` or `URLError.cancelled` (-999).
+    public static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let urlError = error as? URLError { return urlError.code == .cancelled }
+        let nsError = error as NSError
+        return nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled
     }
 
     private static func method(_ request: URLRequest) -> String {

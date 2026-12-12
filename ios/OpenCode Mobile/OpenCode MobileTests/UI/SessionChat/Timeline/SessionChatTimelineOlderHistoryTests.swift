@@ -26,6 +26,47 @@ struct SessionChatTimelineOlderHistoryTests {
         #expect(repository.loadOlderCount == 1)
     }
 
+    /// #1263: `transcript frame` marks the first frame the screen paints, with its source.
+    @Test func theFirstPaintedFrameIsTheTranscriptFrameMark() async {
+        let lines = Locked<[String]>([])
+        let timing = ResumeTiming { line in lines.mutate { $0.append(line) } }
+        timing.begin(.sessionOpen, nowMs: ResumeTiming.nowMs())
+        let timeline = SessionChatTimeline(
+            sessionID: "ses-1",
+            worktree: "/repo",
+            messageRepository: OlderHistoryMessageRepository(
+                initial: [],
+                older: [],
+                hasOlderInitially: false,
+                hasOlderAfterLoad: false
+            ),
+            timing: timing
+        )
+        await timeline.loadMessages()
+        #expect(timeline.state.timeline == .empty)
+        timing.finishIfSettled(true)
+        #expect(lines.value.first?.contains("transcript frame rest") == true)
+    }
+
+    /// #1263 (Android parity): the painted frame is labelled with where its rows came from. A
+    /// cache-seeded frame the cache confirm relabelled (`isFromCache` false) is still `cache`.
+    @Test func thePaintedFrameIsLabelledWithItsContentSource() async {
+        let lines = Locked<[String]>([])
+        let timing = ResumeTiming { line in lines.mutate { $0.append(line) } }
+        timing.begin(.sessionOpen, nowMs: ResumeTiming.nowMs())
+        let repository = OlderHistoryMessageRepository(initial: [])
+        let row = DisplayMessage(message: Message(id: "m1", role: .user, text: "Hi", model: nil, mode: nil, sentAtEpochMs: 1))
+        repository.liveUpdates = [.messages([row], isFromCache: false, contentFromCache: true)]
+        let timeline = SessionChatTimeline(sessionID: "ses-1", worktree: "/repo", messageRepository: repository, timing: timing)
+        timeline.startObserving()
+        for _ in 0 ..< 200 where timeline.state.timeline != .ready {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(timeline.state.timeline == .ready)
+        timing.finishIfSettled(true)
+        #expect(lines.value.first?.contains("transcript frame cache") == true)
+    }
+
     @Test func toggleStepRailFold_flipsUnfoldedSet() {
         let timeline = SessionChatTimeline(
             sessionID: "ses-1",
@@ -237,6 +278,8 @@ private final class OlderHistoryMessageRepository: MessageRepository, @unchecked
     private var hasOlderInitially: Bool
     private var hasOlderAfterLoad: Bool
     var loadOlderCount = 0
+    /// Live display updates `observeDisplayMessages` delivers, then finishes.
+    var liveUpdates: [DisplayMessageListUpdate] = []
 
     init(
         initial: [DisplayMessage],
@@ -257,7 +300,11 @@ private final class OlderHistoryMessageRepository: MessageRepository, @unchecked
     }
 
     func observeDisplayMessages(sessionID: String, directory: String?) -> AsyncStream<DisplayMessageListUpdate> {
-        AsyncStream { $0.finish() }
+        let updates = liveUpdates
+        return AsyncStream { continuation in
+            updates.forEach { continuation.yield($0) }
+            continuation.finish()
+        }
     }
 
     func refreshMessages(sessionID: String, directory: String?) async throws -> [Message] {

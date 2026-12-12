@@ -20,14 +20,15 @@ import dev.opencode.mobile.domain.live.SessionListSnapshot
 import dev.opencode.mobile.domain.live.SessionLiveStore
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
+import dev.opencode.mobile.domain.message.PrefetchCandidate
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
-import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
+import dev.opencode.mobile.domain.session.SessionActivitySnapshot
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.SessionSummary
@@ -52,10 +53,10 @@ import dev.opencode.mobile.ui.main.ProjectSectionUi
 import dev.opencode.mobile.ui.main.SessionOpenTarget
 import dev.opencode.mobile.ui.main.newSessionOpenTarget
 import dev.opencode.mobile.ui.main.withSessionMoved
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -109,6 +110,8 @@ internal class HomeProjectList(
     private val onChange: (HomeProjectListState) -> Unit,
     /** Wall clock for the Recents in-window fill (#1217). */
     private val now: () -> Long = System::currentTimeMillis,
+    /** Home's lists are fresh: warm a few likely transcripts (bounded, Background priority). */
+    private val prefetch: (List<PrefetchCandidate>) -> Unit = {},
 ) {
     var state = HomeProjectListState()
         private set
@@ -417,6 +420,7 @@ internal class HomeProjectList(
                         livePaintedWorktrees += worktree
                         recordMoreSessions(worktree, rows.snapshot)
                         updateSectionFromLiveData(worktree, rows.summaries, sessionsFromCache = rows.snapshot.isFromCache)
+                        offerPrefetch(worktree, rows)
                     }
                 }
             } +
@@ -434,6 +438,34 @@ internal class HomeProjectList(
         homeWorktrees.syncExtraObservations()
     }
 
+    /** Each observed worktree's latest live (not cached) rows, for prefetch once all are fresh. */
+    private val freshRows = mutableMapOf<String, List<SessionSummary>>()
+
+    private fun offerPrefetch(
+        worktree: String,
+        rows: HomeDirectoryRows,
+    ) {
+        if (rows.snapshot.isFromCache || rows.snapshot.loadFailed) {
+            freshRows.remove(worktree)
+            return
+        }
+        freshRows[worktree] = rows.summaries
+        if (!observedWorktrees.all { it in freshRows }) return
+        prefetch(
+            observedWorktrees.flatMap { directory ->
+                freshRows[directory].orEmpty().map { summary ->
+                    PrefetchCandidate(
+                        sessionId = summary.id,
+                        directory = summary.directory ?: directory,
+                        updatedAtEpochMs = summary.updatedAtEpochMs,
+                        running = summary.busyStatus != null,
+                        unread = summary.unreadOutcome != null,
+                    )
+                }
+            },
+        )
+    }
+
     /** Stops every live list, load-more and worktree reload, and resets paging (H-AH-7). */
     fun stopLiveObservations() {
         loadMoreJob?.cancel()
@@ -446,6 +478,7 @@ internal class HomeProjectList(
         updatePaging { it.copy(moreSessionDirectories = emptySet()) }
         liveObservationJobs.forEach { it.cancel() }
         liveObservationJobs = emptyList()
+        freshRows.clear()
         homeWorktrees.stopExtraObservations()
         observedWorktrees = emptyList()
         livePaintedWorktrees.clear()

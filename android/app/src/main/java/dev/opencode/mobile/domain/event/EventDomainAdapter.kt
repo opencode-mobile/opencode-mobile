@@ -1,16 +1,16 @@
 package dev.opencode.mobile.domain.event
 
+import dev.opencode.mobile.domain.goal.SessionGoalKickoff
 import dev.opencode.mobile.domain.message.AttachmentDataUrl
 import dev.opencode.mobile.domain.message.SessionFailure
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.message.TimelineNoticeCodec
-import dev.opencode.mobile.domain.message.UploadedAttachment
-import dev.opencode.mobile.domain.message.UploadedAttachments
 import dev.opencode.mobile.domain.message.ToolArgumentsPreview
 import dev.opencode.mobile.domain.message.ToolInterruption
 import dev.opencode.mobile.domain.message.ToolPartIdentity
 import dev.opencode.mobile.domain.message.ToolResultImages
-import dev.opencode.mobile.domain.goal.SessionGoalKickoff
+import dev.opencode.mobile.domain.message.UploadedAttachment
+import dev.opencode.mobile.domain.message.UploadedAttachments
 import dev.opencode.mobile.domain.message.V2ContentPartId
 import dev.opencode.mobile.domain.message.V2TimelineNotices
 import dev.opencode.mobile.domain.session.SessionActivity
@@ -74,6 +74,18 @@ class EventDomainAdapter(
         val dataProperties = propertiesFromData(raw["data"])
         val type = eventType(raw, payload, dataProperties) ?: return EventParseOutcome.Unrecognized
         val properties = withEnvelopeCreated(resolveProperties(payload, raw, dataProperties), raw)
+        val outcome = parseResolved(raw, payload, type, properties)
+        val scope = EventScope.of(raw, payload)
+        if (outcome !is EventParseOutcome.Events || scope.isEmpty) return outcome
+        return EventParseOutcome.Events(outcome.events.map(scope::stamp))
+    }
+
+    private fun parseResolved(
+        raw: JsonObject,
+        payload: JsonObject?,
+        type: String,
+        properties: JsonObject,
+    ): EventParseOutcome {
         if (canonicalEventType(type) == "sync") {
             val syncEvent =
                 (payload?.get("syncEvent") as? JsonObject)

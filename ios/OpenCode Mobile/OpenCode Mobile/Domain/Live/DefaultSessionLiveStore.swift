@@ -10,6 +10,9 @@ final class DefaultSessionLiveStore: SessionLiveStore {
     private let invalidationAckTimeoutMs: Int
     private let capabilities: @Sendable () -> ServerCapabilities
     private let connectionEpoch: @Sendable () -> UInt64
+    private let clock: any SyncClock
+    /// A list published: its live rows, or nil (cache seed, failed load), with every observed directory.
+    private let onListFresh: @Sendable (String, [Session]?, Set<String>) -> Void
     private let activeDirectories = ActiveDirectorySet()
     private let viewedWatermarks = SessionViewedWatermarks()
     private let loops = SessionListLoopRegistry()
@@ -25,9 +28,13 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         syncCoordinator: (any SyncCoordinator)? = nil,
         invalidationAckTimeoutMs: Int = LiveStoreRefreshPolicy.invalidationAckTimeoutMs,
         capabilities: @escaping @Sendable () -> ServerCapabilities = { .forProtocol(.v1) },
-        connectionEpoch: @escaping @Sendable () -> UInt64 = { 0 }
+        connectionEpoch: @escaping @Sendable () -> UInt64 = { 0 },
+        clock: any SyncClock = SystemSyncClock(),
+        onListFresh: @escaping @Sendable (String, [Session]?, Set<String>) -> Void = { _, _, _ in }
     ) {
         self.connectionEpoch = connectionEpoch
+        self.clock = clock
+        self.onListFresh = onListFresh
         self.sessionRepository = sessionRepository
         self.eventStream = eventStream
         self.sessionCache = sessionCache
@@ -58,14 +65,16 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         } else {
             keys = activeDirectories.snapshot().map { .sessionList(directory: $0) }
         }
+        sessionRepository.invalidateListScopes(directory: directory)
         let coordinator = syncCoordinator
         let timeoutMs = invalidationAckTimeoutMs
+        // Manual refresh: reads now at P0 even while SSE is down. A failure reaches observers as
+        // a `loadFailed` snapshot from the loader.
         await withTaskGroup(of: Void.self) { group in
             for key in keys {
                 group.addTask {
-                    coordinator.invalidate(key)
                     await awaitWithTimeout(milliseconds: timeoutMs) {
-                        await coordinator.ensureFresh(key)
+                        _ = await coordinator.refresh(key)
                     }
                 }
             }
@@ -112,6 +121,8 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         let loops = loops
         let windows = windows
         let ancestry = ancestry
+        let clock = clock
+        let onListFresh = onListFresh
         let observation = SharedLiveObservation<SessionListSnapshot> { yield in
             Task.detached {
                 await Self.runSessionLoop(
@@ -127,6 +138,8 @@ final class DefaultSessionLiveStore: SessionLiveStore {
                     loops: loops,
                     windows: windows,
                     ancestry: ancestry,
+                    clock: clock,
+                    onListFresh: onListFresh,
                     yield: yield
                 )
             }
@@ -148,24 +161,34 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         loops: SessionListLoopRegistry,
         windows: SessionWindowRegistry,
         ancestry: SessionAncestry,
+        clock: any SyncClock,
+        onListFresh: @escaping @Sendable (String, [Session]?, Set<String>) -> Void,
         yield: @escaping @Sendable (SessionListSnapshot) -> Void
     ) async {
         activeDirectories.insert(directory)
         defer { activeDirectories.remove(directory) }
         let key = ProjectionKey.sessionList(directory: directory)
         let gate = LiveStoreRefreshGate()
-        let loop = SessionListLoopState(yield: yield, onPublish: { loops.deliver($0) })
+        // Every live publish (a load, an event refetch, an in-place patch) offers the
+        // prefetcher, as Android re-offers on every live Home row emission.
+        let loop = SessionListLoopState(
+            yield: yield,
+            onPublish: { loops.deliver($0) },
+            onLivePublish: { onListFresh(directory, $0, Set(activeDirectories.snapshot())) }
+        )
         let loopID = loops.insert(loop)
         defer { loops.remove(loopID) }
         let eventAdapter = EventDomainAdapter()
+        let journal = SessionListPatchJournal()
 
         @Sendable func loadAndCommit() async throws {
             let generation = syncCoordinator.profileGeneration
             let epoch = connectionEpoch()
             let outcome = await gate.refresh(
                 load: { () async -> LoadedSessionWindow? in
+                    journal.beginLoad()
                     // The current window size, in one request, for every refetch trigger.
-                    await Self.loadWindow(
+                    return await Self.loadWindow(
                         directory: directory,
                         limit: windows.limit(directory: directory),
                         sessionRepository: sessionRepository
@@ -180,8 +203,16 @@ final class DefaultSessionLiveStore: SessionLiveStore {
                     }
                     ancestry.record(loaded.window.sessions + loaded.window.children)
                     windows.committed(directory: directory, limit: loaded.limit, hasMore: loaded.window.hasMore)
+                    // Events patched the list while the read was in flight: newer rows win, rows
+                    // deleted since it started stay deleted.
+                    let journaled = journal.endLoad()
+                    let merged = SessionListPatch.merge(
+                        rest: loaded.window.sessions,
+                        patched: journaled.patched,
+                        deleted: journaled.deleted
+                    )
                     // REST can race a `session.viewed`; the viewed watermark only moves forward.
-                    let sessions = viewedWatermarks.apply(to: loaded.window.sessions)
+                    let sessions = viewedWatermarks.apply(to: merged)
                     await sessionCache.rememberSessions(worktree: directory, sessions: sessions)
                     // A view can land during the cache write; re-apply under the loop lock so the
                     // publish cannot overwrite it with the pre-await list.
@@ -195,6 +226,9 @@ final class DefaultSessionLiveStore: SessionLiveStore {
                     )
                 }
             )
+            if outcome != .committed {
+                _ = journal.endLoad()
+            }
             if outcome == .failed {
                 // Observers learn the server load failed; the coordinator keeps its retry backoff.
                 // A cancelled refresh (superseded or torn down) is not a server failure.
@@ -207,11 +241,9 @@ final class DefaultSessionLiveStore: SessionLiveStore {
         }
 
         let registration = syncCoordinator.register(key: key, loader: loadAndCommit)
-        syncCoordinator.visible(key, true)
         let windowID = windows.attach(directory: directory, reload: loadAndCommit)
         defer {
             windows.detach(directory: directory, id: windowID)
-            syncCoordinator.visible(key, false)
             syncCoordinator.unregister(registration)
         }
 
@@ -220,38 +252,123 @@ final class DefaultSessionLiveStore: SessionLiveStore {
             ancestry.record(seeded)
             windows.seededFromCache(directory: directory, count: seeded.count)
             loop.publish(SessionListSnapshot(sessions: seeded, isFromCache: true), applying: viewedWatermarks)
+            syncCoordinator.markPainted(key)
         }
-        await syncCoordinator.ensureFresh(key)
 
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                var refreshTask: Task<Void, Never>?
-                defer { refreshTask?.cancel() }
-                for await event in eventStream.events() {
-                    if let viewed = eventAdapter.sessionViewed(event) {
-                        // Patch in place: another device (or this one) viewed the run. No refetch.
-                        viewedWatermarks.raise(sessionId: viewed.sessionID, idleAtEpochMs: viewed.idleAtEpochMs)
-                        if let patched = loop.applyViewed(sessionId: viewed.sessionID, watermarks: viewedWatermarks),
-                           !patched.isFromCache
-                        {
-                            await sessionCache.rememberSessions(worktree: directory, sessions: patched.sessions)
-                        }
-                        continue
-                    }
-                    // v2 run end moves `time.idle` / `outcome` without a `session.updated`, so
-                    // refetch for the unread state. v1 has no server unread state: unchanged.
-                    let runEndNeedsRefresh = event.isSessionRunEnd && capabilities().supportsSessionViewed
-                    guard event.triggersHomeRefresh || runEndNeedsRefresh else { continue }
-                    refreshTask?.cancel()
-                    refreshTask = Task {
-                        try? await Task.sleep(for: .milliseconds(LiveStoreRefreshPolicy.sessionDebounceMs))
-                        guard !Task.isCancelled else { return }
-                        try? await loadAndCommit()
-                    }
+        // Subscribe before the first load, so an event during it is not lost: it marks the
+        // list dirty and the throttle reads again after the load.
+        let events = eventStream.events()
+        let scheduler = SessionListRefreshScheduler(clock: clock) {
+            syncCoordinator.invalidate(key)
+            await syncCoordinator.ensureFresh(key)
+        }
+        syncCoordinator.visible(key, true)
+        let firstLoad = Task { await syncCoordinator.ensureFresh(key) }
+        defer {
+            firstLoad.cancel()
+            scheduler.cancel()
+            syncCoordinator.visible(key, false)
+        }
+
+        for await event in events {
+            if let viewed = eventAdapter.sessionViewed(event) {
+                // Patch in place: another device (or this one) viewed the run. No refetch.
+                viewedWatermarks.raise(sessionId: viewed.sessionID, idleAtEpochMs: viewed.idleAtEpochMs)
+                if let patched = loop.applyViewed(sessionId: viewed.sessionID, watermarks: viewedWatermarks),
+                   !patched.isFromCache
+                {
+                    await sessionCache.rememberSessions(worktree: directory, sessions: patched.sessions)
+                }
+                continue
+            }
+            if event.isWorktreeUpdated {
+                sessionRepository.invalidateListScopes(directory: nil)
+            }
+            await Self.handleListEvent(
+                event,
+                directory: directory,
+                loop: loop,
+                journal: journal,
+                scheduler: scheduler,
+                capabilities: capabilities,
+                windows: windows,
+                viewedWatermarks: viewedWatermarks,
+                ancestry: ancestry,
+                sessionCache: sessionCache
+            )
+        }
+    }
+
+    /// Patches the list in place when the event describes the change in full; otherwise asks
+    /// the throttle for a refetch. Events for other directories are skipped.
+    private nonisolated static func handleListEvent(
+        _ event: OpencodeEvent,
+        directory: String,
+        loop: SessionListLoopState,
+        journal: SessionListPatchJournal,
+        scheduler: SessionListRefreshScheduler,
+        capabilities: @escaping @Sendable () -> ServerCapabilities,
+        windows: SessionWindowRegistry,
+        viewedWatermarks: SessionViewedWatermarks,
+        ancestry: SessionAncestry,
+        sessionCache: any SessionCache
+    ) async {
+        // v2 run end moves `time.idle` / `outcome` without a `session.updated`, so refetch for
+        // the unread state. v1 has no server unread state: unchanged.
+        let runEndNeedsRefresh = event.isSessionRunEnd && capabilities().supportsSessionViewed
+        let listChange = event.sessionListChange
+        guard let change = listChange ?? (runEndNeedsRefresh ? .refetch : nil) else { return }
+        let latest = loop.latestSnapshot()
+        let current = latest?.sessions ?? []
+        // A run end changes rows a list holds; it never adds one.
+        guard SessionListEventFilter.isRelevant(
+            event,
+            change: change,
+            directory: directory,
+            sessions: current,
+            canAddRow: listChange != nil
+        ) else {
+            ResumeTiming.shared.countListRefetchSkipped()
+            return
+        }
+        var decoded: Session?
+        let patched = latest.flatMap { _ in
+            SessionListPatch.apply(change, to: current, limit: windows.limit(directory: directory)) { info in
+                decoded = SessionEventDecoder.session(fromInfo: info)
+                // A session from another directory may not belong to this list: let REST decide.
+                guard let session = decoded,
+                      session.directory == directory || current.contains(where: { $0.id == session.id })
+                else { return nil }
+                return session
+            }
+        }
+        guard let patched else {
+            scheduler.noteEvent()
+            return
+        }
+        switch change {
+        case let .remove(id):
+            journal.note(deleted: id)
+        case .upsert:
+            if let decoded {
+                ancestry.record([decoded])
+                if decoded.parentID == nil, !decoded.isArchived {
+                    journal.note(upserted: decoded)
+                } else {
+                    journal.note(deleted: decoded.id)
                 }
             }
-            await group.next()
-            group.cancelAll()
+        case let .patchTitle(id, _):
+            journal.noteTitle(sessionID: id, in: patched)
+        case .refetch:
+            break
+        }
+        loop.publish(
+            SessionListSnapshot(sessions: patched, isFromCache: latest?.isFromCache ?? false, hasMore: latest?.hasMore ?? false),
+            applying: viewedWatermarks
+        )
+        if latest?.isFromCache == false {
+            await sessionCache.rememberSessions(worktree: directory, sessions: patched)
         }
     }
 
@@ -400,14 +517,18 @@ nonisolated final class SessionListLoopState: @unchecked Sendable {
     private let lock = NSLock()
     private let yield: @Sendable (SessionListSnapshot) -> Void
     private let onPublish: @Sendable ([Session]) -> Void
+    /// Every publish: the live rows, or nil for a cache seed or a failed load.
+    private let onLivePublish: @Sendable ([Session]?) -> Void
     private var latest: SessionListSnapshot?
 
     init(
         yield: @escaping @Sendable (SessionListSnapshot) -> Void,
-        onPublish: @escaping @Sendable ([Session]) -> Void = { _ in }
+        onPublish: @escaping @Sendable ([Session]) -> Void = { _ in },
+        onLivePublish: @escaping @Sendable ([Session]?) -> Void = { _ in }
     ) {
         self.yield = yield
         self.onPublish = onPublish
+        self.onLivePublish = onLivePublish
     }
 
     /// Publishes `snapshot`. With `watermarks`, they are applied under the same lock as
@@ -426,6 +547,7 @@ nonisolated final class SessionListLoopState: @unchecked Sendable {
         latest = published
         yield(published)
         onPublish(published.sessions)
+        onLivePublish(published.isFromCache || published.loadFailed ? nil : published.sessions)
     }
 
     /// Reports a failed server load: republishes the sessions already known (none before the
@@ -441,12 +563,19 @@ nonisolated final class SessionListLoopState: @unchecked Sendable {
         )
         latest = failed
         yield(failed)
+        onLivePublish(nil)
     }
 
     func session(id: String) -> Session? {
         lock.lock()
         defer { lock.unlock() }
         return latest?.sessions.first { $0.id == id }
+    }
+
+    func latestSnapshot() -> SessionListSnapshot? {
+        lock.lock()
+        defer { lock.unlock() }
+        return latest
     }
 
     /// Republishes the list when it holds `sessionId` and the watermark changes it.
@@ -466,6 +595,9 @@ nonisolated final class SessionListLoopState: @unchecked Sendable {
         latest = patched
         yield(patched)
         onPublish(sessions)
+        if !patched.isFromCache {
+            onLivePublish(sessions)
+        }
         return patched
     }
 }

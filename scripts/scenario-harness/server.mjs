@@ -112,37 +112,49 @@ export function seedProject(dir) {
   const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore" });
   git("init", "-q", "-b", "main");
   git("-c", "user.email=harness@example.invalid", "-c", "user.name=Harness", "add", "-A");
-  git("-c", "user.email=harness@example.invalid", "-c", "user.name=Harness", "commit", "-q", "-m", "Initial import", "--allow-empty");
+  // The name keeps root commits distinct: opencode keys a project by its root commit,
+  // so identical seeded repos would collapse into one project.
+  git("-c", "user.email=harness@example.invalid", "-c", "user.name=Harness", "commit", "-q", "-m", `Initial import (${path.basename(dir)})`, "--allow-empty");
+}
+
+// The primary project first; --projects N adds the next N-1, each its own directory and git repo.
+const PROJECT_NAMES = ["acme-invoices", "acme-ledger", "acme-billing", "acme-payroll", "acme-reports", "acme-portal", "acme-search", "acme-mailer"];
+export function projectNames(count) {
+  return Array.from({ length: Math.max(1, count) }, (_, i) => PROJECT_NAMES[i] ?? `acme-project-${i + 1}`);
 }
 
 export function createServer({ stateDir, emit }) {
   let child = null;
   let current = null;
 
-  function dirs(protocol) {
+  function dirs(protocol, projectCount = 1) {
     const root = path.join(stateDir, protocol);
+    const projects = projectNames(projectCount).map((name) => path.join(stateDir, "projects", name));
     return {
       root,
       home: path.join(root, "home"),
       data: path.join(root, "xdg-data"),
       config: path.join(root, "xdg-config"),
       state: path.join(root, "xdg-state"),
-      project: path.join(stateDir, "projects", "acme-invoices"),
+      project: projects[0],
+      projects,
     };
   }
 
-  async function start({ protocol, port, password, modelURL, v1Bin, v2Repo, v2Bin, freshProject }) {
+  async function start({ protocol, port, password, modelURL, v1Bin, v2Repo, v2Bin, freshProject, projectCount = 1 }) {
     await stop();
-    const d = dirs(protocol);
+    const d = dirs(protocol, projectCount);
     for (const dir of [d.data, d.config, d.state, d.home]) mkdirSync(dir, { recursive: true });
-    if (freshProject || !existsSync(path.join(d.project, ".git"))) seedProject(d.project);
     // Project config so both protocols pick up the scripted provider.
     const config = protocol === "v1" ? v1Config(modelURL) : v2Config(modelURL);
     const configName = protocol === "v1" ? "opencode.json" : "opencode.jsonc";
-    for (const name of ["opencode.json", "opencode.jsonc"]) rmSync(path.join(d.project, name), { force: true });
-    writeFileSync(path.join(d.project, configName), JSON.stringify(config, null, 2) + "\n");
-    // Keep the harness config out of the session's git status and diffs.
-    writeFileSync(path.join(d.project, ".git", "info", "exclude"), "opencode.json\nopencode.jsonc\n");
+    for (const project of d.projects) {
+      if (freshProject || !existsSync(path.join(project, ".git"))) seedProject(project);
+      for (const name of ["opencode.json", "opencode.jsonc"]) rmSync(path.join(project, name), { force: true });
+      writeFileSync(path.join(project, configName), JSON.stringify(config, null, 2) + "\n");
+      // Keep the harness config out of the session's git status and diffs.
+      writeFileSync(path.join(project, ".git", "info", "exclude"), "opencode.json\nopencode.jsonc\n");
+    }
 
     const env = {
       ...process.env,
@@ -179,7 +191,7 @@ export function createServer({ stateDir, emit }) {
     emit("server.log", { line: `$ ${command} ${args.join(" ")}  (cwd ${cwd})` });
     const proc = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
     child = proc;
-    current = { protocol, port, project: d.project, pid: proc.pid, startedAt: Date.now(), status: "starting" };
+    current = { protocol, port, project: d.project, projects: d.projects, pid: proc.pid, startedAt: Date.now(), status: "starting" };
     emit("server.state", current);
     const relay = (stream) => {
       let buffer = "";

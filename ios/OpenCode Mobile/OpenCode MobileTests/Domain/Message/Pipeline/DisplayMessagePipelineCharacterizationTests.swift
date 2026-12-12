@@ -1268,7 +1268,7 @@ private final class CharacterizationDisplayCollector: @unchecked Sendable {
     func collect(_ stream: AsyncStream<DisplayMessageListUpdate>) async {
         for await update in stream {
             switch update {
-            case .messages(let messages, let isFromCache):
+            case .messages(let messages, let isFromCache, _):
                 lock.lock()
                 _emissions.append(messages)
                 _fromCacheFlags.append(isFromCache)

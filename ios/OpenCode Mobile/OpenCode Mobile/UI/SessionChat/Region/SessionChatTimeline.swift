@@ -4,7 +4,42 @@ import Foundation
 final class SessionChatTimeline {
     var onChange: (() -> Void)?
 
-    private(set) var state = SessionChatTimelineRegionState()
+    private(set) var state = SessionChatTimelineRegionState() {
+        didSet {
+            if isTimelineResolved { resumeResolutionWaiters() }
+        }
+    }
+    private var resolutionWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+    /// The first load settled: the timeline is no longer loading or creating.
+    var isTimelineResolved: Bool {
+        state.timeline != .loading && state.timeline != .creating
+    }
+
+    /// Returns once ``isTimelineResolved``, or when the calling task is cancelled.
+    func waitForResolution() async {
+        guard !isTimelineResolved else { return }
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if isTimelineResolved || Task.isCancelled {
+                    continuation.resume()
+                } else {
+                    resolutionWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.resolutionWaiters.removeValue(forKey: id)?.resume()
+            }
+        }
+    }
+
+    private func resumeResolutionWaiters() {
+        let waiters = resolutionWaiters.values
+        resolutionWaiters.removeAll()
+        waiters.forEach { $0.resume() }
+    }
     /// Latest projected frame for Screen Model reuse and host declared-ID apply.
     private(set) var timelineFrame: TimelineFrame = .empty
 
@@ -41,6 +76,8 @@ final class SessionChatTimeline {
     /// Children of this session that subagent parts without a child id link to (#648).
     private(set) var childSessions: [SessionChatChildSessionCandidate] = []
     private let listChildSessions: (@MainActor (String) async throws -> [Session])?
+    /// Sync timing: the first painted frame of a session-open window.
+    private let timing: ResumeTiming
     /// True when the server records no agent/model notices (v1), so the timeline derives them.
     private let derivesChangeNotices: @MainActor () -> Bool
     /// Unlinked subagent parts already covered by a child-session lookup.
@@ -70,8 +107,10 @@ final class SessionChatTimeline {
         worktree: String,
         messageRepository: any MessageRepository,
         listChildSessions: (@MainActor (String) async throws -> [Session])? = nil,
-        derivesChangeNotices: @escaping @MainActor () -> Bool = { false }
+        derivesChangeNotices: @escaping @MainActor () -> Bool = { false },
+        timing: ResumeTiming = .shared
     ) {
+        self.timing = timing
         self.sessionID = sessionID
         self.worktree = worktree
         self.messageRepository = messageRepository
@@ -598,12 +637,13 @@ final class SessionChatTimeline {
                         self.applyError(error)
                     case .cacheSyncConfirmed:
                         self.confirmCacheSync()
-                    case .messages(let displayMessages, let isFromCache):
+                    case .messages(let displayMessages, let isFromCache, let contentFromCache):
                         await self.applyLoadedDisplayMessagesTransform(
                             displayMessages,
                             isRefreshing: false,
                             fromQuietRefresh: true,
                             messagesFromCache: isFromCache,
+                            contentFromCache: contentFromCache,
                             expirePendingPromptPatches: true
                         )
                     }
@@ -907,6 +947,7 @@ final class SessionChatTimeline {
         isRefreshing: Bool,
         fromQuietRefresh: Bool = false,
         messagesFromCache: Bool = false,
+        contentFromCache: Bool? = nil,
         expirePendingPromptPatches: Bool = true,
         onPublished: (() -> Void)? = nil
     ) async {
@@ -1052,6 +1093,13 @@ final class SessionChatTimeline {
         state.timeline = resolvedTimeline
         state.messages = rows
         state.isRefreshing = isRefreshing
+        if resolvedTimeline == .ready || resolvedTimeline == .empty {
+            // The first frame the screen paints, not the one MessageSync emitted (sync timing;
+            // only the first per window is kept).
+            // Labelled with where the rows came from, not the sync state at paint time: a cache
+            // confirm clears that before an in-flight cache-seeded frame publishes.
+            timing.markTranscriptFrame(source: (contentFromCache ?? messagesFromCache) ? .cache : .rest)
+        }
         if !messagesFromCache {
             networkCacheSyncConfirmed = true
         }

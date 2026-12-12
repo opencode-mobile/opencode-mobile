@@ -5,6 +5,11 @@ final class SystemDeviceNetworkPath: DeviceNetworkPath, @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
     private var _status: DeviceNetworkPathStatus = .ready
+    private var _isConstrained = false
+
+    var isConstrained: Bool {
+        lock.withLock { _isConstrained }
+    }
     private var continuations: [UUID: AsyncStream<DeviceNetworkPathStatus>.Continuation] = [:]
     private var readyWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -18,6 +23,8 @@ final class SystemDeviceNetworkPath: DeviceNetworkPath, @unchecked Sendable {
         monitor.pathUpdateHandler = { [weak self] path in
             let next: DeviceNetworkPathStatus =
                 path.status == .satisfied ? .ready : .unavailable
+            let constrained = path.isConstrained
+            self?.lock.withLock { self?._isConstrained = constrained }
             self?.setStatus(next)
         }
         monitor.start(queue: DispatchQueue(label: "dev.opencode.mobile.device-network-path"))

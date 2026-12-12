@@ -45,6 +45,97 @@ struct SessionLiveStoreWindowTests {
         #expect(repository.limits == [50, 100, 100])
     }
 
+    /// #1263: the list subscribes before its first load, so an event during that load is not
+    /// lost: it causes one follow-up read after the load.
+    @Test func anEventDuringTheFirstLoadCausesAFollowUpRead() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        repository.holdNext()
+        let eventStream = FakeForegroundEventStream()
+        let store = makeStore(repository, eventStream: eventStream)
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { repository.isHeld && eventStream.hasEventSubscriber })
+        eventStream.emit(OpencodeEvent(type: "session.created", sessionID: "ses-new", directory: "/repo"))
+        repository.release()
+        #expect(await windowWaitUntil(timeoutMs: 3_000) { repository.limits.count == 2 })
+    }
+
+    /// #1263: events for another directory never refetch this one.
+    @Test func eventsForAnotherDirectoryDoNotRefetch() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        let eventStream = FakeForegroundEventStream()
+        let store = makeStore(repository, eventStream: eventStream)
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { latest.value?.isFromCache == false && eventStream.hasEventSubscriber })
+        eventStream.emit(OpencodeEvent(type: "session.created", sessionID: "ses-other", directory: "/other"))
+        #expect(!(await windowWaitUntil(timeoutMs: 1_500) { repository.limits.count > 1 }))
+    }
+
+    /// #1263 E2E: a v2 run end for a session another project owns reads no list here; one for
+    /// a row this list holds still refreshes it (its unread state moved).
+    @Test func aV2RunEndRefetchesOnlyTheListHoldingTheSession() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        let eventStream = FakeForegroundEventStream()
+        let store = DefaultSessionLiveStore(
+            sessionRepository: repository,
+            eventStream: eventStream,
+            sessionCache: NoOpSessionCache.shared,
+            capabilities: { .forProtocol(.v2) }
+        )
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { latest.value?.isFromCache == false && eventStream.hasEventSubscriber })
+        eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-elsewhere"))
+        #expect(!(await windowWaitUntil(timeoutMs: 1_500) { repository.limits.count > 1 }))
+        eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "root-1"))
+        #expect(await windowWaitUntil(timeoutMs: 3_000) { repository.limits.count == 2 })
+    }
+
+    /// #1263 E2E: an in-place patch offers the prefetcher its live rows, like a full load.
+    @Test func everyLiveListPublishOffersThePrefetcher() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        let eventStream = FakeForegroundEventStream()
+        let offers = Locked<[[String]]>([])
+        let store = DefaultSessionLiveStore(
+            sessionRepository: repository,
+            eventStream: eventStream,
+            sessionCache: NoOpSessionCache.shared,
+            onListFresh: { _, sessions, _ in
+                if let sessions { offers.mutate { $0.append(sessions.map(\.id)) } }
+            }
+        )
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { offers.value.count == 1 && eventStream.hasEventSubscriber })
+        eventStream.emit(OpencodeEvent(
+            type: "session.deleted",
+            sessionID: nil,
+            rawProperties: ["info": .dictionary(["id": .string("root-1")])],
+            directory: "/repo"
+        ))
+        #expect(await windowWaitUntil { offers.value.last == ["root-0", "root-2"] })
+        #expect(repository.limits.count == 1)
+    }
+
+    /// #1263: a v1 `session.deleted` removes the row in place, with no request.
+    @Test func aDeleteEventPatchesTheListInPlace() async {
+        let repository = WindowFakeSessionRepository(rootCount: 3)
+        let eventStream = FakeForegroundEventStream()
+        let store = makeStore(repository, eventStream: eventStream)
+        let latest = observe(store)
+        defer { latest.stop() }
+        #expect(await windowWaitUntil { latest.value?.isFromCache == false && eventStream.hasEventSubscriber })
+        eventStream.emit(OpencodeEvent(
+            type: "session.deleted",
+            sessionID: nil,
+            rawProperties: ["info": .dictionary(["id": .string("root-1")])],
+            directory: "/repo"
+        ))
+        #expect(await windowWaitUntil { latest.value?.sessions.map(\.id) == ["root-0", "root-2"] })
+        #expect(repository.limits.count == 1)
+    }
+
     @Test func loadMoreIsANoOpWhenTheWindowHoldsEverything() async {
         let repository = WindowFakeSessionRepository(rootCount: 30)
         let store = makeStore(repository)

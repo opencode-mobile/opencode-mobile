@@ -9,6 +9,7 @@ nonisolated enum OpencodeEventTypes {
     static let branchUpdated = "vcs.branch.updated"
     static let sessionIdle = "session.idle"
     static let sessionError = "session.error"
+    static let sessionCreated = "session.created"
     static let sessionUpdated = "session.updated"
     static let sessionDeleted = "session.deleted"
     static let sessionArchived = "session.archived"
@@ -21,6 +22,18 @@ nonisolated enum OpencodeEventTypes {
     static let messageUpdated = "message.updated"
     static let modelCatalogUpdates: Set<String> = ["model.updated", "provider.updated"]
     static let streamReconnects: Set<String> = ["server.connected", "stream.reconnected"]
+}
+
+/// How a Home session list should react to an event. Wire details stay in the queries below.
+nonisolated enum SessionListChange: Equatable, Sendable {
+    /// v1 `session.created` / `session.updated`: the whole session, as REST sends it.
+    case upsert(sessionID: String, info: [String: AnySendable])
+    /// v2 rename: only the title changed.
+    case patchTitle(sessionID: String, title: String)
+    /// Deleted or archived: the row leaves the list.
+    case remove(sessionID: String)
+    /// Something changed that the event does not describe in full.
+    case refetch
 }
 
 /// A session's archive state changed on the server.
@@ -166,6 +179,72 @@ nonisolated extension OpencodeEvent {
             directory: directory,
             projectID: namedProjectID
         )
+    }
+
+    /// What a Home session list does with this event; nil when it does not touch the list (a
+    /// v2 agent or model switch is projected onto `session.updated` but changes no row).
+    var sessionListChange: SessionListChange? {
+        switch type {
+        case OpencodeEventTypes.sessionDeleted, OpencodeEventTypes.sessionArchived:
+            guard let id = sessionDeletedID ?? sessionID else { return .refetch }
+            return .remove(sessionID: id)
+        case OpencodeEventTypes.sessionUnarchived, OpencodeEventTypes.sessionCreated:
+            return createdOrUpdatedChange ?? .refetch
+        case OpencodeEventTypes.sessionUpdated:
+            if let change = createdOrUpdatedChange { return change }
+            let properties = rawProperties ?? [:]
+            if properties["info"] == nil, properties["location"] == nil,
+               properties["agent"] != nil || properties["model"] != nil
+            {
+                return nil
+            }
+            return .refetch
+        default:
+            return nil
+        }
+    }
+
+    private var createdOrUpdatedChange: SessionListChange? {
+        guard let info = rawProperties?["info"]?.dictionaryValue else { return nil }
+        let id = info["id"]?.stringValue ?? sessionID
+        guard let id, !id.isEmpty else { return nil }
+        // v1 sends the whole session (it has `time`); v2's rename projection only id and title.
+        if info["time"] != nil, type != OpencodeEventTypes.sessionUnarchived {
+            return .upsert(sessionID: id, info: info)
+        }
+        if type == OpencodeEventTypes.sessionUpdated, let title = info["title"]?.stringValue,
+           Set(info.keys).isSubset(of: ["id", "sessionID", "title"])
+        {
+            return .patchTitle(sessionID: id, title: title)
+        }
+        return nil
+    }
+
+    /// The directory the event belongs to: the stream's attribution, else the payload's own
+    /// (`info.directory`, v2 `location.directory`, a bare `directory`).
+    var eventDirectory: String? {
+        if let directory { return directory }
+        let properties = rawProperties
+        let candidates = [
+            properties?["info"]?.dictionaryValue?["directory"]?.stringValue,
+            properties?["location"]?.dictionaryValue?["directory"]?.stringValue,
+            properties?["directory"]?.stringValue,
+        ]
+        return candidates.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+    }
+
+    /// The project the event belongs to (`projectID`, `info.projectID`, `location.projectID`).
+    var eventProjectID: String? {
+        if let named = namedProjectID { return named }
+        let properties = rawProperties
+        let candidates = [
+            properties?["info"]?.dictionaryValue?["projectID"]?.stringValue,
+            properties?["location"]?.dictionaryValue?["projectID"]?.stringValue,
+            properties?["location"]?.dictionaryValue?["project"]?.dictionaryValue?["id"]?.stringValue,
+        ]
+        return candidates.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
     }
 
     /// Session removed on the server. v1 carries the id only in `info.id`; v2 sends `sessionID`.

@@ -74,6 +74,15 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
     }
 
     @concurrent
+    private static func readListScope(
+        store: any SessionCacheStore,
+        key: SessionCacheKey
+    ) async -> V2LocationCache.Scope? {
+        guard let record = await store.load(key: key) else { return nil }
+        return SessionCacheCodec.decodeListScope(record.value.payloadJSON)
+    }
+
+    @concurrent
     private static func readWorktreeLayout(
         store: any SessionCacheStore,
         key: SessionCacheKey
@@ -199,6 +208,37 @@ nonisolated final class DefaultSessionCache: SessionCache, @unchecked Sendable {
             queueHomeRecord(worktree: worktree, kind: .projectResolution, payload: payload)
         } catch {
             DiagnosticLog.warning(.session, "encode project resolution failed: \(error.localizedDescription)")
+        }
+    }
+
+    func seedTranscriptFreshness(sessionID: String, worktree: String) async -> Int64? {
+        guard let connectionId = connectionIdProvider() else { return nil }
+        let key = SessionCacheKey(connectionId: connectionId, worktree: worktree, kind: .transcriptFreshness, entryId: sessionID)
+        guard let record = await store.load(key: key) else { return nil }
+        return Int64(record.value.payloadJSON)
+    }
+
+    func rememberTranscriptFreshness(sessionID: String, worktree: String, updatedAtEpochMs: Int64) async {
+        guard let connectionId = connectionIdProvider() else { return }
+        let key = SessionCacheKey(connectionId: connectionId, worktree: worktree, kind: .transcriptFreshness, entryId: sessionID)
+        await store.commit(
+            key: key,
+            value: SessionCacheValue(payloadJSON: String(updatedAtEpochMs), schemaVersion: SessionCacheCodec.schemaVersion),
+            meta: SessionCacheCommitMeta(syncedAtEpochMs: clock())
+        )
+    }
+
+    func seedListScope(worktree: String) async -> V2LocationCache.Scope? {
+        guard let connectionId = connectionIdProvider() else { return nil }
+        let key = SessionCacheKey(connectionId: connectionId, worktree: worktree, kind: .listScope)
+        return await Self.readListScope(store: store, key: key)
+    }
+
+    func rememberListScope(worktree: String, scope: V2LocationCache.Scope) {
+        do {
+            queueHomeRecord(worktree: worktree, kind: .listScope, payload: try SessionCacheCodec.encodeListScope(scope))
+        } catch {
+            DiagnosticLog.warning(.session, "encode list scope failed: \(error.localizedDescription)")
         }
     }
 

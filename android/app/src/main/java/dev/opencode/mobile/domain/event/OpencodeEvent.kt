@@ -9,6 +9,16 @@ data class OpencodeEvent(
     val sessionId: String? = null,
     val rawProperties: JsonObject? = null,
     val id: String? = null,
+    /**
+     * The directory the event belongs to, filled by the event layer: the v1 `/global/event`
+     * envelope's `directory`, the lease's own directory for v1 `/event?directory=`, and the
+     * envelope `location` on v2. Null when the frame names none.
+     */
+    val directory: String? = null,
+    /** v2: the project the event belongs to, when the envelope or payload names one. */
+    val projectId: String? = null,
+    /** Lease key of the stream that delivered the event (`api/event`, `event:<dir>`); null when synthetic. */
+    val sourceTarget: String? = null,
 ) {
     val triggersMessageRefresh: Boolean
         get() =

@@ -5,6 +5,7 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.message.AttachmentPreviewCache
 import dev.opencode.mobile.domain.message.BlockDecorationCache
 import dev.opencode.mobile.domain.message.DisplayMessage
@@ -40,11 +41,11 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatStepRail
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlock
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineRegionState
-import dev.opencode.mobile.ui.sessionchat.SteerRunTracker
-import dev.opencode.mobile.ui.sessionchat.TimelineChangeNotices
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineState
 import dev.opencode.mobile.ui.sessionchat.SessionChatUiState
+import dev.opencode.mobile.ui.sessionchat.SteerRunTracker
 import dev.opencode.mobile.ui.sessionchat.TimelineApply
+import dev.opencode.mobile.ui.sessionchat.TimelineChangeNotices
 import dev.opencode.mobile.ui.sessionchat.TimelineDisplayOrder
 import dev.opencode.mobile.ui.sessionchat.TimelineFrame
 import dev.opencode.mobile.ui.sessionchat.TimelineProjector
@@ -738,6 +739,7 @@ class SessionChatTimeline(
                                     source = "display-pipeline",
                                     messagesFromCache = update.isFromCache,
                                     hasOlder = update.hasOlder,
+                                    contentFromCache = update.contentFromCache,
                                 )
                             }
                         }
@@ -755,6 +757,7 @@ class SessionChatTimeline(
         messagesFromCache: Boolean = false,
         hasOlder: Boolean? = null,
         onPublished: (() -> Unit)? = null,
+        contentFromCache: Boolean = messagesFromCache,
     ) {
         if (!isCurrentBinding(sourceSessionId, sourceWorktree)) return
         logI(
@@ -772,6 +775,7 @@ class SessionChatTimeline(
                 messagesFromCache = messagesFromCache,
                 hasOlder = hasOlder,
                 onPublished = onPublished,
+                contentFromCache = contentFromCache,
             )
         if (fromQuietRefresh && onPublished == null) {
             // Live frames are visual snapshots: keep only the latest.
@@ -817,6 +821,8 @@ class SessionChatTimeline(
         val messagesFromCache: Boolean,
         val hasOlder: Boolean?,
         val onPublished: (() -> Unit)?,
+        /** Where the rows came from (cache seed or REST), whatever the sync state is now. */
+        val contentFromCache: Boolean,
     )
 
     private suspend fun publishDisplayMessages(pending: PendingDisplayApply) {
@@ -948,6 +954,10 @@ class SessionChatTimeline(
                         null
                     },
             )
+        }
+        if (resolvedTimeline == SessionChatTimelineState.Ready || resolvedTimeline == SessionChatTimelineState.Empty) {
+            // The first frame the screen paints, not the one MessageSync emitted (sync timing).
+            ResumeTiming.markTranscriptFrame(System.currentTimeMillis(), if (pending.contentFromCache) "cache" else "rest")
         }
         clearOptimisticIfReconciled()
         onPublished?.invoke()

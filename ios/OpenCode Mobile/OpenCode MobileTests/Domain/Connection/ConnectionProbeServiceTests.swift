@@ -55,7 +55,10 @@ struct ConnectionProbeServiceTests {
         let detected = try await service.probe(connection: sampleConnection)
 
         #expect(detected == .v1)
-        #expect(Set(requestedPaths) == ["/global/health", "/api/info", "/api/health"])
+        // #1263: a healthy global endpoint is decisive; the other probes may be cancelled
+        // before they are even sent.
+        #expect(requestedPaths.contains("/global/health"))
+        #expect(Set(requestedPaths).isSubset(of: ["/global/health", "/api/info", "/api/health"]))
     }
 
     @Test func probe_detectsV2FromApiInfoPidWhenGlobalMissing() async throws {
@@ -68,7 +71,9 @@ struct ConnectionProbeServiceTests {
         let detected = try await service.probe(connection: sampleConnection)
 
         #expect(detected == .v2)
-        #expect(Set(requestedPaths) == ["/global/health", "/api/info", "/api/health"])
+        // #1263: v2 is decisive from /api/info once global answered; /api/health may be cancelled unsent.
+        #expect(Set(["/global/health", "/api/info"]).isSubset(of: Set(requestedPaths)))
+        #expect(Set(requestedPaths).isSubset(of: ["/global/health", "/api/info", "/api/health"]))
     }
 
     @Test func probe_prefersV1WhenBothHealthEndpointsExist() async throws {
@@ -81,7 +86,8 @@ struct ConnectionProbeServiceTests {
         let detected = try await service.probe(connection: sampleConnection)
 
         #expect(detected == .v1)
-        #expect(Set(requestedPaths) == ["/global/health", "/api/info", "/api/health"])
+        // #1263: a healthy global endpoint is decisive, so detection need not wait for the rest.
+        #expect(requestedPaths.contains("/global/health"))
     }
 
     @Test func probe_failsWhenNeitherHealthEndpointIsUsable() async {
@@ -132,7 +138,9 @@ struct ConnectionProbeServiceTests {
         let detected = try await service.probe(connection: sampleConnection)
 
         #expect(detected == .v2)
-        #expect(Set(requestedPaths) == ["/global/health", "/api/info", "/api/health"])
+        // #1263: v2 is decisive from /api/info once global answered; /api/health may be cancelled unsent.
+        #expect(Set(["/global/health", "/api/info"]).isSubset(of: Set(requestedPaths)))
+        #expect(Set(requestedPaths).isSubset(of: ["/global/health", "/api/info", "/api/health"]))
     }
 
     @Test func probe_detectsV2FromApiHealthWhenInfoIsMissing() async throws {

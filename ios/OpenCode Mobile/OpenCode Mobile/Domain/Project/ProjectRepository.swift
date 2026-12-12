@@ -18,15 +18,23 @@ struct DefaultProjectRepository: ProjectRepository, Sendable {
     private let api: ProjectsAPIClient
     private let adapter: ProjectDomainAdapter
     private let activeConnectionManager: ActiveConnectionManager?
+    /// v2 locations shared with the session list (#1263), so project resolution sends no
+    /// `GET /api/location` the list already made. Nil reads the server every time.
+    private let locations: V2LocationCache?
+    private let connectionIdentity: @Sendable () -> String
 
     init(
         api: ProjectsAPIClient,
         adapter: ProjectDomainAdapter,
-        activeConnectionManager: ActiveConnectionManager? = nil
+        activeConnectionManager: ActiveConnectionManager? = nil,
+        locations: V2LocationCache? = nil,
+        connectionIdentity: @escaping @Sendable () -> String = { "" }
     ) {
         self.api = api
         self.adapter = adapter
         self.activeConnectionManager = activeConnectionManager
+        self.locations = locations
+        self.connectionIdentity = connectionIdentity
     }
 
     func probeServer() async throws {
@@ -62,7 +70,19 @@ struct DefaultProjectRepository: ProjectRepository, Sendable {
     func getCurrentProject(directory: String?) async throws -> Project {
         try await run {
             if await activeConnectionManager?.currentProtocolOrProbe() == .v2 {
-                return adapter.project(from: try await api.getCurrentProjectV2(directory: directory))
+                guard let locations, let directory else {
+                    return adapter.project(from: try await api.getCurrentProjectV2(directory: directory))
+                }
+                let api = api
+                let location: V2LocationInfoDTO
+                do {
+                    location = try await locations.location(connection: connectionIdentity(), directory: directory) {
+                        try await api.locationV2(directory: directory)
+                    }
+                } catch is V2LocationCache.LocationUnavailable {
+                    throw ProjectsAPIError.invalidResponse
+                }
+                return adapter.project(from: try ProjectsAPIClient.currentProject(from: location))
             }
             return adapter.project(from: try await api.getCurrentProject(directory: directory))
         }

@@ -33,6 +33,21 @@ for the apps, and a web UI to arm scenarios and watch traffic.
   --model-port <n>      Fake model (default 4501, 127.0.0.1)
   --state-dir <path>    Data, config and project dirs (default $TMPDIR/opencode-mobile-harness)
   --fresh               Re-seed the throwaway project on start
+  --projects <n>        Seed n projects (acme-invoices first, then acme-ledger, ...),
+                        each its own git repo with sessions; v1 apps open n+1 streams
+  --sessions-per-project <n>  Sessions seeded per project with --projects (default 3;
+                        the first gets one completed turn)
+
+Startup faults (kept across Run and /harness/fault/clear; drop them with
+POST /harness/fault/clear {"baseline":true}):
+  --latency-ms <n>      Delay before every app request (REST and SSE)
+  --rest-latency-ms <n> Delay before REST requests only
+  --sse-latency-ms <n>  Delay before event-stream requests only
+  --sse-first-frame-delay-ms <n>  Hold an event stream's data (headers go out at once)
+  --sse-first-frame-match <m>     Only streams matching m get the hold (default: all)
+  --stall-match <m>     Stall only streams matching m (no data reaches the app)
+  A match is a substring of the decoded path + query (and x-opencode-directory),
+  e.g. "acme-ledger", "/api/event", "/global/event", or "re:<regex>".
 
 Apps connect to:
   iOS Simulator     http://127.0.0.1:<app-port>
@@ -59,6 +74,9 @@ function parseArgs(argv) {
     modelPort: 4501,
     stateDir: path.join(os.tmpdir(), "opencode-mobile-harness"),
     fresh: false,
+    projects: null,
+    sessionsPerProject: 3,
+    faults: {},
   };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
@@ -74,6 +92,14 @@ function parseArgs(argv) {
     else if (flag === "--model-port") args.modelPort = Number(next());
     else if (flag === "--state-dir") args.stateDir = path.resolve(next());
     else if (flag === "--fresh") args.fresh = true;
+    else if (flag === "--projects") args.projects = Math.max(1, Number(next()) || 1);
+    else if (flag === "--sessions-per-project") args.sessionsPerProject = Math.max(0, Number(next()) || 0);
+    else if (flag === "--latency-ms") args.faults.latencyMs = Number(next());
+    else if (flag === "--rest-latency-ms") args.faults.restLatencyMs = Number(next());
+    else if (flag === "--sse-latency-ms") args.faults.sseLatencyMs = Number(next());
+    else if (flag === "--sse-first-frame-delay-ms") args.faults.sseFirstFrameDelayMs = Number(next());
+    else if (flag === "--sse-first-frame-match") args.faults.sseFirstFrameMatch = next();
+    else if (flag === "--stall-match") args.faults.stallMatch = next();
     else throw new Error(`Unknown flag ${flag}`);
   }
   if (!["v1", "v2"].includes(args.protocol)) throw new Error("--protocol must be v1 or v2");
@@ -126,7 +152,8 @@ const model = createModel({
     harnessURL: `http://127.0.0.1:${args.uiPort}`,
   }),
 });
-const proxy = createProxy({ emit, getUpstream: () => (server.state()?.status === "ready" ? server.state() : null) });
+const proxy = createProxy({ emit, baseline: args.faults, getUpstream: () => (server.state()?.status === "ready" ? server.state() : null) });
+proxy.clearFaults();
 const client = createClient({ getServer, password, emit });
 
 // ---- automation: "another client" steps attached to a Run ----
@@ -348,9 +375,37 @@ async function startServer(protocol, fresh) {
     v2Repo: args.v2Repo,
     v2Bin: args.v2Bin,
     freshProject: fresh,
+    projectCount: args.projects ?? 1,
   });
   client.startObservers();
+  if (args.projects) {
+    try {
+      await seedProjectSessions(state);
+    } catch (error) {
+      console.error(`seeding project sessions failed: ${error.message}`);
+      emit("automation.error", { step: { do: "seedProjectSessions" }, error: error.message });
+    }
+  }
   return state;
+}
+
+// --projects: top every project up to --sessions-per-project top-level sessions.
+// Sessions persist in the protocol's data dir, so a restart only fills gaps.
+async function seedProjectSessions(state) {
+  for (const directory of state.projects) {
+    const name = path.basename(directory);
+    const list = await client.actions.listSessions({ directory });
+    const existing = (Array.isArray(list) ? list : list?.items ?? []).filter((x) => !x.parentID).length;
+    for (let i = existing + 1; i <= args.sessionsPerProject; i += 1) {
+      const session = await client.actions.createSession({ title: `${name} session ${i}`, directory });
+      if (i === 1 && session?.id) {
+        await client.actions.prompt({ sessionID: session.id, text: `Seed turn for ${name}`, directory });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await client.actions.waitIdle({ sessionID: session.id, timeoutMs: 20000 });
+      }
+    }
+    emit("harness.project", { seeded: name, sessions: Math.max(existing, args.sessionsPerProject) });
+  }
 }
 
 function fullState() {
@@ -423,14 +478,24 @@ const routes = {
   "POST /harness/project/reset": () => resetProjectFiles(),
   "POST /harness/fault": (body) => proxy.setFaults(body),
   "POST /harness/fault/drop": () => proxy.dropStreams(),
-  "POST /harness/fault/clear": () => proxy.clearFaults(),
+  "POST /harness/fault/clear": (body) => proxy.clearFaults({ baseline: Boolean(body.baseline) }),
   "POST /harness/action": async (body) => {
     const fn = client.actions[body.name];
     if (!fn) throw new Error(`unknown action ${body.name}`);
     return fn(body);
   },
   "GET /harness/state": () => fullState(),
-  "GET /harness/history": () => history,
+  // ?include=requests wraps the events with the request summary: {events, requests}.
+  "GET /harness/history": (_, url) => (url.searchParams.get("include") === "requests" ? { events: history, requests: proxy.requests() } : history),
+  // App requests by route class since the last reset; ?full=1 lists every request.
+  "GET /harness/history/requests": (_, url) => proxy.requests({ full: ["1", "true"].includes(url.searchParams.get("full")) }),
+  // Resets request counters and timestamps; {"events":true} also clears the event history.
+  "POST /harness/history/reset": (body) => {
+    if (body.events) history.length = 0;
+    const result = proxy.resetRequests();
+    emit("harness.requests.reset", result);
+    return result;
+  },
 };
 
 const ui = http.createServer(async (req, res) => {
@@ -467,7 +532,7 @@ const ui = http.createServer(async (req, res) => {
     return;
   }
   try {
-    const result = await handler(req.method === "POST" ? await readJson(req) : {});
+    const result = await handler(req.method === "POST" ? await readJson(req) : {}, url);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify(result ?? { ok: true }));
   } catch (error) {
@@ -493,6 +558,7 @@ console.log(`State dir       ${args.stateDir}`);
 try {
   const state = await startServer(args.protocol, args.fresh);
   console.log(`opencode ${state.protocol} ready (pid ${state.pid}), project ${state.project}`);
+  if (args.projects) console.log(`Projects        ${state.projects.map((p) => path.basename(p)).join(", ")}`);
 } catch (error) {
   console.error(`opencode failed to start: ${error.message}`);
 }

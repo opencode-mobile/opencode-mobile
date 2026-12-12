@@ -1,6 +1,9 @@
 package dev.opencode.mobile.domain.event
 
+import dev.opencode.mobile.domain.connection.ServerProtocol
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,50 +18,72 @@ class WorldSignalsTest {
     }
 
     @Test
-    fun canCatchUp_requiresActiveFullyLiveLeases() {
-        val connected =
-            LiveConnectionSnapshot(
-                connectionState = EventStreamConnectionState.Connected,
-                requiredTargets = listOf("api/event"),
-                liveTargets = listOf("api/event"),
-            )
+    fun canAttemptRest_neverWaitsForLeases_butStopsWhenStoppedPathLostOrAuthFailed() {
         val connecting =
             LiveConnectionSnapshot(
                 connectionState = EventStreamConnectionState.Connecting,
                 requiredTargets = listOf("api/event"),
                 liveTargets = emptyList(),
             )
-        val reconnecting =
-            LiveConnectionSnapshot(
-                connectionState = EventStreamConnectionState.Reconnecting,
-                requiredTargets = listOf("api/event"),
-                liveTargets = emptyList(),
-            )
-        val connectedWithoutLeases =
-            LiveConnectionSnapshot(connectionState = EventStreamConnectionState.Connected)
         val partialV1 =
             LiveConnectionSnapshot(
-                connectionState = EventStreamConnectionState.Connected,
+                connectionState = EventStreamConnectionState.Connecting,
                 requiredTargets = listOf("global/event", "event:/repo"),
                 liveTargets = listOf("global/event"),
             )
-        val fullyLiveV1 =
-            LiveConnectionSnapshot(
-                connectionState = EventStreamConnectionState.Connected,
-                requiredTargets = listOf("global/event", "event:/repo"),
-                liveTargets = listOf("global/event", "event:/repo"),
-            )
+        val authFailed = LiveConnectionSnapshot(connectionState = EventStreamConnectionState.AuthFailed)
 
-        assertFalse(canCatchUp(StreamOccupancy.Stopped, connected))
-        assertFalse(canCatchUp(StreamOccupancy.Grace, connected))
-        assertFalse(canCatchUp(StreamOccupancy.Active, connecting))
-        assertFalse(canCatchUp(StreamOccupancy.Active, reconnecting))
-        assertFalse(canCatchUp(StreamOccupancy.Active, connectedWithoutLeases))
-        assertFalse(canCatchUp(StreamOccupancy.Active, partialV1))
+        assertTrue(canAttemptRest(StreamOccupancy.Active, connecting))
+        assertTrue(canAttemptRest(StreamOccupancy.Active, partialV1))
+        assertTrue(canAttemptRest(StreamOccupancy.Grace, connecting))
+        assertTrue(canAttemptRest(StreamOccupancy.Active, LiveConnectionSnapshot()))
+        assertFalse(canAttemptRest(StreamOccupancy.Stopped, connecting))
+        assertFalse(canAttemptRest(StreamOccupancy.Active, connecting, pathReady = false))
+        assertFalse(canAttemptRest(StreamOccupancy.Active, authFailed))
         assertFalse(partialV1.isFullyLive())
-        assertTrue(connected.isFullyLive())
-        assertTrue(fullyLiveV1.isFullyLive())
-        assertTrue(canCatchUp(StreamOccupancy.Active, connected))
-        assertTrue(canCatchUp(StreamOccupancy.Active, fullyLiveV1))
+    }
+
+    @Test
+    fun coveringTarget_v1UsesTheDirectoryLeaseAndFallsBackToGlobal() {
+        val v1 =
+            LiveConnectionSnapshot(
+                config =
+                    LiveConnectionConfig(
+                        profileId = "p",
+                        connectionIdentity = "c",
+                        protocol = ServerProtocol.V1,
+                        directories = listOf("/repo", "/other/"),
+                    ),
+                requiredTargets = listOf("global/event", "event:/repo", "event:/other/"),
+                liveTargets = listOf("global/event", "event:/other/"),
+            )
+        assertEquals("event:/repo", v1.coveringTarget("/repo"))
+        assertEquals("event:/other/", v1.coveringTarget("/other"))
+        assertEquals("global/event", v1.coveringTarget("/repo/.worktrees/feature"))
+        assertFalse(v1.isCovered("/repo"))
+        assertTrue(v1.isCovered("/other"))
+        assertTrue(v1.isCovered("/elsewhere"))
+    }
+
+    @Test
+    fun coveringTarget_v2IsTheOneStream() {
+        val v2 =
+            LiveConnectionSnapshot(
+                config =
+                    LiveConnectionConfig(
+                        profileId = "p",
+                        connectionIdentity = "c",
+                        protocol = ServerProtocol.V2,
+                        directories = listOf("/repo"),
+                    ),
+                requiredTargets = listOf("api/event"),
+                liveTargets = listOf("api/event"),
+            )
+        assertEquals("api/event", v2.coveringTarget("/repo"))
+        assertEquals("api/event", v2.coveringTarget("/anything"))
+        assertTrue(v2.isCovered("/anything"))
+        // Without a config the required targets stand in for it.
+        assertEquals("api/event", LiveConnectionSnapshot(requiredTargets = listOf("api/event")).coveringTarget("/x"))
+        assertNull(LiveConnectionSnapshot().coveringTarget("/x"))
     }
 }

@@ -80,15 +80,18 @@ struct V1MessageRemote: MessageRemote, Sendable {
 struct V2MessageRemote: MessageRemote, Sendable {
     private let api: any MessagesAPI
     private let adapter: MessageDomainAdapter
+    /// The inbox read with a two-step open's first frame, reused once by its authoritative tail.
+    private let firstFrameInbox: FirstFrameInbox
 
-    init(api: any MessagesAPI, adapter: MessageDomainAdapter) {
+    init(api: any MessagesAPI, adapter: MessageDomainAdapter, firstFrameInbox: FirstFrameInbox = FirstFrameInbox()) {
         self.api = api
         self.adapter = adapter
+        self.firstFrameInbox = firstFrameInbox
     }
 
     func listMessages(sessionID: String, directory: String?) async throws -> [Message] {
         let messages = adapter.messages(fromV2: try await api.listMessagesV2(sessionID: sessionID, directory: directory))
-        return await mergeInboxOrUnchanged(sessionID: sessionID, messages: messages)
+        return merge(messages, inbox: await inboxOrNil(sessionID: sessionID))
     }
 
     func listMessagePage(
@@ -106,6 +109,11 @@ struct V2MessageRemote: MessageRemote, Sendable {
             order = nil
             cursor = olderCursor
         }
+        // The tail's inbox read runs next to the page read, not after it. A two-step open reads
+        // the inbox with its first frame only; the full tail right after reuses that answer.
+        let isFirstFrame = query == .newest(limit: MessageHistoryPaging.firstFrameLimit)
+        let reused = query.isTail && !isFirstFrame ? firstFrameInbox.take(sessionID: sessionID) : nil
+        async let inbox = query.isTail && reused == nil ? inboxOrNil(sessionID: sessionID) : reused
         let (dtos, nextCursor) = try await api.listMessagesV2Page(
             sessionID: sessionID,
             directory: directory,
@@ -114,21 +122,31 @@ struct V2MessageRemote: MessageRemote, Sendable {
             cursor: cursor
         )
         let messages = adapter.messages(fromV2: Array(dtos.reversed()))
+        let pending = await inbox
+        if isFirstFrame, let pending {
+            firstFrameInbox.store(pending, sessionID: sessionID)
+        }
         return MessageHistoryPage(
             // desc / cursor-desc pages are newest-first. Reverse exactly once.
-            messages: query.isTail ? await mergeInboxOrUnchanged(sessionID: sessionID, messages: messages) : messages,
+            messages: query.isTail ? merge(messages, inbox: pending) : messages,
             olderCursor: nextCursor,
             hasOlder: nextCursor != nil
         )
     }
 
-    private func mergeInboxOrUnchanged(sessionID: String, messages: [Message]) async -> [Message] {
+    /// The session's inbox, or nil when it could not be read (the transcript still shows).
+    private func inboxOrNil(sessionID: String) async -> [V2InboxItemDTO]? {
         do {
-            return adapter.mergeInbox(messages: messages, inbox: try await api.listInboxV2(sessionID: sessionID))
+            return try await api.listInboxV2(sessionID: sessionID)
         } catch {
             DiagnosticLog.warning(.chat, "inbox merge failed session=\(sessionID) error=\(error.localizedDescription)")
-            return messages
+            return nil
         }
+    }
+
+    private func merge(_ messages: [Message], inbox: [V2InboxItemDTO]?) -> [Message] {
+        guard let inbox else { return messages }
+        return adapter.mergeInbox(messages: messages, inbox: inbox)
     }
 
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory: String?) async throws {
@@ -206,5 +224,41 @@ struct ProtocolSelectedMessageRemote: MessageRemote, Sendable {
 
     func getMessage(sessionID: String, messageID: String, directory: String?) async throws -> Message {
         try await selected().getMessage(sessionID: sessionID, messageID: messageID, directory: directory)
+    }
+}
+
+/// One-shot hand-off of a session's inbox from a two-step open's first frame to the full tail
+/// read right after it (#1263), so an uncached v2 open reads the inbox once. Unused for longer
+/// than ``maxAgeMs`` it is dropped; ``invalidate(sessionID:)`` drops it at once. Inbox events
+/// during the open still apply live on top of the tail.
+nonisolated final class FirstFrameInbox: @unchecked Sendable {
+    static let maxAgeMs: Int64 = 5_000
+
+    private let lock = NSLock()
+    private let nowMs: @Sendable () -> Int64
+    private var stored: [String: (items: [V2InboxItemDTO], atMs: Int64)] = [:]
+
+    init(nowMs: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) }) {
+        self.nowMs = nowMs
+    }
+
+    func store(_ items: [V2InboxItemDTO], sessionID: String) {
+        let now = nowMs()
+        lock.withLock {
+            stored = stored.filter { now - $0.value.atMs < Self.maxAgeMs }
+            stored[sessionID] = (items, now)
+        }
+    }
+
+    func take(sessionID: String) -> [V2InboxItemDTO]? {
+        let now = nowMs()
+        return lock.withLock {
+            guard let entry = stored.removeValue(forKey: sessionID), now - entry.atMs < Self.maxAgeMs else { return nil }
+            return entry.items
+        }
+    }
+
+    func invalidate(sessionID: String) {
+        lock.withLock { _ = stored.removeValue(forKey: sessionID) }
     }
 }

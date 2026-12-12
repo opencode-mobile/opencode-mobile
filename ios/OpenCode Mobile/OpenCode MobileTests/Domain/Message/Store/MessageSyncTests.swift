@@ -189,11 +189,11 @@ struct MessageSyncTests {
         eventStream.setConnectionState(.connected)
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: "ses-1", rawProperties: nil))
+        // #1263: the reconnect keeps the key Fresh and confirms it quietly; while that read
+        // fails the frame stays and the catch-up chrome shows.
         let kept = await waitUntil {
-            if case .recovering = sync.syncHealth(sessionID: "ses-1", directory: "/repo") {
-                return true
-            }
-            return false
+            let health = sync.syncHealth(sessionID: "ses-1", directory: "/repo")
+            return !health.isHealthy && health.showsCatchUpChrome
         }
         #expect(kept)
         #expect(collector.latest()?.first?.text == "Hello")
@@ -2746,7 +2746,7 @@ private final class DisplayMessageCollector: @unchecked Sendable {
 
     func collect(_ stream: AsyncStream<DisplayMessageListUpdate>) async {
         for await update in stream {
-            if case .messages(let messages, _) = update {
+            if case .messages(let messages, _, _) = update {
                 emissions.append(messages)
             }
         }

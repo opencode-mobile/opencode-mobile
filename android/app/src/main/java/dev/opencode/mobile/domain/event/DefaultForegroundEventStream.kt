@@ -614,7 +614,7 @@ class DefaultForegroundEventStream
                                                     SseFirstFrameResult.Subsequent -> Unit
                                                 }
                                             }
-                                            publishDataLine(dataLine, generation)
+                                            publishDataLine(dataLine, generation, target)
                                         }
                                     attemptOutcome.complete(attempt.terminalOutcome(outcome))
                                 } catch (cancelled: CancellationException) {
@@ -807,9 +807,19 @@ class DefaultForegroundEventStream
         private suspend fun publishDataLine(
             dataLine: String,
             generation: Long,
+            target: SseSubscribeTargets.Target,
         ) {
             if (generation != streamGeneration.get()) return
-            val result = eventIngress.accept(dataLine)
+            val accepted = eventIngress.accept(dataLine)
+            // The lease names where its events came from: v1 `/event?directory=` frames carry no
+            // directory of their own, and the coordinator scopes resyncs to the delivering lease.
+            val result =
+                accepted.copy(
+                    toEmit =
+                        accepted.toEmit.map { event ->
+                            event.copy(directory = event.directory ?: target.directory, sourceTarget = target.key)
+                        },
+                )
             if (result.parsed.isEmpty()) {
                 if (result.parseFailed) {
                     diagnosticLogger.warning(
@@ -879,6 +889,8 @@ class DefaultForegroundEventStream
             val publishReconnect: Boolean,
             val snapshot: LiveConnectionSnapshot,
             val recovered: Boolean = false,
+            /** No lease of this occupancy had been fully connected before. */
+            val firstConnect: Boolean = false,
         )
 
         private fun refreshOverallState(generation: Long) {
@@ -889,7 +901,11 @@ class DefaultForegroundEventStream
             setConnectionState(decision.connectionState, decision.generation)
             _snapshot.value = decision.snapshot
             if (decision.publishReconnect) {
-                diagnosticLogger.info(DiagnosticLogArea.Sse, "foreground SSE stream reconnected")
+                // A first connect is no reconnect: say which (sync timing reads these lines).
+                diagnosticLogger.info(
+                    DiagnosticLogArea.Sse,
+                    if (decision.firstConnect) "foreground SSE stream connected" else "foreground SSE stream reconnected",
+                )
                 scope.launch {
                     emitIfCurrent(OpencodeEvent(type = "stream.reconnected"), decision.generation)
                 }
@@ -1029,6 +1045,7 @@ class DefaultForegroundEventStream
                 publishReconnect = decided.publishReconnect,
                 snapshot = buildSnapshotLocked(connectionState),
                 recovered = decided.publishReconnect && (wasFullyConnected || protocolUnverified.get()),
+                firstConnect = !wasFullyConnected,
             )
         }
 
@@ -1071,6 +1088,11 @@ class DefaultForegroundEventStream
                 liveTargets = live,
             )
         }
+
+        override fun lastFrameAtMs(target: String): Long? =
+            synchronized(leaseLock) {
+                leases[target]?.takeIf { it.live.get() }?.lastActivityMs?.get()
+            }
 
         private fun stillCurrent(generation: Long): Boolean =
             synchronized(stateLock) {

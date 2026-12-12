@@ -3,21 +3,22 @@ import Foundation
 /// Scene-level world adapter: lifecycle, path, and profile edges.
 /// Starts and stops `ForegroundEventStream`. Does not call feature REST.
 nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
-    nonisolated static let stopGraceMs = 5_000
-    nonisolated static let inactiveGraceMs = 2_000
+    /// `STOP_GRACE_MS`: the stream stays up this long after the app leaves the screen, held by a
+    /// background task assertion. Same on Android.
+    nonisolated static let stopGraceMs = 20_000
 
     private let stream: any ForegroundEventStream
     private let deviceNetworkPath: any DeviceNetworkPath
     private let hasActiveConnection: @Sendable () -> Bool
     private let activeConnectionManager: ActiveConnectionManager?
     private let stopGrace: Duration
-    private let inactiveGrace: Duration
+    private let backgroundExecution: any BackgroundExecution
+    private let timing: ResumeTiming
     private let lock = NSLock()
     private var continuations: [UUID: AsyncStream<WorldSignal>.Continuation] = [:]
     private var buffer: [WorldSignal] = []
     private let bufferLimit = 32
     private var stopTask: Task<Void, Never>?
-    private var inactiveTask: Task<Void, Never>?
     private var registered = false
     private var _occupancy: StreamOccupancy = .active
     private var occupancyContinuations: [UUID: AsyncStream<StreamOccupancy>.Continuation] = [:]
@@ -28,14 +29,16 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         hasActiveConnection: @escaping @Sendable () -> Bool,
         activeConnectionManager: ActiveConnectionManager? = nil,
         stopGrace: Duration = .milliseconds(stopGraceMs),
-        inactiveGrace: Duration = .milliseconds(inactiveGraceMs)
+        backgroundExecution: any BackgroundExecution = NoBackgroundExecution(),
+        timing: ResumeTiming = .shared
     ) {
+        self.timing = timing
         self.stream = stream
         self.deviceNetworkPath = deviceNetworkPath
         self.hasActiveConnection = hasActiveConnection
         self.activeConnectionManager = activeConnectionManager
         self.stopGrace = stopGrace
-        self.inactiveGrace = inactiveGrace
+        self.backgroundExecution = backgroundExecution
     }
 
     func register() {
@@ -72,8 +75,7 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
 
     func onForeground() {
         lock.lock()
-        inactiveTask?.cancel()
-        inactiveTask = nil
+        let previous = _occupancy
         stopTask?.cancel()
         stopTask = nil
         _occupancy = .active
@@ -83,21 +85,35 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
             continuation.yield(.active)
         }
         wakeReconnect()
-        ResumeTiming.shared.begin()
+        // Launch delivers Foreground twice (entering Home, then the scene going active): a
+        // Foreground while already active opens no second window.
+        let first = !hasForegrounded()
+        if first || previous != .active {
+            timing.begin(Self.timingWindow(resumingFrom: previous, firstForeground: first))
+        }
         emit(.foreground)
         startIfConnected(reason: "foreground")
     }
 
-    func onInactive() {
-        lock.lock()
-        inactiveTask?.cancel()
-        let grace = inactiveGrace
-        inactiveTask = Task { [weak self] in
-            try? await Task.sleep(for: grace)
-            guard !Task.isCancelled else { return }
-            self?.onBackground()
+    /// Control Center, the notification shade or a system alert: the app is still on screen,
+    /// so the stream and occupancy stay as they are. Only `background` starts the stop grace.
+    func onInactive() {}
+
+    private var foregrounded = false
+
+    private func hasForegrounded() -> Bool {
+        lock.withLock {
+            defer { foregrounded = true }
+            return foregrounded
         }
-        lock.unlock()
+    }
+
+    static func timingWindow(resumingFrom occupancy: StreamOccupancy, firstForeground: Bool) -> ResumeTiming.Window {
+        if firstForeground { return .coldStart }
+        switch occupancy {
+        case .active, .grace: return .resumeGrace
+        case .stopped: return .resumeStopped
+        }
     }
 
     private func startIfConnected(reason: String) {
@@ -109,20 +125,31 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         }
     }
 
+    /// Starts the stop grace: the stream stays up (REST allowed) for ``stopGraceMs`` under a
+    /// background task assertion. When the system takes the time back first, the stream stops
+    /// cleanly at once.
     func onBackground() {
         lock.lock()
-        inactiveTask?.cancel()
-        inactiveTask = nil
         stopTask?.cancel()
         _occupancy = .grace
         let occupancySubscribers = Array(occupancyContinuations.values)
         let grace = stopGrace
+        let execution = backgroundExecution
         stopTask = Task { [weak self] in
+            let assertion = BackgroundAssertion(execution: execution)
+            assertion.set(await execution.begin(name: "opencode-sse-grace") { [weak self] in
+                Task {
+                    await self?.stopForExpiredGrace()
+                    await assertion.end()
+                }
+            })
             try? await Task.sleep(for: grace)
-            guard !Task.isCancelled else { return }
-            self?.setOccupancy(.stopped)
-            self?.emit(.backgroundStop)
-            await self?.stream.stop()
+            if !Task.isCancelled {
+                self?.setOccupancy(.stopped)
+                self?.emit(.backgroundStop)
+                await self?.stream.stop()
+            }
+            await assertion.end()
         }
         lock.unlock()
         for continuation in occupancySubscribers {
@@ -131,10 +158,15 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         emit(.background)
     }
 
+    /// The background time ran out before the grace did.
+    private func stopForExpiredGrace() async {
+        guard occupancy == .grace else { return }
+        DiagnosticLog.info(.sse, "background time expired; stopping stream")
+        await onBackgroundStop()
+    }
+
     func onBackgroundStop() async {
         lock.lock()
-        inactiveTask?.cancel()
-        inactiveTask = nil
         stopTask?.cancel()
         stopTask = nil
         lock.unlock()

@@ -12,6 +12,9 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
     private let connection: any LiveConnection
     private let connectionEpoch: @Sendable () -> UInt64
     private let invalidationAckTimeoutMs: Int
+    private let capabilities: @Sendable () -> ServerCapabilities
+    /// Busy sessions of a directory on every published snapshot (transcript prefetch ranking).
+    private let onActivity: @Sendable (String, Set<String>) -> Void
     private let activeDirectories = ActiveDirectorySet()
     private let optimistic = OptimisticActivityTable()
     private let mutationBus = ActivityMutationBus()
@@ -26,9 +29,13 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
         sessionCache: any SessionCache = NoOpSessionCache.shared,
         clock: any SyncClock = SystemSyncClock(),
         invalidationAckTimeoutMs: Int = LiveStoreRefreshPolicy.invalidationAckTimeoutMs,
-        connectionEpoch: @escaping @Sendable () -> UInt64 = { 0 }
+        connectionEpoch: @escaping @Sendable () -> UInt64 = { 0 },
+        capabilities: @escaping @Sendable () -> ServerCapabilities = { .forProtocol(.v1) },
+        onActivity: @escaping @Sendable (String, Set<String>) -> Void = { _, _ in }
     ) {
         self.connectionEpoch = connectionEpoch
+        self.capabilities = capabilities
+        self.onActivity = onActivity
         self.sessionRepository = sessionRepository
         self.eventStream = eventStream
         self.eventAdapter = eventAdapter
@@ -63,9 +70,8 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
         await withTaskGroup(of: Void.self) { group in
             for key in keys {
                 group.addTask {
-                    coordinator.invalidate(key)
                     await awaitWithTimeout(milliseconds: timeoutMs) {
-                        await coordinator.ensureFresh(key)
+                        _ = await coordinator.refresh(key)
                     }
                 }
             }
@@ -119,6 +125,8 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
         let activeDirectories = activeDirectories
         let optimistic = optimistic
         let mutationBus = mutationBus
+        let capabilities = capabilities
+        let onActivity = onActivity
         let observation = SharedLiveObservation<SessionActivitySnapshot> { yield in
             Task.detached {
                 await Self.runActivityLoop(
@@ -135,6 +143,8 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                     activeDirectories: activeDirectories,
                     optimistic: optimistic,
                     mutationBus: mutationBus,
+                    capabilities: capabilities,
+                    onActivity: onActivity,
                     yield: yield
                 )
             }
@@ -157,6 +167,8 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
         activeDirectories: ActiveDirectorySet,
         optimistic: OptimisticActivityTable,
         mutationBus: ActivityMutationBus,
+        capabilities: @escaping @Sendable () -> ServerCapabilities,
+        onActivity: @escaping @Sendable (String, Set<String>) -> Void,
         yield: @escaping @Sendable (SessionActivitySnapshot) -> Void
     ) async {
         activeDirectories.insert(directory)
@@ -197,6 +209,7 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
             guard next != currentBox.snapshot() else { return }
             currentBox.replace(next)
             yield(next)
+            onActivity(directory, Set(next.entries.filter { $0.value.activity.isBusy }.keys))
         }
 
         @Sendable func commitLoaded(_ loaded: [String: SessionActivity], reconcile: Bool) {
@@ -257,7 +270,11 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                     await clock.sleep(milliseconds: SessionActivityPolicy.idleConfirmMs)
                     guard !Task.isCancelled else { return }
                     guard !idleUnconfirmed.isEmpty else { return }
-                    guard canCatchUp(occupancy: worldSignals.occupancy, snapshot: connection.snapshot) else {
+                    // A reconcile poll, so only while the stream covering this directory is live:
+                    // no REST polling while a lease is down.
+                    guard canAttemptRest(occupancy: worldSignals.occupancy, snapshot: connection.snapshot),
+                          connection.snapshot.isCoveredLive(directory: directory)
+                    else {
                         return
                     }
                     reconcileFlag.requestReconcile()
@@ -302,8 +319,10 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
             }
         }
 
-        let registration = syncCoordinator.register(key: key, loader: { try await loadAndCommit() })
-        syncCoordinator.visible(key, true)
+        // Connection-wide statuses (v2): every project's status key starts in one group and
+        // the remote coalesces them into one request.
+        let spec = LoadSpec(group: capabilities().connectionWideSessionStatuses ? Self.statusLoadGroup : nil)
+        let registration = syncCoordinator.register(key: key, spec: spec, loader: { try await loadAndCommit() })
         defer {
             syncCoordinator.visible(key, false)
             syncCoordinator.unregister(registration)
@@ -342,9 +361,11 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
             if !server.isEmpty {
                 serverBox.replace(server, seeded: false, fromCache: true)
                 ResumeTiming.shared.markCachePainted()
+                syncCoordinator.markPainted(key)
             }
         }
         publish()
+        syncCoordinator.visible(key, true)
 
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
@@ -354,7 +375,11 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                     let snapshot = currentBox.snapshot()
                     let hasBusy = snapshot.entries.values.contains { $0.activity.isBusy }
                     guard hasBusy else { continue }
-                    guard canCatchUp(occupancy: worldSignals.occupancy, snapshot: connection.snapshot) else {
+                    // A reconcile poll, so only while the stream covering this directory is live:
+                    // no REST polling while a lease is down.
+                    guard canAttemptRest(occupancy: worldSignals.occupancy, snapshot: connection.snapshot),
+                          connection.snapshot.isCoveredLive(directory: directory)
+                    else {
                         continue
                     }
                     reconcileFlag.requestReconcile()
@@ -385,6 +410,8 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
             group.cancelAll()
         }
     }
+
+    nonisolated static let statusLoadGroup = "session-statuses"
 
     private nonisolated static func loadActivities(
         directory: String,

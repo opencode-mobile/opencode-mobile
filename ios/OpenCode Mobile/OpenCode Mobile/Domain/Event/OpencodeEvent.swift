@@ -5,12 +5,30 @@ nonisolated struct OpencodeEvent: Sendable, Equatable {
     let sessionID: String?
     let rawProperties: [String: AnySendable]?
     let id: String?
+    /// The directory the event belongs to, filled in the event layer: the v1 `/global/event`
+    /// envelope's `directory`, or the lease's own directory for v1 `/event?directory=`. Nil when
+    /// the stream does not say (v2 carries a location in the payload; see `eventDirectory`).
+    let directory: String?
 
-    init(type: String, sessionID: String?, rawProperties: [String: AnySendable]? = nil, id: String? = nil) {
+    init(
+        type: String,
+        sessionID: String?,
+        rawProperties: [String: AnySendable]? = nil,
+        id: String? = nil,
+        directory: String? = nil
+    ) {
         self.type = type
         self.sessionID = sessionID
         self.rawProperties = rawProperties
         self.id = id
+        let trimmed = directory?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.directory = trimmed?.isEmpty == false ? trimmed : nil
+    }
+
+    /// The same event attributed to `directory` when it names none yet.
+    func attributed(to directory: String?) -> OpencodeEvent {
+        guard self.directory == nil, let directory else { return self }
+        return OpencodeEvent(type: type, sessionID: sessionID, rawProperties: rawProperties, id: id, directory: directory)
     }
 
     var triggersMessageRefresh: Bool {

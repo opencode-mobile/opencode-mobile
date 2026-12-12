@@ -5,6 +5,13 @@ nonisolated enum MessageHistoryPaging {
     static let olderPageLimit = 200
     static let splitTurnPageLimit = 20
     static let maxSplitTurnBackfillPages = 3
+    /// `FIRST_FRAME_LIMIT`: an open with nothing cached first asks for this many, paints, then
+    /// reads the authoritative tail of ``tailLimit``.
+    static let firstFrameLimit = 12
+    /// `PREFETCH_COUNT`: transcripts warmed from Home, one at a time, at P3.
+    static let prefetchCount = 3
+    /// Tail size a prefetch writes to the Session Cache.
+    static let prefetchLimit = 12
 }
 
 nonisolated enum MessageHistoryPagingError: Error, Equatable, Sendable {

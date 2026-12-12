@@ -8,29 +8,34 @@ import dev.opencode.mobile.domain.event.EventDomainAdapter
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.OpencodeEvent
 import dev.opencode.mobile.domain.event.ResumeTiming
+import dev.opencode.mobile.domain.event.SessionListChange
 import dev.opencode.mobile.domain.event.SessionViewedUpdate
+import dev.opencode.mobile.domain.event.isSessionRunEnd
+import dev.opencode.mobile.domain.event.isWorktreeUpdated
+import dev.opencode.mobile.domain.event.sessionListChange
 import dev.opencode.mobile.domain.json.serverPayloadJson
 import dev.opencode.mobile.domain.session.Session
+import dev.opencode.mobile.domain.session.SessionEventDecoder
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.ProjectionKey
 import dev.opencode.mobile.domain.sync.SyncCoordinator
 import dev.opencode.mobile.network.ActiveConnectionManager
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
@@ -56,6 +61,9 @@ class DefaultSessionLiveStore
         private val eventDomainAdapter: EventDomainAdapter = EventDomainAdapter(serverPayloadJson()),
         private val capabilities: () -> ServerCapabilities = { ServerCapabilities.forProtocol(ServerProtocol.V1) },
         private val sessionAncestry: SessionAncestry = SessionAncestry(sessionRepository, liveStoreScope.coroutineScope),
+        private val nowMs: () -> Long = { System.currentTimeMillis() },
+        private val wait: suspend (Long) -> Unit = { delay(it) },
+        private val sessionEventDecoder: SessionEventDecoder = SessionEventDecoder(),
     ) : SessionLiveStore {
         @Inject
         constructor(
@@ -112,10 +120,9 @@ class DefaultSessionLiveStore
                     DiagnosticLogArea.Session,
                     "sessionLiveStore loadMore directory=$directory limit=${windowSize(directory)}",
                 )
-                val projection = ProjectionKey.SessionList(directory)
-                syncCoordinator.invalidate(projection)
+                // Load more is interactive: it reads now at the front of the queue.
                 withTimeoutOrNull(LiveStoreRefreshPolicy.INVALIDATION_ACK_TIMEOUT_MS) {
-                    syncCoordinator.ensureFresh(projection)
+                    syncCoordinator.refresh(ProjectionKey.SessionList(directory))
                 }
             } finally {
                 loadingMore.remove(directory)
@@ -155,9 +162,13 @@ class DefaultSessionLiveStore
         }
 
         /** v2 run end: the server sets `time.idle` / `outcome` without bumping `time.updated`. */
-        private fun triggersListRefresh(event: OpencodeEvent): Boolean =
-            event.triggersHomeRefresh ||
-                (event.type == "session.idle" && capabilities().supportsSessionViewed)
+        private fun listChange(event: OpencodeEvent): SessionListChange? {
+            val capabilities = capabilities()
+            return event.sessionListChange(
+                fullSessionPayloads = capabilities.sessionEventsCarrySession,
+                runEndChangesRows = capabilities.supportsSessionViewed,
+            )
+        }
 
         override suspend fun invalidate(directory: String?) {
             val keys =
@@ -166,15 +177,16 @@ class DefaultSessionLiveStore
                 } else {
                     activeDirectories.keys.toList()
                 }
+            // Manual refresh re-resolves list scopes: [directory]'s, or every one (same as iOS).
+            sessionRepository.invalidateListScope(directory)
             if (keys.isEmpty()) return
             coroutineScope {
                 keys
                     .map { key ->
                         async {
-                            val projection = ProjectionKey.SessionList(key)
-                            syncCoordinator.invalidate(projection)
+                            // Manual: runs now even while SSE is down. A failure publishes `loadFailed`.
                             withTimeoutOrNull(LiveStoreRefreshPolicy.INVALIDATION_ACK_TIMEOUT_MS) {
-                                syncCoordinator.ensureFresh(projection)
+                                syncCoordinator.refresh(ProjectionKey.SessionList(key))
                             }
                         }
                     }.awaitAll()
@@ -201,6 +213,7 @@ class DefaultSessionLiveStore
                 val key = ProjectionKey.SessionList(directory)
                 val gate = LiveStoreRefreshGate()
                 val publishLock = Mutex()
+                val ledger = SessionListPatchLedger()
                 var latest: SessionListSnapshot? = null
 
                 suspend fun publish(snapshot: SessionListSnapshot) {
@@ -213,19 +226,21 @@ class DefaultSessionLiveStore
                 val registration =
                     syncCoordinator.register(key) {
                         val loadStamp = syncCoordinator.loadStamp()
+                        ledger.beginRead()
                         val outcome =
                             gate.refresh(
                                 load = {
                                     // One request for the current window, never every page (#981).
                                     runCatching {
                                         sessionRepository.listRootSessionsWindow(directory = directory, limit = windowSize(directory))
-                                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                                    }.onFailure(::rethrowIfCancellation).getOrNull()
                                 },
                                 commit = { window ->
                                     windows.markCommitted(directory)
                                     val sessions =
                                         publishLock.withLock {
-                                            withKnownViewed(window.sessions).also { sessions ->
+                                            // Rows patched from events during the read win when newer.
+                                            withKnownViewed(ledger.merge(window.sessions)).also { sessions ->
                                                 publish(
                                                     SessionListSnapshot(
                                                         sessions = sessions,
@@ -239,7 +254,7 @@ class DefaultSessionLiveStore
                                     sessionCache.rememberSessions(directory, sessions)
                                     DiagnosticLog.info(
                                         DiagnosticLogArea.Session,
-                                        "sessionLiveStore refresh directory=$directory count=${sessions.size} hasMore=${window.hasMore}",
+                                        "sessionLiveStore refresh count=${sessions.size} hasMore=${window.hasMore}",
                                     )
                                 },
                                 isCurrent = { syncCoordinator.isCurrent(loadStamp) },
@@ -258,16 +273,71 @@ class DefaultSessionLiveStore
                                     ),
                                 )
                             }
-                            error("session list refresh failed directory=$directory")
+                            error("session list refresh failed")
                         }
                     }
                 syncCoordinator.visible(key, true)
+
+                // Never cancels a read in flight; a steady event stream still reads about once a second.
+                val throttle =
+                    ListRefreshThrottle(nowMs = nowMs, wait = wait) { eventWaitMs ->
+                        ResumeTiming.countListRefetch(eventWaitMs)
+                        syncCoordinator.invalidate(key)
+                        syncCoordinator.ensureFresh(key)
+                    }
+
+                suspend fun onListEvent(event: OpencodeEvent) {
+                    // A project's worktrees changed: re-resolve which project each list reads.
+                    if (event.isWorktreeUpdated) sessionRepository.invalidateListScope(null)
+                    val change = listChange(event) ?: return
+                    // A run end changes rows a list holds; it never adds one.
+                    val canAddRow = !event.isSessionRunEnd
+                    if (!SessionListEvents.concerns(event, change, directory, latest, canAddRow)) {
+                        ResumeTiming.countRefetchSkipped()
+                        return
+                    }
+                    val patch =
+                        publishLock.withLock {
+                            val current = latest
+                            if (current == null && change !is SessionListChange.Refetch) {
+                                // Nothing painted yet: the first read answers it.
+                                return@withLock SessionListEvents.Patch.Refetch
+                            }
+                            val patch =
+                                SessionListEvents.apply(
+                                    change = change,
+                                    sessions = current?.sessions.orEmpty(),
+                                    hasMore = current?.hasMore == true,
+                                    windowSize = windowSize(directory),
+                                    decode = sessionEventDecoder::decode,
+                                )
+                            if (patch is SessionListEvents.Patch.Applied && current != null) {
+                                patch.upserted?.let(ledger::notePatched)
+                                patch.removedId?.let(ledger::noteRemoved)
+                                publish(current.copy(sessions = withKnownViewed(patch.sessions), hasMore = patch.hasMore))
+                            }
+                            patch
+                        }
+                    when (patch) {
+                        is SessionListEvents.Patch.Applied -> {
+                            DiagnosticLog.info(DiagnosticLogArea.Session, "sessionLiveStore patched reason=${event.type}")
+                            latest?.let { sessionCache.rememberSessions(directory, it.sessions) }
+                        }
+                        SessionListEvents.Patch.Refetch -> {
+                            DiagnosticLog.info(DiagnosticLogArea.Session, "sessionLiveStore mutation reason=${event.type}")
+                            throttle.request()
+                        }
+                        SessionListEvents.Patch.Ignored -> Unit
+                    }
+                }
+
                 try {
                     activeDirectories[directory] = flowOwner
                     sessionCache.seedSessions(directory)?.let { seeded ->
                         // Match the first live load to the painted rows, not one page (no shrink/grow).
                         windows.seedFromCache(directory, seeded.size)
-                        ResumeTiming.markCachePainted(System.currentTimeMillis())
+                        ResumeTiming.markCachePainted(nowMs())
+                        syncCoordinator.markPainted(key)
                         publishLock.withLock {
                             publish(SessionListSnapshot(sessions = withKnownViewed(seeded), isFromCache = true))
                         }
@@ -288,19 +358,13 @@ class DefaultSessionLiveStore
                             }
                         }
                     }
-                    syncCoordinator.ensureFresh(key)
-                    eventStream.events
-                        .filter(::triggersListRefresh)
-                        .map { it.type }
-                        .debounce(LiveStoreRefreshPolicy.SESSION_DEBOUNCE_MS)
-                        .collect { reason ->
-                            DiagnosticLog.info(
-                                DiagnosticLogArea.Session,
-                                "sessionLiveStore mutation directory=$directory reason=$reason",
-                            )
-                            syncCoordinator.invalidate(key)
-                            launch { syncCoordinator.ensureFresh(key) }
-                        }
+                    launch { throttle.run() }
+                    // Subscribed before the first read starts, so an event during it is never lost.
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        eventStream.events.collect { event -> onListEvent(event) }
+                    }
+                    launch { syncCoordinator.ensureFresh(key) }
+                    awaitCancellation()
                 } finally {
                     syncCoordinator.visible(key, false)
                     syncCoordinator.unregister(registration)

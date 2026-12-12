@@ -814,6 +814,7 @@ private final class RecordingSyncCoordinator: SyncCoordinator, @unchecked Sendab
 
     func register(
         key _: ProjectionKey,
+        spec _: LoadSpec,
         loader _: @escaping @Sendable () async throws -> Void
     ) -> SyncRegistration {
         SyncRegistration(id: UUID(), key: .sessionList(directory: "/"))
@@ -825,7 +826,6 @@ private final class RecordingSyncCoordinator: SyncCoordinator, @unchecked Sendab
     }
     func ensureFresh(_: ProjectionKey) async {}
     func invalidate(_: ProjectionKey?) {}
-    func bootstrap(_: SyncBootstrapReason) async {}
     func markFocused(_: ProjectionKey?) {}
     func visible(_: ProjectionKey, _: Bool) {}
 }

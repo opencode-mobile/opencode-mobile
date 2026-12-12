@@ -52,6 +52,11 @@ class ConnectivityDeviceNetworkPath
             connectivityManager.registerDefaultNetworkCallback(callback)
         }
 
+        override val isConstrained: Boolean
+            get() =
+                connectivityManager.isActiveNetworkMetered &&
+                    connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+
         override suspend fun waitUntilReady() {
             waitUntilDeviceNetworkReady(
                 isCurrentlyReachable = connectivityManager.activeNetwork != null,

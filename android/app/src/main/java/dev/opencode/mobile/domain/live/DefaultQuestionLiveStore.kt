@@ -7,7 +7,6 @@ import dev.opencode.mobile.domain.session.QuestionRequest
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.sync.ProjectionKey
 import dev.opencode.mobile.domain.sync.SyncCoordinator
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
@@ -43,7 +42,10 @@ class DefaultQuestionLiveStore
                                 gate.refresh(
                                     load = {
                                         runCatching { sessionRepository.listPendingQuestions(directory) }
-                                            .onFailure { if (it is CancellationException) throw it else failure = it }
+                                            .onFailure {
+                                                rethrowIfCancellation(it)
+                                                failure = it
+                                            }
                                             .getOrNull()
                                     },
                                     commit = { requests ->
@@ -97,10 +99,8 @@ class DefaultQuestionLiveStore
         override fun invalidate(directory: String?) {
             if (directory == null) return
             val key = ProjectionKey.Questions(directory)
-            liveStoreScope.coroutineScope.launch {
-                syncCoordinator.invalidate(key)
-                syncCoordinator.ensureFresh(key)
-            }
+            // Manual: runs now even while SSE is down; a failure retries with backoff.
+            liveStoreScope.coroutineScope.launch { syncCoordinator.refresh(key) }
         }
 
         override fun clearCache() {

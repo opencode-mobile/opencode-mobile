@@ -1,14 +1,19 @@
 package dev.opencode.mobile.domain.session
 
 import dev.opencode.mobile.data.remote.SessionsApi
+import dev.opencode.mobile.data.remote.dto.ApiSessionActiveDto
 import dev.opencode.mobile.data.remote.dto.V2FormReplyRequestDto
 import dev.opencode.mobile.data.remote.dto.V2LocationInfoDto
 import dev.opencode.mobile.data.remote.dto.V2PermissionReplyRequestDto
-import kotlinx.coroutines.CancellationException
+import dev.opencode.mobile.domain.event.ResumeTiming
+import dev.opencode.mobile.domain.event.SyncRouteClass
 
 internal class V2SessionRemote(
     private val api: SessionsApi,
     private val adapter: SessionDomainAdapter,
+    private val locationCache: V2LocationCache = V2LocationCache(),
+    /** Shares one `GET /api/session/active` between the directories that ask together. */
+    private val activeSessionsRead: CoalescedRead<Map<String, ApiSessionActiveDto>>? = null,
 ) : SessionRemote {
     override suspend fun listPendingPermissions(directory: String?): List<PermissionRequest> =
         api.listPendingPermissionsV2(directory).map(adapter::toPermissionRequest)
@@ -39,12 +44,18 @@ internal class V2SessionRemote(
         limit: Int,
     ): SessionWindow {
         val projectId = projectIdForList(directory)
+        ResumeTiming.countRequest(SyncRouteClass.List)
         val rows =
-            api.listRootSessionPageV2(
-                directory = if (projectId == null) directory else null,
-                projectId = projectId,
-                limit = limit,
-            )
+            try {
+                api.listRootSessionPageV2(
+                    directory = if (projectId == null) directory else null,
+                    projectId = projectId,
+                    limit = limit,
+                )
+            } finally {
+                // The first list answered (or failed): location reads held for it may go.
+                directory?.let(locationCache::noteListed)
+            }
         return SessionWindow(sessions = rows.map(adapter::toSession), hasMore = rows.size == limit, projectId = projectId)
     }
 
@@ -64,16 +75,16 @@ internal class V2SessionRemote(
         return SessionTitleSearch.filter(sessions.map(adapter::toSession), query)
     }
 
+    /** The project a directory lists, from [V2LocationCache]: no location call while it is known. */
     private suspend fun projectIdForList(directory: String?): String? =
         directory?.let { path ->
-            try {
-                listableProjectId(api.locationForSessionList(path))
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Throwable) {
-                null
-            }
+            locationCache.scope(path) { api.locationForSessionList(path) }.projectId
         }
+
+    /** A manual refresh or `worktree.updated` re-resolves the list scope. */
+    override fun invalidateListScope(directory: String?) {
+        locationCache.invalidate(directory)
+    }
 
     override suspend fun createSession(
         parentId: String?,
@@ -87,8 +98,15 @@ internal class V2SessionRemote(
         return created
     }
 
-    override suspend fun getAllSessionStatuses(directory: String?): List<SessionStatus> =
-        adapter.toSessionStatusesFromActive(api.getActiveSessionsV2())
+    /** Connection-wide: directories asking together share one request. */
+    override suspend fun getAllSessionStatuses(directory: String?): List<SessionStatus> {
+        val fetch: suspend () -> Map<String, ApiSessionActiveDto> = {
+            ResumeTiming.countRequest(SyncRouteClass.Active)
+            api.getActiveSessionsV2()
+        }
+        val active = activeSessionsRead?.read(fetch) ?: fetch()
+        return adapter.toSessionStatusesFromActive(active)
+    }
 
     override suspend fun getSession(
         id: String,
