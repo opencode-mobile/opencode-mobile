@@ -2,7 +2,10 @@ package dev.opencode.mobile.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -16,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -1000,23 +1007,12 @@ private fun SessionListFeedRows(
             ) {
                 emptyContent()
             }
-        recents != null && ladderSections.isEmpty() ->
-            RecentsEmptyRows(
-                recents = recents,
-                earlierRows = earlierRows,
-                clearedCount = recentsClearedCount,
-                listState = listState,
-                listBottomFadeHeight = listBottomFadeHeight,
-                selectedSessionId = selectedSessionId,
-                onSessionSelected = onSessionSelected,
-                onSessionLongPress = onSessionLongPress,
-                rowStyle = rowStyle,
-                modifier = modifier,
-            )
         recents != null ->
             RecentsRows(
                 recents = recents,
                 ladderSections = ladderSections,
+                earlierRows = earlierRows,
+                clearedCount = recentsClearedCount,
                 listState = listState,
                 listBottomFadeHeight = listBottomFadeHeight,
                 dockCoverHeight = dockCoverHeight,
@@ -1091,14 +1087,22 @@ private fun LadderRows(
 }
 
 /**
- * The Recents style with Recent rows (#1217): the Recent header, rows that swipe out of Recents,
- * then the All sessions row. The header repeats All sessions as a link when that row would sit
- * behind the dock with the list at the top ([SessionListRecentsOverflow]).
+ * The Recents style (#1217): the Recent header, rows that swipe out of Recents, then the All
+ * sessions row. The header repeats All sessions as a link when that row would sit behind the dock
+ * with the list at the top ([SessionListRecentsOverflow]).
+ *
+ * An empty Recent stays in the same list, so its rows animate between the two states: the Recent
+ * header holds still, the last swiped row leaves like any other, and All sessions slides up. It
+ * shows a row that names the window and opens its picker, up to [RecentsMembership.EARLIER_LIMIT]
+ * Earlier sessions ([earlierRows]); a Recent the user cleared ([clearedCount] above zero) shows an
+ * All clear row and no Earlier sessions instead.
  */
 @Composable
 private fun RecentsRows(
     recents: SessionListGrouping.Recents,
     ladderSections: List<HomeSessionLadderSection<SessionListSession>>,
+    earlierRows: List<SessionListSession>,
+    clearedCount: Int,
     listState: LazyListState,
     listBottomFadeHeight: Dp,
     dockCoverHeight: Dp,
@@ -1110,11 +1114,28 @@ private fun RecentsRows(
 ) {
     val headerShowsAllSessions = rememberRecentsHeaderShowsAllSessions(listState, dockCoverHeight)
     val allSessionsLink = stringResource(R.string.recents_all_sessions_title)
+    // All clear springs in only when the user just cleared rows here, not on a cold start.
+    var showedRecentRows by remember { mutableStateOf(false) }
+    if (ladderSections.isNotEmpty()) {
+        SideEffect { showedRecentRows = true }
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(bottom = listBottomFadeHeight),
     ) {
+        if (ladderSections.isEmpty()) {
+            recentsEmptyItems(
+                recents = recents,
+                earlierRows = earlierRows,
+                clearedCount = clearedCount,
+                clearedPopsIn = showedRecentRows,
+                selectedSessionId = selectedSessionId,
+                onSessionSelected = onSessionSelected,
+                onSessionLongPress = onSessionLongPress,
+                rowStyle = rowStyle,
+            )
+        }
         ladderSections.forEachIndexed { sectionIndex, section ->
             item(key = "header-${section.id}") {
                 OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
@@ -1144,7 +1165,9 @@ private fun RecentsRows(
                     onRemove = { recents.onRemoveFromRecents(session) },
                     // An active session stays in Recents: the swipe gives a little and names why.
                     blockedReason = session.recentsFacts().activeReason?.let { stringResource(it.swipeLabel()) },
-                    modifier = Modifier.animateItem(),
+                    // A swiped row is already off screen: its strip goes quickly so the rows below
+                    // close up without a pause.
+                    modifier = Modifier.recentsAnimateItem(this),
                 ) {
                     SessionListRow(
                         session = session,
@@ -1158,7 +1181,7 @@ private fun RecentsRows(
             }
         }
         item(key = RECENTS_ALL_SESSIONS_KEY) {
-            RecentsAllSessionsRow(onClick = recents.onShowAllSessions, modifier = Modifier.animateItem())
+            RecentsAllSessionsRow(onClick = recents.onShowAllSessions, modifier = Modifier.recentsAnimateItem(this))
         }
     }
 }
@@ -1203,51 +1226,53 @@ private class RecentsHeaderHold {
 }
 
 /**
- * An empty Recent (#1217): the Recent header, a row that names the window and opens its picker,
- * up to [RecentsMembership.EARLIER_LIMIT] Earlier sessions, then the All sessions row. A Recent
- * the user cleared ([clearedCount] above zero) shows an All clear row and no Earlier sessions
- * instead. It scrolls like the full list, so pull to refresh still works.
+ * An empty Recent's items, top to bottom: the Recent header (same key as the Recent section's, so
+ * it holds still when the last row leaves), the All clear row of a cleared Recent or the row that
+ * names the window, then any Earlier sessions. The All sessions row follows in [RecentsRows].
  */
-@Composable
-private fun RecentsEmptyRows(
+private fun LazyListScope.recentsEmptyItems(
     recents: SessionListGrouping.Recents,
     earlierRows: List<SessionListSession>,
     clearedCount: Int,
-    listState: LazyListState,
-    listBottomFadeHeight: Dp,
+    clearedPopsIn: Boolean,
     selectedSessionId: String?,
     onSessionSelected: (SessionListSession) -> Unit,
     onSessionLongPress: ((SessionListSession) -> Unit)?,
     rowStyle: HomeSessionRowStyle,
-    modifier: Modifier = Modifier,
 ) {
-    val windowHours = HomeDisplayPreferences.recentWindowHours
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(bottom = listBottomFadeHeight),
-    ) {
-        item(key = RECENTS_HEADER_KEY) {
+    item(key = RECENTS_HEADER_KEY) {
+        OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
+            RecentsHeader(recents = recents)
+        }
+    }
+    if (clearedCount > 0) {
+        item(key = RECENTS_CLEARED_KEY) {
+            RecentsClearedRow(
+                clearedCount = clearedCount,
+                popsIn = clearedPopsIn,
+                modifier = Modifier.recentsAnimateItem(this),
+            )
+        }
+    } else {
+        item(key = RECENTS_NOTHING_KEY) {
+            RecentsNothingRow(
+                windowHours = HomeDisplayPreferences.recentWindowHours,
+                onClick = recents.onChangeRecentWindow,
+                modifier = Modifier.recentsAnimateItem(this),
+            )
+        }
+    }
+    if (earlierRows.isNotEmpty()) {
+        item(key = RECENTS_EARLIER_HEADER_KEY) {
             OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
-                RecentsHeader(recents = recents)
+                OpenCodeSectionHeader(
+                    title = stringResource(R.string.recents_earlier),
+                    modifier = Modifier.recentsAnimateItem(this),
+                )
             }
         }
-        if (clearedCount > 0) {
-            item(key = RECENTS_CLEARED_KEY) {
-                RecentsClearedRow(clearedCount = clearedCount)
-            }
-        } else {
-            item(key = RECENTS_NOTHING_KEY) {
-                RecentsNothingRow(windowHours = windowHours, onClick = recents.onChangeRecentWindow)
-            }
-        }
-        if (earlierRows.isNotEmpty()) {
-            item(key = RECENTS_EARLIER_HEADER_KEY) {
-                OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
-                    OpenCodeSectionHeader(title = stringResource(R.string.recents_earlier))
-                }
-            }
-            items(earlierRows, key = { session -> "earlier-${session.id}" }) { session ->
+        items(earlierRows, key = { session -> "earlier-${session.id}" }) { session ->
+            Box(modifier = Modifier.recentsAnimateItem(this)) {
                 SessionListRow(
                     session = session,
                     showStatusDot = false,
@@ -1257,9 +1282,6 @@ private fun RecentsEmptyRows(
                     rowStyle = rowStyle,
                 )
             }
-        }
-        item(key = RECENTS_ALL_SESSIONS_KEY) {
-            RecentsAllSessionsRow(onClick = recents.onShowAllSessions)
         }
     }
 }
@@ -1288,6 +1310,7 @@ private fun RecentsHeader(
 private fun RecentsNothingRow(
     windowHours: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val title = stringResource(R.string.recents_nothing_recent, recentWindowHoursLabel(windowHours).resolve())
     val subtitle =
@@ -1300,14 +1323,27 @@ private fun RecentsNothingRow(
             subtitle = subtitle,
             startDecorator = StartDecorator.IconCircle(OpenCodeIcons.Clock, null),
             onClick = onClick,
-            modifier = Modifier.testTag(SessionListRecentsTags.EMPTY),
+            modifier = modifier.testTag(SessionListRecentsTags.EMPTY),
         )
     }
 }
 
-/** Says the user cleared Recent: a success check, All clear, and how many sessions went. */
+/**
+ * Says the user cleared Recent: a success check, All clear, and how many sessions went. When
+ * [popsIn], it grows in with a light spring as the last row leaves.
+ */
 @Composable
-private fun RecentsClearedRow(clearedCount: Int) {
+private fun RecentsClearedRow(
+    clearedCount: Int,
+    popsIn: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scale = remember { Animatable(if (popsIn) RECENTS_CLEARED_POP_FROM else 1f) }
+    LaunchedEffect(Unit) {
+        if (scale.value != 1f) {
+            scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        }
+    }
     OpenCodeTextRegion(AppearanceTextRegion.HomeList) {
         OpenCodeListItem(
             title = stringResource(R.string.recents_cleared_title),
@@ -1318,7 +1354,13 @@ private fun RecentsClearedRow(clearedCount: Int) {
                     contentDescription = null,
                     tone = OpenCodeListItemStatusTone.Success,
                 ),
-            modifier = Modifier.testTag(SessionListRecentsTags.CLEARED),
+            modifier =
+                modifier
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    }.testTag(SessionListRecentsTags.CLEARED),
         )
     }
 }
@@ -1343,6 +1385,28 @@ private fun RecentsAllSessionsRow(
 
 private const val RECENTS_NOTHING_KEY = "recents-nothing"
 private const val RECENTS_CLEARED_KEY = "recents-cleared"
+
+/**
+ * How Recent's rows come and go: a removed row (already swiped off screen) fades in
+ * [RECENTS_FADE_OUT_MS] instead of holding its place, the rows below close up at once, and a row
+ * that comes in fades in over [RECENTS_FADE_IN_MS] after a short [RECENTS_FADE_IN_DELAY_MS], as the
+ * one it replaces leaves.
+ */
+private fun Modifier.recentsAnimateItem(scope: LazyItemScope): Modifier =
+    with(scope) {
+        animateItem(
+            fadeInSpec = tween(RECENTS_FADE_IN_MS, delayMillis = RECENTS_FADE_IN_DELAY_MS, easing = EaseInOut),
+            placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            fadeOutSpec = tween(RECENTS_FADE_OUT_MS, easing = EaseInOut),
+        )
+    }
+
+private const val RECENTS_FADE_OUT_MS = 120
+private const val RECENTS_FADE_IN_MS = 220
+private const val RECENTS_FADE_IN_DELAY_MS = 80
+
+/** All clear's starting scale when it springs in. */
+private const val RECENTS_CLEARED_POP_FROM = 0.9f
 private const val RECENTS_EARLIER_HEADER_KEY = "header-recents-earlier"
 
 /** Test tags of the Recents style's list (#1217). */
