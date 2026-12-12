@@ -460,10 +460,11 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
+        messageStarts: Set<Int> = emptySet(),
     ): SessionChatTimelineBlocksResult {
         if (parts.isEmpty()) return SessionChatTimelineBlocksResult.Ok(emptyList())
         if (stepRail && role == MessageRole.Assistant) {
-            return buildStepSegments(parts) { steps ->
+            return buildStepSegments(parts, messageStarts) { steps ->
                 SessionChatTimelineBlock.StepRail(
                     blockID = PresentationBlockId.stepRail(steps.first().id),
                     steps = SessionChatStepRail.withBranches(steps),
@@ -471,7 +472,7 @@ object SessionChatTimelineBlocks {
             }
         }
         if (activityCard && role == MessageRole.Assistant) {
-            return buildStepSegments(parts) { steps ->
+            return buildStepSegments(parts, messageStarts) { steps ->
                 SessionChatTimelineBlock.ActivityCard(
                     blockID = PresentationBlockId.activityCard(steps.first().id),
                     steps = steps,
@@ -523,9 +524,14 @@ object SessionChatTimelineBlocks {
      * thoughts in between becomes one [segmentBlock] (a rail or a card).
      * Hidden parts (hidden tools, live thoughts, empty or non-display text)
      * are see-through and do not split a run.
+     *
+     * [messageStarts] are the indexes in [parts] where a merged message begins. Text never
+     * joins across one: each message's text keeps the block id, and so the markdown, it was
+     * prepared under (#1267). Tool runs still join across messages.
      */
     private fun buildStepSegments(
         parts: List<MessagePart>,
+        messageStarts: Set<Int>,
         segmentBlock: (steps: List<SessionChatStep>) -> SessionChatTimelineBlock,
     ): SessionChatTimelineBlocksResult {
         val blocks = mutableListOf<SessionChatTimelineBlock>()
@@ -554,7 +560,8 @@ object SessionChatTimelineBlocks {
             pendingImages.clear()
         }
 
-        for (part in parts) {
+        for ((index, part) in parts.withIndex()) {
+            if (index in messageStarts) flushText()
             when (part) {
                 is MessagePart.Text -> {
                     if (!part.isDisplayable) continue
@@ -1184,6 +1191,7 @@ object SessionChatTimelineBlocks {
             val run = bodies.subList(index, end)
             val first = run.first()
             val parts = run.flatMap { it.message.parts }
+            val messageStarts = run.runningFold(0) { start, body -> start + body.message.parts.size }.toSet()
             val result =
                 build(
                     role = MessageRole.Assistant,
@@ -1191,6 +1199,7 @@ object SessionChatTimelineBlocks {
                     collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                     stepRail = stepRail,
                     activityCard = activityCard,
+                    messageStarts = messageStarts,
                 )
             when (result) {
                 // Streaming is derived from parts, so the merged parts carry

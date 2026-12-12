@@ -467,6 +467,39 @@ struct SessionChatTimelineProjectorTests {
         #expect(projected.rows.first?.text == "First step.\n\nSecond step.\n\nFinal answer.")
     }
 
+    @Test(arguments: [(stepRail: true, activityCard: false), (stepRail: false, activityCard: true)])
+    func mergedTurn_textOfEachStepKeepsItsMarkdown(style: (stepRail: Bool, activityCard: Bool)) {
+        // Only a hidden tool sits between the two replies, so nothing visible splits their text (#1267).
+        func todo(_ id: String) -> MessagePart {
+            .tool(ToolPart(id: id, toolName: "todowrite", status: .completed))
+        }
+        func step(_ id: String, textID: String, _ plain: String, at time: Int64) -> DisplayMessage {
+            let message = makeMessage(id: id, parts: [text(textID, plain), todo("todo-\(id)")], text: plain, sentAtEpochMs: time)
+            let root = NativeMarkdownDocument(
+                sourceHash: stableMarkdownSourceHash(plain),
+                blocks: [.paragraph([.text(plain)])]
+            )
+            return DisplayMessage(message: message, renderedMarkdown: root)
+        }
+        let first = "- **Android:** https://example.com/runs/1 (running)"
+        let second = "Both builds finished.\n\n- **iOS:** https://example.com/runs/2"
+
+        let frame = DisplayFrameBuilder.build(
+            sessionKey: "session-a",
+            frameRevision: 1,
+            sourceRevision: 1,
+            displayMessages: [step("step-1", textID: "t1", first, at: 1), step("step-2", textID: "t2", second, at: 2)],
+            stepRail: style.stepRail,
+            activityCard: style.activityCard
+        )
+
+        #expect(frame.messages.count == 1)
+        let texts = frame.messages.flatMap(\.blocks).compactMap(\.textContent)
+        #expect(texts.map(\.blockID) == [PresentationBlockId.direct("t1"), PresentationBlockId.direct("t2")])
+        #expect(texts.map(\.text) == [first, second])
+        #expect(texts.map { $0.renderedMarkdown?.sourceHash } == [stableMarkdownSourceHash(first), stableMarkdownSourceHash(second)])
+    }
+
     @Test func displayFrameBuilder_keepsEmptyStreamingAssistant() {
         let message = makeMessage(
             id: "msg-2",
