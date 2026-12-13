@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,7 +36,10 @@ import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryAction
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryActionTone
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntrySelection
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeButton
@@ -48,6 +52,8 @@ import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSwipeToReveal
+import dev.opencode.mobile.ui.components.OpenCodeSwipeToRevealContainer
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
@@ -95,7 +101,13 @@ internal data class ModelPickerLocation(
     val tab: ModelPickerTab = ModelPickerTab.Providers,
     val providerId: String? = null,
     val managing: Boolean = false,
+    /** Favorites' edit mode: Remove on each favorite, Add on a current model that is not one. */
+    val editingFavorites: Boolean = false,
 ) {
+    /** On the Favorites segment itself, not drilled in or managing. */
+    val onFavorites: Boolean
+        get() = tab == ModelPickerTab.Favorites && providerId == null && !managing
+
     companion object {
         /** Favorites when a starred model is visible; otherwise the Providers list, not drilled in. */
         fun opening(content: ModelPickerContent): ModelPickerLocation =
@@ -106,6 +118,7 @@ internal data class ModelPickerLocation(
 internal object ModelPickerTags {
     const val TABS = "modelPickerTabs"
     const val MANAGE = "modelPickerManage"
+    const val EDIT_FAVORITES = "modelPickerEditFavorites"
     const val FAST_SWITCH = "modelOptionsFast"
     const val DONE = "modelOptionsDone"
 }
@@ -190,6 +203,26 @@ internal fun SessionChatPickerSheet(
     // once per provider list, never the query itself.
     var filterEditReported by remember(activePicker, modelLocation) { mutableStateOf(false) }
 
+    // Favorites can be edited while there is something to edit: a favorite, or a current model to add.
+    val favoritesEditable = content.favorites.isNotEmpty() || content.current != null
+    val editingFavorites = isModel && modelLocation.onFavorites && modelLocation.editingFavorites && favoritesEditable
+    // Removing the last favorite with nothing left to add ends edit mode.
+    LaunchedEffect(favoritesEditable, modelLocation) {
+        if (modelLocation.editingFavorites && !favoritesEditable) onModelLocationChange(modelLocation.copy(editingFavorites = false))
+    }
+    // At most one favorite shows its swiped-open Remove; any change of place or mode closes it.
+    var revealedFavorite by remember(activePicker, modelLocation) { mutableStateOf<String?>(null) }
+    val headerTrailingAction =
+        if (isModel && modelLocation.onFavorites && favoritesEditable) {
+            OpenCodeBottomSheetHeaderTextAction(
+                title = stringResource(if (editingFavorites) R.string.common_done else R.string.common_edit),
+                onClick = { onModelLocationChange(modelLocation.copy(editingFavorites = !editingFavorites)) },
+                testTag = ModelPickerTags.EDIT_FAVORITES,
+            )
+        } else {
+            null
+        }
+
     // Model options are applied together on Done; the sheet starts from the session's choice.
     var stagedVariant by remember { mutableStateOf(ModelSelection.DefaultVariantLabel) }
     var stagedFast by remember { mutableStateOf(false) }
@@ -229,6 +262,7 @@ internal fun SessionChatPickerSheet(
             onDismiss()
         },
         headerLeadingAction = headerLeadingAction,
+        headerTrailingAction = headerTrailingAction,
         scrollTargetKey = modelPickerScrollTarget ?: modelLocation.takeIf { isModel },
         // The model filter is a long list typed into: fixed height with the keyboard kept.
         height =
@@ -325,12 +359,14 @@ internal fun SessionChatPickerSheet(
                     modelLocation.tab == ModelPickerTab.Favorites ->
                         FavoritesContent(
                             content = content,
-                            preferences = modelPreferences,
                             selectedModel = selectedModel?.option,
+                            editing = editingFavorites,
+                            revealedFavorite = revealedFavorite,
+                            onRevealedFavoriteChange = { revealedFavorite = it },
                             onSelectModel = onSelectModel,
                             onToggleFavorite = onToggleFavorite,
                             onManage = {
-                                onModelLocationChange(modelLocation.copy(managing = true))
+                                onModelLocationChange(modelLocation.copy(managing = true, editingFavorites = false))
                                 onModelFilterTextChange("")
                             },
                         )
@@ -374,24 +410,43 @@ internal fun SessionChatPickerSheet(
     }
 }
 
+/**
+ * Favorites: the session's model when it is not starred, then the starred models. Rows carry no
+ * star or check; the session's model is tinted. A swipe toward the start reveals Remove on a
+ * favorite, and Edit shows Remove on every favorite and Add on the current model. Edits never
+ * pick a model or close the sheet.
+ */
 @Composable
 private fun FavoritesContent(
     content: ModelPickerContent,
-    preferences: ModelPreferences,
     selectedModel: ModelSelectionOption?,
+    editing: Boolean,
+    revealedFavorite: String?,
+    onRevealedFavoriteChange: (String?) -> Unit,
     onSelectModel: (ModelSelectionOption) -> Unit,
     onToggleFavorite: (ModelSelectionOption) -> Unit,
     onManage: () -> Unit,
 ) {
+    val removeLabel = stringResource(R.string.common_remove)
     content.current?.let { current ->
         OpenCodeSectionHeader(title = stringResource(R.string.session_chat_model_picker_section_current))
         ModelRow(
             model = current,
-            preferences = preferences,
             selected = current == selectedModel,
             showProvider = true,
-            onSelectModel = onSelectModel,
-            onToggleFavorite = onToggleFavorite,
+            // Edit mode picks nothing; the row only offers Add.
+            onSelectModel = { if (!editing) onSelectModel(it) },
+            trailingAction =
+                if (editing) {
+                    OpenCodeBottomSheetEntryAction.Text(
+                        title = stringResource(R.string.common_add),
+                        tone = OpenCodeBottomSheetEntryActionTone.Interactive,
+                        contentDescription = stringResource(R.string.session_chat_model_picker_favorite_add, current.modelLabel),
+                        onClick = { onToggleFavorite(current) },
+                    )
+                } else {
+                    null
+                },
         )
     }
     if (content.favorites.isEmpty()) {
@@ -406,17 +461,42 @@ private fun FavoritesContent(
             OpenCodeSectionHeader(title = stringResource(R.string.session_chat_model_picker_section_favorites))
         }
         content.favorites.forEach { model ->
-            ModelRow(
-                model = model,
-                preferences = preferences,
-                selected = model == selectedModel,
-                showProvider = true,
-                onSelectModel = onSelectModel,
-                onToggleFavorite = onToggleFavorite,
-            )
+            val removeDescription = stringResource(R.string.session_chat_model_picker_favorite_remove, model.modelLabel)
+            key(model.preferenceKey) {
+                OpenCodeSwipeToReveal(
+                    actionLabel = removeLabel,
+                    actionDescription = removeDescription,
+                    revealed = revealedFavorite == model.preferenceKey,
+                    onRevealedChange = { open ->
+                        onRevealedFavoriteChange(if (open) model.preferenceKey else null)
+                    },
+                    onAction = { onToggleFavorite(model) },
+                    // Edit mode shows Remove on the row itself.
+                    enabled = !editing,
+                    container = OpenCodeSwipeToRevealContainer.Sheet,
+                ) {
+                    ModelRow(
+                        model = model,
+                        selected = model == selectedModel,
+                        showProvider = true,
+                        onSelectModel = { if (!editing) onSelectModel(it) },
+                        trailingAction =
+                            if (editing) {
+                                OpenCodeBottomSheetEntryAction.Text(
+                                    title = removeLabel,
+                                    tone = OpenCodeBottomSheetEntryActionTone.Destructive,
+                                    contentDescription = removeDescription,
+                                    onClick = { onToggleFavorite(model) },
+                                )
+                            } else {
+                                null
+                            },
+                    )
+                }
+            }
         }
     }
-    ManageModelsEntry(onManage)
+    if (!editing) ManageModelsEntry(onManage)
 }
 
 @Composable
@@ -437,6 +517,7 @@ private fun ProvidersContent(
         OpenCodeBottomSheetEntry(
             title = provider.label,
             selected = provider.id == selectedModel?.providerId,
+            selection = OpenCodeBottomSheetEntrySelection.Highlight,
             onClick = { onSelectProvider(provider) },
         )
     }
@@ -462,13 +543,26 @@ private fun ProviderModelsContent(
         )
     } else {
         filteredModels.forEach { model ->
+            val starred = preferences.isFavorite(model)
             ModelRow(
                 model = model,
-                preferences = preferences,
                 selected = model == selectedModel,
                 showProvider = false,
                 onSelectModel = onSelectModel,
-                onToggleFavorite = onToggleFavorite,
+                trailingAction =
+                    OpenCodeBottomSheetEntryAction.Favorite(
+                        starred = starred,
+                        contentDescription =
+                            stringResource(
+                                if (starred) {
+                                    R.string.session_chat_model_picker_favorite_remove
+                                } else {
+                                    R.string.session_chat_model_picker_favorite_add
+                                },
+                                model.modelLabel,
+                            ),
+                        onClick = { onToggleFavorite(model) },
+                    ),
                 modifier = Modifier.openCodeBottomSheetScrollTarget(model),
             )
         }
@@ -486,38 +580,24 @@ private fun ManageModelsEntry(onManage: () -> Unit) {
     )
 }
 
-/** One model with its badges and a favorite star. */
+/** One model with its badges; the session's model is tinted, never checked. */
 @Composable
 private fun ModelRow(
     model: ModelSelectionOption,
-    preferences: ModelPreferences,
     selected: Boolean,
     showProvider: Boolean,
     onSelectModel: (ModelSelectionOption) -> Unit,
-    onToggleFavorite: (ModelSelectionOption) -> Unit,
+    trailingAction: OpenCodeBottomSheetEntryAction?,
     modifier: Modifier = Modifier,
 ) {
-    val starred = preferences.isFavorite(model)
     OpenCodeBottomSheetEntry(
         title = model.modelLabel,
         subtitle = modelDetail(model, showProvider),
         tags = modelTags(model),
         selected = selected,
+        selection = OpenCodeBottomSheetEntrySelection.Highlight,
         onClick = { onSelectModel(model) },
-        trailingAction =
-            OpenCodeBottomSheetEntryAction.Favorite(
-                starred = starred,
-                contentDescription =
-                    stringResource(
-                        if (starred) {
-                            R.string.session_chat_model_picker_favorite_remove
-                        } else {
-                            R.string.session_chat_model_picker_favorite_add
-                        },
-                        model.modelLabel,
-                    ),
-                onClick = { onToggleFavorite(model) },
-            ),
+        trailingAction = trailingAction,
         modifier = modifier,
     )
 }

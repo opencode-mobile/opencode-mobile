@@ -19,6 +19,8 @@ import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryAction
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryActionTone
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntrySelection
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
@@ -28,6 +30,8 @@ import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeSkeletonIllustrationTopic
+import dev.opencode.mobile.ui.components.OpenCodeSwipeToReveal
+import dev.opencode.mobile.ui.components.OpenCodeSwipeToRevealContainer
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.StartDecorator
@@ -315,6 +319,33 @@ private fun ActionSheetEntries(
             ),
         onClick = onDismiss,
     )
+    // The current choice tinted rather than checked (#1278), with a Remove action in edit modes.
+    OpenCodeBottomSheetEntry(
+        title = "GPT-5.5",
+        subtitle = "OpenAI · 400K context",
+        selected = true,
+        selection = OpenCodeBottomSheetEntrySelection.Highlight,
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Text(
+                title = "Remove",
+                tone = OpenCodeBottomSheetEntryActionTone.Destructive,
+                contentDescription = "Remove GPT-5.5 from favorites",
+                onClick = {},
+            ),
+        onClick = onDismiss,
+    )
+    // Swipe toward the start reveals Remove; only a tap on it acts.
+    var revealed by remember { mutableStateOf(false) }
+    OpenCodeSwipeToReveal(
+        actionLabel = "Remove",
+        actionDescription = "Remove Big Pickle from favorites",
+        revealed = revealed,
+        onRevealedChange = { revealed = it },
+        onAction = {},
+        container = OpenCodeSwipeToRevealContainer.Sheet,
+    ) {
+        OpenCodeBottomSheetEntry(title = "Big Pickle", subtitle = "Swipe toward the start", onClick = onDismiss)
+    }
     if (itemCount >= 4) {
         OpenCodeBottomSheetEntry(
             title = "Rename session",

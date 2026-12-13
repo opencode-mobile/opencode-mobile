@@ -15,6 +15,10 @@ struct ModelPickerContent: Equatable {
     let current: ModelSelectionOption?
     /// Providers with at least one visible model, each with its visible models.
     let providers: [ModelSelectionProvider]
+    /// Favorites has something to edit: a favorite to remove, or a Current model to add.
+    /// Removing the last favorite with no Current row left ends edit mode.
+    var canEditFavorites: Bool { !favorites.isEmpty || current != nil }
+
     /// The tab the sheet opens on: Favorites while it has a visible model.
     var initialTab: Tab { favorites.isEmpty ? .providers : .favorites }
 

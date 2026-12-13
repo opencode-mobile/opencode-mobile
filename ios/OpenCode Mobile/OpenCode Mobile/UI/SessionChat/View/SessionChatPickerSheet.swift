@@ -34,13 +34,16 @@ struct SessionChatPickerSheetModifier: ViewModifier {
     @Binding var activeModelProviderID: String?
     @Binding var modelFilterText: String
     @Binding var modelTab: ModelPickerContent.Tab
+    /// Edit mode and the swiped-open favorite. Owned by the screen, not this modifier: the sheet
+    /// evaluates its rows apart from this modifier's body, where a `@State` here would read a
+    /// fresh value whenever the modifier is recreated.
+    let favoritesEditor: ModelPickerFavoritesEditor
+    /// Model options choices waiting for Done, owned by the screen for the same reason.
+    let modelOptionsDraft: ModelOptionsDraft
     let composer: SessionChatComposerState
     let preferences: ModelPreferences
     let actions: SessionChatModelPickerActions
 
-    /// Model options choices waiting for Done; nil follows the composer.
-    @State private var stagedVariant: String?
-    @State private var stagedFast: Bool?
 
     func body(content: Content) -> some View {
         content
@@ -48,7 +51,7 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 isPresented: pickerPresentedBinding,
                 title: modelPickerSheetTitle,
                 leadingAction: modelPickerHeaderLeadingAction,
-                trailingAction: modelOptionsDoneAction,
+                trailingAction: modelOptionsDoneAction ?? favoritesEditAction,
                 scrollTargetID: modelPickerScrollTargetID,
                 height: sheetHeight,
                 keyboard: showsModelFilter ? .keep : .dismiss,
@@ -57,9 +60,36 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 pinnedBottom: { EmptyView() }
             )
             .onChange(of: activePicker) { _, _ in
-                stagedVariant = nil
-                stagedFast = nil
+                modelOptionsDraft.reset()
+                endFavoritesEditing()
             }
+            .onChange(of: modelTab) { _, _ in endFavoritesEditing() }
+            .onChange(of: activeModelProviderID) { _, _ in endFavoritesEditing() }
+            // The last removal with no Current row left: nothing to edit, so edit mode ends.
+            .onChange(of: pickerContent.canEditFavorites) { _, editable in
+                if !editable { endFavoritesEditing() }
+            }
+    }
+
+    /// Closing the sheet, switching tab or drilling in leaves edit mode and closes a swipe.
+    private func endFavoritesEditing() {
+        favoritesEditor.end()
+    }
+
+    /// Edit / Done on Favorites while it has a favorite to remove or a Current model to add.
+    private var favoritesEditAction: OpenCodeBottomSheetHeaderAction? {
+        guard activePicker == .model, activeModelProvider == nil, modelTab == .favorites,
+              pickerContent.canEditFavorites
+        else { return nil }
+        let editor = favoritesEditor
+        return OpenCodeBottomSheetHeaderAction(
+            text: editor.isEditing ? "common.done" : "common.edit",
+            accessibilityIdentifier: "modelPickerFavoritesEdit",
+            action: {
+                editor.toggleEditing()
+                DiagnosticLog.info(.chat, "model.favorite edit \(editor.isEditing ? "start" : "end")")
+            }
+        )
     }
 
     private var pickerContent: ModelPickerContent {
@@ -164,10 +194,10 @@ struct SessionChatPickerSheetModifier: ViewModifier {
         )
     }
 
-    private var currentFast: Bool { stagedFast ?? composer.isFastSelected }
+    private var currentFast: Bool { modelOptionsDraft.fast ?? composer.isFastSelected }
 
     private var currentVariant: String {
-        let variant = stagedVariant ?? composer.selectedVariant ?? ModelSelection.defaultVariantLabel
+        let variant = modelOptionsDraft.variant ?? composer.selectedVariant ?? ModelSelection.defaultVariantLabel
         return composer.modelOptionsVariants(fast: currentFast).contains(variant) ? variant : ModelSelection.defaultVariantLabel
     }
 
@@ -225,36 +255,104 @@ struct SessionChatPickerSheetModifier: ViewModifier {
         composer.selectedStandardOption?.id == option.id
     }
 
-    private func modelEntry(_ option: ModelSelectionOption, showsProvider: Bool) -> some View {
+    private func favoriteAddLabel(_ option: ModelSelectionOption) -> OpenCodeText {
+        OpenCodeText(LocalizedStringResource(
+            "session_chat.model_picker.favorite_add",
+            defaultValue: "Add \(option.modelLabel) to favorites"
+        ))
+    }
+
+    private func favoriteRemoveLabel(_ option: ModelSelectionOption) -> OpenCodeText {
+        OpenCodeText(LocalizedStringResource(
+            "session_chat.model_picker.favorite_remove",
+            defaultValue: "Remove \(option.modelLabel) from favorites"
+        ))
+    }
+
+    private func chooseModel(_ option: ModelSelectionOption) {
+        actions.onSelectModel(option)
+        activePicker = nil
+        activeModelProviderID = nil
+        modelFilterText = ""
+    }
+
+    /// A provider's model: the active one tinted, a star that saves or removes the favorite.
+    private func providerModelEntry(_ option: ModelSelectionOption) -> some View {
         let favorite = preferences.isFavorite(option.preferenceKey)
         return OpenCodeBottomSheetEntry(
             title: .verbatim(option.modelLabel),
-            subtitle: ModelBadgeText.detail(option, provider: showsProvider),
+            subtitle: ModelBadgeText.detail(option, provider: false),
             selected: isSelected(option),
             tags: ModelBadgeText.tags(option),
             toggleAction: OpenCodeBottomSheetEntryToggleAction(
-                icon: .star,
+                content: .favoriteStar,
                 isOn: favorite,
-                accessibilityLabel: favorite
-                    ? OpenCodeText(LocalizedStringResource(
-                        "session_chat.model_picker.favorite_remove",
-                        defaultValue: "Remove \(option.modelLabel) from favorites"
-                    ))
-                    : OpenCodeText(LocalizedStringResource(
-                        "session_chat.model_picker.favorite_add",
-                        defaultValue: "Add \(option.modelLabel) to favorites"
-                    )),
+                accessibilityLabel: favorite ? favoriteRemoveLabel(option) : favoriteAddLabel(option),
                 accessibilityIdentifier: "modelFavorite:\(option.id)",
                 action: { actions.onToggleFavorite(option) }
             ),
+            selectionStyle: .tint,
+            accessibilityIdentifier: "modelRow:\(option.id)",
+            action: { chooseModel(option) }
+        )
+        .id(option.id)
+    }
+
+    /// A Favorites row: no star or check, the active model tinted. Swipe reveals Remove; in edit
+    /// mode a favorite shows Remove and the Current model (not a favorite) shows Add. Edits never
+    /// choose the model or close the sheet.
+    private func favoritesEntry(_ option: ModelSelectionOption, isFavorite: Bool) -> some View {
+        let editor = favoritesEditor
+        let trailing: OpenCodeBottomSheetEntryToggleAction? = if !editor.isEditing {
+            nil
+        } else if isFavorite {
+            OpenCodeBottomSheetEntryToggleAction(
+                content: .text("common.remove"),
+                accessibilityLabel: favoriteRemoveLabel(option),
+                accessibilityIdentifier: "modelFavoriteRemove:\(option.id)",
+                action: { actions.onToggleFavorite(option) }
+            )
+        } else {
+            // Short visible "Add", as on Android; VoiceOver reads the longer label.
+            OpenCodeBottomSheetEntryToggleAction(
+                content: .text("common.add"),
+                accessibilityLabel: favoriteAddLabel(option),
+                accessibilityIdentifier: "modelFavoriteAdd:\(option.id)",
+                action: { actions.onToggleFavorite(option) }
+            )
+        }
+        let entry = OpenCodeBottomSheetEntry(
+            title: .verbatim(option.modelLabel),
+            subtitle: ModelBadgeText.detail(option, provider: true),
+            selected: isSelected(option),
+            tags: ModelBadgeText.tags(option),
+            toggleAction: trailing,
+            selectionStyle: .tint,
             accessibilityIdentifier: "modelRow:\(option.id)",
             action: {
-                actions.onSelectModel(option)
-                activePicker = nil
-                activeModelProviderID = nil
-                modelFilterText = ""
+                // Edit mode and an open swipe own taps on the rows: neither chooses a model.
+                if editor.rowTapChoosesModel() { chooseModel(option) }
             }
         )
+        return Group {
+            if isFavorite && !editor.isEditing {
+                entry.openCodeSwipeReveal(
+                    "common.remove",
+                    accessibilityLabel: favoriteRemoveLabel(option),
+                    isRevealed: Binding(
+                        get: { editor.revealedID == option.id },
+                        set: { editor.setRevealed($0, id: option.id) }
+                    ),
+                    accessibilityIdentifier: "modelFavoriteSwipeRemove:\(option.id)",
+                    action: {
+                        editor.setRevealed(false, id: option.id)
+                        actions.onToggleFavorite(option)
+                    }
+                )
+            } else {
+                entry
+            }
+        }
         .id(option.id)
     }
 
@@ -286,13 +384,13 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 )
             } else {
                 ForEach(filtered) { model in
-                    modelEntry(model, showsProvider: false)
+                    providerModelEntry(model)
                 }
             }
         } else if modelTab == .favorites {
             if let current = content.current {
                 OpenCodeSectionHeader(title: "session_chat.model_picker.section_current")
-                modelEntry(current, showsProvider: true)
+                favoritesEntry(current, isFavorite: false)
             }
             OpenCodeSectionHeader(title: "session_chat.model_picker.section_favorites")
             if content.favorites.isEmpty {
@@ -303,7 +401,7 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 )
             } else {
                 ForEach(content.favorites) { model in
-                    modelEntry(model, showsProvider: true)
+                    favoritesEntry(model, isFavorite: true)
                 }
             }
             manageModelsEntry
@@ -319,6 +417,7 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 OpenCodeBottomSheetEntry(
                     title: .verbatim(provider.label),
                     selected: provider.id == composer.selectedModel?.option.providerID,
+                    selectionStyle: .tint,
                     action: {
                         ProductAnalytics.logUserAction(
                             screenId: ProductAnalytics.Screen.sessionModelPicker,
@@ -341,14 +440,16 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 OpenCodeBottomSheetEntry(
                     title: SessionChatVariantText.label(level),
                     selected: level.compare(currentVariant, options: .caseInsensitive) == .orderedSame,
-                    action: { stagedVariant = level },
+                    action: { [modelOptionsDraft] in modelOptionsDraft.variant = level },
                 )
             }
             OpenCodeBottomSheetEntry(
                 title: "session_chat.model_options.fast",
                 subtitle: ModelBadgeText.fastHint(priceFactor: composer.fastPriceFactor),
                 endDecorator: .toggle(isOn: currentFast),
-                action: { stagedFast = !currentFast }
+                action: { [modelOptionsDraft, composer] in
+                    modelOptionsDraft.fast = !(modelOptionsDraft.fast ?? composer.isFastSelected)
+                }
             )
             .accessibilityIdentifier("modelOptionsFast")
         } else {
@@ -389,6 +490,59 @@ struct SessionChatPickerSheetModifier: ViewModifier {
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// Model options' effort and speed waiting for Done; nil follows the composer.
+@MainActor
+@Observable
+final class ModelOptionsDraft {
+    var variant: String?
+    var fast: Bool?
+
+    func reset() {
+        variant = nil
+        fast = nil
+    }
+}
+
+/// Favorites' edit mode and its one swiped-open row (#1278). Edits never choose a model or close
+/// the sheet: while editing, or while a row is swiped open, a row tap does not choose.
+@MainActor
+@Observable
+final class ModelPickerFavoritesEditor {
+    private(set) var isEditing = false
+    /// The favorite swiped open to show Remove; one at a time.
+    private(set) var revealedID: String?
+
+    func toggleEditing() {
+        revealedID = nil
+        isEditing.toggle()
+    }
+
+    /// Opening a row closes any other; closing only affects the row that is open.
+    func setRevealed(_ revealed: Bool, id: String) {
+        if revealed {
+            revealedID = id
+        } else if revealedID == id {
+            revealedID = nil
+        }
+    }
+
+    /// A row was tapped: whether it chooses its model. An open swipe closes instead.
+    func rowTapChoosesModel() -> Bool {
+        if isEditing { return false }
+        if revealedID != nil {
+            revealedID = nil
+            return false
+        }
+        return true
+    }
+
+    /// Sheet closed, tab switched, drilled in, or nothing left to edit.
+    func end() {
+        isEditing = false
+        revealedID = nil
     }
 }
 
@@ -479,6 +633,8 @@ extension View {
         activeModelProviderID: Binding<String?>,
         modelFilterText: Binding<String>,
         modelTab: Binding<ModelPickerContent.Tab>,
+        favoritesEditor: ModelPickerFavoritesEditor,
+        modelOptionsDraft: ModelOptionsDraft,
         composer: SessionChatComposerState,
         preferences: ModelPreferences,
         actions: SessionChatModelPickerActions
@@ -489,6 +645,8 @@ extension View {
                 activeModelProviderID: activeModelProviderID,
                 modelFilterText: modelFilterText,
                 modelTab: modelTab,
+                favoritesEditor: favoritesEditor,
+                modelOptionsDraft: modelOptionsDraft,
                 composer: composer,
                 preferences: preferences,
                 actions: actions

@@ -62,6 +62,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -185,6 +186,7 @@ private val BottomSheetEntryVerticalPadding = 12.dp
 private val BottomSheetEntryDecoratorSize = 24.dp
 private val BottomSheetEntryIconSize = 20.dp
 private val BottomSheetEntryActionSize = 36.dp
+private val BottomSheetEntryHighlightInset = 8.dp
 private val BottomSheetEntryIllustrationWidth = 72.dp
 private val BottomSheetEntryIllustrationHeight = 44.dp
 private val BottomSheetEntryIllustrationCornerRadius = 8.dp
@@ -272,12 +274,44 @@ sealed class OpenCodeBottomSheetEntryAction {
     abstract val contentDescription: String
     abstract val onClick: () -> Unit
 
-    /** A star that marks a favorite: outlined when [starred] is false, filled in the accent when true. */
+    /** A star that marks a favorite: a weak outline when [starred] is false, filled in the interactive color when true. */
     data class Favorite(
         val starred: Boolean,
         override val contentDescription: String,
         override val onClick: () -> Unit,
     ) : OpenCodeBottomSheetEntryAction()
+
+    /**
+     * A short text button in the row, such as Remove or Add in an edit mode. [title] is shown;
+     * [contentDescription] names what it acts on ("Remove GPT-5.5 from favorites").
+     */
+    data class Text(
+        val title: String,
+        val tone: OpenCodeBottomSheetEntryActionTone,
+        override val contentDescription: String,
+        override val onClick: () -> Unit,
+    ) : OpenCodeBottomSheetEntryAction()
+}
+
+/** Tone of an [OpenCodeBottomSheetEntryAction.Text]. */
+enum class OpenCodeBottomSheetEntryActionTone {
+    /** Adds or confirms: interactive text on a quiet fill. */
+    Interactive,
+
+    /** Takes something away (not a delete): error text on a quiet fill. */
+    Destructive,
+}
+
+/** How an [OpenCodeBottomSheetEntry] shows that it is the current choice. */
+enum class OpenCodeBottomSheetEntrySelection {
+    /** A check in the end slot; the default for pickers. */
+    Check,
+
+    /**
+     * A soft interactive tint behind the whole rounded row and no check, for rows whose end slot
+     * holds their own controls (a model with a favorite star) or that sit among richer rows.
+     */
+    Highlight,
 }
 
 data class OpenCodeBottomSheetHeaderAction(
@@ -1381,6 +1415,8 @@ fun OpenCodeBottomSheetEntry(
     tags: List<String> = emptyList(),
     /** A control before the end decorator with its own tap, such as a favorite star. */
     trailingAction: OpenCodeBottomSheetEntryAction? = null,
+    /** How [selected] shows. Accessibility reports the selected state either way. */
+    selection: OpenCodeBottomSheetEntrySelection = OpenCodeBottomSheetEntrySelection.Check,
 ) {
     val allTags = listOfNotNull(tag?.takeIf { it.isNotBlank() }) + tags.filter { it.isNotBlank() }
     val interactionSource = remember { MutableInteractionSource() }
@@ -1403,19 +1439,25 @@ fun OpenCodeBottomSheetEntry(
             else -> openCodeColor("icon-strong-base")
         }
     val entryShape = RoundedCornerShape(10.dp)
-    val resolvedEndDecorator = if (selected) BottomSheetEntryDecorator.Icon(OpenCodeIcons.Check) else endDecorator
+    val highlightStyle = selection == OpenCodeBottomSheetEntrySelection.Highlight
+    val highlighted = selected && highlightStyle
+    val resolvedEndDecorator =
+        if (selected && selection == OpenCodeBottomSheetEntrySelection.Check) BottomSheetEntryDecorator.Icon(OpenCodeIcons.Check) else endDecorator
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                // Highlight rows sit inset so the tint reads as a rounded row inside the sheet;
+                // their content padding shrinks by as much, keeping text aligned with other rows.
+                .then(if (highlightStyle) Modifier.padding(horizontal = BottomSheetEntryHighlightInset) else Modifier)
                 .scale(pressScale)
                 .clip(entryShape)
                 .background(
-                    if (enabled && isPressed) {
-                        openCodeColor("surface-raised-base").copy(alpha = 0.88f)
-                    } else {
-                        Color.Transparent
+                    when {
+                        enabled && isPressed -> openCodeColor("surface-raised-base").copy(alpha = 0.88f)
+                        highlighted -> openCodeColor("surface-interactive-weak")
+                        else -> Color.Transparent
                     },
                 ).defaultMinSize(minHeight = BottomSheetEntryMinHeight)
                 .openCodeFocusRing(entryShape, enabled)
@@ -1427,7 +1469,12 @@ fun OpenCodeBottomSheetEntry(
                     onClick = onClick,
                 ).semantics { this.selected = selected }
                 .padding(
-                    horizontal = BottomSheetEntryHorizontalPadding,
+                    horizontal =
+                        if (highlightStyle) {
+                            BottomSheetEntryHorizontalPadding - BottomSheetEntryHighlightInset
+                        } else {
+                            BottomSheetEntryHorizontalPadding
+                        },
                     vertical = BottomSheetEntryVerticalPadding,
                 ).then(if (enabled) Modifier else Modifier.alpha(0.7f)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1490,7 +1537,35 @@ private fun BottomSheetEntryActionButton(
                     imageVector = if (action.starred) FilledStar else OpenCodeIcons.Star,
                     contentDescription = null,
                     modifier = Modifier.size(BottomSheetEntryIconSize),
-                    tint = if (action.starred) openCodeColor("warning") else openCodeColor("icon-weak-base"),
+                    tint = if (action.starred) openCodeColor("text-interactive-base") else openCodeColor("icon-weak-base"),
+                )
+            }
+        }
+        is OpenCodeBottomSheetEntryAction.Text -> {
+            val shape = RoundedCornerShape(50)
+            val color =
+                when (action.tone) {
+                    OpenCodeBottomSheetEntryActionTone.Interactive -> openCodeColor("text-interactive-base")
+                    OpenCodeBottomSheetEntryActionTone.Destructive -> openCodeColor("error")
+                }
+            Box(
+                modifier =
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(shape)
+                        .background(openCodeColor("surface-raised-base"))
+                        .openCodeFocusRing(shape, enabled)
+                        .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
+                        // Read as one button named for what it acts on, not the bare title.
+                        .clearAndSetSemantics { contentDescription = action.contentDescription }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = action.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (enabled) color else openCodeColor("text-weaker"),
+                    maxLines = 1,
                 )
             }
         }

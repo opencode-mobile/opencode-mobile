@@ -12,6 +12,8 @@ private let bottomSheetHeaderBottomPadding: CGFloat = 8
 /// matching the header and entry rows.
 private let bottomSheetContentHorizontalPadding: CGFloat = 20
 private let bottomSheetEntryMinHeight: CGFloat = 48
+/// Corner of a tint-selected entry; the same as the pressed highlight.
+private let bottomSheetEntrySelectionRadius: CGFloat = 10
 private let bottomSheetEntryHorizontalPadding: CGFloat = 20
 private let bottomSheetEntryVerticalPadding: CGFloat = 12
 private let bottomSheetEntryDecoratorSize: CGFloat = 24
@@ -43,15 +45,63 @@ struct OpenCodeBottomSheetEntryTag: Hashable {
     var tone: OpenCodeTagTone = .neutral
 }
 
-/// A second, independent action at the end of an entry, such as starring a model. It is its
-/// own button beside the row, so tapping it never triggers the row.
+/// How a selected entry shows its selection.
+enum OpenCodeBottomSheetEntrySelectionStyle {
+    /// A check in the end slot (the default for single-choice pickers).
+    case check
+    /// A rounded interactive-weak tint behind the whole row and no check, for rows whose end
+    /// slot carries an action of its own (the model sheet's active model and provider).
+    case tint
+}
+
+/// A second, independent action at the end of an entry, such as starring a model or removing a
+/// favorite. It is its own button beside the row, so tapping it never triggers the row.
 struct OpenCodeBottomSheetEntryToggleAction {
-    let icon: OpenCodeIcon
+    enum Content {
+        /// An icon at full strength while on, weak while off.
+        case icon(OpenCodeIcon)
+        /// The favorite star: filled interactive while on, an outline in the weak icon color off.
+        case favoriteStar
+        /// A short text button, such as Remove.
+        case text(OpenCodeText)
+    }
+
+    let content: Content
     let isOn: Bool
-    /// Names the action ("Favorite"); the on state reads as selected.
+    /// Names the action ("Add Sonnet to favorites"); the on state reads as selected.
     let accessibilityLabel: OpenCodeText
     var accessibilityIdentifier: String? = nil
     let action: () -> Void
+
+    init(
+        icon: OpenCodeIcon,
+        isOn: Bool,
+        accessibilityLabel: OpenCodeText,
+        accessibilityIdentifier: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.init(
+            content: .icon(icon),
+            isOn: isOn,
+            accessibilityLabel: accessibilityLabel,
+            accessibilityIdentifier: accessibilityIdentifier,
+            action: action
+        )
+    }
+
+    init(
+        content: Content,
+        isOn: Bool = false,
+        accessibilityLabel: OpenCodeText,
+        accessibilityIdentifier: String? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.content = content
+        self.isOn = isOn
+        self.accessibilityLabel = accessibilityLabel
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.action = action
+    }
 }
 
 /// How a bottom sheet's title reads.
@@ -1408,6 +1458,7 @@ struct OpenCodeBottomSheetEntry: View {
     /// More short labels after the title, each with its tone.
     let tags: [OpenCodeBottomSheetEntryTag]
     let toggleAction: OpenCodeBottomSheetEntryToggleAction?
+    let selectionStyle: OpenCodeBottomSheetEntrySelectionStyle
     /// Identifies the row's own button only, so it never overrides the toggle action's identifier.
     let rowAccessibilityIdentifier: String?
     let action: () -> Void
@@ -1424,9 +1475,11 @@ struct OpenCodeBottomSheetEntry: View {
         isNew: Bool = false,
         tags: [OpenCodeBottomSheetEntryTag] = [],
         toggleAction: OpenCodeBottomSheetEntryToggleAction? = nil,
+        selectionStyle: OpenCodeBottomSheetEntrySelectionStyle = .check,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) {
+        self.selectionStyle = selectionStyle
         self.rowAccessibilityIdentifier = accessibilityIdentifier
         self.title = title
         self.subtitle = subtitle
@@ -1454,15 +1507,25 @@ struct OpenCodeBottomSheetEntry: View {
     }
 
     var body: some View {
-        if let toggleAction {
-            HStack(spacing: 0) {
+        Group {
+            if let toggleAction {
+                HStack(spacing: 0) {
+                    row
+                    OpenCodeBottomSheetEntryToggleButton(toggle: toggleAction, enabled: enabled)
+                }
+            } else {
                 row
-                OpenCodeBottomSheetEntryToggleButton(toggle: toggleAction, enabled: enabled)
             }
-        } else {
-            row
+        }
+        .background {
+            if showsSelectionTint {
+                RoundedRectangle(cornerRadius: bottomSheetEntrySelectionRadius, style: .continuous)
+                    .fill(OpenCodeColors.surfaceInteractiveWeak)
+            }
         }
     }
+
+    private var showsSelectionTint: Bool { selected && selectionStyle == .tint }
 
     private var isToggleRow: Bool {
         if case .toggle = endDecorator { return true }
@@ -1511,7 +1574,7 @@ struct OpenCodeBottomSheetEntry: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 BottomSheetEntryDecoration(
-                    decorator: selected ? .icon(.check) : endDecorator,
+                    decorator: selected && selectionStyle == .check ? .icon(.check) : endDecorator,
                     enabled: enabled,
                     destructive: destructive
                 )
@@ -1545,24 +1608,49 @@ private struct OptionalAccessibilityIdentifier: ViewModifier {
     }
 }
 
-/// The end-of-row toggle button of an entry: the icon at full strength while on.
+/// The end-of-row action button of an entry: an icon, the favorite star, or a short text.
 private struct OpenCodeBottomSheetEntryToggleButton: View {
     let toggle: OpenCodeBottomSheetEntryToggleAction
     let enabled: Bool
 
     var body: some View {
-        Button(action: toggle.action) {
-            OpenCodeIconImage(icon: toggle.icon, size: bottomSheetEntryIconSize)
-                .foregroundStyle(toggle.isOn ? OpenCodeColors.textInteractiveBase : OpenCodeColors.textWeaker)
-                .frame(width: bottomSheetEntryMinHeight, height: bottomSheetEntryMinHeight)
-                .contentShape(Rectangle())
+        switch toggle.content {
+        case let .text(title):
+            OpenCodeButton(
+                variant: .compactText(title: title),
+                enabled: enabled,
+                contrast: .low,
+                action: toggle.action
+            )
+            .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
+            .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
+            .padding(.trailing, bottomSheetEntryHorizontalPadding - 8)
+        case .icon, .favoriteStar:
+            Button(action: toggle.action) {
+                glyph
+                    .frame(width: bottomSheetEntryMinHeight, height: bottomSheetEntryMinHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+            .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
+            .accessibilityAddTraits(toggle.isOn ? .isSelected : [])
+            .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
+            .padding(.trailing, bottomSheetEntryHorizontalPadding - 12)
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
-        .accessibilityAddTraits(toggle.isOn ? .isSelected : [])
-        .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
-        .padding(.trailing, bottomSheetEntryHorizontalPadding - 12)
+    }
+
+    @ViewBuilder
+    private var glyph: some View {
+        switch toggle.content {
+        case let .icon(icon):
+            OpenCodeIconImage(icon: icon, size: bottomSheetEntryIconSize)
+                .foregroundStyle(toggle.isOn ? OpenCodeColors.textInteractiveBase : OpenCodeColors.textWeaker)
+        case .favoriteStar:
+            OpenCodeFavoriteStar(isOn: toggle.isOn, size: bottomSheetEntryIconSize)
+        case .text:
+            EmptyView()
+        }
     }
 }
 

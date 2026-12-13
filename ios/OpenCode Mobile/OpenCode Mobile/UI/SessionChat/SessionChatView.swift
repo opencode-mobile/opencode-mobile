@@ -26,6 +26,10 @@ struct SessionChatView: View {
     @State private var activeModelProviderID: String?
     @State private var modelFilterText = ""
     @State private var modelPickerTab: ModelPickerContent.Tab = .favorites
+    /// Favorites' edit mode and swiped-open row in the model sheet (#1278).
+    @State private var modelFavoritesEditor = ModelPickerFavoritesEditor()
+    /// Model options' staged effort and speed until Done.
+    @State private var modelOptionsDraft = ModelOptionsDraft()
     @State private var showManageModels = false
     @State private var showSessionContext = false
     @State private var changesTarget: ChangesNavigationTarget?
@@ -831,6 +835,8 @@ struct SessionChatView: View {
                 activeModelProviderID: $activeModelProviderID,
                 modelFilterText: $modelFilterText,
                 modelTab: $modelPickerTab,
+                favoritesEditor: modelFavoritesEditor,
+                modelOptionsDraft: modelOptionsDraft,
                 composer: viewModel.uiState.composer,
                 preferences: viewModel.modelPreferences,
                 actions: SessionChatModelPickerActions(

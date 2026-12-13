@@ -24,6 +24,7 @@ struct BottomSheetGalleryView: View {
     @State private var entryNew = false
     @State private var galleryStarred = true
     @State private var galleryFast = false
+    @State private var galleryRevealed = false
     @State private var showsHeaderBack = false
     @State private var showsHeaderTextAction = false
     @State private var headerTextActionEditing = false
@@ -283,12 +284,33 @@ struct BottomSheetGalleryView: View {
                     OpenCodeBottomSheetEntryTag(title: "Latest", tone: .accent),
                 ],
                 toggleAction: OpenCodeBottomSheetEntryToggleAction(
-                    icon: .star,
+                    content: .favoriteStar,
                     isOn: galleryStarred,
                     accessibilityLabel: "Favorite",
                     action: { galleryStarred.toggle() }
                 ),
+                selectionStyle: .tint,
                 action: { isPresented = false }
+            )
+            // The active row of the model sheet: tinted, no check.
+            OpenCodeBottomSheetEntry(
+                title: "Acme Coder 1",
+                subtitle: "Acme · 200K context",
+                selected: true,
+                selectionStyle: .tint,
+                action: {}
+            )
+            // A favorite: swipe toward the leading edge to reveal Remove.
+            OpenCodeBottomSheetEntry(
+                title: "Acme Mini",
+                subtitle: "Acme",
+                action: {}
+            )
+            .openCodeSwipeReveal(
+                "Remove",
+                accessibilityLabel: "Remove Acme Mini from favorites",
+                isRevealed: $galleryRevealed,
+                action: { galleryRevealed = false }
             )
             OpenCodeBottomSheetEntry(
                 title: "Fast",

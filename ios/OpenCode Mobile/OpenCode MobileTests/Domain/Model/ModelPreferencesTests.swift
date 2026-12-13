@@ -127,6 +127,23 @@ struct ModelPreferencesTests {
         #expect(content.opening == ModelPickerLocation(tab: .favorites, providerID: nil))
     }
 
+    @Test func favoritesEditing_endsWithTheLastFavoriteUnlessACurrentModelCanBeAdded() {
+        let sonnet = option("anthropic", "sonnet")
+        let gpt = option("openai", "gpt")
+        var preferences = ModelPreferences()
+        preferences.favorites = ["openai:gpt"]
+
+        // The active model is a favorite: nothing else to edit once it is removed.
+        #expect(ModelPickerContent(options: [sonnet, gpt], preferences: preferences, selected: gpt).canEditFavorites)
+        #expect(!ModelPickerContent(options: [sonnet, gpt], preferences: ModelPreferences(), selected: nil).canEditFavorites)
+
+        // Removing the last favorite while another model is active leaves Current to add back.
+        let removedLast = ModelPickerContent(options: [sonnet, gpt], preferences: ModelPreferences(), selected: sonnet)
+        #expect(removedLast.favorites.isEmpty)
+        #expect(removedLast.current == sonnet)
+        #expect(removedLast.canEditFavorites)
+    }
+
     @Test func pickerContent_withoutVisibleFavorites_opensOnProviders() {
         let old = option("anthropic", "old", hidden: true)
         var preferences = ModelPreferences()

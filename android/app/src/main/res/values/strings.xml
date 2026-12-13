@@ -10,6 +10,8 @@
 
     <string name="common_cancel">Cancel</string>
     <string name="common_remove">Remove</string>
+    <!-- Short button that adds an item to a list, such as a model to favorites in an edit mode. -->
+    <string name="common_add">Add</string>
 
     <string name="common_loading_sessions">Loading sessions</string>
     <string name="common_checking_server">Checking server…</string>

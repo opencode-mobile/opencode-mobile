@@ -40,4 +40,15 @@ class ModelPickerLocationTest {
 
         assertEquals(ModelPickerLocation(tab = ModelPickerTab.Favorites), location)
     }
+
+    @Test
+    fun editModeBelongsToTheFavoritesSegmentOnly() {
+        assertEquals(true, ModelPickerLocation(tab = ModelPickerTab.Favorites).onFavorites)
+        assertEquals(false, ModelPickerLocation(tab = ModelPickerTab.Providers).onFavorites)
+        assertEquals(false, ModelPickerLocation(tab = ModelPickerTab.Favorites, managing = true).onFavorites)
+        assertEquals(false, ModelPickerLocation(tab = ModelPickerTab.Favorites, providerId = "openai").onFavorites)
+        // Opening the sheet never starts in edit mode.
+        val content = ModelPickerContent.build(options, ModelPreferences(favorites = setOf(gpt.preferenceKey)), selected = sonnet)
+        assertEquals(false, ModelPickerLocation.opening(content).editingFavorites)
+    }
 }
