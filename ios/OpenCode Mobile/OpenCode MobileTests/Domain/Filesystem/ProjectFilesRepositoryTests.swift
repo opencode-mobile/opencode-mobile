@@ -420,12 +420,12 @@ struct ProjectFilesRepositoryTests {
         return FilesystemAPIClient(fixedConnection: connection, urlSession: URLSession(configuration: configuration))
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<400 {
-            if condition() { return }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        Issue.record("condition not met in time")
+    /// Re-checks `condition` each time the stub starts or stops a request.
+    private func waitUntil(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ condition: @MainActor () -> Bool
+    ) async {
+        await ProjectFilesURLProtocol.changes.wait(until: condition, sourceLocation: sourceLocation)
     }
 
     private func makeRepository(_ serverProtocol: ServerProtocol) -> DefaultProjectFilesRepository {
@@ -484,6 +484,8 @@ private final class ProjectFilesURLProtocol: URLProtocol {
     nonisolated(unsafe) private static var stopped = 0
     private static let lock = NSLock()
     private static let chunkSize = 64 * 1024
+    /// Notified when a request starts or stops.
+    static let changes = TestStateSignal()
 
     static var startedCount: Int {
         lock.lock()
@@ -516,6 +518,7 @@ private final class ProjectFilesURLProtocol: URLProtocol {
         Self.started += 1
         let stub = Self.responses.isEmpty ? ProjectFilesStubResponse.json("[]") : Self.responses.removeFirst()
         Self.lock.unlock()
+        Self.changes.notify()
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: stub.statusCode,
@@ -538,5 +541,6 @@ private final class ProjectFilesURLProtocol: URLProtocol {
         Self.lock.lock()
         Self.stopped += 1
         Self.lock.unlock()
+        Self.changes.notify()
     }
 }

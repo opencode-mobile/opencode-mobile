@@ -193,7 +193,8 @@ final class FilesViewModel {
     @ObservationIgnored private var started = false
 
     @ObservationIgnored var highlightCoreConfiguration = FileHighlightCorePass.Configuration.standard
-    @ObservationIgnored private var highlightCorePasses: [String: FileHighlightCorePass] = [:]
+    /// Observed so a test can await a pass starting; the screen reads only `state`.
+    private var highlightCorePasses: [String: FileHighlightCorePass] = [:]
 
     private enum FolderLoad: Equatable {
         case loading

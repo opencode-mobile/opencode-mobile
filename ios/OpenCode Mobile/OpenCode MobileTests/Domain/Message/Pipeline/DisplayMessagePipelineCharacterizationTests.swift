@@ -13,9 +13,8 @@ struct DisplayMessagePipelineCharacterizationTests {
         }
 
         await harness.source.emit(.messages([plainAssistant("hi")], isFromCache: false))
-        // The first test in the run also pays the test host's cold start, so it waits longer,
-        // and reads with `first` so a slow runner fails the expectation instead of crashing.
-        let published = await waitUntil(timeout: .seconds(10)) { collector.emissions.count == 1 }
+        // Reads with `first` so a missing frame fails the expectation instead of crashing.
+        let published = await waitUntil { collector.emissions.count == 1 }
         #expect(published)
         #expect(collector.emissions.count == 1)
         #expect(collector.emissions.first?.first?.text == "hi")
@@ -685,13 +684,16 @@ struct DisplayMessagePipelineCharacterizationTests {
         for count in 1 ... 8 {
             let text = String(repeating: "x", count: count)
             await harness.source.emit(.messages([streamingAssistant(id: "msg-1", text: text)], isFromCache: false))
-            try? await Task.sleep(for: .milliseconds(5))
+            // Lets a quiet-window publish run between deltas, as on a live stream.
+            await Task.yield()
         }
 
-        let published = await waitUntil(timeout: .seconds(2)) {
-            collector.emissions.count >= 2
+        // The last delta lands through a quiet-window task that can still be running here.
+        let published = await waitUntil {
+            collector.emissions.last?.first?.text == "xxxxxxxx"
         }
         #expect(published)
+        #expect(collector.emissions.count >= 2)
         #expect(collector.emissions.last?.first?.text == "xxxxxxxx")
         #expect(collector.emissions.last?.first?.isStreaming == true)
 
@@ -801,11 +803,19 @@ private final class ControllableSnapshotSource: DisplayMessageSnapshotSource, @u
         stream
     }
 
-    func emit(_ update: MessageListUpdate) async {
-        let deadline = ContinuousClock.now + .seconds(3)
-        guard let deliveryPull = await deliver(update, deadline: deadline) else { return }
+    /// Hands `update` to the consumer and returns once it pulls again. Waits on the consumer,
+    /// not on time; the backstop only ends an emit a stuck pipeline never takes.
+    func emit(_ update: MessageListUpdate, sourceLocation: SourceLocation = #_sourceLocation) async {
+        let id = UUID()
+        let backstop = Task { [weak self] in
+            try? await Task.sleep(for: AwaitCondition.backstop)
+            guard !Task.isCancelled, let self, self.expire(id) else { return }
+            Issue.record("the pipeline never took the update", sourceLocation: sourceLocation)
+        }
+        defer { backstop.cancel() }
+        guard let deliveryPull = await deliver(update, id: id) else { return }
         // Wait until the consumer pulls again, so the for-await body has stored this update.
-        await waitUntilPulledAgain(after: deliveryPull, deadline: deadline)
+        await waitUntilPulledAgain(after: deliveryPull, id: id)
     }
 
     func finish() {
@@ -865,12 +875,8 @@ private final class ControllableSnapshotSource: DisplayMessageSnapshotSource, @u
         }
     }
 
-    private func deliver(
-        _ update: MessageListUpdate,
-        deadline: ContinuousClock.Instant
-    ) async -> UInt64? {
-        let id = UUID()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<UInt64?, Never>) in
+    private func deliver(_ update: MessageListUpdate, id: UUID) async -> UInt64? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<UInt64?, Never>) in
             self.lock.lock()
             if let pull = self.waitingPull {
                 let epoch = self.pullEpoch
@@ -887,18 +893,10 @@ private final class ControllableSnapshotSource: DisplayMessageSnapshotSource, @u
             }
             self.queue.append(QueuedEmit(id: id, update: update, claim: continuation))
             self.lock.unlock()
-            Task {
-                await self.sleepUntil(deadline)
-                self.expireDeliver(id)
-            }
         }
     }
 
-    private func waitUntilPulledAgain(
-        after deliveryPull: UInt64,
-        deadline: ContinuousClock.Instant
-    ) async {
-        let id = UUID()
+    private func waitUntilPulledAgain(after deliveryPull: UInt64, id: UUID) async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             self.lock.lock()
             if self.pullEpoch > deliveryPull || self.finished {
@@ -910,10 +908,6 @@ private final class ControllableSnapshotSource: DisplayMessageSnapshotSource, @u
                 EpochWait(id: id, after: deliveryPull, continuation: continuation)
             )
             self.lock.unlock()
-            Task {
-                await self.sleepUntil(deadline)
-                self.expireEpochWait(id)
-            }
         }
     }
 
@@ -931,32 +925,15 @@ private final class ControllableSnapshotSource: DisplayMessageSnapshotSource, @u
         }
     }
 
-    private func expireDeliver(_ id: UUID) {
+    /// Ends emit `id` if it is still waiting; true when it was.
+    private func expire(_ id: UUID) -> Bool {
         lock.lock()
-        guard let index = queue.firstIndex(where: { $0.id == id }) else {
-            lock.unlock()
-            return
-        }
-        let item = queue.remove(at: index)
+        let item = queue.firstIndex(where: { $0.id == id }).map { queue.remove(at: $0) }
+        let wait = epochWaits.firstIndex(where: { $0.id == id }).map { epochWaits.remove(at: $0) }
         lock.unlock()
-        item.claim.resume(returning: nil)
-    }
-
-    private func expireEpochWait(_ id: UUID) {
-        lock.lock()
-        guard let index = epochWaits.firstIndex(where: { $0.id == id }) else {
-            lock.unlock()
-            return
-        }
-        let wait = epochWaits.remove(at: index)
-        lock.unlock()
-        wait.continuation.resume()
-    }
-
-    private func sleepUntil(_ deadline: ContinuousClock.Instant) async {
-        let remaining = deadline - ContinuousClock.now
-        guard remaining > .zero else { return }
-        try? await Task.sleep(for: remaining)
+        item?.claim.resume(returning: nil)
+        wait?.continuation.resume()
+        return item != nil || wait != nil
     }
 }
 
@@ -983,8 +960,9 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         }
         set {
             lock.lock()
-            defer { lock.unlock() }
             _prepareMessagesInvocations = newValue
+            lock.unlock()
+            pipelineChanges.notify()
         }
     }
 
@@ -1004,6 +982,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         lock.lock()
         holdNextPrepareMessagesRequested = true
         lock.unlock()
+        pipelineChanges.notify()
     }
 
     func releaseNextPrepareMessages() {
@@ -1012,6 +991,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         prepareMessagesHold = nil
         holdNextPrepareMessagesRequested = false
         lock.unlock()
+        pipelineChanges.notify()
         continuation?.resume()
     }
 
@@ -1019,6 +999,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         lock.lock()
         holdNextPrepareMessageRequested = true
         lock.unlock()
+        pipelineChanges.notify()
     }
 
     func releaseNextPrepareMessage() {
@@ -1027,6 +1008,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         prepareMessageHold = nil
         holdNextPrepareMessageRequested = false
         lock.unlock()
+        pipelineChanges.notify()
         continuation?.resume()
     }
 
@@ -1043,12 +1025,14 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         let shouldHold = holdNextPrepareMessagesRequested
         holdNextPrepareMessagesRequested = false
         lock.unlock()
+        pipelineChanges.notify()
 
         if shouldHold {
             await withCheckedContinuation { continuation in
                 lock.lock()
                 prepareMessagesHold = continuation
                 lock.unlock()
+                pipelineChanges.notify()
             }
         }
 
@@ -1074,12 +1058,14 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         let shouldHold = holdNextPrepareMessageRequested
         holdNextPrepareMessageRequested = false
         lock.unlock()
+        pipelineChanges.notify()
 
         if shouldHold {
             await withCheckedContinuation { continuation in
                 lock.lock()
                 prepareMessageHold = continuation
                 lock.unlock()
+                pipelineChanges.notify()
             }
         }
 
@@ -1133,6 +1119,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
         let hash = documentSerial
         documentSerial += 1
         lock.unlock()
+        pipelineChanges.notify()
         let document = NativeMarkdownDocument(
             sourceHash: hash,
             blocks: [.paragraph([.text(message.text)])]
@@ -1175,12 +1162,14 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
         lock.lock()
         _now += duration
         lock.unlock()
+        pipelineChanges.notify()
     }
 
     func resetSleepCallCount() {
         lock.lock()
         _sleepCallCount = 0
         lock.unlock()
+        pipelineChanges.notify()
     }
 
     func releaseSleep() {
@@ -1189,6 +1178,7 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
         sleepContinuations.removeAll()
         _pendingSleep = nil
         lock.unlock()
+        pipelineChanges.notify()
         for continuation in waiting {
             continuation.resume()
         }
@@ -1199,6 +1189,7 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
         _sleepCallCount += 1
         _now += duration
         lock.unlock()
+        pipelineChanges.notify()
         guard holdSleep else { return }
         let id = UUID()
         await withTaskCancellationHandler {
@@ -1207,6 +1198,7 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
                 _pendingSleep = duration
                 sleepContinuations[id] = continuation
                 lock.unlock()
+                pipelineChanges.notify()
             }
         } onCancel: {
             lock.lock()
@@ -1215,6 +1207,7 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
                 _pendingSleep = nil
             }
             lock.unlock()
+            pipelineChanges.notify()
             continuation?.resume()
         }
     }
@@ -1236,8 +1229,9 @@ private final class CharacterizationDisplayCollector: @unchecked Sendable {
         }
         set {
             lock.lock()
-            defer { lock.unlock() }
             _emissions = newValue
+            lock.unlock()
+            pipelineChanges.notify()
         }
     }
 
@@ -1273,19 +1267,23 @@ private final class CharacterizationDisplayCollector: @unchecked Sendable {
                 _emissions.append(messages)
                 _fromCacheFlags.append(isFromCache)
                 lock.unlock()
+                pipelineChanges.notify()
             case .loadFailed(let error):
                 lock.lock()
                 _failures.append(error)
                 lock.unlock()
+                pipelineChanges.notify()
             case .cacheSyncConfirmed:
                 lock.lock()
                 _sawCacheSyncConfirmed = true
                 lock.unlock()
+                pipelineChanges.notify()
             }
         }
         lock.lock()
         _isFinished = true
         lock.unlock()
+        pipelineChanges.notify()
     }
 }
 
@@ -1358,18 +1356,16 @@ private func markdownAssistant(id: String, text: String) -> Message {
     )
 }
 
+/// Notified by the collector, preparer, and clock fakes whenever their state changes.
+private let pipelineChanges = TestStateSignal()
+
+/// Re-checks `condition` after each change in the fakes, so a slow runner never fails a wait.
 @MainActor
 private func waitUntil(
-    timeout: Duration = .seconds(3),
-    poll: Duration = .milliseconds(10),
+    sourceLocation: SourceLocation = #_sourceLocation,
     _ condition: @escaping @MainActor () -> Bool
 ) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while ContinuousClock.now < deadline {
-        if condition() { return true }
-        try? await Task.sleep(for: poll)
-    }
-    return condition()
+    await pipelineChanges.wait(until: condition, sourceLocation: sourceLocation)
 }
 
 struct StreamingDocumentPruningTests {

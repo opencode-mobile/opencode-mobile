@@ -75,6 +75,8 @@ private final class InsetGlideHarness {
         )
         scroll.attach(controller)
         controller.scrollController = scroll
+        // The settle's length does not matter here, only that it has ended.
+        controller.initialLoadSettlingDuration = .zero
 
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
@@ -90,12 +92,14 @@ private final class InsetGlideHarness {
         controller.testBottomContentOffsetY - controller.testContentOffsetY
     }
 
-    /// Opens at the end and waits out the open settle, after which growth may glide.
+    /// Opens at the end and waits for the open settle to end, after which growth may glide.
     func openSettled() async throws {
         controller.apply(items: items, packet: nil, animatingDifferences: false)
         layout()
-        // Await rather than spin the run loop: the settle ends in a main-actor task.
-        try await Task.sleep(for: .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds + 200))
+        // Await the settle task itself rather than sleep past it: on a loaded runner a sleep
+        // can end before the task runs, and the glide never starts.
+        let settle = try #require(controller.testInitialLoadSettlingTask)
+        await settle.value
         layout()
     }
 
