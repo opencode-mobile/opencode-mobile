@@ -133,6 +133,21 @@ if [ -n "$(sync_by_content "$source_framework" "$search_path_framework")" ]; the
   echo "Updated the framework Swift compiles against."
 fi
 
+# Targets without the search path (the unit tests) find the framework in the
+# products directory. Gradle links it there to its own output in the checkout,
+# which `git clean` deletes; link it to the DerivedData copy instead. A dSYM
+# link left dangling the same way goes.
+products_framework="$BUILT_PRODUCTS_DIR/OpenCodeMarkdownCore.framework"
+if [ "$(readlink "$products_framework" 2>/dev/null)" != "$search_path_framework" ]; then
+  rm -rf "$products_framework"
+  mkdir -p "$BUILT_PRODUCTS_DIR"
+  ln -s "$search_path_framework" "$products_framework"
+fi
+products_dsym="$BUILT_PRODUCTS_DIR/OpenCodeMarkdownCore.framework.dSYM"
+if [ -L "$products_dsym" ] && [ ! -e "$products_dsym" ]; then
+  rm -f "$products_dsym"
+fi
+
 # The embedded copy: replace and sign it whenever its source changed or Gradle
 # rewrote it. Signing changes its files, so it is tracked by a stamp rather
 # than compared with the source.
