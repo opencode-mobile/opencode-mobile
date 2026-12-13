@@ -23,7 +23,8 @@ concurrency:
 jobs:
   report:
     if: github.repository == 'opencode-mobile/opencode-mobile'
-    runs-on: ubuntu-latest
+    # Light API calls; all CI runs on the project's own runners.
+    runs-on: [self-hosted, Linux, X64, android]
     timeout-minutes: 20
     steps:
       - name: Checkout
