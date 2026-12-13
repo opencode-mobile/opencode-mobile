@@ -4308,7 +4308,7 @@ struct ProjectListHomeRecentsTests {
         #expect(persistence.load(profileKey: "http://127.0.0.1:4096/").isEmpty)
     }
 
-    @Test func membershipAndPruningShareOneClockThatTheReorderTickMoves() async {
+    @Test func theReorderTickMovesTheClockAndTheRemovalOutlastsTheWindow() async {
         let clock = RecentsTestClock()
         let viewModel = await loadedModel(clock: clock)
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
@@ -4321,10 +4321,11 @@ struct ProjectListHomeRecentsTests {
         #expect(viewModel.uiState.recentsClockEpochMs == published)
         #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
 
-        // The tick moves the clock, and pruning reads that same value.
+        // The tick moves the clock. The removal is not pruned for age (#1275): only a return
+        // rule, opening, or Show in Recents brings it back.
         viewModel.onRecentsReorderTick()
         #expect(viewModel.uiState.recentsClockEpochMs == clock.nowEpochMs)
-        #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
     }
 }
 

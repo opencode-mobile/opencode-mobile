@@ -31,17 +31,14 @@ class RecentsRemovalsTest {
         removals: List<RecentsRemoval>,
         rows: List<RecentsRowFacts>,
         previous: List<RecentsRowFacts> = emptyList(),
-        windowHours: Int = 24,
-        at: Long = now,
         maxEntries: Int = RecentsRemovals.MAX_ENTRIES,
-    ) = RecentsRemovals.reconcile(
-        removals = removals,
-        rows = rows.associateBy { it.id },
-        previous = previous.associateBy { it.id },
-        windowHours = windowHours,
-        nowEpochMs = at,
-        maxEntries = maxEntries,
-    )
+    ) = RecentsRemovals
+        .reconcile(
+            removals = removals,
+            rows = rows.associateBy { it.id },
+            previous = previous.associateBy { it.id },
+            maxEntries = maxEntries,
+        ).removals
 
     @Test
     fun holds_whileNothingChanged() {
@@ -117,31 +114,39 @@ class RecentsRemovalsTest {
         assertTrue(reconcile(listOf(removal), listOf(finishedSeen), previous = listOf(running)).isEmpty())
     }
 
+    // #1275: Home's rows are cached, paged, or another server's during a switch, and Done
+    // loads after the paint. None of that may drop a removal.
     @Test
-    fun prune_dropsOnceSessionAndRemovalAreOutsideTheWindow() {
+    fun keeps_anOldRemovalWhenTheSessionIsNotListed() {
         val old = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - 25 * hour)
 
-        assertTrue(reconcile(listOf(old), listOf(row(updated = now - 30 * hour))).isEmpty())
-        // Not listed any more (paged out, archived or deleted elsewhere): dropped the same way.
-        assertTrue(reconcile(listOf(old), emptyList()).isEmpty())
+        assertEquals(listOf(old), reconcile(listOf(old), emptyList()))
+        assertEquals(listOf(old), reconcile(listOf(old), listOf(row().copy(id = "ses-other"))))
     }
 
     @Test
-    fun prune_keepsAFreshRemovalOfAnOldSession() {
-        // An old session removed inside the window stays removed for at least the window.
-        val fresh = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - hour)
+    fun keeps_anOldRemovalWhileTheSessionLooksIdle() {
+        val old = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - 25 * hour)
+        // Done before the removal, painted from cache before the Done state loaded.
+        val beforeDone = row(updated = now - 30 * hour)
+        val done = row(updated = now - 30 * hour, unseen = true, finishedAt = old.removedAtEpochMs - 1)
 
-        assertEquals(listOf(fresh), reconcile(listOf(fresh), listOf(row(updated = now - 30 * hour))))
-        assertEquals(listOf(fresh), reconcile(listOf(fresh), emptyList()))
+        assertEquals(listOf(old), reconcile(listOf(old), listOf(beforeDone)))
+        assertEquals(listOf(old), reconcile(listOf(old), listOf(done), previous = listOf(beforeDone)))
     }
 
     @Test
-    fun prune_keepsWhileTheSessionNeedsAttention() {
-        val old = RecentsRemoval("ses-1", updatedAtEpochMs = now - 30 * hour, removedAtEpochMs = now - 25 * hour)
-        // Finished unseen before the removal: attention, but not a return.
-        val unseen = row(updated = now - 30 * hour, unseen = true, finishedAt = old.removedAtEpochMs - 1)
+    fun reconcile_reportsWhyEachSessionCameBack() {
+        val other = removal.copy(sessionId = "ses-2")
+        val result =
+            RecentsRemovals.reconcile(
+                removals = listOf(removal, other),
+                rows = listOf(row(updated = updatedAt + 1), row(needsInput = true).copy(id = "ses-2")).associateBy { it.id },
+                previous = emptyMap(),
+            )
 
-        assertEquals(listOf(old), reconcile(listOf(old), listOf(unseen), previous = listOf(unseen)))
+        assertTrue(result.removals.isEmpty())
+        assertEquals(mapOf("ses-1" to RecentsReturnReason.Updated, "ses-2" to RecentsReturnReason.NeedsInput), result.returned)
     }
 
     @Test

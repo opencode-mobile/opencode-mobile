@@ -70,6 +70,7 @@ import dev.opencode.mobile.ui.components.recentsFacts
 import dev.opencode.mobile.ui.main.region.HomeNeedsInputSource
 import dev.opencode.mobile.ui.main.region.HomeProjectList
 import dev.opencode.mobile.ui.main.region.HomeRecents
+import dev.opencode.mobile.ui.main.region.RecentsRestoreTrigger
 import dev.opencode.mobile.ui.main.region.HomeServers
 import dev.opencode.mobile.ui.main.region.HomeSessionActions
 import dev.opencode.mobile.ui.main.region.HomeWorktrees
@@ -151,7 +152,7 @@ class MainScreenViewModel
                 },
                 onChange = { actions -> _uiState.update { it.copy(sessionActions = actions) } },
                 // An archived or deleted session needs no removal entry (#1217).
-                onSessionGone = { sessionId -> recentsRegion.forget(sessionId) },
+                onSessionGone = { sessionId -> recentsRegion.forget(sessionId, RecentsRestoreTrigger.Gone) },
             )
 
         /** A switch's target once its cached rows painted, until the switch lands or fails. */
@@ -162,7 +163,6 @@ class MainScreenViewModel
                 store = recentsRemovalStore,
                 // The server whose rows Home shows: a switch's target from its first paint, before it binds.
                 profileId = { paintedProfileId ?: currentProfileId() },
-                windowHours = { HomeDisplayPreferences.recentWindowHours },
                 now = { clock() },
                 onChange = { removed ->
                     _uiState.update { state ->
@@ -740,7 +740,7 @@ class MainScreenViewModel
             val target = sessionActionsRegion.takeRecentsTarget() ?: return
             when (action) {
                 HomeRecentsSheetAction.RemoveFromRecents -> removeFromRecents(target.sessionId)
-                HomeRecentsSheetAction.ShowInRecents -> recentsRegion.forget(target.sessionId)
+                HomeRecentsSheetAction.ShowInRecents -> recentsRegion.forget(target.sessionId, RecentsRestoreTrigger.Show)
             }
         }
 
@@ -812,13 +812,13 @@ class MainScreenViewModel
 
         /** Home opened [sessionId]; a session removed from Recents comes back (#1217). */
         fun onSessionOpened(sessionId: String) {
-            recentsRegion.forget(sessionId)
+            recentsRegion.forget(sessionId, RecentsRestoreTrigger.Open)
         }
 
         /**
          * Moves the Recents clock (#1217): on refresh, foreground, a new list of rows, and the
-         * list's reorder tick ([onRecentsReorderTick]). Membership and removal pruning both read
-         * the returned value, so a row and its removal leave the window at the same moment.
+         * list's reorder tick ([onRecentsReorderTick]). Membership and the Needs input watch read
+         * the returned value, so they agree on which rows are inside the window.
          */
         private fun advanceRecentsClock(): Long {
             val now = clock()
@@ -831,12 +831,12 @@ class MainScreenViewModel
             moveRecentsClock()
         }
 
-        /** Moves the Recents clock and prunes removals with that same value. */
+        /** Moves the Recents clock and applies the return rules to the rows it lists. */
         private fun moveRecentsClock() {
-            val now = advanceRecentsClock()
+            advanceRecentsClock()
             val loaded = content as? MainScreenUiState.Loaded ?: return
             val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, _uiState.value.recents.needsInputIds)
-            recentsRegion.reconcile(rows.map { it.recentsFacts() }, now)
+            recentsRegion.reconcile(rows.map { it.recentsFacts() })
         }
 
         private fun currentHomeRows(): List<SessionListSession> {
@@ -856,9 +856,9 @@ class MainScreenViewModel
             }
             val rows = loaded.homeSessions(HomeDisplayPreferences.showsWorktrees, needsInputIds)
             val facts = rows.map { it.recentsFacts() }
-            // The list is rebuilt from these rows: one clock for membership and pruning.
+            // The list is rebuilt from these rows: one clock for membership and the watch window.
             val now = advanceRecentsClock()
-            recentsRegion.reconcile(facts, now)
+            recentsRegion.reconcile(facts)
             needsInputSource.track(
                 HomeNeedsInput.watchedDirectories(
                     rows = rows,

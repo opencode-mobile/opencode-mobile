@@ -50,9 +50,26 @@ class InMemoryRecentsRemovalStore : RecentsRemovalStore {
     }
 }
 
+/** Why a removed session came back to Recent; [token] is its diagnostic log value. */
+enum class RecentsReturnReason(
+    val token: String,
+) {
+    Running("running"),
+    NeedsInput("needs-input"),
+    RunEnded("run-ended"),
+    Updated("updated"),
+    Finished("finished"),
+}
+
+/** One [RecentsRemovals.reconcile]: the removals that hold, and the sessions that came back. */
+data class RecentsReconcile(
+    val removals: List<RecentsRemoval>,
+    val returned: Map<String, RecentsReturnReason>,
+)
+
 /**
  * Pure rules for Remove from Recents (#1217): adding, forgetting, the rules that bring a removed
- * session back, and the bounds that keep storage small.
+ * session back, and the cap that keeps storage small.
  */
 object RecentsRemovals {
     /** About 500 removals per Connection Profile; the oldest removals go first. */
@@ -72,39 +89,37 @@ object RecentsRemovals {
     ): List<RecentsRemoval> = removals.filterNot { it.sessionId == sessionId }
 
     /**
-     * Removals that still hold after the latest rows. [rows] are the sessions Home lists now;
-     * [previous] what the last call saw, so a change (idle to Running, not finished to finished
-     * unseen) is told apart from a state the session already had when it was removed.
+     * Removals that still hold after the latest rows, and why each other one came back. [rows]
+     * are the sessions Home lists now; [previous] what the last call saw, so a change (idle to
+     * Running, not finished to finished unseen) is told apart from a state the session already
+     * had when it was removed.
      *
      * A removed session comes back when its `time.updated` moves past the stored value, it
      * runs (Running/Retrying) or Needs input, or it finishes unseen after the removal. Only an
      * idle session can be removed, so running or waiting since is a change after the removal.
-     * Opening the session comes back through [forget].
+     * Opening the session, Show in Recents, archive and delete come back through [forget].
      *
-     * A removal is dropped once both the session's update and the removal are outside the Recent
-     * window and the session needs no attention. Requiring the removal itself to be older than
-     * the window keeps a removed session that ages out from coming straight back.
+     * Nothing is dropped for age or for missing from [rows] (#1275). Home's rows are not the
+     * whole truth: a server switch paints cached rows before the Done state loads, and for a
+     * moment the rows can be another server's. Pruning on them brought removed sessions back.
+     * [maxEntries] bounds storage instead.
      */
     fun reconcile(
         removals: List<RecentsRemoval>,
         rows: Map<String, RecentsRowFacts>,
         previous: Map<String, RecentsRowFacts>,
-        windowHours: Int,
-        nowEpochMs: Long,
         maxEntries: Int = MAX_ENTRIES,
-    ): List<RecentsRemoval> {
-        if (removals.isEmpty()) return removals
-        val cutoff = RecentWindow.cutoffEpochMs(windowHours, nowEpochMs)
+    ): RecentsReconcile {
+        if (removals.isEmpty()) return RecentsReconcile(removals, emptyMap())
+        val returned = mutableMapOf<String, RecentsReturnReason>()
         val kept =
             removals.filter { removal ->
-                val row = rows[removal.sessionId]
-                if (row == null) {
-                    !(removal.updatedAtEpochMs < cutoff && removal.removedAtEpochMs < cutoff)
-                } else {
-                    !returns(removal, row, previous[removal.sessionId]) && !expired(removal, row, cutoff)
-                }
+                val row = rows[removal.sessionId] ?: return@filter true
+                val reason = returnReason(removal, row, previous[removal.sessionId]) ?: return@filter true
+                returned[removal.sessionId] = reason
+                false
             }
-        return cap(kept, maxEntries)
+        return RecentsReconcile(cap(kept, maxEntries), returned)
     }
 
     /** Whether [row] brings [removal]'s session back to Recent. */
@@ -112,32 +127,31 @@ object RecentsRemovals {
         removal: RecentsRemoval,
         row: RecentsRowFacts,
         previous: RecentsRowFacts?,
-    ): Boolean {
+    ): Boolean = returnReason(removal, row, previous) != null
+
+    /** Why [row] brings [removal]'s session back to Recent, or null when it stays removed. */
+    fun returnReason(
+        removal: RecentsRemoval,
+        row: RecentsRowFacts,
+        previous: RecentsRowFacts?,
+    ): RecentsReturnReason? {
         // An active session cannot be removed, so running or waiting now started after the
         // removal: it comes back, also on the first look after launch.
-        if (row.isRunning || row.needsInput) return true
+        if (row.isRunning) return RecentsReturnReason.Running
+        if (row.needsInput) return RecentsReturnReason.NeedsInput
         // A run that ends after the removal brings the session back, even when the finish was
         // already seen elsewhere and `time.updated` did not move past the stored value. Also
         // covers a removal saved before active sessions could no longer be removed.
-        if (previous?.isRunning == true) return true
-        if ((row.updatedAtEpochMs ?: Long.MIN_VALUE) > removal.updatedAtEpochMs) return true
+        if (previous?.isRunning == true) return RecentsReturnReason.RunEnded
+        if ((row.updatedAtEpochMs ?: Long.MIN_VALUE) > removal.updatedAtEpochMs) return RecentsReturnReason.Updated
         if (row.isUnseenFinish) {
             val finishedAt = row.finishedAtEpochMs
-            if (finishedAt != null) return finishedAt > removal.removedAtEpochMs
+            if (finishedAt != null) return RecentsReturnReason.Finished.takeIf { finishedAt > removal.removedAtEpochMs }
             // No finish time (v1): only a finish seen happening counts.
-            if (previous != null && !previous.isUnseenFinish) return true
+            if (previous != null && !previous.isUnseenFinish) return RecentsReturnReason.Finished
         }
-        return false
+        return null
     }
-
-    private fun expired(
-        removal: RecentsRemoval,
-        row: RecentsRowFacts,
-        cutoff: Long,
-    ): Boolean =
-        !row.isAttention &&
-            (row.updatedAtEpochMs ?: Long.MIN_VALUE) < cutoff &&
-            removal.removedAtEpochMs < cutoff
 
     private fun cap(
         removals: List<RecentsRemoval>,

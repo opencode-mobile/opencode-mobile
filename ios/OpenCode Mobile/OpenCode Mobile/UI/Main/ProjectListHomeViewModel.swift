@@ -496,7 +496,7 @@ final class ProjectListHomeViewModel {
         next.paging = projectListState.paging
         let clock = recentsClock(content: projectListState.content)
         next.recentsClockEpochMs = clock
-        next.recentsRemovals = reconciledRecentsRemovals(content: projectListState.content, nowEpochMs: clock)
+        next.recentsRemovals = reconciledRecentsRemovals(content: projectListState.content)
         if next != uiState {
             uiState = next
         }
@@ -533,16 +533,11 @@ final class ProjectListHomeViewModel {
         publishUiState()
     }
 
-    /// Binds the active profile's removals and applies the return and prune rules to the listed
-    /// sessions, at the same clock Recent membership reads.
-    private func reconciledRecentsRemovals(content: ProjectListHomeState, nowEpochMs: Int64) -> [String: RecentsRemoval] {
+    /// Binds the active profile's removals and applies the return rules to the listed sessions.
+    private func reconciledRecentsRemovals(content: ProjectListHomeState) -> [String: RecentsRemoval] {
         recentsRemovalStore.bind(profileKey: recentsProfileKey)
         if case let .loaded(sections, _, _, _) = content {
-            recentsRemovalStore.reconcile(
-                Self.recentsCandidates(sections),
-                windowHours: homeDisplayPreferences.recentWindowHours,
-                nowEpochMs: nowEpochMs
-            )
+            recentsRemovalStore.reconcile(Self.recentsCandidates(sections))
         }
         return recentsRemovalStore.removals
     }
@@ -587,16 +582,16 @@ final class ProjectListHomeViewModel {
         setSnackbar(message)
     }
 
-    /// Show in Recents (All sessions' sheet), or opening the session.
-    func showInRecents(sessionId: String) {
+    /// Show in Recents (All sessions' sheet), opening the session, or archive and delete.
+    func showInRecents(sessionId: String, trigger: RecentsRestoreTrigger) {
         recentsRemovalStore.bind(profileKey: recentsProfileKey)
-        guard recentsRemovalStore.restore(sessionId) else { return }
+        guard recentsRemovalStore.restore(sessionId, trigger: trigger) else { return }
         publishUiState()
     }
 
     /// The user opened a session: a removed one comes back to Recent.
     func noteSessionOpened(sessionId: String) {
-        showInRecents(sessionId: sessionId)
+        showInRecents(sessionId: sessionId, trigger: .open)
     }
 
     /// Home is the visible, idle screen after it settled. Shows the Recents promo once, unless
@@ -648,7 +643,10 @@ final class ProjectListHomeViewModel {
         guard let undo = recentsUndo, undo.snackbarID == message.id else { return }
         recentsUndo = nil
         let profileKey = recentsProfileKey
-        guard undo.profileKey == profileKey else { return }
+        guard undo.profileKey == profileKey else {
+            DiagnosticLog.info(.session, "recents undo skipped session=\(undo.sessionId) reason=other-profile")
+            return
+        }
         recentsRemovalStore.bind(profileKey: profileKey)
         recentsRemovalStore.undoRemove(undo.sessionId, replaced: undo.replaced)
         publishUiState()
@@ -661,7 +659,7 @@ final class ProjectListHomeViewModel {
         guard let target = sessionActionsRegion.chooseRecentsAction() else { return }
         switch action {
         case .remove: removeFromRecents(sessionId: target.sessionId, title: target.title)
-        case .show: showInRecents(sessionId: target.sessionId)
+        case .show: showInRecents(sessionId: target.sessionId, trigger: .show)
         case nil: break
         }
     }
@@ -669,7 +667,7 @@ final class ProjectListHomeViewModel {
     /// Archived or deleted sessions leave the removal store.
     private func forgetRecentsRemoval(_ sessionId: String?) {
         guard let sessionId else { return }
-        showInRecents(sessionId: sessionId)
+        showInRecents(sessionId: sessionId, trigger: .gone)
     }
 
     /// Added paths grouped into Home projects: worktrees of one repository are one project.
