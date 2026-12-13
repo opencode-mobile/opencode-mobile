@@ -419,6 +419,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
 			name = "Set marketing version from VERSION";
 			outputFileListPaths = (
@@ -501,6 +502,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
 			name = "Set marketing version from VERSION";
 			outputFileListPaths = (
