@@ -488,7 +488,7 @@
 			);
 			outputPaths = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
+			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\nif [ ! -f \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\" ]; then\n  echo \"warning: GoogleService-Info.plist missing; skipping Crashlytics dSYM upload.\"\n  exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
 		};
@@ -753,7 +753,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";
@@ -800,7 +800,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";
@@ -846,7 +846,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../shared/markdown-core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+					"$(BUILD_DIR)/OpenCodeMarkdownCore/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OpenCode Mobile/AppTransportSecurity.plist";

@@ -134,6 +134,8 @@ jobs:
           xcrun simctl shutdown "$UDID" 2>/dev/null || true
           xcrun simctl boot "$UDID"
 
+      # Nothing in CI reads code coverage, and collecting it instruments every
+      # compile and test run, so both xcodebuild steps turn it off.
       # One build for the app and its tests. This used to be `xcodebuild analyze`
       # and then `xcodebuild test`, which built everything twice. The analyzer
       # only covers C and Objective-C, and the app and test targets have none, so
@@ -149,6 +151,7 @@ jobs:
             -skipPackageUpdates \
             -onlyUsePackageVersionsFromResolvedFile \
             -showBuildTimingSummary \
+            -enableCodeCoverage NO \
             CODE_SIGNING_ALLOWED=NO \
             RUN_CLANG_STATIC_ANALYZER=YES
 
@@ -163,4 +166,8 @@ jobs:
             -configuration Debug \
             -destination "${{ steps.simulator.outputs.destination }}" \
             -only-testing:"OpenCode MobileTests" \
+            -skipPackageUpdates \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -disableAutomaticPackageResolution \
+            -enableCodeCoverage NO \
             CODE_SIGNING_ALLOWED=NO
