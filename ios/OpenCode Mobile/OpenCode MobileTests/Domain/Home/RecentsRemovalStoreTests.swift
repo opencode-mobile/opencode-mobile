@@ -49,17 +49,17 @@ struct RecentsRemovalStoreTests {
     @Test func undoAndOpeningRestore() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        #expect(store.restore("s"))
+        #expect(store.restore("s", trigger: .open))
         #expect(!store.isRemoved("s"))
-        #expect(!store.restore("s"))
+        #expect(!store.restore("s", trigger: .open))
     }
 
     @Test func returnsWhenUpdatedMovesPastTheStoredValue() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now)
+        store.reconcile([session(updated: now - hour)])
         #expect(store.isRemoved("s"))
-        store.reconcile([session(updated: now + 1_000)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now + 1_000)])
         #expect(!store.isRemoved("s"))
     }
 
@@ -67,7 +67,7 @@ struct RecentsRemovalStoreTests {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
         // v1: a busy `session.status` without a new `time.updated`.
-        store.reconcile([session(updated: now - hour, busy: true)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour, busy: true)])
         #expect(!store.isRemoved("s"))
     }
 
@@ -78,9 +78,7 @@ struct RecentsRemovalStoreTests {
         boundStore(persistence).remove(session("b", updated: now - hour), nowEpochMs: now)
         let relaunched = boundStore(persistence)
         relaunched.reconcile(
-            [session("a", updated: now - hour, busy: true), session("b", updated: now - hour, needsInput: true)],
-            windowHours: 24,
-            nowEpochMs: now + 1_000
+            [session("a", updated: now - hour, busy: true), session("b", updated: now - hour, needsInput: true)]
         )
         #expect(relaunched.removals.isEmpty)
     }
@@ -88,18 +86,18 @@ struct RecentsRemovalStoreTests {
     @Test func returnsWhenItNewlyNeedsInput() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour)])
         #expect(store.isRemoved("s"))
-        store.reconcile([session(updated: now - hour, needsInput: true)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now - hour, needsInput: true)])
         #expect(!store.isRemoved("s"))
     }
 
     @Test func aKnownFinishBeforeTheRemovalDoesNotBringItBack() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour)])
         // v2 reports unread late: the run finished before the removal.
-        store.reconcile([session(updated: now - hour, unseen: true, finished: now - hour)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now - hour, unseen: true, finished: now - hour)])
         #expect(store.isRemoved("s"))
     }
 
@@ -142,41 +140,59 @@ struct RecentsRemovalStoreTests {
     @Test func removedWhileUnseenStaysOutUntilANewFinish() {
         let store = boundStore()
         store.remove(session(updated: now - hour, unseen: true, finished: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour, unseen: true, finished: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour, unseen: true, finished: now - hour)])
         #expect(store.isRemoved("s"))
         // v2: a later run finished unseen (time.idle after the removal).
-        store.reconcile([session(updated: now - hour, unseen: true, finished: now + 500)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now - hour, unseen: true, finished: now + 500)])
         #expect(!store.isRemoved("s"))
     }
 
     @Test func returnsWhenItFinishesUnseenAfterBeingSeen() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
-        store.reconcile([session(updated: now - hour, unseen: true)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now - hour)])
+        store.reconcile([session(updated: now - hour, unseen: true)])
         #expect(!store.isRemoved("s"))
     }
 
-    @Test func prunesEntriesOutsideTheWindowThatAreNotAttention() {
+    // #1275: Home's rows are cached, paged, or another server's during a switch, and Done loads
+    // after the paint. None of that may drop a removal.
+    @Test func keepsOldRemovalsWhileASwitchShowsOtherOrStaleRows() {
         let store = boundStore()
         store.remove(session("old", updated: now - 30 * hour), nowEpochMs: now - 26 * hour)
-        store.remove(session("gone", updated: now - 30 * hour), nowEpochMs: now - 26 * hour)
-        store.remove(session("recent-removal", updated: now - 30 * hour), nowEpochMs: now - hour)
-        // Finished unseen before the removal: attention, but not a return.
-        store.remove(session("unseen", updated: now - 30 * hour, unseen: true, finished: now - 27 * hour), nowEpochMs: now - 26 * hour)
+        // Finished unseen before the removal, a day ago.
+        let done = session("done", updated: now - 30 * hour, unseen: true, finished: now - 27 * hour)
+        store.remove(session("done", updated: now - 30 * hour), nowEpochMs: now - 26 * hour)
 
-        store.reconcile(
-            [
-                session("old", updated: now - 30 * hour),
-                session("recent-removal", updated: now - 30 * hour),
-                session("unseen", updated: now - 30 * hour, unseen: true, finished: now - 27 * hour),
-            ],
-            windowHours: 24,
-            nowEpochMs: now
-        )
+        // Another server's rows, then nothing, then cached rows before Done loaded, then Done.
+        store.reconcile([session("other", updated: now)])
+        store.reconcile([])
+        store.reconcile([session("old", updated: now - 30 * hour), session("done", updated: now - 30 * hour)])
+        store.reconcile([session("old", updated: now - 30 * hour), done])
 
-        // "gone" is no longer listed (archived or deleted) and both times are outside the window.
-        #expect(Set(store.removals.keys) == ["recent-removal", "unseen"])
+        #expect(Set(store.removals.keys) == ["old", "done"])
+    }
+
+    @Test func logsEveryChangeWithIdsOnly() {
+        var logged: [String] = []
+        let store = RecentsRemovalStore(persistence: InMemoryRecentsRemovalPersistence(), log: { logged.append($0) })
+        store.bind(profileKey: "profile-a")
+        let replaced = store.remove(session(updated: now - hour), nowEpochMs: now)
+        store.undoRemove("s", replaced: replaced)
+        store.remove(session(updated: now - hour), nowEpochMs: now)
+        store.reconcile([session(updated: now - hour, busy: true)])
+        store.remove(session("t", updated: now - hour), nowEpochMs: now)
+        store.restore("t", trigger: .show)
+
+        #expect(logged == [
+            "recents load profile=profile-a count=0",
+            "recents remove session=s replaced=0",
+            "recents undo session=s replaced=0",
+            "recents remove session=s replaced=0",
+            "recents return session=s reason=running",
+            "recents remove session=t replaced=0",
+            "recents restore session=t trigger=show",
+        ])
     }
 
     @Test func keepsAtMostTheCapacityNewestFirst() {
@@ -194,15 +210,15 @@ struct RecentsRemovalStoreTests {
         let store = boundStore()
         store.remove(session(updated: now - hour, busy: true), nowEpochMs: now)
         // v2: the run ended, another client already viewed it, and time.updated did not move.
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
+        store.reconcile([session(updated: now - hour)])
         #expect(!store.isRemoved("s"))
     }
 
     @Test func removingAnIdleSessionStaysOutWhileItStaysIdle() {
         let store = boundStore()
         store.remove(session(updated: now - hour), nowEpochMs: now)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 1_000)
-        store.reconcile([session(updated: now - hour)], windowHours: 24, nowEpochMs: now + 2_000)
+        store.reconcile([session(updated: now - hour)])
+        store.reconcile([session(updated: now - hour)])
         #expect(store.isRemoved("s"))
     }
 
@@ -211,7 +227,7 @@ struct RecentsRemovalStoreTests {
         let store = RecentsRemovalStore(persistence: persistence)
         store.remove(session(updated: now), nowEpochMs: now)
         #expect(store.isRemoved("s"))
-        #expect(store.restore("s"))
+        #expect(store.restore("s", trigger: .show))
         store.remove(session(updated: now), nowEpochMs: now)
         // Binding a profile replaces the in-memory removals with that profile's.
         store.bind(profileKey: "profile-a")
