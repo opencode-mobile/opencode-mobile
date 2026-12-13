@@ -64,6 +64,7 @@ jobs:
             scripts/ensure-android-platform.sh
             .github/workflows/hexcode-android-checks.yml
             .github/scripts/changed-paths.py
+            .github/scripts/stop-if-merge-group-gone.sh
         run: python3 .github/scripts/changed-paths.py
 
   hexcode-android-checks:
@@ -83,6 +84,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Stop if the merge group left the queue
+        if: github.event_name == 'merge_group'
+        run: bash ../.github/scripts/stop-if-merge-group-gone.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

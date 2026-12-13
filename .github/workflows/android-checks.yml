@@ -53,7 +53,7 @@ jobs:
             VERSION
             scripts/read-app-version.sh
             scripts/ensure-android-platform.sh
-            .github/scripts/**
+            .github/scripts/stop-if-merge-group-gone.sh
             .github/workflows/android-checks.yml
             .github/scripts/changed-paths.py
         run: python3 .github/scripts/changed-paths.py
@@ -76,6 +76,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop if the merge group left the queue
+        if: github.event_name == 'merge_group'
+        run: bash ../.github/scripts/stop-if-merge-group-gone.sh
       - name: Validate app VERSION
         working-directory: .
         run: ./scripts/read-app-version.sh
