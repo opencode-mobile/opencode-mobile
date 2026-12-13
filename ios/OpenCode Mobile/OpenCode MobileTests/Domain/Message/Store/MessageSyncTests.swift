@@ -42,8 +42,11 @@ struct MessageSyncTests {
         let first = MessageCollector()
         let firstTask = Task { await first.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
         _ = await waitUntil { first.latest()?.first?.text == "Hello" }
+        // The loop subscribed to events before its first load; once the stop delay ends it
+        // unsubscribes, and the next observation runs a new loop.
+        let subscribersWhileOpen = eventStream.eventSubscriberCount
         firstTask.cancel()
-        try? await Task.sleep(for: .milliseconds(150))
+        #expect(await waitUntil { eventStream.eventSubscriberCount == subscribersWhileOpen - 1 })
 
         // Warm reopen: same store rows, REST unchanged, no disk seed. The
         // unchanged identity must still yield cacheSyncConfirmed.
@@ -250,9 +253,10 @@ struct MessageSyncTests {
 
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1", rawProperties: nil))
         eventStream.emit(OpencodeEvent(type: "session.created", sessionID: "ses-1", rawProperties: nil))
-        try? await Task.sleep(for: .milliseconds(100))
+        await emitSentinel(eventStream, collector)
         task.cancel()
-        #expect(collector.emissions.count == before)
+        // Nothing was published for the ignored events: every frame since carries the sentinel.
+        #expect(collector.emissions.dropFirst(before).allSatisfy { $0.contains { $0.id == "msg-sentinel" } })
     }
 
     @Test func transportDrop_entersStaleWhileRetainingFrame() async {
@@ -289,11 +293,15 @@ struct MessageSyncTests {
     @Test func refreshMessages_whileHealthy_doesNotShowCatchUpChrome() async {
         let repo = FakeLiveMessageRepository()
         let eventStream = FakeForegroundEventStream()
-        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000)
+        let coordinator = ObservedSyncCoordinator(eventStream: eventStream, worldSignals: SilentWorldSignals.shared)
+        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000, syncCoordinator: coordinator)
         let collector = MessageCollector()
         let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
         let loaded = await waitUntil { collector.latest()?.first?.text == "Hello" }
         #expect(loaded)
+        // The frame is out before the sync handles the load's Fresh: until then it can still
+        // raise the chrome for the Syncing state.
+        #expect(await waitUntilHandledFresh(coordinator))
         #expect(sync.syncHealth(sessionID: "ses-1", directory: "/repo") == .healthy)
 
         var chrome: [Bool] = []
@@ -327,11 +335,15 @@ struct MessageSyncTests {
     @Test func refreshMessages_overlappingRefreshes_doNotShowCatchUpChrome() async {
         let repo = FakeLiveMessageRepository()
         let eventStream = FakeForegroundEventStream()
-        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000)
+        let coordinator = ObservedSyncCoordinator(eventStream: eventStream, worldSignals: SilentWorldSignals.shared)
+        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000, syncCoordinator: coordinator)
         let collector = MessageCollector()
         let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
         let loaded = await waitUntil { collector.latest()?.first?.text == "Hello" }
         #expect(loaded)
+        // The frame is out before the sync handles the load's Fresh: until then it can still
+        // raise the chrome for the Syncing state.
+        #expect(await waitUntilHandledFresh(coordinator))
         #expect(sync.syncHealth(sessionID: "ses-1", directory: "/repo") == .healthy)
 
         var chrome: [Bool] = []
@@ -482,7 +494,8 @@ struct MessageSyncTests {
         }
         _ = await waitUntil { first.sawCacheSyncConfirmed }
         firstTask.cancel()
-        try? await Task.sleep(for: .milliseconds(200))
+        // Resubscribe after the first subscriber is gone, well within the 5 s stop delay.
+        #expect(await waitUntil { first.isFinished })
 
         let second = CacheConfirmAwareCollector()
         let secondTask = Task {
@@ -558,7 +571,8 @@ struct MessageSyncTests {
         _ = await waitUntil { first.latest()?.map(\.id) == ["c", "d"] }
         _ = try? await sync.loadOlderMessages(sessionID: "ses-1", directory: "/repo")
         firstTask.cancel()
-        try? await Task.sleep(for: .milliseconds(200))
+        // Resubscribe after the first subscriber is gone, well within the 5 s stop delay.
+        #expect(await waitUntil { first.isFinished })
 
         let second = CacheConfirmAwareCollector()
         let secondTask = Task {
@@ -1306,7 +1320,8 @@ struct MessageSyncTests {
             let eventStream = FakeForegroundEventStream()
             eventStream.setConnectionState(.connected)
             repo.holdNextListMessages()
-            let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000)
+            let coordinator = ObservedSyncCoordinator(eventStream: eventStream, worldSignals: SilentWorldSignals.shared)
+            let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000, syncCoordinator: coordinator)
             let collector = MessageCollector()
             let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
             var chrome: [Bool] = []
@@ -1320,10 +1335,13 @@ struct MessageSyncTests {
             repo.resumeListMessages()
             let loaded = await waitUntil { collector.latest()?.contains(where: { $0.id == "msg-2" }) == true }
             #expect(loaded)
+            // The frame is out before the sync handles the load's Fresh, and the chrome is
+            // published after that on a queue of its own.
+            #expect(await waitUntilHandledFresh(coordinator))
             let afterInitial = repo.listMessagesCallCount
             #expect(afterInitial == 1)
             #expect(sync.syncHealth(sessionID: "ses-1", directory: "/repo") == .healthy)
-            #expect(chrome.last == false)
+            #expect(await waitUntil { chrome.last == false })
 
             for _ in 1...3 {
                 eventStream.republishSameGeneration()
@@ -1538,7 +1556,8 @@ struct MessageSyncTests {
         let eventStream = FakeForegroundEventStream()
         eventStream.setConnectionState(.connected)
         repo.holdNextListMessages()
-        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000)
+        let coordinator = ObservedSyncCoordinator(eventStream: eventStream, worldSignals: SilentWorldSignals.shared)
+        let sync = makeMessageSync(repo: repo, eventStream: eventStream, pollIntervalMs: 60_000, syncCoordinator: coordinator)
         var globalChrome: [Bool] = []
         let chromeTask = Task {
             for await flag in sync.observeCatchUpChrome() {
@@ -1551,6 +1570,9 @@ struct MessageSyncTests {
         repo.resumeListMessages()
         let loaded = await waitUntil { repo.listMessagesCallCount >= 1 && !repo.isListBlocked }
         #expect(loaded)
+        // The chrome starts out false; only once the load's Fresh is handled is a false the
+        // cleared chrome rather than the one from before the load.
+        #expect(await waitUntilHandledFresh(coordinator))
         let chromeCleared = await waitUntil { globalChrome.last == false }
         #expect(chromeCleared)
 
@@ -1586,17 +1608,16 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(300))
+        let task = await open(sync, into: collector)
 
         let event = eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1")
         eventStream.emit(event)
-        try? await Task.sleep(for: .milliseconds(500))
+        await emitSentinel(eventStream, collector)
         task.cancel()
 
         let last = collector.latest()
-        #expect(last?.count == 1)
-        #expect(last?.contains(where: { $0.id == "msg-2" }) == false)
+        #expect(last?.map(\.id) == ["msg-1", "msg-sentinel"])
+        #expect(collector.emissions.allSatisfy { $0.contains(where: { $0.id == "msg-2" }) == false })
     }
 
     @Test func v2PromptedPublishesUserText() async {
@@ -1605,8 +1626,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         let events = EventDomainAdapter().parseEvents(
             dataLine: #"{"type":"session.next.prompted","data":{"sessionID":"ses-1","messageID":"msg-2","prompt":{"text":"Hello from CLI"},"delivery":"steer"}}"#
@@ -1627,8 +1647,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         let events = EventDomainAdapter().parseEvents(
             dataLine: #"{"type":"session.inbox.enqueued","data":{"inboxID":"msg-2","sessionID":"ses-1","item":{"type":"user","payload":{"text":"Hello from inbox","files":[]},"delivery":"steer"}}}"#
@@ -1679,8 +1698,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         let events = EventDomainAdapter().parseEvents(
             dataLine: #"{"directory":"/repo","payload":{"type":"session.next.prompted","properties":{"sessionID":"ses-1","messageID":"msg-2","prompt":{"text":"Hello from CLI"},"delivery":"steer"}}}"#
@@ -1701,12 +1719,10 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         // Create a user message slot first.
         eventStream.emit(eventWithInfo(id: "msg-2", role: "user", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
 
         // Add a text part to it.
         let partEvent = eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "Hello from part", sessionID: "ses-1")
@@ -1728,28 +1744,34 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(300))
+        let task = await open(sync, into: collector)
 
+        // Each step waits until the store holds it (a frame may hide a pending tool).
+        func toolStatus() -> ToolStatus? {
+            let stored = sync.peekStoreMessages(sessionID: "ses-1", directory: "/repo")
+            guard case .tool(let tool)? = stored.first(where: { $0.id == "msg-2" })?.parts.first else {
+                return nil
+            }
+            return tool.status
+        }
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
 
         // Tool pending.
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "webfetch", status: "pending", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
+        #expect(await waitUntil { toolStatus() == .pending })
 
         // Tool running.
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "webfetch", status: "running", title: "Searching", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
+        #expect(await waitUntil { toolStatus() == .running })
 
         // Tool completed.
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "webfetch", status: "completed", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(500))
+        #expect(await waitUntil { toolStatus() == .completed })
 
         // Add a text part to it.
         let partEvent = eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "Hello from part", sessionID: "ses-1")
         eventStream.emit(partEvent)
-        try? await Task.sleep(for: .milliseconds(500))
+        #expect(await waitUntil { collector.latest()?.first(where: { $0.id == "msg-2" })?.text == "Hello from part" })
         task.cancel()
 
         let last = collector.latest()
@@ -1769,13 +1791,10 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithPartDelta(partID: "prt-1", messageID: "msg-2", delta: "Hel", sessionID: "ses-1"))
         eventStream.emit(eventWithPartDelta(partID: "prt-1", messageID: "msg-2", delta: "lo", sessionID: "ses-1"))
         let updated = await waitUntil {
@@ -1831,15 +1850,14 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithReasoningPart(partID: "prt-reason", messageID: "msg-2", text: "", sessionID: "ses-1"))
         eventStream.emit(eventWithPartDelta(partID: "prt-reason", messageID: "msg-2", delta: "hmm", field: "reasoning", sessionID: "ses-1"))
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "Hi", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
+        // The text part is the last event: once it shows, the reasoning before it was applied.
+        #expect(await waitUntil { collector.latest()?.first(where: { $0.id == "msg-2" })?.text == "Hi" })
         task.cancel()
 
         let msg2 = collector.latest()?.first(where: { $0.id == "msg-2" })
@@ -1863,11 +1881,9 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "Hi", sessionID: "ses-1"))
         eventStream.emit(
             eventWithPartDelta(
@@ -1878,7 +1894,7 @@ struct MessageSyncTests {
                 sessionID: "ses-1"
             )
         )
-        try? await Task.sleep(for: .milliseconds(100))
+        await emitSentinel(eventStream, collector)
         task.cancel()
 
         let msg2 = collector.latest()?.first(where: { $0.id == "msg-2" })
@@ -1896,11 +1912,9 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithReasoningPart(partID: "prt-reason", messageID: "msg-2", text: "", sessionID: "ses-1"))
         eventStream.emit(
             eventWithPartDelta(
@@ -1935,10 +1949,8 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "", sessionID: "ses-1"))
         eventStream.emit(eventWithPartDelta(partID: "prt-1", messageID: "msg-2", delta: "Hello", sessionID: "ses-1"))
         let streaming = await waitUntil {
@@ -2221,14 +2233,17 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "", sessionID: "ses-1"))
         eventStream.emit(eventWithPartDelta(partID: "prt-1", messageID: "msg-2", delta: "Hello", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await waitUntil {
+            guard case .text(let part) = collector.latest()?.first(where: { $0.id == "msg-2" })?.parts.first else {
+                return false
+            }
+            return part.text == "Hello" && part.isStreaming
+        })
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "Hello", sessionID: "ses-1"))
         let cleared = await waitUntil {
             guard case .text(let part) = collector.latest()?.first(where: { $0.id == "msg-2" })?.parts.first else {
@@ -2247,11 +2262,9 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(50))
 
         eventStream.emit(eventWithTextPart(partID: "prt-1", messageID: "msg-2", text: "First", sessionID: "ses-1"))
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "bash", status: "pending", sessionID: "ses-1"))
@@ -2292,8 +2305,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
         eventStream.emit(eventWithToolPart(partID: "prt-q", messageID: "msg-2", tool: "question", status: "pending", sessionID: "ses-1"))
@@ -2314,8 +2326,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(100))
+        let task = await open(sync, into: collector)
 
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
         eventStream.emit(eventWithToolPart(partID: "prt-s", messageID: "msg-2", tool: "", status: "pending", sessionID: "ses-1"))
@@ -2359,8 +2370,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(300))
+        let task = await open(sync, into: collector)
         let callsAfterInitial = repo.listMessagesCallCount
 
         repo.messages = [
@@ -2467,8 +2477,7 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(300))
+        let task = await open(sync, into: collector)
 
         // Remove msg-1.
         let json = #"{"payload":{"type":"message.removed","properties":{"sessionID":"ses-1","messageID":"msg-1"}}}"#
@@ -2490,23 +2499,21 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        try? await Task.sleep(for: .milliseconds(300))
+        let task = await open(sync, into: collector)
 
         // Add msg-2 via SSE (incremental cache).
         eventStream.emit(eventWithInfo(id: "msg-2", role: "assistant", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
 
         // Add a text part to msg-2.
         eventStream.emit(eventWithTextPart(partID: "prt-2", messageID: "msg-2", text: "Part content", sessionID: "ses-1"))
-        try? await Task.sleep(for: .milliseconds(200))
+        #expect(await waitUntil { collector.latest()?.first(where: { $0.id == "msg-2" })?.text == "Part content" })
 
         // Now remove that part.
         let json = #"{"payload":{"type":"message.part.removed","properties":{"sessionID":"ses-1","messageID":"msg-2","partID":"prt-2"}}}"#
         let adapter = EventDomainAdapter()
         let event = adapter.parseEvent(dataLine: json)!
         eventStream.emit(event)
-        try? await Task.sleep(for: .milliseconds(500))
+        #expect(await waitUntil { collector.latest()?.contains(where: { $0.id == "msg-2" }) == false })
         task.cancel()
 
         let last = collector.latest()
@@ -2521,21 +2528,19 @@ struct MessageSyncTests {
         let sync = makeMessageSync(repo: repo, eventStream: eventStream)
 
         let collector = MessageCollector()
-        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
-        let loaded = await waitUntil(timeoutMs: 5_000) {
-            collector.latest() != nil
-        }
-        #expect(loaded)
+        let task = await open(sync, into: collector)
 
-        let countBefore = collector.latest()?.count
+        let countBefore = collector.latest()?.count ?? 0
 
         // Emit an event for ses-2.
         let event = eventWithInfo(id: "msg-99", role: "user", sessionID: "ses-2")
         eventStream.emit(event)
-        try? await Task.sleep(for: .milliseconds(500))
+        await emitSentinel(eventStream, collector)
 
+        // Only the sentinel was added.
         let countAfter = collector.latest()?.count
-        #expect(countBefore == countAfter)
+        #expect(countAfter == countBefore + 1)
+        #expect(collector.emissions.allSatisfy { $0.contains(where: { $0.id == "msg-99" }) == false })
         task.cancel()
     }
 
@@ -2600,16 +2605,45 @@ struct MessageSyncTests {
         ]
     }
 
+    /// Waits for state the sync's own tasks reach. The timeout is only a backstop for a broken
+    /// test: a passing run returns as soon as the state holds, however loaded the machine is.
     private func waitUntil(
-        timeoutMs: Int = 5_000,
+        timeoutMs: Int = 30_000,
         predicate: @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
         while Date() < deadline {
             if predicate() { return true }
-            try? await Task.sleep(for: .milliseconds(10))
+            try? await Task.sleep(for: .milliseconds(5))
         }
         return predicate()
+    }
+
+    /// Starts observing `ses-1` and returns once the first frame is out. The message loop
+    /// subscribes to events before its first load, so every event emitted after this reaches it.
+    /// Emitting earlier is a race: with no loop subscribed yet, the fake stream hands its
+    /// buffered events to the sync coordinator's subscription, which drops them.
+    private func open(_ sync: MessageSync, into collector: MessageCollector) async -> Task<Void, Never> {
+        let task = Task { await collector.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
+        #expect(await waitUntil { collector.latest() != nil })
+        return task
+    }
+
+    /// Waits until MessageSync has handled the coordinator's Fresh for `ses-1`: from then on its
+    /// sync health and catch-up chrome reflect the finished load, not a Syncing still queued.
+    private func waitUntilHandledFresh(_ coordinator: ObservedSyncCoordinator) async -> Bool {
+        await waitUntil {
+            coordinator.handledState(of: .transcript(directory: "/repo", sessionID: "ses-1")) == .fresh
+        }
+    }
+
+    /// Emits a user message in `ses-1` that the frame shows, and waits for it. Events are
+    /// applied in order, so once it is on screen every event emitted before it was handled:
+    /// a test can then check what those events did not do without sleeping.
+    private func emitSentinel(_ eventStream: FakeForegroundEventStream, _ collector: MessageCollector) async {
+        eventStream.emit(eventWithInfo(id: "msg-sentinel", role: "user", sessionID: "ses-1"))
+        eventStream.emit(eventWithTextPart(partID: "prt-sentinel", messageID: "msg-sentinel", text: "Sentinel", sessionID: "ses-1"))
+        #expect(await waitUntil { collector.latest()?.contains(where: { $0.id == "msg-sentinel" }) == true })
     }
 
     private func eventWithRevertCommitted(messageID: String, sessionID: String) -> OpencodeEvent {
@@ -2704,6 +2738,7 @@ private final class MainThreadFlag: @unchecked Sendable {
 private final class CacheConfirmAwareCollector: @unchecked Sendable {
     private(set) var emissions: [[Message]] = []
     private(set) var sawCacheSyncConfirmed = false
+    private(set) var isFinished = false
 
     func collect(_ stream: AsyncStream<MessageListUpdate>) async {
         for await update in stream {
@@ -2716,6 +2751,7 @@ private final class CacheConfirmAwareCollector: @unchecked Sendable {
                 break
             }
         }
+        isFinished = true
     }
 
     func latest() -> [Message]? {
@@ -2757,6 +2793,80 @@ private final class DisplayMessageCollector: @unchecked Sendable {
     }
 }
 
+/// A real coordinator that also tells which state each key's observer has handled.
+///
+/// MessageSync turns the coordinator's states into sync health and catch-up chrome on a task of
+/// its own, which can run behind the load: the first frame can be out while the Syncing state
+/// is still to be handled. A test that checks health or chrome waits for `handledState` first.
+/// The observer asks for its next state only once it has handled the last, which is the signal.
+private final class ObservedSyncCoordinator: SyncCoordinator, @unchecked Sendable {
+    private let base: DefaultSyncCoordinator
+    private let lock = NSLock()
+    private var handled: [ProjectionKey: ProjectionState] = [:]
+
+    init(eventStream: FakeForegroundEventStream, worldSignals: any WorldSignals) {
+        base = DefaultSyncCoordinator(
+            connection: eventStream.asLiveConnection(),
+            worldSignals: worldSignals,
+            eventStream: eventStream
+        )
+    }
+
+    func handledState(of key: ProjectionKey) -> ProjectionState? {
+        lock.withLock { handled[key] }
+    }
+
+    func observe(_ key: ProjectionKey) -> AsyncStream<ProjectionState> {
+        let source = StateIteratorBox(base.observe(key).makeAsyncIterator())
+        return AsyncStream(unfolding: { [weak self] in
+            if let last = source.last {
+                self?.lock.withLock { self?.handled[key] = last }
+            }
+            source.last = await source.next()
+            return source.last
+        })
+    }
+
+    var profileGeneration: UInt64 { base.profileGeneration }
+    func beginProfileSwitch(generation: UInt64) { base.beginProfileSwitch(generation: generation) }
+    func register(
+        key: ProjectionKey,
+        spec: LoadSpec,
+        loader: @escaping @Sendable () async throws -> Void
+    ) -> SyncRegistration {
+        base.register(key: key, spec: spec, loader: loader)
+    }
+    func unregister(_ registration: SyncRegistration) { base.unregister(registration) }
+    func ensureFresh(_ key: ProjectionKey) async { await base.ensureFresh(key) }
+    func refresh(_ key: ProjectionKey) async -> Result<Void, any Error> { await base.refresh(key) }
+    func invalidate(_ key: ProjectionKey?) { base.invalidate(key) }
+    func markFocused(_ sessionKey: ProjectionKey?) { base.markFocused(sessionKey) }
+    func markPainted(_ key: ProjectionKey) { base.markPainted(key) }
+    func visible(_ key: ProjectionKey, _ isVisible: Bool) { base.visible(key, isVisible) }
+    func runBackground(_ work: @escaping @Sendable () async throws -> Void) async -> BackgroundOutcome {
+        await base.runBackground(work)
+    }
+    func openTimingWindow(_ kind: ResumeTiming.Window, waitingFor key: ProjectionKey) {
+        base.openTimingWindow(kind, waitingFor: key)
+    }
+    func hasPendingWork(atOrAbove priority: SyncPriority) -> Bool { base.hasPendingWork(atOrAbove: priority) }
+    func waitForIdle(atOrAbove priority: SyncPriority) async { await base.waitForIdle(atOrAbove: priority) }
+}
+
+/// One observer's iterator; only that observer's task touches it.
+private final class StateIteratorBox: @unchecked Sendable {
+    private var iterator: AsyncStream<ProjectionState>.Iterator
+    var last: ProjectionState?
+
+    init(_ iterator: AsyncStream<ProjectionState>.Iterator) {
+        self.iterator = iterator
+    }
+
+    func next() async -> ProjectionState? {
+        await iterator.next()
+    }
+}
+
 @MainActor
 private func makeMessageSync(
     repo: FakeLiveMessageRepository,
@@ -2764,7 +2874,8 @@ private func makeMessageSync(
     pollIntervalMs: Int = LiveStoreRefreshPolicy.workingPollIntervalMs,
     eventStagingCapacity: Int = messageEventStagingCapacity,
     connectionProfileID: String = "local",
-    worldSignals: any WorldSignals = SilentWorldSignals.shared
+    worldSignals: any WorldSignals = SilentWorldSignals.shared,
+    syncCoordinator: ObservedSyncCoordinator? = nil
 ) -> MessageSync {
     eventStream.setConnectionState(.connected)
     return MessageSync(
@@ -2777,22 +2888,35 @@ private func makeMessageSync(
         pollIntervalMs: pollIntervalMs,
         eventStagingCapacity: eventStagingCapacity,
         connectionProfileIDProvider: { connectionProfileID },
-        recoveryDelay: { _ in try? await Task.sleep(for: .milliseconds(1)) }
+        recoveryDelay: { _ in try? await Task.sleep(for: .milliseconds(1)) },
+        syncCoordinator: syncCoordinator
     )
 }
 
+/// Read by the message loop off the main actor while the test writes it: every field is locked.
 private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sendable {
-    var messages: [Message] = [
+    private let lock = NSLock()
+    private var _messages: [Message] = [
         Message(id: "msg-1", role: .user, text: "Hello", parts: [
             .text(TextPart(text: "Hello", isStreaming: false)),
         ], model: nil, mode: nil, sentAtEpochMs: nil),
     ]
-    var messagesBySession: [String: [Message]] = [:]
-    var listMessagesCallCount = 0
-    var shouldFailList = false
+    private var _listMessagesCallCount = 0
+    private var _shouldFailList = false
     private var holdNextList = false
     private var blockedListContinuation: CheckedContinuation<Void, Never>?
-    private let lock = NSLock()
+
+    var messages: [Message] {
+        get { lock.withLock { _messages } }
+        set { lock.withLock { _messages = newValue } }
+    }
+
+    var listMessagesCallCount: Int { lock.withLock { _listMessagesCallCount } }
+
+    var shouldFailList: Bool {
+        get { lock.withLock { _shouldFailList } }
+        set { lock.withLock { _shouldFailList = newValue } }
+    }
 
     private var _listHoldsEntered = 0
 
@@ -2809,7 +2933,7 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
     }
 
     func holdNextListMessages() {
-        holdNextList = true
+        lock.withLock { holdNextList = true }
     }
 
     func resumeListMessages() {
@@ -2846,9 +2970,12 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
     func clearMessageCache() {}
 
     func listMessages(sessionID: String, directory: String?) async throws -> [Message] {
-        listMessagesCallCount += 1
-        if holdNextList {
-            holdNextList = false
+        let hold = lock.withLock { () -> Bool in
+            _listMessagesCallCount += 1
+            defer { holdNextList = false }
+            return holdNextList
+        }
+        if hold {
             await withCheckedContinuation { continuation in
                 lock.lock()
                 _listHoldsEntered += 1
@@ -2859,7 +2986,7 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
         if shouldFailList {
             throw URLError(.cannotConnectToHost)
         }
-        return messagesBySession[sessionID] ?? messages
+        return messages
     }
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory: String?) async throws {}
 

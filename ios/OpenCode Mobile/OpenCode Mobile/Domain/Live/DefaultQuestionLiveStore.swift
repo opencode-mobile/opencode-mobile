@@ -114,7 +114,14 @@ final class DefaultQuestionLiveStore: QuestionLiveStore {
             }
         }
 
+        // Subscribe before the first load: an event that lands after the server answered but
+        // before a later subscription would be lost, and with it the refetch it asks for.
+        let liveEvents = eventStream.events()
         let registration = syncCoordinator.register(key: key, loader: loadAndCommit)
+        // A loop for this directory that is still winding down (its observation ended, or
+        // `clearCache` dropped it) can leave the key registered and Fresh. This loop has
+        // published nothing yet, so it always loads once, as MessageSync's loop does.
+        syncCoordinator.invalidate(key)
         syncCoordinator.visible(key, true)
         defer {
             syncCoordinator.visible(key, false)
@@ -124,7 +131,7 @@ final class DefaultQuestionLiveStore: QuestionLiveStore {
 
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
-                for await event in eventStream.events() {
+                for await event in liveEvents {
                     guard event.type == "question.asked"
                         || event.type == "question.replied"
                         || event.type == "question.rejected"

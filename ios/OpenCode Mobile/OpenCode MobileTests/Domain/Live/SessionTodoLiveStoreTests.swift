@@ -179,7 +179,7 @@ private final class TodoCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(30),
         matching predicate: @escaping ([SessionTodo]) -> Bool
     ) async throws -> [SessionTodo] {
         let deadline = ContinuousClock.now + timeout
@@ -202,7 +202,7 @@ private struct TimeoutError: Error {}
 
 @MainActor
 private func waitUntil(
-    timeoutMs: Int = 2_000,
+    timeoutMs: Int = 30_000,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

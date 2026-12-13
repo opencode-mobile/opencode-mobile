@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import OpenCode_Mobile
 
+/// Serialized: the fake URL protocols answer from static tables each test resets, so tests
+/// running side by side would answer each other's requests.
+@Suite(.serialized)
 struct ConnectionProbeServiceTests {
     @Test func confirmServer_savedV2SeesAServerThatMovedToV1() async throws {
         ProtocolHealthURLProtocol.reset(responsesByPath: [
@@ -28,18 +31,32 @@ struct ConnectionProbeServiceTests {
     @Test func confirmServer_savedV2GivesASlowGlobalHealthTheAndroidGrace() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SlowGlobalHealthURLProtocol.self]
-        let service = ConnectionProbeService(urlSession: URLSession(configuration: configuration))
+        SlowGlobalHealthURLProtocol.reset()
+        // The global answer comes only once the grace has started, and the grace does not run
+        // out on its own: the healthy global answer arrives inside it and means v1.
+        let service = ConnectionProbeService(
+            urlSession: URLSession(configuration: configuration),
+            globalGrace: {
+                SlowGlobalHealthURLProtocol.graceStarted()
+                try? await Task.sleep(for: .seconds(3_600))
+            }
+        )
 
-        // Past the old 300 ms and inside 750 ms: the healthy global answer means v1.
         let outcome = try await service.confirmServer(connection: sampleConnection, expected: .v2)
 
         #expect(outcome.serverProtocol == .v1)
     }
 
+    /// Android's grace (`CONFIRM_GLOBAL_GRACE_MS`), past the old 300 ms.
+    @Test func confirmGlobalGraceMatchesAndroid() {
+        #expect(ProjectsAPIClient.confirmGlobalGrace == .milliseconds(750))
+    }
+
     @Test func confirmServer_savedV2DoesNotWaitOnAHangingEndpoint() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [HangingGlobalHealthURLProtocol.self]
-        let service = ConnectionProbeService(urlSession: URLSession(configuration: configuration))
+        // The grace runs out at once: a hanging global endpoint costs only the grace.
+        let service = ConnectionProbeService(urlSession: URLSession(configuration: configuration), globalGrace: {})
 
         let outcome = try await service.confirmServer(connection: sampleConnection, expected: .v2)
 
@@ -383,8 +400,29 @@ private final class HangingGlobalHealthURLProtocol: URLProtocol {
     override func stopLoading() {}
 }
 
-/// Answers as a v2 server at once, and `/global/health` as healthy v1 after 450 ms.
+/// Answers as a v2 server at once, and `/global/health` as healthy v1 only once detection has
+/// started its grace (`graceStarted()`).
 private final class SlowGlobalHealthURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    private static var started = false
+    private static var heldGlobal: [() -> Void] = []
+
+    static func reset() {
+        lock.withLock {
+            started = false
+            heldGlobal = []
+        }
+    }
+
+    static func graceStarted() {
+        let finishers = lock.withLock { () -> [() -> Void] in
+            started = true
+            defer { heldGlobal = [] }
+            return heldGlobal
+        }
+        finishers.forEach { $0() }
+    }
+
     override class func canInit(with _: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -399,9 +437,12 @@ private final class SlowGlobalHealthURLProtocol: URLProtocol {
             client?.urlProtocol(self, didLoad: Data(body.utf8))
             client?.urlProtocolDidFinishLoading(self)
         }
-        if isGlobal {
-            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(450), execute: finish)
-        } else {
+        let hold = isGlobal && Self.lock.withLock { () -> Bool in
+            guard !Self.started else { return false }
+            Self.heldGlobal.append(finish)
+            return true
+        }
+        if !hold {
             finish()
         }
     }
@@ -425,10 +466,16 @@ struct ConnectionProbeSavedProtocolTests {
         let done = Locked(false)
         let task = Task {
             defer { done.value = true }
-            return try await GatedHealthURLProtocol.service().confirmServer(connection: sampleConnection, expected: .v1)
+            // A grace that runs out at once: a detection that used it would settle on v2 as soon
+            // as the v2 answers are in.
+            return try await GatedHealthURLProtocol.service(globalGrace: {})
+                .confirmServer(connection: sampleConnection, expected: .v1)
         }
-        // Past the 750 ms grace a no-expectation detection would already have settled on v2.
-        try await Task.sleep(for: .milliseconds(1_100))
+        #expect(await coordinatorWaitUntil(timeoutMs: 30_000) {
+            GatedHealthURLProtocol.answered.isSuperset(of: ["/api/info", "/api/health"])
+        })
+        // A short window: it can only miss a wrong early settle, never fail a right wait.
+        try await Task.sleep(for: .milliseconds(100))
         #expect(!done.value)
         GatedHealthURLProtocol.releaseAll()
         #expect(try await task.value.serverProtocol == .v2)
@@ -491,10 +538,12 @@ private final class GatedHealthURLProtocol: URLProtocol {
         finishers.forEach { $0() }
     }
 
-    static func service() -> ConnectionProbeService {
+    static func service(
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) -> ConnectionProbeService {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [GatedHealthURLProtocol.self]
-        return ConnectionProbeService(urlSession: URLSession(configuration: configuration))
+        return ConnectionProbeService(urlSession: URLSession(configuration: configuration), globalGrace: globalGrace)
     }
 
     override class func canInit(with _: URLRequest) -> Bool { true }

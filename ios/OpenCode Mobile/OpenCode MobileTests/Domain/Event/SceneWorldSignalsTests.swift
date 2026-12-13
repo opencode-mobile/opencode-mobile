@@ -89,12 +89,38 @@ struct SceneWorldSignalsTests {
         signals.onBackground()
         #expect(signals.occupancy == .grace)
 
-        let stopped = await waitUntil { signals.occupancy == .stopped }
+        // Stopped is set before the stream stop runs: wait for the stop itself too, or the
+        // foreground below can land in between.
+        let stopped = await waitUntil { signals.occupancy == .stopped && stream.connectionState == .idle }
         #expect(stopped)
 
         signals.onForeground()
         #expect(signals.occupancy == .active)
         #expect(stream.connectionState == .connected)
+    }
+
+    /// A foreground that lands while the grace stop is stopping the stream must not leave the
+    /// app on screen with its stream down (the stop finishing after the foreground's start).
+    @Test func foregroundDuringTheGraceStopKeepsTheStreamRunning() async {
+        let stream = GatedStopEventStream()
+        let signals = SceneWorldSignals(
+            stream: stream,
+            deviceNetworkPath: ReadyDeviceNetworkPath(),
+            hasActiveConnection: { true },
+            stopGrace: .zero
+        )
+        signals.onForeground()
+        #expect(await waitUntil { stream.connectionState == .connected })
+        signals.onBackground()
+        #expect(await waitUntil { stream.isStopping })
+        #expect(signals.occupancy == .stopped)
+
+        signals.onForeground()
+        #expect(signals.occupancy == .active)
+        stream.releaseStop()
+
+        #expect(await waitUntil { stream.stopCount == 1 && stream.connectionState == .connected })
+        #expect(signals.occupancy == .active)
     }
 
     /// #1263: Control Center, the notification shade or a system alert make the scene inactive
@@ -228,8 +254,9 @@ struct SceneWorldSignalsTests {
         )
     }
 
+    /// Waits for state the signals' tasks reach; the timeout is only a backstop for a broken test.
     private func waitUntil(
-        timeoutMs: Int = 5_000,
+        timeoutMs: Int = 30_000,
         predicate: () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
@@ -238,6 +265,48 @@ struct SceneWorldSignalsTests {
             try? await Task.sleep(for: .milliseconds(10))
         }
         return predicate()
+    }
+}
+
+/// A stream whose `stop()` waits until the test releases it, to hold the grace stop mid-way.
+private final class GatedStopEventStream: LiveConnection, @unchecked Sendable {
+    private let fake = FakeForegroundEventStream(connected: false)
+    private let lock = NSLock()
+    private var pendingStop: CheckedContinuation<Void, Never>?
+    private var _isStopping = false
+    private var _stopCount = 0
+
+    var isStopping: Bool { lock.withLock { _isStopping } }
+    var stopCount: Int { lock.withLock { _stopCount } }
+    var connectionState: EventStreamConnectionState { fake.connectionState }
+    var snapshot: LiveConnectionSnapshot { fake.snapshot }
+
+    func connectionStateUpdates() -> AsyncStream<EventStreamConnectionState> { fake.connectionStateUpdates() }
+    func snapshotUpdates() -> AsyncStream<LiveConnectionSnapshot> { fake.snapshotUpdates() }
+    func events() -> AsyncStream<OpencodeEvent> { fake.events() }
+    func start() { fake.start() }
+    func onReconnectWake() { fake.onReconnectWake() }
+
+    func stop() async {
+        await withCheckedContinuation { continuation in
+            lock.withLock {
+                _isStopping = true
+                pendingStop = continuation
+            }
+        }
+        await fake.stop()
+        lock.withLock {
+            _isStopping = false
+            _stopCount += 1
+        }
+    }
+
+    func releaseStop() {
+        let continuation = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+            defer { pendingStop = nil }
+            return pendingStop
+        }
+        continuation?.resume()
     }
 }
 

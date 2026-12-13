@@ -364,6 +364,9 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                 syncCoordinator.markPainted(key)
             }
         }
+        // Subscribe before the first load: an event that lands after the server answered but
+        // before a later subscription would be lost, and with it the refetch it asks for.
+        let liveEvents = eventStream.events()
         publish()
         syncCoordinator.visible(key, true)
 
@@ -388,7 +391,7 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
                 }
             }
             group.addTask {
-                for await event in eventStream.events() {
+                for await event in liveEvents {
                     if applyActivityEvent(
                         directory: directory,
                         event: event,
