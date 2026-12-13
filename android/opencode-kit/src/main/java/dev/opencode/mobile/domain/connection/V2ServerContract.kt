@@ -14,6 +14,11 @@ data class V2ServerFeatures(
     /** `GET /api/shell`: agent-run shells the background work pill lists (opencode 2.2+). */
     val agentShells: Boolean = false,
     /**
+     * `PATCH /api/experimental/config` takes `agents.<id>.model`, so the app can set an agent's
+     * default model. Experimental: trusted only while the document declares that shape.
+     */
+    val agentModelConfig: Boolean = false,
+    /**
      * `paths.tmp` from `/api/info`, set only when the document also declares the upload route
      * (`POST /api/experimental/fs/write`). Null means streamed uploads are off for this connection.
      */
@@ -45,6 +50,7 @@ object V2ServerContract {
     private const val SESSION_DIFF_PATH = "/api/session/{sessionID}/diff"
     private const val SESSION_GENERATE_PATH = "/api/session/{sessionID}/generate"
     private const val SHELL_PATH = "/api/shell"
+    private const val CONFIG_PATCH_PATH = "/api/experimental/config"
     private const val MAX_SCHEMA_DEPTH = 8
     private const val FS_WRITE_PATH = "/api/experimental/fs/write"
     const val INFO_PATH = "api/info"
@@ -55,6 +61,7 @@ object V2ServerContract {
             sessionTurnDiff = declaresSessionTurnDiff(document),
             sessionGenerate = declaresSessionGenerate(document),
             agentShells = declaresAgentShells(document),
+            agentModelConfig = declaresAgentModelConfig(document),
         )
 
     fun declaresSessionArchive(document: JsonObject): Boolean {
@@ -90,6 +97,24 @@ object V2ServerContract {
             .obj("paths")
             ?.obj(SHELL_PATH)
             ?.obj("get") != null
+
+    /** `PATCH /api/experimental/config` whose body has `agents` entries with a `model`. */
+    fun declaresAgentModelConfig(document: JsonObject): Boolean {
+        val schema =
+            document
+                .obj("paths")
+                ?.obj(CONFIG_PATCH_PATH)
+                ?.obj("patch")
+                ?.obj("requestBody")
+                ?.let { document.resolve(it) }
+                ?.obj("content")
+                ?.obj("application/json")
+                ?.obj("schema")
+                ?: return false
+        val agents = document.property(schema, "agents")?.let { document.resolve(it) } ?: return false
+        val entry = (agents["additionalProperties"] as? JsonObject) ?: return false
+        return document.property(entry, "model") != null
+    }
 
     /**
      * The upload route is experimental and can change without a version bump, so it is trusted

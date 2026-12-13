@@ -356,17 +356,33 @@ final class PlaygroundModelRepository: ModelRepository {
             modelID: PlaygroundContent.modelID,
             modelName: "Acme Coder 1",
             variants: ["low", "high"],
-            contextLimitTokens: 200_000
+            contextLimitTokens: 200_000,
+            inputCostPerMillion: 3,
+            outputCostPerMillion: 15
+        )
+        // A speed of Acme Coder 1: Model options offers it as the Fast switch (#1278).
+        let coderFast = ModelSelectionOption(
+            providerID: PlaygroundContent.providerID,
+            providerName: "Acme",
+            modelID: "\(PlaygroundContent.modelID)-fast",
+            modelName: "Acme Coder 1 Fast",
+            variants: ["low", "high"],
+            contextLimitTokens: 200_000,
+            inputCostPerMillion: 6,
+            outputCostPerMillion: 30,
+            speed: ModelSpeed(baseModelID: PlaygroundContent.modelID, id: ModelSpeed.fastID, faster: true)
         )
         let mini = ModelSelectionOption(
             providerID: PlaygroundContent.providerID,
             providerName: "Acme",
             modelID: "acme-mini",
-            modelName: "Acme Mini",
+            modelName: "Acme Mini (latest)",
             variants: [],
-            contextLimitTokens: 64_000
+            contextLimitTokens: 64_000,
+            inputCostPerMillion: 0.25,
+            outputCostPerMillion: 1
         )
-        return ModelSelectionCatalog(options: [coder, mini], serverDefault: coder)
+        return ModelSelectionCatalog(options: [coder, coderFast, mini], serverDefault: coder)
     }
 }
 

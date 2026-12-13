@@ -1,16 +1,13 @@
 package dev.opencode.mobile.ui.sessionchat.region
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.agent.AgentModelRef
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.agent.ComposerMentionRouting
 import dev.opencode.mobile.domain.agent.ComposerSuggestionMode
 import dev.opencode.mobile.domain.agent.FileMention
-import dev.opencode.mobile.domain.agent.SkillMention
-import dev.opencode.mobile.domain.event.isStreamReconnect
-import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
-import dev.opencode.mobile.domain.filesystem.ProjectFilesRepository
-import dev.opencode.mobile.domain.goal.SessionGoalCommandEcho
 import dev.opencode.mobile.domain.agent.SelectableAgent
+import dev.opencode.mobile.domain.agent.SkillMention
 import dev.opencode.mobile.domain.command.CommandError
 import dev.opencode.mobile.domain.command.CommandInvocationCollapser
 import dev.opencode.mobile.domain.command.CommandRepository
@@ -25,12 +22,16 @@ import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.event.ForegroundEventStream
+import dev.opencode.mobile.domain.event.isStreamReconnect
+import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
+import dev.opencode.mobile.domain.filesystem.ProjectFilesRepository
+import dev.opencode.mobile.domain.goal.SessionGoalCommandEcho
 import dev.opencode.mobile.domain.message.Attachment
 import dev.opencode.mobile.domain.message.AttachmentDestination
 import dev.opencode.mobile.domain.message.AttachmentIngestionResult
 import dev.opencode.mobile.domain.message.AttachmentKind
-import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentLimits
+import dev.opencode.mobile.domain.message.AttachmentRejection
 import dev.opencode.mobile.domain.message.AttachmentUpload
 import dev.opencode.mobile.domain.message.AttachmentUploadPolicy
 import dev.opencode.mobile.domain.message.AttachmentUploadResult
@@ -40,19 +41,25 @@ import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.InlineRejection
 import dev.opencode.mobile.domain.message.MessageError
 import dev.opencode.mobile.domain.message.MessageRepository
+import dev.opencode.mobile.domain.message.PresentationBlockId
 import dev.opencode.mobile.domain.message.PromptModelSelection
 import dev.opencode.mobile.domain.message.PromptSendOptions
 import dev.opencode.mobile.domain.message.PromptSendProgress
 import dev.opencode.mobile.domain.message.PromptSendProgressReporter
-import dev.opencode.mobile.domain.message.text
 import dev.opencode.mobile.domain.message.ShellCommandOptions
 import dev.opencode.mobile.domain.message.UnavailableAttachmentUploadService
+import dev.opencode.mobile.domain.message.text
+import dev.opencode.mobile.domain.model.InMemoryModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelCatalogStore
+import dev.opencode.mobile.domain.model.ModelPreferenceEdits
+import dev.opencode.mobile.domain.model.ModelPreferences
+import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelSelection
 import dev.opencode.mobile.domain.model.ModelSelectionCatalog
 import dev.opencode.mobile.domain.model.ModelSelectionConnectionIdentity
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.ModelVariants
+import dev.opencode.mobile.domain.model.ProviderVisibilityAction
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.model.modelSelectionIdentity
@@ -69,32 +76,29 @@ import dev.opencode.mobile.ui.sessionchat.LatestAgentHint
 import dev.opencode.mobile.ui.sessionchat.LatestModelHint
 import dev.opencode.mobile.ui.sessionchat.ModelSelectionHistoryHints
 import dev.opencode.mobile.ui.sessionchat.ModelSelectionHistorySource
-import dev.opencode.mobile.domain.message.PresentationBlockId
-import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.SessionChatComposerRegionState
 import dev.opencode.mobile.ui.sessionchat.SessionChatComposerState
-import dev.opencode.mobile.ui.sessionchat.SessionChatModelNotice
 import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
+import dev.opencode.mobile.ui.sessionchat.SessionChatModelNotice
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlock
+import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineBlocks
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineRegionState
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineState
 import dev.opencode.mobile.ui.sessionchat.knownChildSessionIds
 import dev.opencode.mobile.ui.sessionchat.toAtSuggestion
 import dev.opencode.mobile.ui.sessionchat.toFileSuggestion
 import dev.opencode.mobile.ui.sessionchat.toSlashSuggestion
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -104,6 +108,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.TimeSource
 
 /**
@@ -136,6 +142,7 @@ class SessionChatComposer(
     private val foregroundEventStream: ForegroundEventStream? = null,
     private val projectFilesRepository: ProjectFilesRepository? = null,
     private val attachmentUploads: AttachmentUploadService = UnavailableAttachmentUploadService,
+    private val modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
 ) {
     var ioDispatcher: CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO
 
@@ -184,6 +191,16 @@ class SessionChatComposer(
 
     /** The catalog came from [ModelCatalogStore]; a failed or empty refresh must not hide it. */
     private var catalogSeededFromCache = false
+
+    /**
+     * The model each agent last had in this session (#1278): an agent switched back to gets it
+     * again. An agent not in here runs with its own configured model, else the server default.
+     */
+    private val agentPicks = mutableMapOf<String, ModelSelection>()
+
+    /** Collects the bound profile's favorites, visibility and speeds. */
+    private var preferencesJob: Job? = null
+    private var preferencesProfileId: String? = null
 
     fun bind(
         sessionId: String,
@@ -239,13 +256,17 @@ class SessionChatComposer(
         draftRevision = 0
         nextAttachmentRevision = 1
         attachmentRevisions.clear()
+        agentPicks.clear()
+        val keptPreferences = _state.value.composer.modelPreferences
         _state.value =
             SessionChatComposerRegionState(
                 composer =
                     SessionChatComposerState(
                         followUpDelivery = SessionChatDisplayPreferences.followUpDelivery,
+                        modelPreferences = keptPreferences,
                     ),
             )
+        observeModelPreferences()
         logI("bind session=$sessionId worktree=$worktree")
         seedFromCatalogStore(sessionId, worktree)
         loadCachedSelection()
@@ -361,12 +382,12 @@ class SessionChatComposer(
             )
         }
         val remembered = modelCatalogStore.lastSelection(worktree, sessionId) ?: return
-        val option = catalog.option(remembered.providerId, remembered.modelId) ?: return
-        val variant = resolvedVariant(remembered.variant, option)
+        val selection = catalog.selection(remembered.providerId, remembered.modelId, remembered.variant) ?: return
+        val variant = selection.selectedVariant
         provisionalSelection = true
         updateComposer { composer ->
             composer.copy(
-                selectedModel = ModelSelection(option, variant),
+                selectedModel = selection,
                 selectedVariant = variant,
                 selectedMode = resolveSelectedAgentId(remembered.agentId ?: composer.selectedMode, composer.selectableAgents),
                 isModelSelectionReady = true,
@@ -625,48 +646,60 @@ class SessionChatComposer(
         val validAssistantHint = historyHints.assistant?.takeIf { catalog.option(it.providerId, it.modelId) != null }
         val validPreference = newSessionPreference?.takeIf { catalog.option(it.providerId, it.modelId) != null }
         val chosen = chooseInitialSelection(validCached, validUserHint, validAssistantHint, validPreference)
-        val option =
+        val initialAgent =
+            resolveSelectedAgentId(
+                chooseInitialAgent(
+                    cached = validCached?.agentId,
+                    cachedAt = validCached?.savedAtEpochMs,
+                    userHint = historyHints.userAgent,
+                    assistantHint = historyHints.assistantAgent,
+                ) ?: _state.value.composer.selectedMode,
+                _state.value.composer.selectableAgents,
+            )
+        // Nothing recorded for this session: the agent's own model comes before the last pick
+        // in a new session and the server default (#1278).
+        val agentSelection =
+            if (chosen == null || chosen is InitialSelection.Preference) agentModelSelection(initialAgent, catalog) else null
+        val recorded =
             when (chosen) {
-                is InitialSelection.Cached -> catalog.option(chosen.value.providerId, chosen.value.modelId)
-                is InitialSelection.History -> catalog.option(chosen.value.providerId, chosen.value.modelId)
-                is InitialSelection.Preference -> catalog.option(chosen.value.providerId, chosen.value.modelId)
+                is InitialSelection.Cached -> catalog.selection(chosen.value.providerId, chosen.value.modelId)
+                is InitialSelection.History -> catalog.selection(chosen.value.providerId, chosen.value.modelId)
+                is InitialSelection.Preference -> catalog.selection(chosen.value.providerId, chosen.value.modelId)
                 null -> null
-            } ?: catalog.serverDefault ?: catalog.options.first()
+            }
+        val base =
+            agentSelection
+                ?: recorded
+                ?: ModelSelection(catalog.serverDefault ?: catalog.options.first()).withRememberedSpeed()
+        val option = base.option
         val rememberedVariant =
-            when (chosen) {
-                is InitialSelection.Cached -> chosen.value.variant
-                is InitialSelection.History -> chosen.value.variant
-                is InitialSelection.Preference -> chosen.value.variant
-                null -> null
+            when {
+                agentSelection != null -> agentSelection.selectedVariant
+                chosen is InitialSelection.Cached -> chosen.value.variant
+                chosen is InitialSelection.History -> chosen.value.variant
+                chosen is InitialSelection.Preference -> chosen.value.variant
+                else -> null
             }
         val variant = resolvedVariant(rememberedVariant, option)
         val variantNotice =
             rememberedVariant
-                ?.takeIf { !ModelVariants.isDefault(it, option.variants) && it !in option.variants }
+                ?.takeIf { agentSelection == null && !ModelVariants.isDefault(it, option.variants) && it !in option.variants }
                 ?.let { SessionChatModelNotice.variantUnavailable }
         initialSelectionState = resolvedInitialSelectionState()
+        // Uploaded files go to the server as files, so any model takes them (as [selectModel]).
         val droppedForModel =
             _state.value.composer.attachments
-                .filterNot { option.acceptsAttachmentKind(it.kind) }
+                .filterNot { !it.isInline || option.acceptsAttachmentKind(it.kind) }
         droppedForModel.forEach { attachmentRevisions.remove(it.id) }
         _state.update { state ->
-            val keptAttachments = state.composer.attachments.filter { option.acceptsAttachmentKind(it.kind) }
+            val keptAttachments = state.composer.attachments.filter { !it.isInline || option.acceptsAttachmentKind(it.kind) }
             state.copy(
                 composer =
                     state.composer.copy(
                         modelOptions = catalog.options,
-                        selectedModel = ModelSelection(option, variant),
+                        selectedModel = base.copy(selectedVariant = variant),
                         selectedVariant = variant,
-                        selectedMode =
-                            resolveSelectedAgentId(
-                                chooseInitialAgent(
-                                    cached = validCached?.agentId,
-                                    cachedAt = validCached?.savedAtEpochMs,
-                                    userHint = historyHints.userAgent,
-                                    assistantHint = historyHints.assistantAgent,
-                                ) ?: state.composer.selectedMode,
-                                state.composer.selectableAgents,
-                            ),
+                        selectedMode = initialAgent,
                         attachments = keptAttachments,
                         isModelSelectionReady = true,
                         modelCatalogError = null,
@@ -680,10 +713,17 @@ class SessionChatComposer(
             )
         }
         discardStoredAttachments(droppedForModel)
-        logI("modelSelection source=${chosen?.sourceName ?: if (catalog.serverDefault != null) "server-default" else "first-usable"}")
-        if (chosen !is InitialSelection.Cached && staleCached == null) {
+        val source =
+            when {
+                agentSelection != null -> "agent"
+                chosen != null -> chosen.sourceName
+                catalog.serverDefault != null -> "server-default"
+                else -> "first-usable"
+            }
+        logI("modelSelection source=$source")
+        if ((agentSelection != null || chosen !is InitialSelection.Cached) && staleCached == null) {
             persistCurrentSelection(updatePreference = false)
-        } else if (chosen is InitialSelection.Cached) {
+        } else if (chosen is InitialSelection.Cached && agentSelection == null) {
             boundSessionId
                 ?.takeUnless(OptimisticSessionCreate::isPlaceholder)
                 ?.let { modelCatalogStore.rememberSelection(boundWorktree, it, chosen.value) }
@@ -1186,22 +1226,78 @@ class SessionChatComposer(
             val keptAttachments =
                 composer.attachments.filter { !it.isInline || option.acceptsAttachmentKind(it.kind) }
             composer.copy(
-                selectedModel = ModelSelection(option, variant),
+                selectedModel = ModelSelection(option, variant, composer.modelPreferences.speed(option)),
                 selectedVariant = variant,
                 attachments = keptAttachments,
                 modelNotice = null,
             )
         }
+        rememberAgentPick()
         persistCurrentSelection(updatePreference = true)
         discardStoredAttachments(dropped)
     }
 
+    /**
+     * The user switched agent. The agent gets back the model it last had in this session, else
+     * its own configured model, else the server default (#1278); the agent it leaves keeps the
+     * model it showed for when it is picked again.
+     */
     fun selectMode(mode: String) {
+        val composer = _state.value.composer
         val match =
-            _state.value.composer.selectableAgents
+            composer.selectableAgents
                 .firstOrNull { it.id.equals(mode, ignoreCase = true) }
-                ?: return
-        updateComposer { it.copy(selectedMode = match.id) }
+                ?: run {
+                    logI("agent.model.select skipped agent=$mode reason=unknown-agent")
+                    return
+                }
+        if (match.id.equals(composer.selectedMode, ignoreCase = true)) {
+            logI("agent.model.select skipped agent=${match.id} reason=same-agent")
+            return
+        }
+        composer.selectedModel?.let { agentPicks[composer.selectedMode] = it }
+        val catalog = loadedCatalog
+        val remembered = agentPicks[match.id]?.takeIf { pick -> catalog?.option(pick.option.providerId, pick.option.modelId) != null }
+        val configured = catalog?.let { agentModelSelection(match.id, it) }
+        val fallback =
+            catalog
+                ?.serverDefault
+                ?.takeIf { remembered == null && configured == null && composer.selectedModel != null }
+                ?.let { ModelSelection(it).withRememberedSpeed() }
+        val (target, source) =
+            when {
+                remembered != null -> remembered to "session"
+                configured != null -> configured to "agent"
+                fallback != null -> fallback to "server-default"
+                else -> null to "unchanged"
+            }
+        val switched = target != null && target != composer.selectedModel
+        if (target != null && switched) {
+            val option = target.option
+            val dropped =
+                composer.attachments
+                    .filterNot { !it.isInline || option.acceptsAttachmentKind(it.kind) }
+            dropped.forEach { attachmentRevisions.remove(it.id) }
+            updateComposer {
+                it.copy(
+                    selectedMode = match.id,
+                    selectedModel = target,
+                    selectedVariant = target.selectedVariant,
+                    attachments =
+                        it.attachments.filter { attachment ->
+                            !attachment.isInline || option.acceptsAttachmentKind(attachment.kind)
+                        },
+                    modelNotice = null,
+                )
+            }
+            discardStoredAttachments(dropped)
+        } else {
+            updateComposer { it.copy(selectedMode = match.id) }
+        }
+        logI(
+            "agent.model.select agent=${match.id} source=$source switched=${if (switched) 1 else 0}" +
+                (target?.let { " provider=${it.option.providerId} model=${it.wireModelId}" } ?: ""),
+        )
         persistCurrentSelection(updatePreference = false)
     }
 
@@ -1220,8 +1316,178 @@ class SessionChatComposer(
                 selectedVariant = variant,
             )
         }
+        rememberAgentPick()
         persistCurrentSelection(updatePreference = true)
     }
+
+    /**
+     * Done in Model options: applies the reasoning effort and, for a model with a Fast speed,
+     * the speed together. The speed is remembered per model on this Connection Profile; effort
+     * stays with the session.
+     */
+    fun applyModelOptions(
+        variant: String,
+        fast: Boolean,
+    ) {
+        val selected =
+            _state.value.composer.selectedModel ?: run {
+                logI("model.speed skipped reason=no-model")
+                return
+            }
+        val option = selected.option
+        val speed = if (fast) option.fastSpeed else null
+        if (fast && speed == null) logI("model.speed skipped provider=${option.providerId} model=${option.modelId} reason=unsupported")
+        val speedChanged = speed != selected.speed && (speed != null || selected.speed != null)
+        selectVariant(variant)
+        if (!speedChanged) return
+        updateComposer { composer ->
+            val current = composer.selectedModel ?: return@updateComposer composer
+            composer.copy(selectedModel = current.copy(speed = speed))
+        }
+        rememberAgentPick()
+        persistCurrentSelection(updatePreference = true)
+        val profileId = preferencesProfileId
+        logI("model.speed start provider=${option.providerId} model=${option.modelId} speed=${speed?.id ?: "standard"}")
+        if (profileId == null) {
+            logI("model.speed skipped provider=${option.providerId} model=${option.modelId} reason=no-profile")
+            return
+        }
+        scope.launch {
+            try {
+                withContext(ioDispatcher) { modelPreferencesStore.update(profileId) { ModelPreferenceEdits.setSpeed(it, option, speed) } }
+                logI("model.speed success provider=${option.providerId} model=${option.modelId} speed=${speed?.id ?: "standard"}")
+            } catch (cancellation: CancellationException) {
+                logI("model.speed cancelled provider=${option.providerId} model=${option.modelId}")
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(
+                    DiagnosticLogArea.Chat,
+                    "model.speed failed provider=${option.providerId} model=${option.modelId}",
+                    error,
+                )
+            }
+        }
+    }
+
+    /** Stars or unstars [option] on this Connection Profile. */
+    fun toggleFavorite(option: ModelSelectionOption) {
+        val starring = !_state.value.composer.modelPreferences.isFavorite(option)
+        val action = if (starring) "add" else "remove"
+        editModelPreferences(
+            event = "model.favorite",
+            detail = "action=$action provider=${option.providerId} model=${option.modelId}",
+        ) { ModelPreferenceEdits.toggleFavorite(it, option) }
+    }
+
+    /** Manage models: shows or hides one model in the picker. */
+    fun setModelVisible(
+        option: ModelSelectionOption,
+        visible: Boolean,
+    ) {
+        editModelPreferences(
+            event = "model.visibility",
+            detail =
+                "provider=${option.providerId} model=${option.modelId} visible=${if (visible) 1 else 0} " +
+                    "default=${if (option.hiddenByDefault) "hidden" else "shown"}",
+        ) { ModelPreferenceEdits.setVisible(it, option, visible) }
+    }
+
+    /** Manage models: Show all, Hide all or Reset to default for one provider. */
+    fun setProviderVisibility(
+        providerId: String,
+        action: ProviderVisibilityAction,
+    ) {
+        val models = _state.value.composer.modelOptions.filter { it.providerId == providerId }
+        if (models.isEmpty()) {
+            logI("model.visibility skipped provider=$providerId action=${action.logValue} reason=no-models")
+            return
+        }
+        editModelPreferences(
+            event = "model.visibility",
+            detail = "provider=$providerId action=${action.logValue} models=${models.size}",
+        ) { ModelPreferenceEdits.setProvider(it, models, action) }
+    }
+
+    private fun editModelPreferences(
+        event: String,
+        detail: String,
+        transform: (ModelPreferences) -> ModelPreferences,
+    ) {
+        val profileId =
+            preferencesProfileId ?: run {
+                logI("$event skipped $detail reason=no-profile")
+                return
+            }
+        logI("$event start $detail")
+        // Shown at once; the store's answer replaces it.
+        updateComposer { it.copy(modelPreferences = transform(it.modelPreferences)) }
+        scope.launch {
+            try {
+                withContext(ioDispatcher) { modelPreferencesStore.update(profileId, transform) }
+                logI("$event success $detail")
+            } catch (cancellation: CancellationException) {
+                logI("$event cancelled $detail")
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Chat, "$event failed $detail", error)
+            }
+        }
+    }
+
+    /** Follows the bound profile's preferences; a rebind to another profile starts from empty. */
+    private fun observeModelPreferences() {
+        // Stored profiles always carry an id (the profile catalog assigns one on save and on the
+        // legacy migration), so preferences key on it alone and profile removal clears them.
+        // Without one the picker still works; edits log `skipped reason=no-profile`.
+        val profileId = chatIdentity()?.profileId?.takeIf { it.isNotBlank() }
+        if (profileId == preferencesProfileId && preferencesJob?.isActive == true) return
+        preferencesJob?.cancel()
+        preferencesProfileId = profileId
+        if (profileId == null) {
+            updateComposer { it.copy(modelPreferences = ModelPreferences()) }
+            return
+        }
+        preferencesJob =
+            scope.launch {
+                try {
+                    modelPreferencesStore.preferences(profileId).collect { preferences ->
+                        if (preferencesProfileId != profileId) return@collect
+                        updateComposer { it.copy(modelPreferences = preferences) }
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    DiagnosticLog.warning(DiagnosticLogArea.Chat, "model preferences read failed", error)
+                }
+            }
+    }
+
+    /** The current pick belongs to the current agent for the rest of this session. */
+    private fun rememberAgentPick() {
+        val composer = _state.value.composer
+        composer.selectedModel?.let { agentPicks[composer.selectedMode] = it }
+    }
+
+    /** [agentId]'s configured model when the catalog lists it, with its variant if the model has it. */
+    private fun agentModelSelection(
+        agentId: String,
+        catalog: ModelSelectionCatalog,
+    ): ModelSelection? {
+        val ref: AgentModelRef =
+            _state.value.composer.selectableAgents
+                .firstOrNull { it.id.equals(agentId, ignoreCase = true) }
+                ?.model ?: return null
+        val selection = catalog.selection(ref.providerId, ref.modelId, ref.variant)
+        if (selection == null) {
+            logI("agent.model.select unavailable agent=$agentId provider=${ref.providerId} model=${ref.modelId}")
+            return null
+        }
+        return if (selection.speed == null) selection.withRememberedSpeed() else selection
+    }
+
+    /** A model chosen for the user, not by them, runs at the speed they last chose for it. */
+    private fun ModelSelection.withRememberedSpeed(): ModelSelection =
+        copy(speed = speed ?: _state.value.composer.modelPreferences.speed(option))
 
     fun restoreComposerText(text: String) {
         draftRevision += 1
@@ -1451,7 +1717,7 @@ class SessionChatComposer(
                                         model =
                                             PromptModelSelection(
                                                 selectedModel.option.providerId,
-                                                selectedModel.option.modelId,
+                                                selectedModel.wireModelId,
                                             ),
                                         variant = composer.selectedVariant,
                                         mode = composer.selectedMode,
@@ -1499,7 +1765,7 @@ class SessionChatComposer(
                                         model =
                                             PromptModelSelection(
                                                 selectedModel.option.providerId,
-                                                selectedModel.option.modelId,
+                                                selectedModel.wireModelId,
                                             ),
                                         variant = composer.selectedVariant,
                                         mode = composer.selectedMode,
@@ -1596,7 +1862,7 @@ class SessionChatComposer(
                 agent = composer.selectedMode,
                 model =
                     composer.selectedModel?.let {
-                        PromptModelSelection(it.option.providerId, it.option.modelId)
+                        PromptModelSelection(it.option.providerId, it.wireModelId)
                     },
             )
         clearAcceptedSubmission(textRevision = submittedDraftRevision, submittedAttachmentRevisions = emptyMap())
@@ -1996,7 +2262,7 @@ class SessionChatComposer(
         val selection =
             SessionModelSelection(
                 providerId = selected.option.providerId,
-                modelId = selected.option.modelId,
+                modelId = selected.wireModelId,
                 variant = variant,
                 agentId = _state.value.composer.selectedMode,
                 savedAtEpochMs = timestamp,
@@ -2080,18 +2346,21 @@ class SessionChatComposer(
     private fun revalidateSelection(catalog: ModelSelectionCatalog) {
         val selected = _state.value.composer.selectedModel ?: return
         val refreshed = catalog.option(selected.option.providerId, selected.option.modelId)
-        if (refreshed == selected.option) return
+        // A speed the refreshed model no longer offers falls back to its standard speed.
+        val refreshedSpeed = selected.speed?.let { speed -> refreshed?.speeds?.firstOrNull { it.id == speed.id } }
+        if (refreshed == selected.option && refreshedSpeed == selected.speed) return
         val option = refreshed ?: catalog.serverDefault ?: catalog.options.first()
         val variant = resolvedVariant(_state.value.composer.selectedVariant, option)
+        // Uploaded files go to the server as files, so any model takes them (as [selectModel]).
         val dropped =
             _state.value.composer.attachments
-                .filterNot { option.acceptsAttachmentKind(it.kind) }
+                .filterNot { !it.isInline || option.acceptsAttachmentKind(it.kind) }
         dropped.forEach { attachmentRevisions.remove(it.id) }
         updateComposer { composer ->
             composer.copy(
-                selectedModel = ModelSelection(option, variant),
+                selectedModel = ModelSelection(option, variant, if (refreshed != null) refreshedSpeed else null),
                 selectedVariant = variant,
-                attachments = composer.attachments.filter { option.acceptsAttachmentKind(it.kind) },
+                attachments = composer.attachments.filter { !it.isInline || option.acceptsAttachmentKind(it.kind) },
                 modelNotice =
                     if (refreshed == null) {
                         SessionChatModelNotice.modelUnavailable(option.modelLabel)

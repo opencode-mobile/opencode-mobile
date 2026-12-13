@@ -7,7 +7,8 @@ struct AgentDomainAdapter: Sendable {
                 id: dto.name,
                 mode: dto.mode,
                 hidden: dto.hidden,
-                description: dto.description
+                description: dto.description,
+                model: modelReference(dto)
             )
         }
     }
@@ -18,9 +19,70 @@ struct AgentDomainAdapter: Sendable {
                 id: dto.id,
                 mode: dto.mode,
                 hidden: dto.hidden,
-                description: dto.description
+                description: dto.description,
+                model: modelReference(dto.model)
             )
         }
+    }
+
+    func toAgentModelDefaults(_ dtos: [AgentDTO]) -> [AgentModelDefault] {
+        dtos.compactMap { dto in
+            agentModelDefault(
+                id: dto.name,
+                mode: dto.mode,
+                hidden: dto.hidden,
+                description: dto.description,
+                model: modelReference(dto)
+            )
+        }
+    }
+
+    func toAgentModelDefaults(_ dtos: [V2AgentDTO]) -> [AgentModelDefault] {
+        dtos.compactMap { dto in
+            agentModelDefault(
+                id: dto.id,
+                mode: dto.mode,
+                hidden: dto.hidden,
+                description: dto.description,
+                model: modelReference(dto.model)
+            )
+        }
+    }
+
+    /// v1: `model: { modelID, providerID }` plus a separate `variant`.
+    func modelReference(_ dto: AgentDTO) -> ModelReference? {
+        guard let model = dto.model, !model.modelID.isEmpty, !model.providerID.isEmpty else { return nil }
+        return ModelReference(providerID: model.providerID, modelID: model.modelID, variant: normalizedVariant(dto.variant))
+    }
+
+    /// v2: `Model.Ref` `{ id, providerID, variant? }`.
+    func modelReference(_ dto: V2ModelRefDTO?) -> ModelReference? {
+        guard let dto, let id = dto.id, !id.isEmpty, let provider = dto.providerID, !provider.isEmpty else { return nil }
+        return ModelReference(providerID: provider, modelID: id, variant: normalizedVariant(dto.variant))
+    }
+
+    /// `""` and the server's `"default"` both mean no variant.
+    private func normalizedVariant(_ variant: String?) -> String? {
+        guard let variant, !variant.isEmpty, variant != ModelVariants.serverDefault else { return nil }
+        return variant
+    }
+
+    private func agentModelDefault(
+        id: String,
+        mode: String,
+        hidden: Bool?,
+        description: String?,
+        model: ModelReference?
+    ) -> AgentModelDefault? {
+        if hidden == true { return nil }
+        let normalized = mode.lowercased()
+        return AgentModelDefault(
+            id: id,
+            displayName: SelectableAgent.displayName(for: id),
+            description: description?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+            isSubagent: normalized == "subagent",
+            model: model
+        )
     }
 
     func toMentionableAgents(_ dtos: [AgentDTO]) -> [MentionableAgent] {
@@ -67,7 +129,8 @@ struct AgentDomainAdapter: Sendable {
         id: String,
         mode: String,
         hidden: Bool?,
-        description: String?
+        description: String?,
+        model: ModelReference?
     ) -> SelectableAgent? {
         let normalized = mode.lowercased()
         guard normalized == "primary" || normalized == "all" else { return nil }
@@ -75,7 +138,8 @@ struct AgentDomainAdapter: Sendable {
         return SelectableAgent(
             id: id,
             displayName: SelectableAgent.displayName(for: id),
-            description: description?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+            description: description?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+            model: model
         )
     }
 }

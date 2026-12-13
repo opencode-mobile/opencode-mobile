@@ -1,15 +1,15 @@
 package dev.opencode.mobile.ui.sessionchat
 
-import dev.opencode.mobile.R
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.opencode.mobile.ProductAnalytics
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.command.ClientSlashAction
-import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.command.CommandRepository
+import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.composer.ComposerDraftStore
 import dev.opencode.mobile.domain.connection.ConnectionProfileStore
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
@@ -22,13 +22,13 @@ import dev.opencode.mobile.domain.event.isWorktreeUpdated
 import dev.opencode.mobile.domain.event.namedProjectId
 import dev.opencode.mobile.domain.event.sessionMoved
 import dev.opencode.mobile.domain.event.sessionRevertUpdate
+import dev.opencode.mobile.domain.filesystem.FilesystemRepository
+import dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository
 import dev.opencode.mobile.domain.goal.EmptySessionGoalRepository
 import dev.opencode.mobile.domain.goal.SessionGoalAction
 import dev.opencode.mobile.domain.goal.SessionGoalDraft
 import dev.opencode.mobile.domain.goal.SessionGoalLimits
 import dev.opencode.mobile.domain.goal.SessionGoalRepository
-import dev.opencode.mobile.domain.filesystem.FilesystemRepository
-import dev.opencode.mobile.domain.filesystem.UnavailableFilesystemRepository
 import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectGrouping
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
@@ -56,19 +56,17 @@ import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.ServerFilePreviews
 import dev.opencode.mobile.domain.message.UnavailableAttachmentUploadService
 import dev.opencode.mobile.domain.message.UnavailableServerFilePreviews
-import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.network.ConnectionChangedException
-import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
+import dev.opencode.mobile.domain.model.InMemoryModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelCatalogStore
+import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.NewSessionModelSelectionResolver
+import dev.opencode.mobile.domain.model.ProviderVisibilityAction
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.UnavailableProjectRepository
-import dev.opencode.mobile.ui.main.AddProjectFlow
-import dev.opencode.mobile.ui.main.AddProjectResult
 import dev.opencode.mobile.domain.session.NewSessionDraft
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
 import dev.opencode.mobile.domain.session.NewSessionPlace
@@ -86,28 +84,33 @@ import dev.opencode.mobile.domain.shell.EmptyAgentShellRepository
 import dev.opencode.mobile.domain.sync.NoOpSyncCoordinator
 import dev.opencode.mobile.domain.sync.ProjectionKey
 import dev.opencode.mobile.domain.sync.SyncCoordinator
+import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.UnavailableWorktreeRepository
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.network.ConnectionChangedException
+import dev.opencode.mobile.ui.changes.TurnDiffUnavailable
+import dev.opencode.mobile.ui.main.AddProjectFlow
+import dev.opencode.mobile.ui.main.AddProjectResult
 import dev.opencode.mobile.ui.sessionchat.region.NewSessionProfileChanged
 import dev.opencode.mobile.ui.sessionchat.region.PinnedFirstSend
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatCommands
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatDictation
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatGoal
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionNotice
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestions
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatInbox
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatNewSessionDraft
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatPendingPromptAction
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatProjectHeader
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatRepoStrip
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionNotice
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestions
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimeline
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelinePresentationHost
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelineOffers
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatPendingPromptAction
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatTimelinePresentationHost
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatTurnStatus
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMove
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
@@ -168,6 +171,7 @@ class SessionChatViewModel
         homeWorktreesFeed: HomeWorktreesFeed = HomeWorktreesFeed(),
         sessionGoalRepository: SessionGoalRepository = EmptySessionGoalRepository,
         filesystemRepository: FilesystemRepository = UnavailableFilesystemRepository,
+        modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
     ) : ViewModel() {
         internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
             set(value) {
@@ -232,6 +236,7 @@ class SessionChatViewModel
                 foregroundEventStream = foregroundEventStream,
                 projectFilesRepository = projectFilesRepository,
                 attachmentUploads = attachmentUploads,
+                modelPreferencesStore = modelPreferencesStore,
             )
         private val sessionInfo =
             SessionInfo(
@@ -1144,6 +1149,36 @@ class SessionChatViewModel
             composer.selectVariant(variant)
         }
 
+        /** Done in Model options: reasoning effort and speed together (#1278). */
+        fun applyModelOptions(
+            variant: String,
+            fast: Boolean,
+        ) {
+            logAction(
+                actionId = ProductAnalytics.Action.VARIANT_PICKER_SELECT,
+                screenId = ProductAnalytics.Screen.SESSION_VARIANT_PICKER,
+            )
+            composer.applyModelOptions(variant, fast)
+        }
+
+        fun toggleFavoriteModel(option: ModelSelectionOption) {
+            composer.toggleFavorite(option)
+        }
+
+        fun setModelVisible(
+            option: ModelSelectionOption,
+            visible: Boolean,
+        ) {
+            composer.setModelVisible(option, visible)
+        }
+
+        fun setProviderVisibility(
+            providerId: String,
+            action: ProviderVisibilityAction,
+        ) {
+            composer.setProviderVisibility(providerId, action)
+        }
+
         fun restoreComposerText(text: String) {
             composer.restoreComposerText(text)
         }
@@ -1229,7 +1264,7 @@ class SessionChatViewModel
             val beforeFraction = _uiState.value.contextUsageFraction
             commands.runCompact(
                 providerId = model.option.providerId,
-                modelId = model.option.modelId,
+                modelId = model.wireModelId,
                 beforeContextFraction = beforeFraction,
                 awaitAfterContextFraction = {
                     sessionInfo.contextUsageFraction(

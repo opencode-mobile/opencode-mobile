@@ -10,6 +10,8 @@
 
     <string name="common_cancel">Cancel</string>
     <string name="common_remove">Remove</string>
+    <!-- Short button that adds an item to a list, such as a model to favorites in an edit mode. -->
+    <string name="common_add">Add</string>
 
     <string name="common_loading_sessions">Loading sessions</string>
     <string name="common_checking_server">Checking server…</string>
@@ -1163,10 +1165,61 @@
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent mode</string>
-    <string name="session_chat_sheet_picker_variant">Variant</string>
     <string name="session_chat_sheet_picker_back_to_providers">Back to providers</string>
     <string name="session_chat_sheet_picker_no_models_match">No models match your filter</string>
     <string name="session_chat_sheet_picker_filter_models_hint">Filter models...</string>
+    <!-- Title of the sheet the effort chip opens: reasoning effort and, for some models, a Fast switch. -->
+    <string name="session_chat_sheet_picker_model_options">Model options</string>
+    <!-- Section header above the reasoning effort choices (Low, Medium, High) in Model options. -->
+    <string name="session_chat_model_options_effort">Reasoning effort</string>
+    <!-- Switch in Model options that runs the model at its faster, pricier speed. -->
+    <string name="session_chat_model_options_fast">Fast</string>
+    <!-- Under the Fast switch. %1$s is a number such as 2 or 1.5: how many times the standard price the fast speed costs. -->
+    <string name="session_chat_model_options_fast_cost_factor">Faster replies at about %1$s× the price</string>
+    <!-- Under the Fast switch when the server gives no prices to compare. -->
+    <string name="session_chat_model_options_fast_cost_more">Faster replies at a higher price</string>
+    <!-- Segment of the model sheet listing starred models. -->
+    <string name="session_chat_model_picker_tab_favorites">Favorites</string>
+    <!-- Segment of the model sheet listing model providers (OpenAI, Anthropic…). -->
+    <string name="session_chat_model_picker_tab_providers">Providers</string>
+    <!-- Section header in the model sheet's Favorites above the model the session uses now. -->
+    <string name="session_chat_model_picker_section_current">Current</string>
+    <!-- Section header in the model sheet above the starred models. -->
+    <string name="session_chat_model_picker_section_favorites">Favorites</string>
+    <!-- Favorites segment with no starred model shown. -->
+    <string name="session_chat_model_picker_favorites_empty">Star a model to keep it here</string>
+    <!-- Providers segment when every model is hidden in Manage models. -->
+    <string name="session_chat_model_picker_all_hidden">All models are hidden</string>
+    <!-- Entry and sheet title: turn models on or off in the model picker. -->
+    <string name="session_chat_model_picker_manage">Manage models</string>
+    <!-- Accessibility label of the star on a model row. %1$s is the model name. -->
+    <string name="session_chat_model_picker_favorite_add">Add %1$s to favorites</string>
+    <!-- Accessibility label of the filled star on a starred model row. %1$s is the model name. -->
+    <string name="session_chat_model_picker_favorite_remove">Remove %1$s from favorites</string>
+    <!-- Small badge on a model that costs nothing. -->
+    <string name="session_chat_model_badge_free">Free</string>
+    <!-- Small badge on a model the provider names as its latest version (an alias that moves to new releases). -->
+    <string name="session_chat_model_badge_latest">Latest</string>
+    <!-- Model detail. %1$s is the context window size, such as 200K or 1M tokens. -->
+    <string name="session_chat_model_badge_context">%1$s context</string>
+    <!-- Model detail. %1$s is the input price and %2$s the output price per million tokens, such as $3 and $15. -->
+    <string name="session_chat_model_badge_price">%1$s / %2$s per 1M tokens</string>
+    <!-- Manage models: turns on every model of one provider. -->
+    <string name="session_chat_manage_models_show_all">Show all</string>
+    <!-- Manage models: turns off every model of one provider. -->
+    <string name="session_chat_manage_models_hide_all">Hide all</string>
+    <!-- Manage models: drops the user's choices for one provider so its models follow the automatic rule again. -->
+    <string name="session_chat_manage_models_reset">Reset to default</string>
+    <!-- Manage models: a model shown because it is recent, free, or undated. -->
+    <string name="session_chat_manage_models_auto_shown">Shown automatically</string>
+    <!-- Manage models: a model hidden because a newer one of its family exists or it is older than six months. -->
+    <string name="session_chat_manage_models_auto_hidden">Hidden automatically</string>
+    <!-- Manage models: a model the user turned on. -->
+    <string name="session_chat_manage_models_shown_by_you">Shown by you</string>
+    <!-- Manage models: a model the user turned off. -->
+    <string name="session_chat_manage_models_hidden_by_you">Hidden by you</string>
+    <!-- Manage models intro line above the list. -->
+    <string name="session_chat_manage_models_intro">Hidden models leave the picker and Favorites. Sessions using them keep running.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provider response</string>
     <string name="session_chat_sheet_tool_detail_tool">Tool</string>
     <!-- Process exit code of a tool command. -->
@@ -2258,4 +2311,35 @@
     <string name="external_open_copy_link">Copy link</string>
     <!-- Title of the system share sheet when sharing an image from a session. -->
     <string name="session_chat_image_share_chooser_title">Share image</string>
+    <!-- Settings › Agents: default model per agent (#1278) -->
+    <!-- Settings row and screen title: each agent's default model. -->
+    <string name="settings_agents_title">Agents</string>
+    <!-- Settings › Agents row subtitle. -->
+    <string name="settings_agents_row_subtitle">Default model per agent</string>
+    <!-- Settings › Agents intro when the server can save agent models. -->
+    <string name="settings_agents_intro">Choose the model each agent starts with. It is saved to the server\'s global config and applies on every device.</string>
+    <!-- Settings › Agents notice when the server cannot save agent models (older or v1 servers). -->
+    <string name="settings_agents_read_only">This server can\'t change agent models from the app. Edit the agent\'s model in its config instead.</string>
+    <!-- Settings › Agents section header for agents you can switch to in the composer. -->
+    <string name="settings_agents_section_primary">Primary agents</string>
+    <!-- Settings › Agents section header for agents other agents call (subagents). -->
+    <string name="settings_agents_section_subagents">Subagents</string>
+    <!-- Settings › Agents: an agent with no model of its own; it runs with the session's model. -->
+    <string name="settings_agents_model_none">Session default</string>
+    <!-- Settings › Agents: the agent's model is not in the server's model list. %1$s is the model id. -->
+    <string name="settings_agents_model_unavailable">%1$s (unavailable)</string>
+    <!-- Settings › Agents with no server connected. -->
+    <string name="settings_agents_no_server">Connect to a server to see its agents.</string>
+    <!-- Settings › Agents when the agent list could not be read. -->
+    <string name="settings_agents_load_failed">Couldn\'t load agents</string>
+    <!-- Settings › Agents when the server has no agents to list. -->
+    <string name="settings_agents_empty">This server lists no agents</string>
+    <!-- Title of the sheet that picks an agent's default model. %1$s is the agent name. -->
+    <string name="settings_agents_pick_title">%1$s model</string>
+    <!-- First entry in the agent model sheet: remove the agent's own model. -->
+    <string name="settings_agents_use_session_default">Use session default</string>
+    <!-- Snackbar after the agent model was saved. %1$s is the agent name. -->
+    <string name="settings_agents_saved">%1$s model saved</string>
+    <!-- Snackbar when saving the agent model failed. -->
+    <string name="settings_agents_save_failed">Couldn\'t save the agent\'s model</string>
 </resources>

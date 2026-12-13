@@ -268,12 +268,12 @@ public nonisolated struct MessagesAPIClient: MessagesAPI, Sendable {
         try await postNoContent(
             path: "api/session/\(sessionID)/agent",
             body: V2SwitchAgentRequestDTO(agent: agent),
-            directory: nil
+            directory: directory
         )
     }
 
     public func switchSessionModel(sessionID: String, body: V2SwitchModelRequestDTO, directory: String? = nil) async throws {
-        try await postNoContent(path: "api/session/\(sessionID)/model", body: body, directory: nil)
+        try await postNoContent(path: "api/session/\(sessionID)/model", body: body, directory: directory)
     }
 
     public func getSessionSelectionV2(sessionID: String) async throws -> V2SessionSelectionDTO {

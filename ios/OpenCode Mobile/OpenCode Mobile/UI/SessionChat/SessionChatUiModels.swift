@@ -194,7 +194,8 @@ struct SessionChatComposerState: Equatable {
         guard isModelSelectionReady else {
             return OpenCodeText(LocalizedStringResource("session_chat.model_chip.loading", defaultValue: "Loading model\u{2026}"))
         }
-        guard let label = selectedModel?.modelLabel else {
+        // A speed variant shows as its standard model: speed lives in Model options only.
+        guard let label = selectedStandardOption?.modelLabel else {
             return OpenCodeText(LocalizedStringResource("session_chat.model_chip.placeholder", defaultValue: "Model"))
         }
         return .verbatim(label)
@@ -208,8 +209,43 @@ struct SessionChatComposerState: Equatable {
         [ModelSelection.defaultVariantLabel] + (selectedModel?.option.variants ?? [])
     }
 
+    /// The effort chip opens Model options: shown when the model has efforts or a fast speed.
     var canSelectVariant: Bool {
-        selectedModel?.option.supportsVariants == true
+        selectedModel?.option.supportsVariants == true || selectedFastOption != nil
+    }
+
+    private var catalog: ModelSelectionCatalog {
+        ModelSelectionCatalog(options: modelOptions, serverDefault: nil)
+    }
+
+    /// The selected model at standard speed.
+    var selectedStandardOption: ModelSelectionOption? {
+        selectedModel.map { catalog.standardOption(for: $0.option) }
+    }
+
+    /// The fast speed the Model options switch runs, when the selected model has one.
+    var selectedFastOption: ModelSelectionOption? {
+        selectedStandardOption.flatMap { catalog.fastOption(for: $0) }
+    }
+
+    /// The selected model runs at its fast speed.
+    var isFastSelected: Bool {
+        guard let selected = selectedModel?.option, let fast = selectedFastOption else { return false }
+        return selected.modelID == fast.modelID
+    }
+
+    /// Efforts Model options lists for the staged speed.
+    func modelOptionsVariants(fast: Bool) -> [String] {
+        let option = fast ? selectedFastOption : selectedStandardOption
+        return [ModelSelection.defaultVariantLabel] + (option?.variants ?? [])
+    }
+
+    /// How much the fast speed costs against standard, from input prices; nil when unknown.
+    var fastPriceFactor: Double? {
+        guard let standard = selectedStandardOption?.inputCostPerMillion, standard > 0,
+              let fast = selectedFastOption?.inputCostPerMillion, fast > 0
+        else { return nil }
+        return fast / standard
     }
 
     var mentionRanges: [Range<Int>] {

@@ -1,7 +1,9 @@
 import Foundation
 
 public struct ModelDomainAdapter: Sendable {
-    public func catalog(from dto: ConfigProvidersResponseDTO) -> ModelSelectionCatalog {
+    /// `configModel` is the config's `model` ("provider/model"), read from `GET /config`; it
+    /// outranks the per-provider defaults, as it does on the server.
+    public func catalog(from dto: ConfigProvidersResponseDTO, configModel: String? = nil) -> ModelSelectionCatalog {
         let options = dto.providers.flatMap { provider in
             provider.models
                 .filter { isUsable($0.value) }
@@ -14,14 +16,21 @@ public struct ModelDomainAdapter: Sendable {
                         variants: variantKeys(from: model),
                         contextLimitTokens: model.limit?.context,
                         supportsImageInput: model.capabilities?.input?.image ?? true,
-                        supportsPdfInput: model.capabilities?.input?.pdf ?? true
+                        supportsPdfInput: model.capabilities?.input?.pdf ?? true,
+                        family: model.family.flatMap { $0.isEmpty ? nil : $0 },
+                        releasedAtEpochMs: model.releaseDate.flatMap(Self.releaseDateEpochMs),
+                        inputCostPerMillion: model.cost?.input,
+                        outputCostPerMillion: model.cost?.output,
+                        speed: speed(from: model.experimental)
                     )
                 }
-                .sorted { $0.modelLabel.localizedCaseInsensitiveCompare($1.modelLabel) == .orderedAscending }
         }
-
-        let serverDefault = defaultOption(from: dto.default, in: options)
-        return ModelSelectionCatalog(options: options, serverDefault: serverDefault)
+        let shaped = ModelCatalogShaping.shape(options, now: now())
+        let configured = configModel.flatMap { ModelReference(shortForm: $0) }.flatMap { reference in
+            shaped.first { $0.providerID == reference.providerID && $0.modelID == reference.modelID }
+        }
+        let serverDefault = configured ?? defaultOption(from: dto.default, in: shaped)
+        return ModelSelectionCatalog(options: shaped, serverDefault: serverDefault)
     }
 
     public func catalog(
@@ -40,6 +49,7 @@ public struct ModelDomainAdapter: Sendable {
                 guard let id = variant.id, !id.isEmpty, seenVariants.insert(id).inserted else { return nil }
                 return id
             }
+            let price = model.cost.first { !$0.hasTier } ?? model.cost.first
             return ModelSelectionOption(
                 providerID: model.providerID,
                 providerName: providerNames[model.providerID] ?? model.providerID,
@@ -48,11 +58,40 @@ public struct ModelDomainAdapter: Sendable {
                 variants: variants,
                 contextLimitTokens: model.limit?.context,
                 supportsImageInput: inputs.isEmpty || inputs.contains("image"),
-                supportsPdfInput: inputs.isEmpty || inputs.contains("pdf")
+                supportsPdfInput: inputs.isEmpty || inputs.contains("pdf"),
+                family: model.family.flatMap { $0.isEmpty ? nil : $0 },
+                releasedAtEpochMs: model.releasedAtEpochMs.map { Int64($0) },
+                inputCostPerMillion: price?.input,
+                outputCostPerMillion: price?.output,
+                speed: speed(from: model.experimental)
             )
         }
-        .sorted { $0.modelLabel.localizedCaseInsensitiveCompare($1.modelLabel) == .orderedAscending }
-        return ModelSelectionCatalog(options: options, serverDefault: defaultOption(from: defaultModel, in: options))
+        let shaped = ModelCatalogShaping.shape(options, now: now())
+        return ModelSelectionCatalog(options: shaped, serverDefault: defaultOption(from: defaultModel, in: shaped))
+    }
+
+    private func speed(from experimental: ModelExperimentalDTO?) -> ModelSpeed? {
+        guard let speed = experimental?.speed,
+              let base = speed.base, !base.isEmpty,
+              let id = speed.id, !id.isEmpty
+        else { return nil }
+        return ModelSpeed(baseModelID: base, id: id, faster: speed.faster ?? true)
+    }
+
+    /// v1 `release_date` ("2025-05-14", UTC); nil when empty or unreadable.
+    static func releaseDateEpochMs(_ value: String) -> Int64? {
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        let parts = trimmed.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        var components = DateComponents()
+        components.year = parts[0]
+        components.month = parts[1]
+        components.day = parts.count > 2 ? parts[2] : 1
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        guard let date = calendar.date(from: components) else { return nil }
+        return Int64(date.timeIntervalSince1970 * 1000)
     }
 
     public func mapError(_ error: Error) -> ModelSelectionError {
@@ -118,5 +157,39 @@ public struct ModelDomainAdapter: Sendable {
         }
     }
 
-    public init() {}
+    private let now: @Sendable () -> Date
+
+    public init(now: @escaping @Sendable () -> Date = { Date() }) {
+        self.now = now
+    }
+}
+
+/// A model named as "provider/model" or "provider/model#variant" (config `model`).
+public nonisolated struct ModelReference: Equatable, Sendable {
+    public let providerID: String
+    public let modelID: String
+    public let variant: String?
+
+    public init(providerID: String, modelID: String, variant: String? = nil) {
+        self.providerID = providerID
+        self.modelID = modelID
+        self.variant = variant
+    }
+
+    public init?(shortForm: String) {
+        let trimmed = shortForm.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let slash = trimmed.firstIndex(of: "/"), slash > trimmed.startIndex else { return nil }
+        let provider = String(trimmed[..<slash])
+        let rest = trimmed[trimmed.index(after: slash)...]
+        let parts = rest.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let model = parts.first, !model.isEmpty, !provider.contains("#") else { return nil }
+        providerID = provider
+        modelID = String(model)
+        variant = parts.count > 1 && !parts[1].isEmpty ? String(parts[1]) : nil
+    }
+
+    /// The config's short form, as `PATCH /api/experimental/config` takes it.
+    public var shortForm: String {
+        "\(providerID)/\(modelID)" + (variant.map { "#\($0)" } ?? "")
+    }
 }

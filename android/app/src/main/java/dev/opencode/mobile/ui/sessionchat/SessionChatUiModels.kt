@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
 import androidx.annotation.StringRes
-import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentMention
 import dev.opencode.mobile.domain.agent.FileMention
@@ -20,6 +19,7 @@ import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.TimelineNotice
 import dev.opencode.mobile.domain.message.ToolStatus
+import dev.opencode.mobile.domain.model.ModelPreferences
 import dev.opencode.mobile.domain.model.ModelSelection
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
@@ -42,6 +42,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSessionBranchChangedFile
 import dev.opencode.mobile.ui.components.OpenCodeSessionBranchSummary
 import dev.opencode.mobile.ui.icons.OpenCodeFileIconKind
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatShellOutputUiState
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionsUiState
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
@@ -89,6 +90,8 @@ data class SessionChatComposerState(
     val supportsFollowUpDelivery: Boolean = false,
     /** The server takes streamed uploads, so any file type or size can be attached. */
     val attachmentUploadAvailable: Boolean = false,
+    /** This Connection Profile's favorites, visibility overrides and speeds (#1278). */
+    val modelPreferences: ModelPreferences = ModelPreferences(),
 ) {
     /** An attachment is still streaming to the server; sending waits for it. */
     val hasPendingUploads: Boolean
@@ -114,8 +117,9 @@ data class SessionChatComposerState(
     val variantOptions: List<String>
         get() = listOf(ModelSelection.DefaultVariantLabel) + selectedModel?.option?.variants.orEmpty()
 
+    /** The effort chip opens Model options: effort, and Fast for a model that has it. */
     val canSelectVariant: Boolean
-        get() = selectedModel?.option?.supportsVariants == true
+        get() = selectedModel?.option?.let { it.supportsVariants || it.fastSpeed != null } == true
 
     /** A leading `!` makes Send run the draft as a shell command; see [ComposerShellCommand]. */
     val isShellMode: Boolean

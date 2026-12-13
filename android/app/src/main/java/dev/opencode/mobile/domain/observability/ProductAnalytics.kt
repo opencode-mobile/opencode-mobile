@@ -112,6 +112,7 @@ object ProductAnalytics {
         const val SETTINGS = "settings"
         const val SETTINGS_APPEARANCE = "settings_appearance"
         const val SETTINGS_LANGUAGE = "settings_language"
+        const val SETTINGS_AGENTS = "settings_agents"
         const val SETTINGS_THEME_PICKER = "settings_theme_picker"
         const val SETTINGS_SYNTAX_PICKER = "settings_syntax_picker"
         const val SETTINGS_RECENT_WINDOW_PICKER = "settings_recent_window_picker"

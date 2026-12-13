@@ -1,8 +1,5 @@
 package dev.opencode.mobile.ui.sessionchat
 
-import dev.opencode.mobile.ui.main.AddProjectSheet
-import dev.opencode.mobile.ui.main.AddProjectSheetCallbacks
-import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -78,16 +75,13 @@ import dev.opencode.mobile.domain.message.AttachmentIngestionService
 import dev.opencode.mobile.domain.message.FailureAction
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.attachmentRejection
+import dev.opencode.mobile.domain.model.ModelPickerContent
 import dev.opencode.mobile.domain.push.VisibleSessionTracker
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
-import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.domain.text.resolve
-import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftCallbacks
-import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftSheets
-import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftTags
-import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
 import dev.opencode.mobile.domain.session.SessionTodoList
 import dev.opencode.mobile.domain.session.SideQuestion
+import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
@@ -102,13 +96,13 @@ import dev.opencode.mobile.ui.components.OpenCodeActionTileBadge
 import dev.opencode.mobile.ui.components.OpenCodeActionTileGrid
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentImageSource
 import dev.opencode.mobile.ui.components.OpenCodeBottomFadeOverhang
-import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeComposerPastedContent
+import dev.opencode.mobile.ui.components.OpenCodeComposerScrim
 import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionItem
 import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionOverlay
 import dev.opencode.mobile.ui.components.OpenCodeDialog
@@ -151,6 +145,9 @@ import dev.opencode.mobile.ui.keyboard.KeyboardInterruptHandler
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.keyboard.rememberKeyboardInterruptArmed
+import dev.opencode.mobile.ui.main.AddProjectSheet
+import dev.opencode.mobile.ui.main.AddProjectSheetCallbacks
+import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationSession
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationModelDownloader
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationSupport
@@ -162,6 +159,13 @@ import dev.opencode.mobile.ui.sessionchat.dictation.probeDictationSupport
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveTags
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
 import dev.opencode.mobile.ui.sessionchat.view.ComposerPickerKind
+import dev.opencode.mobile.ui.sessionchat.view.LocalSessionChatToolDetailResolver
+import dev.opencode.mobile.ui.sessionchat.view.ModelPickerLocation
+import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftCallbacks
+import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftSheets
+import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftTags
+import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatGoalSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMcpServersSheetContent
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsSheet
@@ -169,19 +173,17 @@ import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsTarget
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatPendingPromptsSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatPickerSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatSelectTextSheet
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatShellOutputSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatSideQuestionSheet
-import dev.opencode.mobile.ui.sessionchat.view.sessionChatPanelPulse
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTimelineStylePickerSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTimelineView
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTimelineViewProps
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkSheet
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatShellOutputSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatTodosSheet
-import dev.opencode.mobile.ui.sessionchat.view.SessionChatToolDetailSheet
-import dev.opencode.mobile.ui.sessionchat.view.LocalSessionChatToolDetailResolver
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatToolDetailResolver
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatToolDetailSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatToolDetailTarget
 import dev.opencode.mobile.ui.sessionchat.view.SessionRetryCountdown
+import dev.opencode.mobile.ui.sessionchat.view.sessionChatPanelPulse
 import dev.opencode.mobile.ui.sessionchat.view.sessionFailureDetailTarget
 import dev.opencode.mobile.ui.sessionchat.view.toActionTileBadge
 import dev.opencode.mobile.ui.sessionchat.view.toRoute
@@ -336,7 +338,7 @@ private fun SessionChatScreenBody(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     val feedbackSheet = rememberFeedbackSheetState()
     var activePicker by remember { mutableStateOf<ComposerPickerKind?>(null) }
-    var activeModelProviderId by remember { mutableStateOf<String?>(null) }
+    var modelPickerLocation by remember { mutableStateOf(ModelPickerLocation()) }
     var modelFilterText by remember { mutableStateOf("") }
     var messageActionsTarget by remember { mutableStateOf<SessionChatMessageActionsTarget?>(null) }
     var selectTextTarget by remember { mutableStateOf<SessionChatMessageActionsTarget?>(null) }
@@ -683,7 +685,7 @@ private fun SessionChatScreenBody(
 
     LaunchedEffect(activePicker) {
         if (activePicker != ComposerPickerKind.Model) {
-            activeModelProviderId = null
+            modelPickerLocation = ModelPickerLocation()
             modelFilterText = ""
         }
     }
@@ -1614,10 +1616,14 @@ private fun SessionChatScreenBody(
                                 viewModel.retryModelCatalog()
                             } else {
                                 logChatAction(ProductAnalytics.Action.COMPOSER_OPEN_MODEL_PICKER)
-                                activeModelProviderId =
-                                    uiState.composer.selectedModel
-                                        ?.option
-                                        ?.providerId
+                                modelPickerLocation =
+                                    ModelPickerLocation.opening(
+                                        ModelPickerContent.build(
+                                            uiState.composer.modelOptions,
+                                            uiState.composer.modelPreferences,
+                                            uiState.composer.selectedModel?.option,
+                                        ),
+                                    )
                                 activePicker = ComposerPickerKind.Model
                             }
                         }
@@ -1977,33 +1983,37 @@ private fun SessionChatScreenBody(
 
         SessionChatPickerSheet(
             activePicker = activePicker,
-            activeModelProviderId = activeModelProviderId,
+            modelLocation = modelPickerLocation,
             modelFilterText = modelFilterText,
             modelOptions = uiState.composer.modelOptions,
-            selectedModel = uiState.composer.selectedModel?.option,
+            modelPreferences = uiState.composer.modelPreferences,
+            selectedModel = uiState.composer.selectedModel,
             selectedMode = uiState.composer.selectedMode,
             selectableAgents = uiState.composer.selectableAgents,
             selectedVariant = uiState.composer.selectedVariant,
             variantOptions = uiState.composer.variantOptions,
             onDismiss = {
                 activePicker = null
-                activeModelProviderId = null
+                modelPickerLocation = ModelPickerLocation()
                 modelFilterText = ""
             },
-            onActiveModelProviderIdChange = { activeModelProviderId = it },
+            onModelLocationChange = { modelPickerLocation = it },
             onModelFilterTextChange = { modelFilterText = it },
             onSelectModel = { model ->
                 viewModel.selectModel(model)
                 activePicker = null
-                activeModelProviderId = null
+                modelPickerLocation = ModelPickerLocation()
                 modelFilterText = ""
             },
+            onToggleFavorite = viewModel::toggleFavoriteModel,
+            onSetModelVisible = viewModel::setModelVisible,
+            onSetProviderVisibility = viewModel::setProviderVisibility,
             onSelectMode = { mode ->
                 viewModel.selectMode(mode)
                 activePicker = null
             },
-            onSelectVariant = { variant ->
-                viewModel.selectVariant(variant)
+            onApplyModelOptions = { variant, fast ->
+                viewModel.applyModelOptions(variant, fast)
                 activePicker = null
             },
         )

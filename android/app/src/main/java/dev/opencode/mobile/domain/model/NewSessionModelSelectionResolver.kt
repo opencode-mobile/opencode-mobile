@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.model
 
+import dev.opencode.mobile.domain.agent.SelectableAgent
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
@@ -35,15 +36,33 @@ class NewSessionModelSelectionResolver
                     preference.await() to catalog.await()
                 }
             catalog ?: return null
+            // The agent's own model comes first (#1278), as in the composer.
+            val agentId = preference?.agentId ?: SelectableAgent.DefaultId
+            val agentModel =
+                modelCatalogStore
+                    .peek(worktree)
+                    ?.selectableAgents
+                    ?.firstOrNull { it.id.equals(agentId, ignoreCase = true) }
+                    ?.model
+            agentModel?.let { catalog.selection(it.providerId, it.modelId, it.variant) }?.let { selection ->
+                return SessionModelSelection(
+                    providerId = selection.option.providerId,
+                    modelId = selection.wireModelId,
+                    variant = selection.selectedVariant,
+                    agentId = preference?.agentId,
+                    savedAtEpochMs = System.currentTimeMillis(),
+                )
+            }
+            val preferred = preference?.let { catalog.selection(it.providerId, it.modelId) }
             val option =
-                preference?.let { catalog.option(it.providerId, it.modelId) }
+                preferred?.option
                     ?: catalog.serverDefault
                     ?: catalog.options.firstOrNull()
                     ?: return null
             val variant = preference?.variant?.takeIf { it in option.variants }
             return SessionModelSelection(
                 providerId = option.providerId,
-                modelId = option.modelId,
+                modelId = preferred?.wireModelId ?: option.modelId,
                 variant = variant,
                 savedAtEpochMs = System.currentTimeMillis(),
             )

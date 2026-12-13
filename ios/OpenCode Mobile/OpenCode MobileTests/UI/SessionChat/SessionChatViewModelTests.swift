@@ -1849,6 +1849,141 @@ struct SessionChatViewModelTests {
         #expect(repository.sentOptions?.mode == "plan")
     }
 
+    // MARK: Model picker (#1278)
+
+    private static func pickerOption(
+        _ provider: String,
+        _ id: String,
+        variants: [String] = [],
+        input: Double? = nil,
+        speed: ModelSpeed? = nil
+    ) -> ModelSelectionOption {
+        ModelSelectionOption(
+            providerID: provider,
+            providerName: provider.capitalized,
+            modelID: id,
+            modelName: id,
+            variants: variants,
+            inputCostPerMillion: input,
+            speed: speed
+        )
+    }
+
+    private static let sonnet = pickerOption("anthropic", "claude-sonnet")
+    private static let haiku = pickerOption("anthropic", "claude-haiku")
+    private static let gpt = pickerOption("openai", "gpt-5.5", variants: ["low", "high"], input: 1.25)
+    private static let gptFast = pickerOption(
+        "openai",
+        "gpt-5.5-fast",
+        variants: ["low", "high"],
+        input: 2.5,
+        speed: ModelSpeed(baseModelID: "gpt-5.5", id: "fast", faster: true)
+    )
+    private static let pickerCatalog = ModelSelectionCatalog(options: [sonnet, haiku, gpt, gptFast], serverDefault: sonnet)
+
+    @Test func agentSwitch_runsTheAgentModel_thenBringsBackThisChatsPick() async {
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            agentRepository: FakeAgentRepository(selectableAgents: [
+                SelectableAgent(id: "build", displayName: "Build"),
+                SelectableAgent(id: "plan", displayName: "Plan", model: ModelReference(providerID: "openai", modelID: "gpt-5.5", variant: "high")),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        _ = await waitUntil {
+            viewModel.uiState.composer.isModelSelectionReady
+                && viewModel.uiState.composer.selectableAgents.contains { $0.model != nil }
+        }
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.sonnet)
+
+        viewModel.selectMode("plan")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.gpt)
+        #expect(viewModel.uiState.composer.selectedVariant == "high")
+
+        viewModel.selectModel(Self.haiku)
+        viewModel.selectMode("build")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.sonnet)
+
+        viewModel.selectMode("plan")
+        #expect(viewModel.uiState.composer.selectedModel?.option == Self.haiku)
+    }
+
+    @Test func newSession_runsTheAgentModelBeforeTheServerDefault() async {
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            agentRepository: FakeAgentRepository(selectableAgents: [
+                SelectableAgent(id: "build", displayName: "Build", model: ModelReference(providerID: "anthropic", modelID: "claude-haiku")),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        let resolved = await waitUntil { viewModel.uiState.composer.selectedModel?.option == Self.haiku }
+
+        #expect(resolved)
+    }
+
+    @Test func modelOptions_fastRunsTheSpeedWireIDAndIsRememberedPerModel() async {
+        let preferences = ModelPreferencesStore.inMemory()
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            modelPreferencesStore: preferences
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+        viewModel.selectModel(Self.gpt)
+        #expect(viewModel.uiState.composer.canSelectVariant)
+        #expect(viewModel.uiState.composer.selectedFastOption == Self.gptFast)
+        #expect(viewModel.uiState.composer.fastPriceFactor == 2)
+
+        viewModel.applyModelOptions(variant: "high", fast: true)
+
+        let composer = viewModel.uiState.composer
+        #expect(composer.selectedModel?.option.modelID == "gpt-5.5-fast")
+        #expect(composer.selectedVariant == "high")
+        #expect(composer.isFastSelected)
+        // The chip names the model, not its speed.
+        #expect(composer.selectedModelLabel == .verbatim(Self.gpt.modelLabel))
+        #expect(viewModel.modelPreferences.speeds == ["openai:gpt-5.5": "fast"])
+
+        viewModel.selectModel(Self.sonnet)
+        viewModel.selectModel(Self.gpt)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "gpt-5.5-fast")
+
+        viewModel.applyModelOptions(variant: ModelSelection.defaultVariantLabel, fast: false)
+        #expect(viewModel.uiState.composer.selectedModel?.option.modelID == "gpt-5.5")
+        #expect(viewModel.uiState.composer.selectedVariant == nil)
+        #expect(viewModel.modelPreferences.speeds.isEmpty)
+    }
+
+    @Test func favoritesAndVisibility_areStoredForThisProfile() async {
+        let preferences = ModelPreferencesStore.inMemory()
+        let viewModel = makeViewModel(
+            modelRepository: FakeModelRepository(catalog: Self.pickerCatalog),
+            modelPreferencesStore: preferences
+        )
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+
+        _ = await waitUntil { viewModel.uiState.composer.isModelSelectionReady }
+
+        viewModel.toggleFavoriteModel(Self.gptFast)
+        viewModel.setProviderVisibility("anthropic", action: .hideAll)
+
+        // A speed variant stars its standard model.
+        #expect(viewModel.modelPreferences.favorites == ["openai:gpt-5.5"])
+        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-sonnet": .hide, "anthropic:claude-haiku": .hide])
+
+        viewModel.setModelVisible(Self.sonnet, visible: true)
+        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-sonnet": .show, "anthropic:claude-haiku": .hide])
+
+        viewModel.setProviderVisibility("anthropic", action: .reset)
+        #expect(viewModel.modelPreferences.visibility.isEmpty)
+        viewModel.toggleFavoriteModel(Self.gpt)
+        #expect(viewModel.modelPreferences.favorites.isEmpty)
+    }
+
     @Test func sendPrompt_customAgent_sendsAgentId() async {
         let repository = FakeMessageRepository()
         let viewModel = makeViewModel(
@@ -6544,7 +6679,8 @@ struct SessionChatViewModelTests {
         worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
         sideQuestionStore: SideQuestionStore? = nil,
         agentShellRepository: (any AgentShellRepository)? = nil,
-        newSessionDraftStore: NewSessionDraftStore? = nil
+        newSessionDraftStore: NewSessionDraftStore? = nil,
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) -> SessionChatViewModel {
         let eventStream = eventStream ?? FakeForegroundEventStream()
         // Mutations (send/rename/fork/new/permissions) require Connected; default fakes start Idle.
@@ -6606,7 +6742,8 @@ struct SessionChatViewModelTests {
             worktreeRepository: worktreeRepository,
             worktreeInventoryCache: worktreeInventoryCache,
             agentShellRepository: agentShellRepository ?? UnavailableAgentShellRepository(),
-            newSessionDraftStore: newSessionDraftStore
+            newSessionDraftStore: newSessionDraftStore,
+            modelPreferencesStore: modelPreferencesStore
         )
         viewModel.startObserving()
         return viewModel

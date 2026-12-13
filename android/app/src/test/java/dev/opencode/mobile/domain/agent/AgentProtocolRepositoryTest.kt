@@ -96,6 +96,98 @@ class AgentProtocolRepositoryTest {
             assertEquals("/repo", requests.single().url.parameters["location[directory]"])
         }
 
+    @Test
+    fun agentsCarryTheirConfiguredModel_onBothProtocols() =
+        runTest {
+            val v2 =
+                DefaultAgentRepository(
+                    AgentsApi(
+                        testClient {
+                            respondJson(
+                                """
+                                {"data":[
+                                  {"id":"build","mode":"primary","hidden":false},
+                                  {"id":"plan","mode":"primary","hidden":false,"model":{"id":"gpt-5.5","providerID":"openai","variant":"high"}},
+                                  {"id":"explore","mode":"subagent","hidden":false,"model":{"id":"haiku","providerID":"anthropic"}},
+                                  {"id":"title","mode":"subagent","hidden":true}
+                                ]}
+                                """.trimIndent(),
+                            )
+                        },
+                    ),
+                    AgentDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V2),
+                )
+            val v1 =
+                DefaultAgentRepository(
+                    AgentsApi(
+                        testClient {
+                            respondJson(
+                                """
+                                [
+                                  {"name":"build","mode":"primary","permission":[],"options":{}},
+                                  {"name":"plan","mode":"primary","model":{"modelID":"gpt-5.5","providerID":"openai"},"variant":"high",
+                                   "permission":[],"options":{}}
+                                ]
+                                """.trimIndent(),
+                            )
+                        },
+                    ),
+                    AgentDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V1),
+                )
+
+            val expected = AgentModelRef("openai", "gpt-5.5", "high")
+            assertEquals(listOf(null, expected), v2.listSelectableAgents("/repo").map { it.model })
+            assertEquals(listOf(null, expected), v1.listSelectableAgents("/repo").map { it.model })
+            val configurable = v2.listConfigurableAgents(null)
+            assertEquals(listOf("build", "plan", "explore"), configurable.map { it.id })
+            assertEquals(AgentKind.Subagent, configurable.last().kind)
+            assertEquals(AgentModelRef("anthropic", "haiku"), configurable.last().model)
+        }
+
+    @Test
+    fun setAgentModelV2_patchesTheGlobalConfig() =
+        runTest {
+            val requests = mutableListOf<HttpRequestData>()
+            val api =
+                AgentsApi(
+                    testClient { request ->
+                        requests += request
+                        respond("", HttpStatusCode.NoContent)
+                    },
+                )
+
+            api.setAgentModelV2("plan", "openai/gpt-5.5#high")
+            api.setAgentModelV2("plan", null)
+
+            assertEquals("PATCH", requests.first().method.value)
+            assertTrue(requests.first().url.encodedPath.endsWith("/api/experimental/config"))
+            assertEquals(
+                """{"agents":{"plan":{"model":"openai/gpt-5.5#high"}}}""",
+                (requests[0].body as io.ktor.http.content.TextContent).text,
+            )
+            assertEquals("""{"agents":{"plan":{"model":null}}}""", (requests[1].body as io.ktor.http.content.TextContent).text)
+        }
+
+    @Test
+    fun setAgentModel_isUnsupportedOnV1() =
+        runTest {
+            val repository =
+                DefaultAgentRepository(
+                    AgentsApi(testClient { respond("", HttpStatusCode.NoContent) }),
+                    AgentDomainAdapter(),
+                    activeConnectionManager = manager(ServerProtocol.V1),
+                )
+
+            try {
+                repository.setAgentModel("plan", AgentModelRef("openai", "gpt-5.5"))
+                org.junit.Assert.fail("expected Unsupported")
+            } catch (error: AgentError) {
+                assertEquals(AgentError.Unsupported, error)
+            }
+        }
+
     private suspend fun manager(protocol: ServerProtocol): ActiveConnectionManager {
         val manager = ActiveConnectionManager(FakeProfileStore())
         manager.applyProfile(

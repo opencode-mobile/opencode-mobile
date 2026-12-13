@@ -72,6 +72,11 @@ data class ServerCapabilities(
      * `info`), so a list can upsert the row without a read. v2 events carry partial changes.
      */
     val sessionEventsCarrySession: Boolean = false,
+    /**
+     * An agent's default model can be set from the app (v2 `PATCH /api/experimental/config` with
+     * `agents.<id>.model`, on releases that declare it). v1 shows agent defaults read-only.
+     */
+    val supportsAgentModelConfig: Boolean = false,
 ) {
     companion object {
         fun forProtocol(
@@ -103,6 +108,7 @@ data class ServerCapabilities(
                         supportsAgentShellStop = v2Features.agentShells,
                         supportsArchivedSessions = v2Features.sessionArchive,
                         statusesAreConnectionWide = true,
+                        supportsAgentModelConfig = v2Features.agentModelConfig,
                     )
             }
     }

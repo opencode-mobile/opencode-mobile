@@ -161,6 +161,18 @@ class ModelCatalogStore(
         }
     }
 
+    /**
+     * An agent's configured model changed in the server's global config: every worktree's
+     * agent list is stale, so the next chat bound to one reads it again. Catalogs stay.
+     */
+    fun forgetSelectableAgents() {
+        synchronized(lock) {
+            entries.value = entries.value.mapValues { (_, entry) -> entry.copy(selectableAgents = null) }
+            // A read already running may predate the change; the next one starts fresh.
+            agentFetches.clear()
+        }
+    }
+
     fun clear() {
         synchronized(lock) {
             generation += 1

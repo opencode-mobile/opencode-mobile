@@ -135,4 +135,74 @@ class ModelDomainAdapterTest {
         assertEquals(false, vision.supportsPdfInput)
         assertEquals(true, vision.canAttachFiles)
     }
+
+    @Test
+    fun toCatalog_v2DecodesDetailsAndFoldsSpeedVariants() {
+        val raw =
+            """
+            [
+              {"id":"gpt-5.5","modelID":"gpt-5.5","providerID":"openai","name":"GPT-5.5","family":"gpt",
+               "time":{"released":1700000000000},"cost":[{"input":2.5,"output":10,"cache":{"read":0,"write":0}},
+               {"tier":{"type":"context","size":272000},"input":5,"output":20,"cache":{"read":0,"write":0}}],
+               "variants":[],"capabilities":{"tools":true,"input":["text","image"],"output":["text"]},
+               "status":"active","enabled":true,"limit":{"context":400000,"output":128000}},
+              {"id":"gpt-5.5-fast","modelID":"gpt-5.5-fast","providerID":"openai","name":"GPT-5.5 Fast","family":"gpt",
+               "time":{"released":1700000000000},"cost":[{"input":5,"output":20,"cache":{"read":0,"write":0}}],
+               "experimental":{"speed":{"base":"gpt-5.5","id":"fast","faster":true}},
+               "variants":[],"capabilities":{"tools":true,"input":["text"],"output":["text"]},
+               "status":"active","enabled":true,"limit":{"context":400000,"output":128000}},
+              {"id":"big-pickle","modelID":"big-pickle","providerID":"opencode","name":"Big Pickle (latest)",
+               "time":{"released":0},"cost":[{"input":0,"output":0,"cache":{"read":0,"write":0}}],
+               "variants":[],"capabilities":{"tools":true,"input":["text"],"output":["text"]},
+               "status":"active","enabled":true,"limit":{"context":200000,"output":32000}}
+            ]
+            """.trimIndent()
+        val models = json.decodeFromString<List<V2ModelInfoDto>>(raw)
+
+        val catalog =
+            ModelDomainAdapter(nowMs = { 1_700_000_000_000L + 1_000 }).toCatalog(
+                providers = listOf(V2ProviderInfoDto(id = "openai", name = "OpenAI"), V2ProviderInfoDto(id = "opencode", name = "OpenCode")),
+                models = models,
+                defaultModel = models[1],
+            )
+
+        assertEquals(listOf("big-pickle", "gpt-5.5"), catalog.options.map { it.modelId })
+        val gpt = catalog.options.single { it.modelId == "gpt-5.5" }
+        assertEquals("gpt", gpt.family)
+        assertEquals(1_700_000_000_000L, gpt.releasedAtEpochMs)
+        // The untiered price, not the long-context tier.
+        assertEquals(2.5, gpt.inputCostPerMillion)
+        assertEquals(10.0, gpt.outputCostPerMillion)
+        assertEquals(listOf(ModelSpeed("fast", "gpt-5.5-fast", true, 5.0, 20.0)), gpt.speeds)
+        // A fast default points at its standard model.
+        assertEquals(gpt, catalog.serverDefault)
+        val pickle = catalog.options.single { it.modelId == "big-pickle" }
+        assertEquals(true, pickle.isFree)
+        assertEquals(true, pickle.isLatest)
+        assertEquals("Big Pickle", pickle.modelLabel)
+        assertEquals(null, pickle.releasedAtEpochMs)
+    }
+
+    @Test
+    fun toCatalog_v1DecodesReleaseDateCostAndConfigModel() {
+        val raw =
+            """
+            {"providers":[{"id":"anthropic","name":"Anthropic","models":{
+              "sonnet":{"id":"sonnet","name":"Sonnet","family":"claude-sonnet","release_date":"2025-09-29",
+                        "cost":{"input":3,"output":15,"cache":{"read":0.3,"write":3.75}}},
+              "haiku":{"id":"haiku","name":"Haiku","release_date":""}}}],
+             "default":{"anthropic":"sonnet"}}
+            """.trimIndent()
+
+        val catalog = adapter.toCatalog(json.decodeFromString<ConfigProvidersResponseDto>(raw), configModel = "anthropic/haiku")
+
+        val sonnet = catalog.options.single { it.modelId == "sonnet" }
+        assertEquals("claude-sonnet", sonnet.family)
+        assertEquals(1_759_104_000_000L, sonnet.releasedAtEpochMs)
+        assertEquals(3.0, sonnet.inputCostPerMillion)
+        assertEquals(15.0, sonnet.outputCostPerMillion)
+        assertEquals(null, catalog.options.single { it.modelId == "haiku" }.releasedAtEpochMs)
+        // The config's model comes before the provider default.
+        assertEquals("haiku", catalog.serverDefault?.modelId)
+    }
 }
