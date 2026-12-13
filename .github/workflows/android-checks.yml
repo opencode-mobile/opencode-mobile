@@ -115,14 +115,15 @@ jobs:
 
       # Lint errors fail the job; warnings only report. --continue lets lint
       # report even when a unit test fails. The :screenshot compile keeps the
-      # throwaway snapshot module from silently falling behind the app.
+      # throwaway snapshot module from silently falling behind the app; it is
+      # not linted (it joins the build only on Java 21 and never was).
       - name: Run unit tests and Android Lint
         if: github.event_name != 'merge_group'
         run: >-
           ./gradlew testDebugUnitTest :test-guard:test lintDebug :screenshot:compileDebugKotlin
           --continue --stacktrace
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
-          -x :hexcode:lintDebug -x :voice-engine:lintDebug
+          -x :hexcode:lintDebug -x :voice-engine:lintDebug -x :screenshot:lintDebug
 
       - name: Run unit tests
         if: github.event_name == 'merge_group'
