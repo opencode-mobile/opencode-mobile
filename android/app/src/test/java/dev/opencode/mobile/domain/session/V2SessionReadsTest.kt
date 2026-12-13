@@ -25,6 +25,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -446,7 +448,11 @@ class V2SessionReadsTest {
             assertEquals(2, requests.size)
         }
 
-    private fun client(
+    /**
+     * Answers on the test scheduler. On MockEngine's default IO dispatcher the scheduler sees the
+     * test idle mid-request and jumps virtual time past the cache's wait for the first list.
+     */
+    private fun TestScope.client(
         requests: MutableList<HttpRequestData>,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> io.ktor.client.request.HttpResponseData,
     ): HttpClient {
@@ -454,7 +460,12 @@ class V2SessionReadsTest {
             requests += request
             handler(request)
         }
-        return HttpClient(MockEngine(recording)) {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return HttpClient(MockEngine) {
+            engine {
+                this.dispatcher = dispatcher
+                addHandler(recording)
+            }
             expectSuccess = false
             install(ContentNegotiation) { json(json) }
         }

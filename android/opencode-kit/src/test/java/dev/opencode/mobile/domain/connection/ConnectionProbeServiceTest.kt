@@ -13,6 +13,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -468,20 +470,30 @@ class ConnectionProbeServiceTest {
         assertTrue("only probe paths in $snapshot", snapshot.all { it in PROBE_PATHS })
     }
 
-    // The probe requests its health endpoints concurrently and MockEngine answers on IO threads,
-    // so the handler records paths from several threads at once.
+    // Kept thread-safe in case a handler ever runs off the test scheduler again.
     private fun threadSafePaths(): MutableList<String> = Collections.synchronizedList(mutableListOf())
 
-    private fun service(handler: MockRequestHandler) =
-        ConnectionProbeService(
+    /**
+     * MockEngine answers on the test scheduler. On its default IO dispatcher the scheduler sees
+     * the probe idle mid-request and jumps virtual time past the detector's wait for
+     * `/global/health`, so which endpoints had answered depended on thread timing.
+     */
+    private fun TestScope.service(handler: MockRequestHandler): ConnectionProbeService {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return ConnectionProbeService(
             json = json,
             adapter = ProjectDomainAdapter(),
             clientFactory = {
-                HttpClient(MockEngine(handler)) {
+                HttpClient(MockEngine) {
+                    engine {
+                        this.dispatcher = dispatcher
+                        addHandler(handler)
+                    }
                     install(ContentNegotiation) { json(json) }
                 }
             },
         )
+    }
 }
 
 private val PROBE_PATHS = setOf("/global/health", "/api/info", "/api/health")
