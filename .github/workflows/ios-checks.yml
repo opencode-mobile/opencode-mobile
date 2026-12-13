@@ -134,6 +134,11 @@ jobs:
           xcrun simctl shutdown "$UDID" 2>/dev/null || true
           xcrun simctl boot "$UDID"
 
+      # Compilation caching keeps compiler outputs by their inputs' content, so
+      # a job reuses what an earlier job on another branch compiled from the
+      # same sources; DerivedData's incremental build only helps when the job
+      # before built nearly the same tree, which a shared runner rarely does.
+      # The remarks log each cache hit and miss.
       # Nothing in CI reads code coverage, and collecting it instruments every
       # compile and test run, so both xcodebuild steps turn it off.
       # One build for the app and its tests. This used to be `xcodebuild analyze`
@@ -153,7 +158,9 @@ jobs:
             -showBuildTimingSummary \
             -enableCodeCoverage NO \
             CODE_SIGNING_ALLOWED=NO \
-            RUN_CLANG_STATIC_ANALYZER=YES
+            RUN_CLANG_STATIC_ANALYZER=YES \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES
 
       - name: Run unit tests
         # Two 15-minute watchdog attempts plus the simulator reset between them.
