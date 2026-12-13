@@ -1408,6 +1408,8 @@ struct OpenCodeBottomSheetEntry: View {
     /// More short labels after the title, each with its tone.
     let tags: [OpenCodeBottomSheetEntryTag]
     let toggleAction: OpenCodeBottomSheetEntryToggleAction?
+    /// Identifies the row's own button only, so it never overrides the toggle action's identifier.
+    let rowAccessibilityIdentifier: String?
     let action: () -> Void
 
     init(
@@ -1422,8 +1424,10 @@ struct OpenCodeBottomSheetEntry: View {
         isNew: Bool = false,
         tags: [OpenCodeBottomSheetEntryTag] = [],
         toggleAction: OpenCodeBottomSheetEntryToggleAction? = nil,
+        accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) {
+        self.rowAccessibilityIdentifier = accessibilityIdentifier
         self.title = title
         self.subtitle = subtitle
         self.tag = tag
@@ -1523,7 +1527,21 @@ struct OpenCodeBottomSheetEntry: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityAddTraits(isToggleRow ? .isToggle : [])
         .accessibilityAddTraits(isToggleOn ? .isSelected : [])
+        .modifier(OptionalAccessibilityIdentifier(identifier: rowAccessibilityIdentifier))
         .openCodeKeyboardFocusable(.insetRoundedRectangle(cornerRadius: OpenCodeRadius.small), enabled: enabled, activate: action)
+    }
+}
+
+/// Sets an accessibility identifier only when there is one, leaving the default otherwise.
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    let identifier: String?
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }
 
@@ -1543,7 +1561,7 @@ private struct OpenCodeBottomSheetEntryToggleButton: View {
         .disabled(!enabled)
         .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
         .accessibilityAddTraits(toggle.isOn ? .isSelected : [])
-        .accessibilityIdentifier(toggle.accessibilityIdentifier ?? "")
+        .modifier(OptionalAccessibilityIdentifier(identifier: toggle.accessibilityIdentifier))
         .padding(.trailing, bottomSheetEntryHorizontalPadding - 12)
     }
 }

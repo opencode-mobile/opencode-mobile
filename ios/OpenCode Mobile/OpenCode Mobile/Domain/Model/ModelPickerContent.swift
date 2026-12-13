@@ -18,6 +18,10 @@ struct ModelPickerContent: Equatable {
     /// The tab the sheet opens on: Favorites while it has a visible model.
     var initialTab: Tab { favorites.isEmpty ? .providers : .favorites }
 
+    /// Where the sheet opens: Favorites when a starred model is visible, otherwise the Providers
+    /// list. Never inside a provider, not even the current model's (#1278).
+    var opening: ModelPickerLocation { ModelPickerLocation(tab: initialTab, providerID: nil) }
+
     init(options: [ModelSelectionOption], preferences: ModelPreferences, selected: ModelSelectionOption?) {
         let catalog = ModelSelectionCatalog(options: options, serverDefault: nil)
         let standard = catalog.standardOptions
@@ -30,6 +34,12 @@ struct ModelPickerContent: Equatable {
         }
         providers = ModelSelectionCatalog.providers(of: visible)
     }
+}
+
+/// Where the model sheet is: a tab, and the provider drilled into on Providers.
+struct ModelPickerLocation: Equatable {
+    var tab: ModelPickerContent.Tab
+    var providerID: String?
 }
 
 /// One row of Manage models.

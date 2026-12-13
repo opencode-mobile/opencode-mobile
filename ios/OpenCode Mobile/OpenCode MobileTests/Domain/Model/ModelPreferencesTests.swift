@@ -107,6 +107,26 @@ struct ModelPreferencesTests {
         #expect(content.current == nil)
     }
 
+    @Test func opening_withoutVisibleFavorites_landsOnTheProviderListNotTheCurrentProvider() {
+        let sonnet = option("anthropic", "sonnet")
+        let gpt = option("openai", "gpt")
+
+        let content = ModelPickerContent(options: [sonnet, gpt], preferences: ModelPreferences(), selected: sonnet)
+
+        // The current model's provider is never drilled into by itself (#1278).
+        #expect(content.opening == ModelPickerLocation(tab: .providers, providerID: nil))
+    }
+
+    @Test func opening_withAVisibleFavorite_landsOnFavorites() {
+        let sonnet = option("anthropic", "sonnet")
+        var preferences = ModelPreferences()
+        preferences.favorites = ["anthropic:sonnet"]
+
+        let content = ModelPickerContent(options: [sonnet], preferences: preferences, selected: sonnet)
+
+        #expect(content.opening == ModelPickerLocation(tab: .favorites, providerID: nil))
+    }
+
     @Test func pickerContent_withoutVisibleFavorites_opensOnProviders() {
         let old = option("anthropic", "old", hidden: true)
         var preferences = ModelPreferences()

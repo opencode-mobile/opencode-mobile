@@ -50,7 +50,7 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 leadingAction: modelPickerHeaderLeadingAction,
                 trailingAction: modelOptionsDoneAction,
                 scrollTargetID: modelPickerScrollTargetID,
-                height: showsModelFilter ? .half : .fitContent,
+                height: sheetHeight,
                 keyboard: showsModelFilter ? .keep : .dismiss,
                 pinnedTop: { modelPickerPinnedTop },
                 content: { pickerSheetEntries },
@@ -64,6 +64,21 @@ struct SessionChatPickerSheetModifier: ViewModifier {
 
     private var pickerContent: ModelPickerContent {
         ModelPickerContent(options: composer.modelOptions, preferences: preferences, selected: composer.selectedModel?.option)
+    }
+
+    /// Matches Android: Model options and the model sheet's tabs show every row at once on a
+    /// short phone; a long provider list scrolls at half height with its filter.
+    private var sheetHeight: OpenCodeBottomSheetHeight {
+        switch activePicker {
+        case .variant:
+            .fitAllContent
+        case .model where activeModelProvider == nil:
+            .fitAllContent
+        case .model where showsModelFilter:
+            .half
+        default:
+            .fitContent
+        }
     }
 
     private var showsModelFilter: Bool {
@@ -232,6 +247,7 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 accessibilityIdentifier: "modelFavorite:\(option.id)",
                 action: { actions.onToggleFavorite(option) }
             ),
+            accessibilityIdentifier: "modelRow:\(option.id)",
             action: {
                 actions.onSelectModel(option)
                 activePicker = nil
@@ -240,13 +256,14 @@ struct SessionChatPickerSheetModifier: ViewModifier {
             }
         )
         .id(option.id)
-        .accessibilityIdentifier("modelRow:\(option.id)")
     }
 
     private var manageModelsEntry: some View {
         OpenCodeBottomSheetEntry(
             title: "session_chat.model_picker.manage",
-            startDecorator: .icon(.settings),
+            startDecorator: .icon(.eyeOff),
+            endDecorator: .icon(.chevronRight),
+            accessibilityIdentifier: "modelPickerManageModels",
             action: {
                 activePicker = nil
                 activeModelProviderID = nil
@@ -254,7 +271,6 @@ struct SessionChatPickerSheetModifier: ViewModifier {
                 actions.onManageModels()
             }
         )
-        .accessibilityIdentifier("modelPickerManageModels")
     }
 
     @ViewBuilder

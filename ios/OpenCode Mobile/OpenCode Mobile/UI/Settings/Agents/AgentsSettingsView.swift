@@ -11,7 +11,7 @@ struct AgentsSettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editingAgent: AgentModelDefault?
-    @State private var chooserProviderID: String?
+    @State private var chooser = AgentModelPickerLocation()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,19 +51,39 @@ struct AgentsSettingsView: View {
                 set: { presented in
                     if !presented {
                         editingAgent = nil
-                        chooserProviderID = nil
+                        chooser = AgentModelPickerLocation()
                     }
                 }
             ),
             title: chooserTitle,
-            leadingAction: chooserProviderID == nil ? nil : OpenCodeBottomSheetHeaderAction(
+            leadingAction: chooser.providerID == nil ? nil : OpenCodeBottomSheetHeaderAction(
                 icon: .arrowBack,
                 accessibilityLabel: "session_chat_sheet.picker.back_to_providers",
-                action: { chooserProviderID = nil }
+                action: { chooser = AgentModelPickerLocation() }
             ),
-            height: .half,
+            height: chooserShowsFilter ? .half : .fitContent,
+            keyboard: chooserShowsFilter ? .keep : .dismiss,
+            pinnedTop: {
+                if chooserShowsFilter {
+                    OpenCodeTextInput(
+                        text: $chooser.filter,
+                        hint: "session_chat_sheet.picker.filter_models_hint",
+                        kind: .filter
+                    )
+                    .openCodeBottomSheetContentInset()
+                    .padding(.bottom, 8)
+                }
+            },
             content: { chooserEntries }
         )
+    }
+
+    private var chooserProviders: [ModelSelectionProvider] {
+        model.catalog?.providers ?? []
+    }
+
+    private var chooserShowsFilter: Bool {
+        chooser.showsFilter(chooserProviders)
     }
 
     private var snackbar: OpenCodeSnackbarMessage? {
@@ -157,14 +177,15 @@ struct AgentsSettingsView: View {
         if let option = model.option(for: reference) {
             return .verbatim(option.displayLabel)
         }
+        let id = "\(reference.providerID)/\(reference.modelID)"
         return OpenCodeText(LocalizedStringResource(
             "settings.agents.model_unavailable",
-            defaultValue: "\(reference.modelID) (unavailable)"
+            defaultValue: "\(id) (unavailable)"
         ))
     }
 
     private var chooserTitle: OpenCodeText {
-        if let chooserProviderID, let provider = model.catalog?.providers.first(where: { $0.id == chooserProviderID }) {
+        if let provider = chooser.provider(chooserProviders) {
             return .verbatim(provider.label)
         }
         guard let editingAgent else { return .empty }
@@ -174,17 +195,23 @@ struct AgentsSettingsView: View {
         ))
     }
 
+    /// Provider by provider, as Android does: no search across providers.
     @ViewBuilder
     private var chooserEntries: some View {
         if let agent = editingAgent {
-            let providers = model.catalog?.providers ?? []
-            if let chooserProviderID, let provider = providers.first(where: { $0.id == chooserProviderID }) {
-                ForEach(provider.models) { option in
+            if chooser.provider(chooserProviders) != nil {
+                let matching = chooser.models(chooserProviders)
+                if matching.isEmpty {
+                    OpenCodeBottomSheetEntry(
+                        title: "session_chat_sheet.picker.no_models_match",
+                        enabled: false,
+                        action: {}
+                    )
+                }
+                ForEach(matching) { option in
                     OpenCodeBottomSheetEntry(
                         title: .verbatim(option.modelLabel),
-                        subtitle: ModelBadgeText.detail(option, provider: false),
                         selected: agent.model?.providerID == option.providerID && agent.model?.modelID == option.modelID,
-                        tags: ModelBadgeText.tags(option),
                         action: { choose(option, for: agent) }
                     )
                 }
@@ -194,11 +221,12 @@ struct AgentsSettingsView: View {
                     selected: agent.model == nil,
                     action: { choose(nil, for: agent) }
                 )
-                ForEach(providers) { provider in
+                ForEach(chooserProviders) { provider in
                     OpenCodeBottomSheetEntry(
                         title: .verbatim(provider.label),
+                        endDecorator: .icon(.chevronRight),
                         selected: provider.id == agent.model?.providerID,
-                        action: { chooserProviderID = provider.id }
+                        action: { chooser = AgentModelPickerLocation(providerID: provider.id) }
                     )
                 }
             }
@@ -207,7 +235,28 @@ struct AgentsSettingsView: View {
 
     private func choose(_ option: ModelSelectionOption?, for agent: AgentModelDefault) {
         editingAgent = nil
-        chooserProviderID = nil
+        chooser = AgentModelPickerLocation()
         Task { await model.setModel(option, for: agent) }
+    }
+}
+
+/// Where the agent model sheet is: the provider list, or one provider's models. The filter only
+/// narrows the provider drilled into; there is no search across providers (#1278).
+struct AgentModelPickerLocation: Equatable {
+    var providerID: String?
+    var filter = ""
+
+    func provider(_ providers: [ModelSelectionProvider]) -> ModelSelectionProvider? {
+        providerID.flatMap { id in providers.first { $0.id == id } }
+    }
+
+    /// The drilled-in provider's models that match `filter`; empty on the provider list.
+    func models(_ providers: [ModelSelectionProvider]) -> [ModelSelectionOption] {
+        provider(providers)?.models.filter { $0.matchesFilter(filter) } ?? []
+    }
+
+    /// The filter shows inside a provider long enough to need it, as in the composer's picker.
+    func showsFilter(_ providers: [ModelSelectionProvider]) -> Bool {
+        (provider(providers)?.models.count ?? 0) > SessionChatPickers.modelFilterThreshold
     }
 }

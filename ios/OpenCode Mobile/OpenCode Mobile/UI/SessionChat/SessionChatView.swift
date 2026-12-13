@@ -925,7 +925,9 @@ struct SessionChatView: View {
 
     private func sessionChatDestinations(_ content: some View) -> some View {
         content
-            .navigationDestination(isPresented: availableRoute($showManageModels)) {
+            // Manage models reads only the loaded catalog and on-device preferences, so it opens
+            // in the Playground too (no `availableRoute`): the same push as in production.
+            .navigationDestination(isPresented: $showManageModels) {
                 ManageModelsView(
                     options: { viewModel.uiState.composer.modelOptions },
                     preferences: { viewModel.modelPreferences },
@@ -966,9 +968,6 @@ struct SessionChatView: View {
             }
             .onChange(of: showSessionContext) { _, open in
                 if open { refuseRoute("Session context") { showSessionContext = false } }
-            }
-            .onChange(of: showManageModels) { _, open in
-                if open { refuseRoute("Manage models") { showManageModels = false } }
             }
             .onChange(of: changesTarget != nil) { _, open in
                 if open { refuseRoute("Changes") { changesTarget = nil } }
@@ -2429,8 +2428,8 @@ struct SessionChatView: View {
         )
     }
 
-    /// Opens on Favorites while it lists a visible model; otherwise on Providers, inside the
-    /// current model's provider.
+    /// Opens on Favorites while it lists a visible model; otherwise on the Providers list. It
+    /// never drills into a provider by itself (#1278).
     private func openModelPicker() {
         let composer = viewModel.uiState.composer
         let content = ModelPickerContent(
@@ -2438,13 +2437,13 @@ struct SessionChatView: View {
             preferences: viewModel.modelPreferences,
             selected: composer.selectedModel?.option
         )
-        modelPickerTab = content.initialTab
-        let currentProvider = composer.selectedModel?.option.providerID
-        activeModelProviderID = content.initialTab == .providers
-            && content.providers.contains(where: { $0.id == currentProvider }) ? currentProvider : nil
+        let opening = content.opening
+        modelPickerTab = opening.tab
+        activeModelProviderID = opening.providerID
+        modelFilterText = ""
         DiagnosticLog.info(
             .chat,
-            "model picker open tab=\(content.initialTab == .favorites ? "favorites" : "providers") favorites=\(content.favorites.count) providers=\(content.providers.count)"
+            "model picker open tab=\(opening.tab == .favorites ? "favorites" : "providers") favorites=\(content.favorites.count) providers=\(content.providers.count)"
         )
         activePicker = .model
     }
