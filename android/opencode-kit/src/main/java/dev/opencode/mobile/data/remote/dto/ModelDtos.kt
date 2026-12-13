@@ -1,5 +1,6 @@
 package dev.opencode.mobile.data.remote.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -25,6 +26,18 @@ data class ProviderModelDto(
     val variants: Map<String, JsonElement>? = null,
     val limit: ProviderModelLimitDto? = null,
     val capabilities: ProviderModelCapabilitiesDto? = null,
+    val family: String? = null,
+    /** `YYYY-MM-DD`, or blank when unknown. */
+    @SerialName("release_date") val releaseDate: String? = null,
+    val cost: ProviderModelCostDto? = null,
+    val experimental: ModelExperimentalDto? = null,
+)
+
+/** Price in USD per million tokens. */
+@Serializable
+data class ProviderModelCostDto(
+    val input: Double? = null,
+    val output: Double? = null,
 )
 
 @Serializable

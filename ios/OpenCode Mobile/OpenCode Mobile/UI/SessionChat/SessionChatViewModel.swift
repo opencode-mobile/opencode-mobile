@@ -119,7 +119,8 @@ final class SessionChatViewModel {
         worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
         agentShellRepository: any AgentShellRepository = UnavailableAgentShellRepository(),
         newSessionDraftStore: NewSessionDraftStore? = nil,
-        goalRepository: any SessionGoalRepository = UnavailableSessionGoalRepository()
+        goalRepository: any SessionGoalRepository = UnavailableSessionGoalRepository(),
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) {
         // A New session draft binds where its kept draft runs, whatever the route said.
         let draftStore = newSessionDraftStore ?? NewSessionDraftStore()
@@ -193,7 +194,8 @@ final class SessionChatViewModel {
             projectFilesRepository: projectFilesRepository,
             attachmentUploadRepository: attachmentUploadRepository,
             catalogRetryDelaysMs: catalogRetryDelaysMs,
-            draftModelSelection: initialDraft?.modelSelection
+            draftModelSelection: initialDraft?.modelSelection,
+            modelPreferencesStore: modelPreferencesStore
         )
         if let initialDraft {
             composer.restoreDraftContent(initialDraft.composer, attachments: initialDraft.attachments)
@@ -639,6 +641,32 @@ final class SessionChatViewModel {
             actionId: ProductAnalytics.Action.variantPickerSelect
         )
         composer.selectVariant(variant)
+    }
+
+    /// Done in Model options: effort and speed together.
+    func applyModelOptions(variant: String, fast: Bool) {
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.sessionVariantPicker,
+            actionId: ProductAnalytics.Action.variantPickerSelect
+        )
+        composer.applyModelOptions(variant: variant, fast: fast)
+    }
+
+    /// Favorites, visibility overrides and speeds of this chat's profile.
+    var modelPreferences: ModelPreferences { composer.modelPreferences }
+
+    func toggleFavoriteModel(_ option: ModelSelectionOption) {
+        composer.toggleFavorite(option)
+    }
+
+    /// Manage models: one model's switch.
+    func setModelVisible(_ option: ModelSelectionOption, visible: Bool) {
+        composer.setModelVisible(option, visible: visible)
+    }
+
+    /// Manage models: Show all, Hide all or Reset to default for one provider.
+    func setProviderVisibility(_ providerID: String, action: ProviderVisibilityAction) {
+        composer.setProviderVisibility(providerID, action: action)
     }
 
     func restoreComposerText(_ text: String) {

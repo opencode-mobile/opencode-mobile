@@ -29,7 +29,12 @@ final class SessionChatComposer {
     private var uploadTasks: [String: Task<Void, Never>] = [:]
     private var uploadFractions: [String: Double] = [:]
     private let foregroundEventStream: (any ForegroundEventStream)?
+    /// Favorites, visibility and remembered speeds of this chat's profile.
+    let modelPreferencesStore: ModelPreferencesStore
     private var loadedCatalog: ModelSelectionCatalog?
+    /// The model the user picked (or the session's history chose) per agent, by lowercased
+    /// agent id, so switching back to an agent brings its model back. This chat only.
+    private var agentModelPicks: [String: SessionModelSelection] = [:]
     private var cachedSelection: SessionModelSelection?
     private var newSessionPreference: SessionModelSelection?
     /// A New session draft's explicit model, agent or variant pick (#1004); it outranks the
@@ -81,8 +86,10 @@ final class SessionChatComposer {
         projectFilesRepository: (any ProjectFilesRepository)? = nil,
         attachmentUploadRepository: (any AttachmentUploadRepository)? = nil,
         catalogRetryDelaysMs: [Int] = SessionChatComposer.defaultCatalogRetryDelaysMs,
-        draftModelSelection: SessionModelSelection? = nil
+        draftModelSelection: SessionModelSelection? = nil,
+        modelPreferencesStore: ModelPreferencesStore? = nil
     ) {
+        self.modelPreferencesStore = modelPreferencesStore ?? .inMemory()
         self.sessionID = sessionID
         self.draftModelSelection = draftModelSelection
         self.worktree = worktree
@@ -149,6 +156,7 @@ final class SessionChatComposer {
         seededSelectableAgents = false
         cachedSelection = nil
         newSessionPreference = nil
+        agentModelPicks = [:]
         initialSelectionState = .loadingCache
         isSelectionProvisional = false
         state.serverCommands = []
@@ -258,6 +266,7 @@ final class SessionChatComposer {
         seededSelectableAgents = false
         cachedSelection = nil
         newSessionPreference = nil
+        agentModelPicks = [:]
         initialSelectionState = .loadingCache
         isSelectionProvisional = false
         latestTimelineState = nil
@@ -448,12 +457,25 @@ final class SessionChatComposer {
         let validPreference = newSessionPreference.flatMap { value in
             catalog.option(providerID: value.providerID, modelID: value.modelID) == nil ? nil : value
         }
-        let chosen = chooseInitialSelection(
+        let agentID = resolveSelectedAgentID(
+            chooseInitialAgent(
+                cached: validCached?.agentID,
+                cachedAt: validCached?.savedAtEpochMs,
+                userHint: historyHints.userAgent,
+                assistantHint: historyHints.assistantAgent
+            ) ?? state.composer.selectedMode,
+            in: state.composer.selectableAgents
+        )
+        // Session pick, then the agent's configured model, then the new-session preference, then
+        // the server default (which on both protocols follows the config's `model`).
+        let sessionPick = chooseInitialSelection(
             cached: validCached,
             userHint: validUserHint,
             assistantHint: validAssistantHint,
-            preference: validPreference
+            preference: nil
         )
+        let agentDefault = sessionPick == nil ? agentModel(agentID: agentID, in: catalog) : nil
+        let chosen = sessionPick ?? (agentDefault == nil ? validPreference.map(InitialSelection.preference) : nil)
         let chosenOption: ModelSelectionOption?
         let rememberedVariant: String?
         switch chosen {
@@ -467,8 +489,8 @@ final class SessionChatComposer {
             chosenOption = catalog.option(providerID: value.providerID, modelID: value.modelID)
             rememberedVariant = value.variant
         case nil:
-            chosenOption = nil
-            rememberedVariant = nil
+            chosenOption = agentDefault?.option
+            rememberedVariant = agentDefault?.variant
         }
         let option = chosenOption ?? catalog.serverDefault ?? catalog.options[0]
         let variant = resolvedVariant(remembered: rememberedVariant, for: option)
@@ -489,15 +511,7 @@ final class SessionChatComposer {
             $0.modelOptions = catalog.options
             $0.selectedModel = ModelSelection(option: option, selectedVariant: variant)
             $0.selectedVariant = variant
-            $0.selectedMode = resolveSelectedAgentID(
-                chooseInitialAgent(
-                    cached: validCached?.agentID,
-                    cachedAt: validCached?.savedAtEpochMs,
-                    userHint: historyHints.userAgent,
-                    assistantHint: historyHints.assistantAgent
-                ) ?? $0.selectedMode,
-                in: $0.selectableAgents
-            )
+            $0.selectedMode = agentID
             $0.isModelSelectionReady = true
             $0.modelCatalogError = nil
             if staleCached != nil {
@@ -507,8 +521,12 @@ final class SessionChatComposer {
             }
         }
         discardStoredAttachments(droppedForModel)
-        let source = chosen?.sourceName ?? (catalog.serverDefault == nil ? "first-usable" : "server-default")
+        let source = chosen?.sourceName
+            ?? (agentDefault != nil ? "agent-default" : catalog.serverDefault == nil ? "first-usable" : "server-default")
         OpenCodeLog.sessionChat.info("modelSelection source=\(source) reconciled=\(wasProvisional)")
+        if sessionPick != nil {
+            recordAgentPick()
+        }
         if case let .cached(value)? = chosen {
             // Keep the original timestamp when the session cache wins.
             recordLastSelection(value)
@@ -1001,33 +1019,35 @@ final class SessionChatComposer {
         return .modelWithoutSome
     }
 
+    /// A model picked from the sheet. Its standard row runs at the speed last chosen for it.
     func selectModel(_ option: ModelSelectionOption) {
         settleProvisionalSelection()
-        let dropped = state.composer.attachments.filter { !option.accepts($0) }
-        for attachment in dropped {
-            attachmentRevisions[attachment.id] = nil
-        }
-        updateComposer { composer in
-            let previousVariant = composer.selectedVariant
-            composer.attachments.removeAll { !option.accepts($0) }
-            composer.selectedModel = ModelSelection(
-                option: option,
-                selectedVariant: previousVariant.flatMap { option.variants.contains($0) ? $0 : nil }
-            )
-            composer.selectedVariant = composer.selectedModel?.selectedVariant
-            composer.modelNotice = nil
-        }
+        let resolved = withRememberedSpeed(option)
+        let previousVariant = state.composer.selectedVariant
+        applyModel(resolved, variant: previousVariant.flatMap { resolved.variants.contains($0) ? $0 : nil })
+        recordAgentPick()
         persistCurrentSelection(updatePreference: true)
         markDraftSelection()
-        discardStoredAttachments(dropped)
     }
 
+    /// The user switched agent. The agent gets back the model it last had in this chat, else its
+    /// own configured model, else the server default (#1278); the agent it leaves keeps the model
+    /// it showed for when it is picked again.
     func selectMode(_ mode: String) {
         guard let match = state.composer.selectableAgents.first(where: {
             $0.id.compare(mode, options: .caseInsensitive) == .orderedSame
-        }) else { return }
+        }) else {
+            DiagnosticLog.info(.chat, "agent.model.select skipped agent=\(mode) reason=unknown-agent")
+            return
+        }
         settleProvisionalSelection()
+        guard state.composer.selectedMode.compare(match.id, options: .caseInsensitive) != .orderedSame else {
+            DiagnosticLog.info(.chat, "agent.model.select skipped agent=\(match.id) reason=same-agent")
+            return
+        }
+        recordAgentPick()
         updateComposer { $0.selectedMode = match.id }
+        applyModelForAgent(match)
         persistCurrentSelection(updatePreference: false)
         markDraftSelection()
     }
@@ -1044,8 +1064,180 @@ final class SessionChatComposer {
             composer.selectedVariant = variant
             composer.selectedModel = composer.selectedModel.map { ModelSelection(option: $0.option, selectedVariant: variant) }
         }
+        recordAgentPick()
         persistCurrentSelection(updatePreference: true)
         markDraftSelection()
+    }
+
+    /// Done in Model options: the effort and, for a model with a fast speed, the speed, together.
+    /// The speed is remembered for the model on this profile; the effort stays with the session.
+    func applyModelOptions(variant: String, fast: Bool) {
+        guard let selected = state.composer.selectedModel else {
+            DiagnosticLog.info(.chat, "model.speed skipped reason=no-model")
+            return
+        }
+        settleProvisionalSelection()
+        let catalog = currentCatalog
+        let standard = catalog.standardOption(for: selected.option)
+        let model = "provider=\(standard.providerID) model=\(standard.modelID)"
+        var target = selected.option
+        if let fastOption = catalog.fastOption(for: standard) {
+            target = fast ? fastOption : standard
+            let speedID = fast ? fastOption.speed?.id : nil
+            DiagnosticLog.info(.chat, "model.speed start \(model) speed=\(speedID ?? "standard")")
+            if let identity = currentIdentity() {
+                modelPreferencesStore.setSpeed(speedID, key: standard.preferenceKey, identity: identity)
+                DiagnosticLog.info(.chat, "model.speed success \(model) speed=\(speedID ?? "standard")")
+            } else {
+                DiagnosticLog.info(.chat, "model.speed skipped \(model) reason=no-profile")
+            }
+        } else if fast {
+            DiagnosticLog.info(.chat, "model.speed skipped \(model) reason=unsupported")
+        }
+        let chosenVariant: String? = variant == ModelSelection.defaultVariantLabel || !target.variants.contains(variant)
+            ? nil
+            : variant
+        applyModel(target, variant: chosenVariant)
+        recordAgentPick()
+        persistCurrentSelection(updatePreference: true)
+        markDraftSelection()
+    }
+
+    /// This chat's profile preferences; read through the observed store so views follow edits.
+    var modelPreferences: ModelPreferences {
+        guard let identity = currentIdentity() else { return ModelPreferences() }
+        return modelPreferencesStore.preferences(for: identity)
+    }
+
+    func toggleFavorite(_ option: ModelSelectionOption) {
+        let standard = currentCatalog.standardOption(for: option)
+        let action = modelPreferences.isFavorite(standard.preferenceKey) ? "remove" : "add"
+        let detail = "action=\(action) provider=\(standard.providerID) model=\(standard.modelID)"
+        guard let identity = currentIdentity() else {
+            DiagnosticLog.info(.chat, "model.favorite skipped \(detail) reason=no-profile")
+            return
+        }
+        DiagnosticLog.info(.chat, "model.favorite start \(detail)")
+        modelPreferencesStore.toggleFavorite(standard.preferenceKey, identity: identity)
+        DiagnosticLog.info(.chat, "model.favorite success \(detail)")
+    }
+
+    /// Manage models: shows or hides one model.
+    func setModelVisible(_ option: ModelSelectionOption, visible: Bool) {
+        let standard = currentCatalog.standardOption(for: option)
+        let detail = "provider=\(standard.providerID) model=\(standard.modelID) visible=\(visible ? 1 : 0) "
+            + "default=\(standard.hiddenByDefault ? "hidden" : "shown")"
+        editVisibility(detail: detail) { store, identity in
+            store.setVisibility(visible ? .show : .hide, keys: [standard.preferenceKey], identity: identity)
+        }
+    }
+
+    /// Manage models: Show all, Hide all or Reset to default for one provider.
+    func setProviderVisibility(_ providerID: String, action: ProviderVisibilityAction) {
+        let keys = currentCatalog.standardOptions.filter { $0.providerID == providerID }.map(\.preferenceKey)
+        guard !keys.isEmpty else {
+            DiagnosticLog.info(.chat, "model.visibility skipped provider=\(providerID) action=\(action.rawValue) reason=no-models")
+            return
+        }
+        let detail = "provider=\(providerID) action=\(action.rawValue) models=\(keys.count)"
+        editVisibility(detail: detail) { store, identity in
+            store.setVisibility(action.override, keys: keys, identity: identity)
+        }
+    }
+
+    private func editVisibility(
+        detail: String,
+        _ edit: (ModelPreferencesStore, ModelSelectionConnectionIdentity) -> Void
+    ) {
+        guard let identity = currentIdentity() else {
+            DiagnosticLog.info(.chat, "model.visibility skipped \(detail) reason=no-profile")
+            return
+        }
+        DiagnosticLog.info(.chat, "model.visibility start \(detail)")
+        edit(modelPreferencesStore, identity)
+        DiagnosticLog.info(.chat, "model.visibility success \(detail)")
+    }
+
+    /// The catalog this chat shows: the loaded one, else the options in the composer.
+    private var currentCatalog: ModelSelectionCatalog {
+        loadedCatalog ?? ModelSelectionCatalog(options: state.composer.modelOptions, serverDefault: nil)
+    }
+
+    /// `option` at the speed remembered for its standard model, when the server still offers it.
+    private func withRememberedSpeed(_ option: ModelSelectionOption) -> ModelSelectionOption {
+        guard option.speed == nil, let identity = currentIdentity() else { return option }
+        guard let speedID = modelPreferencesStore.preferences(for: identity).speeds[option.preferenceKey] else { return option }
+        return currentCatalog.option(for: option, speedID: speedID) ?? option
+    }
+
+    /// Shows `option` with `variant`, dropping attachments the model cannot take.
+    private func applyModel(_ option: ModelSelectionOption, variant: String?) {
+        let dropped = state.composer.attachments.filter { !option.accepts($0) }
+        for attachment in dropped {
+            attachmentRevisions[attachment.id] = nil
+        }
+        updateComposer { composer in
+            composer.attachments.removeAll { !option.accepts($0) }
+            composer.selectedModel = ModelSelection(option: option, selectedVariant: variant)
+            composer.selectedVariant = variant
+            composer.modelNotice = nil
+        }
+        discardStoredAttachments(dropped)
+    }
+
+    /// Remembers the shown model as the current agent's model in this chat.
+    private func recordAgentPick() {
+        guard let selection = currentModelSelection else { return }
+        agentModelPicks[state.composer.selectedMode.lowercased()] = selection
+    }
+
+    /// The agent's configured model and variant, when the catalog lists it.
+    private func agentModel(
+        agentID: String,
+        in catalog: ModelSelectionCatalog
+    ) -> (option: ModelSelectionOption, variant: String?)? {
+        guard let reference = state.composer.selectableAgents.first(where: {
+            $0.id.compare(agentID, options: .caseInsensitive) == .orderedSame
+        })?.model else { return nil }
+        guard let option = catalog.option(providerID: reference.providerID, modelID: reference.modelID) else {
+            DiagnosticLog.info(
+                .chat,
+                "agent.model.select unavailable agent=\(agentID) provider=\(reference.providerID) model=\(reference.modelID)"
+            )
+            return nil
+        }
+        return (option, reference.variant.flatMap { option.variants.contains($0) ? $0 : nil })
+    }
+
+    /// After an agent switch: this chat's model for the agent, else the agent's configured model,
+    /// else the server default (the config's `model` first, at its remembered speed). Keeps the
+    /// model when none applies.
+    private func applyModelForAgent(_ agent: SelectableAgent) {
+        let catalog = currentCatalog
+        let current = state.composer.selectedModel
+        let target: (option: ModelSelectionOption, variant: String?)?
+        let source: String
+        if let pick = agentModelPicks[agent.id.lowercased()],
+           let option = catalog.option(providerID: pick.providerID, modelID: pick.modelID)
+        {
+            target = (option, pick.variant.flatMap { option.variants.contains($0) ? $0 : nil })
+            source = "session"
+        } else if let configured = agentModel(agentID: agent.id, in: catalog) {
+            target = configured
+            source = "agent"
+        } else if current != nil, let fallback = catalog.serverDefault {
+            target = (withRememberedSpeed(fallback), nil)
+            source = "server-default"
+        } else {
+            target = nil
+            source = "unchanged"
+        }
+        let switched = target.map { $0.option != current?.option || $0.variant != state.composer.selectedVariant } ?? false
+        if let target, switched {
+            applyModel(target.option, variant: target.variant)
+        }
+        let model = target.map { " provider=\($0.option.providerID) model=\($0.option.modelID)" } ?? ""
+        DiagnosticLog.info(.chat, "agent.model.select agent=\(agent.id) source=\(source) switched=\(switched ? 1 : 0)\(model)")
     }
 
     func restoreComposerText(_ text: String) {

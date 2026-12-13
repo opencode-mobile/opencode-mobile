@@ -54,6 +54,9 @@ enum class SettingsRootRow {
 
     /** Every server's notifications (#1273), directly under Servers. */
     Notifications,
+
+    /** The active server's agents and their default models (#1278). */
+    Agents,
     Appearance,
     Language,
     Home,
@@ -79,7 +82,7 @@ object SettingsRootLayout {
         listOfNotNull(
             SettingsRootSection(titleRes = null, rows = listOf(SettingsRootRow.DeveloperToolsPinned))
                 .takeIf { pinDeveloperTools },
-            SettingsRootSection(R.string.settings_section_server, listOf(SettingsRootRow.Servers, SettingsRootRow.Notifications)),
+            SettingsRootSection(R.string.settings_section_server, listOf(SettingsRootRow.Servers, SettingsRootRow.Notifications, SettingsRootRow.Agents)),
             SettingsRootSection(
                 R.string.settings_section_app,
                 listOf(
@@ -157,6 +160,7 @@ fun SettingsScreen(
     /** The Notifications row's subtitle (#1273), such as "On for 1 of 4 servers". */
     notificationsSummary: String? = null,
     onNotificationsClick: () -> Unit = {},
+    onAgentsClick: () -> Unit = {},
 ) {
     var showHomeOptions by rememberSaveable { mutableStateOf(false) }
     var showSessionChatOptions by rememberSaveable { mutableStateOf(false) }
@@ -226,6 +230,19 @@ fun SettingsScreen(
                                     accessory = OpenCodeListItemAccessory.Disclosure,
                                     onClick = onNotificationsClick,
                                     modifier = rowModifier.testTag(NotificationsSettingsTags.SETTINGS_ROW),
+                                )
+                            }
+                            SettingsRootRow.Agents -> {
+                                val title = stringResource(R.string.settings_agents_title)
+                                OpenCodeListItem(
+                                    title = title,
+                                    selected = selectedDetail == SettingsDetail.Agents,
+                                    subtitle = stringResource(R.string.settings_agents_row_subtitle),
+                                    style = OpenCodeListItemStyle.Card,
+                                    startDecorator = StartDecorator.Icon(OpenCodeIcons.Agent, title),
+                                    accessory = OpenCodeListItemAccessory.Disclosure,
+                                    onClick = onAgentsClick,
+                                    modifier = rowModifier.testTag(AgentSettingsTags.SETTINGS_ROW),
                                 )
                             }
                             SettingsRootRow.Appearance -> {

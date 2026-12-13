@@ -6,6 +6,8 @@ data class SelectableAgent(
     val id: String,
     val displayName: String,
     val description: String? = null,
+    /** The model the agent is configured to run with; null when it follows the session's. */
+    val model: AgentModelRef? = null,
 ) {
     companion object {
         const val DefaultId = "build"
@@ -19,6 +21,31 @@ data class SelectableAgent(
         fun displayNameFor(id: String): String = TitleCaseIdentifier.displayName(id)
     }
 }
+
+/** An agent's configured model: provider, model id, and optional variant (reasoning effort). */
+data class AgentModelRef(
+    val providerId: String,
+    val modelId: String,
+    val variant: String? = null,
+) {
+    /** The config's short form: `provider/model` or `provider/model#variant`. */
+    val configValue: String = "$providerId/$modelId" + (variant?.takeIf { it.isNotBlank() }?.let { "#$it" } ?: "")
+}
+
+/** Kind of agent in Settings › Agents. */
+enum class AgentKind {
+    Primary,
+    Subagent,
+}
+
+/** An agent as Settings › Agents lists it: every agent that is not hidden. */
+data class ConfigurableAgent(
+    val id: String,
+    val displayName: String,
+    val description: String?,
+    val kind: AgentKind,
+    val model: AgentModelRef?,
+)
 
 data class MentionableAgent(
     val name: String,
@@ -128,4 +155,9 @@ sealed class AgentError : Exception() {
     data class Decoding(
         override val cause: Throwable,
     ) : AgentError()
+
+    /** The server cannot set an agent's model (v1, or a v2 release without the route). */
+    data object Unsupported : AgentError() {
+        private fun readResolve(): Any = Unsupported
+    }
 }

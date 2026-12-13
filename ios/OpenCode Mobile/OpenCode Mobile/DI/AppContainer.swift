@@ -44,6 +44,11 @@ extension Container {
         onMainActor { UserDefaultsSessionModelSelectionStore() }.singleton
     }
 
+    /// Model favorites, visibility overrides and speeds, per Connection Profile (#1278).
+    var modelPreferencesStore: Factory<ModelPreferencesStore> {
+        onMainActor { ModelPreferencesStore() }.singleton
+    }
+
     var composerDraftStore: Factory<any ComposerDraftStore> {
         onMainActor { UserDefaultsComposerDraftStore() }.singleton
     }
@@ -919,7 +924,8 @@ extension Container {
                 worktreeInventoryCache: self.worktreeInventoryCache(),
                 agentShellRepository: self.agentShellRepository(),
                 newSessionDraftStore: self.newSessionDraftStore(),
-                goalRepository: self.sessionGoalRepository()
+                goalRepository: self.sessionGoalRepository(),
+                modelPreferencesStore: self.modelPreferencesStore()
             )
         }
     }
@@ -1062,12 +1068,14 @@ extension Container {
     @MainActor
     static func purgeProfileState(_ profile: ConnectionProfile?) {
         guard let profile else {
+            shared.modelPreferencesStore().clearAll()
             shared.newSessionDraftStore().clearAll()
             shared.lastTurnReviewChangesStore().clearAll()
             AttachmentPreviewCache.shared.removeAll()
             return
         }
         shared.sessionReadyStore().forgetProfile(profileID: profile.id)
+        shared.modelPreferencesStore().clear(identity: ModelSelectionConnectionIdentity(profile: profile))
         RecentsRemovalStore.forget(profile: profile)
         Task { await shared.pushNotificationService().forget(profile: profile) }
         if let key = WorktreeInventoryCache.serverKey(profile: profile, fallbackBaseURL: profile.baseURL) {

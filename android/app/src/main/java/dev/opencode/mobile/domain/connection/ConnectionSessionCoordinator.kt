@@ -11,6 +11,8 @@ import dev.opencode.mobile.domain.feedback.FeedbackIdentityStore
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.live.ProjectionCaches
+import dev.opencode.mobile.domain.model.InMemoryModelPreferencesStore
+import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
 import dev.opencode.mobile.domain.model.modelSelectionIdentity
 import dev.opencode.mobile.domain.push.PushProfileCleanup
@@ -101,6 +103,8 @@ class ConnectionSessionCoordinator
         private val pushProfileCleanup: PushProfileCleanup = PushProfileCleanup.None,
         /** Remove from Recents (#1217) entries, kept per profile. */
         private val recentsRemovalStore: RecentsRemovalStore = InMemoryRecentsRemovalStore(),
+        /** Favorites, visibility and speed per model (#1278), kept per profile. */
+        private val modelPreferencesStore: ModelPreferencesStore = InMemoryModelPreferencesStore(),
     ) {
         private val mutex = Mutex()
         private val switchGeneration = AtomicLong(0)
@@ -257,6 +261,13 @@ class ConnectionSessionCoordinator
             projectionCaches.forgetProfile(id)
             recentsRemovalStore.clear(id)
             try {
+                modelPreferencesStore.clearProfile(id)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                DiagnosticLog.warning(DiagnosticLogArea.Connection, "model preferences clear failed profile=$id", error)
+            }
+            try {
                 serverHealthStore.purge(id)
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -363,6 +374,13 @@ class ConnectionSessionCoordinator
                     connectionProfileStore.clearAll()
                     sessionModelSelectionStore.clearAll()
                     composerDraftStore.clearAll()
+                    try {
+                        modelPreferencesStore.clearAll()
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (error: Exception) {
+                        DiagnosticLog.warning(DiagnosticLogArea.Connection, "model preferences clear failed", error)
+                    }
                     feedbackIdentityStore.writeRefreshToken(null)
                     runCatching { serverHealthStore.purgeAll() }
                 }

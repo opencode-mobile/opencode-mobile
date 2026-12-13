@@ -25,10 +25,39 @@ data class ModelSelectionCatalog(
                 providers
             }.toList()
 
+    /**
+     * The option for a model id the server knows: a listed model, or the standard model a speed
+     * variant (`gpt-5.5-fast`) folds into. [speedFor] says which speed such an id runs at.
+     */
     fun option(
         providerId: String,
         modelId: String,
-    ): ModelSelectionOption? = options.firstOrNull { it.providerId == providerId && it.modelId == modelId }
+    ): ModelSelectionOption? =
+        options.firstOrNull { it.providerId == providerId && it.modelId == modelId }
+            ?: options.firstOrNull { option -> option.providerId == providerId && option.speeds.any { it.modelId == modelId } }
+
+    /** The speed [modelId] names when it is a folded speed variant; null for a standard model. */
+    fun speedFor(
+        providerId: String,
+        modelId: String,
+    ): ModelSpeed? {
+        if (options.any { it.providerId == providerId && it.modelId == modelId }) return null
+        return options
+            .asSequence()
+            .filter { it.providerId == providerId }
+            .flatMap { it.speeds.asSequence() }
+            .firstOrNull { it.modelId == modelId }
+    }
+
+    /** The selection a recorded model id stands for, keeping a speed variant's speed. */
+    fun selection(
+        providerId: String,
+        modelId: String,
+        variant: String? = null,
+    ): ModelSelection? {
+        val option = option(providerId, modelId) ?: return null
+        return ModelSelection(option, variant?.takeIf { it.isNotBlank() && it in option.variants }, speedFor(providerId, modelId))
+    }
 }
 
 data class ModelSelectionProvider(
@@ -65,6 +94,18 @@ object ModelVariants {
         )
 }
 
+/**
+ * A model served at another speed, folded into its standard model. [modelId] is the wire id
+ * the server runs it under (`gpt-5.5-fast`); [id] the speed's name (`fast`).
+ */
+data class ModelSpeed(
+    val id: String,
+    val modelId: String,
+    val faster: Boolean,
+    val inputCostPerMillion: Double? = null,
+    val outputCostPerMillion: Double? = null,
+)
+
 data class ModelSelectionOption(
     val providerId: String,
     val providerName: String,
@@ -74,12 +115,42 @@ data class ModelSelectionOption(
     val contextLimitTokens: Long? = null,
     val supportsImageInput: Boolean = true,
     val supportsPdfInput: Boolean = true,
+    /** Model family from the server (`claude-sonnet`), used to pick the newest of each. */
+    val family: String? = null,
+    /** Release time in epoch milliseconds; null when the server gives none. */
+    val releasedAtEpochMs: Long? = null,
+    /** USD per million input tokens; null when the server gives no price. */
+    val inputCostPerMillion: Double? = null,
+    /** USD per million output tokens; null when the server gives no price. */
+    val outputCostPerMillion: Double? = null,
+    /** An OpenCode model that costs nothing. */
+    val isFree: Boolean = false,
+    /** Other speeds this model runs at, such as Fast. */
+    val speeds: List<ModelSpeed> = emptyList(),
+    /** Not listed by default (an older model of its family); the user can still show it. */
+    val hiddenByDefault: Boolean = false,
 ) {
     val id: String = "$providerId:$modelId"
-    val modelLabel: String = TitleCaseIdentifier.displayName(modelName.ifBlank { modelId })
+
+    /** Key for on-device preferences (favorites, visibility, speed). */
+    val preferenceKey: String = "$providerId/$modelId"
+
+    /** The server names a moving alias with `(latest)`; the label drops it and [isLatest] says so. */
+    val isLatest: Boolean = modelName.contains(LATEST_MARKER, ignoreCase = true)
+    val modelLabel: String =
+        TitleCaseIdentifier.displayName(
+            modelName
+                .replace(LATEST_MARKER, "", ignoreCase = true)
+                .replace("  ", " ")
+                .trim()
+                .ifBlank { modelId },
+        )
     val providerLabel: String = providerName.ifBlank { providerId }
     val displayLabel: String = "$modelLabel · $providerLabel"
     val supportsVariants: Boolean = variants.isNotEmpty()
+
+    /** The faster speed the model offers as a Fast switch, if any. */
+    val fastSpeed: ModelSpeed? = speeds.firstOrNull { it.faster }
     val canAttach: Boolean = supportsImageInput || supportsPdfInput
     val canAttachPhotos: Boolean = supportsImageInput
     val canAttachFiles: Boolean = canAttach
@@ -97,15 +168,24 @@ data class ModelSelectionOption(
         return listOf(displayLabel, modelId, providerId, modelName, providerName)
             .any { it.contains(needle, ignoreCase = true) }
     }
+
+    private companion object {
+        const val LATEST_MARKER = "(latest)"
+    }
 }
 
 data class ModelSelection(
     val option: ModelSelectionOption,
     val selectedVariant: String? = null,
+    /** The speed the model runs at; null for its standard speed. */
+    val speed: ModelSpeed? = null,
 ) {
     val modelLabel: String = option.modelLabel
     val modelDisplayLabel: String = option.displayLabel
     val variantLabel: String = TitleCaseIdentifier.displayName(selectedVariant ?: DefaultVariantLabel)
+
+    /** The model id sent to the server: the speed variant's own id when one is on. */
+    val wireModelId: String = speed?.modelId ?: option.modelId
 
     @Suppress("ktlint:standard:property-naming")
     companion object {

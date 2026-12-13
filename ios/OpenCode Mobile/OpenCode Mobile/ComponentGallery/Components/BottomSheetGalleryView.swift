@@ -22,6 +22,9 @@ struct BottomSheetGalleryView: View {
     @State private var entrySelected = false
     @State private var entryTagged = false
     @State private var entryNew = false
+    @State private var galleryStarred = true
+    @State private var galleryFast = false
+    @State private var galleryRevealed = false
     @State private var showsHeaderBack = false
     @State private var showsHeaderTextAction = false
     @State private var headerTextActionEditing = false
@@ -272,6 +275,49 @@ struct BottomSheetGalleryView: View {
                 title: "Create new session",
                 startDecorator: .icon(.add),
                 action: { isPresented = false }
+            )
+            // A model row: tags, a detail line and a star beside the row (#1278).
+            OpenCodeBottomSheetEntry(
+                title: "Big Pickle",
+                subtitle: "200K context",
+                tags: [
+                    OpenCodeBottomSheetEntryTag(title: "Free", tone: .success),
+                    OpenCodeBottomSheetEntryTag(title: "Latest", tone: .accent),
+                ],
+                toggleAction: OpenCodeBottomSheetEntryToggleAction(
+                    content: .favoriteStar,
+                    isOn: galleryStarred,
+                    accessibilityLabel: "Favorite",
+                    action: { galleryStarred.toggle() }
+                ),
+                selectionStyle: .tint,
+                action: { isPresented = false }
+            )
+            // The active row of the model sheet: tinted, no check.
+            OpenCodeBottomSheetEntry(
+                title: "Acme Coder 1",
+                subtitle: "Acme · 200K context",
+                selected: true,
+                selectionStyle: .tint,
+                action: {}
+            )
+            // A favorite: swipe toward the leading edge to reveal Remove.
+            OpenCodeBottomSheetEntry(
+                title: "Acme Mini",
+                subtitle: "Acme",
+                action: {}
+            )
+            .openCodeSwipeReveal(
+                "Remove",
+                accessibilityLabel: "Remove Acme Mini from favorites",
+                isRevealed: $galleryRevealed,
+                action: { galleryRevealed = false }
+            )
+            OpenCodeBottomSheetEntry(
+                title: "Fast",
+                subtitle: "Faster responses at 2× the price",
+                endDecorator: .toggle(isOn: galleryFast),
+                action: { galleryFast.toggle() }
             )
             if itemCount >= 4 {
                 OpenCodeBottomSheetEntry(

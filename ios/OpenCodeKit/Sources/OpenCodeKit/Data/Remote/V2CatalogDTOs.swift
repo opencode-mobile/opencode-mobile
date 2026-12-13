@@ -67,25 +67,6 @@ public nonisolated struct V2SkillDTO: Decodable, Sendable {
     }
 }
 
-public nonisolated struct V2AgentDTO: Decodable, Sendable {
-    public let id: String
-    public let description: String?
-    public let mode: String
-    public let hidden: Bool?
-
-    public init(
-        id: String,
-        description: String?,
-        mode: String,
-        hidden: Bool?
-    ) {
-        self.id = id
-        self.description = description
-        self.mode = mode
-        self.hidden = hidden
-    }
-}
-
 public nonisolated struct V2ProviderInfoDTO: Decodable, Sendable {
     public let id: String
     public let name: String?
@@ -112,6 +93,12 @@ public nonisolated struct V2ModelInfoDTO: Decodable, Sendable {
     public let variants: [V2ModelVariantDTO]
     public let capabilities: V2ModelCapabilitiesDTO?
     public let limit: V2ModelLimitDTO?
+    public let family: String?
+    /// `time.released` in epoch milliseconds; 0 means no date.
+    public let releasedAtEpochMs: Double?
+    /// Price tiers; the untiered entry is the base price.
+    public let cost: [V2ModelCostDTO]
+    public let experimental: ModelExperimentalDTO?
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -123,6 +110,14 @@ public nonisolated struct V2ModelInfoDTO: Decodable, Sendable {
         case variants
         case capabilities
         case limit
+        case family
+        case time
+        case cost
+        case experimental
+    }
+
+    private struct TimeDTO: Decodable {
+        let released: Double?
     }
 
     public init(from decoder: Decoder) throws {
@@ -136,6 +131,34 @@ public nonisolated struct V2ModelInfoDTO: Decodable, Sendable {
         variants = try container.decodeIfPresent([V2ModelVariantDTO].self, forKey: .variants) ?? []
         capabilities = try container.decodeIfPresent(V2ModelCapabilitiesDTO.self, forKey: .capabilities)
         limit = try container.decodeIfPresent(V2ModelLimitDTO.self, forKey: .limit)
+        family = try? container.decodeIfPresent(String.self, forKey: .family)
+        releasedAtEpochMs = (try? container.decodeIfPresent(TimeDTO.self, forKey: .time))?.released
+        cost = (try? container.decodeIfPresent([V2ModelCostDTO].self, forKey: .cost)) ?? []
+        experimental = try? container.decodeIfPresent(ModelExperimentalDTO.self, forKey: .experimental)
+    }
+}
+
+/// `Model.Cost`: USD per million tokens. `tier` marks a context-size tier.
+public nonisolated struct V2ModelCostDTO: Decodable, Sendable, Equatable {
+    public let input: Double?
+    public let output: Double?
+    public let hasTier: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case input, output, tier
+    }
+
+    public init(input: Double?, output: Double?, hasTier: Bool = false) {
+        self.input = input
+        self.output = output
+        self.hasTier = hasTier
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        input = try? container.decodeIfPresent(Double.self, forKey: .input)
+        output = try? container.decodeIfPresent(Double.self, forKey: .output)
+        hasTier = container.contains(.tier) && !((try? container.decodeNil(forKey: .tier)) ?? true)
     }
 }
 

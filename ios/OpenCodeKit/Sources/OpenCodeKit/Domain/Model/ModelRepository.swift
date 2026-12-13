@@ -37,7 +37,14 @@ public struct DefaultModelRepository: ModelRepository, Sendable {
             async let defaultModel = optionalDefaultModel(directory: directory)
             return try await adapter.catalog(providers: providers, models: models, defaultModel: defaultModel)
         }
-        return adapter.catalog(from: try await api.listProviders(directory: directory))
+        async let providers = api.listProviders(directory: directory)
+        async let configModel = optionalConfigModel(directory: directory)
+        return try await adapter.catalog(from: providers, configModel: configModel)
+    }
+
+    /// The config's `model` is optional; without it the per-provider defaults decide.
+    private func optionalConfigModel(directory: String?) async -> String? {
+        try? await api.getConfigModel(directory: directory)
     }
 
     /// The default is optional; the catalog falls back to the first usable model.

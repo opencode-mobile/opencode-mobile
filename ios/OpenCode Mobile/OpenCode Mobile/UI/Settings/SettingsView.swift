@@ -6,6 +6,7 @@ import UIKit
 enum SettingsDetail: Hashable {
     case servers
     case notifications
+    case agents
     case appearance
     case language
     case diagnosticLogs
@@ -52,6 +53,8 @@ struct SettingsView: View {
     @State private var showNotifications = false
     /// Shared by the Notifications row and screen: loaded once when Settings appears (#1273).
     @State private var notifications = NotificationsSettingsViewModel.live()
+    @State private var showAgents = false
+    @State private var agents = AgentsSettingsViewModel.live()
     @State private var serversSubtitleState: OpenCodeText = "settings.servers_summary.none"
     /// The active server the Servers row badges; nil draws the "Servers" letter.
     @State private var serversActiveProfile: ConnectionProfile?
@@ -136,10 +139,14 @@ struct SettingsView: View {
         .navigationDestination(isPresented: $showNotifications) {
             NotificationsSettingsView(model: notifications)
         }
+        .navigationDestination(isPresented: $showAgents) {
+            AgentsSettingsView(model: agents)
+        }
         .task { await refreshServersSubtitle() }
         .task { await notifications.loadIfNeeded() }
         .onChange(of: serversRefreshToken) { _, _ in
             Task { await notifications.load() }
+            agents = AgentsSettingsViewModel.live()
         }
         .onChange(of: showServers) { _, visible in
             if !visible {
@@ -195,6 +202,18 @@ struct SettingsView: View {
             )
             .padding(.horizontal, 16)
             .accessibilityIdentifier("settingsNotifications")
+        case .agents:
+            OpenCodeListItem(
+                title: "settings.agents.title",
+                subtitle: "settings.agents.row_subtitle",
+                selected: isDetailSelected(.agents),
+                style: .card,
+                startDecorator: .icon(.agent, accessibilityLabel: "settings.agents.title"),
+                accessory: .disclosure,
+                action: { open(.agents) }
+            )
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("settingsAgents")
         case .appearance:
             OpenCodeListItem(
                 title: "appearance.title",
@@ -421,6 +440,7 @@ struct SettingsView: View {
         switch detail {
         case .servers: showServers = true
         case .notifications: showNotifications = true
+        case .agents: showAgents = true
         case .appearance: showAppearance = true
         case .language: showLanguage = true
         case .diagnosticLogs: showDiagnosticLogs = true
@@ -455,6 +475,8 @@ struct SettingsView: View {
             )
         case .notifications:
             NotificationsSettingsView(model: notifications, detailControl: control)
+        case .agents:
+            AgentsSettingsView(model: agents, detailControl: control)
         case .appearance:
             AppearanceSettingsView(detailControl: control)
         case .language:

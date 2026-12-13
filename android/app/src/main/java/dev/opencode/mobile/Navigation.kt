@@ -71,6 +71,7 @@ import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
+import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryDetailScreen
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryEntries
 import dev.opencode.mobile.ui.componentgallery.ComponentGalleryEntryId
@@ -89,11 +90,8 @@ import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChipRowsGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChoiceBadgeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.CodeFileGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.CodeSnippetGalleryScreen
@@ -103,6 +101,7 @@ import dev.opencode.mobile.ui.componentgallery.components.DictationCardGallerySc
 import dev.opencode.mobile.ui.componentgallery.components.DiffStatGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.DropOverlayGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.EmptyStateGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.FeatureItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FileIconGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FileTabsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.FilterTabsGalleryScreen
@@ -113,23 +112,22 @@ import dev.opencode.mobile.ui.componentgallery.components.ImageGalleryGalleryScr
 import dev.opencode.mobile.ui.componentgallery.components.InlineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.KeyValueRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.KeyboardHintGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.LinkCardsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ListGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ListItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MenuChipGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryDetailScreen
-import dev.opencode.mobile.ui.componentgallery.components.LinkCardsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.MessageNoteGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ModalGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OptionCardGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.PickerCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OutgoingMessageGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.OverflowMenuGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.PageIndicatorGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.PickerCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReasoningRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReorderableListGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ReviewChangesPillGalleryScreen
-import dev.opencode.mobile.ui.componentgallery.components.FeatureItemGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SectionHeaderGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SelectableCardGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ServerAddressInputGalleryScreen
@@ -140,12 +138,15 @@ import dev.opencode.mobile.ui.componentgallery.components.SessionListGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.SessionListSkeletonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionStatusBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SessionTodoItemGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ShellRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SkeletonIllustrationGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SnackbarGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitPaneGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.StatusStackGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TagGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.TaskRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextInputGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SegmentedControlGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextSizeSliderGalleryScreen
@@ -189,8 +190,10 @@ import dev.opencode.mobile.ui.push.PushOpenViewModel
 import dev.opencode.mobile.ui.push.handlePushOpens
 import dev.opencode.mobile.ui.root.AppRootState
 import dev.opencode.mobile.ui.root.AppRootViewModel
-import dev.opencode.mobile.ui.archived.ArchivedSessionsScreen
+import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
 import dev.opencode.mobile.ui.settings.AboutScreen
+import dev.opencode.mobile.ui.settings.AgentSettingsRoute
+import dev.opencode.mobile.ui.settings.AgentSettingsViewModel
 import dev.opencode.mobile.ui.settings.AppearanceSettingsScreen
 import dev.opencode.mobile.ui.settings.AppearanceSettingsViewModel
 import dev.opencode.mobile.ui.settings.DeveloperToolsScreen
@@ -202,7 +205,6 @@ import dev.opencode.mobile.ui.settings.LanguageSettingsViewModel
 import dev.opencode.mobile.ui.settings.NotificationsEditServerRow
 import dev.opencode.mobile.ui.settings.NotificationsSettingsRoute
 import dev.opencode.mobile.ui.settings.NotificationsSettingsViewModel
-import dev.opencode.mobile.ui.serverhealth.ServerHealthScreen
 import dev.opencode.mobile.ui.settings.PrivacySecurityScreen
 import dev.opencode.mobile.ui.settings.ServersScreen
 import dev.opencode.mobile.ui.settings.ServersViewModel
@@ -380,6 +382,15 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onNavigateBack = onNavigateBack,
                         detailControl = detailControl,
                     )
+                SettingsDetail.Agents -> {
+                    ProductRouteScreenViewEffect(screenId = ProductAnalytics.Screen.SETTINGS_AGENTS, presentation = detailPresentation)
+                    val agentsViewModel: AgentSettingsViewModel = hiltViewModel()
+                    AgentSettingsRoute(
+                        viewModel = agentsViewModel,
+                        onNavigateBack = onNavigateBack,
+                        detailControl = detailControl,
+                    )
+                }
                 SettingsDetail.Appearance -> {
                     ProductRouteScreenViewEffect(
                         screenId = ProductAnalytics.Screen.SETTINGS_APPEARANCE,
@@ -797,6 +808,9 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onNotificationsClick = {
                                                         openSettingsDetail(SettingsDetail.Notifications)
                                                     },
+                                                    onAgentsClick = {
+                                                        openSettingsDetail(SettingsDetail.Agents)
+                                                    },
                                                     sessionCacheSizeLabel = sessionCacheSizeLabel,
                                                     onRefreshSessionCacheSize = settingsViewModel::refreshSessionCacheSize,
                                                     versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
@@ -825,6 +839,13 @@ fun MainNavigation(appCovered: Boolean = false) {
                                     entry<AppearanceHome> {
                                         RouteSurface {
                                             settingsDetailContent(SettingsDetail.Appearance, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
+                                    entry<AgentsHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.Agents, null, openStackedSettingsDetail) {
                                                 backStack.popRouteUnlessRoot()
                                             }
                                         }
@@ -1310,6 +1331,7 @@ private val SettingsDetail.route: NavKey
         when (this) {
             SettingsDetail.Servers -> ServersHome
             SettingsDetail.Notifications -> NotificationsHome()
+            SettingsDetail.Agents -> AgentsHome
             SettingsDetail.Appearance -> AppearanceHome
             SettingsDetail.Language -> LanguageHome
             SettingsDetail.DiagnosticLogs -> DiagnosticLogsHome

@@ -2,6 +2,7 @@ package dev.opencode.mobile.data.remote.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class V2CommandDto(
@@ -31,6 +32,8 @@ data class V2AgentDto(
     val description: String? = null,
     val mode: String,
     val hidden: Boolean? = null,
+    /** The agent's configured model (`Model.Ref`: `id`, `providerID`, `variant`). */
+    val model: V2ModelRefDto? = null,
 )
 
 @Serializable
@@ -51,6 +54,41 @@ data class V2ModelInfoDto(
     val variants: List<V2ModelVariantDto> = emptyList(),
     val capabilities: V2ModelCapabilitiesDto? = null,
     val limit: V2ModelLimitDto? = null,
+    val family: String? = null,
+    val time: V2ModelTimeDto? = null,
+    val cost: List<V2ModelCostDto> = emptyList(),
+    val experimental: ModelExperimentalDto? = null,
+)
+
+@Serializable
+data class V2ModelTimeDto(
+    /** Release time in epoch milliseconds; 0 when unknown. */
+    val released: Double? = null,
+)
+
+/** Price in USD per million tokens. A [tier] entry applies above a context size only. */
+@Serializable
+data class V2ModelCostDto(
+    val input: Double? = null,
+    val output: Double? = null,
+    val tier: JsonElement? = null,
+)
+
+/** `experimental` on a model, on either protocol. */
+@Serializable
+data class ModelExperimentalDto(
+    val speed: ModelSpeedDto? = null,
+)
+
+/**
+ * Marks a model as another model served faster or slower (`gpt-5.5-fast` for `gpt-5.5`):
+ * [base] is the same provider's standard model, [id] the speed's name.
+ */
+@Serializable
+data class ModelSpeedDto(
+    val base: String? = null,
+    val id: String? = null,
+    val faster: Boolean? = null,
 )
 
 @Serializable

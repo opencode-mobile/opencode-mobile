@@ -169,6 +169,39 @@ class V2ServerContractTest {
         )
     }
 
+    @Test
+    fun agentModelConfigDeclaredForTheConfigPatchShape() {
+        // The shape opencode's protocol package publishes for `Config.Patch`.
+        val document =
+            parse(
+                """
+                {"paths":{"/api/experimental/config":{"patch":{"requestBody":{"required":true,"content":{"application/json":
+                  {"schema":{"${'$'}ref":"#/components/schemas/Config.Patch"}}}}}}},
+                 "components":{"schemas":{"Config.Patch":{"type":"object","properties":{
+                   "agents":{"type":"object","propertyNames":{"type":"string","minLength":1},
+                     "additionalProperties":{"type":"object","properties":{"model":{"anyOf":[
+                       {"${'$'}ref":"#/components/schemas/Config.ModelShort"},{"type":"null"}]}},"additionalProperties":false}}}}}}}
+                """.trimIndent(),
+            )
+
+        assertTrue(V2ServerContract.declaresAgentModelConfig(document))
+        assertTrue(V2ServerContract.features(document).agentModelConfig)
+    }
+
+    @Test
+    fun agentModelConfigNotDeclaredWithoutAgentsInThePatch() {
+        val document =
+            parse(
+                """
+                {"paths":{"/api/experimental/config":{"patch":{"requestBody":{"content":{"application/json":
+                  {"schema":{"type":"object","properties":{"shell":{"type":"string"}}}}}}}}}}
+                """.trimIndent(),
+            )
+
+        assertFalse(V2ServerContract.declaresAgentModelConfig(document))
+        assertFalse(V2ServerContract.declaresAgentModelConfig(parse("""{"paths":{}}""")))
+    }
+
     private fun parse(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 }
 

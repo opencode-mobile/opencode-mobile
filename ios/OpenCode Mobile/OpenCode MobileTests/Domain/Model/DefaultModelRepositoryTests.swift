@@ -40,6 +40,28 @@ struct DefaultModelRepositoryTests {
         #expect(ScriptedCatalogURLProtocol.requests == 1)
     }
 
+    @Test func v1ConfigModel_outranksProviderDefaults() async throws {
+        ScriptedCatalogURLProtocol.reset(
+            script: [.ok(#"{"providers":[{"id":"anthropic","name":"Anthropic","models":{"claude-sonnet":{"id":"claude-sonnet"},"claude-opus":{"id":"claude-opus"}}}],"default":{"anthropic":"claude-sonnet"}}"#)],
+            config: .ok(#"{"model":"anthropic/claude-opus"}"#)
+        )
+
+        let catalog = try await repository().listModelOptions(directory: "/repo")
+
+        #expect(catalog.serverDefault?.modelID == "claude-opus")
+    }
+
+    @Test func v1UnreadableConfig_keepsProviderDefault() async throws {
+        ScriptedCatalogURLProtocol.reset(
+            script: [.ok(#"{"providers":[{"id":"anthropic","name":"Anthropic","models":{"claude-sonnet":{"id":"claude-sonnet"},"claude-opus":{"id":"claude-opus"}}}],"default":{"anthropic":"claude-sonnet"}}"#)],
+            config: .status(500)
+        )
+
+        let catalog = try await repository().listModelOptions(directory: "/repo")
+
+        #expect(catalog.serverDefault?.modelID == "claude-sonnet")
+    }
+
     private func repository() -> DefaultModelRepository {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ScriptedCatalogURLProtocol.self]
@@ -59,6 +81,8 @@ private final class ScriptedCatalogURLProtocol: URLProtocol, @unchecked Sendable
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var script: [Step] = []
+    /// `GET /config` (the config's `model`) is answered apart and not counted.
+    nonisolated(unsafe) private static var config: Step = .status(404)
     nonisolated(unsafe) private static var _requests = 0
 
     static var requests: Int {
@@ -67,9 +91,10 @@ private final class ScriptedCatalogURLProtocol: URLProtocol, @unchecked Sendable
         return _requests
     }
 
-    static func reset(script: [Step]) {
+    static func reset(script: [Step], config: Step = .status(404)) {
         lock.lock()
         self.script = script
+        self.config = config
         _requests = 0
         lock.unlock()
     }
@@ -79,8 +104,13 @@ private final class ScriptedCatalogURLProtocol: URLProtocol, @unchecked Sendable
 
     override func startLoading() {
         Self.lock.lock()
-        Self._requests += 1
-        let step = Self.script.isEmpty ? .status(500) : Self.script.removeFirst()
+        let step: Step
+        if request.url?.path.hasSuffix("/config") == true {
+            step = Self.config
+        } else {
+            Self._requests += 1
+            step = Self.script.isEmpty ? .status(500) : Self.script.removeFirst()
+        }
         Self.lock.unlock()
         switch step {
         case .timeout:
