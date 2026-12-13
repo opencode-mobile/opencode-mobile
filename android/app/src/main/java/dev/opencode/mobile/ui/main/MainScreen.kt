@@ -1351,6 +1351,7 @@ internal fun HomeProjectsContent(
                         title = stringResource(if (pickerState.isEditing) R.string.common_done else R.string.common_edit),
                         // Reordering needs two projects; the control stays visible either way.
                         enabled = chromeProjects.size >= 2 || pickerState.isEditing,
+                        active = pickerState.isEditing,
                         onClick = { pickerState = pickerState.setEditing(!pickerState.isEditing) },
                         testTag = SessionListProjectPickerTags.EDIT,
                     ),

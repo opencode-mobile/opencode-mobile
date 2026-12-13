@@ -61,6 +61,7 @@ enum class ComponentGalleryEntryId {
     ReorderableList,
     ChoiceBadge,
     FilterTabs,
+    SegmentedControl,
     TextSizeSlider,
     MenuChip,
     ChipRows,
@@ -78,6 +79,7 @@ enum class ComponentGalleryEntryId {
     FileTabs,
     Button,
     SplitButton,
+    ButtonGroup,
     TextInput,
     ServerAddressInput,
     EmptyState,
@@ -220,6 +222,12 @@ val ComponentGalleryEntries =
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ButtonGroup,
+            title = "Button Group",
+            description = "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
             id = ComponentGalleryEntryId.ChoiceBadge,
             title = "Choice Badge",
             description = "Selectable pill for compact single-choice controls.",
@@ -229,6 +237,12 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.FilterTabs,
             title = "Filter Tabs",
             description = "Horizontal single-select filters with optional count badges.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.SegmentedControl,
+            title = "Segmented Control",
+            description = "Short exclusive choice as equal-width segments, such as the Appearance mode.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(

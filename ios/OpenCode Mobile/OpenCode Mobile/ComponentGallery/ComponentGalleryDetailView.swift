@@ -204,6 +204,8 @@ struct ComponentGalleryDetailView: View {
             ButtonGalleryView()
         case .splitButton:
             SplitButtonGalleryView()
+        case .buttonGroup:
+            ButtonGroupGalleryView()
         case .textInput:
             TextInputGalleryView()
         case .serverAddressInput:

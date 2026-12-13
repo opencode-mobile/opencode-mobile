@@ -897,7 +897,7 @@ class MainScreenViewModelTest {
         }
 
     @Test
-    fun recents_membershipAndPruningShareOneClock_movedByTheReorderTick() =
+    fun recents_reorderTickMovesTheClock_andTheRemovalOutlastsTheWindow() =
         runTest(testDispatcher) {
             val hour = 3_600_000L
             var now = 1_785_967_200_000L
@@ -923,10 +923,11 @@ class MainScreenViewModelTest {
             assertEquals(now - 25 * hour, viewModel.uiState.value.recents.clockEpochMs)
             assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
 
-            // The reorder tick rebuilds membership with a fresh clock, and pruning uses that value.
+            // The reorder tick rebuilds membership with a fresh clock. The removal is not pruned
+            // for age (#1275): only a return rule, opening, or Show in Recents brings it back.
             viewModel.onRecentsReorderTick()
             assertEquals(now, viewModel.uiState.value.recents.clockEpochMs)
-            assertEquals(emptySet<String>(), viewModel.uiState.value.recents.removedIds)
+            assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
         }
 
     @Test

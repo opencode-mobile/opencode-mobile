@@ -118,7 +118,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -265,15 +264,26 @@ data class OpenCodeBottomSheetHeaderAction(
 )
 
 /**
- * Text action at the trailing end of an [OpenCodeBottomSheet] header, before Close (for
- * example Edit / Done). Disabled, it stays visible.
+ * Text action at the trailing end of an [OpenCodeBottomSheet] header (for example Edit / Done).
+ * It joins Close in one [OpenCodeButtonGroup]; [active] marks the mode it toggles as on (Done
+ * while editing). Disabled, it stays visible.
  */
 data class OpenCodeBottomSheetHeaderTextAction(
     val title: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
+    val active: Boolean = false,
     val testTag: String? = null,
-)
+) {
+    /** Its segment state in the header's Edit | Close group. Disabled wins over active. */
+    val buttonGroupState: OpenCodeButtonGroupItemState
+        get() =
+            when {
+                !enabled -> OpenCodeButtonGroupItemState.Disabled
+                active -> OpenCodeButtonGroupItemState.Active
+                else -> OpenCodeButtonGroupItemState.Normal
+            }
+}
 
 /**
  * Modal bottom sheet with a header, an optional [pinnedTop] slot under it, a scrolling body
@@ -1025,24 +1035,31 @@ private fun BottomSheetHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        trailingAction?.let { action ->
+        val closeLabel = stringResource(R.string.bottom_sheet_close)
+        if (trailingAction != null) {
+            OpenCodeButtonGroup(
+                items =
+                    listOf(
+                        OpenCodeButtonGroupItem.Text(
+                            title = trailingAction.title,
+                            onClick = trailingAction.onClick,
+                            state = trailingAction.buttonGroupState,
+                            testTag = trailingAction.testTag,
+                        ),
+                        OpenCodeButtonGroupItem.Icon(
+                            imageVector = OpenCodeIcons.Close,
+                            contentDescription = closeLabel,
+                            onClick = onDismissRequest,
+                        ),
+                    ),
+            )
+        } else {
             OpenCodeButton(
-                variant = OpenCodeButtonVariant.CompactText(action.title),
+                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Close, closeLabel),
                 contrast = OpenCodeButtonContrast.Low,
-                enabled = action.enabled,
-                onClick = action.onClick,
-                modifier = action.testTag?.let { Modifier.testTag(it) } ?: Modifier,
+                onClick = onDismissRequest,
             )
         }
-        OpenCodeButton(
-            variant =
-                OpenCodeButtonVariant.IconCircle(
-                    OpenCodeIcons.Close,
-                    stringResource(R.string.bottom_sheet_close),
-                ),
-            contrast = OpenCodeButtonContrast.Low,
-            onClick = onDismissRequest,
-        )
     }
 }
 

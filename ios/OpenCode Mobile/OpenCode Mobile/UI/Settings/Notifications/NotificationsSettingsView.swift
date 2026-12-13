@@ -198,13 +198,9 @@ private struct NotificationsLevelPicker: View {
                     )
                 },
                 selection: row.level,
-                onSelect: { level in
-                    guard usable else { return }
-                    onSelect(level)
-                }
+                isEnabled: usable,
+                onSelect: onSelect
             )
-            .disabled(!usable)
-            .opacity(usable ? 1 : 0.5)
             Text(openCode: PushNotificationsText.subtitle(for: row.level))
                 .font(OpenCodeTypography.caption)
                 .foregroundStyle(OpenCodeColors.textWeak)

@@ -13,6 +13,15 @@ struct SegmentedControlGalleryView: View {
             Text(openCode: mode.note)
                 .font(OpenCodeTypography.caption)
                 .foregroundStyle(OpenCodeColors.textWeak)
+            Text("Disabled")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textWeak)
+            OpenCodeSegmentedControl(
+                options: AppearanceMode.allCases.map { OpenCodeSegmentedControlOption(id: $0, title: $0.title) },
+                selection: mode,
+                isEnabled: false,
+                onSelect: { _ in }
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

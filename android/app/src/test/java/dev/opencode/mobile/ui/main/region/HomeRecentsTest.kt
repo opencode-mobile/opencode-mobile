@@ -14,13 +14,14 @@ class HomeRecentsTest {
     private var profile = "profile-a"
     private var now = 1_785_967_200_000L
     private val reported = mutableListOf<Set<String>>()
+    private val logged = mutableListOf<String>()
     private val recents =
         HomeRecents(
             store = store,
             profileId = { profile },
-            windowHours = { 24 },
             now = { now },
             onChange = { reported += it },
+            log = { logged += it },
         )
 
     @Test
@@ -68,13 +69,13 @@ class HomeRecentsTest {
     @Test
     fun reconcile_removedIdle_returnsOnceItNeedsInput() {
         val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 1_000L)
-        recents.reconcile(listOf(idle), now)
+        recents.reconcile(listOf(idle))
         recents.remove("ses-1", updatedAtEpochMs = idle.updatedAtEpochMs)
 
-        recents.reconcile(listOf(idle), now)
+        recents.reconcile(listOf(idle))
         assertTrue(recents.isRemoved("ses-1"))
 
-        recents.reconcile(listOf(idle.copy(needsInput = true)), now)
+        recents.reconcile(listOf(idle.copy(needsInput = true)))
         assertFalse(recents.isRemoved("ses-1"))
     }
 
@@ -82,7 +83,7 @@ class HomeRecentsTest {
     fun forget_onOpenArchiveOrDelete() {
         recents.remove("ses-1", updatedAtEpochMs = 1L)
 
-        recents.forget("ses-1")
+        recents.forget("ses-1", RecentsRestoreTrigger.Open)
 
         assertFalse(recents.isRemoved("ses-1"))
         assertTrue(store.load("profile-a").isEmpty())
@@ -92,29 +93,61 @@ class HomeRecentsTest {
     fun reconcile_seesChangesAcrossCalls() {
         val updated = now - 1_000L
         val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = updated)
-        recents.reconcile(listOf(idle), now)
+        recents.reconcile(listOf(idle))
         recents.remove("ses-1", updatedAtEpochMs = updated)
 
-        recents.reconcile(listOf(idle), now)
+        recents.reconcile(listOf(idle))
         assertTrue(recents.isRemoved("ses-1"))
 
         // v1 `session.status` busy: the session becomes Running and comes back.
-        recents.reconcile(listOf(idle.copy(isRunning = true)), now)
+        recents.reconcile(listOf(idle.copy(isRunning = true)))
         assertFalse(recents.isRemoved("ses-1"))
     }
 
     @Test
-    fun reconcile_prunesWithTheClockItIsGiven_notItsOwn() {
+    fun reconcile_keepsAnOldRemovalWhileASwitchShowsOtherRows() {
         val hour = 3_600_000L
-        val old = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 30 * hour)
-        recents.remove("ses-1", updatedAtEpochMs = old.updatedAtEpochMs)
+        // Done a day ago, removed a day ago: both outside any Recent window.
+        val done =
+            RecentsRowFacts("ses-1", updatedAtEpochMs = now - 30 * hour, isUnseenFinish = true, finishedAtEpochMs = now - 30 * hour)
+        now -= 25 * hour
+        recents.remove("ses-1", updatedAtEpochMs = done.updatedAtEpochMs)
+        now += 25 * hour
 
-        // The membership clock 25 h on: the removal is outside the window too and is dropped,
-        // even though the region's own `now` has not moved.
-        recents.reconcile(listOf(old), now)
+        // Switch away and back: cached rows without the session, then rows before Done loaded.
+        recents.reconcile(listOf(RecentsRowFacts("ses-other", updatedAtEpochMs = now)))
+        recents.reconcile(emptyList())
+        recents.reconcile(listOf(done.copy(isUnseenFinish = false)))
+        // The bind loads Done: it finished before the removal, so it stays removed.
+        recents.reconcile(listOf(done))
+
         assertTrue(recents.isRemoved("ses-1"))
-        recents.reconcile(listOf(old), now + 25 * hour)
-        assertFalse(recents.isRemoved("ses-1"))
+        assertEquals(listOf("ses-1"), store.load("profile-a").map { it.sessionId })
+    }
+
+    @Test
+    fun log_namesEveryChangeWithIdsOnly() {
+        val idle = RecentsRowFacts("ses-1", updatedAtEpochMs = now - 1_000L)
+        recents.reconcile(listOf(idle))
+        val undo = recents.remove("ses-1", updatedAtEpochMs = idle.updatedAtEpochMs)
+        recents.undo(undo)
+        recents.remove("ses-1", updatedAtEpochMs = idle.updatedAtEpochMs)
+        recents.reconcile(listOf(idle.copy(isRunning = true)))
+        recents.remove("ses-2", updatedAtEpochMs = 1L)
+        recents.forget("ses-2", RecentsRestoreTrigger.Show)
+
+        assertEquals(
+            listOf(
+                "recents load profile=profile-a count=0",
+                "recents remove session=ses-1 replaced=0",
+                "recents undo session=ses-1 replaced=0",
+                "recents remove session=ses-1 replaced=0",
+                "recents return session=ses-1 reason=running",
+                "recents remove session=ses-2 replaced=0",
+                "recents restore session=ses-2 trigger=show",
+            ),
+            logged,
+        )
     }
 
     @Test
@@ -124,7 +157,7 @@ class HomeRecentsTest {
         assertEquals(emptySet<String>(), recents.removedIds)
         assertTrue(reported.isEmpty())
 
-        recents.forget("unknown")
+        recents.forget("unknown", RecentsRestoreTrigger.Show)
         assertEquals(setOf("ses-1"), recents.removedIds)
         assertEquals(listOf(setOf("ses-1")), reported)
     }
@@ -133,12 +166,12 @@ class HomeRecentsTest {
     fun reconcile_forgetsWhatItSawWhenTheProfileChanges() {
         // v1 Ready: no finish time, so only a finish seen happening brings it back.
         val ready = RecentsRowFacts("ses-1", updatedAtEpochMs = now, isUnseenFinish = true)
-        recents.reconcile(listOf(ready.copy(isUnseenFinish = false)), now)
+        recents.reconcile(listOf(ready.copy(isUnseenFinish = false)))
         profile = "profile-b"
         recents.remove("ses-1", updatedAtEpochMs = now)
 
         // profile-b never saw it unfinished, so Ready is not a change it saw.
-        recents.reconcile(listOf(ready), now)
+        recents.reconcile(listOf(ready))
         assertTrue(recents.isRemoved("ses-1"))
     }
 }

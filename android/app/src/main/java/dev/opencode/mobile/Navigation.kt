@@ -86,6 +86,7 @@ import dev.opencode.mobile.ui.componentgallery.components.BackgroundWorkPillGall
 import dev.opencode.mobile.ui.componentgallery.components.BottomFadeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ButtonGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
@@ -146,6 +147,7 @@ import dev.opencode.mobile.ui.componentgallery.components.StatusStackGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TagGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextInputGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.SegmentedControlGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TextSizeSliderGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.TimelineNoticeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ToolCallCardGalleryScreen
@@ -1091,6 +1093,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.ReorderableList -> ReorderableListGalleryScreen()
                                                         ComponentGalleryEntryId.ChoiceBadge -> ChoiceBadgeGalleryScreen()
                                                         ComponentGalleryEntryId.FilterTabs -> FilterTabsGalleryScreen()
+                                                        ComponentGalleryEntryId.SegmentedControl -> SegmentedControlGalleryScreen()
                                                         ComponentGalleryEntryId.TextSizeSlider -> TextSizeSliderGalleryScreen()
                                                         ComponentGalleryEntryId.MenuChip -> MenuChipGalleryScreen()
                                                         ComponentGalleryEntryId.ChipRows -> ChipRowsGalleryScreen()
@@ -1111,6 +1114,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.FileTabs -> FileTabsGalleryScreen()
                                                         ComponentGalleryEntryId.Button -> ButtonGalleryScreen()
                                                         ComponentGalleryEntryId.SplitButton -> SplitButtonGalleryScreen()
+                                                        ComponentGalleryEntryId.ButtonGroup -> ButtonGroupGalleryScreen()
                                                         ComponentGalleryEntryId.TextInput -> TextInputGalleryScreen()
                                                         ComponentGalleryEntryId.ServerAddressInput ->
                                                             ServerAddressInputGalleryScreen()

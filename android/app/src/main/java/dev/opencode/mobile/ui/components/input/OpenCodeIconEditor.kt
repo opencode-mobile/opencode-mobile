@@ -139,13 +139,13 @@ fun OpenCodeIconEditor(
         )
         val emojiMode = state.emoji != null
         OpenCodeSegmentedControl(
-            segments =
+            options =
                 listOf(
-                    OpenCodeSegment(false, stringResource(R.string.item_icon_glyph_letter), OpenCodeIconEditorTags.LETTER_SEGMENT),
-                    OpenCodeSegment(true, stringResource(R.string.item_icon_glyph_emoji), OpenCodeIconEditorTags.EMOJI_SEGMENT),
+                    OpenCodeSegmentedControlOption(false, stringResource(R.string.item_icon_glyph_letter), OpenCodeIconEditorTags.LETTER_SEGMENT),
+                    OpenCodeSegmentedControlOption(true, stringResource(R.string.item_icon_glyph_emoji), OpenCodeIconEditorTags.EMOJI_SEGMENT),
                 ),
-            selected = emojiMode,
-            onSelected = { toEmoji ->
+            selection = emojiMode,
+            onSelect = { toEmoji ->
                 if (toEmoji != emojiMode) onEmojiChange(if (toEmoji) OpenCodeIconEditorEmoji.DEFAULT else null)
             },
         )

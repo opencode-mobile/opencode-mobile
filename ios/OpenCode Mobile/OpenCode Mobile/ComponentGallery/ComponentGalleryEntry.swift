@@ -74,6 +74,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case fileTabs
     case button
     case splitButton
+    case buttonGroup
     case textInput
     case serverAddressInput
     case emptyState
@@ -227,6 +228,12 @@ let componentGalleryEntries = [
         id: .splitButton,
         title: "Split Button",
         description: "Compact button with a ▾ half that opens a menu of related actions; long-press opens it too.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
+        id: .buttonGroup,
+        title: "Button Group",
+        description: "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
         category: .controls
     ),
     ComponentGalleryEntry(

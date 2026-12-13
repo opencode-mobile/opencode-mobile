@@ -1,22 +1,39 @@
 package dev.opencode.mobile.ui.main.region
 
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.home.RecentsRemoval
 import dev.opencode.mobile.domain.home.RecentsRemovalStore
 import dev.opencode.mobile.domain.home.RecentsRemovalUndo
 import dev.opencode.mobile.domain.home.RecentsRemovals
 import dev.opencode.mobile.domain.home.RecentsRowFacts
 
+/** What brought a removed session back outside the return rules; [token] is its log value. */
+internal enum class RecentsRestoreTrigger(
+    val token: String,
+) {
+    /** The user opened the session. */
+    Open("open"),
+
+    /** Show in Recents from the session sheet. */
+    Show("show"),
+
+    /** Archived or deleted: the removal is not needed any more. */
+    Gone("gone"),
+}
+
 /**
  * Remove from Recents (#1217) for the active Connection Profile: the saved removals, the rules
  * that bring a session back, and undo. Local to the device; nothing goes to the server. Reports
  * the removed session ids through [onChange] synchronously, in the same call as the write.
+ * Every change to the removals goes to [log] with session ids only.
  */
 internal class HomeRecents(
     private val store: RecentsRemovalStore,
     private val profileId: () -> String,
-    private val windowHours: () -> Int,
     private val now: () -> Long,
     private val onChange: (Set<String>) -> Unit,
+    private val log: (String) -> Unit = { DiagnosticLog.info(DiagnosticLogArea.Session, it) },
 ) {
     private var loadedProfileId: String? = null
     private var removals: List<RecentsRemoval> = emptyList()
@@ -43,6 +60,7 @@ internal class HomeRecents(
     ): RecentsRemovalUndo {
         ensureProfile()
         val replaced = removals.firstOrNull { it.sessionId == sessionId }
+        log("recents remove session=$sessionId replaced=${if (replaced == null) 0 else 1}")
         write(
             RecentsRemovals.add(
                 removals,
@@ -61,39 +79,35 @@ internal class HomeRecents(
      * Connection Profile is active, so it never writes into that profile.
      */
     fun undo(undo: RecentsRemovalUndo) {
-        if (undo.profileId != profileId()) return
+        if (undo.profileId != profileId()) {
+            log("recents undo skipped session=${undo.sessionId} reason=other-profile")
+            return
+        }
         ensureProfile()
+        log("recents undo session=${undo.sessionId} replaced=${if (undo.replaced == null) 0 else 1}")
         val without = RecentsRemovals.forget(removals, undo.sessionId)
         write(if (undo.replaced == null) without else RecentsRemovals.add(without, undo.replaced))
     }
 
     /** The session is back in Recents (opened, Show in Recents) or gone (archived, deleted). */
-    fun forget(sessionId: String) {
+    fun forget(
+        sessionId: String,
+        trigger: RecentsRestoreTrigger,
+    ) {
         ensureProfile()
         if (removals.none { it.sessionId == sessionId }) return
+        log("recents restore session=$sessionId trigger=${trigger.token}")
         write(RecentsRemovals.forget(removals, sessionId))
     }
 
-    /**
-     * Applies the return and pruning rules to the rows Home lists now. [nowEpochMs] is the same
-     * clock Recent membership is built with, so a row and its removal leave the window together.
-     */
-    fun reconcile(
-        rows: List<RecentsRowFacts>,
-        nowEpochMs: Long,
-    ) {
+    /** Applies the return rules to the rows Home lists now. */
+    fun reconcile(rows: List<RecentsRowFacts>) {
         ensureProfile()
         val byId = rows.associateBy { it.id }
-        val next =
-            RecentsRemovals.reconcile(
-                removals = removals,
-                rows = byId,
-                previous = previousFacts,
-                windowHours = windowHours(),
-                nowEpochMs = nowEpochMs,
-            )
+        val next = RecentsRemovals.reconcile(removals = removals, rows = byId, previous = previousFacts)
         previousFacts = byId
-        if (next != removals) write(next)
+        next.returned.forEach { (sessionId, reason) -> log("recents return session=$sessionId reason=${reason.token}") }
+        if (next.removals != removals) write(next.removals)
     }
 
     /**
@@ -109,6 +123,7 @@ internal class HomeRecents(
         loadedProfileId = id
         previousFacts = emptyMap()
         removals = if (id.isEmpty()) emptyList() else store.load(id)
+        log("recents load profile=${id.ifEmpty { "none" }} count=${removals.size}")
         onChange(removals.mapTo(HashSet()) { it.sessionId })
     }
 

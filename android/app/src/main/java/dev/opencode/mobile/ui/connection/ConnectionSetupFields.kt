@@ -31,8 +31,8 @@ import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
-import dev.opencode.mobile.ui.components.OpenCodeSegment
 import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeServerAddressInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
@@ -297,13 +297,13 @@ private fun CredentialSegmentControl(
     onSelected: (ConnectionCredentialSegment) -> Unit,
 ) {
     OpenCodeSegmentedControl(
-        segments =
+        options =
             listOf(
-                OpenCodeSegment(ConnectionCredentialSegment.Password, stringResource(R.string.connection_setup_segment_password)),
-                OpenCodeSegment(ConnectionCredentialSegment.PairingCode, stringResource(R.string.connection_setup_segment_pairing_code)),
+                OpenCodeSegmentedControlOption(ConnectionCredentialSegment.Password, stringResource(R.string.connection_setup_segment_password)),
+                OpenCodeSegmentedControlOption(ConnectionCredentialSegment.PairingCode, stringResource(R.string.connection_setup_segment_pairing_code)),
             ),
-        selected = selected,
-        onSelected = onSelected,
+        selection = selected,
+        onSelect = onSelected,
         enabled = enabled,
     )
 }
