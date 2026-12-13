@@ -9249,6 +9249,244 @@ class SessionChatViewModelTest {
             localPath = file.absolutePath,
         )
 
+    private val pickerSonnet =
+        ModelSelectionOption(
+            providerId = "anthropic",
+            providerName = "Anthropic",
+            modelId = "claude-sonnet",
+            modelName = "Claude Sonnet",
+            variants = listOf("low", "high"),
+        )
+    private val pickerGpt =
+        ModelSelectionOption(
+            providerId = "openai",
+            providerName = "OpenAI",
+            modelId = "gpt-5.5",
+            modelName = "GPT-5.5",
+            variants = listOf("medium", "high"),
+            inputCostPerMillion = 2.0,
+            speeds = listOf(dev.opencode.mobile.domain.model.ModelSpeed("fast", "gpt-5.5-fast", faster = true, inputCostPerMillion = 4.0)),
+        )
+
+    /** Stored profiles always carry an id; model preferences key on it. */
+    private val profileWithId =
+        ConnectionProfile(baseUrl = "http://127.0.0.1:4096/", username = "opencode", id = "profile-1")
+
+    @Test
+    fun profileWithoutId_keepsPreferencesUnchanged() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet), pickerSonnet)),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.composer.modelPreferences.isFavorite(pickerSonnet))
+        }
+
+    private fun agentsWithPlanOnGpt(variant: String? = "high") =
+        FakeAgentRepository(
+            selectableAgents =
+                listOf(
+                    dev.opencode.mobile.domain.agent.SelectableAgent(id = "build", displayName = "Build"),
+                    dev.opencode.mobile.domain.agent.SelectableAgent(
+                        id = "plan",
+                        displayName = "Plan",
+                        model = dev.opencode.mobile.domain.agent.AgentModelRef("openai", "gpt-5.5", variant),
+                    ),
+                ),
+        )
+
+    @Test
+    fun selectMode_runsTheAgentsOwnModel_andTheAgentLeftKeepsItsPick() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agentsWithPlanOnGpt(),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.selectVariant("low")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+
+            viewModel.selectMode("plan")
+            runCurrent()
+            assertEquals("plan", viewModel.uiState.value.composer.selectedMode)
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            assertEquals("high", viewModel.uiState.value.composer.selectedVariant)
+
+            viewModel.selectMode("build")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            assertEquals("low", viewModel.uiState.value.composer.selectedVariant)
+        }
+
+    @Test
+    fun selectMode_bringsBackEachAgentsPickInThisSession() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agentsWithPlanOnGpt(),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.selectMode("plan")
+            viewModel.selectModel(pickerGpt)
+            // build has no model of its own but a pick in this session: the pick comes back.
+            viewModel.selectMode("build")
+            runCurrent()
+            assertEquals("claude-sonnet", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+            viewModel.selectMode("plan")
+            runCurrent()
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+        }
+
+    @Test
+    fun newSession_startsOnTheDefaultAgentsModel() =
+        runTest(testDispatcher) {
+            val agents =
+                FakeAgentRepository(
+                    selectableAgents =
+                        listOf(
+                            dev.opencode.mobile.domain.agent.SelectableAgent(
+                                id = "build",
+                                displayName = "Build",
+                                model = dev.opencode.mobile.domain.agent.AgentModelRef("openai", "gpt-5.5"),
+                            ),
+                        ),
+                )
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(messages = emptyList()),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, pickerGpt), pickerSonnet)),
+                    agentRepository = agents,
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+        }
+
+    @Test
+    fun modelOptions_fastSendsTheSpeedVariantsWireId_andIsRememberedPerModel() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val viewModel =
+                createViewModel(
+                    repository,
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerGpt, pickerSonnet), pickerGpt)),
+                    connectionProfileStore = FakeConnectionProfileStore(profileWithId),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.composer.canSelectVariant)
+
+            viewModel.applyModelOptions("high", fast = true)
+            advanceUntilIdle()
+            assertEquals("high", viewModel.uiState.value.composer.selectedVariant)
+            assertEquals("fast", viewModel.uiState.value.composer.selectedModel?.speed?.id)
+            assertEquals(
+                "fast",
+                viewModel.uiState.value.composer.modelPreferences.speeds[pickerGpt.preferenceKey],
+            )
+
+            viewModel.updateComposerText("Go")
+            viewModel.sendPrompt()
+            advanceUntilIdle()
+            assertEquals("openai", repository.sentOptions?.model?.providerId)
+            assertEquals("gpt-5.5-fast", repository.sentOptions?.model?.modelId)
+            assertEquals("high", repository.sentOptions?.variant)
+
+            // Back on the model later, its speed comes back with it.
+            viewModel.selectModel(pickerSonnet)
+            viewModel.selectModel(pickerGpt)
+            runCurrent()
+            assertEquals("gpt-5.5-fast", viewModel.uiState.value.composer.selectedModel?.wireModelId)
+
+            viewModel.applyModelOptions("Default", fast = false)
+            advanceUntilIdle()
+            assertEquals("gpt-5.5", viewModel.uiState.value.composer.selectedModel?.wireModelId)
+            assertEquals(null, viewModel.uiState.value.composer.modelPreferences.speeds[pickerGpt.preferenceKey])
+        }
+
+    @Test
+    fun favoritesAndVisibility_updateTheProfilesPreferences() =
+        runTest(testDispatcher) {
+            val hiddenByDefault = pickerGpt.copy(hiddenByDefault = true)
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = FakeModelRepository(ModelSelectionCatalog(listOf(pickerSonnet, hiddenByDefault), pickerSonnet)),
+                    connectionProfileStore = FakeConnectionProfileStore(profileWithId),
+                )
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            viewModel.setModelVisible(pickerSonnet, visible = false)
+            advanceUntilIdle()
+            val preferences = viewModel.uiState.value.composer.modelPreferences
+            assertTrue(preferences.isFavorite(pickerSonnet))
+            assertFalse(preferences.isVisible(pickerSonnet))
+
+            viewModel.setProviderVisibility("openai", dev.opencode.mobile.domain.model.ProviderVisibilityAction.ShowAll)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.composer.modelPreferences.isVisible(hiddenByDefault))
+
+            viewModel.setProviderVisibility("anthropic", dev.opencode.mobile.domain.model.ProviderVisibilityAction.Reset)
+            viewModel.toggleFavoriteModel(pickerSonnet)
+            advanceUntilIdle()
+            val reset = viewModel.uiState.value.composer.modelPreferences
+            assertTrue(reset.isVisible(pickerSonnet))
+            assertFalse(reset.isFavorite(pickerSonnet))
+        }
+
+    @Test
+    fun modelFallback_keepsUploadedFiles_andDropsInlineOnesTheNewModelCannotRead() =
+        runTest(testDispatcher) {
+            val vision =
+                ModelSelectionOption("openai", "OpenAI", "vision", "Vision", supportsImageInput = true, supportsPdfInput = false)
+            val textOnly =
+                ModelSelectionOption("anthropic", "Anthropic", "text", "Text", supportsImageInput = false, supportsPdfInput = false)
+            val models = FakeModelRepository(ModelSelectionCatalog(listOf(vision, textOnly), vision))
+            val uploads = FakeAttachmentUploads { AttachmentUploadResult.Uploaded("/tmp/uploads/u1/brief.pdf") }
+            val viewModel = createViewModel(FakeMessageRepository(), modelRepository = models, attachmentUploads = uploads)
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            assertEquals("vision", viewModel.uiState.value.composer.selectedModel?.option?.modelId)
+
+            // The model cannot read PDFs, so the PDF streams to the server; the image rides inline.
+            val pdf = uploadCandidate("brief.pdf", stagedFile("brief.pdf"), mime = "application/pdf", kind = AttachmentKind.Pdf)
+            val image = testAttachment(id = "img", filename = "shot.png", kind = AttachmentKind.Image)
+            viewModel.addAttachments(listOf(pdf, image))
+            advanceUntilIdle()
+            assertEquals(
+                mapOf(pdf.id to true, image.id to false),
+                viewModel.uiState.value.composer.attachments
+                    .associate { it.id to it.isUploaded },
+            )
+
+            // A refreshed catalog without the selected model falls back to one that reads neither.
+            models.enqueue(ModelSelectionCatalog(listOf(textOnly), textOnly))
+            viewModel.retryModelCatalog()
+            advanceUntilIdle()
+
+            val composer = viewModel.uiState.value.composer
+            assertEquals("text", composer.selectedModel?.option?.modelId)
+            assertEquals(listOf(pdf.id), composer.attachments.map { it.id })
+            assertTrue(composer.attachments.single().isUploaded)
+        }
+
     private fun createViewModel(
         repository: FakeMessageRepository,
         modelRepository: FakeModelRepository = FakeModelRepository(),

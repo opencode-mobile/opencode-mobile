@@ -14,6 +14,8 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class ModelsApi private constructor(
     private val httpClient: ClientProvider,
@@ -30,6 +32,19 @@ class ModelsApi private constructor(
                 applyDirectory(directory)
                 applyCatalogTimeout()
             }.body()
+
+    /**
+     * v1 `GET /config`: the config's `model` (`provider/model`), the model a session runs with
+     * when nobody picked one. Null when the config names none.
+     */
+    suspend fun getConfigModel(directory: String? = null): String? =
+        httpClient
+            .get()
+            .get("config") {
+                applyDirectory(directory)
+                applyCatalogTimeout()
+            }.body<JsonObject>()
+            .let { config -> (config["model"] as? JsonPrimitive)?.takeIf { it.isString }?.content }
 
     suspend fun listProvidersV2(directory: String? = null): List<V2ProviderInfoDto> =
         httpClient

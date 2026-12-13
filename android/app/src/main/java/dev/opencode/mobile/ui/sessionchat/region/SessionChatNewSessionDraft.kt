@@ -186,7 +186,7 @@ class SessionChatNewSessionDraft(
                 val picked =
                     SessionModelSelection(
                         providerId = selected.option.providerId,
-                        modelId = selected.option.modelId,
+                        modelId = selected.wireModelId,
                         variant = composerState.selectedVariant,
                         agentId = composerState.selectedMode,
                     )

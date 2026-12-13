@@ -3,6 +3,17 @@ import Foundation
 protocol AgentRepository: Sendable {
     func listSelectableAgents(directory: String?) async throws -> [SelectableAgent]
     func listMentionableAgents(directory: String?) async throws -> [MentionableAgent]
+    /// Every visible agent with its configured default model (Settings › Agents).
+    func listAgentModelDefaults(directory: String?) async throws -> [AgentModelDefault]
+    /// Saves the agent's default model to the server's global config; nil clears it (v2).
+    func setAgentModel(agentID: String, model: ModelReference?) async throws
+}
+
+extension AgentRepository {
+    func listAgentModelDefaults(directory _: String?) async throws -> [AgentModelDefault] { [] }
+    func setAgentModel(agentID _: String, model _: ModelReference?) async throws {
+        throw AgentError.transport("unsupported")
+    }
 }
 
 struct DefaultAgentRepository: AgentRepository, Sendable {
@@ -27,6 +38,27 @@ struct DefaultAgentRepository: AgentRepository, Sendable {
             }
             return try adapter.toSelectableAgents(await api.listAgents(directory: directory))
         } catch {
+            throw adapter.mapError(error)
+        }
+    }
+
+    func listAgentModelDefaults(directory: String?) async throws -> [AgentModelDefault] {
+        do {
+            if await activeConnectionManager?.currentProtocolOrProbe() == .v2 {
+                return try adapter.toAgentModelDefaults(await api.listAgentsV2(directory: directory))
+            }
+            return try adapter.toAgentModelDefaults(await api.listAgents(directory: directory))
+        } catch {
+            if error is CancellationError || Task.isCancelled { throw CancellationError() }
+            throw adapter.mapError(error)
+        }
+    }
+
+    func setAgentModel(agentID: String, model: ModelReference?) async throws {
+        do {
+            try await api.setAgentModelV2(agentID: agentID, model: model?.shortForm)
+        } catch {
+            if error is CancellationError || Task.isCancelled { throw CancellationError() }
             throw adapter.mapError(error)
         }
     }

@@ -4,6 +4,9 @@ package dev.opencode.mobile.ui.settings
 enum class SettingsDetail {
     Servers,
     Notifications,
+
+    /** Each agent's default model (#1278). */
+    Agents,
     Appearance,
     Language,
     DiagnosticLogs,

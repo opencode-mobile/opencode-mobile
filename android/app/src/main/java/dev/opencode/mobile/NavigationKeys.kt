@@ -23,6 +23,9 @@ import kotlinx.serialization.Serializable
     val profileId: String,
 ) : NavKey
 
+/** Settings › Agents (#1278). */
+@Serializable data object AgentsHome : NavKey
+
 @Serializable data object AppearanceHome : NavKey
 
 @Serializable data object LanguageHome : NavKey

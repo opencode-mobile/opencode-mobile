@@ -7,6 +7,8 @@ enum SettingsRootRow: Hashable {
     case servers
     /// Push notifications for every saved server (#1273).
     case notifications
+    /// The active server's agents and their default models (#1278).
+    case agents
     case appearance
     case language
     case home
@@ -35,7 +37,7 @@ enum SettingsRootLayout {
             sections.append(SettingsRootSection(header: nil, rows: [.pinnedDeveloperTools]))
         }
         sections += [
-            SettingsRootSection(header: "settings.section.server", rows: [.servers, .notifications]),
+            SettingsRootSection(header: "settings.section.server", rows: [.servers, .notifications, .agents]),
             SettingsRootSection(
                 header: "settings.section.app",
                 rows: [.appearance, .language, .home, .sessionChat, .privacySecurity]

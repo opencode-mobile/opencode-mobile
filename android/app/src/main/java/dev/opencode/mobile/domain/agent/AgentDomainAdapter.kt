@@ -13,6 +13,7 @@ class AgentDomainAdapter {
                 mode = dto.mode,
                 hidden = dto.hidden,
                 description = dto.description,
+                model = dto.modelRef(),
             )
         }
 
@@ -23,8 +24,15 @@ class AgentDomainAdapter {
                 mode = dto.mode,
                 hidden = dto.hidden,
                 description = dto.description,
+                model = dto.modelRef(),
             )
         }
+
+    fun toConfigurableAgents(dtos: List<AgentDto>): List<ConfigurableAgent> =
+        configurable(dtos.map { AgentFields(it.name, it.mode, it.hidden, it.description, it.modelRef()) })
+
+    fun toConfigurableAgentsFromV2(dtos: List<V2AgentDto>): List<ConfigurableAgent> =
+        configurable(dtos.map { AgentFields(it.id, it.mode, it.hidden, it.description, it.modelRef()) })
 
     fun toMentionableAgents(dtos: List<AgentDto>): List<MentionableAgent> =
         dtos.mapNotNull { dto ->
@@ -46,11 +54,35 @@ class AgentDomainAdapter {
             )
         }
 
+    private data class AgentFields(
+        val id: String,
+        val mode: String,
+        val hidden: Boolean?,
+        val description: String?,
+        val model: AgentModelRef?,
+    )
+
+    private fun configurable(agents: List<AgentFields>): List<ConfigurableAgent> =
+        agents
+            .filter { it.hidden != true }
+            .map { agent ->
+                val kind =
+                    if (agent.mode.equals("subagent", ignoreCase = true)) AgentKind.Subagent else AgentKind.Primary
+                ConfigurableAgent(
+                    id = agent.id,
+                    displayName = SelectableAgent.displayNameFor(agent.id),
+                    description = agent.description?.takeIf { it.isNotBlank() },
+                    kind = kind,
+                    model = agent.model,
+                )
+            }.sortedBy { it.kind.ordinal }
+
     private fun selectableAgent(
         id: String,
         mode: String,
         hidden: Boolean?,
         description: String?,
+        model: AgentModelRef?,
     ): SelectableAgent? {
         val normalized = mode.lowercase()
         if (normalized != "primary" && normalized != "all") return null
@@ -59,7 +91,22 @@ class AgentDomainAdapter {
             id = id,
             displayName = SelectableAgent.displayNameFor(id),
             description = description?.takeIf { it.isNotBlank() },
+            model = model,
         )
+    }
+
+    private fun AgentDto.modelRef(): AgentModelRef? {
+        val ref = model ?: return null
+        val providerId = ref.providerId?.takeIf { it.isNotBlank() } ?: return null
+        val modelId = ref.modelId?.takeIf { it.isNotBlank() } ?: return null
+        return AgentModelRef(providerId, modelId, variant?.takeIf { it.isNotBlank() })
+    }
+
+    private fun V2AgentDto.modelRef(): AgentModelRef? {
+        val ref = model ?: return null
+        val providerId = ref.providerId?.takeIf { it.isNotBlank() } ?: return null
+        val modelId = ref.id?.takeIf { it.isNotBlank() } ?: return null
+        return AgentModelRef(providerId, modelId, ref.variant?.takeIf { it.isNotBlank() })
     }
 
     fun mapError(throwable: Throwable): AgentError =

@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
@@ -297,6 +299,20 @@ private fun ActionSheetEntries(
         title = "Create new session",
         startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Add),
         isNew = isNew,
+        onClick = onDismiss,
+    )
+    // A model row: tags, a detail line, and a favorite star with its own tap (#1278).
+    var starred by remember { mutableStateOf(true) }
+    OpenCodeBottomSheetEntry(
+        title = "Claude Sonnet",
+        subtitle = "Anthropic · 200K context · $3 / $15 per 1M tokens",
+        tags = listOf("Latest"),
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Favorite(
+                starred = starred,
+                contentDescription = if (starred) "Remove Claude Sonnet from favorites" else "Add Claude Sonnet to favorites",
+                onClick = { starred = !starred },
+            ),
         onClick = onDismiss,
     )
     if (itemCount >= 4) {

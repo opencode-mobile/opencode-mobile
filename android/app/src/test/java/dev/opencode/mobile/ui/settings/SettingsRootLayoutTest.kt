@@ -12,6 +12,7 @@ class SettingsRootLayoutTest {
             listOf(
                 SettingsRootRow.Servers,
                 SettingsRootRow.Notifications,
+                SettingsRootRow.Agents,
                 SettingsRootRow.Appearance,
                 SettingsRootRow.Language,
                 SettingsRootRow.Home,

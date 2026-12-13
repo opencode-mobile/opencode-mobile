@@ -54,6 +54,9 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
     /// `session.created` / `session.updated` carry the whole session as REST returns it (v1
     /// `info`), so a list can upsert the row without a read. v2 events carry partial changes.
     public var sessionEventsCarrySession: Bool = false
+    /// An agent's default model can be saved to the server config (v2 releases whose contract
+    /// declares `agents.<id>.model` on `PATCH /api/experimental/config`). v1 shows it read-only.
+    public var supportsAgentModelConfig: Bool = false
 
     public static func forProtocol(_ serverProtocol: ServerProtocol, v2Features: V2ServerFeatures = V2ServerFeatures()) -> ServerCapabilities {
         switch serverProtocol {
@@ -80,7 +83,8 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
                 recordsTimelineChangeNotices: true,
                 supportsAgentShells: v2Features.agentShells,
                 supportsArchivedSessions: v2Features.sessionArchive,
-                statusesAreConnectionWide: true
+                statusesAreConnectionWide: true,
+                supportsAgentModelConfig: v2Features.agentModelConfig
             )
         }
     }
@@ -98,7 +102,8 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
         supportsAgentShells: Bool = false,
         supportsArchivedSessions: Bool = false,
         statusesAreConnectionWide: Bool = false,
-        sessionEventsCarrySession: Bool = false
+        sessionEventsCarrySession: Bool = false,
+        supportsAgentModelConfig: Bool = false
     ) {
         self.supportsSessionMessageDiff = supportsSessionMessageDiff
         self.supportsSessionArchive = supportsSessionArchive
@@ -113,5 +118,6 @@ public nonisolated struct ServerCapabilities: Sendable, Equatable {
         self.supportsArchivedSessions = supportsArchivedSessions
         self.statusesAreConnectionWide = statusesAreConnectionWide
         self.sessionEventsCarrySession = sessionEventsCarrySession
+        self.supportsAgentModelConfig = supportsAgentModelConfig
     }
 }

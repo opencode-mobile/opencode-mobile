@@ -1,28 +1,53 @@
 package dev.opencode.mobile.ui.sessionchat.view
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.SelectableAgent
+import dev.opencode.mobile.domain.model.ModelBadges
+import dev.opencode.mobile.domain.model.ModelPickerContent
+import dev.opencode.mobile.domain.model.ModelPreferences
 import dev.opencode.mobile.domain.model.ModelSelection
-import dev.opencode.mobile.domain.model.ModelSelectionCatalog
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.ModelSelectionProvider
+import dev.opencode.mobile.domain.model.ModelVisibilitySource
+import dev.opencode.mobile.domain.model.ProviderVisibilityAction
+import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
+import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
+import dev.opencode.mobile.ui.components.OpenCodeButton
+import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
+import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
+import dev.opencode.mobile.ui.components.OpenCodeFilterTab
+import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
+import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
+import dev.opencode.mobile.ui.components.OpenCodeListItem
+import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
@@ -37,7 +62,9 @@ internal enum class ComposerPickerKind(
 ) {
     Model(R.string.session_chat_sheet_picker_model),
     Mode(R.string.session_chat_sheet_picker_agent_mode),
-    Variant(R.string.session_chat_sheet_picker_variant),
+
+    /** Model options: reasoning effort, and a Fast switch for models with a fast speed. */
+    Variant(R.string.session_chat_sheet_picker_model_options),
     ;
 
     val productScreenId: String
@@ -57,66 +84,121 @@ internal enum class ComposerPickerKind(
             }
 }
 
+/** The model sheet's two top-level segments (#1278). */
+internal enum class ModelPickerTab {
+    Favorites,
+    Providers,
+}
+
+/** Where the model sheet is: its segment, a provider drilled into, or Manage models. */
+internal data class ModelPickerLocation(
+    val tab: ModelPickerTab = ModelPickerTab.Providers,
+    val providerId: String? = null,
+    val managing: Boolean = false,
+) {
+    companion object {
+        /** Favorites when a starred model is visible; otherwise the Providers list, not drilled in. */
+        fun opening(content: ModelPickerContent): ModelPickerLocation =
+            ModelPickerLocation(tab = if (content.opensOnFavorites) ModelPickerTab.Favorites else ModelPickerTab.Providers)
+    }
+}
+
+internal object ModelPickerTags {
+    const val TABS = "modelPickerTabs"
+    const val MANAGE = "modelPickerManage"
+    const val FAST_SWITCH = "modelOptionsFast"
+    const val DONE = "modelOptionsDone"
+}
+
 @Composable
 internal fun SessionChatPickerSheet(
     activePicker: ComposerPickerKind?,
-    activeModelProviderId: String?,
+    modelLocation: ModelPickerLocation,
     modelFilterText: String,
     modelOptions: List<ModelSelectionOption>,
-    selectedModel: ModelSelectionOption?,
+    modelPreferences: ModelPreferences,
+    selectedModel: ModelSelection?,
     selectedMode: String,
     selectableAgents: List<SelectableAgent>,
     selectedVariant: String?,
     variantOptions: List<String>,
     onDismiss: () -> Unit,
-    onActiveModelProviderIdChange: (String?) -> Unit,
+    onModelLocationChange: (ModelPickerLocation) -> Unit,
     onModelFilterTextChange: (String) -> Unit,
     onSelectModel: (ModelSelectionOption) -> Unit,
+    onToggleFavorite: (ModelSelectionOption) -> Unit,
+    onSetModelVisible: (ModelSelectionOption, Boolean) -> Unit,
+    onSetProviderVisibility: (String, ProviderVisibilityAction) -> Unit,
     onSelectMode: (String) -> Unit,
-    onSelectVariant: (String) -> Unit,
+    onApplyModelOptions: (variant: String, fast: Boolean) -> Unit,
 ) {
-    val modelCatalog =
-        remember(modelOptions) {
-            ModelSelectionCatalog(options = modelOptions, serverDefault = null)
+    val content =
+        remember(modelOptions, modelPreferences, selectedModel?.option) {
+            ModelPickerContent.build(modelOptions, modelPreferences, selectedModel?.option)
         }
-    val activeModelProvider = modelCatalog.providers.firstOrNull { it.id == activeModelProviderId }
+    val isModel = activePicker == ComposerPickerKind.Model
+    val activeProvider =
+        modelLocation.providerId
+            ?.takeIf { isModel && !modelLocation.managing }
+            ?.let { id -> content.providers.firstOrNull { it.id == id } }
     // Provider labels come from the server and stay verbatim.
-    val modelSheetTitle =
-        if (activePicker == ComposerPickerKind.Model) {
-            activeModelProvider?.label ?: stringResource(ComposerPickerKind.Model.sheetTitle)
-        } else {
-            activePicker?.let { stringResource(it.sheetTitle) }.orEmpty()
+    val sheetTitle =
+        when {
+            isModel && modelLocation.managing -> stringResource(R.string.session_chat_model_picker_manage)
+            isModel -> activeProvider?.label ?: stringResource(ComposerPickerKind.Model.sheetTitle)
+            else -> activePicker?.let { stringResource(it.sheetTitle) }.orEmpty()
         }
     val showsModelFilter =
-        activePicker == ComposerPickerKind.Model &&
-            activeModelProvider != null &&
-            activeModelProvider.models.size > SessionChatViewModel.ModelFilterThreshold
-    val modelHeaderLeadingAction =
-        if (activePicker == ComposerPickerKind.Model && activeModelProvider != null) {
-            OpenCodeBottomSheetHeaderAction(
-                imageVector = OpenCodeIcons.ArrowBack,
-                contentDescription = stringResource(R.string.session_chat_sheet_picker_back_to_providers),
-                onClick = {
-                    ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.SESSION_MODEL_PICKER,
-                        actionId = ProductAnalytics.Action.MODEL_PICKER_BACK_TO_PROVIDERS,
-                    )
-                    onActiveModelProviderIdChange(null)
-                    onModelFilterTextChange("")
-                },
+        isModel &&
+            (
+                modelLocation.managing ||
+                    (activeProvider != null && activeProvider.models.size > SessionChatViewModel.ModelFilterThreshold)
             )
-        } else {
-            null
+    val showsTabs = isModel && !modelLocation.managing && activeProvider == null
+    val headerLeadingAction =
+        when {
+            isModel && modelLocation.managing ->
+                OpenCodeBottomSheetHeaderAction(
+                    imageVector = OpenCodeIcons.ArrowBack,
+                    contentDescription = stringResource(R.string.session_chat_sheet_picker_back_to_providers),
+                    onClick = {
+                        onModelLocationChange(modelLocation.copy(managing = false, providerId = null))
+                        onModelFilterTextChange("")
+                    },
+                )
+            isModel && activeProvider != null ->
+                OpenCodeBottomSheetHeaderAction(
+                    imageVector = OpenCodeIcons.ArrowBack,
+                    contentDescription = stringResource(R.string.session_chat_sheet_picker_back_to_providers),
+                    onClick = {
+                        ProductAnalytics.logUserAction(
+                            screenId = ProductAnalytics.Screen.SESSION_MODEL_PICKER,
+                            actionId = ProductAnalytics.Action.MODEL_PICKER_BACK_TO_PROVIDERS,
+                        )
+                        onModelLocationChange(modelLocation.copy(tab = ModelPickerTab.Providers, providerId = null))
+                        onModelFilterTextChange("")
+                    },
+                )
+            else -> null
         }
     // Center the selected model when its provider list opens, unless the filter hides it.
     val modelPickerScrollTarget =
-        selectedModel?.takeIf { selected ->
-            activePicker == ComposerPickerKind.Model &&
-                activeModelProvider?.models?.any { it == selected && it.matchesFilter(modelFilterText) } == true
+        selectedModel?.option?.takeIf { selected ->
+            isModel && activeProvider?.models?.any { it == selected && it.matchesFilter(modelFilterText) } == true
         }
     // Filtering fires per keystroke and the query is user text: report engagement
     // once per provider list, never the query itself.
-    var filterEditReported by remember(activePicker, activeModelProviderId) { mutableStateOf(false) }
+    var filterEditReported by remember(activePicker, modelLocation) { mutableStateOf(false) }
+
+    // Model options are applied together on Done; the sheet starts from the session's choice.
+    var stagedVariant by remember { mutableStateOf(ModelSelection.DefaultVariantLabel) }
+    var stagedFast by remember { mutableStateOf(false) }
+    LaunchedEffect(activePicker) {
+        if (activePicker == ComposerPickerKind.Variant) {
+            stagedVariant = selectedVariant ?: ModelSelection.DefaultVariantLabel
+            stagedFast = selectedModel?.speed?.faster == true
+        }
+    }
 
     ProductPresentedScreenViewEffect(
         screenId = ProductAnalytics.Screen.SESSION_MODEL_PICKER,
@@ -136,7 +218,7 @@ internal fun SessionChatPickerSheet(
 
     OpenCodeBottomSheet(
         visible = activePicker != null,
-        title = modelSheetTitle,
+        title = sheetTitle,
         onDismissRequest = {
             activePicker?.let { picker ->
                 ProductAnalytics.logUserAction(
@@ -146,12 +228,47 @@ internal fun SessionChatPickerSheet(
             }
             onDismiss()
         },
-        headerLeadingAction = modelHeaderLeadingAction,
-        scrollTargetKey = modelPickerScrollTarget,
+        headerLeadingAction = headerLeadingAction,
+        scrollTargetKey = modelPickerScrollTarget ?: modelLocation.takeIf { isModel },
         // The model filter is a long list typed into: fixed height with the keyboard kept.
-        height = if (showsModelFilter) OpenCodeBottomSheetHeight.Half else OpenCodeBottomSheetHeight.FitContent,
+        height =
+            when {
+                // Effort levels, the Fast switch and Done all show at once: Fast must not hide
+                // below the fold on a short phone.
+                activePicker == ComposerPickerKind.Variant -> OpenCodeBottomSheetHeight.FitAllContent
+                showsModelFilter || (isModel && modelOptions.size > SessionChatViewModel.ModelFilterThreshold) ->
+                    OpenCodeBottomSheetHeight.Half
+                else -> OpenCodeBottomSheetHeight.FitContent
+            },
         keyboard = if (showsModelFilter) OpenCodeBottomSheetKeyboard.Keep else OpenCodeBottomSheetKeyboard.Dismiss,
         pinnedTop = {
+            if (showsTabs) {
+                OpenCodeFilterTabs(
+                    tabs =
+                        listOf(
+                            OpenCodeFilterTab(
+                                id = ModelPickerTab.Favorites.name,
+                                title = stringResource(R.string.session_chat_model_picker_tab_favorites),
+                            ),
+                            OpenCodeFilterTab(
+                                id = ModelPickerTab.Providers.name,
+                                title = stringResource(R.string.session_chat_model_picker_tab_providers),
+                            ),
+                        ),
+                    selectedTabId = modelLocation.tab.name,
+                    onTabSelected = { id ->
+                        onModelLocationChange(ModelPickerLocation(tab = ModelPickerTab.valueOf(id)))
+                    },
+                    style = OpenCodeFilterTabsStyle.Segmented,
+                    // Free-form pinned content takes the sheet's content inset (narrow phones put
+                    // the track against the card edge otherwise).
+                    modifier =
+                        Modifier
+                            .openCodeBottomSheetContentInset()
+                            .padding(bottom = 8.dp)
+                            .testTag(ModelPickerTags.TABS),
+                )
+            }
             if (showsModelFilter) {
                 ModelPickerFilterField(
                     value = modelFilterText,
@@ -168,24 +285,69 @@ internal fun SessionChatPickerSheet(
                 )
             }
         },
+        pinnedBottom =
+            if (activePicker == ComposerPickerKind.Variant) {
+                {
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.common_done)),
+                        onClick = { onApplyModelOptions(stagedVariant, stagedFast) },
+                        modifier = Modifier.testTag(ModelPickerTags.DONE),
+                    )
+                }
+            } else {
+                null
+            },
     ) {
         when (activePicker) {
             ComposerPickerKind.Model ->
-                ModelPickerSheetContent(
-                    providers = modelCatalog.providers,
-                    activeProvider = activeModelProvider,
-                    selectedModel = selectedModel,
-                    filterText = modelFilterText,
-                    onSelectProvider = { provider ->
-                        ProductAnalytics.logUserAction(
-                            screenId = ProductAnalytics.Screen.SESSION_MODEL_PICKER,
-                            actionId = ProductAnalytics.Action.MODEL_PICKER_SELECT_PROVIDER,
+                when {
+                    modelLocation.managing ->
+                        ManageModelsContent(
+                            providers = content.allProviders,
+                            preferences = modelPreferences,
+                            filterText = modelFilterText,
+                            onSetModelVisible = onSetModelVisible,
+                            onSetProviderVisibility = onSetProviderVisibility,
                         )
-                        onActiveModelProviderIdChange(provider.id)
-                        onModelFilterTextChange("")
-                    },
-                    onSelectModel = onSelectModel,
-                )
+                    activeProvider != null ->
+                        ProviderModelsContent(
+                            provider = activeProvider,
+                            preferences = modelPreferences,
+                            selectedModel = selectedModel?.option,
+                            filterText = modelFilterText,
+                            onSelectModel = onSelectModel,
+                            onToggleFavorite = onToggleFavorite,
+                        )
+                    modelLocation.tab == ModelPickerTab.Favorites ->
+                        FavoritesContent(
+                            content = content,
+                            preferences = modelPreferences,
+                            selectedModel = selectedModel?.option,
+                            onSelectModel = onSelectModel,
+                            onToggleFavorite = onToggleFavorite,
+                            onManage = {
+                                onModelLocationChange(modelLocation.copy(managing = true))
+                                onModelFilterTextChange("")
+                            },
+                        )
+                    else ->
+                        ProvidersContent(
+                            providers = content.providers,
+                            selectedModel = selectedModel?.option,
+                            onSelectProvider = { provider ->
+                                ProductAnalytics.logUserAction(
+                                    screenId = ProductAnalytics.Screen.SESSION_MODEL_PICKER,
+                                    actionId = ProductAnalytics.Action.MODEL_PICKER_SELECT_PROVIDER,
+                                )
+                                onModelLocationChange(modelLocation.copy(tab = ModelPickerTab.Providers, providerId = provider.id))
+                                onModelFilterTextChange("")
+                            },
+                            onManage = {
+                                onModelLocationChange(modelLocation.copy(managing = true))
+                                onModelFilterTextChange("")
+                            },
+                        )
+                }
             ComposerPickerKind.Mode ->
                 selectableAgents.forEach { agent ->
                     OpenCodeBottomSheetEntry(
@@ -195,58 +357,299 @@ internal fun SessionChatPickerSheet(
                     )
                 }
             ComposerPickerKind.Variant ->
-                variantOptions.forEach { variant ->
-                    OpenCodeBottomSheetEntry(
-                        title = SessionChatVariantText.label(variant).resolve(),
-                        selected =
-                            variant.equals(
-                                selectedVariant ?: ModelSelection.DefaultVariantLabel,
-                                ignoreCase = true,
-                            ),
-                        onClick = { onSelectVariant(variant) },
-                    )
-                }
+                ModelOptionsContent(
+                    selectedModel = selectedModel,
+                    variantOptions = variantOptions,
+                    stagedVariant = stagedVariant,
+                    stagedFast = stagedFast,
+                    onVariantChange = { stagedVariant = it },
+                    onFastChange = { stagedFast = it },
+                )
             null -> Unit
         }
     }
 }
 
 @Composable
-private fun ModelPickerSheetContent(
-    providers: List<ModelSelectionProvider>,
-    activeProvider: ModelSelectionProvider?,
+private fun FavoritesContent(
+    content: ModelPickerContent,
+    preferences: ModelPreferences,
     selectedModel: ModelSelectionOption?,
-    filterText: String,
-    onSelectProvider: (ModelSelectionProvider) -> Unit,
     onSelectModel: (ModelSelectionOption) -> Unit,
+    onToggleFavorite: (ModelSelectionOption) -> Unit,
+    onManage: () -> Unit,
 ) {
-    if (activeProvider == null) {
-        providers.forEach { provider ->
-            OpenCodeBottomSheetEntry(
-                title = provider.label,
-                selected = provider.id == selectedModel?.providerId,
-                onClick = { onSelectProvider(provider) },
-            )
-        }
+    content.current?.let { current ->
+        OpenCodeSectionHeader(title = stringResource(R.string.session_chat_model_picker_section_current))
+        ModelRow(
+            model = current,
+            preferences = preferences,
+            selected = current == selectedModel,
+            showProvider = true,
+            onSelectModel = onSelectModel,
+            onToggleFavorite = onToggleFavorite,
+        )
+    }
+    if (content.favorites.isEmpty()) {
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.session_chat_model_picker_favorites_empty),
+            enabled = false,
+            startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Star),
+            onClick = {},
+        )
     } else {
-        val filteredModels = activeProvider.models.filter { it.matchesFilter(filterText) }
-        if (filteredModels.isEmpty()) {
-            OpenCodeBottomSheetEntry(
-                title = stringResource(R.string.session_chat_sheet_picker_no_models_match),
-                enabled = false,
-                onClick = {},
+        if (content.current != null) {
+            OpenCodeSectionHeader(title = stringResource(R.string.session_chat_model_picker_section_favorites))
+        }
+        content.favorites.forEach { model ->
+            ModelRow(
+                model = model,
+                preferences = preferences,
+                selected = model == selectedModel,
+                showProvider = true,
+                onSelectModel = onSelectModel,
+                onToggleFavorite = onToggleFavorite,
             )
-        } else {
-            filteredModels.forEach { model ->
-                OpenCodeBottomSheetEntry(
-                    title = model.modelLabel,
-                    selected = model == selectedModel,
-                    onClick = { onSelectModel(model) },
-                    modifier = Modifier.openCodeBottomSheetScrollTarget(model),
-                )
-            }
         }
     }
+    ManageModelsEntry(onManage)
+}
+
+@Composable
+private fun ProvidersContent(
+    providers: List<ModelSelectionProvider>,
+    selectedModel: ModelSelectionOption?,
+    onSelectProvider: (ModelSelectionProvider) -> Unit,
+    onManage: () -> Unit,
+) {
+    if (providers.isEmpty()) {
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.session_chat_model_picker_all_hidden),
+            enabled = false,
+            onClick = {},
+        )
+    }
+    providers.forEach { provider ->
+        OpenCodeBottomSheetEntry(
+            title = provider.label,
+            selected = provider.id == selectedModel?.providerId,
+            onClick = { onSelectProvider(provider) },
+        )
+    }
+    // Reachable even when every model is hidden.
+    ManageModelsEntry(onManage)
+}
+
+@Composable
+private fun ProviderModelsContent(
+    provider: ModelSelectionProvider,
+    preferences: ModelPreferences,
+    selectedModel: ModelSelectionOption?,
+    filterText: String,
+    onSelectModel: (ModelSelectionOption) -> Unit,
+    onToggleFavorite: (ModelSelectionOption) -> Unit,
+) {
+    val filteredModels = provider.models.filter { it.matchesFilter(filterText) }
+    if (filteredModels.isEmpty()) {
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.session_chat_sheet_picker_no_models_match),
+            enabled = false,
+            onClick = {},
+        )
+    } else {
+        filteredModels.forEach { model ->
+            ModelRow(
+                model = model,
+                preferences = preferences,
+                selected = model == selectedModel,
+                showProvider = false,
+                onSelectModel = onSelectModel,
+                onToggleFavorite = onToggleFavorite,
+                modifier = Modifier.openCodeBottomSheetScrollTarget(model),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ManageModelsEntry(onManage: () -> Unit) {
+    OpenCodeBottomSheetEntry(
+        title = stringResource(R.string.session_chat_model_picker_manage),
+        startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.EyeOff),
+        endDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.ChevronRight),
+        onClick = onManage,
+        modifier = Modifier.testTag(ModelPickerTags.MANAGE),
+    )
+}
+
+/** One model with its badges and a favorite star. */
+@Composable
+private fun ModelRow(
+    model: ModelSelectionOption,
+    preferences: ModelPreferences,
+    selected: Boolean,
+    showProvider: Boolean,
+    onSelectModel: (ModelSelectionOption) -> Unit,
+    onToggleFavorite: (ModelSelectionOption) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val starred = preferences.isFavorite(model)
+    OpenCodeBottomSheetEntry(
+        title = model.modelLabel,
+        subtitle = modelDetail(model, showProvider),
+        tags = modelTags(model),
+        selected = selected,
+        onClick = { onSelectModel(model) },
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Favorite(
+                starred = starred,
+                contentDescription =
+                    stringResource(
+                        if (starred) {
+                            R.string.session_chat_model_picker_favorite_remove
+                        } else {
+                            R.string.session_chat_model_picker_favorite_add
+                        },
+                        model.modelLabel,
+                    ),
+                onClick = { onToggleFavorite(model) },
+            ),
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun modelTags(model: ModelSelectionOption): List<String> =
+    listOfNotNull(
+        stringResource(R.string.session_chat_model_badge_free).takeIf { model.isFree },
+        stringResource(R.string.session_chat_model_badge_latest).takeIf { model.isLatest },
+    )
+
+/** Provider (where the list mixes them), context size and price; parts the server lacks are left out. */
+@Composable
+private fun modelDetail(
+    model: ModelSelectionOption,
+    showProvider: Boolean,
+): String? {
+    val context = ModelBadges.context(model)?.let { stringResource(R.string.session_chat_model_badge_context, it) }
+    val price = ModelBadges.price(model)?.let { (input, output) -> stringResource(R.string.session_chat_model_badge_price, input, output) }
+    return listOfNotNull(model.providerLabel.takeIf { showProvider }, context, price)
+        .joinToString(" · ")
+        .ifEmpty { null }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ManageModelsContent(
+    providers: List<ModelSelectionProvider>,
+    preferences: ModelPreferences,
+    filterText: String,
+    onSetModelVisible: (ModelSelectionOption, Boolean) -> Unit,
+    onSetProviderVisibility: (String, ProviderVisibilityAction) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.session_chat_manage_models_intro),
+        style = MaterialTheme.typography.bodySmall,
+        color = openCodeColor("text-weak"),
+        modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 4.dp),
+    )
+    var anyMatch = false
+    providers.forEach { provider ->
+        val models = provider.models.filter { it.matchesFilter(filterText) }
+        if (models.isEmpty()) return@forEach
+        anyMatch = true
+        OpenCodeSectionHeader(title = provider.label)
+        if (filterText.isBlank()) {
+            // Wraps rather than clipping a label at large text sizes on narrow phones.
+            FlowRow(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .openCodeBottomSheetContentInset()
+                        .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ProviderVisibilityAction.entries.forEach { action ->
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.CompactText(stringResource(action.labelRes)),
+                        contrast = OpenCodeButtonContrast.Low,
+                        onClick = { onSetProviderVisibility(provider.id, action) },
+                    )
+                }
+            }
+        }
+        models.forEach { model ->
+            val visible = preferences.isVisible(model)
+            OpenCodeListItem(
+                title = model.modelLabel,
+                subtitle = stringResource(ModelVisibilitySource.of(model, preferences).labelRes),
+                // Long model names stay whole on narrow phones.
+                textFlow = OpenCodeListItemTextFlow.Wrapped,
+                accessory = OpenCodeListItemAccessory.Toggle(checked = visible, onCheckedChange = { onSetModelVisible(model, it) }),
+            )
+        }
+    }
+    if (!anyMatch) {
+        OpenCodeBottomSheetEntry(
+            title = stringResource(R.string.session_chat_sheet_picker_no_models_match),
+            enabled = false,
+            onClick = {},
+        )
+    }
+}
+
+private val ProviderVisibilityAction.labelRes: Int
+    get() =
+        when (this) {
+            ProviderVisibilityAction.ShowAll -> R.string.session_chat_manage_models_show_all
+            ProviderVisibilityAction.HideAll -> R.string.session_chat_manage_models_hide_all
+            ProviderVisibilityAction.Reset -> R.string.session_chat_manage_models_reset
+        }
+
+private val ModelVisibilitySource.labelRes: Int
+    get() =
+        when (this) {
+            ModelVisibilitySource.AutomaticShown -> R.string.session_chat_manage_models_auto_shown
+            ModelVisibilitySource.AutomaticHidden -> R.string.session_chat_manage_models_auto_hidden
+            ModelVisibilitySource.ShownByUser -> R.string.session_chat_manage_models_shown_by_you
+            ModelVisibilitySource.HiddenByUser -> R.string.session_chat_manage_models_hidden_by_you
+        }
+
+/** Reasoning effort, then a Fast switch with a cost hint for a model that has a fast speed. */
+@Composable
+private fun ModelOptionsContent(
+    selectedModel: ModelSelection?,
+    variantOptions: List<String>,
+    stagedVariant: String,
+    stagedFast: Boolean,
+    onVariantChange: (String) -> Unit,
+    onFastChange: (Boolean) -> Unit,
+) {
+    val option = selectedModel?.option
+    if (option?.supportsVariants == true) {
+        OpenCodeSectionHeader(title = stringResource(R.string.session_chat_model_options_effort))
+        variantOptions.forEach { variant ->
+            OpenCodeBottomSheetEntry(
+                title = SessionChatVariantText.label(variant).resolve(),
+                selected = variant.equals(stagedVariant, ignoreCase = true),
+                onClick = { onVariantChange(variant) },
+            )
+        }
+    }
+    val fast = option?.fastSpeed ?: return
+    val factor = ModelBadges.speedPriceFactor(option, fast)
+    OpenCodeListItem(
+        title = stringResource(R.string.session_chat_model_options_fast),
+        subtitle =
+            factor
+                ?.let { stringResource(R.string.session_chat_model_options_fast_cost_factor, ModelBadges.factorLabel(it)) }
+                ?: stringResource(R.string.session_chat_model_options_fast_cost_more),
+        // The cost hint is the reason to choose: keep it whole at large text sizes.
+        textFlow = OpenCodeListItemTextFlow.Wrapped,
+        accessory = OpenCodeListItemAccessory.Toggle(checked = stagedFast, onCheckedChange = onFastChange),
+        modifier = Modifier.padding(top = 8.dp).testTag(ModelPickerTags.FAST_SWITCH),
+    )
 }
 
 @Composable

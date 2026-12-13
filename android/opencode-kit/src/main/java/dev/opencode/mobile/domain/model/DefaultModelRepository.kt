@@ -46,7 +46,21 @@ class DefaultModelRepository
                     adapter.toCatalog(providers.await(), models.await(), defaultModel.await())
                 }
             } else {
-                adapter.toCatalog(api.listProviders(directory))
+                coroutineScope {
+                    val providers = async { api.listProviders(directory) }
+                    val configModel =
+                        async {
+                            try {
+                                api.getConfigModel(directory)
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (_: Exception) {
+                                // The config's model is optional; the provider defaults stand in.
+                                null
+                            }
+                        }
+                    adapter.toCatalog(providers.await(), configModel.await())
+                }
             }
 
         /** A stalled request (dropped mobile link, busy server) gets one fresh attempt. */

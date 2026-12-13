@@ -23,6 +23,12 @@ public nonisolated struct ModelsAPIClient: Sendable {
         try await get(path: "config/providers", directory: directory)
     }
 
+    /// v1 `GET /config`, read for its `model` only.
+    public func getConfigModel(directory: String? = nil) async throws -> String? {
+        let config: V1ConfigModelDTO = try await get(path: "config", directory: directory)
+        return config.model
+    }
+
     public func listProvidersV2(directory: String? = nil) async throws -> [V2ProviderInfoDTO] {
         let envelope: APIListEnvelope<V2ProviderInfoDTO> = try await get(
             path: "api/provider",
@@ -82,5 +88,23 @@ public nonisolated struct ModelsAPIClient: Sendable {
             throw ModelsAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8))
         }
         return try decoder.decode(T.self, from: data)
+    }
+}
+
+/// The part of v1 `GET /config` the model picker reads.
+public nonisolated struct V1ConfigModelDTO: Decodable, Sendable {
+    public let model: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case model
+    }
+
+    public init(model: String?) {
+        self.model = model
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        model = try? container.decodeIfPresent(String.self, forKey: .model)
     }
 }

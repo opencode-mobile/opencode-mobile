@@ -33,6 +33,25 @@ enum BottomSheetEntryDecorator {
     case icon(OpenCodeIcon)
     /// Small skeleton illustration thumbnail, for pickers whose options are easier to see than read.
     case illustration(OpenCodeSkeletonIllustrationTopic)
+    /// A switch showing an on/off option; tapping the row flips it. End slot only.
+    case toggle(isOn: Bool)
+}
+
+/// A short label after an entry's title, such as "Free" or "Latest".
+struct OpenCodeBottomSheetEntryTag: Hashable {
+    let title: OpenCodeText
+    var tone: OpenCodeTagTone = .neutral
+}
+
+/// A second, independent action at the end of an entry, such as starring a model. It is its
+/// own button beside the row, so tapping it never triggers the row.
+struct OpenCodeBottomSheetEntryToggleAction {
+    let icon: OpenCodeIcon
+    let isOn: Bool
+    /// Names the action ("Favorite"); the on state reads as selected.
+    let accessibilityLabel: OpenCodeText
+    var accessibilityIdentifier: String? = nil
+    let action: () -> Void
 }
 
 /// How a bottom sheet's title reads.
@@ -1386,6 +1405,9 @@ struct OpenCodeBottomSheetEntry: View {
     let tag: OpenCodeText?
     /// Shows a small accent "New" tag after the title (and after `tag`).
     let isNew: Bool
+    /// More short labels after the title, each with its tone.
+    let tags: [OpenCodeBottomSheetEntryTag]
+    let toggleAction: OpenCodeBottomSheetEntryToggleAction?
     let action: () -> Void
 
     init(
@@ -1398,12 +1420,16 @@ struct OpenCodeBottomSheetEntry: View {
         selected: Bool = false,
         tag: OpenCodeText? = nil,
         isNew: Bool = false,
+        tags: [OpenCodeBottomSheetEntryTag] = [],
+        toggleAction: OpenCodeBottomSheetEntryToggleAction? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.subtitle = subtitle
         self.tag = tag
         self.isNew = isNew
+        self.tags = tags
+        self.toggleAction = toggleAction
         self.enabled = enabled
         self.destructive = destructive
         self.startDecorator = startDecorator
@@ -1424,6 +1450,27 @@ struct OpenCodeBottomSheetEntry: View {
     }
 
     var body: some View {
+        if let toggleAction {
+            HStack(spacing: 0) {
+                row
+                OpenCodeBottomSheetEntryToggleButton(toggle: toggleAction, enabled: enabled)
+            }
+        } else {
+            row
+        }
+    }
+
+    private var isToggleRow: Bool {
+        if case .toggle = endDecorator { return true }
+        return false
+    }
+
+    private var isToggleOn: Bool {
+        if case let .toggle(isOn) = endDecorator { return isOn }
+        return false
+    }
+
+    private var row: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 BottomSheetEntryDecoration(
@@ -1441,6 +1488,9 @@ struct OpenCodeBottomSheetEntry: View {
                             .multilineTextAlignment(.leading)
                         if let tag, !tag.isEmpty {
                             OpenCodeTag(tag, size: .small)
+                        }
+                        ForEach(tags, id: \.self) { tag in
+                            OpenCodeTag(tag.title, size: .small, tone: tag.tone)
                         }
                         if isNew {
                             OpenCodeTag("common.new", size: .small, tone: .accent)
@@ -1471,7 +1521,30 @@ struct OpenCodeBottomSheetEntry: View {
         .buttonStyle(OpenCodeBottomSheetEntryPressStyle(enabled: enabled))
         .disabled(!enabled)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAddTraits(isToggleRow ? .isToggle : [])
+        .accessibilityAddTraits(isToggleOn ? .isSelected : [])
         .openCodeKeyboardFocusable(.insetRoundedRectangle(cornerRadius: OpenCodeRadius.small), enabled: enabled, activate: action)
+    }
+}
+
+/// The end-of-row toggle button of an entry: the icon at full strength while on.
+private struct OpenCodeBottomSheetEntryToggleButton: View {
+    let toggle: OpenCodeBottomSheetEntryToggleAction
+    let enabled: Bool
+
+    var body: some View {
+        Button(action: toggle.action) {
+            OpenCodeIconImage(icon: toggle.icon, size: bottomSheetEntryIconSize)
+                .foregroundStyle(toggle.isOn ? OpenCodeColors.textInteractiveBase : OpenCodeColors.textWeaker)
+                .frame(width: bottomSheetEntryMinHeight, height: bottomSheetEntryMinHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(Text(openCode: toggle.accessibilityLabel))
+        .accessibilityAddTraits(toggle.isOn ? .isSelected : [])
+        .accessibilityIdentifier(toggle.accessibilityIdentifier ?? "")
+        .padding(.trailing, bottomSheetEntryHorizontalPadding - 12)
     }
 }
 
@@ -1855,6 +1928,13 @@ private struct BottomSheetEntryDecoration: View {
                         .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
                 }
                 .opacity(enabled ? 1 : 0.5)
+                .accessibilityHidden(true)
+        case let .toggle(isOn):
+            // The row is the control: the switch only shows the state.
+            Toggle(isOn: .constant(isOn)) { EmptyView() }
+                .labelsHidden()
+                .tint(OpenCodeColors.interactive)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
     }

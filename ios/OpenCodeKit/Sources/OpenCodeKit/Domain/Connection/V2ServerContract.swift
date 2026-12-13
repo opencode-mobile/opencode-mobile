@@ -7,6 +7,9 @@ public nonisolated struct V2ServerFeatures: Equatable, Sendable {
     public var sessionGenerate = false
     /// `GET /api/shell`: agent-run shells can be listed, followed and stopped (#907).
     public var agentShells = false
+    /// `PATCH /api/experimental/config` takes `agents.<id>.model`: an agent's default model can
+    /// be set from the app.
+    public var agentModelConfig = false
     /// `POST /api/experimental/fs/write` matches the shape the upload sends (#644). The flag only
     /// turns on together with `uploadDirectory`, the server's `paths.tmp` from `/api/info`.
     public var streamedUploadRoute = false
@@ -23,6 +26,7 @@ public nonisolated struct V2ServerFeatures: Equatable, Sendable {
         sessionTurnDiff: Bool = false,
         sessionGenerate: Bool = false,
         agentShells: Bool = false,
+        agentModelConfig: Bool = false,
         streamedUploadRoute: Bool = false,
         uploadDirectory: String? = nil,
         uploadDirectoryUnread: Bool = false
@@ -31,6 +35,7 @@ public nonisolated struct V2ServerFeatures: Equatable, Sendable {
         self.sessionTurnDiff = sessionTurnDiff
         self.sessionGenerate = sessionGenerate
         self.agentShells = agentShells
+        self.agentModelConfig = agentModelConfig
         self.streamedUploadRoute = streamedUploadRoute
         self.uploadDirectory = uploadDirectory
         self.uploadDirectoryUnread = uploadDirectoryUnread
@@ -53,6 +58,7 @@ public nonisolated enum V2ServerContract {
     private static let sessionGeneratePath = "/api/session/{sessionID}/generate"
     private static let fsWritePath = "/api/experimental/fs/write"
     private static let shellListPath = "/api/shell"
+    private static let configPatchPath = "/api/experimental/config"
 
     public static func features(data: Data) throws -> V2ServerFeatures {
         guard let document = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -67,6 +73,7 @@ public nonisolated enum V2ServerContract {
             sessionTurnDiff: declaresSessionTurnDiff(document),
             sessionGenerate: declaresSessionGenerate(document),
             agentShells: declaresShellList(document),
+            agentModelConfig: declaresAgentModelConfig(document),
             streamedUploadRoute: declaresStreamedUpload(document)
         )
     }
@@ -99,6 +106,23 @@ public nonisolated enum V2ServerContract {
         object(document["paths"])
             .flatMap { object($0[shellListPath]) }
             .flatMap { object($0["get"]) } != nil
+    }
+
+    /// The config patch body has `agents` whose entries take `model`.
+    public static func declaresAgentModelConfig(_ document: [String: Any]) -> Bool {
+        let body = object(document["paths"])
+            .flatMap { object($0[configPatchPath]) }
+            .flatMap { object($0["patch"]) }
+            .flatMap { object($0["requestBody"]) }
+            .flatMap { resolve($0, in: document) }
+            .flatMap { object($0["content"]) }
+            .flatMap { object($0["application/json"]) }
+            .flatMap { object($0["schema"]) }
+            .flatMap { resolve($0, in: document) }
+        guard let body, let agents = property("agents", of: body, in: document) else { return false }
+        // `agents` is a record: its entries are `additionalProperties`.
+        let entry = object(agents["additionalProperties"]).flatMap { resolve($0, in: document) } ?? agents
+        return property("model", of: entry, in: document) != nil
     }
 
     /// The upload route still has the shape we send: a required `path` query parameter, an

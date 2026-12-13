@@ -77,10 +77,42 @@ class DefaultModelRepositoryTest {
             assertEquals(1, calls)
         }
 
-    private fun repository(handler: MockRequestHandler): DefaultModelRepository {
+    @Test
+    fun v1ConfigModel_isTheServerDefault() =
+        runTest {
+            val body =
+                """{"providers":[{"id":"anthropic","name":"Anthropic","models":{
+                  "a":{"id":"a","name":"A"},"b":{"id":"b","name":"B"}}}],"default":{"anthropic":"a"}}"""
+            val repository =
+                repository(configBody = """{"model":"anthropic/b"}""") {
+                    respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
+
+            val catalog = repository.listModelOptions("/repo")
+
+            assertEquals("b", catalog.serverDefault?.modelId)
+        }
+
+    /** `GET /config` (the v1 config model) answers [configBody] and is left out of [handler]'s count. */
+    private fun repository(
+        configBody: String? = null,
+        handler: MockRequestHandler,
+    ): DefaultModelRepository {
         val json = Json { ignoreUnknownKeys = true }
+        val engine =
+            MockEngine { request ->
+                if (request.url.encodedPath.endsWith("/config")) {
+                    if (configBody == null) {
+                        respond("{}", HttpStatusCode.NotFound)
+                    } else {
+                        respond(configBody, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                    }
+                } else {
+                    handler(this, request)
+                }
+            }
         val client =
-            HttpClient(MockEngine(handler)) {
+            HttpClient(engine) {
                 expectSuccess = true
                 install(ContentNegotiation) { json(json) }
             }

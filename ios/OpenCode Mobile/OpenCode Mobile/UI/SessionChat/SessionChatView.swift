@@ -25,6 +25,8 @@ struct SessionChatView: View {
     @State private var activePicker: ComposerPickerKind?
     @State private var activeModelProviderID: String?
     @State private var modelFilterText = ""
+    @State private var modelPickerTab: ModelPickerContent.Tab = .favorites
+    @State private var showManageModels = false
     @State private var showSessionContext = false
     @State private var changesTarget: ChangesNavigationTarget?
     @State private var menuExpanded = false
@@ -743,7 +745,7 @@ struct SessionChatView: View {
                 onFailureAction: { action in
                     switch action {
                     case .pickModel:
-                        activePicker = .model
+                        openModelPicker()
                     case .compact:
                         viewModel.compactCurrentSession()
                     case .copy:
@@ -828,10 +830,17 @@ struct SessionChatView: View {
                 activePicker: $activePicker,
                 activeModelProviderID: $activeModelProviderID,
                 modelFilterText: $modelFilterText,
+                modelTab: $modelPickerTab,
                 composer: viewModel.uiState.composer,
-                onSelectModel: { viewModel.selectModel($0) },
-                onSelectMode: { viewModel.selectMode($0) },
-                onSelectVariant: { viewModel.selectVariant($0) }
+                preferences: viewModel.modelPreferences,
+                actions: SessionChatModelPickerActions(
+                    onSelectModel: { viewModel.selectModel($0) },
+                    onToggleFavorite: { viewModel.toggleFavoriteModel($0) },
+                    onManageModels: { showManageModels = true },
+                    onSelectMode: { viewModel.selectMode($0) },
+                    onSelectVariant: { viewModel.selectVariant($0) },
+                    onApplyModelOptions: { viewModel.applyModelOptions(variant: $0, fast: $1) }
+                )
             )
     }
 
@@ -916,6 +925,14 @@ struct SessionChatView: View {
 
     private func sessionChatDestinations(_ content: some View) -> some View {
         content
+            .navigationDestination(isPresented: availableRoute($showManageModels)) {
+                ManageModelsView(
+                    options: { viewModel.uiState.composer.modelOptions },
+                    preferences: { viewModel.modelPreferences },
+                    onSetVisible: { viewModel.setModelVisible($0, visible: $1) },
+                    onProviderAction: { viewModel.setProviderVisibility($0, action: $1) }
+                )
+            }
             .navigationDestination(isPresented: availableRoute($showSessionContext)) {
                 SessionContextView(sessionID: viewModel.uiState.sessionID, worktree: boundSession.worktree)
             }
@@ -949,6 +966,9 @@ struct SessionChatView: View {
             }
             .onChange(of: showSessionContext) { _, open in
                 if open { refuseRoute("Session context") { showSessionContext = false } }
+            }
+            .onChange(of: showManageModels) { _, open in
+                if open { refuseRoute("Manage models") { showManageModels = false } }
             }
             .onChange(of: changesTarget != nil) { _, open in
                 if open { refuseRoute("Changes") { changesTarget = nil } }
@@ -2081,8 +2101,7 @@ struct SessionChatView: View {
                 return
             }
             logChatAction(ProductAnalytics.Action.composerOpenModelPicker)
-            activeModelProviderID = composer.selectedModel?.option.providerID
-            activePicker = .model
+            openModelPicker()
         case .selectMode:
             logChatAction(ProductAnalytics.Action.composerOpenModePicker)
             activePicker = .mode
@@ -2408,6 +2427,26 @@ struct SessionChatView: View {
             screenId: ProductAnalytics.Screen.sessionAttachmentSource,
             actionId: actionId
         )
+    }
+
+    /// Opens on Favorites while it lists a visible model; otherwise on Providers, inside the
+    /// current model's provider.
+    private func openModelPicker() {
+        let composer = viewModel.uiState.composer
+        let content = ModelPickerContent(
+            options: composer.modelOptions,
+            preferences: viewModel.modelPreferences,
+            selected: composer.selectedModel?.option
+        )
+        modelPickerTab = content.initialTab
+        let currentProvider = composer.selectedModel?.option.providerID
+        activeModelProviderID = content.initialTab == .providers
+            && content.providers.contains(where: { $0.id == currentProvider }) ? currentProvider : nil
+        DiagnosticLog.info(
+            .chat,
+            "model picker open tab=\(content.initialTab == .favorites ? "favorites" : "providers") favorites=\(content.favorites.count) providers=\(content.providers.count)"
+        )
+        activePicker = .model
     }
 
     private func pickerScreenId(_ picker: ComposerPickerKind) -> String {
