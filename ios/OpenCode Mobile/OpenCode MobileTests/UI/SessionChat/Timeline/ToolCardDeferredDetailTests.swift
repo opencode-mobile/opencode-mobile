@@ -5,8 +5,11 @@ import Testing
 /// #1033: projecting the timeline classifies no tool result and splits no body into lines; the
 /// inspector is built when the detail opens, with the content it had before.
 struct ToolCardDeferredDetailTests {
-    private static let bigFile = (1 ... 200_000).map { "val line\($0) = \($0)" }.joined(separator: "\n")
-    private static let bigOutput = (1 ... 200_000).map { "src/feature/File\($0).kt" }.joined(separator: "\n")
+    /// Large enough that splitting or classifying the bodies would stand out; nothing in the
+    /// projection or the inspector switches behaviour by line count.
+    private static let lineCount = 20_000
+    private static let bigFile = (1 ... lineCount).map { "val line\($0) = \($0)" }.joined(separator: "\n")
+    private static let bigOutput = (1 ... lineCount).map { "src/feature/File\($0).kt" }.joined(separator: "\n")
 
     private static let write = ToolPart(
         id: "prt-write",
@@ -32,7 +35,7 @@ struct ToolCardDeferredDetailTests {
             #expect(card.resultRequest != nil)
         }
         // The write's +N comes from counting newlines, not from splitting the body.
-        #expect(cards[0].additions == 200_000)
+        #expect(cards[0].additions == Self.lineCount)
         #expect(cards[1].resultRequest?.output == Self.bigOutput)
     }
 
@@ -44,8 +47,8 @@ struct ToolCardDeferredDetailTests {
             Issue.record("expected a source presentation")
             return
         }
-        #expect(source.lines.count == 200_000)
-        #expect(source.lines.last?.text == "val line200000 = 200000")
+        #expect(source.lines.count == Self.lineCount)
+        #expect(source.lines.last?.text == "val line\(Self.lineCount) = \(Self.lineCount)")
 
         let shellDetail = try #require(SessionChatStepTapActions.detailTarget(for: cards[1]))
         #expect(shellDetail.body == Self.bigOutput)

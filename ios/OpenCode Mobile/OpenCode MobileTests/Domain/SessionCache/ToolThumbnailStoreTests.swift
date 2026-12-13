@@ -303,27 +303,62 @@ struct ToolThumbnailStoreTests {
 
     /// A test picture: soft bands, or seeded noise that compresses badly.
     static func pngData(width: Int, height: Int, noisy: Bool) -> Data? {
+        if noisy { return noisyPNGData(width: width, height: height) }
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1
-        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
-        func next() -> CGFloat {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return CGFloat((seed >> 33) & 0xFF) / 255
-        }
         let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
-            let block = noisy ? 3 : 40
+            let block = 40
             for y in stride(from: 0, to: height, by: block) {
                 for x in stride(from: 0, to: width, by: block) {
-                    if noisy {
-                        UIColor(red: next(), green: next(), blue: next(), alpha: 1).setFill()
-                    } else {
-                        UIColor(hue: CGFloat(x + y) / CGFloat(width + height), saturation: 0.5, brightness: 0.9, alpha: 1).setFill()
-                    }
+                    UIColor(hue: CGFloat(x + y) / CGFloat(width + height), saturation: 0.5, brightness: 0.9, alpha: 1).setFill()
                     context.fill(CGRect(x: x, y: y, width: block, height: block))
                 }
             }
         }
         return image.pngData()
+    }
+
+    /// Seeded 3×3 blocks of noise, written straight into a pixel buffer: drawing ~90,000
+    /// filled rects through UIKit took seconds.
+    private static func noisyPNGData(width: Int, height: Int) -> Data? {
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func next() -> UInt8 {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return UInt8((seed >> 33) & 0xFF)
+        }
+        let block = 3
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 255, count: bytesPerRow * height)
+        var bandRow = [UInt8](repeating: 255, count: bytesPerRow)
+        for bandTop in stride(from: 0, to: height, by: block) {
+            for blockLeft in stride(from: 0, to: width, by: block) {
+                let red = next(), green = next(), blue = next()
+                for x in blockLeft ..< min(blockLeft + block, width) {
+                    bandRow[x * 4] = red
+                    bandRow[x * 4 + 1] = green
+                    bandRow[x * 4 + 2] = blue
+                }
+            }
+            for y in bandTop ..< min(bandTop + block, height) {
+                pixels.replaceSubrange(y * bytesPerRow ..< (y + 1) * bytesPerRow, with: bandRow)
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let image = CGImage(
+                  width: width,
+                  height: height,
+                  bitsPerComponent: 8,
+                  bitsPerPixel: 32,
+                  bytesPerRow: bytesPerRow,
+                  space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                  provider: provider,
+                  decode: nil,
+                  shouldInterpolate: false,
+                  intent: .defaultIntent
+              )
+        else { return nil }
+        return UIImage(cgImage: image).pngData()
     }
 }
 
