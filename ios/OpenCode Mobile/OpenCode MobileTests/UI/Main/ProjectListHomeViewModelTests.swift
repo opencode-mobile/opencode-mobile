@@ -2805,8 +2805,7 @@ struct ProjectListHomeViewModelTests {
             worktree: "/two",
             displayName: "two",
             pathSubtitle: "/two",
-            letter: "T",
-            letterAccent: .teal,
+            badge: .fixed("T", .cyan),
             allSessions: [],
             loadError: nil
         )

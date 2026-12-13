@@ -2,67 +2,33 @@ package dev.opencode.mobile.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Semantic accent for the list-item letter badge; pairs map to component tokens in the design docs. */
-enum class LetterAccent {
-    Violet,
-    Teal,
-    Amber,
-    Blue,
-    Rose,
-    Red,
-    Green,
-    Indigo,
-}
-
-/** Returns [fill, tint] for the letter badge for the current theme. */
+/**
+ * Returns [fill, tint] for the badge in the current theme: dark mode pairs a saturated dark fill
+ * with a light glyph, light mode a light fill with a dark glyph.
+ */
 fun LetterAccent.badgeColors(useDarkTheme: Boolean): Pair<Color, Color> =
+    if (useDarkTheme) darkBadgeColors() else lightBadgeColors()
+
+private fun LetterAccent.darkBadgeColors(): Pair<Color, Color> =
     when (this) {
-        LetterAccent.Violet ->
-            if (useDarkTheme) {
-                DarkListItemLetterVioletFill to DarkListItemLetterVioletTint
-            } else {
-                LightListItemLetterVioletFill to LightListItemLetterVioletTint
-            }
-        LetterAccent.Teal ->
-            if (useDarkTheme) {
-                DarkListItemLetterTealFill to DarkListItemLetterTealTint
-            } else {
-                LightListItemLetterTealFill to LightListItemLetterTealTint
-            }
-        LetterAccent.Amber ->
-            if (useDarkTheme) {
-                DarkListItemLetterAmberFill to DarkListItemLetterAmberTint
-            } else {
-                LightListItemLetterAmberFill to LightListItemLetterAmberTint
-            }
-        LetterAccent.Blue ->
-            if (useDarkTheme) {
-                DarkListItemLetterBlueFill to DarkListItemLetterBlueTint
-            } else {
-                LightListItemLetterBlueFill to LightListItemLetterBlueTint
-            }
-        LetterAccent.Rose ->
-            if (useDarkTheme) {
-                DarkListItemLetterRoseFill to DarkListItemLetterRoseTint
-            } else {
-                LightListItemLetterRoseFill to LightListItemLetterRoseTint
-            }
-        LetterAccent.Red ->
-            if (useDarkTheme) {
-                DarkListItemLetterRedFill to DarkListItemLetterRedTint
-            } else {
-                LightListItemLetterRedFill to LightListItemLetterRedTint
-            }
-        LetterAccent.Green ->
-            if (useDarkTheme) {
-                DarkListItemLetterGreenFill to DarkListItemLetterGreenTint
-            } else {
-                LightListItemLetterGreenFill to LightListItemLetterGreenTint
-            }
-        LetterAccent.Indigo ->
-            if (useDarkTheme) {
-                DarkListItemLetterIndigoFill to DarkListItemLetterIndigoTint
-            } else {
-                LightListItemLetterIndigoFill to LightListItemLetterIndigoTint
-            }
+        LetterAccent.Red -> DarkListItemLetterRedFill to DarkListItemLetterRedTint
+        LetterAccent.Amber -> DarkListItemLetterAmberFill to DarkListItemLetterAmberTint
+        LetterAccent.Lime -> DarkListItemLetterLimeFill to DarkListItemLetterLimeTint
+        LetterAccent.Green -> DarkListItemLetterGreenFill to DarkListItemLetterGreenTint
+        LetterAccent.Cyan -> DarkListItemLetterCyanFill to DarkListItemLetterCyanTint
+        LetterAccent.Blue -> DarkListItemLetterBlueFill to DarkListItemLetterBlueTint
+        LetterAccent.Violet -> DarkListItemLetterVioletFill to DarkListItemLetterVioletTint
+        LetterAccent.Rose -> DarkListItemLetterRoseFill to DarkListItemLetterRoseTint
+    }
+
+private fun LetterAccent.lightBadgeColors(): Pair<Color, Color> =
+    when (this) {
+        LetterAccent.Red -> LightListItemLetterRedFill to LightListItemLetterRedTint
+        LetterAccent.Amber -> LightListItemLetterAmberFill to LightListItemLetterAmberTint
+        LetterAccent.Lime -> LightListItemLetterLimeFill to LightListItemLetterLimeTint
+        LetterAccent.Green -> LightListItemLetterGreenFill to LightListItemLetterGreenTint
+        LetterAccent.Cyan -> LightListItemLetterCyanFill to LightListItemLetterCyanTint
+        LetterAccent.Blue -> LightListItemLetterBlueFill to LightListItemLetterBlueTint
+        LetterAccent.Violet -> LightListItemLetterVioletFill to LightListItemLetterVioletTint
+        LetterAccent.Rose -> LightListItemLetterRoseFill to LightListItemLetterRoseTint
     }

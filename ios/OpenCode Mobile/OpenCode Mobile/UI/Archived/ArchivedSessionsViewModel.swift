@@ -45,8 +45,7 @@ extension ArchivedSessionRow {
                 worktree: project.primaryPath,
                 displayName: project.displayName,
                 pathSubtitle: project.primaryPath,
-                letter: letterCharacter(for: project.displayName),
-                letterAccent: letterAccent(for: project.primaryPath),
+                badge: .project(path: project.primaryPath, name: project.displayName),
                 allSessions: (sessionsByProject[project.key] ?? []).map { session in
                     let item = adapter.listItem(from: session, worktree: project.primaryPath)
                     return SessionListItem(

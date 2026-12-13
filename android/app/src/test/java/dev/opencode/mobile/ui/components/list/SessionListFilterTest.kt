@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -76,8 +75,7 @@ class SessionListFilterTest {
             id = id,
             title = "Session $id",
             worktree = worktree,
-            letter = 'S',
-            letterAccent = LetterAccent.Violet,
+            badge = BadgeSubject.project(worktree, "S"),
             subtitle = worktree,
             status = SessionListStatus.Idle,
             caption = UiText.verbatim(""),

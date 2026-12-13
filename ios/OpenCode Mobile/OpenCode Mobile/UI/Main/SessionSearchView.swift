@@ -112,8 +112,8 @@ struct SessionSearchView: View {
     }
 
     private func scopeChipLeading(_ scope: SessionSearchScopeOption) -> OpenCodeMenuChipLeading {
-        if let letter = scope.letter, let accent = scope.accent {
-            return .letter(letter, accent)
+        if let identity = scope.badge?.identity {
+            return .badge(identity)
         }
         return .icon(.widgets)
     }

@@ -291,7 +291,7 @@
     <string name="home_show_fewer">Show fewer</string>
     <string name="home_show_worktrees">Show worktrees of %1$s</string>
     <string name="home_hide_worktrees">Hide worktrees of %1$s</string>
-    <string name="home_reorder_note">Drag to reorder. Worktrees stay with their project.</string>
+    <string name="home_reorder_note">Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.</string>
     <string name="home_session_actions_title">Session actions</string>
     <string name="home_session_actions_rename">Rename session</string>
     <string name="home_session_actions_fork">Fork session</string>
@@ -2258,4 +2258,57 @@
     <string name="external_open_copy_link">Copy link</string>
     <!-- Title of the system share sheet when sharing an image from a session. -->
     <string name="session_chat_image_share_chooser_title">Share image</string>
+    <!-- Icon editor (#1218): title of the sheet that edits a saved server's badge. -->
+    <string name="item_icon_title_server">Server icon</string>
+    <!-- Icon editor: title of the sheet that edits a project's badge. -->
+    <string name="item_icon_title_project">Project icon</string>
+    <!-- Icon editor: segment that shows the name's first letter on the badge. -->
+    <string name="item_icon_glyph_letter">Letter</string>
+    <!-- Icon editor: segment that shows one emoji on the badge. -->
+    <string name="item_icon_glyph_emoji">Emoji</string>
+    <!-- Icon editor: section header above the color swatches. -->
+    <string name="item_icon_color">Color</string>
+    <!-- Icon editor: swatch that lets the app pick the badge color. -->
+    <string name="item_icon_auto">Auto</string>
+    <!-- Icon editor: color section detail while the color is automatic; %1$s is the color it resolved to, such as Blue. -->
+    <string name="item_icon_auto_color">Auto · %1$s</string>
+    <!-- Edit server Icon row subtitle when nothing is customised; %1$s is the automatic color, such as Blue. -->
+    <string name="item_icon_summary_automatic">Automatic · %1$s</string>
+    <!-- Edit server Icon row subtitle for an emoji badge; %1$s is the emoji, %2$s the color (or "Auto · Blue"). -->
+    <string name="item_icon_summary_emoji">Emoji %1$s · %2$s</string>
+    <!-- Edit server Icon row subtitle for a letter badge; %1$s is the color (or "Auto · Blue"). -->
+    <string name="item_icon_summary_letter">Letter · %1$s</string>
+    <!-- Icon editor: button that clears the custom emoji and color. -->
+    <string name="item_icon_reset">Reset to automatic</string>
+    <!-- Icon editor: placeholder of the field for typing any emoji. -->
+    <string name="item_icon_emoji_field_placeholder">Or type any emoji</string>
+    <!-- Edit server: section header and row title for the server's badge icon. -->
+    <string name="item_icon_row_title">Icon</string>
+    <!-- Action on a server or project badge that opens its icon editor. -->
+    <string name="item_icon_edit">Edit icon</string>
+    <!-- Icon editor: emoji grid category of computers, buildings and tools. -->
+    <string name="item_icon_category_places">Places &amp; machines</string>
+    <!-- Icon editor: emoji grid category of objects. -->
+    <string name="item_icon_category_things">Things</string>
+    <!-- Icon editor: emoji grid category of plants, animals and weather. -->
+    <string name="item_icon_category_nature">Nature</string>
+    <!-- Icon editor caption under the colors of a server. -->
+    <string name="item_icon_caption_server">Auto picks the color fewest other servers use. A number shows how many already use a color.</string>
+    <!-- Icon editor caption under the colors of a project; %1$s is the server name. -->
+    <string name="item_icon_caption_project">Auto picks the color fewest other projects on %1$s use. A number shows how many already use a color.</string>
+    <!-- Icon editor footnote for a server icon. -->
+    <string name="item_icon_footnote_server">Saved with this server on this device. Not sent to the opencode server.</string>
+    <!-- Icon editor footnote for a project icon; %1$s is the server name. -->
+    <string name="item_icon_footnote_project">Saved on this device for %1$s. Not sent to the opencode server.</string>
+    <!-- Icon editor: accessibility detail of a color swatch; %1$d is how many other servers or projects use the color. -->
+    <string name="item_icon_swatch_used_by">Used by %1$d</string>
+    <!-- Badge color names, shown in the icon editor. -->
+    <string name="item_icon_accent_red">Red</string>
+    <string name="item_icon_accent_amber">Amber</string>
+    <string name="item_icon_accent_lime">Lime</string>
+    <string name="item_icon_accent_green">Green</string>
+    <string name="item_icon_accent_cyan">Cyan</string>
+    <string name="item_icon_accent_blue">Blue</string>
+    <string name="item_icon_accent_violet">Violet</string>
+    <string name="item_icon_accent_rose">Rose</string>
 </resources>

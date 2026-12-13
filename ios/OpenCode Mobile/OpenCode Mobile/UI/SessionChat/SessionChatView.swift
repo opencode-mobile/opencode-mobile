@@ -340,9 +340,8 @@ struct SessionChatView: View {
                         if ui.worktreeCheckout {
                             return .worktree
                         }
-                        if let letter = ui.projectLetter,
-                           let accent = ui.projectLetterAccent {
-                            return .letter(letter, accent)
+                        if let identity = ui.projectBadge?.identity {
+                            return .badge(identity)
                         }
                         return nil
                     }(),

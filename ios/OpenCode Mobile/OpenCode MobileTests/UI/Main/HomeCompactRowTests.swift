@@ -195,7 +195,7 @@ struct HomeCompactRowTests {
 
     private func compactRow(_ status: SessionListStatus, isStale: Bool = false) -> SessionListCompactRow {
         SessionListSession(
-            id: "s", title: "T", worktree: "prj", letter: "O", letterAccent: .red,
+            id: "s", title: "T", worktree: "prj", badge: .fixed("O", .red),
             subtitle: "/repo", status: status, statusIsStale: isStale, caption: "",
             projectName: "opencode-mobile"
         ).compactRow
@@ -207,8 +207,7 @@ struct HomeCompactRowTests {
             worktree: worktree,
             displayName: worktree,
             pathSubtitle: worktree,
-            letter: "P",
-            letterAccent: .violet,
+            badge: .fixed("P", .violet),
             allSessions: sessions,
             loadError: nil
         )

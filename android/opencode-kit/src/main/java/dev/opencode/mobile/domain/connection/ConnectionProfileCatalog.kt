@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.connection
 
+import dev.opencode.mobile.domain.icon.ItemIcon
 import java.util.UUID
 
 class DuplicateConnectionProfileException(
@@ -16,8 +17,11 @@ data class ConnectionProfileCatalog(
         val normalizedUrl = ConnectionProfileIdentity.normalizeBaseUrl(profile.baseUrl)
         val username = ConnectionProfileIdentity.normalizeUsername(profile.username)
         val id = profile.id.ifBlank { UUID.randomUUID().toString() }
+        // The icon changes only through setIcon: a form save does not carry it.
+        val existing = profiles.firstOrNull { it.id == id }
         val stored =
             profile.copy(
+                icon = if (existing != null) existing.icon else profile.icon?.orNullIfAutomatic(),
                 id = id,
                 baseUrl = normalizedUrl,
                 username = username,
@@ -40,6 +44,15 @@ data class ConnectionProfileCatalog(
             }
         val nextActive = if (existingIndex < 0 || activeId == null) id else activeId
         return copy(profiles = nextProfiles, activeId = nextActive)
+    }
+
+    /** Sets or clears (null) [id]'s badge icon; an automatic icon is stored as none. */
+    fun setIcon(
+        id: String,
+        icon: ItemIcon?,
+    ): ConnectionProfileCatalog {
+        if (profiles.none { it.id == id }) return this
+        return copy(profiles = profiles.map { if (it.id == id) it.copy(icon = icon?.orNullIfAutomatic()) else it })
     }
 
     fun apply(id: String): ConnectionProfileCatalog {

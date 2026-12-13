@@ -1,17 +1,12 @@
 package dev.opencode.mobile.ui.connection
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,28 +17,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.connection.PairingQRPayload
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
-import dev.opencode.mobile.theme.OpenCodeSmallShape
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
+import dev.opencode.mobile.ui.components.OpenCodeSegment
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
 import dev.opencode.mobile.ui.components.OpenCodeServerAddressInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
@@ -116,6 +105,8 @@ fun ConnectionSetupFields(
     showManualForm: Boolean,
     onScanInstead: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Edit server's Icon section, right under Name; null hides it. */
+    iconSection: (@Composable () -> Unit)? = null,
 ) {
     val passwordFocusRequester = remember { FocusRequester() }
 
@@ -165,6 +156,10 @@ fun ConnectionSetupFields(
                 submitAction = OpenCodeTextInputSubmitAction.Next,
                 enabled = !uiState.isBusy,
             )
+            iconSection?.let { section ->
+                Spacer(modifier = Modifier.height(16.dp))
+                section()
+            }
             return@Column
         }
         if (!showManualForm) {
@@ -205,6 +200,11 @@ fun ConnectionSetupFields(
             submitAction = OpenCodeTextInputSubmitAction.Next,
             enabled = !uiState.isBusy,
         )
+        iconSection?.let { section ->
+            Spacer(modifier = Modifier.height(16.dp))
+            section()
+            Spacer(modifier = Modifier.height(4.dp))
+        }
         Spacer(modifier = Modifier.height(12.dp))
         CredentialSegmentControl(
             selected = uiState.credentialSegment,
@@ -296,48 +296,16 @@ private fun CredentialSegmentControl(
     enabled: Boolean,
     onSelected: (ConnectionCredentialSegment) -> Unit,
 ) {
-    val isDark = LocalOpenCodeDarkTheme.current
-    val track = openCodeColor("surface-raised-base")
-    val selectedFill = if (isDark) openCodeColor("text-strong") else openCodeColor("surface-base")
-    val selectedText = if (isDark) openCodeColor("background-base") else openCodeColor("text-strong")
-    val unselectedText = openCodeColor("text-base")
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(track)
-                .padding(2.dp),
-    ) {
-        listOf(
-            ConnectionCredentialSegment.Password to stringResource(R.string.connection_setup_segment_password),
-            ConnectionCredentialSegment.PairingCode to stringResource(R.string.connection_setup_segment_pairing_code),
-        ).forEach { (segment, label) ->
-            val isSelected = segment == selected
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(OpenCodeSmallShape)
-                        .background(if (isSelected) selectedFill else Color.Transparent)
-                        .clickable(
-                            enabled = enabled,
-                            role = Role.Tab,
-                            onClick = { onSelected(segment) },
-                        ).semantics { this.selected = isSelected },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isSelected) selectedText else unselectedText,
-                )
-            }
-        }
-    }
+    OpenCodeSegmentedControl(
+        segments =
+            listOf(
+                OpenCodeSegment(ConnectionCredentialSegment.Password, stringResource(R.string.connection_setup_segment_password)),
+                OpenCodeSegment(ConnectionCredentialSegment.PairingCode, stringResource(R.string.connection_setup_segment_pairing_code)),
+            ),
+        selected = selected,
+        onSelected = onSelected,
+        enabled = enabled,
+    )
 }
 
 @Composable

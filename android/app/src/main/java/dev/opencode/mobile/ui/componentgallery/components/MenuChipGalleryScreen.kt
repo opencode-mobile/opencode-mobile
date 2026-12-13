@@ -31,7 +31,7 @@ private data class GalleryScope(
 private val galleryScopes =
     listOf(
         GalleryScope("All projects", null, null),
-        GalleryScope("acme-invoices", 'A', LetterAccent.Teal),
+        GalleryScope("acme-invoices", 'A', LetterAccent.Cyan),
         GalleryScope("billing-service", 'B', LetterAccent.Violet),
     )
 

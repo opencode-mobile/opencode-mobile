@@ -607,8 +607,7 @@ class SessionChatViewModel
             _uiState.value =
                 SessionChatUiState.initial(sessionId = sessionId, sessionTitle = sessionTitle).copy(
                     projectLabel = projectIdentity.label,
-                    projectLetter = projectIdentity.letter,
-                    projectLetterAccent = projectIdentity.accent,
+                    projectBadge = projectIdentity.badge,
                     worktreeCheckout = projectIdentity.isWorktreeCheckout,
                 )
             projectHeader.refine(worktree)
@@ -2352,8 +2351,7 @@ class SessionChatViewModel
                 pendingFilesOpen = commandsState.pendingFilesOpen,
                 hasPendingRevert = commandsState.hasPendingRevert,
                 projectLabel = projectIdentity.label,
-                projectLetter = projectIdentity.letter,
-                projectLetterAccent = projectIdentity.accent,
+                projectBadge = projectIdentity.badge,
                 worktreeCheckout = projectIdentity.isWorktreeCheckout,
                 sessionBranchPill =
                     repoStrip.state.value.toSessionBranchPill(isWorktree = projectIdentity.isWorktreeCheckout),

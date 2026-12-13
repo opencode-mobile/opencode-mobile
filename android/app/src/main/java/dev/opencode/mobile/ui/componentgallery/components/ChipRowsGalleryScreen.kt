@@ -24,13 +24,13 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 private val galleryProjects =
     listOf(
-        "acme-invoices" to LetterAccent.Teal,
+        "acme-invoices" to LetterAccent.Cyan,
         "billing-service" to LetterAccent.Violet,
         "docs" to LetterAccent.Amber,
         "mobile-app" to LetterAccent.Blue,
         "infra" to LetterAccent.Green,
         "design-tokens" to LetterAccent.Rose,
-        "search-indexer-with-a-long-name" to LetterAccent.Indigo,
+        "search-indexer-with-a-long-name" to LetterAccent.Lime,
         "api" to LetterAccent.Red,
         "website" to LetterAccent.Violet,
     )

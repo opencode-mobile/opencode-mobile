@@ -46,7 +46,7 @@ fun ReorderableListGalleryScreen(modifier: Modifier = Modifier) {
                     "~/Projects/opencode-mobile",
                     LetterAccent.Violet,
                 ),
-                ReorderableGalleryProject("/Users/me/Projects/playground", "playground", "~/Projects/playground", LetterAccent.Teal),
+                ReorderableGalleryProject("/Users/me/Projects/playground", "playground", "~/Projects/playground", LetterAccent.Cyan),
                 ReorderableGalleryProject("/Users/me/Projects/website", "website", "~/Projects/website", LetterAccent.Amber),
                 ReorderableGalleryProject("/Users/me/Projects/docs", "docs", "~/Projects/docs", LetterAccent.Blue),
             ),

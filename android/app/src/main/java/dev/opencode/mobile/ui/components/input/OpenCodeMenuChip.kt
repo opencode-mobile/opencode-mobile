@@ -78,9 +78,11 @@ sealed interface OpenCodeMenuChipLeading {
 
     /** A project letter, as on its list rows. */
     data class Letter(
-        val character: Char,
+        val glyph: BadgeGlyph,
         val accent: LetterAccent,
-    ) : OpenCodeMenuChipLeading
+    ) : OpenCodeMenuChipLeading {
+        constructor(character: Char, accent: LetterAccent) : this(BadgeGlyph.letter(character), accent)
+    }
 }
 
 /**
@@ -158,10 +160,11 @@ fun OpenCodeMenuChip(
                 is OpenCodeMenuChipLeading.Letter ->
                     // A small badge: trim the line box so the letter sits in the middle.
                     CompositionLocalProvider(LocalTextStyle provides MenuChipLetterTextStyle) {
-                        ListItemLetterCircle(
-                            character = leading.character,
+                        BadgeCircle(
+                            glyph = leading.glyph,
                             accent = leading.accent,
-                            glyphSize = MenuChipLetterGlyphSize,
+                            letterSize = MenuChipLetterGlyphSize,
+                            emojiSize = BadgeGlyphScale.Chip.emoji,
                             modifier = Modifier.size(MenuChipLetterSize),
                         )
                     }
@@ -191,7 +194,7 @@ private fun OpenCodeMenuChipPreview() {
             OpenCodeMenuChip(
                 title = "acme-invoices",
                 onClick = {},
-                leading = OpenCodeMenuChipLeading.Letter('A', LetterAccent.Teal),
+                leading = OpenCodeMenuChipLeading.Letter('A', LetterAccent.Cyan),
                 selected = true,
             )
         }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -69,25 +71,21 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodePillShape
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.badgeColors
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 private val ListItemLetterBadgeSize = 32.dp
 private const val LIST_ITEM_TITLE_HIGHLIGHT_ALPHA = 0.24f
-private val ListItemLetterGlyphSize = 14.sp
 private val ListItemLetterStatusDotSize = 10.dp
+private val BadgeEditTouchTarget = 48.dp
 private val ListItemIconDecoratorSize = 24.dp
 private val ListItemIconCircleGlyphSize = 16.dp
 private val ListItemCornerRadius = OpenCodeRadius.small
@@ -660,6 +658,7 @@ internal fun ListItemStartDecoration(
     when (decorator) {
         is StartDecorator.Letter -> {
             val backgroundBase = openCodeColor("background-base")
+            val onEdit = decorator.onEdit
             Box(
                 modifier =
                     Modifier
@@ -667,12 +666,16 @@ internal fun ListItemStartDecoration(
                         .size(openCodeTextScaled(ListItemLetterBadgeSize))
                         .then(emphasize),
             ) {
-                ListItemLetterCircle(
-                    character = decorator.character,
+                BadgeCircle(
+                    glyph = decorator.glyph,
                     accent = decorator.accent,
-                    glyphSize = ListItemLetterGlyphSize,
+                    letterSize = BadgeGlyphScale.Row.letter,
+                    emojiSize = BadgeGlyphScale.Row.emoji,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (decorator.editable) {
+                    BadgeEditMark(ringColor = openCodeColor(decorator.editRing.token), modifier = Modifier.align(Alignment.BottomEnd))
+                }
                 val statusTone = decorator.statusDot
                 val showWorktree = decorator.worktree
                 if (statusTone != null && showWorktree) {
@@ -729,6 +732,24 @@ internal fun ListItemStartDecoration(
                         }
                     }
                 }
+                if (onEdit != null) {
+                    // A 48 dp target centered on the 32 dp badge: required size overflows the
+                    // badge's box, so the row keeps its layout while the badge meets the minimum.
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .requiredSize(BadgeEditTouchTarget)
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = ripple(bounded = false, radius = BadgeEditTouchTarget / 2),
+                                    enabled = enabled,
+                                    onClickLabel = decorator.editLabel,
+                                    role = Role.Button,
+                                    onClick = onEdit,
+                                ).semantics { decorator.editLabel?.let { contentDescription = it } },
+                    )
+                }
             }
         }
         is StartDecorator.Icon -> {
@@ -767,34 +788,6 @@ internal fun ListItemStartDecoration(
         }
         is StartDecorator.Tile -> ListItemTile(decorator = decorator, modifier = emphasize)
         is StartDecorator.None -> Unit
-    }
-}
-
-/** Round project letter badge in its letter accent colours; the caller sets the size. */
-@Composable
-internal fun ListItemLetterCircle(
-    character: Char,
-    accent: LetterAccent,
-    glyphSize: TextUnit,
-    modifier: Modifier = Modifier,
-) {
-    val (fill, tint) = accent.badgeColors(LocalOpenCodeDarkTheme.current)
-    Box(
-        modifier =
-            modifier
-                .clip(CircleShape)
-                .background(fill)
-                .semantics { hideFromAccessibility() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = normalizedBadgeLetter(character),
-            fontSize = glyphSize,
-            fontWeight = FontWeight.Bold,
-            color = tint,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
     }
 }
 
@@ -903,7 +896,7 @@ private fun OpenCodeListItemPreview() {
                 subtitle = "~/Projects/playground",
                 status = OpenCodeListItemStatus(text = "Idle", tone = OpenCodeListItemStatusTone.Info),
                 caption = "14m ago",
-                startDecorator = StartDecorator.Letter('P', LetterAccent.Teal),
+                startDecorator = StartDecorator.Letter('P', LetterAccent.Cyan),
             )
             OpenCodeListItem(
                 title = "Cached running session",

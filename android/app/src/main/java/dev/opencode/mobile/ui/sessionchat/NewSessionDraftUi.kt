@@ -9,9 +9,7 @@ import dev.opencode.mobile.domain.home.HomeWorktreeCopy
 import dev.opencode.mobile.domain.session.NewSessionDraft
 import dev.opencode.mobile.domain.session.NewSessionPlace
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.main.HomeText
 import dev.opencode.mobile.ui.worktree.NewWorktreeAvailability
 import dev.opencode.mobile.ui.worktree.WorktreeBaseOptions
@@ -46,8 +44,7 @@ data class NewSessionProjectRow(
     val name: String,
     /** The project's main checkout. */
     val path: String,
-    val letter: Char,
-    val accent: LetterAccent,
+    val badge: BadgeSubject,
     val selected: Boolean,
 )
 
@@ -78,8 +75,7 @@ sealed interface NewSessionWorktreeOption {
 /** The New session draft as Session Chat shows it: the Run session in card and its sheets. */
 data class NewSessionDraftUiState(
     val projectName: String,
-    val projectLetter: Char,
-    val projectAccent: LetterAccent,
+    val projectBadge: BadgeSubject,
     /** Null while Worktrees is off: no Worktree row, sessions start on the main checkout. */
     val worktree: NewSessionWorktreeValue?,
     /** Starts from row: the new worktree's base, v2 only. */
@@ -210,8 +206,7 @@ object NewSessionDraftPresentation {
             }
         return NewSessionDraftUiState(
             projectName = project.displayName,
-            projectLetter = letterCharacterForProject(project.displayName),
-            projectAccent = letterAccentForWorktree(project.primaryPath),
+            projectBadge = BadgeSubject.project(path = project.primaryPath, name = project.displayName),
             worktree = worktree,
             startsFrom = startsFrom,
             path = path,
@@ -256,8 +251,7 @@ object NewSessionDraftPresentation {
                     key = project.key,
                     name = project.displayName,
                     path = project.mainCheckoutDirectory,
-                    letter = letterCharacterForProject(project.displayName),
-                    accent = letterAccentForWorktree(project.primaryPath),
+                    badge = BadgeSubject.project(path = project.primaryPath, name = project.displayName),
                     selected = project.key == selectedKey,
                 )
             }

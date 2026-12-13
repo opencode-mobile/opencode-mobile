@@ -40,6 +40,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListGrouping
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
@@ -311,14 +312,13 @@ private fun AllSessionsChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val letter = chip.letter
-    val accent = chip.letterAccent
+    val subject = chip.badge
     OpenCodeMenuChip(
         title = chip.title,
         onClick = onClick,
         leading =
-            if (!chip.isAll && letter != null && accent != null) {
-                OpenCodeMenuChipLeading.Letter(letter, accent)
+            if (!chip.isAll && subject != null) {
+                resolvedBadge(subject).let { OpenCodeMenuChipLeading.Letter(it.glyph, it.accent) }
             } else {
                 OpenCodeMenuChipLeading.Icon(OpenCodeIcons.Widgets)
             },

@@ -1,6 +1,6 @@
 package dev.opencode.mobile.domain.worktree
 
-import dev.opencode.mobile.theme.letterAccentForWorktree
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.sessionchat.SessionChatProjectIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,7 +51,7 @@ class WorktreeInventoryCacheTest {
             SessionChatProjectIdentity.resolve("/wt/tax", listOf("/repo"), inventory),
         )
         assertEquals(
-            SessionChatProjectIdentity(label = "repo", letter = 'R', accent = letterAccentForWorktree("/repo")),
+            SessionChatProjectIdentity(label = "repo", badge = BadgeSubject.project("/repo", "repo")),
             SessionChatProjectIdentity.resolve("/repo", listOf("/repo"), inventory),
         )
         assertEquals(SessionChatProjectIdentity.None, SessionChatProjectIdentity.resolve(" ", listOf("/repo"), inventory))

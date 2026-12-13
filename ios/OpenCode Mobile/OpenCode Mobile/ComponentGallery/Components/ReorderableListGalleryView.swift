@@ -16,7 +16,7 @@ struct ReorderableListGalleryView: View {
     @State private var items: [ReorderableGalleryProject] = [
         .init(id: "all", title: "All projects", path: "4 projects", accent: .violet),
         .init(id: "/Users/me/Projects/opencode-mobile", title: "opencode-mobile", path: "~/Projects/opencode-mobile", accent: .violet),
-        .init(id: "/Users/me/Projects/playground", title: "playground", path: "~/Projects/playground", accent: .teal),
+        .init(id: "/Users/me/Projects/playground", title: "playground", path: "~/Projects/playground", accent: .cyan),
         .init(id: "/Users/me/Projects/website", title: "website", path: "~/Projects/website", accent: .amber),
         .init(id: "/Users/me/Projects/docs", title: "docs", path: "~/Projects/docs", accent: .blue),
     ]
@@ -63,7 +63,7 @@ struct ReorderableListGalleryView: View {
                     subtitle: .verbatim(item.path),
                     startDecorator: item.isAll
                         ? .iconCircle(.widgets, accessibilityLabel: nil)
-                        : .letter(item.title.first ?? "?", item.accent)
+                        : .letter(.letter(for: item.title), item.accent)
                 )
             }
         }

@@ -6,7 +6,7 @@ import dev.opencode.mobile.domain.home.HomeWorktree
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionPlace
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListProjectPickerRow
 import dev.opencode.mobile.ui.components.SessionListScopePaging
@@ -235,8 +235,7 @@ class SessionListHomeChromeTest {
         assertEquals("feature/723-iphone-duo", other.pickerTitle)
         assertEquals("repo-723", other.subtitle)
         assertEquals("feature/723-iphone-duo · repo-723", other.dockSubtitle)
-        assertEquals(project.letter, other.letter)
-        assertEquals(project.letterAccent, other.letterAccent)
+        assertEquals(project.badge, other.badge)
     }
 
     @Test
@@ -346,7 +345,10 @@ class SessionListHomeChromeTest {
         val rows = SessionListHomeChrome.pickerRows(listOf(worktreed, playground), state, text = EnglishStrings)
 
         assertEquals(listOf("note", "all", "proj", "/play"), rows.map { it.key })
-        assertEquals("Drag to reorder. Worktrees stay with their project.", (rows[0] as SessionListProjectPickerRow.Note).text)
+        assertEquals(
+            "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.",
+            (rows[0] as SessionListProjectPickerRow.Note).text,
+        )
         val project = rows[2] as SessionListProjectPickerRow.Scope
         assertTrue(project.showsWorktreesPill)
         assertFalse(project.expanded)
@@ -447,8 +449,7 @@ class SessionListHomeChromeTest {
         id = id,
         title = id,
         worktree = worktree,
-        letter = 'S',
-        letterAccent = LetterAccent.Violet,
+        badge = BadgeSubject.project(worktree, "S"),
         subtitle = directory,
         status = SessionListStatus.Idle,
         caption = UiText.verbatim(""),

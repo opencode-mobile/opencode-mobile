@@ -21,6 +21,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case actionBar
     case tag
     case segmentedControl
+    case iconEditor
     case stepSlider
     case keyValueRow
     case charts
@@ -154,6 +155,12 @@ let componentGalleryEntries = [
         id: .segmentedControl,
         title: "Segmented Control",
         description: "Short exclusive choice as equal-width segments, such as the Appearance mode.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
+        id: .iconEditor,
+        title: "Icon Editor",
+        description: "Server or project icon: Letter or emoji, Auto or one of 8 colors with usage counts. Badge glyphs at every size.",
         category: .controls
     ),
     ComponentGalleryEntry(

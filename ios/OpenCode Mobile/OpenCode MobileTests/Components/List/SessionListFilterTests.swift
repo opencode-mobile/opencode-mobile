@@ -7,8 +7,7 @@ struct SessionListFilterTests {
             id: "1",
             title: "One",
             worktree: "/a",
-            letter: "A",
-            letterAccent: .violet,
+            badge: .fixed("A", .violet),
             subtitle: "/a",
             status: .idle,
             caption: ""
@@ -17,8 +16,7 @@ struct SessionListFilterTests {
             id: "2",
             title: "Two",
             worktree: "/b",
-            letter: "B",
-            letterAccent: .teal,
+            badge: .fixed("B", .cyan),
             subtitle: "/b",
             status: .running,
             caption: ""
@@ -27,8 +25,7 @@ struct SessionListFilterTests {
             id: "3",
             title: "Three",
             worktree: "/a",
-            letter: "A",
-            letterAccent: .violet,
+            badge: .fixed("A", .violet),
             subtitle: "/a",
             status: .idle,
             caption: ""

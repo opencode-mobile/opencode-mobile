@@ -14,8 +14,6 @@ import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
@@ -380,8 +378,6 @@ class ArchivedSessionsModel(
                     worktree = project.primaryPath,
                     displayName = project.displayName,
                     pathSubtitle = project.primaryPath,
-                    letter = letterCharacterForProject(project.displayName),
-                    letterAccent = letterAccentForWorktree(project.primaryPath),
                     allSessions = sessionsByProject[project.key].orEmpty().map(sessionDomainAdapter::toSessionSummary),
                 )
             }

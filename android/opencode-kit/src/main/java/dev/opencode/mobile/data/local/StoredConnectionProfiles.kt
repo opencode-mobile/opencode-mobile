@@ -1,5 +1,6 @@
 package dev.opencode.mobile.data.local
 
+import dev.opencode.mobile.domain.icon.StoredItemIcon
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -16,4 +17,6 @@ data class StoredConnectionProfile(
     val username: String,
     val serverProtocol: String? = null,
     val serverUrls: List<String> = emptyList(),
+    /** Absent on profiles saved before badge icons; never sent to the server. */
+    val icon: StoredItemIcon? = null,
 )

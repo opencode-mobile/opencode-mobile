@@ -25,6 +25,9 @@ struct ConnectionSetupView: View {
     @State private var keyboardOverlap: CGFloat = 0
     /// The Notifications screen pushed from the row, focused on this server (#1273).
     @State private var notificationsFocusID: String?
+    /// The icon editor for the server being edited. Done saves the icon at once (#1218); it is
+    /// device-local and not part of the form's Save.
+    @State private var iconEditor: ItemIconEditorModel?
     /// Shared by the Notifications row and the screen it opens.
     @State private var notifications = NotificationsSettingsViewModel.live()
 
@@ -58,6 +61,7 @@ struct ConnectionSetupView: View {
                                         if viewModel.usesQRLayout {
                                             savedAddressContent
                                             connectionNameField
+                                            serverIconSection
                                         } else if viewModel.showsInstructionEssay {
                                             instructionEssay
                                         } else {
@@ -66,6 +70,7 @@ struct ConnectionSetupView: View {
                                             }
                                             manualHostField
                                             connectionNameField
+                                            serverIconSection
                                             manualCredentials
                                         }
                                         // A row, above Save and Connect, to this server on the
@@ -207,6 +212,7 @@ struct ConnectionSetupView: View {
             )
         }
         .toolbar(.hidden, for: .navigationBar)
+        .itemIconEditorSheet(model: $iconEditor)
         .navigationDestination(item: $notificationsFocusID) { profileID in
             NotificationsSettingsView(model: notifications, focusProfileID: profileID)
         }
@@ -315,6 +321,40 @@ struct ConnectionSetupView: View {
                 .foregroundStyle(OpenCodeColors.textBase)
                 .padding(.leading, 2)
         }
+    }
+
+    /// Edit server only: the Icon section with one row that opens the icon editor.
+    @ViewBuilder
+    private var serverIconSection: some View {
+        if let profileID = viewModel.notificationsProfileID {
+            let name = serverIconName
+            let badge = BadgeIconResolver.shared.server(id: profileID, name: name)
+            let icon = BadgeIconResolver.shared.serverIcon(profileID: profileID)
+            VStack(alignment: .leading, spacing: 0) {
+                OpenCodeSectionHeader(title: "item_icon.row_title", inset: .flush)
+                OpenCodeListItem(
+                    title: "item_icon.row_title",
+                    subtitle: .verbatim(OpenCodeIconEditorCopy.summary(icon: icon, resolved: badge.accent)),
+                    style: .card,
+                    startDecorator: .badge(badge),
+                    accessory: .disclosure,
+                    action: {
+                        dismissKeyboard()
+                        iconEditor = ItemIconEditorModel(target: .server(
+                            profileID: profileID,
+                            name: name,
+                            host: ConnectionProfileIdentity.hostLabel(viewModel.baseURL)
+                        ))
+                    }
+                )
+                .accessibilityIdentifier("editServerIcon")
+            }
+        }
+    }
+
+    private var serverIconName: String {
+        let trimmed = viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? ConnectionProfileIdentity.hostLabel(viewModel.baseURL) : trimmed
     }
 
     private var connectionNameField: some View {

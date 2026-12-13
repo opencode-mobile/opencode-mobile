@@ -9,6 +9,8 @@ public protocol ConnectionProfileStore: Sendable {
     /// profile and never touches its password. False when `id` is not saved.
     func updateDetectedServer(id: String, baseURL: String, serverProtocol: ServerProtocol) async -> Bool
     func applyProfile(id: String) async
+    /// Saves a profile's device-local badge icon. nil resets it to automatic.
+    func setIcon(profileID: String, icon: ItemIcon?) async
     func removeProfile(id: String) async
     func addedWorktrees(serverBaseURL: String) async -> [String]
     /// One saved profile's projects. Two profiles can share a URL with different usernames.
@@ -50,6 +52,8 @@ extension ConnectionProfileStore {
 
     public func applyProfile(id _: String) async {}
 
+    public func setIcon(profileID _: String, icon _: ItemIcon?) async {}
+
     public func removeProfile(id _: String) async {}
 }
 
@@ -65,6 +69,7 @@ private struct StoredConnectionProfile: Codable {
     public var username: String
     public var serverProtocol: String?
     public var serverURLs: [String]
+    public var icon: ItemIcon?
 
     public init(
         id: String,
@@ -72,7 +77,8 @@ private struct StoredConnectionProfile: Codable {
         baseURL: String,
         username: String,
         serverProtocol: String?,
-        serverURLs: [String]
+        serverURLs: [String],
+        icon: ItemIcon?
     ) {
         self.id = id
         self.name = name
@@ -80,6 +86,7 @@ private struct StoredConnectionProfile: Codable {
         self.username = username
         self.serverProtocol = serverProtocol
         self.serverURLs = serverURLs
+        self.icon = icon?.storable
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -89,6 +96,7 @@ private struct StoredConnectionProfile: Codable {
         case username
         case serverProtocol
         case serverURLs
+        case icon
     }
 
     public init(from decoder: Decoder) throws {
@@ -99,6 +107,10 @@ private struct StoredConnectionProfile: Codable {
         username = try container.decode(String.self, forKey: .username)
         serverProtocol = try container.decodeIfPresent(String.self, forKey: .serverProtocol)
         serverURLs = try container.decodeIfPresent([String].self, forKey: .serverURLs) ?? []
+        // Records saved before #1218 have no icon; a malformed one falls back to automatic
+        // instead of dropping the whole server.
+        let decodedIcon: ItemIcon? = try? container.decodeIfPresent(ItemIcon.self, forKey: .icon)
+        icon = decodedIcon?.storable
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -109,6 +121,7 @@ private struct StoredConnectionProfile: Codable {
         try container.encode(username, forKey: .username)
         try container.encodeIfPresent(serverProtocol, forKey: .serverProtocol)
         try container.encode(serverURLs, forKey: .serverURLs)
+        try container.encodeIfPresent(icon?.storable, forKey: .icon)
     }
 }
 
@@ -222,6 +235,15 @@ public struct UserDefaultsConnectionProfileStore: ConnectionProfileStore, @unche
         revisionSignal.yield()
     }
 
+    public func setIcon(profileID: String, icon: ItemIcon?) async {
+        lock.lock()
+        defer { lock.unlock() }
+        let catalog = migratedCatalog()
+        guard catalog.profiles.contains(where: { $0.id == profileID }) else { return }
+        writeCatalog(catalog.setIcon(id: profileID, icon: icon))
+        revisionSignal.yield()
+    }
+
     public func removeProfile(id: String) async {
         lock.lock()
         defer { lock.unlock() }
@@ -233,6 +255,9 @@ public struct UserDefaultsConnectionProfileStore: ConnectionProfileStore, @unche
             secureCredentialStore.deletePassword(serverBaseURL: existing.baseURL)
             defaults.removeObject(forKey: worktreeIdPrefix + existing.id)
             defaults.removeObject(forKey: worktreePrefix + existing.baseURL)
+            for key in BadgeIconStoreKeys.profileKeys(existing.id) {
+                defaults.removeObject(forKey: key)
+            }
         }
         revisionSignal.yield()
     }
@@ -302,6 +327,9 @@ public struct UserDefaultsConnectionProfileStore: ConnectionProfileStore, @unche
         defaults.removeObject(forKey: activeProtocolKey)
         let keys = defaults.dictionaryRepresentation().keys.filter {
             $0.hasPrefix(worktreePrefix) || $0.hasPrefix(worktreeIdPrefix)
+                || $0.hasPrefix(BadgeIconStoreKeys.projectIconsPrefix)
+                || $0.hasPrefix(BadgeIconStoreKeys.projectColorsPrefix)
+                || $0 == BadgeIconStoreKeys.serverColors
         }
         for key in keys {
             defaults.removeObject(forKey: key)
@@ -381,7 +409,8 @@ public struct UserDefaultsConnectionProfileStore: ConnectionProfileStore, @unche
                 password: "",
                 serverProtocol: record.serverProtocol.flatMap(ServerProtocol.init(rawValue:)),
                 id: record.id,
-                name: record.name
+                name: record.name,
+                icon: record.icon
             )
         }
         var activeId = stored.activeId
@@ -410,7 +439,8 @@ public struct UserDefaultsConnectionProfileStore: ConnectionProfileStore, @unche
                     baseURL: profile.baseURL,
                     username: profile.username,
                     serverProtocol: profile.serverProtocol?.rawValue,
-                    serverURLs: ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs)
+                    serverURLs: ConnectionProfileIdentity.normalizedAddressList(profile.serverURLs),
+                    icon: profile.icon
                 )
             }
         )

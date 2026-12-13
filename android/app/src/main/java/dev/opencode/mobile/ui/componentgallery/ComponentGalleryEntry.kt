@@ -54,6 +54,7 @@ enum class ComponentGalleryEntryId {
     SelectableCard,
     OptionCard,
     PickerCard,
+    IconEditor,
     ListGroup,
     SectionHeader,
     FeatureItem,
@@ -325,6 +326,12 @@ val ComponentGalleryEntries =
             title = "Picker Card",
             description = "Caption, rounded card of label-over-value rows with icon tiles that open pickers, and a path footnote.",
             category = ComponentGalleryCategory.Lists,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.IconEditor,
+            title = "Icon Editor",
+            description = "Badge editor: live row, Letter / Emoji switch, emoji grid, color swatches with usage counts, pencil mark.",
+            category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
             id = ComponentGalleryEntryId.FeatureItem,

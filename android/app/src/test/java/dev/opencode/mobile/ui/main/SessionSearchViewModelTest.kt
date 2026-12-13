@@ -5,7 +5,6 @@ import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.session.Session
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionSummary
-import dev.opencode.mobile.theme.LetterAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -490,8 +489,6 @@ class SessionSearchViewModelTest {
         worktree = path,
         displayName = name,
         pathSubtitle = path,
-        letter = name.first().uppercaseChar(),
-        letterAccent = LetterAccent.Teal,
         allSessions = sessions,
     )
 

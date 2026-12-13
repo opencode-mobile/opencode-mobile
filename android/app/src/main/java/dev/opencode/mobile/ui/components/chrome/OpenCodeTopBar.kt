@@ -75,9 +75,11 @@ sealed interface OpenCodeTopBarSubtitleAccessory {
 
 sealed interface OpenCodeTopBarSubtitleLeading {
     data class Letter(
-        val character: Char,
+        val glyph: BadgeGlyph,
         val accent: LetterAccent,
-    ) : OpenCodeTopBarSubtitleLeading
+    ) : OpenCodeTopBarSubtitleLeading {
+        constructor(character: Char, accent: LetterAccent) : this(BadgeGlyph.letter(character), accent)
+    }
 
     /** Worktree checkout. The icon is CallSplit; the subtitle is the checkout name. */
     data object Worktree : OpenCodeTopBarSubtitleLeading
@@ -310,7 +312,7 @@ private fun TopBarSubtitleLine(
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (letter != null && hasSubtitle) {
-            TopBarLetterBadge(character = letter.character, accent = letter.accent)
+            TopBarLetterBadge(glyph = letter.glyph, accent = letter.accent)
         }
         if (worktree && hasSubtitle) {
             Icon(
@@ -350,18 +352,19 @@ private fun TopBarSubtitleLine(
 
 @Composable
 private fun TopBarLetterBadge(
-    character: Char,
+    glyph: BadgeGlyph,
     accent: LetterAccent,
 ) {
     val dark = LocalOpenCodeDarkTheme.current
     val (fill, tint) = accent.badgeColors(dark)
-    val letter = character.uppercaseChar().toString()
+    val letter = glyph.text
+    val isEmoji = glyph is BadgeGlyph.Emoji
     val textMeasurer = rememberTextMeasurer()
     val textStyle =
         TextStyle(
             color = tint,
-            fontSize = TopBarLetterGlyphSize,
-            fontWeight = FontWeight.Bold,
+            fontSize = if (isEmoji) BadgeGlyphScale.TopBar.emoji else TopBarLetterGlyphSize,
+            fontWeight = if (isEmoji) FontWeight.Normal else FontWeight.Bold,
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle =
                 LineHeightStyle(
@@ -378,6 +381,14 @@ private fun TopBarLetterBadge(
                 .semantics { hideFromAccessibility() },
     ) {
         val layout = textMeasurer.measure(text = AnnotatedString(letter), style = textStyle)
+        if (isEmoji) {
+            // An emoji is one picture across several chars: center its whole line box.
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset((size.width - layout.size.width) / 2f, (size.height - layout.size.height) / 2f),
+            )
+            return@Canvas
+        }
         // Center on glyph ink bounds; layout width/side bearings leave O/etc. visually left-biased.
         val ink = layout.getBoundingBox(0)
         drawText(
@@ -402,9 +413,8 @@ private fun titleBlockAccessibilityLabel(
     if (subtitle != null) {
         val letter =
             (subtitleLeading as? OpenCodeTopBarSubtitleLeading.Letter)
-                ?.character
-                ?.uppercaseChar()
-                ?.toString()
+                ?.glyph
+                ?.text
         parts +=
             when {
                 letter != null -> stringResource(R.string.component_top_bar_project_subtitle, letter, subtitle)

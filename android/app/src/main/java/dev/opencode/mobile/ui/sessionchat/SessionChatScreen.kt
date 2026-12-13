@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.main.AddProjectSheet
 import dev.opencode.mobile.ui.main.AddProjectSheetCallbacks
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
@@ -1024,10 +1025,8 @@ private fun SessionChatScreenBody(
                         } else if (uiState.worktreeCheckout) {
                             OpenCodeTopBarSubtitleLeading.Worktree
                         } else {
-                            uiState.projectLetter?.let { letter ->
-                                uiState.projectLetterAccent?.let { accent ->
-                                    OpenCodeTopBarSubtitleLeading.Letter(letter, accent)
-                                }
+                            uiState.projectBadge?.let { subject ->
+                                resolvedBadge(subject).let { badge -> OpenCodeTopBarSubtitleLeading.Letter(badge.glyph, badge.accent) }
                             }
                         },
                     subtitleAccessory =

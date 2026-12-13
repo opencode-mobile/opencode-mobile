@@ -38,6 +38,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
 import dev.opencode.mobile.ui.viewoptions.HomeViewOptionsSheet
@@ -206,11 +207,7 @@ fun SettingsScreen(
                                     selected = selectedDetail == SettingsDetail.Servers,
                                     subtitle = serversSummary.subtitle.resolve(),
                                     style = OpenCodeListItemStyle.Card,
-                                    startDecorator =
-                                        StartDecorator.Letter(
-                                            serversSummary.letter,
-                                            serversSummary.letterAccent,
-                                        ),
+                                    startDecorator = badgeDecorator(serversSummary.badge),
                                     accessory = OpenCodeListItemAccessory.Disclosure,
                                     onClick = {
                                         logSettingsAction(ProductAnalytics.Action.SETTINGS_OPEN_CONNECTION)

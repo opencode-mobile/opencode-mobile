@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
 import dev.opencode.mobile.domain.home.HomeCompactRowPath
@@ -59,11 +60,10 @@ import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.ui.archived.HomeArchivedMenuEntry
+import dev.opencode.mobile.ui.components.BadgeEditRing
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
@@ -102,11 +102,15 @@ import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.components.showsDock
 import dev.opencode.mobile.ui.components.staysInRecentsLabel
 import dev.opencode.mobile.ui.connection.ConnectionOnboardingScreen
 import dev.opencode.mobile.ui.connection.listCaption
 import dev.opencode.mobile.ui.connection.listStatus
+import dev.opencode.mobile.ui.icon.ItemIconEditorSheet
+import dev.opencode.mobile.ui.icon.ItemIconEditorViewModel
+import dev.opencode.mobile.ui.icon.ItemIconTarget
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
@@ -192,6 +196,7 @@ fun MainScreen(
         onTry = viewModel::tryRecentsFromPromo,
         onDismiss = viewModel::dismissRecentsPromo,
     )
+    val iconEditor: ItemIconEditorViewModel = hiltViewModel()
     MainScreen(
         uiState = home.content,
         isRefreshing = home.isRefreshing,
@@ -255,6 +260,16 @@ fun MainScreen(
         onConsumeProjectRemovalSnackbar = viewModel::consumeProjectRemovalSnackbar,
         onTitleClick = viewModel::showServersSheet,
         onDismissServersSheet = viewModel::dismissServersSheet,
+        onEditServerIcon = { profile ->
+            iconEditor.open(ItemIconTarget.Server(profile.id, profile.displayName, ConnectionProfileIdentity.hostLabel(profile.baseUrl)))
+        },
+        onEditProjectIcon = { tab ->
+            val server = home.servers.active
+            val badge = tab.badge
+            if (server != null && badge != null) {
+                iconEditor.open(ItemIconTarget.Project(server.id, badge.key, badge.name, server.displayName))
+            }
+        },
         onSwitchProfile = viewModel::switchProfile,
         onAddServerClick = {
             viewModel.dismissServersSheet()
@@ -288,6 +303,25 @@ fun MainScreen(
                 onOpen = searchViewModel::open,
                 onHomeChanged = searchViewModel::homeChanged,
             ),
+    )
+    ItemIconEditorSheet(viewModel = iconEditor)
+}
+
+/** A saved server's badge in the Servers sheet; with [onEditIcon] it carries the pencil and opens the icon editor on its own. */
+@Composable
+private fun serverBadgeDecorator(
+    profile: ConnectionProfile,
+    onEditIcon: (() -> Unit)?,
+): StartDecorator.Letter {
+    val badge = resolvedBadge(BadgeSubject.server(profile.id, profile.displayName))
+    return StartDecorator.Letter(
+        glyph = badge.glyph,
+        accent = badge.accent,
+        editable = onEditIcon != null,
+        onEdit = onEditIcon,
+        editLabel = stringResource(R.string.item_icon_edit),
+        // The "Using now" card and the "Switch to" rows both sit on the sheet's surface.
+        editRing = BadgeEditRing.Surface,
     )
 }
 
@@ -335,6 +369,10 @@ internal fun MainScreen(
     serversChrome: HomeServersChrome = HomeServersChrome(),
     onTitleClick: () -> Unit = {},
     onDismissServersSheet: () -> Unit = {},
+    /** Opens a saved server's icon editor from its badge in the Servers sheet; null hides the pencil. */
+    onEditServerIcon: ((ConnectionProfile) -> Unit)? = null,
+    /** Opens a project's icon editor from Filter by project. */
+    onEditProjectIcon: ((SessionListFilterTab) -> Unit)? = null,
     onSwitchProfile: (String) -> Unit = {},
     onAddServerClick: () -> Unit = {},
     onManageServersClick: () -> Unit = {},
@@ -673,6 +711,7 @@ internal fun MainScreen(
                                 worktreesEnabled = worktreesEnabled,
                                 onRemoveProject = onRemoveProject,
                                 onReorderProjects = onReorderProjects,
+                                onEditProjectIcon = onEditProjectIcon,
                                 removalSnackbar = removalSnackbar,
                                 onSessionLongPress = sessionActionsCallbacks.onSessionLongPress,
                                 projects = loaded?.projects.orEmpty(),
@@ -785,11 +824,7 @@ internal fun MainScreen(
                         signInFailedLabel = stringResource(R.string.home_servers_sheet_sign_in_failed).takeIf { signInFailed },
                     ),
                 style = OpenCodeListItemStyle.Card,
-                startDecorator =
-                    StartDecorator.Letter(
-                        letterCharacterForProject(active.displayName),
-                        letterAccentForWorktree(active.id.ifBlank { active.displayName }),
-                    ),
+                startDecorator = serverBadgeDecorator(active, onEditIcon = onEditServerIcon?.let { edit -> { edit(active) } }),
                 onClick = onDismissServersSheet,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 footer = repairFooter,
@@ -803,11 +838,7 @@ internal fun MainScreen(
                     subtitle = ConnectionProfileIdentity.hostLabel(profile.baseUrl),
                     caption = profile.listCaption(isActive = false),
                     status = profile.listStatus(isActive = false, activeLabel = stringResource(R.string.servers_status_active)),
-                    startDecorator =
-                        StartDecorator.Letter(
-                            letterCharacterForProject(profile.displayName),
-                            letterAccentForWorktree(profile.id.ifBlank { profile.displayName }),
-                        ),
+                    startDecorator = serverBadgeDecorator(profile, onEditIcon = onEditServerIcon?.let { edit -> { edit(profile) } }),
                     onClick = {
                         // Home as it is now stays on top until the next server's Home paints, then
                         // fades out over it; the still is taken before the switch starts.
@@ -1083,6 +1114,7 @@ internal fun HomeProjectsContent(
     onNewSessionAction: (SessionListHomeChrome.NewSessionAction) -> Unit,
     onRemoveProject: (String) -> Unit,
     onReorderProjects: (List<String>) -> Unit,
+    onEditProjectIcon: ((SessionListFilterTab) -> Unit)? = null,
     removalSnackbar: OpenCodeSnackbarMessage?,
     onSessionLongPress: (SessionListSession) -> Unit,
     projects: List<HomeProject> = emptyList(),
@@ -1351,6 +1383,7 @@ internal fun HomeProjectsContent(
                     },
                     onRemoveProject = onRemoveProject,
                     onReorderProjects = onReorderProjects,
+                    onEditProjectIcon = onEditProjectIcon,
                 )
             }
         }
@@ -1554,8 +1587,7 @@ private data class HomeRowSource(
             id = session.id,
             title = session.title,
             worktree = project.key,
-            letter = letterCharacterForProject(project.displayName),
-            letterAccent = letterAccentForWorktree(project.primaryPath),
+            badge = BadgeSubject.project(path = project.primaryPath, name = project.displayName),
             subtitle = listedIn,
             directory = directory,
             status = session.toSessionListStatus(hasPendingPermission = needsInput),
@@ -1671,8 +1703,6 @@ fun MainScreenPreview() {
                                 worktree = "/Users/example/opencode-mobile",
                                 displayName = "opencode-mobile",
                                 pathSubtitle = "/Users/example/opencode-mobile",
-                                letter = 'O',
-                                letterAccent = LetterAccent.Violet,
                                 allSessions =
                                     listOf(
                                         SessionSummary(id = "1", title = "Importing icons explanation"),

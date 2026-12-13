@@ -6,8 +6,10 @@ struct ProjectSectionItem: Identifiable, Equatable {
     let worktree: String
     let displayName: String
     let pathSubtitle: String
-    let letter: Character
-    let letterAccent: LetterAccent
+    /// Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject
+    var letter: BadgeGlyph { badge.identity.glyph }
+    var letterAccent: LetterAccent { badge.identity.accent }
     let allSessions: [SessionListItem]
     let loadError: String?
     var sessionsFromCache: Bool = false

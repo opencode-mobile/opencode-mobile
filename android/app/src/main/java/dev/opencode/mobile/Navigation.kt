@@ -57,6 +57,7 @@ import androidx.navigation3.ui.NavDisplay
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.app.AppVersion
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.feedback.FeedbackScreen
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
@@ -86,6 +87,7 @@ import dev.opencode.mobile.ui.componentgallery.components.BottomFadeGalleryScree
 import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.IconEditorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChipRowsGalleryScreen
@@ -154,6 +156,7 @@ import dev.opencode.mobile.ui.componentgallery.components.UnifiedDiffGalleryScre
 import dev.opencode.mobile.ui.componentgallery.components.WorkingIndicatorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.foundation.ColorGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.foundation.TypographyGalleryScreen
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeSplitPane
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
@@ -168,6 +171,10 @@ import dev.opencode.mobile.ui.connection.ConnectionSetupScreen
 import dev.opencode.mobile.ui.connection.ConnectionSetupViewModel
 import dev.opencode.mobile.ui.feedback.FeedbackSheet
 import dev.opencode.mobile.ui.feedback.rememberFeedbackSheetState
+import dev.opencode.mobile.ui.icon.ItemIconEditorSheet
+import dev.opencode.mobile.ui.icon.ItemIconEditorViewModel
+import dev.opencode.mobile.ui.icon.ItemIconTarget
+import dev.opencode.mobile.ui.icon.ServerIconSection
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
 import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
@@ -257,6 +264,7 @@ fun MainNavigation(appCovered: Boolean = false) {
     // Shared by the Settings row, the Notifications screen and Edit server's row (#1273), so a
     // choice on the screen shows in both summaries at once.
     val notificationsViewModel: NotificationsSettingsViewModel = hiltViewModel()
+    val iconEditorViewModel: ItemIconEditorViewModel = hiltViewModel()
     val notificationsState by notificationsViewModel.state.collectAsStateWithLifecycle()
 
     val backStack = rememberNavBackStack(ProjectListHome)
@@ -912,6 +920,30 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                 onDismissCleartext = setupViewModel::dismissCleartextWarning,
                                                 onConfirmSaveConflict = setupViewModel::confirmSaveConflict,
                                                 onDismissSaveConflict = setupViewModel::dismissSaveConflict,
+                                                iconSection = {
+                                                    val badges by iconEditorViewModel.badges.collectAsStateWithLifecycle()
+                                                    val profileId = setupUiState.profileId
+                                                    val serverName =
+                                                        setupUiState.name.trim().ifBlank {
+                                                            ConnectionProfileIdentity.hostLabel(setupUiState.baseUrl)
+                                                        }
+                                                    val subject = BadgeSubject.server(profileId, serverName)
+                                                    ServerIconSection(
+                                                        subject = subject,
+                                                        icon = badges.servers.icon(subject.key),
+                                                        color = badges.servers.color(subject.key),
+                                                        enabled = !setupUiState.isBusy,
+                                                        onClick = {
+                                                            iconEditorViewModel.open(
+                                                                ItemIconTarget.Server(
+                                                                    profileId = profileId,
+                                                                    name = serverName,
+                                                                    host = ConnectionProfileIdentity.hostLabel(setupUiState.baseUrl),
+                                                                ),
+                                                            )
+                                                        },
+                                                    )
+                                                },
                                                 notificationsSection = {
                                                     val profileId = setupUiState.profileId
                                                     LaunchedEffect(profileId) { notificationsViewModel.refresh() }
@@ -933,6 +965,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     }
                                                 },
                                             )
+                                            ItemIconEditorSheet(viewModel = iconEditorViewModel)
                                         }
                                     }
                                     entry<DeveloperToolsHome> {
@@ -1051,6 +1084,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                             SelectableCardGalleryScreen()
                                                         ComponentGalleryEntryId.OptionCard -> OptionCardGalleryScreen()
                                                         ComponentGalleryEntryId.PickerCard -> PickerCardGalleryScreen()
+                                                        ComponentGalleryEntryId.IconEditor -> IconEditorGalleryScreen()
                                                         ComponentGalleryEntryId.ListGroup -> ListGroupGalleryScreen()
                                                         ComponentGalleryEntryId.SectionHeader -> SectionHeaderGalleryScreen()
                                                         ComponentGalleryEntryId.FeatureItem -> FeatureItemGalleryScreen()
