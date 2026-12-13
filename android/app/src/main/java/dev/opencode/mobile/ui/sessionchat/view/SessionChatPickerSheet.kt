@@ -236,6 +236,10 @@ internal fun SessionChatPickerSheet(
                 // Effort levels, the Fast switch and Done all show at once: Fast must not hide
                 // below the fold on a short phone.
                 activePicker == ComposerPickerKind.Variant -> OpenCodeBottomSheetHeight.FitAllContent
+                // Favorites, Providers and Manage models grow up to the window's tallest sheet, so
+                // whole rows (and Manage's filter and provider actions) show on a short phone at
+                // once; a large catalog scrolls inside, and the Keep keyboard shrinks it to fit.
+                isModel && (modelLocation.managing || activeProvider == null) -> OpenCodeBottomSheetHeight.FitAllContent
                 showsModelFilter || (isModel && modelOptions.size > SessionChatViewModel.ModelFilterThreshold) ->
                     OpenCodeBottomSheetHeight.Half
                 else -> OpenCodeBottomSheetHeight.FitContent
