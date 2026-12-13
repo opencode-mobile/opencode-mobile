@@ -123,7 +123,7 @@ struct NotificationsSettingsView: View {
             selected: highlightedID == row.id,
             style: .card,
             textFlow: .wrapped,
-            startDecorator: .letter(letterCharacter(for: row.name), letterAccent(for: row.id.isEmpty ? row.name : row.id)),
+            startDecorator: .badge(BadgeIconResolver.shared.server(id: row.id, name: row.name)),
             trailing: {
                 if pill == .saving {
                     ProgressView()
@@ -198,13 +198,9 @@ private struct NotificationsLevelPicker: View {
                     )
                 },
                 selection: row.level,
-                onSelect: { level in
-                    guard usable else { return }
-                    onSelect(level)
-                }
+                isEnabled: usable,
+                onSelect: onSelect
             )
-            .disabled(!usable)
-            .opacity(usable ? 1 : 0.5)
             Text(openCode: PushNotificationsText.subtitle(for: row.level))
                 .font(OpenCodeTypography.caption)
                 .foregroundStyle(OpenCodeColors.textWeak)

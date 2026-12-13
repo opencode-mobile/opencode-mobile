@@ -133,7 +133,7 @@ struct WorktreesView: View {
             title: "worktrees.main_checkout",
             subtitle: .verbatim(group.mainCheckout),
             caption: "worktrees.cannot_remove",
-            startDecorator: .letter(letterCharacter(for: group.displayName), letterAccent(for: group.primaryPath))
+            startDecorator: .badge(projectBadge(path: group.primaryPath, name: group.displayName))
         )
         ForEach(group.worktrees) { row in
             worktreeRow(row)

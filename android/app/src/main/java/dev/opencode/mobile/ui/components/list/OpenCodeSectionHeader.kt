@@ -53,6 +53,11 @@ sealed interface OpenCodeSectionHeaderTrailing {
         val value: Int,
     ) : OpenCodeSectionHeaderTrailing
 
+    /** Quiet trailing detail, such as the current choice of the group below. */
+    data class Detail(
+        val text: String,
+    ) : OpenCodeSectionHeaderTrailing
+
     /** Compact text action scoped to the group below. */
     data class Action(
         val label: String,
@@ -134,6 +139,13 @@ fun OpenCodeSectionHeader(
                     text = trailing.value.toString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = openCodeColor("text-weak"),
+                )
+            is OpenCodeSectionHeaderTrailing.Detail ->
+                Text(
+                    text = trailing.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = openCodeColor("text-weak"),
+                    maxLines = 1,
                 )
             is OpenCodeSectionHeaderTrailing.Action ->
                 Text(

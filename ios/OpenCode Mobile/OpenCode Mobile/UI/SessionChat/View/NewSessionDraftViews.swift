@@ -203,7 +203,7 @@ struct NewSessionProjectSheet: View {
                         hideUserDirectoryPrefix: homeDisplayPreferences.hideUserDirectoryPrefix
                     )),
                     selected: option.selected,
-                    startDecorator: .letter(option.letter, option.accent),
+                    startDecorator: .badge(option.badge.identity),
                     action: { onSelect(option.key) },
                     trailing: { selectedCheck(option.selected) }
                 )

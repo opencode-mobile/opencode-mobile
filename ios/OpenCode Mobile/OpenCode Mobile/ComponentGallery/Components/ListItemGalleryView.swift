@@ -133,9 +133,9 @@ struct ListItemGalleryView: View {
         case .none:
             .none
         case .letter:
-            .letter(Character("A"), letterAccent)
+            .letter("A", letterAccent)
         case .letterWorktree:
-            .letter(Character("A"), letterAccent, statusDot: statusTone.tone, worktree: true)
+            .letter("A", letterAccent, statusDot: statusTone.tone, worktree: true)
         case .icon:
             .icon(.folder, accessibilityLabel: "Folder")
         case .iconCircle:
@@ -278,7 +278,7 @@ struct ListItemGalleryView: View {
                     status: OpenCodeListItemStatus(text: "Idle", tone: .info),
                     caption: "2h ago",
                     enabled: enabled,
-                    startDecorator: .letter(Character("O"), .red),
+                    startDecorator: .letter("O", .red),
                     action: {}
                 )
                 let compactTitle = "Server search for session titles"
@@ -289,7 +289,7 @@ struct ListItemGalleryView: View {
                     path: OpenCodeListItemPath(primary: "opencode-mobile", secondary: "929-search"),
                     caption: "now",
                     enabled: enabled,
-                    startDecorator: .compactLetter(Character("O"), .red),
+                    startDecorator: .compactLetter("O", .red),
                     action: {}
                 )
             }
@@ -308,7 +308,7 @@ struct ListItemGalleryView: View {
                     caption: "2h ago",
                     captionMark: removedMark,
                     enabled: enabled,
-                    startDecorator: .letter(Character("O"), .red),
+                    startDecorator: .letter("O", .red),
                     action: {}
                 )
                 OpenCodeListItem(
@@ -319,7 +319,7 @@ struct ListItemGalleryView: View {
                     caption: "2h ago",
                     captionMark: removedMark,
                     enabled: enabled,
-                    startDecorator: .compactLetter(Character("O"), .red),
+                    startDecorator: .compactLetter("O", .red),
                     action: {}
                 )
             }
@@ -361,7 +361,7 @@ struct ListItemGalleryView: View {
                     detailSegments: [.init(text: "main", tone: .tertiary, icon: .callSplit)],
                     status: OpenCodeListItemStatus(text: "Done", tone: .success),
                     caption: "1h ago",
-                    startDecorator: .letter(Character("O"), .red),
+                    startDecorator: .letter("O", .red),
                     action: {}
                 )
                 OpenCodeListItem(
@@ -373,7 +373,7 @@ struct ListItemGalleryView: View {
                     ],
                     status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
                     caption: "13m ago",
-                    startDecorator: .letter(Character("O"), .red, worktree: true),
+                    startDecorator: .letter("O", .red, worktree: true),
                     action: {}
                 )
             }
@@ -389,7 +389,7 @@ struct ListItemGalleryView: View {
                     path: OpenCodeListItemPath(primary: "opencode-mobile", secondary: "803-compact-home-rows"),
                     status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
                     caption: "now",
-                    startDecorator: .compactLetter(Character("O"), .red, statusDot: .interactive, pulsing: true),
+                    startDecorator: .compactLetter("O", .red, statusDot: .interactive, pulsing: true),
                     action: {}
                 )
                 OpenCodeListItem(
@@ -400,7 +400,7 @@ struct ListItemGalleryView: View {
                     status: OpenCodeListItemStatus(text: "Done", tone: .success),
                     caption: "3m ago",
                     selected: selected,
-                    startDecorator: .compactLetter(Character("O"), .red, statusDot: .success),
+                    startDecorator: .compactLetter("O", .red, statusDot: .success),
                     action: {}
                 )
                 OpenCodeListItem(
@@ -412,7 +412,7 @@ struct ListItemGalleryView: View {
                     ),
                     status: OpenCodeListItemStatus(text: "Retrying \u{00B7} 2", tone: .warning),
                     caption: "12m ago",
-                    startDecorator: .compactLetter(Character("A"), .amber, statusDot: .warning),
+                    startDecorator: .compactLetter("A", .amber, statusDot: .warning),
                     action: {}
                 )
                 OpenCodeListItem(
@@ -420,7 +420,7 @@ struct ListItemGalleryView: View {
                     title: "Brewfile cleanup and remove casks that are no longer used",
                     path: OpenCodeListItemPath(primary: "dotfiles"),
                     caption: "4d ago",
-                    startDecorator: .compactLetter(Character("D"), .teal),
+                    startDecorator: .compactLetter("D", .cyan),
                     action: {}
                 )
             }

@@ -150,10 +150,7 @@ struct TerminalsCatalogView: View {
                                         title: .verbatim(row.title),
                                         subtitle: .verbatim(row.projectTitle),
                                         selected: row.id == selectedID,
-                                        startDecorator: .letter(
-                                            letterCharacter(for: row.projectTitle),
-                                            letterAccent(for: row.worktree)
-                                        ),
+                                        startDecorator: .badge(projectBadge(path: row.worktree, name: row.projectTitle)),
                                         action: {
                                             onOpenShell(row.worktree, row.projectTitle, row.id)
                                         },
@@ -211,10 +208,7 @@ struct TerminalsCatalogView: View {
                 ForEach(viewModel.projects, id: \.worktree) { project in
                     OpenCodeListItem(
                         title: .verbatim(project.title),
-                        startDecorator: .letter(
-                            letterCharacter(for: project.title),
-                            letterAccent(for: project.worktree)
-                        ),
+                        startDecorator: .badge(projectBadge(path: project.worktree, name: project.title)),
                         action: {
                             Task {
                                 if let row = await viewModel.createShell(worktree: project.worktree) {

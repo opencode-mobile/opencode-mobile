@@ -6,7 +6,6 @@ import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionIdleOutcome
 import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.text.resolve
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.components.RECENTS_SECTION_ID
 import dev.opencode.mobile.ui.components.SessionListStatus
@@ -110,8 +109,6 @@ class RecentsHomeRowsTest {
         worktree = worktree,
         displayName = worktree,
         pathSubtitle = worktree,
-        letter = 'P',
-        letterAccent = LetterAccent.Violet,
         allSessions = sessions.toList(),
     )
 }

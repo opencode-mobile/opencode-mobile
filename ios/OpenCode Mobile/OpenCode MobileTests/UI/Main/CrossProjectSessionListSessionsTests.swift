@@ -157,7 +157,7 @@ struct CrossProjectSessionListSessionsTests {
     @Test func rowLinesPutProjectAndWorktreeOnSeparateLines() {
         func row(_ location: HomeRowLocation?, project: String?) -> SessionListSession {
             SessionListSession(
-                id: "s", title: "T", worktree: "prj", letter: "R", letterAccent: .red,
+                id: "s", title: "T", worktree: "prj", badge: .fixed("R", .red),
                 subtitle: "/repo", status: .idle, caption: "",
                 location: location, projectName: project
             )
@@ -250,8 +250,7 @@ struct CrossProjectSessionListSessionsTests {
             worktree: worktree,
             displayName: worktree,
             pathSubtitle: worktree,
-            letter: "P",
-            letterAccent: .violet,
+            badge: .fixed("P", .violet),
             allSessions: sessions,
             loadError: nil
         )

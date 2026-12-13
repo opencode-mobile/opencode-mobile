@@ -36,8 +36,6 @@ import dev.opencode.mobile.domain.session.activeSessions
 import dev.opencode.mobile.domain.session.rootSessions
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.ui.components.SessionListScrollPin
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.ui.main.HomeDirectoryRows
@@ -834,8 +832,6 @@ internal class HomeProjectList(
             worktree = worktree,
             displayName = displayName,
             pathSubtitle = worktree,
-            letter = letterCharacterForProject(displayName),
-            letterAccent = letterAccentForWorktree(worktree),
             allSessions = summaries,
             loadError = null,
             sessionsFromCache = seeded != null,
@@ -867,8 +863,6 @@ internal class HomeProjectList(
                                     worktree = worktree,
                                     displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree),
                                     pathSubtitle = worktree,
-                                    letter = letterCharacterForProject(ProjectDomainAdapter.displayNameFromWorktree(worktree)),
-                                    letterAccent = letterAccentForWorktree(worktree),
                                     allSessions = emptyList(),
                                     loadError = throwable.message ?: "Unable to load sessions",
                                 )
@@ -897,8 +891,6 @@ internal class HomeProjectList(
             worktree = worktree,
             displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree),
             pathSubtitle = worktree,
-            letter = letterCharacterForProject(ProjectDomainAdapter.displayNameFromWorktree(worktree)),
-            letterAccent = letterAccentForWorktree(worktree),
             allSessions = summaries,
             loadError = null,
         )

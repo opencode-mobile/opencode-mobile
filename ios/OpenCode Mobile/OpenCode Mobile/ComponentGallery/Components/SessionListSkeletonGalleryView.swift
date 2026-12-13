@@ -24,7 +24,7 @@ struct SessionListSkeletonGalleryView: View {
             }
             OpenCodeSessionListSkeleton(
                 rowCount: rowCount,
-                accent: neutral ? nil : .teal,
+                accent: neutral ? nil : .cyan,
                 caption: slow ? SessionListScopeLoad.slowListCaption : nil
             )
             Text("Static under Reduce Motion.")

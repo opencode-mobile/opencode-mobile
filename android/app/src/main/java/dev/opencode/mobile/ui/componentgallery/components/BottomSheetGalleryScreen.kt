@@ -182,6 +182,7 @@ fun BottomSheetGalleryScreen(modifier: Modifier = Modifier) {
             if (showsHeaderTextAction) {
                 OpenCodeBottomSheetHeaderTextAction(
                     title = if (headerEditing) "Done" else "Edit",
+                    active = headerEditing,
                     onClick = { headerEditing = !headerEditing },
                 )
             } else {

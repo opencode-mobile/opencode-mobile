@@ -529,8 +529,7 @@ final class HomeProjectList {
             worktree: worktree,
             displayName: name,
             pathSubtitle: worktree,
-            letter: letterCharacter(for: name),
-            letterAccent: letterAccent(for: worktree),
+            badge: .project(path: worktree, name: name),
             allSessions: items,
             loadError: nil,
             sessionsFromCache: seeded != nil,
@@ -572,8 +571,7 @@ final class HomeProjectList {
                 worktree: worktree,
                 displayName: name,
                 pathSubtitle: worktree,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: worktree),
+                badge: .project(path: worktree, name: name),
                 allSessions: items,
                 loadError: nil
             )
@@ -584,8 +582,7 @@ final class HomeProjectList {
                 worktree: worktree,
                 displayName: name,
                 pathSubtitle: worktree,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: worktree),
+                badge: .project(path: worktree, name: name),
                 allSessions: [],
                 loadError: error.localizedDescription
             )
@@ -814,8 +811,7 @@ final class HomeProjectList {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: worktrees.applyExtras(
                 addedPath: update.addedPath,
                 current: section.allSessions,
@@ -1144,8 +1140,7 @@ final class HomeProjectList {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: worktrees.withLive(addedPath: worktree, primary: items),
             loadError: section.loadError,
             sessionsFromCache: snapshot.isFromCache,

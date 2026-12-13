@@ -148,7 +148,7 @@ struct HomeProjectPickerRowTests {
         }
         #expect(!pill.enabled)
         #expect(!pill.isExpanded)
-        #expect(HomeProjectCopy.reorderNote == "Drag to reorder. Worktrees stay with their project.")
+        #expect(HomeProjectCopy.reorderNote == "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.")
     }
 
     @Test func reorderKeepsProjectsOnly() {

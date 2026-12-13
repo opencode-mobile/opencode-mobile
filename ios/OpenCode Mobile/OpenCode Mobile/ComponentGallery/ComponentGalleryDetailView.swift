@@ -96,6 +96,8 @@ struct ComponentGalleryDetailView: View {
             TagGalleryView()
         case .segmentedControl:
             SegmentedControlGalleryView()
+        case .iconEditor:
+            IconEditorGalleryView()
         case .stepSlider:
             StepSliderGalleryView()
         case .keyValueRow:
@@ -202,6 +204,8 @@ struct ComponentGalleryDetailView: View {
             ButtonGalleryView()
         case .splitButton:
             SplitButtonGalleryView()
+        case .buttonGroup:
+            ButtonGroupGalleryView()
         case .textInput:
             TextInputGalleryView()
         case .serverAddressInput:

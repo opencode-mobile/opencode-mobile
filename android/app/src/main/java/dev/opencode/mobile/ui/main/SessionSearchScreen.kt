@@ -52,6 +52,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.SessionListRow
 import dev.opencode.mobile.ui.components.SessionListSession
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
 
@@ -237,8 +238,8 @@ private fun SessionSearchScopeChip(
             title = scopeTitle,
             onClick = { menuExpanded = true },
             leading =
-                if (scope.letter != null && scope.letterAccent != null) {
-                    OpenCodeMenuChipLeading.Letter(scope.letter, scope.letterAccent)
+                if (scope.badge != null) {
+                    resolvedBadge(scope.badge).let { OpenCodeMenuChipLeading.Letter(it.glyph, it.accent) }
                 } else {
                     OpenCodeMenuChipLeading.Icon(OpenCodeIcons.Widgets)
                 },

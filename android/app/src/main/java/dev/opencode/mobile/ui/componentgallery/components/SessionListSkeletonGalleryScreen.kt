@@ -37,7 +37,7 @@ fun SessionListSkeletonGalleryScreen(modifier: Modifier = Modifier) {
             )
         }
         OpenCodeSectionHeader(title = "Row")
-        OpenCodeSessionListSkeletonRow(accent = if (accented) LetterAccent.Teal else null)
+        OpenCodeSessionListSkeletonRow(accent = if (accented) LetterAccent.Cyan else null)
         OpenCodeSectionHeader(title = "List")
         OpenCodeSessionListSkeleton(
             rowCount = rowCount,

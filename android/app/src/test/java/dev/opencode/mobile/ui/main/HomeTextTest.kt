@@ -34,6 +34,9 @@ class HomeTextTest {
         )
         assertEquals("Removed \"%1\$s\" from home", HomeText.removedProject("%1\$s").english())
         assertEquals("\"acme-invoices\" is already on home", HomeText.alreadyOnHome("acme-invoices").english())
-        assertEquals("Drag to reorder. Worktrees stay with their project.", HomeText.reorderNote.english())
+        assertEquals(
+            "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.",
+            HomeText.reorderNote.english(),
+        )
     }
 }

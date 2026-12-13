@@ -68,6 +68,8 @@ fun ConnectionSetupScreen(
     onDismissSaveConflict: () -> Unit = {},
     /** The saved profile's Notifications section (#1171), shown when editing; null hides it. */
     notificationsSection: (@Composable () -> Unit)? = null,
+    /** The saved profile's Icon section (#1218), shown under Name when editing; null hides it. */
+    iconSection: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -162,6 +164,7 @@ fun ConnectionSetupScreen(
                             onPasswordFocusConsumed = onPasswordFocusConsumed,
                             showManualForm = uiState.showsManualForm,
                             onScanInstead = onShowScanInstructions,
+                            iconSection = iconSection.takeIf { uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank() },
                         )
                         if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
                             // Last in the scrolling content, so it sits above the pinned Save button. It

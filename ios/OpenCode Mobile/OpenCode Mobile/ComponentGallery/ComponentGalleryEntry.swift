@@ -21,6 +21,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case actionBar
     case tag
     case segmentedControl
+    case iconEditor
     case stepSlider
     case keyValueRow
     case charts
@@ -73,6 +74,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case fileTabs
     case button
     case splitButton
+    case buttonGroup
     case textInput
     case serverAddressInput
     case emptyState
@@ -157,6 +159,12 @@ let componentGalleryEntries = [
         category: .controls
     ),
     ComponentGalleryEntry(
+        id: .iconEditor,
+        title: "Icon Editor",
+        description: "Server or project icon: Letter or emoji, Auto or one of 8 colors with usage counts. Badge glyphs at every size.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
         id: .stepSlider,
         title: "Step Slider",
         description: "Slider that snaps to named steps with ticks; the text-size variant frames it with a small and a large A.",
@@ -220,6 +228,12 @@ let componentGalleryEntries = [
         id: .splitButton,
         title: "Split Button",
         description: "Compact button with a ▾ half that opens a menu of related actions; long-press opens it too.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
+        id: .buttonGroup,
+        title: "Button Group",
+        description: "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
         category: .controls
     ),
     ComponentGalleryEntry(

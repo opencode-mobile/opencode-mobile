@@ -56,8 +56,8 @@ struct SettingsView: View {
     @State private var showAgents = false
     @State private var agents = AgentsSettingsViewModel.live()
     @State private var serversSubtitleState: OpenCodeText = "settings.servers_summary.none"
-    @State private var serversLetter: Character = "S"
-    @State private var serversLetterAccent: LetterAccent = .blue
+    /// The active server the Servers row badges; nil draws the "Servers" letter.
+    @State private var serversActiveProfile: ConnectionProfile?
     /// False while another screen is pushed over Settings.
     @State private var isOnScreen = false
     /// Report-a-problem sheet (#721); set to open it.
@@ -182,7 +182,7 @@ struct SettingsView: View {
                 subtitle: serversSubtitleState,
                 selected: isDetailSelected(.servers),
                 style: .card,
-                startDecorator: .letter(serversLetter, serversLetterAccent),
+                startDecorator: .badge(serversActiveProfile.map(serverBadge) ?? BadgeIdentity(glyph: "S", accent: .blue)),
                 accessory: .disclosure,
                 action: {
                     logSettingsAction(ProductAnalytics.Action.settingsOpenConnection)
@@ -499,9 +499,7 @@ struct SettingsView: View {
     private func refreshServersSubtitle() async {
         let profiles = await Container.shared.connectionSessionCoordinator().listProfiles()
         let active = Container.shared.connectionSessionCoordinator().currentProfile()
-        let name = active?.displayName ?? "Servers"
-        serversLetter = letterCharacter(for: name)
-        serversLetterAccent = letterAccent(for: active?.id ?? name)
+        serversActiveProfile = active
         serversSubtitleState = Self.serversSubtitle(count: profiles.count, activeName: active?.displayName)
     }
 

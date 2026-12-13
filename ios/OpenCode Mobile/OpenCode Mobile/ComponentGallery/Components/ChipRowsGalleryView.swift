@@ -32,7 +32,7 @@ struct ChipRowsGalleryView: View {
                     OpenCodeMenuChip(
                         variant: .choice,
                         title: .verbatim(id == "all" ? "All" : id),
-                        leading: id == "all" ? .icon(.widgets) : .letter(id.first ?? "?", letterAccent(for: id)),
+                        leading: id == "all" ? .icon(.widgets) : .letter(BadgeGlyph(id.first ?? "?"), LetterAccent.allCases[(ids.firstIndex(of: id) ?? 0) % LetterAccent.allCases.count]),
                         selected: id == selected,
                         action: { selected = id }
                     )

@@ -28,7 +28,7 @@ class OpenCodeMenuChipTest {
                     OpenCodeMenuChip(
                         title = "acme-invoices",
                         onClick = {},
-                        leading = OpenCodeMenuChipLeading.Letter('A', LetterAccent.Teal),
+                        leading = OpenCodeMenuChipLeading.Letter('A', LetterAccent.Cyan),
                         selected = true,
                     )
                     OpenCodeMenuChip(

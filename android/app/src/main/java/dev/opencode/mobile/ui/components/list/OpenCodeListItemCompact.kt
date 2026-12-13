@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -373,10 +372,11 @@ internal fun ListItemTile(
     // Grows with the row's text inside a text region (#1044).
     val tileSize = openCodeTextScaled(CompactTileSize)
     Box(modifier = modifier.size(tileSize)) {
-        ListItemLetterCircle(
-            character = decorator.character,
+        BadgeCircle(
+            glyph = decorator.glyph,
             accent = decorator.accent,
-            glyphSize = CompactTileGlyphSize,
+            letterSize = CompactTileGlyphSize,
+            emojiSize = BadgeGlyphScale.Row.emoji,
             modifier = Modifier.size(tileSize),
         )
         val tone = decorator.statusDot

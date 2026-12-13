@@ -36,6 +36,10 @@ extension Container {
         onMainActor { UserDefaultsConnectionProfileStore() }.singleton
     }
 
+    var badgeIconStore: Factory<any BadgeIconStore> {
+        onMainActor { UserDefaultsBadgeIconStore() }.singleton
+    }
+
     var sessionModelSelectionStore: Factory<any SessionModelSelectionStore> {
         onMainActor { UserDefaultsSessionModelSelectionStore() }.singleton
     }

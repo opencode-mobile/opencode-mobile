@@ -80,8 +80,10 @@ struct SessionListSession: Identifiable, Hashable {
     let id: String
     let title: String
     let worktree: String
-    let letter: Character
-    let letterAccent: LetterAccent
+    /// Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject
+    var letter: BadgeGlyph { badge.identity.glyph }
+    var letterAccent: LetterAccent { badge.identity.accent }
     let subtitle: String
     let status: SessionListStatus
     let statusIsStale: Bool
@@ -107,8 +109,7 @@ struct SessionListSession: Identifiable, Hashable {
         id: String,
         title: String,
         worktree: String,
-        letter: Character,
-        letterAccent: LetterAccent,
+        badge: BadgeSubject,
         subtitle: String,
         status: SessionListStatus,
         statusIsStale: Bool = false,
@@ -125,8 +126,7 @@ struct SessionListSession: Identifiable, Hashable {
         self.id = id
         self.title = title
         self.worktree = worktree
-        self.letter = letter
-        self.letterAccent = letterAccent
+        self.badge = badge
         self.subtitle = subtitle
         self.status = status
         self.statusIsStale = statusIsStale
@@ -387,8 +387,10 @@ struct SessionListFilterTab: Identifiable, Hashable {
     let id: String
     let title: String
     let subtitle: String
-    let letter: Character?
-    let accent: LetterAccent?
+    /// Nil for All. Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject?
+    var letter: BadgeGlyph? { badge?.identity.glyph }
+    var accent: LetterAccent? { badge?.identity.accent }
     /// Set while this project's sessions are still loading or failed to load.
     let load: SessionListScopeLoad?
     /// One worktree of a multi-worktree project: an indented branch row in the picker.
@@ -409,8 +411,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
         id: String,
         title: String,
         subtitle: String = "",
-        letter: Character? = nil,
-        accent: LetterAccent? = nil,
+        badge: BadgeSubject? = nil,
         load: SessionListScopeLoad? = nil,
         isWorktree: Bool = false,
         parentId: String? = nil,
@@ -420,8 +421,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
         self.id = id
         self.title = title
         self.subtitle = subtitle
-        self.letter = letter
-        self.accent = accent
+        self.badge = badge
         self.load = load
         self.isWorktree = isWorktree
         self.parentId = parentId
@@ -452,8 +452,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
             id: HomeScope.project(project.key).id,
             title: project.displayName,
             subtitle: many ? HomeProjectCopy.allWorktrees(project.worktrees.count) : project.primaryPath,
-            letter: letterCharacter(for: project.displayName),
-            accent: letterAccent(for: project.primaryPath),
+            badge: .project(path: project.primaryPath, name: project.displayName),
             load: load,
             pickerSubtitle: project.primaryPath
         )
@@ -475,8 +474,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
             id: HomeScope.worktree(projectKey: project.key, directory: worktree.directory).id,
             title: project.displayName,
             subtitle: dockSubtitle,
-            letter: letterCharacter(for: project.displayName),
-            accent: letterAccent(for: project.primaryPath),
+            badge: .project(path: project.primaryPath, name: project.displayName),
             isWorktree: true,
             parentId: HomeScope.project(project.key).id,
             pickerTitle: worktree.title,
@@ -493,8 +491,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
             id: worktree,
             title: title,
             subtitle: worktree,
-            letter: letterCharacter(for: title),
-            accent: letterAccent(for: worktree),
+            badge: .project(path: worktree, name: title),
             load: load
         )
     }
@@ -1834,8 +1831,7 @@ private struct SessionListRefreshableModifier: ViewModifier {
                 id: "1",
                 title: "Refactor Navigation",
                 worktree: "/Users/example/opencode-mobile",
-                letter: "O",
-                letterAccent: .violet,
+                badge: .fixed("O", .violet),
                 subtitle: "/Users/example/opencode-mobile",
                 status: .running,
                 caption: "now",
@@ -1845,8 +1841,7 @@ private struct SessionListRefreshableModifier: ViewModifier {
                 id: "2",
                 title: "Bug: Header Clipping",
                 worktree: "/Users/example/playground",
-                letter: "P",
-                letterAccent: .teal,
+                badge: .fixed("P", .cyan),
                 subtitle: "/Users/example/playground",
                 status: .idle,
                 caption: "14m ago",

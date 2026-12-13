@@ -45,9 +45,6 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.CodeColors
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippetSurface
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
 import dev.opencode.mobile.ui.components.OpenCodeListItem
@@ -56,6 +53,8 @@ import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeSelectableCard
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeTextSizeSlider
@@ -141,16 +140,15 @@ fun AppearanceSettingsScreen(
                     )
                 }
                 AppearanceSectionHeader(stringResource(R.string.appearance_mode_title))
-                OpenCodeFilterTabs(
-                    tabs =
+                OpenCodeSegmentedControl(
+                    options =
                         listOf(
-                            OpenCodeFilterTab(AppearanceMode.System.wireValue, stringResource(R.string.appearance_mode_system)),
-                            OpenCodeFilterTab(AppearanceMode.Light.wireValue, stringResource(R.string.appearance_mode_light)),
-                            OpenCodeFilterTab(AppearanceMode.Dark.wireValue, stringResource(R.string.appearance_mode_dark)),
+                            OpenCodeSegmentedControlOption(AppearanceMode.System, stringResource(R.string.appearance_mode_system)),
+                            OpenCodeSegmentedControlOption(AppearanceMode.Light, stringResource(R.string.appearance_mode_light)),
+                            OpenCodeSegmentedControlOption(AppearanceMode.Dark, stringResource(R.string.appearance_mode_dark)),
                         ),
-                    selectedTabId = state.mode.wireValue,
-                    onTabSelected = { id -> AppearanceMode.fromWire(id)?.let(onModeSelect) },
-                    style = OpenCodeFilterTabsStyle.Segmented,
+                    selection = state.mode,
+                    onSelect = onModeSelect,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 AppearanceNote(

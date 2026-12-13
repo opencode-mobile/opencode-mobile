@@ -532,8 +532,7 @@ struct SessionSearchModelTests {
                 worktree: path,
                 displayName: name,
                 pathSubtitle: path,
-                letter: letterCharacter(for: name),
-                letterAccent: letterAccent(for: path),
+                badge: .project(path: path, name: name),
                 allSessions: sessions[path] ?? [],
                 loadError: nil
             )

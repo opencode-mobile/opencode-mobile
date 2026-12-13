@@ -3,7 +3,6 @@ package dev.opencode.mobile.ui.components
 import dev.opencode.mobile.domain.home.HomeSessionLadderKind
 import dev.opencode.mobile.domain.home.HomeSessionLadderSection
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -57,8 +56,7 @@ class SessionListItemIndexTest {
             id = id,
             title = "Session $id",
             worktree = "/w",
-            letter = 'W',
-            letterAccent = LetterAccent.Violet,
+            badge = BadgeSubject.project("/w", "W"),
             subtitle = "/w",
             status = SessionListStatus.Idle,
             caption = UiText.verbatim(""),

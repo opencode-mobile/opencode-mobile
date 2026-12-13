@@ -64,11 +64,8 @@ import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.UiTextLookup
 import dev.opencode.mobile.domain.text.resolve
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.OpenCodeTextRegion
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.settings.recentWindowHoursLabel
@@ -120,8 +117,8 @@ data class SessionListSession(
     val id: String,
     val title: String,
     val worktree: String,
-    val letter: Char,
-    val letterAccent: LetterAccent,
+    /** The project badge; resolved through [LocalBadgeResolver] when drawn. */
+    val badge: BadgeSubject,
     val subtitle: String,
     val status: SessionListStatus,
     /** Trailing caption, such as the relative update time; empty shows none. */
@@ -236,8 +233,8 @@ data class SessionListFilterTab(
     /** Home lists sessions here; decides where an empty worktree's "Clear filter" leads. */
     val hasSessions: Boolean = false,
     val subtitle: String = "",
-    val letter: Char? = null,
-    val letterAccent: LetterAccent? = null,
+    /** The project badge; null for All and worktree rows. */
+    val badge: BadgeSubject? = null,
     /** Unfinished first load; the dock shows a spinner and the list shows a placeholder. */
     val load: SessionListScopeLoad? = null,
     /** Set on a worktree row: the id of the project scope it narrows. */
@@ -283,8 +280,7 @@ data class SessionListFilterTab(
                 title = title,
                 hasSessions = hasSessions,
                 subtitle = worktree,
-                letter = letterCharacterForProject(title),
-                letterAccent = letterAccentForWorktree(worktree),
+                badge = BadgeSubject.project(path = worktree, name = title),
                 load = load,
             )
     }
@@ -921,7 +917,7 @@ private fun SessionListFeed(
                 }
             placeholderKind != null ->
                 OpenCodeSessionListSkeleton(
-                    accent = scopeTab?.letterAccent,
+                    accent = scopeTab?.badge?.let { resolvedBadge(it).accent },
                     title = scopeTab?.title,
                     caption =
                         stringResource(SessionListScopeLoad.SLOW_CAPTION).takeIf {
@@ -1538,11 +1534,13 @@ private fun SessionListRowContent(
         caption = session.caption.resolve().takeIf { it.isNotEmpty() },
         captionMark = removedMark,
         startDecorator =
-            StartDecorator.Letter(
-                character = session.letter,
-                accent = session.letterAccent,
-                statusDot = if (showStatusDot) status.tone else null,
-            ),
+            resolvedBadge(session.badge).let { badge ->
+                StartDecorator.Letter(
+                    glyph = badge.glyph,
+                    accent = badge.accent,
+                    statusDot = if (showStatusDot) status.tone else null,
+                )
+            },
         selected = selected,
         onClick = { onSessionSelected(session) },
         onLongPress = onSessionLongPress?.let { handler -> { handler(session) } },
@@ -1575,8 +1573,8 @@ private fun SessionListCompactRow(
         captionMark = captionMark,
         startDecorator =
             StartDecorator.Tile(
-                character = session.letter,
-                accent = session.letterAccent,
+                glyph = resolvedBadge(session.badge).glyph,
+                accent = resolvedBadge(session.badge).accent,
                 statusDot = active?.tone,
                 pulsing = session.status == SessionListStatus.Running && !session.statusStale,
             ),
@@ -1794,8 +1792,7 @@ private fun SessionListPreview() {
                         id = "1",
                         title = "Refactor Navigation",
                         worktree = "/Users/example/opencode-mobile",
-                        letter = 'O',
-                        letterAccent = LetterAccent.Violet,
+                        badge = BadgeSubject.project("/Users/example/opencode-mobile", "opencode-mobile"),
                         subtitle = "/Users/example/opencode-mobile",
                         status = SessionListStatus.Running,
                         caption = UiText.verbatim("now"),
@@ -1805,8 +1802,7 @@ private fun SessionListPreview() {
                         id = "2",
                         title = "Bug: Header Clipping",
                         worktree = "/Users/example/playground",
-                        letter = 'P',
-                        letterAccent = LetterAccent.Teal,
+                        badge = BadgeSubject.project("/Users/example/playground", "playground"),
                         subtitle = "/Users/example/playground",
                         status = SessionListStatus.Idle,
                         caption = UiText.verbatim("14m ago"),

@@ -117,7 +117,7 @@ nonisolated enum HomeProjectCopy {
 
     static var showFewer: String { String(localized: "home.show_fewer", defaultValue: "Show fewer") }
     static var reorderNote: String {
-        String(localized: "home.reorder_note", defaultValue: "Drag to reorder. Worktrees stay with their project.")
+        String(localized: "home.reorder_note", defaultValue: "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.")
     }
 
     static func showAll(_ count: Int) -> String {

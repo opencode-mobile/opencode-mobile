@@ -379,8 +379,8 @@ struct SessionChatUiState: Equatable {
     var sessionTitle: String
     /// Smart project label for top-bar chrome; nil when worktree missing.
     var projectLabel: String? = nil
-    var projectLetter: Character? = nil
-    var projectLetterAccent: LetterAccent? = nil
+    /// The project badge, resolved while drawing so a changed icon shows at once.
+    var projectBadge: BadgeSubject? = nil
     /// True when the subtitle is a worktree checkout name instead of the project letter.
     var worktreeCheckout: Bool = false
     var sessionBranchPill: SessionChatBranchPillUiState? = nil

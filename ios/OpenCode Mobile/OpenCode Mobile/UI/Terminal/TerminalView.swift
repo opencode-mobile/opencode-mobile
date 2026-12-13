@@ -42,10 +42,7 @@ struct TerminalView: View {
             OpenCodeTopBar(
                 title: "terminal.title",
                 subtitle: .verbatim(projectTitle),
-                subtitleLeading: .letter(
-                    letterCharacter(for: projectTitle),
-                    letterAccent(for: worktree)
-                ),
+                subtitleLeading: .badge(projectBadge(path: worktree, name: projectTitle)),
                 leading: OpenCodeSplitPane.detailLeading(detailControl, back: { dismiss() }),
                 actions: topBarActions,
                 showDivider: true

@@ -29,13 +29,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -48,17 +45,13 @@ import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippetSurface
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeAction
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
@@ -70,11 +63,14 @@ import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarHost
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
@@ -290,11 +286,7 @@ private fun NotificationsServerCard(
         status = pill.status(),
         selected = highlighted,
         style = OpenCodeListItemStyle.Card,
-        startDecorator =
-            StartDecorator.Letter(
-                letterCharacterForProject(row.name),
-                letterAccentForWorktree(row.profileId.ifBlank { row.name }),
-            ),
+        startDecorator = badgeDecorator(BadgeSubject.server(row.profileId, row.name)),
         trailing = if (pill == NotificationsServerPill.Saving) ({ SavingIndicator() }) else null,
         footer = {
             Column(
@@ -380,19 +372,15 @@ private fun ReadyControls(
 ) {
     val notifications = row.notifications
     val canChoose = enabled && notifications.canChoose
-    val tabs =
-        notifications.levels.map { level ->
-            OpenCodeFilterTab(id = level.name, title = stringResource(level.titleRes()))
-        }
-    OpenCodeFilterTabs(
-        tabs = tabs,
-        selectedTabId = notifications.level.name,
-        onTabSelected = { id -> if (canChoose) PushLevel.entries.firstOrNull { it.name == id }?.let(onSelect) },
-        style = OpenCodeFilterTabsStyle.Segmented,
-        modifier =
-            Modifier
-                .testTag(NotificationsSettingsTags.levels(row.profileId))
-                .then(if (canChoose) Modifier else Modifier.alpha(0.5f).semantics { disabled() }),
+    OpenCodeSegmentedControl(
+        options =
+            notifications.levels.map { level ->
+                OpenCodeSegmentedControlOption(id = level, title = stringResource(level.titleRes()))
+            },
+        selection = notifications.level,
+        onSelect = onSelect,
+        enabled = canChoose,
+        modifier = Modifier.testTag(NotificationsSettingsTags.levels(row.profileId)),
     )
     Text(
         text = stringResource(notifications.level.subtitleRes()),

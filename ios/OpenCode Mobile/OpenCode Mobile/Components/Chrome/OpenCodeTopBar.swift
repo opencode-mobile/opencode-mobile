@@ -20,7 +20,7 @@ enum OpenCodeTopBarSubtitleAccessory {
 }
 
 enum OpenCodeTopBarSubtitleLeading {
-    case letter(Character, LetterAccent)
+    case letter(BadgeGlyph, LetterAccent)
     /// Worktree checkout. The icon is callSplit; the subtitle is the checkout name.
     case worktree
 }
@@ -321,8 +321,8 @@ struct OpenCodeTopBar: View {
             OpenCodeConnectionStatusLabel(status: status)
         } else {
             HStack(spacing: 6) {
-                if hasSubtitle, case let .letter(character, accent)? = subtitleLeading {
-                    topBarLetterBadge(character: character, accent: accent)
+                if hasSubtitle, case let .letter(glyph, accent)? = subtitleLeading {
+                    topBarLetterBadge(glyph: glyph, accent: accent)
                 }
                 if hasSubtitle, case .worktree? = subtitleLeading {
                     OpenCodeIconImage(icon: .callSplit, size: 12)
@@ -350,11 +350,8 @@ struct OpenCodeTopBar: View {
         }
     }
 
-    private func topBarLetterBadge(character: Character, accent: LetterAccent) -> some View {
-        let letter = String(character).uppercased()
-        return Text(letter)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(accent.badgeTint)
+    private func topBarLetterBadge(glyph: BadgeGlyph, accent: LetterAccent) -> some View {
+        BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: 9, design: .default)
             .frame(width: 16, height: 16)
             .background(accent.badgeFill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             .accessibilityHidden(true)
@@ -364,8 +361,8 @@ struct OpenCodeTopBar: View {
         let title = openCodeTitle.resolved
         var parts: [String] = []
         if let subtitle = subtitle?.resolved {
-            if case let .letter(character, _)? = subtitleLeading {
-                let letter = String(character).uppercased()
+            if case let .letter(glyph, _)? = subtitleLeading {
+                let letter = glyph.text
                 parts.append(String(localized: LocalizedStringResource(
                     "component.top_bar.project_subtitle",
                     defaultValue: "Project \(letter) \(subtitle)"

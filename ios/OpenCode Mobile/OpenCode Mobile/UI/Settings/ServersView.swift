@@ -140,10 +140,7 @@ struct ServersView: View {
                             status: ConnectionProfileListMeta.status(profile, isActive: isActive),
                             caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: isActive)),
                             style: .card,
-                            startDecorator: .letter(
-                                letterCharacter(for: profile.displayName),
-                                letterAccent(for: profile.id.isEmpty ? profile.displayName : profile.id)
-                            ),
+                            startDecorator: .badge(serverBadge(profile)),
                             // A tap makes the server active; Edit (and Remove inside it) is the trailing button.
                             action: isActive ? nil : {
                                 Task { await viewModel.switchTo(profileID: profile.id) }

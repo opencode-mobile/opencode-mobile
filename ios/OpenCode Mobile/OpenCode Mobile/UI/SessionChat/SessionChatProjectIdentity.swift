@@ -4,8 +4,8 @@ import Foundation
 /// otherwise the smart project label with its letter.
 struct SessionChatProjectIdentity: Equatable {
     var label: String?
-    var letter: Character?
-    var accent: LetterAccent?
+    /// Resolved while drawing, so a changed icon shows at once.
+    var badge: BadgeSubject?
     var isWorktreeCheckout = false
 
     static let none = SessionChatProjectIdentity()
@@ -16,8 +16,7 @@ struct SessionChatProjectIdentity: Equatable {
         let displayName = ProjectDomainAdapter.displayName(from: worktree)
         return SessionChatProjectIdentity(
             label: displayName,
-            letter: letterCharacter(for: displayName),
-            accent: letterAccent(for: worktree)
+            badge: .project(path: worktree, name: displayName)
         )
     }
 

@@ -27,10 +27,8 @@ import dev.opencode.mobile.domain.releasenotes.WhatsNew
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.network.ActiveConnectionManager
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.ThemeManager
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.SplitPanePreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,8 +64,7 @@ class SettingsViewModel
                     ServersSummary(
                         count = profiles.size,
                         activeName = active?.displayName,
-                        letter = letterCharacterForProject(active?.displayName ?: "Servers"),
-                        letterAccent = letterAccentForWorktree(active?.id ?: active?.displayName ?: "servers"),
+                        badge = BadgeSubject.server(active?.id.orEmpty(), active?.displayName ?: "Servers"),
                     )
             }
         }
@@ -176,8 +173,8 @@ class SettingsViewModel
 data class ServersSummary(
     val count: Int = 0,
     val activeName: String? = null,
-    val letter: Char = 'S',
-    val letterAccent: LetterAccent = LetterAccent.Blue,
+    /** The active server's badge; "Servers" stands in while none is saved. */
+    val badge: BadgeSubject = BadgeSubject.server("", "Servers"),
 ) {
     /** The active profile name is user content and stays verbatim. */
     val subtitle: UiText

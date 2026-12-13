@@ -210,6 +210,7 @@ struct BottomSheetGalleryView: View {
             trailingAction: showsHeaderTextAction
                 ? OpenCodeBottomSheetHeaderAction(
                     text: headerTextActionEditing ? "Done" : "Edit",
+                    active: headerTextActionEditing,
                     action: { headerTextActionEditing.toggle() }
                 )
                 : nil,

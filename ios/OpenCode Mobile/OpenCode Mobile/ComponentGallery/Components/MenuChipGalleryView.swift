@@ -78,7 +78,7 @@ struct MenuChipGalleryView: View {
 
     private func leading(_ option: String) -> OpenCodeMenuChipLeading {
         guard option != choices[0], let first = option.first else { return .icon(.widgets) }
-        return .letter(first, letterAccent(for: option))
+        return .letter(BadgeGlyph(first), LetterAccent.allCases[(choices.firstIndex(of: option) ?? 0) % LetterAccent.allCases.count])
     }
 }
 

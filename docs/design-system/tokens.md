@@ -283,31 +283,46 @@ corner radius.
 
 ### List item start decorator (letter badge)
 
-The letter variant of `OpenCodeListItem` uses a fixed **36×36** badge with a
-small corner radius (`listItem.startDecorator.letter.cornerRadius`, **6**)
-derived from these pairs. Do not use these tokens outside the list-item letter
-badge without revisiting the design-system docs.
+Server and project badges are round and show one glyph: the name's first letter
+(tinted with the accent's `tint`) or one emoji (drawn in its own colors, never
+tinted). Dark mode pairs a saturated dark fill with a light glyph; light mode
+pairs a light fill with a dark glyph. The eight accents are spread evenly
+around the hue wheel, in this order: red, amber, lime, green, cyan, blue,
+violet, rose. The order is part of the automatic color rule shared by both
+apps, and the lowercase names are the stored color ids. Do not use these tokens
+outside server and project badges without revisiting the design-system docs.
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `listItem.startDecorator.letter.size` | 36 (logical px) | 36 (logical px) |
-| `listItem.startDecorator.letter.cornerRadius` | 6 (logical px) | 6 (logical px) |
-| `listItem.startDecorator.letter.accent.violet.fill` | `#4c3d5c` | `#3a2f47` |
-| `listItem.startDecorator.letter.accent.violet.tint` | `#e2d5f5` | `#d8c8ee` |
-| `listItem.startDecorator.letter.accent.teal.fill` | `#2d4a42` | `#243832` |
-| `listItem.startDecorator.letter.accent.teal.tint` | `#b8f5e0` | `#a8edd8` |
-| `listItem.startDecorator.letter.accent.amber.fill` | `#5c3d28` | `#4a3224` |
-| `listItem.startDecorator.letter.accent.amber.tint` | `#ffb86c` | `#ffaa55` |
-| `listItem.startDecorator.letter.accent.blue.fill` | `#2a3a55` | `#1e2d42` |
-| `listItem.startDecorator.letter.accent.blue.tint` | `#a8d4ff` | `#9ec8ff` |
-| `listItem.startDecorator.letter.accent.rose.fill` | `#5c2d3d` | `#4a2533` |
-| `listItem.startDecorator.letter.accent.rose.tint` | `#ffb8d4` | `#ffa8cc` |
-| `listItem.startDecorator.letter.accent.red.fill` | `#5c2d2d` | `#4a2424` |
-| `listItem.startDecorator.letter.accent.red.tint` | `#ffc8c8` | `#ffb8b8` |
-| `listItem.startDecorator.letter.accent.green.fill` | `#2d4a3d` | `#243832` |
-| `listItem.startDecorator.letter.accent.green.tint` | `#b8f5d8` | `#a8edc8` |
-| `listItem.startDecorator.letter.accent.indigo.fill` | `#2d3d5c` | `#24304a` |
-| `listItem.startDecorator.letter.accent.indigo.tint` | `#b8c8ff` | `#a8b8ff` |
+| `listItem.startDecorator.letter.accent.red.fill` | `#fadbd5` | `#4d2222` |
+| `listItem.startDecorator.letter.accent.red.tint` | `#a12a2a` | `#ff9b9b` |
+| `listItem.startDecorator.letter.accent.amber.fill` | `#fbe5cc` | `#4d3218` |
+| `listItem.startDecorator.letter.accent.amber.tint` | `#9a5200` | `#ffb35c` |
+| `listItem.startDecorator.letter.accent.lime.fill` | `#ebf3c4` | `#3a4219` |
+| `listItem.startDecorator.letter.accent.lime.tint` | `#5a6e00` | `#d8f07a` |
+| `listItem.startDecorator.letter.accent.green.fill` | `#d3f0dc` | `#1d4029` |
+| `listItem.startDecorator.letter.accent.green.tint` | `#1e7a3c` | `#8fe3a6` |
+| `listItem.startDecorator.letter.accent.cyan.fill` | `#cdeef4` | `#173c45` |
+| `listItem.startDecorator.letter.accent.cyan.tint` | `#0e6e80` | `#8adceb` |
+| `listItem.startDecorator.letter.accent.blue.fill` | `#d6e2fb` | `#1c2d52` |
+| `listItem.startDecorator.letter.accent.blue.tint` | `#2f55b0` | `#9ec0ff` |
+| `listItem.startDecorator.letter.accent.violet.fill` | `#e6dcf7` | `#36275a` |
+| `listItem.startDecorator.letter.accent.violet.tint` | `#6b3fb5` | `#d2bcf5` |
+| `listItem.startDecorator.letter.accent.rose.fill` | `#f2d2ec` | `#4d2240` |
+| `listItem.startDecorator.letter.accent.rose.tint` | `#a3306a` | `#ffa8d0` |
+
+Badge sizes and glyph sizes (logical px):
+
+| Badge | Size | Letter | Emoji |
+| --- | --- | --- | --- |
+| Picker / Run session in tile | 40 | 17 | 21 |
+| List row, dock scope mark | 32 | 14 | 17.5 (18 on Android) |
+| Menu chip | 18 | 10 | 12.5 |
+| Top bar subtitle | 16 | 9 | 11 |
+
+An editable badge (Servers sheet, Filter by project in Edit mode) carries a
+16 px pencil mark on its bottom-end corner: the strong text color as fill, the
+inverted pencil, and a 2 px ring in the surface color behind the badge.
 
 ### Choice badge
 

@@ -14,7 +14,7 @@ enum OpenCodeMenuChipLeading {
     case none
     case icon(OpenCodeIcon)
     /// A project's letter badge.
-    case letter(Character, LetterAccent)
+    case letter(BadgeGlyph, LetterAccent)
 }
 
 /// How a menu chip behaves.
@@ -93,10 +93,8 @@ struct OpenCodeMenuChip: View {
         case let .icon(icon):
             OpenCodeIconImage(icon: icon, size: menuChipIconSize)
                 .accessibilityHidden(true)
-        case let .letter(character, accent):
-            Text(Self.badgeLetter(character))
-                .font(.system(size: menuChipLetterGlyphSize, weight: .bold, design: .rounded))
-                .foregroundStyle(accent.badgeTint)
+        case let .letter(glyph, accent):
+            BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: menuChipLetterGlyphSize)
                 .frame(width: menuChipLetterSize, height: menuChipLetterSize)
                 .background(accent.badgeFill, in: Circle())
                 .accessibilityHidden(true)
@@ -126,24 +124,18 @@ struct OpenCodeMenuChip: View {
     private var border: Color {
         selected ? OpenCodeColors.interactive.opacity(0.3) : .clear
     }
-
-    static func badgeLetter(_ character: Character) -> String {
-        let upper = String(character).uppercased(with: .current)
-        guard let first = upper.first, first.isLetter || first.isNumber else { return "?" }
-        return String(first)
-    }
 }
 
 #Preview("Menu Chip") {
     VStack(alignment: .leading, spacing: 12) {
         OpenCodeMenuChip(title: "All projects", leading: .icon(.widgets), action: {})
-        OpenCodeMenuChip(title: "acme-invoices", leading: .letter("a", .teal), selected: true, action: {})
+        OpenCodeMenuChip(title: "acme-invoices", leading: .letter("a", .cyan), selected: true, action: {})
         OpenCodeMenuChip(title: "Disabled", enabled: false, action: {})
         OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), action: {})
         OpenCodeMenuChip(variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), selected: true, action: {})
         HStack(spacing: 8) {
             OpenCodeMenuChip(variant: .choice, title: "All", leading: .icon(.widgets), selected: true, action: {})
-            OpenCodeMenuChip(variant: .choice, title: "acme-invoices", leading: .letter("a", .teal), action: {})
+            OpenCodeMenuChip(variant: .choice, title: "acme-invoices", leading: .letter("a", .cyan), action: {})
         }
     }
     .padding()

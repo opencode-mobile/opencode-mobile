@@ -73,7 +73,7 @@ struct HomeNeedsInputTests {
         let section = { (worktree: String, sessions: [SessionListItem]) in
             ProjectSectionItem(
                 id: worktree, worktree: worktree, displayName: "p", pathSubtitle: worktree,
-                letter: "P", letterAccent: .blue, allSessions: sessions, loadError: nil
+                badge: .fixed("P", .blue), allSessions: sessions, loadError: nil
             )
         }
         let sections = [
@@ -125,8 +125,7 @@ struct HomeNeedsInputTests {
             worktree: worktree,
             displayName: "project",
             pathSubtitle: worktree,
-            letter: "P",
-            letterAccent: .blue,
+            badge: .fixed("P", .blue),
             allSessions: [
                 SessionListItem(id: "a", title: "a", worktree: worktree, busyStatus: .running, updatedAtEpochMs: 2, needsInput: true),
                 SessionListItem(id: "b", title: "b", worktree: worktree, busyStatus: .running, updatedAtEpochMs: 1),
@@ -179,8 +178,7 @@ struct HomeNeedsInputTests {
             id: id,
             title: id,
             worktree: worktree,
-            letter: "P",
-            letterAccent: .blue,
+            badge: .fixed("P", .blue),
             subtitle: worktree,
             status: status,
             caption: "",
@@ -199,8 +197,7 @@ struct SessionListModeTests {
             id: id,
             title: id,
             worktree: "/Users/example/project",
-            letter: "P",
-            letterAccent: .blue,
+            badge: .fixed("P", .blue),
             subtitle: "/Users/example/project",
             status: status,
             caption: "",

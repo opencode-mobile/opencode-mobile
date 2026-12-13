@@ -7,6 +7,8 @@ struct SessionListProjectPickerRows: View {
     let onToggleExpanded: (String) -> Void
     let onToggleShowAll: (String) -> Void
     let onRemoveProject: ((String) -> Void)?
+    /// Opens a project's icon editor: a tap on the project in Edit, or the Edit icon swipe action.
+    let onEditProjectIcon: ((String) -> Void)?
     /// Receives the project tab ids in their new order after a drag in Edit. Only project rows
     /// move. `nil` leaves the rows fixed.
     let onReorderProjects: (([String]) -> Void)?
@@ -20,6 +22,7 @@ struct SessionListProjectPickerRows: View {
         onToggleExpanded: @escaping (String) -> Void = { _ in },
         onToggleShowAll: @escaping (String) -> Void = { _ in },
         onRemoveProject: ((String) -> Void)? = nil,
+        onEditProjectIcon: ((String) -> Void)? = nil,
         onReorderProjects: (([String]) -> Void)? = nil
     ) {
         self.rows = rows
@@ -28,6 +31,7 @@ struct SessionListProjectPickerRows: View {
         self.onToggleExpanded = onToggleExpanded
         self.onToggleShowAll = onToggleShowAll
         self.onRemoveProject = onRemoveProject
+        self.onEditProjectIcon = onEditProjectIcon
         self.onReorderProjects = onReorderProjects
     }
 
@@ -57,7 +61,14 @@ struct SessionListProjectPickerRows: View {
             activation: .handle,
             onSelect: select,
             onContextAction: onRemoveProject.map { remove in { remove($0.id) } },
-            supportsContextAction: \.isProject
+            supportsContextAction: \.isProject,
+            contextActionLabel: String(localized: "common.remove", defaultValue: "Remove"),
+            secondaryContextAction: onEditProjectIcon.map { edit in
+                OpenCodeReorderableListSecondaryAction(
+                    label: String(localized: "item_icon.edit", defaultValue: "Edit icon"),
+                    action: { edit($0.id) }
+                )
+            }
         ) { row in
             rowContent(row)
         } trailing: { row in
@@ -70,8 +81,14 @@ struct SessionListProjectPickerRows: View {
 
     private func select(_ row: HomeProjectPickerRow) {
         switch row {
-        case let .all(tab), let .project(tab, _):
+        case let .all(tab):
             guard !isEditing else { return }
+            onSelect(tab.id)
+        case let .project(tab, _):
+            guard !isEditing else {
+                onEditProjectIcon?(tab.id)
+                return
+            }
             onSelect(tab.id)
         case let .worktree(tab):
             onSelect(tab.id)
@@ -161,7 +178,8 @@ struct SessionListProjectPickerRows: View {
 
     private func letterDecorator(_ tab: SessionListFilterTab) -> StartDecorator {
         if let letter = tab.letter, let accent = tab.accent {
-            return .letter(letter, accent)
+            // In Edit a tap on the project opens its icon editor; the pencil says so.
+            return .letter(letter, accent, editable: isEditing && onEditProjectIcon != nil)
         }
         return .iconCircle(.widgets, accessibilityLabel: nil)
     }

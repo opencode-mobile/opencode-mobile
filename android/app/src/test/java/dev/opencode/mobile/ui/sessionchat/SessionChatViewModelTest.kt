@@ -106,7 +106,7 @@ import dev.opencode.mobile.network.ConnectionChangedException
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.network.ServerConnection
-import dev.opencode.mobile.theme.letterAccentForWorktree
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionsCopy
@@ -2182,8 +2182,7 @@ class SessionChatViewModelTest {
     private fun identity(state: SessionChatUiState) =
         SessionChatProjectIdentity(
             label = state.projectLabel,
-            letter = state.projectLetter,
-            accent = state.projectLetterAccent,
+            badge = state.projectBadge,
             isWorktreeCheckout = state.worktreeCheckout,
         )
 
@@ -2203,8 +2202,7 @@ class SessionChatViewModelTest {
             val first = viewModel.uiState.value
             assertTrue(first.worktreeCheckout)
             assertEquals("tax", first.projectLabel)
-            assertNull(first.projectLetter)
-            assertNull(first.projectLetterAccent)
+            assertNull(first.projectBadge)
 
             // The server agrees: nothing changes once the refine lands.
             worktrees.open()
@@ -2229,8 +2227,7 @@ class SessionChatViewModelTest {
             val first = viewModel.uiState.value
             assertFalse(first.worktreeCheckout)
             assertEquals("repo", first.projectLabel)
-            assertEquals('R', first.projectLetter)
-            assertEquals(letterAccentForWorktree("/repo"), first.projectLetterAccent)
+            assertEquals(BadgeSubject.project("/repo", "repo"), first.projectBadge)
 
             worktrees.open()
             advanceUntilIdle()

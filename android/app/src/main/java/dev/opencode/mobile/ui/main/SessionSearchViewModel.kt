@@ -17,9 +17,7 @@ import dev.opencode.mobile.domain.session.SessionTitleSearch
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.time.RelativeTimeFormatting
 import dev.opencode.mobile.network.ActiveConnectionManager
-import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import kotlinx.coroutines.CancellationException
@@ -64,9 +62,8 @@ data class SessionSearchHome(
 data class SessionSearchScopeOption(
     val id: String,
     val title: UiText,
-    /** Project letter; null for All projects. */
-    val letter: Char? = null,
-    val letterAccent: LetterAccent? = null,
+    /** Project badge; null for All projects. */
+    val badge: BadgeSubject? = null,
 ) {
     val isAll: Boolean
         get() = id == HomeScope.ALL_ID
@@ -355,8 +352,6 @@ class SessionSearchViewModel internal constructor(
                     worktree = project.primaryPath,
                     displayName = project.displayName,
                     pathSubtitle = project.primaryPath,
-                    letter = letterCharacterForProject(project.displayName),
-                    letterAccent = letterAccentForWorktree(project.primaryPath),
                     allSessions = sessions.map(sessionDomainAdapter::toSessionSummary),
                 )
             }
@@ -450,8 +445,7 @@ class SessionSearchViewModel internal constructor(
                 SessionSearchScopeOption(
                     id = project.key,
                     title = UiText.verbatim(project.displayName),
-                    letter = letterCharacterForProject(project.displayName),
-                    letterAccent = letterAccentForWorktree(project.primaryPath),
+                    badge = BadgeSubject.project(path = project.primaryPath, name = project.displayName),
                 )
             }
 

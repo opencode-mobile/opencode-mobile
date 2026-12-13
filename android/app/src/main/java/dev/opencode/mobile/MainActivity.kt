@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -32,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.opencode.mobile.domain.event.WorldSignals
+import dev.opencode.mobile.domain.icon.BadgeIconRepository
 import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
@@ -43,6 +46,7 @@ import dev.opencode.mobile.platform.ProvideExternalOpener
 import dev.opencode.mobile.platform.ProvideGuardedClipboard
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeAppDarkTheme
+import dev.opencode.mobile.ui.components.LocalBadgeResolver
 import dev.opencode.mobile.ui.components.LocalOpenCodeInputFocusRegistry
 import dev.opencode.mobile.ui.diagnostic.PerformanceOverlayHost
 import dev.opencode.mobile.ui.keyboard.KeyboardFocusRoot
@@ -59,6 +63,8 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var worldSignals: WorldSignals
 
     @Inject lateinit var serverHealthMonitor: ServerHealthMonitor
+
+    @Inject lateinit var badgeIconRepository: BadgeIconRepository
 
     @Inject lateinit var appLanguageSettings: AndroidAppLanguageSettings
 
@@ -128,9 +134,12 @@ class MainActivity : FragmentActivity() {
             // System bar icons follow the Appearance mode (#1044), not only the phone's setting.
             val darkSystemBars = openCodeAppDarkTheme()
             LaunchedEffect(darkSystemBars) { applySystemBarStyle(darkSystemBars) }
+            // Every server and project badge reads its icon and color from this one source (#1218).
+            val badgeIcons by badgeIconRepository.snapshot.collectAsState()
             CompositionLocalProvider(
                 LocalKeyboardShortcutHost provides keyboardShortcuts,
                 LocalOpenCodeInputFocusRegistry provides keyboardShortcuts.inputFocus,
+                LocalBadgeResolver provides badgeIcons,
             ) {
                 // Every copy in the activity's window goes through the guarded clipboard (#1223).
                 ProvideGuardedClipboard {

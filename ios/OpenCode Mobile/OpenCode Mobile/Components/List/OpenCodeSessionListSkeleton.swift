@@ -168,7 +168,7 @@ private struct OpenCodeSessionRowSkeletonContent: View {
     VStack(spacing: 24) {
         OpenCodeSessionRowSkeleton(accent: .violet)
         OpenCodeSessionListSkeleton(
-            accent: .teal,
+            accent: .cyan,
             caption: "Still loading \u{2014} large projects can take a moment"
         )
     }

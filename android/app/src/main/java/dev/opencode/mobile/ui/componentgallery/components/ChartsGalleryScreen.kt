@@ -133,7 +133,7 @@ fun ChartsGalleryScreen(modifier: Modifier = Modifier) {
             subtitleReadsLeftToRight = true,
             status = OpenCodeListItemStatus("Active", OpenCodeListItemStatusTone.Success),
             style = OpenCodeListItemStyle.Card,
-            startDecorator = StartDecorator.Letter('W', LetterAccent.Teal),
+            startDecorator = StartDecorator.Letter('W', LetterAccent.Cyan),
             onClick = {},
             footer = {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
