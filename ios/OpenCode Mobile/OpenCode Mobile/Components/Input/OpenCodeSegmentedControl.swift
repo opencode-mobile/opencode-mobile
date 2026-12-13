@@ -12,10 +12,11 @@ struct OpenCodeSegmentedControlOption<ID: Hashable>: Identifiable {
 
 /// A short, exclusive choice drawn as equal-width segments in one track, such as the
 /// Appearance mode. The selected segment is raised; each segment is a button with the
-/// selected trait for VoiceOver.
+/// selected trait for VoiceOver. A disabled control dims and ignores taps.
 struct OpenCodeSegmentedControl<ID: Hashable>: View {
     let options: [OpenCodeSegmentedControlOption<ID>]
     let selection: ID
+    var isEnabled = true
     let onSelect: (ID) -> Void
 
     @Namespace private var selectionNamespace
@@ -33,12 +34,14 @@ struct OpenCodeSegmentedControl<ID: Hashable>: View {
             in: RoundedRectangle(cornerRadius: segmentedControlCornerRadius, style: .continuous)
         )
         .animation(.easeOut(duration: 0.18), value: selection)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
     }
 
     private func segment(_ option: OpenCodeSegmentedControlOption<ID>) -> some View {
         let selected = option.id == selection
         return Button {
-            guard !selected else { return }
+            guard isEnabled, !selected else { return }
             onSelect(option.id)
         } label: {
             Text(openCode: option.title)
@@ -65,7 +68,10 @@ struct OpenCodeSegmentedControl<ID: Hashable>: View {
         .accessibilityIdentifier(option.accessibilityIdentifier ?? "")
         .openCodeKeyboardFocusable(
             .roundedRectangle(cornerRadius: segmentedControlCornerRadius - segmentedControlInset),
-            activate: { onSelect(option.id) }
+            activate: {
+                guard isEnabled, !selected else { return }
+                onSelect(option.id)
+            }
         )
     }
 }
