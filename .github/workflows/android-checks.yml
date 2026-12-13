@@ -14,10 +14,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Each push to main gets its own group: its lint run only covers that push's
-  # commits, so a newer push must not cancel or replace it.
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Pushes to main only lint, and lint analyzes the whole tree, so a newer
+  # push covers an older one: cancel it rather than lint both.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   changes:
@@ -74,8 +74,18 @@ jobs:
         working-directory: android
 
     steps:
+      # Keep Gradle's build outputs (build/, .gradle/, .kotlin/) between jobs on
+      # this runner: the checkout's default `git clean -ffdx` deleted them, so
+      # every job recompiled :app from scratch and Gradle's configuration cache
+      # never hit. Gradle tracks outputs by their inputs, so files left by
+      # another branch are not reused.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+      - name: Remove untracked files except Gradle build outputs
+        working-directory: .
+        run: git clean -ffdx -e build/ -e .gradle/ -e .kotlin/
       - name: Stop if the merge group left the queue
         if: github.event_name == 'merge_group'
         run: bash ../.github/scripts/stop-if-merge-group-gone.sh
@@ -83,11 +93,16 @@ jobs:
         working-directory: .
         run: ./scripts/read-app-version.sh
 
-      - name: Set up JDK 17
+      # One Gradle JVM on Java 21: Paparazzi 2 in :screenshot needs it, and
+      # settings.gradle.kts includes :screenshot only on Java 21. Every module
+      # still compiles with the Java 17 toolchain, installed alongside.
+      - name: Set up JDK 17 and 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: |
+            17
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -99,33 +114,22 @@ jobs:
         run: ./scripts/ensure-android-platform.sh 37.1
 
       # Lint errors fail the job; warnings only report. --continue lets lint
-      # report even when a unit test fails.
+      # report even when a unit test fails. The :screenshot compile keeps the
+      # throwaway snapshot module from silently falling behind the app; it is
+      # not linted (it joins the build only on Java 21 and never was).
       - name: Run unit tests and Android Lint
         if: github.event_name != 'merge_group'
         run: >-
-          ./gradlew testDebugUnitTest :test-guard:test lintDebug --continue --stacktrace
+          ./gradlew testDebugUnitTest :test-guard:test lintDebug :screenshot:compileDebugKotlin
+          --continue --stacktrace
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
-          -x :hexcode:lintDebug -x :voice-engine:lintDebug
+          -x :hexcode:lintDebug -x :voice-engine:lintDebug -x :screenshot:lintDebug
 
       - name: Run unit tests
         if: github.event_name == 'merge_group'
         run: >-
-          ./gradlew testDebugUnitTest :test-guard:test --stacktrace
+          ./gradlew testDebugUnitTest :test-guard:test :screenshot:compileDebugKotlin --stacktrace
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
-
-      # Paparazzi 2 needs a Java 21 Gradle JVM; compile :screenshot so the
-      # throwaway snapshot module cannot silently fall behind the app again.
-      - name: Set up JDK 21 for the screenshot module
-        id: jdk21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Compile screenshot module
-        env:
-          JAVA_HOME: ${{ steps.jdk21.outputs.path }}
-        run: ./gradlew :screenshot:compileDebugKotlin --stacktrace
 
   android-ktlint:
     # Pre-existing style debt: report-only, never a required check. Runs after
@@ -141,8 +145,14 @@ jobs:
         working-directory: android
 
     steps:
+      # Keep Gradle's build outputs between jobs: see the first Checkout in this file.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+      - name: Remove untracked files except Gradle build outputs
+        working-directory: .
+        run: git clean -ffdx -e build/ -e .gradle/ -e .kotlin/
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -178,8 +188,14 @@ jobs:
         working-directory: android
 
     steps:
+      # Keep Gradle's build outputs between jobs: see the first Checkout in this file.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+      - name: Remove untracked files except Gradle build outputs
+        working-directory: .
+        run: git clean -ffdx -e build/ -e .gradle/ -e .kotlin/
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
