@@ -122,6 +122,9 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
 
     private let lock = NSLock()
     private var entries: [DiagnosticLogEntry] = []
+    /// The smallest timestamp in `entries` (`Int64.max` when empty), so eviction scans the
+    /// buffer only when something has actually expired instead of on every append.
+    private var oldestTimestamp = Int64.max
     private var droppedBySoftCap = 0
     private let clock: () -> Int64
     private let fileURL: URL?
@@ -154,6 +157,7 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
         )
         lock.lock()
         entries.append(entry)
+        oldestTimestamp = min(oldestTimestamp, entry.timestampEpochMilliseconds)
         evictLocked(now: entry.timestampEpochMilliseconds)
         let shouldSchedule = fileURL != nil && persistDelayMilliseconds != nil && !persistScheduled
         if shouldSchedule {
@@ -186,6 +190,7 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
         persistQueue.sync {
             self.lock.lock()
             self.entries.removeAll(keepingCapacity: true)
+            self.oldestTimestamp = .max
             self.droppedBySoftCap = 0
             self.persistScheduled = false
             self.persistGeneration += 1
@@ -236,10 +241,15 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
     private func evictLocked(now: Int64) -> Bool {
         let beforeCount = entries.count
         let cutoff = now - Self.retainMilliseconds
-        entries.removeAll { $0.timestampEpochMilliseconds < cutoff }
-        while entries.count > Self.softCap {
-            entries.removeFirst()
-            droppedBySoftCap += 1
+        if oldestTimestamp < cutoff {
+            entries.removeAll { $0.timestampEpochMilliseconds < cutoff }
+            oldestTimestamp = Self.oldestTimestamp(in: entries)
+        }
+        let excess = entries.count - Self.softCap
+        if excess > 0 {
+            entries.removeFirst(excess)
+            droppedBySoftCap += excess
+            oldestTimestamp = Self.oldestTimestamp(in: entries)
         }
         return entries.count != beforeCount
     }
@@ -254,11 +264,13 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
                 return try? decoder.decode(DiagnosticLogEntry.self, from: Data(line))
             }
             entries = loaded
+            oldestTimestamp = Self.oldestTimestamp(in: loaded)
             droppedBySoftCap = 0
             _ = evictLocked(now: clock())
         } catch {
             // Leave memory empty when the store is unreadable; next append recreates it.
             entries = []
+            oldestTimestamp = .max
             droppedBySoftCap = 0
         }
     }
@@ -312,6 +324,10 @@ public nonisolated final class DiagnosticLogBuffer: @unchecked Sendable {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }
         return line
+    }
+
+    private static func oldestTimestamp(in entries: [DiagnosticLogEntry]) -> Int64 {
+        entries.reduce(Int64.max) { min($0, $1.timestampEpochMilliseconds) }
     }
 
     private static func encodedLines(_ entries: [DiagnosticLogEntry]) throws -> Data {

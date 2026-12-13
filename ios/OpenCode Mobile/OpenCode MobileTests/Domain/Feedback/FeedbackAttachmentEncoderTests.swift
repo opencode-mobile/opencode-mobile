@@ -102,21 +102,44 @@ struct FeedbackAttachmentEncoderTests {
         return format
     }()
 
+    /// Random-colored 6×6 blocks: hard to compress, like a busy screenshot. Written straight into
+    /// a pixel buffer (each band's row once, then copied): drawing ~100,000 filled rects through
+    /// UIKit took seconds per image.
     static func noiseImage(width: Int, height: Int) -> UIImage {
         var generator = SystemRandomNumberGenerator()
-        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: pixelFormat).image { context in
-            for y in stride(from: 0, to: height, by: 6) {
-                for x in stride(from: 0, to: width, by: 6) {
-                    UIColor(
-                        red: .random(in: 0...1, using: &generator),
-                        green: .random(in: 0...1, using: &generator),
-                        blue: .random(in: 0...1, using: &generator),
-                        alpha: 1
-                    ).setFill()
-                    context.fill(CGRect(x: x, y: y, width: 6, height: 6))
+        let block = 6
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 255, count: bytesPerRow * height)
+        var bandRow = [UInt8](repeating: 255, count: bytesPerRow)
+        for bandTop in stride(from: 0, to: height, by: block) {
+            for blockLeft in stride(from: 0, to: width, by: block) {
+                let red = UInt8.random(in: 0...255, using: &generator)
+                let green = UInt8.random(in: 0...255, using: &generator)
+                let blue = UInt8.random(in: 0...255, using: &generator)
+                for x in blockLeft ..< min(blockLeft + block, width) {
+                    bandRow[x * 4] = red
+                    bandRow[x * 4 + 1] = green
+                    bandRow[x * 4 + 2] = blue
                 }
             }
+            for y in bandTop ..< min(bandTop + block, height) {
+                pixels.replaceSubrange(y * bytesPerRow ..< (y + 1) * bytesPerRow, with: bandRow)
+            }
         }
+        let image = CGImage(
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: bytesPerRow,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+            provider: CGDataProvider(data: Data(pixels) as CFData)!,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        )!
+        return UIImage(cgImage: image, scale: 1, orientation: .up)
     }
 
     static func brightness(of image: UIImage, at point: CGPoint) -> CGFloat {
