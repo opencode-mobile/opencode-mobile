@@ -85,6 +85,7 @@ import dev.opencode.mobile.ui.componentgallery.components.BackgroundWorkPillGall
 import dev.opencode.mobile.ui.componentgallery.components.BottomFadeGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ButtonGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ButtonGroupGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.SplitButtonGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ChildSessionRowGalleryScreen
@@ -1077,6 +1078,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.FileTabs -> FileTabsGalleryScreen()
                                                         ComponentGalleryEntryId.Button -> ButtonGalleryScreen()
                                                         ComponentGalleryEntryId.SplitButton -> SplitButtonGalleryScreen()
+                                                        ComponentGalleryEntryId.ButtonGroup -> ButtonGroupGalleryScreen()
                                                         ComponentGalleryEntryId.TextInput -> TextInputGalleryScreen()
                                                         ComponentGalleryEntryId.ServerAddressInput ->
                                                             ServerAddressInputGalleryScreen()

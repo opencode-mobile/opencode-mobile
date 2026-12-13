@@ -1386,6 +1386,7 @@ struct ProjectListHomeView: View {
         return OpenCodeBottomSheetHeaderAction(
             text: editing ? "common.done" : "common.edit",
             enabled: editing || viewModel.uiState.projects.count >= 2,
+            active: editing,
             accessibilityIdentifier: "projectPickerEditButton",
             action: {
                 withAnimation(.easeInOut(duration: 0.2)) {

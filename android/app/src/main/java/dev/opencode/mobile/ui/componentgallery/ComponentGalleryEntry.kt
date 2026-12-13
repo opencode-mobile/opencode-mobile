@@ -77,6 +77,7 @@ enum class ComponentGalleryEntryId {
     FileTabs,
     Button,
     SplitButton,
+    ButtonGroup,
     TextInput,
     ServerAddressInput,
     EmptyState,
@@ -216,6 +217,12 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.SplitButton,
             title = "Split Button",
             description = "Compact text button with a ▾ menu half; long-press opens the menu too.",
+            category = ComponentGalleryCategory.Controls,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ButtonGroup,
+            title = "Button Group",
+            description = "Related actions joined in one capsule, such as a sheet header's Edit and Close.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(

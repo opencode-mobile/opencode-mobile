@@ -405,8 +405,9 @@ struct OpenCodeBottomSheetStops: Equatable {
 }
 
 /// A header button beside the title: an icon (leading, such as Back) or a short
-/// text label (trailing, before Close, such as Edit / Done). Disabled stays
-/// visible.
+/// text label (trailing, such as Edit / Done). A trailing text action joins Close
+/// in one `OpenCodeButtonGroup`; `active` marks the mode it toggles as on (Done
+/// while editing). Disabled stays visible.
 struct OpenCodeBottomSheetHeaderAction {
     enum Content: Equatable {
         case icon(OpenCodeIcon)
@@ -416,6 +417,7 @@ struct OpenCodeBottomSheetHeaderAction {
     let content: Content
     let accessibilityLabel: OpenCodeText
     let enabled: Bool
+    let active: Bool
     let accessibilityIdentifier: String?
     let action: () -> Void
 
@@ -429,6 +431,7 @@ struct OpenCodeBottomSheetHeaderAction {
         self.content = .icon(icon)
         self.accessibilityLabel = accessibilityLabel
         self.enabled = enabled
+        self.active = false
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
     }
@@ -437,14 +440,29 @@ struct OpenCodeBottomSheetHeaderAction {
         text: OpenCodeText,
         accessibilityLabel: OpenCodeText? = nil,
         enabled: Bool = true,
+        active: Bool = false,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) {
         self.content = .text(text)
         self.accessibilityLabel = accessibilityLabel ?? text
         self.enabled = enabled
+        self.active = active
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
+    }
+
+    /// The segment this text action becomes in the header's Edit | Close group.
+    var buttonGroupItem: OpenCodeButtonGroupItem? {
+        guard case let .text(title) = content else { return nil }
+        return OpenCodeButtonGroupItem(
+            id: "headerAction",
+            variant: .text(title),
+            accessibilityLabel: accessibilityLabel,
+            state: !enabled ? .disabled : active ? .active : .normal,
+            accessibilityIdentifier: accessibilityIdentifier,
+            action: action
+        )
     }
 }
 
@@ -1671,15 +1689,27 @@ private struct OpenCodeBottomSheetContainer<PinnedTop: View, SheetContent: View,
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let trailingAction {
-                OpenCodeBottomSheetHeaderActionButton(headerAction: trailingAction)
-            }
+            if let groupItem = trailingAction?.buttonGroupItem {
+                OpenCodeButtonGroup(items: [
+                    groupItem,
+                    OpenCodeButtonGroupItem(
+                        id: "close",
+                        variant: .icon(.close),
+                        accessibilityLabel: "bottom_sheet.close",
+                        action: onDismiss
+                    ),
+                ])
+            } else {
+                if let trailingAction {
+                    OpenCodeBottomSheetHeaderActionButton(headerAction: trailingAction)
+                }
 
-            OpenCodeButton(
-                variant: .iconCircle(.close, accessibilityLabel: "bottom_sheet.close"),
-                contrast: .low,
-                action: onDismiss
-            )
+                OpenCodeButton(
+                    variant: .iconCircle(.close, accessibilityLabel: "bottom_sheet.close"),
+                    contrast: .low,
+                    action: onDismiss
+                )
+            }
         }
         .padding(.horizontal, bottomSheetHeaderHorizontalPadding)
         .padding(.top, bottomSheetHeaderTopPadding)
