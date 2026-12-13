@@ -415,10 +415,8 @@ struct SessionListScopeMark: View {
     let tab: SessionListFilterTab
 
     var body: some View {
-        if let letter = tab.letter, let accent = tab.accent {
-            Text(String(letter))
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(accent.badgeTint)
+        if let glyph = tab.letter, let accent = tab.accent {
+            BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: 14)
                 .frame(width: 32, height: 32)
                 .background(accent.badgeFill, in: Circle())
                 .accessibilityHidden(true)

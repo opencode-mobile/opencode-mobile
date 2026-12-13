@@ -19,9 +19,8 @@ struct SessionSearchHome: Equatable {
 struct SessionSearchScopeOption: Identifiable, Equatable {
     let id: String
     let title: String
-    /// Nil for All projects.
-    let letter: Character?
-    let accent: LetterAccent?
+    /// Nil for All projects. Resolved while drawing, so a changed icon shows at once.
+    let badge: BadgeSubject?
 
     var isAll: Bool { id == HomeScope.allID }
 }
@@ -109,13 +108,12 @@ final class SessionSearchModel {
     // MARK: State
 
     var scopeOptions: [SessionSearchScopeOption] {
-        [SessionSearchScopeOption(id: HomeScope.allID, title: Self.allProjectsTitle, letter: nil, accent: nil)]
+        [SessionSearchScopeOption(id: HomeScope.allID, title: Self.allProjectsTitle, badge: nil)]
             + home.projects.map { project in
                 SessionSearchScopeOption(
                     id: project.key,
                     title: project.displayName,
-                    letter: letterCharacter(for: project.displayName),
-                    accent: letterAccent(for: project.primaryPath)
+                    badge: .project(path: project.primaryPath, name: project.displayName)
                 )
             }
     }
@@ -383,8 +381,7 @@ final class SessionSearchModel {
             worktree: section.worktree,
             displayName: section.displayName,
             pathSubtitle: section.pathSubtitle,
-            letter: section.letter,
-            letterAccent: section.letterAccent,
+            badge: section.badge,
             allSessions: items,
             loadError: nil,
             projectID: section.projectID,

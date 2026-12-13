@@ -28,9 +28,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.text.resolve
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
@@ -56,6 +55,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
@@ -146,11 +146,7 @@ private fun WorktreesList(
                     subtitle = group.mainCheckout,
                     subtitleReadsLeftToRight = true,
                     caption = stringResource(R.string.worktrees_cannot_remove),
-                    startDecorator =
-                        StartDecorator.Letter(
-                            letterCharacterForProject(group.displayName),
-                            letterAccentForWorktree(group.primaryPath),
-                        ),
+                    startDecorator = badgeDecorator(BadgeSubject.project(path = group.primaryPath, name = group.displayName)),
                     modifier = Modifier.animateItem(),
                 )
             }

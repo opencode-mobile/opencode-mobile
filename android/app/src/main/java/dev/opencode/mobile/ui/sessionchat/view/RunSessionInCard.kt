@@ -26,8 +26,10 @@ import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.compactHomePath
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.NewSessionDraftSheet
 import dev.opencode.mobile.ui.sessionchat.NewSessionDraftUiState
@@ -84,7 +86,7 @@ fun RunSessionInCard(
                 OpenCodePickerCardRow(
                     label = stringResource(R.string.new_session_project),
                     value = state.projectName,
-                    tile = OpenCodePickerCardTile.Letter(state.projectLetter, state.projectAccent),
+                    tile = resolvedBadge(state.projectBadge).let { OpenCodePickerCardTile.Letter(it.glyph, it.accent) },
                     enabled = enabled,
                     onClick = callbacks.onOpenProject,
                     testTag = NewSessionDraftTags.PROJECT_ROW,
@@ -209,7 +211,7 @@ fun NewSessionProjectSheet(
                 subtitle = compactHomePath(row.path),
                 subtitleReadsLeftToRight = true,
                 selected = row.selected,
-                startDecorator = StartDecorator.Letter(row.letter, row.accent),
+                startDecorator = badgeDecorator(row.badge),
                 onClick = { callbacks.onSelectProject(row.key) },
                 trailing = if (row.selected) ({ SelectedCheck() }) else null,
                 modifier = Modifier.testTag(NewSessionDraftTags.projectRow(row.name)),

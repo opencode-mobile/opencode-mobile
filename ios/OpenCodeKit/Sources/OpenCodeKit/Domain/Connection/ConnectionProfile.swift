@@ -9,6 +9,9 @@ public nonisolated struct ConnectionProfile: Equatable, Sendable {
     public var serverProtocol: ServerProtocol?
     public var id: String = ""
     public var name: String = ""
+    /// Device-local custom badge (#1218). nil is automatic. Saving a profile keeps the stored
+    /// icon of an existing profile; change it with `ConnectionProfileStore.setIcon`.
+    public var icon: ItemIcon?
 
     public var displayName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,7 +28,8 @@ public nonisolated struct ConnectionProfile: Equatable, Sendable {
         password: String,
         serverProtocol: ServerProtocol? = nil,
         id: String = "",
-        name: String = ""
+        name: String = "",
+        icon: ItemIcon? = nil
     ) {
         self.baseURL = baseURL
         self.serverURLs = serverURLs
@@ -34,6 +38,7 @@ public nonisolated struct ConnectionProfile: Equatable, Sendable {
         self.serverProtocol = serverProtocol
         self.id = id
         self.name = name
+        self.icon = icon?.storable
     }
 }
 

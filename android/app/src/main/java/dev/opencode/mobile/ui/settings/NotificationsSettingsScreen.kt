@@ -45,9 +45,8 @@ import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.platform.rememberGuardedLauncher
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
@@ -71,6 +70,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSnackbarMessage
 import dev.opencode.mobile.ui.components.OpenCodeSplitPaneDetailControl
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.text.resolve
@@ -286,11 +286,7 @@ private fun NotificationsServerCard(
         status = pill.status(),
         selected = highlighted,
         style = OpenCodeListItemStyle.Card,
-        startDecorator =
-            StartDecorator.Letter(
-                letterCharacterForProject(row.name),
-                letterAccentForWorktree(row.profileId.ifBlank { row.name }),
-            ),
+        startDecorator = badgeDecorator(BadgeSubject.server(row.profileId, row.name)),
         trailing = if (pill == NotificationsServerPill.Saving) ({ SavingIndicator() }) else null,
         footer = {
             Column(

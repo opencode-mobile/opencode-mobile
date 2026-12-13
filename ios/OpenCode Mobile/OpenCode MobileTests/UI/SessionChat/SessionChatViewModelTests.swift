@@ -26,8 +26,7 @@ struct SessionChatViewModelTests {
     private func identity(_ state: SessionChatUiState) -> SessionChatProjectIdentity {
         SessionChatProjectIdentity(
             label: state.projectLabel,
-            letter: state.projectLetter,
-            accent: state.projectLetterAccent,
+            badge: state.projectBadge,
             isWorktreeCheckout: state.worktreeCheckout
         )
     }
@@ -48,8 +47,7 @@ struct SessionChatViewModelTests {
         let first = viewModel.uiState
         #expect(first.worktreeCheckout)
         #expect(first.projectLabel == "tax")
-        #expect(first.projectLetter == nil)
-        #expect(first.projectLetterAccent == nil)
+        #expect(first.projectBadge == nil)
 
         // The server agrees: nothing changes once the refresh lands.
         worktrees.open()
@@ -74,8 +72,8 @@ struct SessionChatViewModelTests {
         let first = viewModel.uiState
         #expect(first.worktreeCheckout == false)
         #expect(first.projectLabel == "repo")
-        #expect(first.projectLetter == "R")
-        #expect(first.projectLetterAccent == letterAccent(for: "/repo"))
+        #expect(first.projectBadge == .project(path: "/repo", name: "repo"))
+        #expect(first.projectBadge?.identity == projectBadge(path: "/repo", name: "repo"))
 
         worktrees.open()
         #expect(await waitUntil { worktrees.answered >= 1 })

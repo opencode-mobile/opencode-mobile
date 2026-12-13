@@ -1932,8 +1932,7 @@ final class SessionChatViewModel {
             sessionID: infoState.sessionID.isEmpty ? sessionID : infoState.sessionID,
             sessionTitle: infoState.sessionTitle.isEmpty ? sessionTitle : infoState.sessionTitle,
             projectLabel: projectIdentity.label,
-            projectLetter: projectIdentity.letter,
-            projectLetterAccent: projectIdentity.accent,
+            projectBadge: projectIdentity.badge,
             worktreeCheckout: projectIdentity.isWorktreeCheckout,
             sessionBranchPill: SessionChatBranchPillUiState.resolved(
                 from: repoStripState,

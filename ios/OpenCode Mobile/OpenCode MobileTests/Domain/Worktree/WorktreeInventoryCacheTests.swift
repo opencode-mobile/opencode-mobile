@@ -34,6 +34,7 @@ struct WorktreeInventoryCacheTests {
     }
 }
 
+@MainActor
 struct SessionChatProjectIdentityTests {
     private let inventory: (String) -> WorktreeInventory = { added in
         added == "/repo" ? .loaded(["/repo", "/wt/tax"]) : .unloaded
@@ -46,7 +47,7 @@ struct SessionChatProjectIdentityTests {
 
     @Test func addedPathShowsTheProjectLetter() {
         let identity = SessionChatProjectIdentity.resolve(worktree: "/repo", addedPaths: ["/repo"], inventoryFor: inventory)
-        #expect(identity == SessionChatProjectIdentity(label: "repo", letter: "R", accent: letterAccent(for: "/repo")))
+        #expect(identity == SessionChatProjectIdentity(label: "repo", badge: .project(path: "/repo", name: "repo")))
         #expect(identity == .folder("/repo"))
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,12 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -67,6 +70,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -113,6 +117,10 @@ private enum class RowGesturePhase {
  *
  * A row may place [OpenCodeReorderableRowScope.DragHandle]: touching it lifts the
  * row straight away, without the long-press, for an explicit reorder mode.
+ *
+ * [menuActions] adds non-destructive actions before the context action in the row's context
+ * menu and accessibility actions (for example Edit icon before Remove). With [swipeMenuActions]
+ * the swipe reveals them too, each before the context action.
  */
 @Composable
 fun <T> OpenCodeReorderableList(
@@ -125,6 +133,8 @@ fun <T> OpenCodeReorderableList(
     onContextAction: ((T) -> Unit)? = null,
     supportsContextAction: (T) -> Boolean = { true },
     contextActionLabel: String = stringResource(R.string.common_remove),
+    menuActions: (T) -> List<OpenCodeReorderableListMenuAction> = { emptyList() },
+    swipeMenuActions: Boolean = false,
     row: @Composable OpenCodeReorderableRowScope.(T) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -174,6 +184,10 @@ fun <T> OpenCodeReorderableList(
                 val isPressed = pressedKey == itemKey
                 val movable = reorderEnabled && canMove(item)
                 val canReveal = onContextAction != null && supportsContextAction(item)
+                // The swipe shows the menu actions, then the context action, each one slot wide.
+                val swipeActions = if (canReveal && swipeMenuActions) menuActions(item) else emptyList()
+                val itemRevealWidthDp = revealWidthDp * (swipeActions.size + 1)
+                val itemRevealWidthPx = revealWidthPx * (swipeActions.size + 1)
                 // A secondary click opens the swipe's action as a menu at the pointer.
                 var contextMenuAt by remember { mutableStateOf<IntOffset?>(null) }
                 // Live reveal offset in px, 0 = closed. The swipe writes it directly
@@ -191,7 +205,7 @@ fun <T> OpenCodeReorderableList(
                 // only recomposes on the open/shut flip, not on every frame.
                 val revealing by remember { derivedStateOf { revealState.floatValue > 0f } }
                 var swiping by remember { mutableStateOf(false) }
-                val revealTarget = if (openKey == itemKey) revealWidthPx else 0f
+                val revealTarget = if (openKey == itemKey) itemRevealWidthPx else 0f
                 LaunchedEffect(revealTarget, swiping) {
                     if (!swiping && revealPx != revealTarget) {
                         animate(
@@ -359,23 +373,29 @@ fun <T> OpenCodeReorderableList(
                         // gap the row itself has vacated. Clipping is scoped to this
                         // wrapper so it never crops the lifted row's shadow.
                         Box(modifier = Modifier.matchParentSize().clipToBounds()) {
-                            Box(
+                            Row(
                                 modifier =
                                     Modifier
                                         .align(Alignment.CenterEnd)
-                                        .width(revealWidthDp)
+                                        .width(itemRevealWidthDp)
                                         .fillMaxHeight()
                                         .graphicsLayer {
-                                            translationX = layoutDirection.alongLayout(revealWidthPx - revealPx)
-                                        }
-                                        .background(MaterialTheme.colorScheme.error, shape),
-                                contentAlignment = Alignment.Center,
+                                            translationX = layoutDirection.alongLayout(itemRevealWidthPx - revealPx)
+                                        }.clip(shape),
                             ) {
-                                Text(
-                                    text = contextActionLabel,
-                                    color = MaterialTheme.colorScheme.onError,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
+                                swipeActions.forEach { action ->
+                                    SwipeActionLabel(
+                                        title = action.title,
+                                        fill = MaterialTheme.colorScheme.primary,
+                                        ink = MaterialTheme.colorScheme.onPrimary,
+                                        width = revealWidthDp,
+                                    )
+                                }
+                                SwipeActionLabel(
+                                    title = contextActionLabel,
+                                    fill = MaterialTheme.colorScheme.error,
+                                    ink = MaterialTheme.colorScheme.onError,
+                                    width = revealWidthDp,
                                 )
                             }
                         }
@@ -399,6 +419,15 @@ fun <T> OpenCodeReorderableList(
                                         true
                                     }
                                     val actions = mutableListOf<CustomAccessibilityAction>()
+                                    if (canReveal) {
+                                        menuActions(item).forEach { action ->
+                                            actions +=
+                                                CustomAccessibilityAction(action.title) {
+                                                    action.onClick()
+                                                    true
+                                                }
+                                        }
+                                    }
                                     if (onContextAction != null && supportsContextAction(item)) {
                                         // With no menu behind it any more, the action names
                                         // itself rather than promising a list of choices.
@@ -433,7 +462,7 @@ fun <T> OpenCodeReorderableList(
                                         // selects or lifts it.
                                         Modifier.openCodeSwallowSecondaryPress()
                                     },
-                                ).pointerInput(itemKey, movable, canReveal) {
+                                ).pointerInput(itemKey, movable, canReveal, itemRevealWidthPx) {
                                     // One detector owns press, tap, swipe and lift, so the
                                     // three arbitrate on the first decisive movement rather
                                     // than racing a clock. Horizontal past slop is a swipe;
@@ -517,7 +546,7 @@ fun <T> OpenCodeReorderableList(
                                                         horizontalDrag(down.id) { change ->
                                                             offset =
                                                                 (offset - layoutDirection.alongLayout(change.positionChange().x))
-                                                                    .coerceIn(0f, revealWidthPx)
+                                                                    .coerceIn(0f, itemRevealWidthPx)
                                                             revealPx = offset
                                                             change.consume()
                                                         }
@@ -547,14 +576,15 @@ fun <T> OpenCodeReorderableList(
                         OpenCodeContextMenu(
                             position = contextMenuAt.takeIf { canReveal },
                             entries =
-                                listOf(
+                                menuActions(item).map { action ->
+                                    OpenCodeOverflowMenuEntry(title = action.title, icon = action.icon, onClick = action.onClick)
+                                } +
                                     OpenCodeOverflowMenuEntry(
                                         title = contextActionLabel,
                                         icon = null,
                                         destructive = true,
                                         onClick = { onContextAction?.invoke(item) },
                                     ),
-                                ),
                             onDismissRequest = { contextMenuAt = null },
                         )
                     }
@@ -563,17 +593,30 @@ fun <T> OpenCodeReorderableList(
                         // only slides the pixels. This target sits above that frame in
                         // the revealed gap, or Remove never receives the tap.
                         Box(modifier = Modifier.matchParentSize()) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .width(revealWidthDp)
-                                        .fillMaxHeight()
-                                        .clickable {
-                                            openKey = null
-                                            onContextAction?.invoke(item)
-                                        },
-                            )
+                            Row(modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()) {
+                                swipeActions.forEach { action ->
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .width(revealWidthDp)
+                                                .fillMaxHeight()
+                                                .clickable {
+                                                    openKey = null
+                                                    action.onClick()
+                                                },
+                                    )
+                                }
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .width(revealWidthDp)
+                                            .fillMaxHeight()
+                                            .clickable {
+                                                openKey = null
+                                                onContextAction?.invoke(item)
+                                            },
+                                )
+                            }
                         }
                     }
                 }
@@ -581,6 +624,38 @@ fun <T> OpenCodeReorderableList(
         }
     }
 }
+
+/** One slot of the swipe's revealed strip. */
+@Composable
+private fun SwipeActionLabel(
+    title: String,
+    fill: Color,
+    ink: Color,
+    width: Dp,
+) {
+    Box(
+        modifier =
+            Modifier
+                .width(width)
+                .fillMaxHeight()
+                .background(fill),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            color = ink,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A non-destructive row action of an [OpenCodeReorderableList] context menu. */
+data class OpenCodeReorderableListMenuAction(
+    val title: String,
+    val icon: ImageVector? = null,
+    val onClick: () -> Unit,
+)
 
 /** Content scope of an [OpenCodeReorderableList] row. */
 interface OpenCodeReorderableRowScope {

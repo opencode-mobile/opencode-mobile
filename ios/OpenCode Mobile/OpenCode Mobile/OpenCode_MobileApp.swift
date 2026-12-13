@@ -21,6 +21,10 @@ struct OpenCode_MobileApp: App {
         _ = OpenCodeKeyboardFocusState.shared
         OpenCodeReleaseObservability.initialize()
         MainThreadHangWatchdog.shared.start()
+        BadgeIconResolver.shared.configure(
+            profileStore: Container.shared.connectionProfileStore(),
+            iconStore: Container.shared.badgeIconStore()
+        )
     }
 
     var body: some Scene {

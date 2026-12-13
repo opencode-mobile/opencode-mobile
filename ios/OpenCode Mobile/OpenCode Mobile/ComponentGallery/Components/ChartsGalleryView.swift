@@ -111,7 +111,7 @@ struct ChartsGalleryView: View {
                     subtitle: .verbatim("192.168.1.2:4096"),
                     status: OpenCodeListItemStatus(text: .verbatim("Active"), tone: .interactive),
                     style: .card,
-                    startDecorator: .letter(Character("W"), .blue),
+                    startDecorator: .letter("W", .blue),
                     action: {},
                     footer: AnyView(
                         OpenCodeSparkline(values: latencies, tone: .success, showsGaps: true)

@@ -61,7 +61,6 @@ import dev.opencode.mobile.domain.worktree.UnavailableWorktreeRepository
 import dev.opencode.mobile.domain.worktree.WorktreeInventoryCache
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.archived.HomeArchivedMenu
 import dev.opencode.mobile.ui.archived.HomeArchivedMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
@@ -1269,8 +1268,6 @@ data class ProjectSectionUi(
     val worktree: String,
     val displayName: String,
     val pathSubtitle: String,
-    val letter: Char,
-    val letterAccent: LetterAccent,
     val allSessions: List<SessionSummary>,
     val loadError: String? = null,
     val sessionsFromCache: Boolean = false,

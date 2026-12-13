@@ -6,7 +6,7 @@ import dev.opencode.mobile.domain.home.ResolvedHomePath
 import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionSummary
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleSegment
 import dev.opencode.mobile.ui.components.OpenCodeListItemSubtitleTone
 import dev.opencode.mobile.ui.components.SessionListLocationPart
@@ -196,8 +196,7 @@ class CrossProjectSessionListSessionsTest {
             id = "s",
             title = "T",
             worktree = "prj",
-            letter = 'R',
-            letterAccent = LetterAccent.Red,
+            badge = BadgeSubject.project("prj", "R"),
             subtitle = "/repo",
             status = SessionListStatus.Idle,
             caption = UiText.verbatim(""),
@@ -394,8 +393,6 @@ class CrossProjectSessionListSessionsTest {
             worktree = worktree,
             displayName = worktree,
             pathSubtitle = worktree,
-            letter = 'P',
-            letterAccent = LetterAccent.Violet,
             allSessions = sessions.toList(),
         )
 

@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.sessionchat
 
 import androidx.annotation.StringRes
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.agent.AgentMention
@@ -381,8 +382,8 @@ data class SessionChatUiState(
     val hasPendingRevert: Boolean = false,
     /** Smart project label for top-bar chrome; null when worktree missing. */
     val projectLabel: String? = null,
-    val projectLetter: Char? = null,
-    val projectLetterAccent: dev.opencode.mobile.theme.LetterAccent? = null,
+    /** Project badge beside [projectLabel]; null for a worktree checkout or no worktree. */
+    val projectBadge: BadgeSubject? = null,
     /** True when the subtitle is a worktree checkout name instead of the project letter. */
     val worktreeCheckout: Boolean = false,
     /** Step rails unfolded past their `N earlier steps` row, by rail id (#779). */

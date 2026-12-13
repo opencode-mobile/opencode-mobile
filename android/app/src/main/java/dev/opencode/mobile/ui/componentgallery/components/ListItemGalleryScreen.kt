@@ -294,7 +294,7 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             subtitle = "~/Projects/acme-invoices",
             subtitleReadsLeftToRight = true,
             caption = "2h ago",
-            startDecorator = StartDecorator.Letter('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Letter('A', LetterAccent.Cyan),
             onClick = {},
         )
         OpenCodeListItem(
@@ -303,7 +303,7 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             variant = OpenCodeListItemVariant.Compact,
             path = OpenCodeListItemPath(project = "acme-invoices"),
             caption = "2h ago",
-            startDecorator = StartDecorator.Tile('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Tile('A', LetterAccent.Cyan),
             onClick = {},
         )
 
@@ -317,7 +317,7 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             status = OpenCodeListItemStatus(text = "Running", tone = OpenCodeListItemStatusTone.Interactive),
             caption = "2h ago",
             captionMark = removedMark,
-            startDecorator = StartDecorator.Letter('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Letter('A', LetterAccent.Cyan),
             onClick = {},
         )
         OpenCodeListItem(
@@ -327,7 +327,7 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             status = OpenCodeListItemStatus(text = "Needs input", tone = OpenCodeListItemStatusTone.Warning),
             caption = "2h ago",
             captionMark = removedMark,
-            startDecorator = StartDecorator.Tile('A', LetterAccent.Teal),
+            startDecorator = StartDecorator.Tile('A', LetterAccent.Cyan),
             onClick = {},
         )
 
@@ -543,7 +543,7 @@ private val galleryCompactRows =
         GalleryCompactRow(
             title = "Fix zsh prompt slowness",
             path = OpenCodeListItemPath("dotfiles"),
-            accent = LetterAccent.Teal,
+            accent = LetterAccent.Cyan,
             caption = "2h ago",
             status = OpenCodeListItemStatus("Stopped", OpenCodeListItemStatusTone.Warning),
             emphasized = true,
@@ -569,7 +569,7 @@ private val galleryCompactRows =
         GalleryCompactRow(
             title = "A short project keeps its full width",
             path = OpenCodeListItemPath("dotfiles", "806-clear-the-worktree-filter-when-it-is-empty"),
-            accent = LetterAccent.Teal,
+            accent = LetterAccent.Cyan,
             caption = "1d ago",
         ),
     )

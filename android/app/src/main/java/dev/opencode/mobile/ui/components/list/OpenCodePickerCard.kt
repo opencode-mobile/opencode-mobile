@@ -44,9 +44,11 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 sealed interface OpenCodePickerCardTile {
     /** A project's letter in its accent colours. */
     data class Letter(
-        val character: Char,
+        val glyph: BadgeGlyph,
         val accent: LetterAccent,
-    ) : OpenCodePickerCardTile
+    ) : OpenCodePickerCardTile {
+        constructor(character: Char, accent: LetterAccent) : this(BadgeGlyph.letter(character), accent)
+    }
 
     /** An icon; [highlighted] uses the interactive treatment for a choice away from the default. */
     data class Icon(
@@ -213,11 +215,11 @@ private fun PickerCardTile(
                         .semantics { hideFromAccessibility() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = normalizedBadgeLetter(tile.character),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = tint,
+                BadgeGlyphText(
+                    glyph = tile.glyph,
+                    letterSize = BadgeGlyphScale.Tile.letter,
+                    emojiSize = BadgeGlyphScale.Tile.emoji,
+                    tint = tint,
                 )
             }
         }

@@ -14,7 +14,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 @Composable
 fun PickerCardGalleryScreen(modifier: Modifier = Modifier) {
-    val project = OpenCodePickerCardRow("Project", "opencode-mobile", OpenCodePickerCardTile.Letter('O', LetterAccent.Teal), onClick = {})
+    val project = OpenCodePickerCardRow("Project", "opencode-mobile", OpenCodePickerCardTile.Letter('O', LetterAccent.Cyan), onClick = {})
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,

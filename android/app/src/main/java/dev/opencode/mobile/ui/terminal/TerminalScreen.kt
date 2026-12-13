@@ -26,9 +26,8 @@ import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.theme.ThemeResolver
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeRegionTextSize
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
@@ -38,6 +37,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleLeading
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsTarget
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatSelectTextSheet
@@ -72,10 +72,9 @@ fun TerminalScreen(
             title = stringResource(R.string.terminal_title),
             subtitle = projectTitle,
             subtitleLeading =
-                OpenCodeTopBarSubtitleLeading.Letter(
-                    letterCharacterForProject(projectTitle),
-                    letterAccentForWorktree(worktree),
-                ),
+                resolvedBadge(BadgeSubject.project(path = worktree, name = projectTitle)).let { badge ->
+                    OpenCodeTopBarSubtitleLeading.Letter(badge.glyph, badge.accent)
+                },
             leading = openCodeDetailLeading(detailControl, onNavigateBack),
             actions =
                 if (isLive) {

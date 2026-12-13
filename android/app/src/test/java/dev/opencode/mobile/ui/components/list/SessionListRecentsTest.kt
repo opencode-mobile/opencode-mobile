@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,8 +70,7 @@ class SessionListRecentsTest {
         id = id,
         title = id,
         worktree = "/Users/example/project",
-        letter = 'P',
-        letterAccent = LetterAccent.Teal,
+        badge = BadgeSubject.project("/Users/example/project", "P"),
         subtitle = "/Users/example/project",
         status = status,
         caption = UiText.verbatim(""),

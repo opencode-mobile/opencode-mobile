@@ -4,18 +4,15 @@ import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.smartProjectLabel
 import dev.opencode.mobile.domain.worktree.WorktreeInventory
 import dev.opencode.mobile.domain.worktree.WorktreeMark
-import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
+import dev.opencode.mobile.ui.components.BadgeSubject
 
 /**
  * Project chrome under the Session Chat title: the checkout name for a worktree checkout,
- * otherwise the smart project label with its letter.
+ * otherwise the smart project label with its badge.
  */
 data class SessionChatProjectIdentity(
     val label: String? = null,
-    val letter: Char? = null,
-    val accent: LetterAccent? = null,
+    val badge: BadgeSubject? = null,
     val isWorktreeCheckout: Boolean = false,
 ) {
     companion object {
@@ -27,8 +24,7 @@ data class SessionChatProjectIdentity(
             val displayName = ProjectDomainAdapter.displayNameFromWorktree(worktree)
             return SessionChatProjectIdentity(
                 label = displayName,
-                letter = letterCharacterForProject(displayName),
-                accent = letterAccentForWorktree(worktree),
+                badge = BadgeSubject.project(path = worktree, name = displayName),
             )
         }
 

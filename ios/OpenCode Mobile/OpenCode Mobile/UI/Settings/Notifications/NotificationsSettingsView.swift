@@ -123,7 +123,7 @@ struct NotificationsSettingsView: View {
             selected: highlightedID == row.id,
             style: .card,
             textFlow: .wrapped,
-            startDecorator: .letter(letterCharacter(for: row.name), letterAccent(for: row.id.isEmpty ? row.name : row.id)),
+            startDecorator: .badge(BadgeIconResolver.shared.server(id: row.id, name: row.name)),
             trailing: {
                 if pill == .saving {
                     ProgressView()

@@ -17,7 +17,9 @@ private let runSessionInCaptionTracking: CGFloat = 0.5
 /// Leading tile of a Run session in row.
 enum RunSessionInTile: Equatable {
     /// A project's letter avatar.
-    case letter(Character, LetterAccent)
+    case letter(BadgeGlyph, LetterAccent)
+    /// A server or project badge resolved while drawing, so a changed icon shows at once.
+    case subject(BadgeSubject)
     case icon(OpenCodeIcon)
 }
 
@@ -179,14 +181,10 @@ private struct RunSessionInRowView: View {
             style: .continuous
         )
         switch row.tile {
-        case let .letter(character, accent):
-            Text(String(character).uppercased())
-                .font(.system(size: compact ? 15 : 17, weight: .bold, design: .rounded))
-                .foregroundStyle(accent.badgeTint)
-                .frame(width: tileSize, height: tileSize)
-                .background(accent.badgeFill, in: shape)
-                .opacity(row.enabled ? 1 : 0.5)
-                .accessibilityHidden(true)
+        case let .letter(glyph, accent):
+            letterTile(glyph, accent, shape: shape)
+        case let .subject(subject):
+            letterTile(subject.identity.glyph, subject.identity.accent, shape: shape)
         case let .icon(icon):
             OpenCodeIconImage(icon: icon, size: compact ? runSessionInTileCompactIconSize : runSessionInTileIconSize)
                 .foregroundStyle(iconTint)
@@ -194,6 +192,14 @@ private struct RunSessionInRowView: View {
                 .background(iconFill, in: shape)
                 .accessibilityHidden(true)
         }
+    }
+
+    private func letterTile(_ glyph: BadgeGlyph, _ accent: LetterAccent, shape: some Shape) -> some View {
+        BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: compact ? 15 : 17)
+            .frame(width: tileSize, height: tileSize)
+            .background(accent.badgeFill, in: shape)
+            .opacity(row.enabled ? 1 : 0.5)
+            .accessibilityHidden(true)
     }
 
     private var iconTint: Color {
@@ -237,7 +243,7 @@ private struct RunSessionInRowPressStyle: ButtonStyle {
             caption: "Run session in",
             entries: [
                 .init(id: "project", row: RunSessionInRow(
-                    tile: .letter("N", .teal), label: "Project", value: .verbatim("notes"),
+                    tile: .letter("N", .cyan), label: "Project", value: .verbatim("notes"),
                     accessibilityIdentifier: "project"
                 ), action: {}),
                 .init(id: "worktree", row: RunSessionInRow(

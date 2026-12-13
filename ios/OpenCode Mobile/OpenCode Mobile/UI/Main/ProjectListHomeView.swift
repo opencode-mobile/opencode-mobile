@@ -4,6 +4,8 @@ import SwiftUI
 struct ProjectListHomeView: View {
     @State private var viewModel: ProjectListHomeViewModel
     @State private var showSettings = false
+    /// The icon editor opened from a server badge in the Servers sheet or a project in Filter by project.
+    @State private var iconEditor: ItemIconEditorModel?
     /// Sub-screen Settings opens on: Servers from the servers sheet's "Manage in Settings".
     @State private var settingsInitialDetail: SettingsDetail?
     /// Home's View options sheet (#1250), from the ⋯ menu.
@@ -316,6 +318,7 @@ struct ProjectListHomeView: View {
                     onRemoveProject: { projectKey in
                         viewModel.requestRemoveProject(worktree: projectKey)
                     },
+                    onEditProjectIcon: { tabID in openProjectIconEditor(tabID: tabID) },
                     onReorderProjects: { projectKeys in
                         let byKey: [String: [String]] = Dictionary(
                             viewModel.uiState.projects.map { ($0.key, $0.memberPaths) },
@@ -342,10 +345,8 @@ struct ProjectListHomeView: View {
                             ),
                             caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
                             style: .card,
-                            startDecorator: .letter(
-                                letterCharacter(for: active.displayName),
-                                letterAccent(for: active.id.isEmpty ? active.displayName : active.id)
-                            ),
+                            startDecorator: .badge(serverBadge(active), editable: true),
+                            startDecoratorAction: serverIconAction(active),
                             action: { viewModel.dismissServersSheet() },
                             footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
                         )
@@ -358,10 +359,8 @@ struct ProjectListHomeView: View {
                                 subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
                                 status: ConnectionProfileListMeta.status(profile, isActive: false),
                                 caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: false)),
-                                startDecorator: .letter(
-                                    letterCharacter(for: profile.displayName),
-                                    letterAccent(for: profile.id.isEmpty ? profile.displayName : profile.id)
-                                ),
+                                startDecorator: .badge(serverBadge(profile), editable: true),
+                                startDecoratorAction: serverIconAction(profile),
                                 action: {
                                     // The screen as it is now stays on top until the next server's
                                     // Home paints, then fades out over it.
@@ -390,6 +389,7 @@ struct ProjectListHomeView: View {
                     }
                 }
             }
+            .itemIconEditorSheet(model: $iconEditor)
             .openCodeBottomSheet(
                 isPresented: sessionActionsSheetBinding,
                 title: "home.session_actions.title"
@@ -590,6 +590,33 @@ struct ProjectListHomeView: View {
         homeWorktreesSnapshot.sessions
             .filter(\.isRunning)
             .reduce(into: [:]) { counts, session in counts[session.directory, default: 0] += 1 }
+    }
+
+    /// The Servers sheet badge's own tap: edit that server's icon. The rest of the row keeps its action.
+    private func serverIconAction(_ profile: ConnectionProfile) -> OpenCodeListItemDecoratorAction? {
+        guard !profile.id.isEmpty else { return nil }
+        return OpenCodeListItemDecoratorAction(accessibilityLabel: "item_icon.edit") {
+            iconEditor = ItemIconEditorModel(target: .server(
+                profileID: profile.id,
+                name: profile.displayName,
+                host: ConnectionProfileIdentity.hostLabel(profile.baseURL)
+            ))
+        }
+    }
+
+    /// Filter by project: a project's icon editor, keyed by its primary path on the active server.
+    private func openProjectIconEditor(tabID: String) {
+        guard let project = viewModel.uiState.projects.first(where: { HomeScope.project($0.key).id == tabID }),
+              let active = viewModel.uiState.servers.active,
+              !active.id.isEmpty
+        else { return }
+        iconEditor = ItemIconEditorModel(target: .project(
+            profileID: active.id,
+            serverName: active.displayName,
+            path: project.primaryPath,
+            name: project.displayName,
+            subtitle: compactHomePath(project.primaryPath, hideUserDirectoryPrefix: true)
+        ))
     }
 
     private var serversSheetBinding: Binding<Bool> {
@@ -1926,8 +1953,10 @@ extension Array where Element == ProjectSectionItem {
                 id: session.id,
                 title: session.title,
                 worktree: project?.key ?? section.worktree,
-                letter: project.map { letterCharacter(for: $0.displayName) } ?? section.letter,
-                letterAccent: project.map { letterAccent(for: $0.primaryPath) } ?? section.letterAccent,
+                badge: .project(
+                    path: project?.primaryPath ?? section.worktree,
+                    name: project?.displayName ?? section.displayName
+                ),
                 subtitle: section.pathSubtitle,
                 status: session.sessionListStatus(hasPendingPermission: session.needsInput),
                 statusIsStale: session.statusIsStale,

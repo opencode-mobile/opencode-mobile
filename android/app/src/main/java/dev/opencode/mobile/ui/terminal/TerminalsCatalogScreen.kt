@@ -26,9 +26,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.letterAccentForWorktree
-import dev.opencode.mobile.theme.letterCharacterForProject
 import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.components.BadgeSubject
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
@@ -43,7 +42,7 @@ import dev.opencode.mobile.ui.components.OpenCodeSplitPaneScreen
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
-import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.badgeDecorator
 import dev.opencode.mobile.ui.components.currentOpenCodeUsesSplitLayout
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
@@ -189,11 +188,7 @@ private fun CatalogColumn(
                                 OpenCodeListItem(
                                     title = row.title,
                                     subtitle = row.projectTitle,
-                                    startDecorator =
-                                        StartDecorator.Letter(
-                                            letterCharacterForProject(row.projectTitle),
-                                            letterAccentForWorktree(row.worktree),
-                                        ),
+                                    startDecorator = badgeDecorator(BadgeSubject.project(path = row.worktree, name = row.projectTitle)),
                                     selected = row.id == selectedPtyId,
                                     onClick = { onOpenTerminal(row.worktree, row.projectTitle, row.id) },
                                     trailing = {
@@ -266,11 +261,7 @@ private fun CatalogColumn(
             uiState.projects.forEach { project ->
                 OpenCodeListItem(
                     title = project.title,
-                    startDecorator =
-                        StartDecorator.Letter(
-                            letterCharacterForProject(project.title),
-                            letterAccentForWorktree(project.worktree),
-                        ),
+                    startDecorator = badgeDecorator(BadgeSubject.project(path = project.worktree, name = project.title)),
                     onClick = {
                         coroutineScope.launch {
                             val row = viewModel.createShell(project.worktree)

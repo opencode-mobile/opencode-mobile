@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import dev.opencode.mobile.domain.text.UiText
-import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.ui.text.EnglishStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,8 +55,7 @@ class SessionListCompactRowTest {
         id = "s",
         title = "T",
         worktree = "prj",
-        letter = 'O',
-        letterAccent = LetterAccent.Red,
+        badge = BadgeSubject.project("prj", "O"),
         subtitle = subtitle,
         status = status,
         caption = UiText.verbatim("4m ago"),
