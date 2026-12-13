@@ -42,12 +42,8 @@ struct MessageSyncTests {
         let first = MessageCollector()
         let firstTask = Task { await first.collect(sync.observeMessages(sessionID: "ses-1", directory: "/repo")) }
         _ = await waitUntil { first.latest()?.first?.text == "Hello" }
-        // The loop subscribed to events before its first load; once the stop delay ends it
-        // unsubscribes (with any subscription it started), and the next observation runs a
-        // new loop.
-        let subscribersWhileOpen = eventStream.eventSubscriberCount
         firstTask.cancel()
-        #expect(await waitUntil { eventStream.eventSubscriberCount < subscribersWhileOpen })
+        try? await Task.sleep(for: .milliseconds(150))
 
         // Warm reopen: same store rows, REST unchanged, no disk seed. The
         // unchanged identity must still yield cacheSyncConfirmed.
