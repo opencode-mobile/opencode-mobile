@@ -51,6 +51,7 @@ jobs:
             .github/scripts/resolve-ios-packages.sh
             .github/scripts/select-ios-simulator.sh
             .github/scripts/run-ios-unit-tests.sh
+            .github/scripts/stop-if-merge-group-gone.sh
             .github/workflows/hexcode-ios-checks.yml
             .github/scripts/changed-paths.py
         run: python3 .github/scripts/changed-paths.py
@@ -68,6 +69,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Stop if the merge group left the queue
+        if: github.event_name == 'merge_group'
+        run: bash ../../.github/scripts/stop-if-merge-group-gone.sh
 
       # Hex Code does not embed markdown-core, so no JDK or Gradle here.
       - name: Resolve Swift Package dependencies
@@ -93,6 +98,10 @@ jobs:
             -configuration Debug \
             -destination "${{ steps.simulator.outputs.destination }}" \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Stop if the merge group left the queue
+        if: github.event_name == 'merge_group'
+        run: bash ../../.github/scripts/stop-if-merge-group-gone.sh
 
       - name: Run unit tests
         # Two 10-minute watchdog attempts plus the simulator reset between them.
