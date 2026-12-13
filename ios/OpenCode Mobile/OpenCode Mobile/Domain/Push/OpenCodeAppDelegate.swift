@@ -11,6 +11,7 @@ final class OpenCodeAppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        guard !UnitTestHost.isActive else { return true }
         UNUserNotificationCenter.current().delegate = notificationDelegate
         Container.shared.pushNotificationService().start(application: application)
         return true

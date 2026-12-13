@@ -16,6 +16,7 @@ struct OpenCode_MobileApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        guard !UnitTestHost.isActive else { return }
         _ = ThemeManager.shared
         _ = OpenCodeTextInputFocusMonitor.shared
         _ = OpenCodeKeyboardFocusState.shared
@@ -83,7 +84,9 @@ struct OpenCode_MobileApp: App {
     @ViewBuilder
     private var rootView: some View {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["OPENCODE_UI_TEST_CHANGES"] == "1" {
+        if UnitTestHost.isActive {
+            Color.clear
+        } else if ProcessInfo.processInfo.environment["OPENCODE_UI_TEST_CHANGES"] == "1" {
             NavigationStack {
                 ChangesView(
                     sessionID: "ui-test-session",
