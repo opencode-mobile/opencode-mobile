@@ -4,7 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributes
 
 class DiagnosticLogBufferTest {
     @Test
@@ -275,4 +277,162 @@ class DiagnosticLogBufferTest {
             DiagnosticLogBuffer.resetSharedForTests()
         }
     }
+
+    // Incremental persistence
+
+    @Test
+    fun flushAppendsNewLinesWithoutRewritingTheFile() {
+        val file = temporaryLogFile()
+        val buffer = fileBackedBuffer(file) { 99L }
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "first")
+        buffer.flushPersisted()
+        val fileKey = fileKey(file)
+        val firstBytes = file.readBytes()
+
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "second")
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "third")
+        buffer.flushPersisted()
+        buffer.flushPersisted()
+
+        // An atomic rewrite replaces the file; an append keeps it and its earlier bytes.
+        assertEquals(fileKey, fileKey(file))
+        assertTrue(file.readBytes().copyOf(firstBytes.size).contentEquals(firstBytes))
+        assertEquals(3, lineCount(file))
+        val reopened = DiagnosticLogBuffer(file = file, clockEpochMilliseconds = { 99L })
+        assertEquals(listOf("first", "second", "third"), reopened.snapshot().entries.map { it.message })
+    }
+
+    @Test
+    fun flushCompactsOnceEnoughLinesOnDiskLeftMemory() {
+        val file = temporaryLogFile()
+        var now = 1_000L
+        val buffer = fileBackedBuffer(file) { now }
+        val append = { count: Int ->
+            repeat(count) {
+                now += 1
+                buffer.append(DiagnosticLogArea.Session, DiagnosticLogLevel.Info, "line at=$now")
+            }
+        }
+
+        append(DiagnosticLogBuffer.SOFT_CAP)
+        buffer.flushPersisted()
+        append(DiagnosticLogBuffer.COMPACTION_STALE_LINES - 1)
+        buffer.flushPersisted()
+        assertEquals(
+            DiagnosticLogBuffer.SOFT_CAP + DiagnosticLogBuffer.COMPACTION_STALE_LINES - 1,
+            lineCount(file),
+        )
+
+        append(1)
+        buffer.flushPersisted()
+        assertEquals(DiagnosticLogBuffer.SOFT_CAP, lineCount(file))
+
+        val reopened = DiagnosticLogBuffer(file = file, clockEpochMilliseconds = { now })
+        assertEquals(buffer.snapshot().entries, reopened.snapshot().entries)
+    }
+
+    @Test
+    fun firstFlushAfterExpiryDropsExpiredLinesFromDisk() {
+        val file = temporaryLogFile()
+        var now = 1_700_000_000_000L
+        val buffer = fileBackedBuffer(file) { now }
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "expired-line")
+        buffer.flushPersisted()
+
+        now += DiagnosticLogBuffer.RETAIN_MILLISECONDS + 1
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "kept-line")
+        buffer.flushPersisted()
+        assertEquals(1, lineCount(file))
+        val reopened = DiagnosticLogBuffer(file = file, clockEpochMilliseconds = { now })
+        assertEquals(listOf("kept-line"), reopened.snapshot().entries.map { it.message })
+
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "later-line")
+        buffer.flushPersisted()
+        val text = file.readText()
+        assertFalse(text.contains("expired-line"))
+        assertTrue(text.contains("kept-line"))
+        assertTrue(text.contains("later-line"))
+        assertEquals(2, lineCount(file))
+    }
+
+    @Test
+    fun flushRemovesTheFileOnceEveryLineExpired() {
+        val file = temporaryLogFile()
+        var now = 1_700_000_000_000L
+        val buffer = fileBackedBuffer(file) { now }
+        buffer.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "expired-line")
+        buffer.flushPersisted()
+
+        now += DiagnosticLogBuffer.RETAIN_MILLISECONDS + 1
+        buffer.flushPersisted()
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun repairsALineCutShortByACrash() {
+        val file = temporaryLogFile()
+        val first = fileBackedBuffer(file) { 99L }
+        first.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "before crash")
+        first.flushPersisted()
+        file.appendText("""{"id":"0000""")
+
+        val second = fileBackedBuffer(file) { 99L }
+        assertEquals(listOf("before crash"), second.snapshot().entries.map { it.message })
+        second.append(DiagnosticLogArea.Sse, DiagnosticLogLevel.Info, "after crash")
+        second.flushPersisted()
+
+        assertEquals(2, lineCount(file))
+        val third = DiagnosticLogBuffer(file = file, clockEpochMilliseconds = { 99L })
+        assertEquals(listOf("before crash", "after crash"), third.snapshot().entries.map { it.message })
+    }
+
+    @Test
+    fun clearDropsPersistedAndUnwrittenLinesForGood() {
+        val file = temporaryLogFile()
+        val buffer = fileBackedBuffer(file) { 99L }
+        buffer.append(DiagnosticLogArea.Chat, DiagnosticLogLevel.Info, "persisted-before-clear")
+        buffer.flushPersisted()
+        buffer.append(DiagnosticLogArea.Chat, DiagnosticLogLevel.Info, "unwritten-before-clear")
+
+        buffer.clear()
+        buffer.flushPersisted()
+        assertFalse(file.exists())
+
+        buffer.append(DiagnosticLogArea.Chat, DiagnosticLogLevel.Info, "after-clear")
+        buffer.flushPersisted()
+        assertFalse(file.readText().contains("before-clear"))
+        val reopened = DiagnosticLogBuffer(file = file, clockEpochMilliseconds = { 99L })
+        assertEquals(listOf("after-clear"), reopened.snapshot().entries.map { it.message })
+    }
+
+    @Test
+    fun persistedLinesStayRedacted() {
+        val file = temporaryLogFile()
+        val buffer = fileBackedBuffer(file) { 99L }
+        buffer.append(DiagnosticLogArea.Connection, DiagnosticLogLevel.Info, "probe password=first-leak")
+        buffer.flushPersisted()
+        buffer.append(DiagnosticLogArea.Connection, DiagnosticLogLevel.Info, "probe token=second-leak")
+        buffer.flushPersisted()
+
+        val text = file.readText()
+        assertFalse(text.contains("first-leak"))
+        assertFalse(text.contains("second-leak"))
+        assertEquals(3, text.split("[REDACTED]").size)
+    }
+
+    private fun temporaryLogFile(): File = DiagnosticLogBuffer.fileIn(Files.createTempDirectory("diagnostic-logs").toFile())
+
+    private fun fileBackedBuffer(
+        file: File,
+        clock: () -> Long,
+    ): DiagnosticLogBuffer =
+        DiagnosticLogBuffer(
+            file = file,
+            clockEpochMilliseconds = clock,
+            persistDelayMilliseconds = null,
+        )
+
+    private fun lineCount(file: File): Int = file.readLines().count(String::isNotBlank)
+
+    private fun fileKey(file: File): Any? = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java).fileKey()
 }

@@ -44,9 +44,12 @@ object DiagnosticLog {
         message: String,
         throwable: Throwable? = null,
     ) {
+        // Debug lines reach neither the buffer nor, outside debug builds, logcat.
+        if (level == DiagnosticLogLevel.Debug && !BuildConfig.DEBUG) return
+        // Redacted once here for both sinks; the buffer stores it as is.
         val redacted = DiagnosticLogRedactor.redact(DiagnosticLogCause.appendTo(message, throwable))
         if (level != DiagnosticLogLevel.Debug) {
-            DiagnosticLogBuffer.shared.append(area = area, level = level, message = redacted)
+            DiagnosticLogBuffer.shared.appendRedacted(area = area, level = level, redactedMessage = redacted)
         }
         val tag = "OpenCode.${area.wireValue}"
         // Release builds log only the redacted line: a raw Throwable carries its unredacted

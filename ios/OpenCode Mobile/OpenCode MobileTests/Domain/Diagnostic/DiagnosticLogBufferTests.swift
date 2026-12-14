@@ -209,6 +209,185 @@ struct DiagnosticLogBufferTests {
         #expect(buffer.snapshot().entries.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
+
+    // MARK: - Incremental persistence
+
+    @Test func flushAppendsNewLinesWithoutRewritingTheFile() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 }, persistDelayMilliseconds: nil)
+        buffer.append(area: .sse, level: .info, message: "first")
+        buffer.flushPersisted()
+        let fileNumber = try store.fileNumber()
+        let firstBytes = try Data(contentsOf: store.file)
+
+        buffer.append(area: .sse, level: .info, message: "second")
+        buffer.append(area: .sse, level: .info, message: "third")
+        buffer.flushPersisted()
+        buffer.flushPersisted()
+
+        // An atomic rewrite replaces the file; an append keeps it and its earlier bytes.
+        #expect(try store.fileNumber() == fileNumber)
+        #expect(try Data(contentsOf: store.file).prefix(firstBytes.count) == firstBytes)
+        #expect(try store.lineCount() == 3)
+        let reopened = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 })
+        #expect(reopened.snapshot().entries.map(\.message) == ["first", "second", "third"])
+    }
+
+    @Test func flushCompactsOnceEnoughLinesOnDiskLeftMemory() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        var now: Int64 = 1_000
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { now }, persistDelayMilliseconds: nil)
+        func append(_ count: Int) {
+            for _ in 0 ..< count {
+                now += 1
+                buffer.append(area: .session, level: .info, message: "line at=\(now)")
+            }
+        }
+
+        append(DiagnosticLogBuffer.softCap)
+        buffer.flushPersisted()
+        append(DiagnosticLogBuffer.compactionStaleLines - 1)
+        buffer.flushPersisted()
+        #expect(try store.lineCount() == DiagnosticLogBuffer.softCap + DiagnosticLogBuffer.compactionStaleLines - 1)
+
+        append(1)
+        buffer.flushPersisted()
+        #expect(try store.lineCount() == DiagnosticLogBuffer.softCap)
+
+        let reopened = DiagnosticLogBuffer(fileURL: store.file, clock: { now })
+        #expect(reopened.snapshot().entries == buffer.snapshot().entries)
+    }
+
+    @Test func firstFlushAfterExpiryDropsExpiredLinesFromDisk() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        var now: Int64 = 1_700_000_000_000
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { now }, persistDelayMilliseconds: nil)
+        buffer.append(area: .sse, level: .info, message: "expired-line")
+        buffer.flushPersisted()
+
+        now += DiagnosticLogBuffer.retainMilliseconds + 1
+        buffer.append(area: .sse, level: .info, message: "kept-line")
+        buffer.flushPersisted()
+        #expect(try store.lineCount() == 1)
+        let reopened = DiagnosticLogBuffer(fileURL: store.file, clock: { now })
+        #expect(reopened.snapshot().entries.map(\.message) == ["kept-line"])
+
+        buffer.append(area: .sse, level: .info, message: "later-line")
+        buffer.flushPersisted()
+        let text = try store.text()
+        #expect(!text.contains("expired-line"))
+        #expect(text.contains("kept-line"))
+        #expect(text.contains("later-line"))
+        #expect(try store.lineCount() == 2)
+    }
+
+    @Test func flushRemovesTheFileOnceEveryLineExpired() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        var now: Int64 = 1_700_000_000_000
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { now }, persistDelayMilliseconds: nil)
+        buffer.append(area: .sse, level: .info, message: "expired-line")
+        buffer.flushPersisted()
+
+        now += DiagnosticLogBuffer.retainMilliseconds + 1
+        buffer.flushPersisted()
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+    }
+
+    @Test func repairsALineCutShortByACrash() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        let first = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 }, persistDelayMilliseconds: nil)
+        first.append(area: .sse, level: .info, message: "before crash")
+        first.flushPersisted()
+        let handle = try FileHandle(forWritingTo: store.file)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(#"{"id":"0000"#.utf8))
+        try handle.close()
+
+        let second = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 }, persistDelayMilliseconds: nil)
+        #expect(second.snapshot().entries.map(\.message) == ["before crash"])
+        second.append(area: .sse, level: .info, message: "after crash")
+        second.flushPersisted()
+
+        #expect(try store.lineCount() == 2)
+        let third = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 })
+        #expect(third.snapshot().entries.map(\.message) == ["before crash", "after crash"])
+    }
+
+    @Test func clearDropsPersistedAndUnwrittenLinesForGood() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 }, persistDelayMilliseconds: nil)
+        buffer.append(area: .chat, level: .info, message: "persisted-before-clear")
+        buffer.flushPersisted()
+        buffer.append(area: .chat, level: .info, message: "unwritten-before-clear")
+
+        buffer.clear()
+        buffer.flushPersisted()
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+
+        buffer.append(area: .chat, level: .info, message: "after-clear")
+        buffer.flushPersisted()
+        let text = try store.text()
+        #expect(!text.contains("before-clear"))
+        let reopened = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 })
+        #expect(reopened.snapshot().entries.map(\.message) == ["after-clear"])
+    }
+
+    @Test func persistedLinesStayRedacted() throws {
+        let store = try TemporaryLogStore()
+        defer { store.remove() }
+        let buffer = DiagnosticLogBuffer(fileURL: store.file, clock: { 99 }, persistDelayMilliseconds: nil)
+        buffer.append(area: .connection, level: .info, message: "probe password=first-leak")
+        buffer.flushPersisted()
+        buffer.append(area: .connection, level: .info, message: "probe token=second-leak")
+        buffer.flushPersisted()
+
+        let text = try store.text()
+        #expect(!text.contains("first-leak"))
+        #expect(!text.contains("second-leak"))
+        #expect(text.components(separatedBy: "[REDACTED]").count == 3)
+    }
+
+    @Test func diagnosticLogStoresTheRedactedLine() {
+        let marker = "redaction-\(UUID().uuidString)"
+        DiagnosticLog.info(.connection, "\(marker) password=leaked-value status=200")
+        let stored = DiagnosticLogBuffer.shared.snapshot().entries.last { $0.message.contains(marker) }
+        #expect(stored?.message == "\(marker) password=[REDACTED] status=200")
+    }
+}
+
+private struct TemporaryLogStore {
+    let directory: URL
+    let file: URL
+
+    init() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("diagnostic-logs-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        file = directory.appendingPathComponent("diagnostic-logs-v1.jsonl")
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func text() throws -> String {
+        try String(contentsOf: file, encoding: .utf8)
+    }
+
+    func lineCount() throws -> Int {
+        try text().split(separator: "\n").count
+    }
+
+    func fileNumber() throws -> UInt64 {
+        let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+        return (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
+    }
 }
 
 private extension Array {

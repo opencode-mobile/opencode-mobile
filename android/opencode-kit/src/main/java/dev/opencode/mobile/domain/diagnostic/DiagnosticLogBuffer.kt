@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -112,9 +113,24 @@ class DiagnosticLogBuffer(
             Thread(runnable, "diagnostic-log").apply { isDaemon = true }
         }
 
-    @Volatile
-    private var persistGeneration = 0L
     private var persistScheduled = false
+
+    // Persistence bookkeeping, all guarded by [lock]. File I/O itself runs only on [persistExecutor].
+
+    /** Trailing [entries] that are not on disk yet. */
+    private var unpersistedCount = 0
+
+    /** Lines the file holds, including ones that have since left memory. */
+    private var fileLineCount = 0
+
+    /** The oldest timestamp on disk ([Long.MAX_VALUE] when the file is empty or absent). */
+    private var fileOldestTimestamp = Long.MAX_VALUE
+
+    /**
+     * The file no longer matches a prefix of memory plus appended lines (torn or unreadable
+     * line, failed write, failed delete, merged entries), so the next flush rewrites it whole.
+     */
+    private var needsCompaction = false
 
     init {
         if (file != null) {
@@ -127,16 +143,30 @@ class DiagnosticLogBuffer(
         level: DiagnosticLogLevel,
         message: String,
     ) {
-        val entry =
-            DiagnosticLogEntry(
-                timestampEpochMilliseconds = clockEpochMilliseconds(),
-                area = area.wireValue,
-                level = level.wireValue,
-                message = DiagnosticLogRedactor.redact(message),
-            )
+        appendRedacted(area, level, DiagnosticLogRedactor.redact(message))
+    }
+
+    /**
+     * For [DiagnosticLog], which redacts once for both the buffer and logcat.
+     * [redactedMessage] must already be the output of [DiagnosticLogRedactor.redact].
+     */
+    internal fun appendRedacted(
+        area: DiagnosticLogArea,
+        level: DiagnosticLogLevel,
+        redactedMessage: String,
+    ) {
         val shouldSchedule =
             lock.withLock {
+                // Take the timestamp in append order: expiry removes entries from the front.
+                val entry =
+                    DiagnosticLogEntry(
+                        timestampEpochMilliseconds = clockEpochMilliseconds(),
+                        area = area.wireValue,
+                        level = level.wireValue,
+                        message = redactedMessage,
+                    )
                 entries.addLast(entry)
+                unpersistedCount += 1
                 evictLocked(now = entry.timestampEpochMilliseconds)
                 val schedule = file != null && persistDelayMilliseconds != null && !persistScheduled
                 if (schedule) persistScheduled = true
@@ -168,9 +198,15 @@ class DiagnosticLogBuffer(
                     entries.clear()
                     droppedBySoftCap = 0
                     persistScheduled = false
-                    persistGeneration++
+                    unpersistedCount = 0
+                    fileLineCount = 0
+                    fileOldestTimestamp = Long.MAX_VALUE
+                    needsCompaction = false
                 }
-                clearPersistedLocked()
+                if (!removePersistedFile()) {
+                    // The file could not be deleted: have the next flush overwrite it.
+                    lock.withLock { needsCompaction = true }
+                }
             }.get()
     }
 
@@ -217,28 +253,34 @@ class DiagnosticLogBuffer(
             entries.removeFirst()
             droppedBySoftCap += 1
         }
+        // Unwritten entries are always the newest ones; an eviction can only shrink that tail.
+        unpersistedCount = minOf(unpersistedCount, entries.size)
         return entries.size != beforeCount
     }
 
     private fun loadFromDisk() {
         val store = file ?: return
         if (!store.exists()) return
-        val loaded =
-            runCatching {
-                store.useLines { lines ->
-                    lines
-                        .mapNotNull { line ->
-                            line
-                                .takeIf(String::isNotBlank)
-                                ?.let { encoded ->
-                                    runCatching { json.decodeFromString<DiagnosticLogEntry>(encoded) }.getOrNull()
-                                }
-                        }.toList()
-                }
-            }.getOrDefault(emptyList())
+        val bytes = runCatching { store.readBytes() }.getOrNull()
         entries.clear()
-        entries.addAll(loaded)
         droppedBySoftCap = 0
+        unpersistedCount = 0
+        if (bytes == null) {
+            // Leave memory empty when the store is unreadable; the next flush rewrites it.
+            needsCompaction = true
+            return
+        }
+        val lines = bytes.decodeToString().split('\n').filter(String::isNotBlank)
+        val loaded =
+            lines.mapNotNull { line ->
+                runCatching { json.decodeFromString<DiagnosticLogEntry>(line) }.getOrNull()
+            }
+        // Older versions could timestamp concurrent writes out of order.
+        entries.addAll(loaded.sortedBy { it.timestampEpochMilliseconds })
+        fileLineCount = loaded.size
+        fileOldestTimestamp = oldestTimestamp(loaded)
+        // A line cut short by a crash mid-append would swallow the next appended line.
+        needsCompaction = loaded.size != lines.size || (bytes.isNotEmpty() && bytes.last() != NEWLINE)
         evictLocked(now = clockEpochMilliseconds())
     }
 
@@ -247,50 +289,108 @@ class DiagnosticLogBuffer(
         persistExecutor.schedule({ writeOnPersistThread() }, delay, TimeUnit.MILLISECONDS)
     }
 
+    private sealed interface PersistPlan {
+        data object Nothing : PersistPlan
+
+        data class Append(
+            val tail: List<DiagnosticLogEntry>,
+        ) : PersistPlan
+
+        data object Compact : PersistPlan
+    }
+
+    /**
+     * A flush appends only the entries added since the last one. It rewrites the file when
+     * enough lines on disk have left memory, when the oldest line on disk has expired, or
+     * when the file cannot be trusted. Runs on [persistExecutor].
+     */
     private fun writeOnPersistThread() {
-        val snapshot: List<DiagnosticLogEntry>
-        val generation: Long
-        lock.withLock {
-            snapshot = entries.toList()
-            persistScheduled = false
-            persistGeneration++
-            generation = persistGeneration
-        }
-        writeEntries(snapshot, generation)
-    }
-
-    private fun writeEntries(
-        snapshot: List<DiagnosticLogEntry>,
-        generation: Long,
-    ) {
         val store = file ?: return
-        runCatching {
-            val data =
-                buildString {
-                    snapshot.forEach { entry ->
-                        append(json.encodeToString(entry))
-                        append('\n')
-                    }
-                }.toByteArray()
+        val plan =
             lock.withLock {
-                if (generation != persistGeneration) return
+                persistScheduled = false
+                evictLocked(now = clockEpochMilliseconds())
+                persistPlanLocked().also { if (it is PersistPlan.Append) unpersistedCount = 0 }
             }
-            store.parentFile?.mkdirs()
-            val atomicFile = AtomicFile(store)
-            val output = atomicFile.startWrite()
-            try {
-                output.write(data)
-                atomicFile.finishWrite(output)
-            } catch (failure: Throwable) {
-                atomicFile.failWrite(output)
-                throw failure
+        when (plan) {
+            PersistPlan.Nothing -> Unit
+            PersistPlan.Compact -> compactOnPersistThread(store)
+            is PersistPlan.Append -> {
+                val appended =
+                    runCatching {
+                        val data = encodedLines(plan.tail)
+                        FileOutputStream(store, true).use { it.write(data) }
+                    }.isSuccess
+                if (appended) {
+                    lock.withLock {
+                        fileLineCount += plan.tail.size
+                        fileOldestTimestamp = minOf(fileOldestTimestamp, oldestTimestamp(plan.tail))
+                    }
+                } else {
+                    // A partial append may have left a cut line; memory still holds every entry.
+                    compactOnPersistThread(store)
+                }
             }
         }
     }
 
-    private fun clearPersistedLocked() {
-        val store = file ?: return
+    private fun persistPlanLocked(): PersistPlan {
+        if (needsCompaction) return PersistPlan.Compact
+        val staleLines = fileLineCount + unpersistedCount - entries.size
+        if (staleLines >= COMPACTION_STALE_LINES) return PersistPlan.Compact
+        if (fileOldestTimestamp < clockEpochMilliseconds() - RETAIN_MILLISECONDS) return PersistPlan.Compact
+        if (unpersistedCount == 0) return PersistPlan.Nothing
+        // Nothing on disk yet: the atomic write also creates the file.
+        if (fileLineCount == 0) return PersistPlan.Compact
+        return PersistPlan.Append(entries.takeLast(unpersistedCount))
+    }
+
+    /**
+     * Replaces the file with the entries in memory, atomically, so a crash leaves either the
+     * old file or the new one.
+     */
+    private fun compactOnPersistThread(store: File) {
+        val snapshot =
+            lock.withLock {
+                unpersistedCount = 0
+                needsCompaction = false
+                entries.toList()
+            }
+        val written =
+            runCatching {
+                if (snapshot.isEmpty()) {
+                    check(removePersistedFile())
+                } else {
+                    val data = encodedLines(snapshot)
+                    store.parentFile?.mkdirs()
+                    val atomicFile = AtomicFile(store)
+                    val output = atomicFile.startWrite()
+                    try {
+                        output.write(data)
+                        atomicFile.finishWrite(output)
+                    } catch (failure: Throwable) {
+                        atomicFile.failWrite(output)
+                        throw failure
+                    }
+                }
+            }.isSuccess
+        lock.withLock {
+            if (written) {
+                fileLineCount = snapshot.size
+                fileOldestTimestamp = oldestTimestamp(snapshot)
+            } else {
+                // Persistence is best-effort; the in-memory window stays authoritative for this
+                // process and the next flush retries the rewrite.
+                needsCompaction = true
+            }
+        }
+    }
+
+    /** False when a file is still there afterwards. */
+    private fun removePersistedFile(): Boolean {
+        val store = file ?: return true
         runCatching { AtomicFile(store).delete() }
+        return !store.exists()
     }
 
     /** Drain entries when handing off an early in-memory buffer to a file-backed one. */
@@ -317,6 +417,8 @@ class DiagnosticLogBuffer(
             val merged = byId.values.sortedBy { it.timestampEpochMilliseconds }
             entries.clear()
             entries.addAll(merged)
+            // Merged entries can land between ones already on disk, so appending cannot express it.
+            needsCompaction = true
             evictLocked(now = clockEpochMilliseconds())
         }
         flushPersisted()
@@ -326,6 +428,25 @@ class DiagnosticLogBuffer(
         const val RETAIN_MINUTES = 60
         const val RETAIN_MILLISECONDS: Long = RETAIN_MINUTES * 60L * 1_000L
         const val SOFT_CAP = 10_000
+
+        /**
+         * Lines on disk that have left memory before a flush rewrites the file instead of
+         * appending to it. Bounds the file at [SOFT_CAP] plus this many lines.
+         */
+        const val COMPACTION_STALE_LINES = SOFT_CAP / 4
+
+        private const val NEWLINE: Byte = 0x0A
+
+        private fun oldestTimestamp(entries: List<DiagnosticLogEntry>): Long =
+            entries.minOfOrNull { it.timestampEpochMilliseconds } ?: Long.MAX_VALUE
+
+        private fun encodedLines(entries: List<DiagnosticLogEntry>): ByteArray =
+            buildString {
+                entries.forEach { entry ->
+                    append(json.encodeToString(entry))
+                    append('\n')
+                }
+            }.toByteArray()
 
         private val json =
             Json {

@@ -238,21 +238,6 @@ object OpenCodeMarkdownJson {
     }
 }
 
-object OpenCodeMarkdownDetector {
-    private val blockPattern =
-        Regex(
-            pattern =
-                """(?m)(^#{1,6}\s)|(^\s*[-*+]\s+)|(^\s*\d+[.)]\s+)|(^>\s)|(^```)|(^~~~)|(^\s*\|.+\|\s*$)|(^\s{4,}\S)|(^\s*(-{3,}|\*{3,}|_{3,})\s*$)""",
-        )
-    private val inlinePattern =
-        Regex(
-            pattern =
-                """(`[^`]+`)|(!?\[[^]]+]\([^)]+\))|(https?://\S+)|(<(https?://[^>\s]+)>)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|((^|[^\*])\*[^*\n]+\*($|[^\*]))|((^|[^_])_[^_\n]+_($|[^_]))""",
-        )
-
-    fun shouldRender(text: String): Boolean = blockPattern.containsMatchIn(text) || inlinePattern.containsMatchIn(text)
-}
-
 object OpenCodeMarkdownParser {
     /**
      * Parses [markdown] into blocks, coloring code fences with [codeHighlighter]. Pass
