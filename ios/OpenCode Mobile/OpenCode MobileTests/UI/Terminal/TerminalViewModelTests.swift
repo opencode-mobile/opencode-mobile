@@ -190,15 +190,17 @@ struct TerminalViewModelTests {
     /// The reconnect opens the socket after a 250 ms backoff, so this waits on the second connect
     /// request rather than a fixed number of yields.
     private func waitForReconnect(_ repository: FakeTerminalRepository) async {
-        for _ in 0..<300 where repository.connectCursors.count < 2 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while repository.connectCursors.count < 2, ContinuousClock.now < deadline {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
     }
 
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<50 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if condition() { return }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(5))
         }
     }
 }

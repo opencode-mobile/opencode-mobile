@@ -154,18 +154,21 @@ struct HomeBranchLookupsTests {
     }
 
     @Test func aRetryWaitsOnlyWhileTheDirectoryIsShown() async {
-        let answers = Answers([])
-        let lookups = HomeBranchLookups(retryDelays: [.milliseconds(50)]) { _ in await answers.next() }
+        let fetch = ScriptedBranchFetch()
+        let lookups = HomeBranchLookups(retryDelays: [.milliseconds(50)]) { directory in await fetch.answer(directory) }
 
         lookups.show(.homeRows, ["/wt/x"])
-        #expect(await waitFor { await answers.count == 1 })
+        #expect(await waitFor { fetch.pending == 1 })
+        // Hidden before the first answer lands, so the retry wait starts with nothing showing it,
+        // however late the test gets to run.
         lookups.show(.homeRows, [])
+        fetch.resolve(index: 0, with: .unknown)
         try? await Task.sleep(for: .milliseconds(150))
-        #expect(await answers.count == 1)
+        #expect(fetch.directories.count == 1)
 
         // Shown again later: a fresh ladder.
         lookups.show(.homeRows, ["/wt/x"])
-        #expect(await waitFor { await answers.count == 2 })
+        #expect(await waitFor { fetch.directories.count == 2 })
     }
 
     @Test func aDirectoryShownByTwoSourcesStaysWhileEitherShowsIt() async {
@@ -214,7 +217,7 @@ struct HomeBranchLookupsTests {
         for _ in 0 ..< 20 { await Task.yield() }
     }
 
-    private func waitFor(timeoutMs: Int = 2_000, _ predicate: @MainActor () async -> Bool) async -> Bool {
+    private func waitFor(timeoutMs: Int = TestWait.backstopMs, _ predicate: @MainActor () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
         while ContinuousClock.now < deadline {
             if await predicate() { return true }

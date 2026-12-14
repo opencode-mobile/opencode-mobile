@@ -521,14 +521,16 @@ private final class ReadyCollector {
     }
 
     func waitForSubscription() async {
-        for _ in 0..<50 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if subscribed { return }
             try? await Task.sleep(for: .milliseconds(10))
         }
     }
 
     func waitUntil(_ predicate: (Set<String>) -> Bool) async {
-        for _ in 0..<50 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if predicate(latest) { return }
             try? await Task.sleep(for: .milliseconds(10))
         }

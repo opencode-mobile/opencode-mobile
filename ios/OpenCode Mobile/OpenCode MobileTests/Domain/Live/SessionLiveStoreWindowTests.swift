@@ -41,7 +41,7 @@ struct SessionLiveStoreWindowTests {
 
         eventStream.emit(OpencodeEvent(type: "session.updated", sessionID: "root-1"))
 
-        #expect(await windowWaitUntil(timeoutMs: 3_000) { repository.limits.count == 3 })
+        #expect(await windowWaitUntil { repository.limits.count == 3 })
         #expect(repository.limits == [50, 100, 100])
     }
 
@@ -57,7 +57,7 @@ struct SessionLiveStoreWindowTests {
         #expect(await windowWaitUntil { repository.isHeld && eventStream.hasEventSubscriber })
         eventStream.emit(OpencodeEvent(type: "session.created", sessionID: "ses-new", directory: "/repo"))
         repository.release()
-        #expect(await windowWaitUntil(timeoutMs: 3_000) { repository.limits.count == 2 })
+        #expect(await windowWaitUntil { repository.limits.count == 2 })
     }
 
     /// #1263: events for another directory never refetch this one.
@@ -89,7 +89,7 @@ struct SessionLiveStoreWindowTests {
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-elsewhere"))
         #expect(!(await windowWaitUntil(timeoutMs: 1_500) { repository.limits.count > 1 }))
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "root-1"))
-        #expect(await windowWaitUntil(timeoutMs: 3_000) { repository.limits.count == 2 })
+        #expect(await windowWaitUntil { repository.limits.count == 2 })
     }
 
     /// #1263 E2E: an in-place patch offers the prefetcher its live rows, like a full load.
@@ -307,7 +307,7 @@ private final class LatestWindow {
 }
 
 @MainActor
-private func windowWaitUntil(timeoutMs: Int = 2_000, _ predicate: @MainActor () -> Bool) async -> Bool {
+private func windowWaitUntil(timeoutMs: Int = TestWait.backstopMs, _ predicate: @MainActor () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
     while Date() < deadline {
         if predicate() { return true }

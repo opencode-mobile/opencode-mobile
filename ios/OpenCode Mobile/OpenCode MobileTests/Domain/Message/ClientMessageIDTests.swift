@@ -12,8 +12,10 @@ struct ClientMessageIDTests {
     @Test func next_encodesLow48BitsOfMillisTimesFourKPlusCounter() {
         var generator = SystemRandomNumberGenerator()
         let nowMs: Int64 = 1_761_216_000_123
-        let first = ClientMessageID.next(nowMs: nowMs, using: &generator)
-        let second = ClientMessageID.next(nowMs: nowMs, using: &generator)
+        // Its own counter: other tests make ids at the same time.
+        let sequence = ClientMessageID.Sequence()
+        let first = ClientMessageID.next(nowMs: nowMs, using: &generator, sequence: sequence)
+        let second = ClientMessageID.next(nowMs: nowMs, using: &generator, sequence: sequence)
 
         // Like the server, only the low 48 bits of the value are kept.
         let mask: UInt64 = 0xFFFF_FFFF_FFFF

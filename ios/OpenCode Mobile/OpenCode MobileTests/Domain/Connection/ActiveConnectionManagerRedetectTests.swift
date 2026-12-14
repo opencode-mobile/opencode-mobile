@@ -89,7 +89,8 @@ private final class RecordingProfileStore: ConnectionProfileStore, @unchecked Se
 
     /// The manager saves off its lock in a detached task; wait for the matching write.
     func waitForSave(where matches: (ConnectionProfile) -> Bool) async -> ConnectionProfile? {
-        for _ in 0 ..< 200 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if let match = saved.last(where: matches) { return match }
             try? await Task.sleep(for: .milliseconds(10))
         }
