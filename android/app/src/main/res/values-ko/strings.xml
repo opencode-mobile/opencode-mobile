@@ -1707,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d개 제거됨 · 새 작업은 여기에 표시돼요</item>
     </plurals>
-    <string name="recents_remove">최근에서 제거</string>
-    <string name="recents_removed_label">최근에서 제거됨</string>
+    <string name="recents_remove">최근에서 숨기기</string>
+    <string name="recents_hide_swipe">숨기기</string>
+    <string name="recents_removed_label">최근에서 숨김</string>
     <string name="recents_show_in_recents">최근에 표시</string>
     <string name="recents_stays_running">실행 중 · 최근에 남아 있어요</string>
     <string name="recents_stays_needs_input">입력 필요 · 최근에 남아 있어요</string>
-    <string name="recents_removed_snackbar">“%1$s” 제거됨</string>
+    <string name="recents_hidden_snackbar">최근에서 숨겼습니다</string>
+    <string name="recents_mark_as_read">읽음으로 표시</string>
+    <string name="recents_mark_all_as_read">모두 읽음으로 표시</string>
+    <string name="recents_marked_read_snackbar">읽음으로 표시했습니다</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">세션 %1$d개를 읽음으로 표시했습니다</item>
+    </plurals>
+    <string name="recents_mark_read_failed">읽음으로 표시할 수 없습니다</string>
     <string name="recents_undo">실행 취소</string>
     <string name="recents_promo_title">홈, 최근 항목만</string>
     <string name="recents_promo_body">‘최근’에는 지난 24시간의 세션과 확인이 필요한 세션이 표시돼요. 이전 세션은 ‘모든 세션’으로 이동해요.</string>

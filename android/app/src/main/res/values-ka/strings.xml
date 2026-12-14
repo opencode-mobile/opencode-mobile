@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d ამოღებულია · ახალი სამუშაო აქ გამოჩნდება</item>
         <item quantity="other">%1$d ამოღებულია · ახალი სამუშაო აქ გამოჩნდება</item>
     </plurals>
-    <string name="recents_remove">„უახლესიდან“ ამოღება</string>
-    <string name="recents_removed_label">ამოღებულია „უახლესიდან“</string>
+    <string name="recents_remove">„უახლესიდან“ დამალვა</string>
+    <string name="recents_hide_swipe">დამალვა</string>
+    <string name="recents_removed_label">დამალულია „უახლესიდან“</string>
     <string name="recents_show_in_recents">„უახლესში“ ჩვენება</string>
     <string name="recents_stays_running">მუშაობს · რჩება „უახლესში“</string>
     <string name="recents_stays_needs_input">საჭიროებს შეყვანას · რჩება „უახლესში“</string>
-    <string name="recents_removed_snackbar">„%1$s“ ამოღებულია</string>
+    <string name="recents_hidden_snackbar">დაიმალა „უახლესიდან“</string>
+    <string name="recents_mark_as_read">წაკითხულად მონიშვნა</string>
+    <string name="recents_mark_all_as_read">ყველას წაკითხულად მონიშვნა</string>
+    <string name="recents_marked_read_snackbar">მონიშნულია წაკითხულად</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d სესია მონიშნულია წაკითხულად</item>
+        <item quantity="other">%1$d სესია მონიშნულია წაკითხულად</item>
+    </plurals>
+    <string name="recents_mark_read_failed">წაკითხულად მონიშვნა ვერ მოხერხდა</string>
     <string name="recents_undo">გაუქმება</string>
     <string name="recents_promo_title">მთავარი ეკრანი, მხოლოდ უახლესი</string>
     <string name="recents_promo_body">„უახლესი“ ინახავს ბოლო 24 საათს და ყველაფერს, რაც თქვენ გელოდებათ. ძველი სესიები გადადის „ყველა სესიაში“.</string>

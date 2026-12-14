@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d seanss eemaldatud · Uued seansid ilmuvad siia</item>
         <item quantity="other">%1$d seanssi eemaldatud · Uued seansid ilmuvad siia</item>
     </plurals>
-    <string name="recents_remove">Eemalda hiljutistest</string>
-    <string name="recents_removed_label">Eemaldatud hiljutistest</string>
+    <string name="recents_remove">Peida hiljutistest</string>
+    <string name="recents_hide_swipe">Peida</string>
+    <string name="recents_removed_label">Peidetud hiljutistest</string>
     <string name="recents_show_in_recents">Näita hiljutistes</string>
     <string name="recents_stays_running">Töötab · jääb hiljutistesse</string>
     <string name="recents_stays_needs_input">Ootab sisendit · jääb hiljutistesse</string>
-    <string name="recents_removed_snackbar">„%1$s“ eemaldati</string>
+    <string name="recents_hidden_snackbar">Peidetud hiljutistest</string>
+    <string name="recents_mark_as_read">Märgi loetuks</string>
+    <string name="recents_mark_all_as_read">Märgi kõik loetuks</string>
+    <string name="recents_marked_read_snackbar">Märgitud loetuks</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d seanss märgitud loetuks</item>
+        <item quantity="other">%1$d seanssi märgitud loetuks</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Loetuks märkimine ebaõnnestus</string>
     <string name="recents_undo">Võta tagasi</string>
     <string name="recents_promo_title">Avaleht, ainult hiljutine</string>
     <string name="recents_promo_body">Hiljutised hoiab viimast 24 tundi ja kõike, mis sind ootab. Vanemad seansid liiguvad jaotisse Kõik seansid.</string>

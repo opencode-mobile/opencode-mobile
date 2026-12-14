@@ -506,6 +506,166 @@ private final class SleepRecorder: @unchecked Sendable {
     }
 }
 
+/// Mark as read on Home goes through the same read paths as opening Session Chat.
+@MainActor
+struct SessionReadMarkerTests {
+    private let markerSession = Session(
+        id: "ses-1", title: "Alpha", slug: nil, projectID: nil, directory: "/repo", parentID: nil,
+        updatedAtEpochMs: 1, idleAtEpochMs: 100
+    )
+
+    @Test func v2PostsTheViewAndAppliesItWithoutUndo() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        let liveStore = ViewedFakeSessionLiveStore()
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v2) }
+        )
+
+        let result = try await marker.markRead([
+            SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100),
+            SessionReadTarget(sessionID: "ses-2", idleAtEpochMs: nil),
+        ])
+
+        #expect(result.markedIDs == ["ses-1"])
+        #expect(result.undo == nil)
+        #expect(repository.markCalls.map { $0.id } == ["ses-1"])
+        #expect(liveStore.applied.map { $0.idle } == [100])
+        #expect(ready.marked.isEmpty)
+    }
+
+    @Test func v2ReportsAFailedViewAndLeavesItUnread() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        repository.markError = SessionError.transport("offline")
+        let liveStore = ViewedFakeSessionLiveStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: MarkRecordingReadyStore(),
+            capabilities: { .forProtocol(.v2) }
+        )
+
+        let result = try await marker.markRead([SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100)])
+
+        #expect(result.markedIDs.isEmpty)
+        #expect(result.failedIDs == ["ses-1"])
+        #expect(liveStore.applied.isEmpty)
+    }
+
+    @Test func cancelledViewStopsTheBatchWithoutReportingFailure() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        repository.markError = URLError(.cancelled)
+        let liveStore = ViewedFakeSessionLiveStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: MarkRecordingReadyStore(),
+            capabilities: { .forProtocol(.v2) }
+        )
+
+        do {
+            _ = try await marker.markRead([
+                SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100),
+                SessionReadTarget(sessionID: "ses-2", idleAtEpochMs: 200),
+            ])
+            Issue.record("Expected cancellation to stop the batch")
+        } catch is CancellationError {
+            #expect(repository.markCalls.map { $0.id } == ["ses-1"])
+            #expect(liveStore.applied.isEmpty)
+        }
+    }
+
+    @Test func v1ClearsLocalReadyWithoutTheNetworkAndUndoes() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: ViewedFakeSessionLiveStore(),
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v1) }
+        )
+
+        let result = try await marker.markRead([SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: nil)])
+
+        #expect(result.markedIDs == ["ses-1"])
+        #expect(repository.markCalls.isEmpty)
+        let undo = try #require(result.undo)
+        #expect(marker.undo(undo) == 1)
+        #expect(ready.restored == ["ses-1"])
+    }
+
+    @Test func aProfileChangeMidRequestLeavesTheListsAlone() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        let liveStore = ViewedFakeSessionLiveStore()
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v2) }
+        )
+        // The switch lands while the first view request is out.
+        let result = try await marker.markRead(
+            [
+                SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100),
+                SessionReadTarget(sessionID: "ses-2", idleAtEpochMs: 200),
+            ],
+            isCurrent: { repository.markCalls.isEmpty }
+        )
+
+        #expect(result.markedIDs.isEmpty)
+        #expect(repository.markCalls.map { $0.id } == ["ses-1"])
+        #expect(liveStore.applied.isEmpty)
+    }
+
+    @Test func anotherProfileSkipsTheLocalReadState() async throws {
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: ViewedFakeSessionRepository(session: markerSession),
+            sessionLiveStore: ViewedFakeSessionLiveStore(),
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v1) }
+        )
+
+        let result = try await marker.markRead(
+            [SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: nil)],
+            isCurrent: { false }
+        )
+
+        #expect(result.markedIDs.isEmpty)
+        #expect(ready.marked.isEmpty)
+    }
+}
+
+@MainActor
+private final class MarkRecordingReadyStore: SessionReadyStore {
+    private(set) var marked: [String] = []
+    private(set) var restored: [String] = []
+
+    func observeReadyIds(directory _: String) -> AsyncStream<Set<String>> { AsyncStream { $0.finish() } }
+    func notifyPromptSent(sessionID _: String, directory _: String) {}
+    func setFocusedSession(sessionID _: String?, directory _: String?) {}
+    func releaseFocusedSession(sessionID _: String) {}
+    func bindProfile(profileID _: String?) {}
+    func clearCache() {}
+
+    func markRead(sessionIDs: [String]) -> SessionReadyMarks {
+        marked += sessionIDs
+        return SessionReadyMarks(
+            profileID: "p",
+            records: sessionIDs.map { SessionReadyMarks.Record(sessionID: $0, directory: "/repo", readyAtEpochMs: 1) }
+        )
+    }
+
+    func restoreRead(_ marks: SessionReadyMarks) -> Int {
+        restored += marks.sessionIDs
+        return marks.records.count
+    }
+}
+
 @MainActor
 private final class ViewedFakeSessionLiveStore: SessionLiveStore {
     private var known: Session?

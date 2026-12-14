@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
         <item quantity="other">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
     </plurals>
-    <string name="recents_remove">“Soňky” sanawyndan aýyryň</string>
-    <string name="recents_removed_label">“Soňky” sanawyndan aýryldy</string>
+    <string name="recents_remove">“Soňky” sanawyndan gizlediň</string>
+    <string name="recents_hide_swipe">Gizlediň</string>
+    <string name="recents_removed_label">“Soňky” sanawyndan gizlendi</string>
     <string name="recents_show_in_recents">“Soňky” sanawynda görkeziň</string>
     <string name="recents_stays_running">Işleýär · “Soňky” sanawynda galýar</string>
     <string name="recents_stays_needs_input">Jogap garaşýar · “Soňky” sanawynda galýar</string>
-    <string name="recents_removed_snackbar">“%1$s” aýryldy</string>
+    <string name="recents_hidden_snackbar">“Soňky” sanawyndan gizlendi</string>
+    <string name="recents_mark_as_read">Okalan diýip belläň</string>
+    <string name="recents_mark_all_as_read">Hemmesini okalan diýip belläň</string>
+    <string name="recents_marked_read_snackbar">Okalan diýip bellendi</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sessiýa okalan diýip bellendi</item>
+        <item quantity="other">%1$d sessiýa okalan diýip bellendi</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Okalan diýip bellenip bilmedi</string>
     <string name="recents_undo">Yza gaýtar</string>
     <string name="recents_promo_title">Baş sahypa, diňe soňkylar</string>
     <string name="recents_promo_body">“Soňky” soňky 24 sagady we size garaşýan ähli zady saklaýar. Köne sessiýalar “Ähli sessiýalar” bölümine geçýär.</string>

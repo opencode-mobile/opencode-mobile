@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d oturum kaldırıldı · Yeni oturumlar burada görünecek</item>
         <item quantity="other">%1$d oturum kaldırıldı · Yeni oturumlar burada görünecek</item>
     </plurals>
-    <string name="recents_remove">Son listesinden kaldır</string>
-    <string name="recents_removed_label">Son listesinden kaldırıldı</string>
+    <string name="recents_remove">Son listesinden gizle</string>
+    <string name="recents_hide_swipe">Gizle</string>
+    <string name="recents_removed_label">Son listesinden gizlendi</string>
     <string name="recents_show_in_recents">Son listesinde göster</string>
     <string name="recents_stays_running">Çalışıyor · Son listesinde kalır</string>
     <string name="recents_stays_needs_input">Yanıt bekliyor · Son listesinde kalır</string>
-    <string name="recents_removed_snackbar">“%1$s” kaldırıldı</string>
+    <string name="recents_hidden_snackbar">Son listesinden gizlendi</string>
+    <string name="recents_mark_as_read">Okundu olarak işaretle</string>
+    <string name="recents_mark_all_as_read">Tümünü okundu olarak işaretle</string>
+    <string name="recents_marked_read_snackbar">Okundu olarak işaretlendi</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d oturum okundu olarak işaretlendi</item>
+        <item quantity="other">%1$d oturum okundu olarak işaretlendi</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Okundu olarak işaretlenemedi</string>
     <string name="recents_undo">Geri al</string>
     <string name="recents_promo_title">Ana ekran, yalnızca son olanlar</string>
     <string name="recents_promo_body">Son, son 24 saati ve seni bekleyen her şeyi tutar. Daha eski oturumlar Tüm oturumlar bölümüne taşınır.</string>

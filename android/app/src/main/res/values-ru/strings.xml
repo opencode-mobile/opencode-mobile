@@ -2010,12 +2010,23 @@
         <item quantity="many">Убрано %1$d сессий · Новые сессии появятся здесь</item>
         <item quantity="other">Убрано %1$d сессии · Новые сессии появятся здесь</item>
     </plurals>
-    <string name="recents_remove">Убрать из «Недавних»</string>
-    <string name="recents_removed_label">Убрана из «Недавних»</string>
+    <string name="recents_remove">Скрыть из «Недавних»</string>
+    <string name="recents_hide_swipe">Скрыть</string>
+    <string name="recents_removed_label">Скрыта из «Недавних»</string>
     <string name="recents_show_in_recents">Показать в «Недавних»</string>
     <string name="recents_stays_running">Выполняется · остаётся в «Недавних»</string>
     <string name="recents_stays_needs_input">Ждёт ввода · остаётся в «Недавних»</string>
-    <string name="recents_removed_snackbar">Убрано: «%1$s»</string>
+    <string name="recents_hidden_snackbar">Скрыта из «Недавних»</string>
+    <string name="recents_mark_as_read">Отметить как прочитанную</string>
+    <string name="recents_mark_all_as_read">Отметить все как прочитанные</string>
+    <string name="recents_marked_read_snackbar">Отмечена как прочитанная</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d сессия отмечена как прочитанная</item>
+        <item quantity="few">%1$d сессии отмечены как прочитанные</item>
+        <item quantity="many">%1$d сессий отмечены как прочитанные</item>
+        <item quantity="other">%1$d сессии отмечены как прочитанные</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Не удалось отметить как прочитанную</string>
     <string name="recents_undo">Отменить</string>
     <string name="recents_promo_title">Главный экран — только недавнее</string>
     <string name="recents_promo_body">В «Недавних» — последние 24 часа и всё, что ждёт вас. Более старые сессии переходят во «Все сессии».</string>

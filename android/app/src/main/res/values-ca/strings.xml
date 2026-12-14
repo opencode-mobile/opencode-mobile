@@ -1909,12 +1909,22 @@
         <item quantity="many">%1$d de sessions tretes · Les sessions noves apareixeran aquí</item>
         <item quantity="other">%1$d sessions tretes · Les sessions noves apareixeran aquí</item>
     </plurals>
-    <string name="recents_remove">Treu de Recents</string>
-    <string name="recents_removed_label">Tret de Recents</string>
+    <string name="recents_remove">Amaga de Recents</string>
+    <string name="recents_hide_swipe">Amaga</string>
+    <string name="recents_removed_label">Amagada de Recents</string>
     <string name="recents_show_in_recents">Mostra a Recents</string>
     <string name="recents_stays_running">En execució · es queda a Recents</string>
     <string name="recents_stays_needs_input">Espera resposta · es queda a Recents</string>
-    <string name="recents_removed_snackbar">S’ha tret «%1$s»</string>
+    <string name="recents_hidden_snackbar">Amagada de Recents</string>
+    <string name="recents_mark_as_read">Marca com a llegida</string>
+    <string name="recents_mark_all_as_read">Marca-ho tot com a llegit</string>
+    <string name="recents_marked_read_snackbar">Marcada com a llegida</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sessió marcada com a llegida</item>
+        <item quantity="many">%1$d sessions marcades com a llegides</item>
+        <item quantity="other">%1$d sessions marcades com a llegides</item>
+    </plurals>
+    <string name="recents_mark_read_failed">No s\'ha pogut marcar com a llegida</string>
     <string name="recents_undo">Desfés</string>
     <string name="recents_promo_title">L’inici, només amb el que és recent</string>
     <string name="recents_promo_body">Recents conserva les últimes 24 hores i tot el que t’espera. Les sessions més antigues passen a Totes les sessions.</string>

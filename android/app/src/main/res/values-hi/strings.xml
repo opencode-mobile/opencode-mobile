@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d हटाया गया · नया काम यहाँ दिखेगा</item>
         <item quantity="other">%1$d हटाए गए · नया काम यहाँ दिखेगा</item>
     </plurals>
-    <string name="recents_remove">“हाल के” से हटाएँ</string>
-    <string name="recents_removed_label">“हाल के” से हटाया गया</string>
+    <string name="recents_remove">“हाल के” से छिपाएँ</string>
+    <string name="recents_hide_swipe">छिपाएँ</string>
+    <string name="recents_removed_label">“हाल के” से छिपाया गया</string>
     <string name="recents_show_in_recents">“हाल के” में दिखाएँ</string>
     <string name="recents_stays_running">चल रहा है · “हाल के” में रहेगा</string>
     <string name="recents_stays_needs_input">इनपुट चाहिए · “हाल के” में रहेगा</string>
-    <string name="recents_removed_snackbar">“%1$s” हटाया गया</string>
+    <string name="recents_hidden_snackbar">“हाल के” से छिपाया गया</string>
+    <string name="recents_mark_as_read">पढ़ा हुआ मार्क करें</string>
+    <string name="recents_mark_all_as_read">सभी को पढ़ा हुआ मार्क करें</string>
+    <string name="recents_marked_read_snackbar">पढ़ा हुआ मार्क किया गया</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d सेशन पढ़ा हुआ मार्क किया गया</item>
+        <item quantity="other">%1$d सेशन पढ़े हुए मार्क किए गए</item>
+    </plurals>
+    <string name="recents_mark_read_failed">पढ़ा हुआ मार्क नहीं किया जा सका</string>
     <string name="recents_undo">पूर्ववत</string>
     <string name="recents_promo_title">होम, सिर्फ़ हाल का</string>
     <string name="recents_promo_body">“हाल के” में पिछले 24 घंटे और वह सब रहता है जो आपका इंतज़ार कर रहा है। पुराने सेशन “सभी सेशन” में चले जाते हैं।</string>

@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d ہٹایا گیا · نواں کم ایتھے وکھائی دیوے گا</item>
         <item quantity="other">%1$d ہٹائے گئے · نواں کم ایتھے وکھائی دیوے گا</item>
     </plurals>
-    <string name="recents_remove">حالیہ وچوں ہٹاؤ</string>
-    <string name="recents_removed_label">حالیہ وچوں ہٹایا گیا</string>
+    <string name="recents_remove">حالیہ توں لُکاؤ</string>
+    <string name="recents_hide_swipe">لُکاؤ</string>
+    <string name="recents_removed_label">حالیہ توں لُکایا گیا</string>
     <string name="recents_show_in_recents">حالیہ وچ وکھاؤ</string>
     <string name="recents_stays_running">چل رہیا اے · حالیہ وچ رہے گا</string>
     <string name="recents_stays_needs_input">ان پٹ چاہیدا اے · حالیہ وچ رہے گا</string>
-    <string name="recents_removed_snackbar">“%1$s” ہٹایا گیا</string>
+    <string name="recents_hidden_snackbar">حالیہ توں لُکایا گیا</string>
+    <string name="recents_mark_as_read">پڑھیا ہویا نشان لاؤ</string>
+    <string name="recents_mark_all_as_read">سارے پڑھے ہوئے نشان لاؤ</string>
+    <string name="recents_marked_read_snackbar">پڑھیا ہویا نشان لا دتا</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d سیشن پڑھیا ہویا نشان لا دتا</item>
+        <item quantity="other">%1$d سیشن پڑھے ہوئے نشان لا دتے</item>
+    </plurals>
+    <string name="recents_mark_read_failed">پڑھیا ہویا نشان نئیں لا سکے</string>
     <string name="recents_undo">کالعدم کرو</string>
     <string name="recents_promo_title">ہوم، صرف حالیہ</string>
     <string name="recents_promo_body">«حالیہ» وچ پچھلے 24 گھنٹے تے اوہ سبھ کجھ رہندا اے جیہڑا تہاڈی اڈیک وچ اے۔ پرانے سیشن «سارے سیشن» وچ چلے جاندے نیں۔</string>

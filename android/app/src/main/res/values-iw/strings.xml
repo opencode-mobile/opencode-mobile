@@ -1909,12 +1909,22 @@
         <item quantity="two">הוסרו שתי הפעלות · הפעלות חדשות יופיעו כאן</item>
         <item quantity="other">הוסרו %1$d הפעלות · הפעלות חדשות יופיעו כאן</item>
     </plurals>
-    <string name="recents_remove">הסר מהאחרונות</string>
-    <string name="recents_removed_label">הוסרה מהאחרונות</string>
+    <string name="recents_remove">הסתר מהאחרונות</string>
+    <string name="recents_hide_swipe">הסתר</string>
+    <string name="recents_removed_label">הוסתרה מהאחרונות</string>
     <string name="recents_show_in_recents">הצג באחרונות</string>
     <string name="recents_stays_running">פועלת · נשארת באחרונות</string>
     <string name="recents_stays_needs_input">ממתינה לקלט · נשארת באחרונות</string>
-    <string name="recents_removed_snackbar">״%1$s״ הוסרה</string>
+    <string name="recents_hidden_snackbar">הוסתרה מהאחרונות</string>
+    <string name="recents_mark_as_read">סמן כנקראה</string>
+    <string name="recents_mark_all_as_read">סמן הכול כנקרא</string>
+    <string name="recents_marked_read_snackbar">סומנה כנקראה</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d הפעלה סומנה כנקראה</item>
+        <item quantity="two">%1$d הפעלות סומנו כנקראו</item>
+        <item quantity="other">%1$d הפעלות סומנו כנקראו</item>
+    </plurals>
+    <string name="recents_mark_read_failed">לא ניתן לסמן כנקראה</string>
     <string name="recents_undo">בטל</string>
     <string name="recents_promo_title">מסך הבית, רק הפעילות האחרונה</string>
     <string name="recents_promo_body">“אחרונות” מציג את 24 השעות האחרונות וכל מה שמחכה לך. הפעלות ישנות יותר עוברות אל “כל ההפעלות”.</string>

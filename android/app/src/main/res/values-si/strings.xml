@@ -1808,12 +1808,21 @@
         <item quantity="one">සැසි %1$dක් ඉවත් කළා · නව සැසි මෙහි පෙන්වයි</item>
         <item quantity="other">සැසි %1$dක් ඉවත් කළා · නව සැසි මෙහි පෙන්වයි</item>
     </plurals>
-    <string name="recents_remove">මෑත වෙතින් ඉවත් කරන්න</string>
-    <string name="recents_removed_label">මෑත වෙතින් ඉවත් කළා</string>
+    <string name="recents_remove">මෑත වෙතින් සඟවන්න</string>
+    <string name="recents_hide_swipe">සඟවන්න</string>
+    <string name="recents_removed_label">මෑත වෙතින් සඟවා ඇත</string>
     <string name="recents_show_in_recents">මෑත තුළ පෙන්වන්න</string>
     <string name="recents_stays_running">ක්‍රියාත්මකයි · මෑත තුළ රැඳේ</string>
     <string name="recents_stays_needs_input">ආදානය අවශ්‍යයි · මෑත තුළ රැඳේ</string>
-    <string name="recents_removed_snackbar">“%1$s” ඉවත් කළා</string>
+    <string name="recents_hidden_snackbar">මෑත වෙතින් සැඟවුණා</string>
+    <string name="recents_mark_as_read">කියවූ ලෙස සලකුණු කරන්න</string>
+    <string name="recents_mark_all_as_read">සියල්ල කියවූ ලෙස සලකුණු කරන්න</string>
+    <string name="recents_marked_read_snackbar">කියවූ ලෙස සලකුණු කළා</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">සැසි %1$dක් කියවූ ලෙස සලකුණු කළා</item>
+        <item quantity="other">සැසි %1$dක් කියවූ ලෙස සලකුණු කළා</item>
+    </plurals>
+    <string name="recents_mark_read_failed">කියවූ ලෙස සලකුණු කළ නොහැකි විය</string>
     <string name="recents_undo">අහෝසි කරන්න</string>
     <string name="recents_promo_title">මුල් තිරය, මෑත ඒවා පමණයි</string>
     <string name="recents_promo_body">“මෑත” පසුගිය පැය 24 සහ ඔබ එනතුරු බලා සිටින සියල්ල තබා ගනී. පැරණි සැසි “සියලු සැසි” වෙත ගෙන යයි.</string>

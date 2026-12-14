@@ -1909,12 +1909,22 @@
         <item quantity="many">%1$d de sessions retirées · Les nouvelles sessions apparaîtront ici</item>
         <item quantity="other">%1$d sessions retirées · Les nouvelles sessions apparaîtront ici</item>
     </plurals>
-    <string name="recents_remove">Retirer des Récentes</string>
-    <string name="recents_removed_label">Retirée des Récentes</string>
+    <string name="recents_remove">Masquer des Récentes</string>
+    <string name="recents_hide_swipe">Masquer</string>
+    <string name="recents_removed_label">Masquée des Récentes</string>
     <string name="recents_show_in_recents">Afficher dans Récentes</string>
     <string name="recents_stays_running">En cours · reste dans Récentes</string>
     <string name="recents_stays_needs_input">Réponse requise · reste dans Récentes</string>
-    <string name="recents_removed_snackbar">« %1$s » retirée</string>
+    <string name="recents_hidden_snackbar">Masquée des Récentes</string>
+    <string name="recents_mark_as_read">Marquer comme lue</string>
+    <string name="recents_mark_all_as_read">Tout marquer comme lu</string>
+    <string name="recents_marked_read_snackbar">Marquée comme lue</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d session marquée comme lue</item>
+        <item quantity="many">%1$d sessions marquées comme lues</item>
+        <item quantity="other">%1$d sessions marquées comme lues</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Impossible de marquer comme lue</string>
     <string name="recents_undo">Annuler</string>
     <string name="recents_promo_title">L’accueil, rien que le récent</string>
     <string name="recents_promo_body">Récentes garde les dernières 24 heures et tout ce qui vous attend. Les sessions plus anciennes passent dans Toutes les sessions.</string>

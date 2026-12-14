@@ -1707,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">Đã bỏ %1$d phiên · Phiên mới sẽ hiện ở đây</item>
     </plurals>
-    <string name="recents_remove">Bỏ khỏi Gần đây</string>
-    <string name="recents_removed_label">Đã bỏ khỏi Gần đây</string>
+    <string name="recents_remove">Ẩn khỏi Gần đây</string>
+    <string name="recents_hide_swipe">Ẩn</string>
+    <string name="recents_removed_label">Đã ẩn khỏi Gần đây</string>
     <string name="recents_show_in_recents">Hiện trong Gần đây</string>
     <string name="recents_stays_running">Đang chạy · vẫn ở trong Gần đây</string>
     <string name="recents_stays_needs_input">Cần nhập liệu · vẫn ở trong Gần đây</string>
-    <string name="recents_removed_snackbar">Đã bỏ “%1$s”</string>
+    <string name="recents_hidden_snackbar">Đã ẩn khỏi Gần đây</string>
+    <string name="recents_mark_as_read">Đánh dấu đã đọc</string>
+    <string name="recents_mark_all_as_read">Đánh dấu tất cả là đã đọc</string>
+    <string name="recents_marked_read_snackbar">Đã đánh dấu là đã đọc</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">Đã đánh dấu %1$d phiên là đã đọc</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Không thể đánh dấu đã đọc</string>
     <string name="recents_undo">Hoàn tác</string>
     <string name="recents_promo_title">Màn hình chính, chỉ những gì gần đây</string>
     <string name="recents_promo_body">Gần đây giữ 24 giờ qua và mọi thứ đang chờ bạn. Các phiên cũ hơn chuyển sang Tất cả phiên.</string>

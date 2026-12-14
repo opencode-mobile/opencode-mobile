@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
         <item quantity="other">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
     </plurals>
-    <string name="recents_remove">“हालैका” बाट हटाउनुहोस्</string>
-    <string name="recents_removed_label">“हालैका” बाट हटाइयो</string>
+    <string name="recents_remove">“हालैका” बाट लुकाउनुहोस्</string>
+    <string name="recents_hide_swipe">लुकाउनुहोस्</string>
+    <string name="recents_removed_label">“हालैका” बाट लुकाइयो</string>
     <string name="recents_show_in_recents">“हालैका” मा देखाउनुहोस्</string>
     <string name="recents_stays_running">चलिरहेको · “हालैका” मा रहन्छ</string>
     <string name="recents_stays_needs_input">इनपुट चाहिन्छ · “हालैका” मा रहन्छ</string>
-    <string name="recents_removed_snackbar">“%1$s” हटाइयो</string>
+    <string name="recents_hidden_snackbar">“हालैका” बाट लुकाइयो</string>
+    <string name="recents_mark_as_read">पढिएको रूपमा चिनो लगाउनुहोस्</string>
+    <string name="recents_mark_all_as_read">सबैलाई पढिएको रूपमा चिनो लगाउनुहोस्</string>
+    <string name="recents_marked_read_snackbar">पढिएको रूपमा चिनो लगाइयो</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d सत्र पढिएको रूपमा चिनो लगाइयो</item>
+        <item quantity="other">%1$d सत्र पढिएको रूपमा चिनो लगाइयो</item>
+    </plurals>
+    <string name="recents_mark_read_failed">पढिएको रूपमा चिनो लगाउन सकिएन</string>
     <string name="recents_undo">पूर्ववत गर्नुहोस्</string>
     <string name="recents_promo_title">होम, हालैका मात्र</string>
     <string name="recents_promo_body">“हालैका” ले पछिल्लो 24 घण्टा र तपाईंलाई पर्खिरहेका सबै कुरा राख्छ। पुराना सत्रहरू “सबै सत्रहरू” मा सर्छन्।</string>

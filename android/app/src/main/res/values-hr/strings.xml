@@ -1909,12 +1909,22 @@
         <item quantity="few">Uklonjene %1$d sesije · Nove sesije pojavit će se ovdje</item>
         <item quantity="other">Uklonjeno %1$d sesija · Nove sesije pojavit će se ovdje</item>
     </plurals>
-    <string name="recents_remove">Ukloni iz „Nedavno”</string>
-    <string name="recents_removed_label">Uklonjeno iz „Nedavno”</string>
+    <string name="recents_remove">Sakrij iz „Nedavno”</string>
+    <string name="recents_hide_swipe">Sakrij</string>
+    <string name="recents_removed_label">Skriveno iz „Nedavno”</string>
     <string name="recents_show_in_recents">Prikaži u „Nedavno”</string>
     <string name="recents_stays_running">U tijeku · ostaje u „Nedavno”</string>
     <string name="recents_stays_needs_input">Čeka unos · ostaje u „Nedavno”</string>
-    <string name="recents_removed_snackbar">Uklonjeno: „%1$s”</string>
+    <string name="recents_hidden_snackbar">Skriveno iz „Nedavno”</string>
+    <string name="recents_mark_as_read">Označi kao pročitano</string>
+    <string name="recents_mark_all_as_read">Označi sve kao pročitano</string>
+    <string name="recents_marked_read_snackbar">Označeno kao pročitano</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesija označena kao pročitana</item>
+        <item quantity="few">%1$d sesije označene kao pročitane</item>
+        <item quantity="other">%1$d sesija označeno kao pročitano</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nije moguće označiti kao pročitano</string>
     <string name="recents_undo">Poništi</string>
     <string name="recents_promo_title">Početni zaslon, samo ono nedavno</string>
     <string name="recents_promo_body">„Nedavno” čuva posljednja 24 sata i sve što te čeka. Starije sesije prelaze u „Sve sesije”.</string>

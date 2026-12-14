@@ -1808,12 +1808,21 @@
         <item quantity="one">%1$d Sitzung entfernt · Neue Sitzungen erscheinen hier</item>
         <item quantity="other">%1$d Sitzungen entfernt · Neue Sitzungen erscheinen hier</item>
     </plurals>
-    <string name="recents_remove">Aus „Zuletzt“ entfernen</string>
-    <string name="recents_removed_label">Aus „Zuletzt“ entfernt</string>
+    <string name="recents_remove">Aus „Zuletzt“ ausblenden</string>
+    <string name="recents_hide_swipe">Ausblenden</string>
+    <string name="recents_removed_label">Aus „Zuletzt“ ausgeblendet</string>
     <string name="recents_show_in_recents">In „Zuletzt“ anzeigen</string>
     <string name="recents_stays_running">Läuft · bleibt in „Zuletzt“</string>
     <string name="recents_stays_needs_input">Wartet auf Eingabe · bleibt in „Zuletzt“</string>
-    <string name="recents_removed_snackbar">„%1$s“ entfernt</string>
+    <string name="recents_hidden_snackbar">Aus „Zuletzt“ ausgeblendet</string>
+    <string name="recents_mark_as_read">Als gelesen markieren</string>
+    <string name="recents_mark_all_as_read">Alle als gelesen markieren</string>
+    <string name="recents_marked_read_snackbar">Als gelesen markiert</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d Sitzung als gelesen markiert</item>
+        <item quantity="other">%1$d Sitzungen als gelesen markiert</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Konnte nicht als gelesen markiert werden</string>
     <string name="recents_undo">Rückgängig</string>
     <string name="recents_promo_title">Startseite, nur das Neueste</string>
     <string name="recents_promo_body">„Zuletzt“ zeigt die letzten 24 Stunden und alles, was auf dich wartet. Ältere Sitzungen wandern zu „Alle Sitzungen“.</string>

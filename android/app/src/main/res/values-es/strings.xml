@@ -1909,12 +1909,22 @@
         <item quantity="many">%1$d de sesiones quitadas · Las sesiones nuevas aparecerán aquí</item>
         <item quantity="other">%1$d sesiones quitadas · Las sesiones nuevas aparecerán aquí</item>
     </plurals>
-    <string name="recents_remove">Quitar de Recientes</string>
-    <string name="recents_removed_label">Quitada de Recientes</string>
+    <string name="recents_remove">Ocultar de Recientes</string>
+    <string name="recents_hide_swipe">Ocultar</string>
+    <string name="recents_removed_label">Oculta de Recientes</string>
     <string name="recents_show_in_recents">Mostrar en Recientes</string>
     <string name="recents_stays_running">En ejecución · se queda en Recientes</string>
     <string name="recents_stays_needs_input">Espera respuesta · se queda en Recientes</string>
-    <string name="recents_removed_snackbar">Se quitó «%1$s»</string>
+    <string name="recents_hidden_snackbar">Ocultada de Recientes</string>
+    <string name="recents_mark_as_read">Marcar como leída</string>
+    <string name="recents_mark_all_as_read">Marcar todo como leído</string>
+    <string name="recents_marked_read_snackbar">Marcada como leída</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesión marcada como leída</item>
+        <item quantity="many">%1$d sesiones marcadas como leídas</item>
+        <item quantity="other">%1$d sesiones marcadas como leídas</item>
+    </plurals>
+    <string name="recents_mark_read_failed">No se pudo marcar como leída</string>
     <string name="recents_undo">Deshacer</string>
     <string name="recents_promo_title">Inicio, solo lo reciente</string>
     <string name="recents_promo_body">Recientes muestra las últimas 24 horas y todo lo que te espera. Las sesiones más antiguas pasan a Todas las sesiones.</string>

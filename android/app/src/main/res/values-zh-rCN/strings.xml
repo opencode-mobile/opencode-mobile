@@ -1707,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">已移除 %1$d 个 · 新会话会显示在这里</item>
     </plurals>
-    <string name="recents_remove">从“最近”中移除</string>
-    <string name="recents_removed_label">已从“最近”中移除</string>
+    <string name="recents_remove">从“最近”中隐藏</string>
+    <string name="recents_hide_swipe">隐藏</string>
+    <string name="recents_removed_label">已从“最近”中隐藏</string>
     <string name="recents_show_in_recents">在“最近”中显示</string>
     <string name="recents_stays_running">运行中 · 保留在“最近”中</string>
     <string name="recents_stays_needs_input">需要输入 · 保留在“最近”中</string>
-    <string name="recents_removed_snackbar">已移除“%1$s”</string>
+    <string name="recents_hidden_snackbar">已从“最近”中隐藏</string>
+    <string name="recents_mark_as_read">标记为已读</string>
+    <string name="recents_mark_all_as_read">全部标记为已读</string>
+    <string name="recents_marked_read_snackbar">已标记为已读</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">已将 %1$d 个会话标记为已读</item>
+    </plurals>
+    <string name="recents_mark_read_failed">无法标记为已读</string>
     <string name="recents_undo">撤销</string>
     <string name="recents_promo_title">主页，只看最近</string>
     <string name="recents_promo_body">“最近”显示过去 24 小时的会话以及所有在等你处理的会话。更早的会话会移到“所有会话”。</string>

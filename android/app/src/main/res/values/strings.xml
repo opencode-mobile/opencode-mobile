@@ -2063,14 +2063,32 @@
         <item quantity="one">%1$d cleared · New work shows up here</item>
         <item quantity="other">%1$d cleared · New work shows up here</item>
     </plurals>
-    <string name="recents_remove">Remove from Recents</string>
-    <string name="recents_removed_label">Removed from Recents</string>
+    <!-- Session sheet entry (long press a Recent row): hides the session from the Recent list on this device. It stays in All sessions and keeps its unread status. -->
+    <string name="recents_remove">Hide from Recents</string>
+    <!-- Label revealed behind a Recent row while it is swiped far to the left; releasing hides the session from Recents. Keep it very short. -->
+    <string name="recents_hide_swipe">Hide</string>
+    <!-- Mark on a session row in All sessions: the user hid it from the Recent list. -->
+    <string name="recents_removed_label">Hidden from Recents</string>
     <string name="recents_show_in_recents">Show in Recents</string>
     <!-- Second line under a disabled Remove from Recents in the session sheet: a running (or retrying) session cannot be removed from Recents. -->
     <string name="recents_stays_running">Running · stays in Recents</string>
     <!-- Second line under a disabled Remove from Recents in the session sheet: a session waiting on a permission or question cannot be removed from Recents. -->
     <string name="recents_stays_needs_input">Needs input · stays in Recents</string>
-    <string name="recents_removed_snackbar">Removed “%1$s”</string>
+    <!-- Snackbar after hiding a session from Recents; its button is Undo. -->
+    <string name="recents_hidden_snackbar">Hidden from Recents</string>
+    <!-- Action on a finished session the user has not opened yet (swipe label, session sheet entry, screen reader action): clears its unread status without opening it. -->
+    <string name="recents_mark_as_read">Mark as read</string>
+    <!-- Home menu entry: clears the unread status of every finished session in the current project scope without opening them. -->
+    <string name="recents_mark_all_as_read">Mark all as read</string>
+    <!-- Snackbar after Mark as read cleared the unread status of one session. Shown with an Undo button where the server allows it. -->
+    <string name="recents_marked_read_snackbar">Marked as read</string>
+    <!-- Snackbar after Mark all as read cleared the unread status of several sessions. %1$d is how many sessions. Shown with an Undo button where the server allows it. -->
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">Marked %1$d session as read</item>
+        <item quantity="other">Marked %1$d sessions as read</item>
+    </plurals>
+    <!-- Error snackbar when the server did not accept Mark as read for a session; it stays unread. -->
+    <string name="recents_mark_read_failed">Couldn’t mark as read</string>
     <string name="recents_undo">Undo</string>
     <!-- Title of the one-time sheet that invites people to try the Recents Home style. -->
     <string name="recents_promo_title">Home, but only what’s recent</string>

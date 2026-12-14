@@ -1707,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">นำออกแล้ว %1$d รายการ · เซสชันใหม่จะแสดงที่นี่</item>
     </plurals>
-    <string name="recents_remove">นำออกจากล่าสุด</string>
-    <string name="recents_removed_label">นำออกจากล่าสุดแล้ว</string>
+    <string name="recents_remove">ซ่อนจากล่าสุด</string>
+    <string name="recents_hide_swipe">ซ่อน</string>
+    <string name="recents_removed_label">ซ่อนจากล่าสุดแล้ว</string>
     <string name="recents_show_in_recents">แสดงในล่าสุด</string>
     <string name="recents_stays_running">กำลังทำงาน · ยังอยู่ในล่าสุด</string>
     <string name="recents_stays_needs_input">รอการป้อนข้อมูล · ยังอยู่ในล่าสุด</string>
-    <string name="recents_removed_snackbar">นำ “%1$s” ออกแล้ว</string>
+    <string name="recents_hidden_snackbar">ซ่อนจากล่าสุดแล้ว</string>
+    <string name="recents_mark_as_read">ทำเครื่องหมายว่าอ่านแล้ว</string>
+    <string name="recents_mark_all_as_read">ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว</string>
+    <string name="recents_marked_read_snackbar">ทำเครื่องหมายว่าอ่านแล้วเรียบร้อย</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">ทำเครื่องหมาย %1$d เซสชันว่าอ่านแล้ว</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ทำเครื่องหมายว่าอ่านแล้วไม่ได้</string>
     <string name="recents_undo">เลิกทำ</string>
     <string name="recents_promo_title">หน้าหลัก เฉพาะรายการล่าสุด</string>
     <string name="recents_promo_body">“ล่าสุด” แสดง 24 ชั่วโมงที่ผ่านมาและทุกอย่างที่รอคุณอยู่ เซสชันที่เก่ากว่าจะย้ายไปที่ “เซสชันทั้งหมด”</string>

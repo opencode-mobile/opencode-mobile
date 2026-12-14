@@ -51,6 +51,73 @@ final class SessionReadyStoreTests: XCTestCase {
         XCTAssertTrue(ready.latest.contains("ses-b"))
     }
 
+    /// A store bound to profile "a" with `ses-1` Ready in `/repo`.
+    private func storeWithReadySession() -> DefaultSessionReadyStore {
+        let persistence = InMemorySessionReadyPersistence()
+        let now = Date().timeIntervalSince1970 * 1000
+        persistence.save(SessionReadyPersistedState(
+            ready: [SessionReadyPersistedEntry(sessionID: "ses-1", directory: "/repo", atEpochMs: now, profileID: "a")],
+            watched: []
+        ))
+        let store = DefaultSessionReadyStore(
+            sessionStatusLiveStore: FakeReadyStatusStore(),
+            eventStream: FakeForegroundEventStream(),
+            persistence: persistence
+        )
+        store.bindProfile(profileID: "a")
+        return store
+    }
+
+    func testMarkRead_clearsReadyWithoutFocus_andRestoreReadBringsItBack() async {
+        let store = storeWithReadySession()
+        let ready = ReadyCollector(store: store, directory: "/repo")
+        await ready.waitForSubscription()
+        await ready.waitUntil { $0.contains("ses-1") }
+
+        let marks = store.markRead(sessionIDs: ["ses-1", "ses-never-ready"])
+        XCTAssertEqual(marks.sessionIDs, ["ses-1"])
+        await ready.waitUntil { !$0.contains("ses-1") }
+
+        XCTAssertEqual(store.restoreRead(marks), 1)
+        await ready.waitUntil { $0.contains("ses-1") }
+        ready.cancel()
+    }
+
+    func testRestoreRead_leavesASessionOpenedSinceRead() {
+        let store = storeWithReadySession()
+        let marks = store.markRead(sessionIDs: ["ses-1"])
+        store.setFocusedSession(sessionID: "ses-1", directory: "/repo")
+        XCTAssertEqual(store.restoreRead(marks), 0)
+    }
+
+    func testRestoreRead_leavesASessionOpenedAndClosedSinceRead() {
+        let store = storeWithReadySession()
+        let marks = store.markRead(sessionIDs: ["ses-1"])
+        store.setFocusedSession(sessionID: "ses-1", directory: "/repo")
+        store.releaseFocusedSession(sessionID: "ses-1")
+        XCTAssertEqual(store.restoreRead(marks), 0)
+    }
+
+    func testRestoreRead_ofAnOlderMark_leavesASessionMarkedAgain() {
+        let store = storeWithReadySession()
+        let first = store.markRead(sessionIDs: ["ses-1"])
+        XCTAssertEqual(store.restoreRead(first), 1)
+        let second = store.markRead(sessionIDs: ["ses-1"])
+
+        // The first Undo is spent; only the latest mark can come back, once.
+        XCTAssertEqual(store.restoreRead(first), 0)
+        XCTAssertEqual(store.restoreRead(second), 1)
+        _ = store.markRead(sessionIDs: ["ses-1"])
+        XCTAssertEqual(store.restoreRead(second), 0)
+    }
+
+    func testRestoreRead_skipsAnotherProfile() {
+        let store = storeWithReadySession()
+        let marks = store.markRead(sessionIDs: ["ses-1"])
+        store.bindProfile(profileID: "b")
+        XCTAssertEqual(store.restoreRead(marks), 0)
+    }
+
     func testForgetProfile_ofTheBoundProfile_doesNotComeBackOnRebind() {
         let persistence = InMemorySessionReadyPersistence()
         let now = Date().timeIntervalSince1970 * 1000
