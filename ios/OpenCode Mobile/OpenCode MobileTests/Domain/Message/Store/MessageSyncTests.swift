@@ -2901,6 +2901,10 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
     private var _listMessagesCallCount = 0
     private var _shouldFailList = false
     private var holdNextList = false
+    /// A held list call that has not parked its continuation yet.
+    private var holdInFlight = false
+    /// A resume that came before the held call parked: it lets that call through.
+    private var resumedBeforeHold = false
     private var blockedListContinuation: CheckedContinuation<Void, Never>?
 
     var messages: [Message] {
@@ -2933,10 +2937,16 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
         lock.withLock { holdNextList = true }
     }
 
+    /// Releases the held list call, also when it has not reached its hold yet: tests resume
+    /// as soon as their own state shows (a seeded frame, say), which can be before the sync's
+    /// list call starts.
     func resumeListMessages() {
         lock.lock()
         let continuation = blockedListContinuation
         blockedListContinuation = nil
+        if continuation == nil, holdNextList || holdInFlight {
+            resumedBeforeHold = true
+        }
         lock.unlock()
         continuation?.resume()
     }
@@ -2970,12 +2980,20 @@ private final class FakeLiveMessageRepository: MessageRepository, @unchecked Sen
         let hold = lock.withLock { () -> Bool in
             _listMessagesCallCount += 1
             defer { holdNextList = false }
+            holdInFlight = holdNextList
             return holdNextList
         }
         if hold {
             await withCheckedContinuation { continuation in
                 lock.lock()
                 _listHoldsEntered += 1
+                holdInFlight = false
+                if resumedBeforeHold {
+                    resumedBeforeHold = false
+                    lock.unlock()
+                    continuation.resume()
+                    return
+                }
                 blockedListContinuation = continuation
                 lock.unlock()
             }
