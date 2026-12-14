@@ -531,6 +531,13 @@ nonisolated final class DefaultSyncCoordinator: SyncCoordinator, @unchecked Send
             // Keys stay Fresh but unconfirmed: one quiet confirm read each when the path is back.
             pathLost = true
             coverage.requireRereadAll()
+            // A read still running may answer from before the loss, and its success would stamp
+            // the key confirmed again: it confirms once more after it lands (Android confirms
+            // a key whose read is in flight at PathReady the same way).
+            for (key, var record) in records where record.phase == .running {
+                record.confirmAfterRun = true
+                records[key] = record
+            }
             pauseRetriesLocked()
         case .pathReady:
             pathLost = false

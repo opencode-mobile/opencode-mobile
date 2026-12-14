@@ -388,6 +388,31 @@ struct SyncCoordinatorTests {
         #expect(!(await coordinatorWaitUntil(timeoutMs: 200) { loads.value > 3 }))
     }
 
+    /// A path loss while a read is in flight: that read may answer from before the loss. Its
+    /// success used to stamp the key confirmed again, so no confirm read followed PathReady
+    /// (Android confirms every visible key then).
+    @Test func aPathLossDuringAReadConfirmsAfterPathReady() async {
+        let clock = FakeSyncClock(now: 100_000)
+        let env = CoordinatorHarness(snapshot: .v1(directories: ["/a"], live: ["/a"]), clock: clock)
+        let a = ProjectionKey.sessionList(directory: "/a")
+        let loads = Locked(0)
+        let gate = LoaderGate()
+        let registration = env.coordinator.register(key: a) {
+            loads.mutate { $0 += 1 }
+            if loads.value == 1 { await gate.wait() }
+        }
+        defer { env.coordinator.unregister(registration) }
+        env.coordinator.visible(a, true)
+        #expect(await coordinatorWaitUntil { loads.value == 1 })
+        env.coordinator.onWorldSignal(.pathLost)
+        gate.release()
+        #expect(await coordinatorWaitUntil { env.state(of: a) == .fresh })
+        // No read while the path is gone.
+        #expect(loads.value == 1)
+        env.coordinator.onWorldSignal(.pathReady)
+        #expect(await coordinatorWaitUntil { loads.value == 2 })
+    }
+
     /// #1263 review (Android parity): a profile switch forgets the parse-failure throttle.
     @Test func aProfileSwitchForgetsTheParseFailureThrottle() async {
         let clock = FakeSyncClock(now: 100_000)

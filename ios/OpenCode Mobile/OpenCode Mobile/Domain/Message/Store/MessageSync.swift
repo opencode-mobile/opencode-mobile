@@ -1117,12 +1117,15 @@ nonisolated final class MessageSync: @unchecked Sendable {
             }
         }
         // A dropped stream or a lost path leaves the key Fresh (#1263) but the transcript may
-        // fall behind: show the transport chrome until the next tail load lands.
+        // fall behind: show the transport chrome until the next tail load lands. Subscribed here,
+        // before the task starts, so a drop or path loss right after the open is not missed.
+        let connectionStates = eventStream.connectionStateUpdates()
+        let pathSignals = worldSignals.signals()
         let transportTask = Task { [weak self] in
             guard let self else { return }
             await withTaskGroup(of: Void.self) { group in
                 group.addTask {
-                    for await state in self.eventStream.connectionStateUpdates() {
+                    for await state in connectionStates {
                         guard self.observationStillCurrent(key: key, startedGeneration: startedGeneration) else { return }
                         if state == .disconnected || state == .reconnecting {
                             self.showTransportChrome(for: key)
@@ -1130,7 +1133,7 @@ nonisolated final class MessageSync: @unchecked Sendable {
                     }
                 }
                 group.addTask {
-                    for await signal in self.worldSignals.signals() where signal == .pathLost {
+                    for await signal in pathSignals where signal == .pathLost {
                         guard self.observationStillCurrent(key: key, startedGeneration: startedGeneration) else { return }
                         self.showTransportChrome(for: key)
                     }
