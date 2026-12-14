@@ -1289,7 +1289,7 @@ object SessionChatTimelineBlocks {
      */
     fun present(
         message: Message,
-        commands: List<ServerCommand>,
+        catalog: CommandInvocationCollapser.Catalog = CommandInvocationCollapser.Catalog(emptyList()),
         collapseConsecutiveToolCalls: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
@@ -1307,9 +1307,9 @@ object SessionChatTimelineBlocks {
         val collapsed =
             collapseCommandInvocations(
                 role = message.role,
-                blocks = admitPromptSkills(message.role, built, message.promptSkills, commands),
-                commands = commands,
-                skillMentions = skillMentions(message.promptSkills, commands),
+                blocks = admitPromptSkills(message.role, built, message.promptSkills, catalog),
+                catalog = catalog,
+                skillMentions = skillMentions(message.promptSkills, catalog.commands),
             )
         return limitUserText(message.role, collapsed)
     }
@@ -1383,14 +1383,14 @@ object SessionChatTimelineBlocks {
         role: MessageRole,
         blocks: List<SessionChatTimelineBlock>,
         skills: List<PromptSkill>,
-        commands: List<ServerCommand>,
+        catalog: CommandInvocationCollapser.Catalog,
     ): List<SessionChatTimelineBlock> {
         if (role != MessageRole.User || skills.isEmpty()) return blocks
-        val names = skills.mapNotNull { slashName(it, commands) }.distinct()
+        val names = skills.mapNotNull { slashName(it, catalog.commands) }.distinct()
         if (names.isEmpty()) return blocks
         val textIndex = blocks.indexOfFirst { it is SessionChatTimelineBlock.Text }
         val existing = (blocks.getOrNull(textIndex) as? SessionChatTimelineBlock.Text)?.text.orEmpty()
-        if (existing.isNotBlank() && CommandInvocationCollapser.collapse(existing, commands) != null) {
+        if (existing.isNotBlank() && CommandInvocationCollapser.collapse(existing, catalog) != null) {
             return blocks
         }
         val missing = names.filter { name -> !alreadyAdmitted(existing, name, skills) }
@@ -1461,7 +1461,7 @@ object SessionChatTimelineBlocks {
     fun collapseCommandInvocations(
         role: MessageRole,
         blocks: List<SessionChatTimelineBlock>,
-        commands: List<ServerCommand>,
+        catalog: CommandInvocationCollapser.Catalog,
         skillMentions: List<SkillMention> = emptyList(),
     ): List<SessionChatTimelineBlock> {
         if (role != MessageRole.User || blocks.isEmpty()) return blocks
@@ -1475,10 +1475,10 @@ object SessionChatTimelineBlocks {
                 this[firstText] = block.copy(text = collapsed.text, renderedMarkdown = null)
             }
         }
-        if (commands.isEmpty()) return blocks
+        if (catalog.commands.isEmpty()) return blocks
         return blocks.map { block ->
             if (block !is SessionChatTimelineBlock.Text) return@map block
-            val collapsed = CommandInvocationCollapser.collapse(block.text, commands) ?: return@map block
+            val collapsed = CommandInvocationCollapser.collapse(block.text, catalog) ?: return@map block
             block.copy(text = collapsed.text, renderedMarkdown = null)
         }
     }

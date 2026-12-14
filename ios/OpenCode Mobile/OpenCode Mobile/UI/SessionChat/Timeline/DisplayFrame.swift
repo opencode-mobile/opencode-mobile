@@ -61,7 +61,7 @@ nonisolated enum DisplayFrameBuilder {
         frameRevision: UInt64,
         sourceRevision: UInt64,
         displayMessages: [DisplayMessage],
-        serverCommands: [ServerCommand] = [],
+        commandCatalog: CommandInvocationCollapser.Catalog = .init([]),
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false,
@@ -79,7 +79,7 @@ nonisolated enum DisplayFrameBuilder {
             let message = display.message
             var blocks = SessionChatTimelineBlocks.present(
                 message: message,
-                commands: serverCommands,
+                catalog: commandCatalog,
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
                 stepRail: stepRail,
                 activityCard: activityCard

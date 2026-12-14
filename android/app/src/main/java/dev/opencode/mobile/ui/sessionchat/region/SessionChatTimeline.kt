@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.sessionchat.region
 
 import android.util.Log
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.command.CommandInvocationCollapser
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
@@ -127,7 +128,7 @@ class SessionChatTimeline(
     private var childSessionLookupJob: Job? = null
 
     @Volatile
-    var serverCommands: List<ServerCommand> = emptyList()
+    private var commandCatalog = CommandInvocationCollapser.Catalog(emptyList())
 
     @Volatile
     var collapseConsecutiveToolCalls: Boolean = false
@@ -139,9 +140,9 @@ class SessionChatTimeline(
     var activityCardTimeline: Boolean = false
 
     fun updateServerCommands(commands: List<ServerCommand>) {
-        if (commands == serverCommands) return
-        val wasEmpty = serverCommands.isEmpty()
-        serverCommands = commands
+        if (commands == commandCatalog.commands) return
+        val wasEmpty = commandCatalog.commands.isEmpty()
+        commandCatalog = CommandInvocationCollapser.Catalog(commands)
         val sessionId = boundSessionId ?: return
         val worktree = boundWorktree ?: return
         if (wasEmpty && commands.isNotEmpty() && lastLoadedDisplayMessages.isNotEmpty()) {
@@ -1203,7 +1204,7 @@ class SessionChatTimeline(
                 blocks =
                     SessionChatTimelineBlocks.present(
                         message = message,
-                        commands = serverCommands,
+                        catalog = commandCatalog,
                         collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                         stepRail = stepRailTimeline,
                         activityCard = activityCardTimeline,

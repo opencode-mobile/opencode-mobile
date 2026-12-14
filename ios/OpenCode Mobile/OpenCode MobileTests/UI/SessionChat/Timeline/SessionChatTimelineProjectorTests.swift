@@ -632,9 +632,9 @@ struct SessionChatTimelineProjectorTests {
             frameRevision: 1,
             sourceRevision: 1,
             displayMessages: [DisplayMessage(message: message)],
-            serverCommands: [
+            commandCatalog: .init([
                 ServerCommand(name: "publish-prototype", source: .skill, skillID: "publish-prototype"),
-            ]
+            ])
         )
         let serverTexts = frame.messages.flatMap { body in
             body.blocks.compactMap { block -> String? in

@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat.view
 
+import dev.opencode.mobile.domain.command.CommandInvocationCollapser
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.message.Message
 import dev.opencode.mobile.domain.message.MessageRole
@@ -36,7 +37,7 @@ class SessionChatMessageLimitPresentationTest {
 
     @Test
     fun longUserMessage_showsTheCutTextWithTheCounts() {
-        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User), commands = emptyList())
+        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User))
 
         val cut = MessageTextLimit.cut(longText)!!
         val block = blocks.single() as SessionChatTimelineBlock.Text
@@ -51,7 +52,7 @@ class SessionChatMessageLimitPresentationTest {
     fun emojiUserMessage_showsTheSameCountsAsIos() {
         // Same vector as iOS: the row counts UTF-16 units, and the cut keeps whole emoji.
         val text = "a" + "😀".repeat(700)
-        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, text), commands = emptyList())
+        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, text))
 
         val block = blocks.single() as SessionChatTimelineBlock.Text
         assertEquals("a" + "😀".repeat(499) + "…", block.text)
@@ -60,7 +61,7 @@ class SessionChatMessageLimitPresentationTest {
 
     @Test
     fun shortUserMessage_keepsItsText() {
-        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, "Run the tests"), commands = emptyList())
+        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, "Run the tests"))
 
         val block = blocks.single() as SessionChatTimelineBlock.Text
         assertEquals("Run the tests", block.text)
@@ -69,7 +70,7 @@ class SessionChatMessageLimitPresentationTest {
 
     @Test
     fun assistantMessageOfTheSameLength_isUntouched() {
-        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.Assistant), commands = emptyList())
+        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.Assistant))
 
         val block = blocks.single() as SessionChatTimelineBlock.Text
         assertEquals(longText, block.text)
@@ -84,7 +85,7 @@ class SessionChatMessageLimitPresentationTest {
                 role = MessageRole.User,
                 text = longText,
                 metadataLabel = "",
-                blocks = SessionChatTimelineBlocks.present(message(MessageRole.User), commands = emptyList()),
+                blocks = SessionChatTimelineBlocks.present(message(MessageRole.User)),
             )
 
         val actions = item.messageActionsTarget(showsRevertMessage = true)
@@ -107,7 +108,7 @@ class SessionChatMessageLimitPresentationTest {
 
         val blocks =
             SessionChatTimelineBlocks.attachLimitedTextMarkdown(
-                blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, markdown), commands = emptyList()),
+                blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, markdown)),
                 document = document,
                 messageText = markdown,
             )
@@ -130,7 +131,7 @@ class SessionChatMessageLimitPresentationTest {
         val presented =
             SessionChatTimelineBlocks.present(
                 message(MessageRole.User, text),
-                commands = listOf(ServerCommand(name = "review", template = template)),
+                catalog = CommandInvocationCollapser.Catalog(listOf(ServerCommand(name = "review", template = template))),
             )
 
         val blocks = SessionChatTimelineBlocks.attachLimitedTextMarkdown(presented, document, messageText = text)
@@ -170,14 +171,14 @@ class SessionChatMessageLimitPresentationTest {
     @Test
     fun multiMegabyteUserMessage_isRevisedFromItsShownPart() {
         val text = (1..60_000).joinToString("\n") { "2026-01-01T00:00:00Z INFO worker $it ok" }
-        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, text), commands = emptyList())
+        val blocks = SessionChatTimelineBlocks.present(message(MessageRole.User, text))
         val shown = (blocks.single() as SessionChatTimelineBlock.Text).text
 
         val revision = ContentRevision.of(text, blocks)
 
         assertEquals(ContentRevision(textHash = stableMarkdownSourceHash(shown), textLength = text.length), revision)
         // The optimistic row and the server echo of the same text get the same revision.
-        val echo = SessionChatTimelineBlocks.present(message(MessageRole.User, text), commands = emptyList())
+        val echo = SessionChatTimelineBlocks.present(message(MessageRole.User, text))
         assertEquals(revision, ContentRevision.of(text, echo))
     }
 }
