@@ -184,14 +184,17 @@ class V2AgentShellRemoteTest {
         runTest { scope ->
             val stream = FakeEventStream(EventStreamConnectionState.Connected)
             var listed = 0
+            val firstList = CompletableDeferred<Unit>()
             val remote =
                 remote(stream) {
                     listed++
+                    firstList.complete(Unit)
                     respondJson(AgentShellFixtures.listBody())
                 }
             val latest = collectShells(scope, remote)
             stream.awaitSubscriber()
-            advanceUntilIdle()
+            // The list runs off the test scheduler: wait for it, not for idle.
+            firstList.await()
             assertEquals(1, listed)
 
             // Created after the first list, then exited and deleted while the stream was down.
