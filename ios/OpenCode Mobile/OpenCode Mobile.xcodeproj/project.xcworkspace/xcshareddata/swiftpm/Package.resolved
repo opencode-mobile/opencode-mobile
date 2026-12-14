@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hmlongco/Factory",
       "state" : {
-        "revision" : "5f4ea2bf876fd08db3442af96270424120bd2c70",
-        "version" : "3.5.3"
+        "revision" : "6c84f8fde939a3430a0b216c9da167fd9b1e1ac1",
+        "version" : "3.6.1"
       }
     },
     {
