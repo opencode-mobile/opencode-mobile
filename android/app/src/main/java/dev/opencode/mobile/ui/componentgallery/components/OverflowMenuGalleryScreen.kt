@@ -20,6 +20,7 @@ import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
+import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntryTrailing
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
@@ -34,16 +35,31 @@ fun OverflowMenuGalleryScreen(modifier: Modifier = Modifier) {
     var selectionRowsEnabled by rememberSaveable { mutableStateOf(false) }
     var showDestructive by rememberSaveable { mutableStateOf(false) }
     var showDivider by rememberSaveable { mutableStateOf(false) }
+    var showHeadings by rememberSaveable { mutableStateOf(false) }
     var itemCount by rememberSaveable { mutableStateOf(2) }
 
     val entries =
         buildList {
+            if (showHeadings) {
+                add(
+                    OpenCodeOverflowMenuEntry(
+                        title = "Start a new session",
+                        icon = OpenCodeIcons.Add,
+                        enabled = entriesEnabled,
+                        heading = "Session",
+                        trailing = OpenCodeOverflowMenuEntryTrailing.Shortcut("/new"),
+                        onClick = { menuExpanded = false },
+                    ),
+                )
+            }
             add(
                 OpenCodeOverflowMenuEntry(
                     title = "Session context",
                     icon = if (selectionRowsEnabled) OpenCodeIcons.Check else OpenCodeIcons.Architecture,
                     enabled = entriesEnabled,
                     accessibilityLabel = if (selectionRowsEnabled) "Session context, selected" else null,
+                    heading = if (showHeadings) "Inspect" else null,
+                    trailing = if (showHeadings) OpenCodeOverflowMenuEntryTrailing.Count(3, "3 uncommitted files") else null,
                     onClick = { menuExpanded = false },
                 ),
             )
@@ -132,6 +148,11 @@ fun OverflowMenuGalleryScreen(modifier: Modifier = Modifier) {
                     label = "Divider",
                     selected = showDivider,
                     onClick = { showDivider = !showDivider },
+                )
+                OpenCodeChoiceBadge(
+                    label = "Headings & trailing",
+                    selected = showHeadings,
+                    onClick = { showHeadings = !showHeadings },
                 )
             }
 

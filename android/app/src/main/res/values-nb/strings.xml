@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Merk tekst</string>
     <string name="session_chat_loading">Laster sesjon</string>
     <string name="session_chat_more_options">Flere valg</string>
+    <string name="session_chat_menu_section_session">Sesjon</string>
+    <string name="session_chat_menu_section_inspect">Undersøk</string>
+    <string name="session_chat_menu_new_session">Start en ny sesjon</string>
     <string name="session_chat_menu_rename">Gi sesjonen nytt navn</string>
     <string name="session_chat_menu_review_changes">Se gjennom endringer</string>
     <string name="session_chat_menu_fork">Fork sesjon</string>
-    <string name="session_chat_menu_browse_files">Bla gjennom filer</string>
     <string name="session_chat_menu_session_context">Sesjonskontekst</string>
     <string name="session_chat_menu_copy_session_id">Kopier sesjons-ID</string>
     <string name="session_chat_menu_archive">Arkiver</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Kommandoer</string>
     <string name="session_chat_commands_mcp_title">MCP-servere</string>
     <string name="session_chat_commands_back">Tilbake til kommandoer</string>
+    <string name="session_chat_commands_group_session">Sesjon</string>
+    <string name="session_chat_commands_group_history">Historikk</string>
+    <string name="session_chat_commands_group_project">Prosjekt</string>
     <string name="session_chat_commands_new_label">Ny</string>
     <string name="session_chat_commands_new_description">Start en ny sesjon</string>
     <string name="session_chat_commands_fork_label">Fork</string>

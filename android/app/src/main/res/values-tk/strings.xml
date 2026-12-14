@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Tekst saýlaň</string>
     <string name="session_chat_loading">Sessiýa ýüklenýär</string>
     <string name="session_chat_more_options">Başga opsiýalar</string>
+    <string name="session_chat_menu_section_session">Sessiýa</string>
+    <string name="session_chat_menu_section_inspect">Barlag</string>
+    <string name="session_chat_menu_new_session">Täze sessiýa başla</string>
     <string name="session_chat_menu_rename">Sessiýanyň adyny üýtget</string>
     <string name="session_chat_menu_review_changes">Üýtgeşmeleri gözden geçir</string>
     <string name="session_chat_menu_fork">Sessiýany fork et</string>
-    <string name="session_chat_menu_browse_files">Faýllara göz aýla</string>
     <string name="session_chat_menu_session_context">Sessiýa konteksti</string>
     <string name="session_chat_menu_copy_session_id">Sessiýa ID-sini göçür</string>
     <string name="session_chat_menu_archive">Arhiwle</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Buýruklar</string>
     <string name="session_chat_commands_mcp_title">MCP serwerleri</string>
     <string name="session_chat_commands_back">Buýruklara gaýt</string>
+    <string name="session_chat_commands_group_session">Sessiýa</string>
+    <string name="session_chat_commands_group_history">Taryh</string>
+    <string name="session_chat_commands_group_project">Taslama</string>
     <string name="session_chat_commands_new_label">Täze</string>
     <string name="session_chat_commands_new_description">Täze sessiýa başla</string>
     <string name="session_chat_commands_fork_label">Fork</string>

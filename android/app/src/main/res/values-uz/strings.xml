@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Matnni tanlash</string>
     <string name="session_chat_loading">Seans yuklanmoqda</string>
     <string name="session_chat_more_options">Boshqa amallar</string>
+    <string name="session_chat_menu_section_session">Seans</string>
+    <string name="session_chat_menu_section_inspect">Tekshirish</string>
+    <string name="session_chat_menu_new_session">Yangi seans boshlash</string>
     <string name="session_chat_menu_rename">Seans nomini o‘zgartirish</string>
     <string name="session_chat_menu_review_changes">O‘zgarishlarni ko‘rib chiqish</string>
     <string name="session_chat_menu_fork">Seansni fork qilish</string>
-    <string name="session_chat_menu_browse_files">Fayllarni ko‘rish</string>
     <string name="session_chat_menu_session_context">Seans konteksti</string>
     <string name="session_chat_menu_copy_session_id">Seans ID’sini nusxalash</string>
     <string name="session_chat_menu_archive">Arxivlash</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Buyruqlar</string>
     <string name="session_chat_commands_mcp_title">MCP serverlar</string>
     <string name="session_chat_commands_back">Buyruqlarga qaytish</string>
+    <string name="session_chat_commands_group_session">Seans</string>
+    <string name="session_chat_commands_group_history">Tarix</string>
+    <string name="session_chat_commands_group_project">Loyiha</string>
     <string name="session_chat_commands_new_label">Yangi</string>
     <string name="session_chat_commands_new_description">Yangi seans boshlash</string>
     <string name="session_chat_commands_fork_label">Fork</string>

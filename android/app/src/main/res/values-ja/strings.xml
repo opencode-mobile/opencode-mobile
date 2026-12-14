@@ -461,10 +461,12 @@
     <string name="terminal_select_text">テキストを選択</string>
     <string name="session_chat_loading">セッションを読み込み中</string>
     <string name="session_chat_more_options">その他のオプション</string>
+    <string name="session_chat_menu_section_session">セッション</string>
+    <string name="session_chat_menu_section_inspect">確認</string>
+    <string name="session_chat_menu_new_session">新しいセッションを開始</string>
     <string name="session_chat_menu_rename">セッション名を変更</string>
     <string name="session_chat_menu_review_changes">変更をレビュー</string>
     <string name="session_chat_menu_fork">セッションをフォーク</string>
-    <string name="session_chat_menu_browse_files">ファイルを参照</string>
     <string name="session_chat_menu_session_context">セッションのコンテキスト</string>
     <string name="session_chat_menu_copy_session_id">セッションIDをコピー</string>
     <string name="session_chat_menu_archive">アーカイブ</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">コマンド</string>
     <string name="session_chat_commands_mcp_title">MCPサーバー</string>
     <string name="session_chat_commands_back">コマンドに戻る</string>
+    <string name="session_chat_commands_group_session">セッション</string>
+    <string name="session_chat_commands_group_history">履歴</string>
+    <string name="session_chat_commands_group_project">プロジェクト</string>
     <string name="session_chat_commands_new_label">新規</string>
     <string name="session_chat_commands_new_description">新しいセッションを開始</string>
     <string name="session_chat_commands_fork_label">フォーク</string>

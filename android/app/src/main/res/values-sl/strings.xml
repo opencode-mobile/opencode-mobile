@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Izberite besedilo</string>
     <string name="session_chat_loading">Nalaganje seje</string>
     <string name="session_chat_more_options">Več možnosti</string>
+    <string name="session_chat_menu_section_session">Seja</string>
+    <string name="session_chat_menu_section_inspect">Pregled</string>
+    <string name="session_chat_menu_new_session">Začni novo sejo</string>
     <string name="session_chat_menu_rename">Preimenuj sejo</string>
     <string name="session_chat_menu_review_changes">Preglej spremembe</string>
     <string name="session_chat_menu_fork">Razveji sejo</string>
-    <string name="session_chat_menu_browse_files">Prebrskaj datoteke</string>
     <string name="session_chat_menu_session_context">Kontekst seje</string>
     <string name="session_chat_menu_copy_session_id">Kopiraj ID seje</string>
     <string name="session_chat_menu_archive">Arhiviraj</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Ukazi</string>
     <string name="session_chat_commands_mcp_title">Strežniki MCP</string>
     <string name="session_chat_commands_back">Nazaj na ukaze</string>
+    <string name="session_chat_commands_group_session">Seja</string>
+    <string name="session_chat_commands_group_history">Zgodovina</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Nova</string>
     <string name="session_chat_commands_new_description">Začni novo sejo</string>
     <string name="session_chat_commands_fork_label">Razveji</string>

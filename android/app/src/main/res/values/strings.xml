@@ -524,10 +524,15 @@
     <!-- Session Chat screen and timeline -->
     <string name="session_chat_loading">Loading session</string>
     <string name="session_chat_more_options">More options</string>
+    <!-- Heading of the first group in Session Chat's ⋯ menu: actions on the session itself (new, fork, rename, move). -->
+    <string name="session_chat_menu_section_session">Session</string>
+    <!-- Heading of the group in Session Chat's ⋯ menu that looks at the session: review changes, session context, copy its ID. -->
+    <string name="session_chat_menu_section_inspect">Inspect</string>
+    <!-- Session Chat ⋯ menu entry that starts a new session in the same project, like the /new command. -->
+    <string name="session_chat_menu_new_session">Start a new session</string>
     <string name="session_chat_menu_rename">Rename session</string>
     <string name="session_chat_menu_review_changes">Review changes</string>
     <string name="session_chat_menu_fork">Fork session</string>
-    <string name="session_chat_menu_browse_files">Browse files</string>
     <string name="session_chat_menu_session_context">Session context</string>
     <string name="session_chat_menu_copy_session_id">Copy session ID</string>
     <string name="session_chat_menu_archive">Archive</string>
@@ -555,6 +560,12 @@
     <string name="session_chat_commands_title">Commands</string>
     <string name="session_chat_commands_mcp_title">MCP servers</string>
     <string name="session_chat_commands_back">Back to commands</string>
+    <!-- Heading of the Commands sheet group with New, Fork and Btw: commands about the session. -->
+    <string name="session_chat_commands_group_session">Session</string>
+    <!-- Heading of the Commands sheet group with Undo, Redo and Compact: commands on the conversation's history. -->
+    <string name="session_chat_commands_group_history">History</string>
+    <!-- Heading of the Commands sheet group with Files, Terminal and MCP servers: tools for the project. -->
+    <string name="session_chat_commands_group_project">Project</string>
     <string name="session_chat_commands_new_label">New</string>
     <string name="session_chat_commands_new_description">Start a new session</string>
     <string name="session_chat_commands_fork_label">Fork</string>

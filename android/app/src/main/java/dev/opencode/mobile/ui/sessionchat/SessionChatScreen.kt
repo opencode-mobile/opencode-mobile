@@ -61,6 +61,8 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SessionToolGroup
 import dev.opencode.mobile.domain.command.ClientSlashAction
+import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
+import dev.opencode.mobile.domain.command.ClientSlashActionGroup
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogAttachment
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.featureflags.FeatureFlag
@@ -119,6 +121,7 @@ import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposer
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposerAction
@@ -157,7 +160,10 @@ import dev.opencode.mobile.ui.sessionchat.dictation.cardPhase
 import dev.opencode.mobile.ui.sessionchat.dictation.dictationLanguageLabel
 import dev.opencode.mobile.ui.sessionchat.dictation.formatDictationElapsed
 import dev.opencode.mobile.ui.sessionchat.dictation.probeDictationSupport
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatOverflowMenuState
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveTags
+import dev.opencode.mobile.ui.sessionchat.region.SessionOverflowItem
+import dev.opencode.mobile.ui.sessionchat.region.sessionChatOverflowMenuEntries
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
 import dev.opencode.mobile.ui.sessionchat.view.ComposerPickerKind
 import dev.opencode.mobile.ui.sessionchat.view.LocalSessionChatToolDetailResolver
@@ -878,135 +884,50 @@ private fun SessionChatScreenBody(
                                 )
                             }
                         addAll(leading)
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_rename),
-                                icon = OpenCodeIcons.Edit,
-                                enabled = sessionCreated,
-                                dividerAbove = leading.isNotEmpty(),
-                                onClick = {
+                        addAll(
+                            sessionChatOverflowMenuEntries(
+                                state =
+                                    SessionChatOverflowMenuState(
+                                        sessionCreated = sessionCreated,
+                                        canStartNewSession = sessionCreated && uiState.canMutate,
+                                        lifecycleActionsEnabled = lifecycleActionsEnabled,
+                                        supportsArchive = uiState.supportsSessionArchive,
+                                        visibleSlashActions = uiState.visibleClientSlashActions,
+                                        workingTreeChanges = uiState.sessionBranchPill?.summary,
+                                        moveToWorktree = uiState.moveToWorktree.availability,
+                                        followsCallerEntries = leading.isNotEmpty(),
+                                    ),
+                                onSelect = { item ->
                                     menuExpanded = false
-                                    viewModel.openRenameSession()
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_review_changes),
-                                icon = OpenCodeIcons.Description,
-                                enabled = sessionCreated,
-                                onClick = {
-                                    logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_REVIEW_CHANGES)
-                                    menuExpanded = false
-                                    onReviewChangesClick(uiState.changesNavigationTarget(currentWorktree))
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_fork),
-                                icon = OpenCodeIcons.CallSplit,
-                                enabled = sessionCreated,
-                                onClick = {
-                                    menuExpanded = false
-                                    viewModel.openForkSession()
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_move_worktree_menu_title),
-                                icon = OpenCodeIcons.CallSplit,
-                                enabled = uiState.moveToWorktree.availability.enabled,
-                                subtitle = uiState.moveToWorktree.availability.subtitle?.resolve(),
-                                testTag = SessionChatWorktreeMoveTags.MENU_ENTRY,
-                                onClick = {
-                                    menuExpanded = false
-                                    viewModel.openMoveToWorktree()
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_browse_files),
-                                icon = OpenCodeIcons.Folder,
-                                enabled = sessionCreated,
-                                onClick = {
-                                    logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_BROWSE_FILES)
-                                    menuExpanded = false
-                                    onFilesRequested(currentWorktree)
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_session_context),
-                                icon = OpenCodeIcons.Architecture,
-                                enabled = sessionCreated,
-                                onClick = {
-                                    logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_SESSION_CONTEXT)
-                                    menuExpanded = false
-                                    onSessionContextClick()
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_copy_session_id),
-                                icon = OpenCodeIcons.ContentCopy,
-                                enabled = sessionCreated,
-                                onClick = {
-                                    logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_COPY_SESSION_ID)
-                                    menuExpanded = false
-                                    copySessionIdToClipboard(context, uiState.sessionId)
-                                },
-                            ),
-                        )
-                        if (uiState.supportsSessionArchive) {
-                            add(
-                                OpenCodeOverflowMenuEntry(
-                                    title = stringResource(R.string.session_chat_menu_archive),
-                                    icon = OpenCodeIcons.Archive,
-                                    enabled = lifecycleActionsEnabled,
-                                    onClick = {
-                                        menuExpanded = false
-                                        viewModel.archiveSession()
-                                    },
-                                ),
-                            )
-                        }
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.view_options_title),
-                                icon = OpenCodeIcons.List,
-                                testTag = SESSION_MENU_VIEW_OPTIONS_TEST_TAG,
-                                onClick = {
-                                    logChatAction(ProductAnalytics.Action.CHAT_OPEN_VIEW_OPTIONS)
-                                    menuExpanded = false
-                                    showViewOptionsSheet = true
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_report_problem),
-                                icon = OpenCodeIcons.Edit,
-                                onClick = {
-                                    menuExpanded = false
-                                    if (onReportProblem != null) onReportProblem() else feedbackSheet.open()
-                                },
-                            ),
-                        )
-                        add(
-                            OpenCodeOverflowMenuEntry(
-                                title = stringResource(R.string.session_chat_menu_delete),
-                                icon = OpenCodeIcons.Close,
-                                enabled = lifecycleActionsEnabled,
-                                destructive = true,
-                                onClick = {
-                                    logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_DELETE)
-                                    menuExpanded = false
-                                    showDeleteConfirmation = true
+                                    when (item) {
+                                        SessionOverflowItem.NewSession -> viewModel.startNewSessionFromMenu()
+                                        SessionOverflowItem.ForkSession -> viewModel.openForkSession()
+                                        SessionOverflowItem.RenameSession -> viewModel.openRenameSession()
+                                        SessionOverflowItem.MoveToWorktree -> viewModel.openMoveToWorktree()
+                                        SessionOverflowItem.ReviewChanges -> {
+                                            logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_REVIEW_CHANGES)
+                                            onReviewChangesClick(uiState.changesNavigationTarget(currentWorktree))
+                                        }
+                                        SessionOverflowItem.SessionContext -> {
+                                            logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_SESSION_CONTEXT)
+                                            onSessionContextClick()
+                                        }
+                                        SessionOverflowItem.CopySessionId -> {
+                                            logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_COPY_SESSION_ID)
+                                            copySessionIdToClipboard(context, uiState.sessionId)
+                                        }
+                                        SessionOverflowItem.ViewOptions -> {
+                                            logChatAction(ProductAnalytics.Action.CHAT_OPEN_VIEW_OPTIONS)
+                                            showViewOptionsSheet = true
+                                        }
+                                        SessionOverflowItem.ReportProblem ->
+                                            if (onReportProblem != null) onReportProblem() else feedbackSheet.open()
+                                        SessionOverflowItem.Archive -> viewModel.archiveSession()
+                                        SessionOverflowItem.Delete -> {
+                                            logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_DELETE)
+                                            showDeleteConfirmation = true
+                                        }
+                                    }
                                 },
                             ),
                         )
@@ -2181,9 +2102,6 @@ private fun logChatAction(actionId: String) {
     )
 }
 
-/** Session Chat ⋯ menu's View options entry (#1250). */
-internal const val SESSION_MENU_VIEW_OPTIONS_TEST_TAG = "sessionMenuViewOptions"
-
 private fun logOverflowAction(actionId: String) {
     ProductAnalytics.logUserAction(
         screenId = ProductAnalytics.Screen.SESSION_OVERFLOW,
@@ -2252,6 +2170,7 @@ private fun SessionChatSnackbar.toOpenCodeSnackbarMessage(): OpenCodeSnackbarMes
         id = id,
     )
 
+/** The Commands sheet: the visible actions as tiles in headed groups (Session, History, Project). */
 @Composable
 private fun CommandsActionTileGrid(
     actions: List<ClientSlashAction>,
@@ -2259,27 +2178,45 @@ private fun CommandsActionTileGrid(
     mcpBadge: OpenCodeActionTileBadge?,
     onAction: (ClientSlashAction) -> Unit,
 ) {
-    OpenCodeActionTileGrid(
-        itemCount = actions.size,
-        modifier = Modifier.padding(vertical = 4.dp),
-    ) { index ->
-        val action = actions[index]
-        val requiresLive =
-            action == ClientSlashAction.New ||
-                action == ClientSlashAction.Fork ||
-                action == ClientSlashAction.Terminal ||
-                action == ClientSlashAction.Files
-        OpenCodeActionTile(
-            icon = action.tileIcon(),
-            label = stringResource(action.tileLabelRes()),
-            onClick = { onAction(action) },
-            enabled = !requiresLive || canMutate,
-            accessibilityLabel = stringResource(action.descriptionRes()),
-            badge = if (action == ClientSlashAction.Mcp) mcpBadge else null,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    Column(modifier = Modifier.padding(bottom = 4.dp)) {
+        ClientSlashActionCatalog.sections(actions).forEach { section ->
+            OpenCodeSectionHeader(
+                title = stringResource(section.group.titleRes()),
+                modifier = Modifier.testTag(commandsSectionTestTag(section.group)),
+            )
+            OpenCodeActionTileGrid(
+                itemCount = section.actions.size,
+                modifier = Modifier.padding(vertical = 4.dp),
+            ) { index ->
+                val action = section.actions[index]
+                val requiresLive =
+                    action == ClientSlashAction.New ||
+                        action == ClientSlashAction.Fork ||
+                        action == ClientSlashAction.Terminal ||
+                        action == ClientSlashAction.Files
+                OpenCodeActionTile(
+                    icon = action.tileIcon(),
+                    label = stringResource(action.tileLabelRes()),
+                    onClick = { onAction(action) },
+                    enabled = !requiresLive || canMutate,
+                    accessibilityLabel = stringResource(action.descriptionRes()),
+                    badge = if (action == ClientSlashAction.Mcp) mcpBadge else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
+
+/** Test tag of a Commands sheet group header. */
+internal fun commandsSectionTestTag(group: ClientSlashActionGroup): String = "sessionCommandsSection_${group.name}"
+
+private fun ClientSlashActionGroup.titleRes(): Int =
+    when (this) {
+        ClientSlashActionGroup.Session -> R.string.session_chat_commands_group_session
+        ClientSlashActionGroup.History -> R.string.session_chat_commands_group_history
+        ClientSlashActionGroup.Project -> R.string.session_chat_commands_group_project
+    }
 
 private fun ClientSlashAction.tileLabelRes(): Int =
     when (this) {

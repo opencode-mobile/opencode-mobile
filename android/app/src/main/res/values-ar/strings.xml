@@ -526,10 +526,12 @@
     <string name="terminal_select_text">تحديد النص</string>
     <string name="session_chat_loading">جارٍ تحميل الجلسة</string>
     <string name="session_chat_more_options">خيارات إضافية</string>
+    <string name="session_chat_menu_section_session">الجلسة</string>
+    <string name="session_chat_menu_section_inspect">الفحص</string>
+    <string name="session_chat_menu_new_session">بدء جلسة جديدة</string>
     <string name="session_chat_menu_rename">إعادة تسمية الجلسة</string>
     <string name="session_chat_menu_review_changes">مراجعة التغييرات</string>
     <string name="session_chat_menu_fork">تفريع الجلسة</string>
-    <string name="session_chat_menu_browse_files">تصفح الملفات</string>
     <string name="session_chat_menu_session_context">سياق الجلسة</string>
     <string name="session_chat_menu_copy_session_id">نسخ معرّف الجلسة</string>
     <string name="session_chat_menu_archive">أرشفة</string>
@@ -557,6 +559,9 @@
     <string name="session_chat_commands_title">الأوامر</string>
     <string name="session_chat_commands_mcp_title">خوادم MCP</string>
     <string name="session_chat_commands_back">العودة إلى الأوامر</string>
+    <string name="session_chat_commands_group_session">الجلسة</string>
+    <string name="session_chat_commands_group_history">السجل</string>
+    <string name="session_chat_commands_group_project">المشروع</string>
     <string name="session_chat_commands_new_label">جديدة</string>
     <string name="session_chat_commands_new_description">بدء جلسة جديدة</string>
     <string name="session_chat_commands_fork_label">تفريع</string>

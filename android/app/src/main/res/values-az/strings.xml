@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Mətni seçin</string>
     <string name="session_chat_loading">Sessiya yüklənir</string>
     <string name="session_chat_more_options">Daha çox seçim</string>
+    <string name="session_chat_menu_section_session">Sessiya</string>
+    <string name="session_chat_menu_section_inspect">Yoxlama</string>
+    <string name="session_chat_menu_new_session">Yeni sessiya başlat</string>
     <string name="session_chat_menu_rename">Sessiyanın adını dəyiş</string>
     <string name="session_chat_menu_review_changes">Dəyişikliklərə bax</string>
     <string name="session_chat_menu_fork">Sessiyanı fork et</string>
-    <string name="session_chat_menu_browse_files">Fayllara bax</string>
     <string name="session_chat_menu_session_context">Sessiya konteksti</string>
     <string name="session_chat_menu_copy_session_id">Sessiya ID-sini kopyala</string>
     <string name="session_chat_menu_archive">Arxivlə</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Əmrlər</string>
     <string name="session_chat_commands_mcp_title">MCP serverləri</string>
     <string name="session_chat_commands_back">Əmrlərə qayıt</string>
+    <string name="session_chat_commands_group_session">Sessiya</string>
+    <string name="session_chat_commands_group_history">Tarixçə</string>
+    <string name="session_chat_commands_group_project">Layihə</string>
     <string name="session_chat_commands_new_label">Yeni</string>
     <string name="session_chat_commands_new_description">Yeni sessiya başlat</string>
     <string name="session_chat_commands_fork_label">Fork</string>

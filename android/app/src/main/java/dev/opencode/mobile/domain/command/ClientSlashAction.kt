@@ -43,7 +43,34 @@ data class ClientSlashActionVisibilityInput(
     val supportsSideQuestion: Boolean = false,
 )
 
+/** A headed group of the Commands sheet, with its actions in the order the sheet shows them. */
+enum class ClientSlashActionGroup(
+    val actions: List<ClientSlashAction>,
+) {
+    Session(listOf(ClientSlashAction.New, ClientSlashAction.Fork, ClientSlashAction.Btw)),
+    History(listOf(ClientSlashAction.Undo, ClientSlashAction.Redo, ClientSlashAction.Compact)),
+    Project(listOf(ClientSlashAction.Files, ClientSlashAction.Terminal, ClientSlashAction.Mcp)),
+}
+
+/** One non-empty group of the Commands sheet. */
+data class ClientSlashActionSection(
+    val group: ClientSlashActionGroup,
+    val actions: List<ClientSlashAction>,
+)
+
 object ClientSlashActionCatalog {
+    /**
+     * The Commands sheet's groups for [visible] actions: each group keeps only the visible ones,
+     * and a group with none is left out. [visible] keeps its own order for typed `/` suggestions.
+     */
+    fun sections(visible: List<ClientSlashAction>): List<ClientSlashActionSection> =
+        ClientSlashActionGroup.entries.mapNotNull { group ->
+            group.actions
+                .filter { it in visible }
+                .takeIf { it.isNotEmpty() }
+                ?.let { ClientSlashActionSection(group, it) }
+        }
+
     fun visibleActions(input: ClientSlashActionVisibilityInput): List<ClientSlashAction> =
         buildList {
             if (input.supportsSideQuestion) {

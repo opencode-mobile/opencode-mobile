@@ -461,10 +461,12 @@
     <string name="terminal_select_text">Chọn văn bản</string>
     <string name="session_chat_loading">Đang tải phiên</string>
     <string name="session_chat_more_options">Thêm tùy chọn</string>
+    <string name="session_chat_menu_section_session">Phiên</string>
+    <string name="session_chat_menu_section_inspect">Kiểm tra</string>
+    <string name="session_chat_menu_new_session">Bắt đầu phiên mới</string>
     <string name="session_chat_menu_rename">Đổi tên phiên</string>
     <string name="session_chat_menu_review_changes">Xem lại thay đổi</string>
     <string name="session_chat_menu_fork">Tách nhánh phiên</string>
-    <string name="session_chat_menu_browse_files">Duyệt tệp</string>
     <string name="session_chat_menu_session_context">Ngữ cảnh phiên</string>
     <string name="session_chat_menu_copy_session_id">Sao chép ID phiên</string>
     <string name="session_chat_menu_archive">Lưu trữ</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">Lệnh</string>
     <string name="session_chat_commands_mcp_title">Máy chủ MCP</string>
     <string name="session_chat_commands_back">Quay lại danh sách lệnh</string>
+    <string name="session_chat_commands_group_session">Phiên</string>
+    <string name="session_chat_commands_group_history">Lịch sử</string>
+    <string name="session_chat_commands_group_project">Dự án</string>
     <string name="session_chat_commands_new_label">Mới</string>
     <string name="session_chat_commands_new_description">Bắt đầu phiên mới</string>
     <string name="session_chat_commands_fork_label">Tách nhánh</string>

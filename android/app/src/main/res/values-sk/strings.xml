@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Vybrať text</string>
     <string name="session_chat_loading">Načítava sa relácia</string>
     <string name="session_chat_more_options">Ďalšie možnosti</string>
+    <string name="session_chat_menu_section_session">Relácia</string>
+    <string name="session_chat_menu_section_inspect">Kontrola</string>
+    <string name="session_chat_menu_new_session">Začať novú reláciu</string>
     <string name="session_chat_menu_rename">Premenovať reláciu</string>
     <string name="session_chat_menu_review_changes">Skontrolovať zmeny</string>
     <string name="session_chat_menu_fork">Rozvetviť reláciu</string>
-    <string name="session_chat_menu_browse_files">Prehľadávať súbory</string>
     <string name="session_chat_menu_session_context">Kontext relácie</string>
     <string name="session_chat_menu_copy_session_id">Kopírovať ID relácie</string>
     <string name="session_chat_menu_archive">Archivovať</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Príkazy</string>
     <string name="session_chat_commands_mcp_title">Servery MCP</string>
     <string name="session_chat_commands_back">Späť na príkazy</string>
+    <string name="session_chat_commands_group_session">Relácia</string>
+    <string name="session_chat_commands_group_history">História</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Nová</string>
     <string name="session_chat_commands_new_description">Začať novú reláciu</string>
     <string name="session_chat_commands_fork_label">Rozvetviť</string>

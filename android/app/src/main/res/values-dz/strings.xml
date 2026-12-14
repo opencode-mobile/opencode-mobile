@@ -461,10 +461,12 @@
     <string name="terminal_select_text">ཚིག་ཡིག་སེལ་འཐུ་འབད།</string>
     <string name="session_chat_loading">ལཱ་ཡུན་ཁ་སྣོན་འབད་དོ།</string>
     <string name="session_chat_more_options">གདམ་ཁ་གཞན།</string>
+    <string name="session_chat_menu_section_session">ལཱ་ཡུན།</string>
+    <string name="session_chat_menu_section_inspect">བརྟག་ཞིབ།</string>
+    <string name="session_chat_menu_new_session">ལཱ་ཡུན་གསརཔ་ཅིག་འགོ་བཙུགས།</string>
     <string name="session_chat_menu_rename">ལཱ་ཡུན་གྱི་མིང་བསྒྱུར།</string>
     <string name="session_chat_menu_review_changes">བསྒྱུར་བཅོས་ཚུ་བསྐྱར་ཞིབ་འབད།</string>
     <string name="session_chat_menu_fork">ལཱ་ཡུན་ Fork འབད།</string>
-    <string name="session_chat_menu_browse_files">ཡིག་སྣོད་ཚུ་བརྟག་ཞིབ་འབད།</string>
     <string name="session_chat_menu_session_context">ལཱ་ཡུན་གྱི་སྐབས་དོན།</string>
     <string name="session_chat_menu_copy_session_id">ལཱ་ཡུན་ ID འདྲ་བཤུས།</string>
     <string name="session_chat_menu_archive">གཏན་མཛོད</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">བརྡ་བཀོད་ཚུ།</string>
     <string name="session_chat_commands_mcp_title">MCP སར་བར་ཚུ།</string>
     <string name="session_chat_commands_back">བརྡ་བཀོད་ཚུ་ལུ་ལོག་འགྱོ།</string>
+    <string name="session_chat_commands_group_session">ལཱ་ཡུན།</string>
+    <string name="session_chat_commands_group_history">ལོ་རྒྱུས།</string>
+    <string name="session_chat_commands_group_project">ལས་གཞི</string>
     <string name="session_chat_commands_new_label">གསརཔ།</string>
     <string name="session_chat_commands_new_description">ལཱ་ཡུན་གསརཔ་ཅིག་འགོ་བཙུགས།</string>
     <string name="session_chat_commands_fork_label">Fork</string>

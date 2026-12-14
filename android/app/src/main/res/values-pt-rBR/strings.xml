@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Selecionar texto</string>
     <string name="session_chat_loading">Carregando sessão</string>
     <string name="session_chat_more_options">Mais opções</string>
+    <string name="session_chat_menu_section_session">Sessão</string>
+    <string name="session_chat_menu_section_inspect">Inspecionar</string>
+    <string name="session_chat_menu_new_session">Iniciar uma nova sessão</string>
     <string name="session_chat_menu_rename">Renomear sessão</string>
     <string name="session_chat_menu_review_changes">Revisar alterações</string>
     <string name="session_chat_menu_fork">Bifurcar sessão</string>
-    <string name="session_chat_menu_browse_files">Procurar arquivos</string>
     <string name="session_chat_menu_session_context">Contexto da sessão</string>
     <string name="session_chat_menu_copy_session_id">Copiar ID da sessão</string>
     <string name="session_chat_menu_archive">Arquivar</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Comandos</string>
     <string name="session_chat_commands_mcp_title">Servidores MCP</string>
     <string name="session_chat_commands_back">Voltar aos comandos</string>
+    <string name="session_chat_commands_group_session">Sessão</string>
+    <string name="session_chat_commands_group_history">Histórico</string>
+    <string name="session_chat_commands_group_project">Projeto</string>
     <string name="session_chat_commands_new_label">Nova</string>
     <string name="session_chat_commands_new_description">Iniciar uma nova sessão</string>
     <string name="session_chat_commands_fork_label">Bifurcar</string>

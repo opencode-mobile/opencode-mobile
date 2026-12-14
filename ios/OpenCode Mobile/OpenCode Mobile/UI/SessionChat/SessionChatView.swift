@@ -1685,7 +1685,6 @@ struct SessionChatView: View {
             ]
         }
         let sessionCreated = !OptimisticSessionCreate.isPlaceholder(viewModel.uiState.sessionID)
-        let lifecycleEnabled = sessionCreated && !viewModel.uiState.isLifecycleActionInFlight
         // The menu closes before a caller's entry acts, as it does for the session's own.
         let leading = (titleMenu?.menuEntries ?? []).map { entry in
             OpenCodeOverflowMenuEntry(
@@ -1696,6 +1695,8 @@ struct SessionChatView: View {
                 enabled: entry.enabled,
                 destructive: entry.destructive,
                 dividerAbove: entry.dividerAbove,
+                heading: entry.heading,
+                trailing: entry.trailing,
                 accessibilityLabel: entry.accessibilityLabel,
                 accessibilityIdentifier: entry.accessibilityIdentifier,
                 action: {
@@ -1704,126 +1705,113 @@ struct SessionChatView: View {
                 }
             )
         }
-        var entries = leading + [
+        let sections = SessionChatOverflowMenu.sections(supportsArchive: viewModel.uiState.supportsSessionArchive)
+            .map { section in
+                (group: section.group, entries: section.items.map { overflowMenuEntry($0, sessionCreated: sessionCreated) })
+            }
+        return leading + SessionChatOverflowMenu.flatten(sections, followsCallerEntries: !leading.isEmpty)
+    }
+
+    private func overflowMenuEntry(_ item: SessionOverflowItem, sessionCreated: Bool) -> OpenCodeOverflowMenuEntry {
+        let lifecycleEnabled = sessionCreated && !viewModel.uiState.isLifecycleActionInFlight
+        let shortcut = SessionChatOverflowMenu.shortcut(item, visibleSlashActions: viewModel.uiState.visibleClientSlashActions)
+            .map(OpenCodeOverflowMenuEntryTrailing.shortcut)
+        func entry(
+            _ title: OpenCodeText,
+            icon: OpenCodeIcon,
+            enabled: Bool = sessionCreated,
+            destructive: Bool = false,
+            trailing: OpenCodeOverflowMenuEntryTrailing? = nil,
+            identifier: String? = nil,
+            action: @escaping () -> Void
+        ) -> OpenCodeOverflowMenuEntry {
             OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.rename",
-                icon: .edit,
-                enabled: sessionCreated,
-                dividerAbove: !leading.isEmpty,
+                id: identifier ?? item.rawValue,
+                title: title,
+                icon: icon,
+                enabled: enabled,
+                destructive: destructive,
+                trailing: trailing ?? shortcut,
+                accessibilityIdentifier: identifier,
                 action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowRename)
                     menuExpanded = false
-                    viewModel.openRenameSession()
+                    action()
                 }
-            ),
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.review_changes",
-                icon: .description,
-                enabled: sessionCreated,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowReviewChanges)
-                    menuExpanded = false
-                    changesTarget = viewModel.uiState.changesNavigationTarget(worktree: boundSession.worktree)
-                }
-            ),
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.fork",
-                icon: .callSplit,
-                enabled: sessionCreated,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowFork)
-                    menuExpanded = false
-                    viewModel.openForkDialog()
-                }
-            ),
-            moveToWorktreeMenuEntry(sessionCreated: sessionCreated),
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.browse_files",
-                icon: .folder,
-                enabled: sessionCreated,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowBrowseFiles)
-                    menuExpanded = false
-                    filesRoute = FilesRoute(worktree: boundSession.worktree)
-                }
-            ),
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.session_context",
-                icon: .architecture,
-                enabled: sessionCreated,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowSessionContext)
-                    menuExpanded = false
-                    showSessionContext = true
-                }
-            ),
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.copy_session_id",
-                icon: .contentCopy,
-                enabled: sessionCreated,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowCopySessionId)
-                    menuExpanded = false
-                    UIPasteboard.general.string = viewModel.uiState.sessionID
-                }
-            ),
-        ]
-        if viewModel.uiState.supportsSessionArchive {
-            entries.append(
-                OpenCodeOverflowMenuEntry(
-                    title: "session_chat.menu.archive",
-                    icon: .archive,
-                    enabled: lifecycleEnabled,
-                    action: {
-                        logOverflowAction(ProductAnalytics.Action.chatOverflowArchive)
-                        menuExpanded = false
-                        viewModel.archiveSession()
-                    }
-                )
             )
         }
-        entries.append(
-            OpenCodeOverflowMenuEntry(
-                id: Self.viewOptionsMenuEntryID,
-                title: "view_options.title",
-                icon: .list,
-                accessibilityIdentifier: Self.viewOptionsMenuEntryID,
+        switch item {
+        case .newSession:
+            return entry(
+                "session_chat.menu.new_session",
+                icon: .add,
+                enabled: sessionCreated && viewModel.uiState.canMutate,
+                identifier: "sessionMenuNewSession",
+                action: { viewModel.startNewSessionFromMenu() }
+            )
+        case .forkSession:
+            return entry("session_chat.menu.fork", icon: .callSplit) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowFork)
+                viewModel.openForkDialog()
+            }
+        case .renameSession:
+            return entry("session_chat.menu.rename", icon: .edit) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowRename)
+                viewModel.openRenameSession()
+            }
+        case .moveToWorktree:
+            return moveToWorktreeMenuEntry(sessionCreated: sessionCreated)
+        case .reviewChanges:
+            return entry(
+                "session_chat.menu.review_changes",
+                icon: .description,
+                trailing: reviewChangesCount,
                 action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOpenViewOptions)
-                    menuExpanded = false
-                    showViewOptions = true
+                    logOverflowAction(ProductAnalytics.Action.chatOverflowReviewChanges)
+                    changesTarget = viewModel.uiState.changesNavigationTarget(worktree: boundSession.worktree)
                 }
             )
-        )
-        entries.append(
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.report_problem",
-                icon: .edit,
-                action: {
-                    menuExpanded = false
-                    reportProblem()
-                }
-            )
-        )
-        entries.append(
-            OpenCodeOverflowMenuEntry(
-                title: "session_chat.menu.delete",
-                icon: .close,
-                enabled: lifecycleEnabled,
-                destructive: true,
-                action: {
-                    logOverflowAction(ProductAnalytics.Action.chatOverflowDelete)
-                    ProductAnalytics.logScreenView(
-                        screenId: ProductAnalytics.Screen.sessionDeleteConfirm,
-                        presentation: ProductAnalytics.Presentation.dialog,
-                        trigger: ProductAnalytics.Trigger.present
-                    )
-                    menuExpanded = false
-                    showDeleteConfirmation = true
-                }
-            )
-        )
-        return entries
+        case .sessionContext:
+            return entry("session_chat.menu.session_context", icon: .architecture) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowSessionContext)
+                showSessionContext = true
+            }
+        case .copySessionID:
+            return entry("session_chat.menu.copy_session_id", icon: .contentCopy) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowCopySessionId)
+                UIPasteboard.general.string = viewModel.uiState.sessionID
+            }
+        case .viewOptions:
+            return entry("view_options.title", icon: .list, enabled: true, identifier: Self.viewOptionsMenuEntryID) {
+                logOverflowAction(ProductAnalytics.Action.chatOpenViewOptions)
+                showViewOptions = true
+            }
+        case .reportProblem:
+            return entry("session_chat.menu.report_problem", icon: .edit, enabled: true) {
+                reportProblem()
+            }
+        case .archive:
+            return entry("session_chat.menu.archive", icon: .archive, enabled: lifecycleEnabled) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowArchive)
+                viewModel.archiveSession()
+            }
+        case .delete:
+            return entry("session_chat.menu.delete", icon: .close, enabled: lifecycleEnabled, destructive: true) {
+                logOverflowAction(ProductAnalytics.Action.chatOverflowDelete)
+                ProductAnalytics.logScreenView(
+                    screenId: ProductAnalytics.Screen.sessionDeleteConfirm,
+                    presentation: ProductAnalytics.Presentation.dialog,
+                    trigger: ProductAnalytics.Trigger.present
+                )
+                showDeleteConfirmation = true
+            }
+        }
+    }
+
+    /// Review changes opens the working tree: its uncommitted file count, when the server reported any.
+    private var reviewChangesCount: OpenCodeOverflowMenuEntryTrailing? {
+        guard let summary = viewModel.uiState.sessionBranchPill?.summary,
+              let label = summary.fileCountLabel else { return nil }
+        return .count(summary.files.count, accessibilityLabel: .localized(label))
     }
 
     /// Captures this screen once the menu is gone, then opens the report sheet. The capture
@@ -2571,8 +2559,15 @@ private struct CommandsActionTileGrid: View {
     let run: (ClientSlashAction) -> Void
 
     var body: some View {
-        OpenCodeActionTileGrid(items: actions) { action in
-            tile(action)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(ClientSlashActionCatalog.sections(actions), id: \.group) { section in
+                OpenCodeSectionHeader(title: OpenCodeText(section.group.titleResource))
+                    .accessibilityIdentifier("sessionCommandsSection_\(section.group.rawValue)")
+                OpenCodeActionTileGrid(items: section.actions) { action in
+                    tile(action)
+                }
+                .padding(.vertical, 4)
+            }
         }
     }
 
@@ -2586,6 +2581,16 @@ private struct CommandsActionTileGrid: View {
             badge: action == .mcp ? mcpBadge : nil,
             action: { run(action) }
         )
+    }
+}
+
+private extension ClientSlashActionGroup {
+    var titleResource: LocalizedStringResource {
+        switch self {
+        case .session: "session_chat.commands.group.session"
+        case .history: "session_chat.commands.group.history"
+        case .project: "session_chat.commands.group.project"
+        }
     }
 }
 
