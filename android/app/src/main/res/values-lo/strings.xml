@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">ເອົາອອກແລ້ວ %1$d ລາຍການ · ວຽກໃໝ່ຈະສະແດງຢູ່ນີ້</item>
     </plurals>
-    <string name="recents_remove">ເອົາອອກຈາກຫຼ້າສຸດ</string>
-    <string name="recents_removed_label">ເອົາອອກຈາກຫຼ້າສຸດແລ້ວ</string>
+    <string name="recents_remove">ເຊື່ອງຈາກຫຼ້າສຸດ</string>
+    <string name="recents_hide_swipe">ເຊື່ອງ</string>
+    <string name="recents_removed_label">ເຊື່ອງຈາກຫຼ້າສຸດແລ້ວ</string>
     <string name="recents_show_in_recents">ສະແດງໃນຫຼ້າສຸດ</string>
     <string name="recents_stays_running">ກຳລັງແລ່ນ · ຍັງຢູ່ໃນຫຼ້າສຸດ</string>
     <string name="recents_stays_needs_input">ຕ້ອງການການປ້ອນຂໍ້ມູນ · ຍັງຢູ່ໃນຫຼ້າສຸດ</string>
-    <string name="recents_removed_snackbar">ເອົາ “%1$s” ອອກແລ້ວ</string>
+    <string name="recents_hidden_snackbar">ເຊື່ອງຈາກຫຼ້າສຸດແລ້ວ</string>
+    <string name="recents_mark_as_read">ໝາຍເປັນອ່ານແລ້ວ</string>
+    <string name="recents_mark_all_as_read">ໝາຍທັງໝົດເປັນອ່ານແລ້ວ</string>
+    <string name="recents_marked_read_snackbar">ໄດ້ໝາຍເປັນອ່ານແລ້ວ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">ໄດ້ໝາຍ %1$d ເຊດຊັນເປັນອ່ານແລ້ວ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ບໍ່ສາມາດໝາຍເປັນອ່ານແລ້ວໄດ້</string>
     <string name="recents_undo">ຍົກເລີກ</string>
     <string name="recents_promo_title">ໜ້າຫຼັກ, ສະເພາະລາຍການຫຼ້າສຸດ</string>
     <string name="recents_promo_body">“ຫຼ້າສຸດ” ສະແດງ 24 ຊົ່ວໂມງຜ່ານມາ ແລະ ທຸກຢ່າງທີ່ລໍຖ້າທ່ານ. ເຊດຊັນທີ່ເກົ່າກວ່າຈະຍ້າຍໄປທີ່ “ເຊດຊັນທັງໝົດ”.</string>

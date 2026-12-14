@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d munkamenet eltávolítva · Az új munkamenetek itt jelennek meg</item>
         <item quantity="other">%1$d munkamenet eltávolítva · Az új munkamenetek itt jelennek meg</item>
     </plurals>
-    <string name="recents_remove">Eltávolítás a Legutóbbiakból</string>
-    <string name="recents_removed_label">Eltávolítva a Legutóbbiakból</string>
+    <string name="recents_remove">Elrejtés a Legutóbbiakból</string>
+    <string name="recents_hide_swipe">Elrejtés</string>
+    <string name="recents_removed_label">Elrejtve a Legutóbbiakból</string>
     <string name="recents_show_in_recents">Megjelenítés a Legutóbbiakban</string>
     <string name="recents_stays_running">Fut · a Legutóbbiakban marad</string>
     <string name="recents_stays_needs_input">Válaszra vár · a Legutóbbiakban marad</string>
-    <string name="recents_removed_snackbar">„%1$s” eltávolítva</string>
+    <string name="recents_hidden_snackbar">Elrejtve a Legutóbbiakból</string>
+    <string name="recents_mark_as_read">Megjelölés olvasottként</string>
+    <string name="recents_mark_all_as_read">Összes megjelölése olvasottként</string>
+    <string name="recents_marked_read_snackbar">Olvasottként megjelölve</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d munkamenet olvasottként megjelölve</item>
+        <item quantity="other">%1$d munkamenet olvasottként megjelölve</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nem sikerült olvasottként megjelölni</string>
     <string name="recents_undo">Visszavonás</string>
     <string name="recents_promo_title">Kezdőképernyő, csak a legfrissebbek</string>
     <string name="recents_promo_body">A Legutóbbiak az elmúlt 24 órát és mindent mutat, ami rád vár. A régebbi munkamenetek az Összes munkamenet közé kerülnek.</string>

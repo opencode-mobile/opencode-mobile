@@ -152,6 +152,13 @@ struct SessionListSession: Identifiable, Hashable {
             finishedAtEpochMs: finishedAtEpochMs
         )
     }
+
+    /// Whether Mark as read applies: finished and not yet seen, and not active (an active
+    /// session's swipe is blocked). Matches Android.
+    var canMarkAsRead: Bool {
+        let candidate = recentsCandidate
+        return candidate.isUnseen && candidate.activeReason == nil
+    }
 }
 
 /// Which of Home's lists a ``SessionList`` draws (#1217).
@@ -209,9 +216,14 @@ enum SessionListRecentsCopy {
     static let earlier: OpenCodeText = "recents.earlier"
     static let widenWindow: OpenCodeText = "recents.widen_window"
     static let changeWindow: OpenCodeText = "recents.change_window"
+    /// Hide from Recents: the session sheet's entry and the accessibility action.
     static let remove: OpenCodeText = "recents.remove"
+    /// Hide: the label a long swipe reveals.
+    static let hideSwipe: OpenCodeText = "recents.hide_swipe"
+    static let markAsRead: OpenCodeText = "recents.mark_as_read"
+    static let markAllAsRead: OpenCodeText = "recents.mark_all_as_read"
     static let removedLabel: OpenCodeText = "recents.removed_label"
-    /// All sessions' mark on a session removed from Recents, read as "Removed from Recents".
+    /// All sessions' mark on a session hidden from Recents, read as "Hidden from Recents".
     static let removedMark = OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: removedLabel)
 
     /// The short reason a Recent row's blocked swipe shows: the status that keeps it in Recents.
@@ -586,6 +598,8 @@ struct SessionList<EmptyContent: View>: View {
     let mode: SessionListMode
     /// Swipe left on a Recent row (Recents mode).
     let onRemoveFromRecents: ((SessionListSession) -> Void)?
+    /// Short swipe left on an unread finished Recent row (Recents mode); nil offers only Hide.
+    let onMarkAsRead: ((SessionListSession) -> Void)?
     /// The list applied a held reorder (Recents and All sessions): the Recents clock should move.
     let onRecentsReorderTick: (() -> Void)?
     /// The All sessions row at the end of Recent, and in its empty state (Recents mode).
@@ -643,6 +657,7 @@ struct SessionList<EmptyContent: View>: View {
         rowStyle: HomeSessionRowStyle? = nil,
         mode: SessionListMode = .timeLadder,
         onRemoveFromRecents: ((SessionListSession) -> Void)? = nil,
+        onMarkAsRead: ((SessionListSession) -> Void)? = nil,
         onRecentsReorderTick: (() -> Void)? = nil,
         onShowAllSessions: (() -> Void)? = nil,
         onChangeRecentWindow: (() -> Void)? = nil,
@@ -674,6 +689,7 @@ struct SessionList<EmptyContent: View>: View {
         self.rowStyle = rowStyle
         self.mode = mode
         self.onRemoveFromRecents = onRemoveFromRecents
+        self.onMarkAsRead = onMarkAsRead
         self.onRecentsReorderTick = onRecentsReorderTick
         self.onShowAllSessions = onShowAllSessions
         self.onChangeRecentWindow = onChangeRecentWindow
@@ -923,13 +939,20 @@ struct SessionList<EmptyContent: View>: View {
         ForEach(section.items, id: \.id) { session in
             sessionRow(session, showStatusDot: true, filterId: filterId, nearEnd: nearEnd)
                 .openCodeSwipeAction(
-                    SessionListRecentsCopy.remove,
+                    SessionListRecentsCopy.hideSwipe,
                     icon: .close,
                     // An active session stays in Recents: the swipe gives a little and names why.
                     blockedReason: session.recentsCandidate.activeReason.map(SessionListRecentsCopy.swipeBlockedReason),
+                    // An unread finished row: a short swipe marks it read, a long one hides it.
+                    shortAction: markAsReadSwipe(session),
                     action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
                 )
         }
+    }
+
+    private func markAsReadSwipe(_ session: SessionListSession) -> OpenCodeSwipeShortAction? {
+        guard mode.isRecents, let onMarkAsRead, session.canMarkAsRead else { return nil }
+        return OpenCodeSwipeShortAction(title: SessionListRecentsCopy.markAsRead, icon: .check) { onMarkAsRead(session) }
     }
 
     /// The All sessions row that ends Recent, empty or not. It reports where it ends, for the

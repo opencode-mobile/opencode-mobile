@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d session fjernet · Nye sessioner vises her</item>
         <item quantity="other">%1$d sessioner fjernet · Nye sessioner vises her</item>
     </plurals>
-    <string name="recents_remove">Fjern fra Seneste</string>
-    <string name="recents_removed_label">Fjernet fra Seneste</string>
+    <string name="recents_remove">Skjul fra Seneste</string>
+    <string name="recents_hide_swipe">Skjul</string>
+    <string name="recents_removed_label">Skjult fra Seneste</string>
     <string name="recents_show_in_recents">Vis i Seneste</string>
     <string name="recents_stays_running">Kører · bliver i Seneste</string>
     <string name="recents_stays_needs_input">Venter på input · bliver i Seneste</string>
-    <string name="recents_removed_snackbar">Fjernede “%1$s”</string>
+    <string name="recents_hidden_snackbar">Skjult fra Seneste</string>
+    <string name="recents_mark_as_read">Markér som læst</string>
+    <string name="recents_mark_all_as_read">Markér alle som læst</string>
+    <string name="recents_marked_read_snackbar">Markeret som læst</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d session markeret som læst</item>
+        <item quantity="other">%1$d sessioner markeret som læst</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Kunne ikke markere som læst</string>
     <string name="recents_undo">Fortryd</string>
     <string name="recents_promo_title">Startsiden, kun det seneste</string>
     <string name="recents_promo_body">Seneste viser de sidste 24 timer og alt, der venter på dig. Ældre sessioner flytter til Alle sessioner.</string>

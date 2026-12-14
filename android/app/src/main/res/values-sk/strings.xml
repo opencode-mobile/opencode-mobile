@@ -2005,12 +2005,23 @@
         <item quantity="many">Odstránenej %1$d relácie · Nové relácie sa zobrazia tu</item>
         <item quantity="other">Odstránených %1$d relácií · Nové relácie sa zobrazia tu</item>
     </plurals>
-    <string name="recents_remove">Odstrániť z Nedávnych</string>
-    <string name="recents_removed_label">Odstránené z Nedávnych</string>
+    <string name="recents_remove">Skryť z Nedávnych</string>
+    <string name="recents_hide_swipe">Skryť</string>
+    <string name="recents_removed_label">Skryté z Nedávnych</string>
     <string name="recents_show_in_recents">Zobraziť v Nedávnych</string>
     <string name="recents_stays_running">Beží · zostáva v Nedávnych</string>
     <string name="recents_stays_needs_input">Čaká na vstup · zostáva v Nedávnych</string>
-    <string name="recents_removed_snackbar">Odstránené: „%1$s“</string>
+    <string name="recents_hidden_snackbar">Skryté z Nedávnych</string>
+    <string name="recents_mark_as_read">Označiť ako prečítané</string>
+    <string name="recents_mark_all_as_read">Označiť všetko ako prečítané</string>
+    <string name="recents_marked_read_snackbar">Označené ako prečítané</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d relácia označená ako prečítaná</item>
+        <item quantity="few">%1$d relácie označené ako prečítané</item>
+        <item quantity="many">%1$d relácie označené ako prečítané</item>
+        <item quantity="other">%1$d relácií označených ako prečítané</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nepodarilo sa označiť ako prečítané</string>
     <string name="recents_undo">Späť</string>
     <string name="recents_promo_title">Domovská obrazovka len s tým nedávnym</string>
     <string name="recents_promo_body">„Nedávne“ ukazujú posledných 24 hodín a všetko, čo na vás čaká. Staršie relácie sa presunú do „Všetky relácie“.</string>

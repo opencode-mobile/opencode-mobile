@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
         <item quantity="other">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
     </plurals>
-    <string name="recents_remove">ފަހުގެއިން ނައްތާލާ</string>
-    <string name="recents_removed_label">ފަހުގެއިން ނައްތާލެވިފައި</string>
+    <string name="recents_remove">ފަހުގެއިން ފޮރުވާ</string>
+    <string name="recents_hide_swipe">ފޮރުވާ</string>
+    <string name="recents_removed_label">ފަހުގެއިން ފޮރުވިފައި</string>
     <string name="recents_show_in_recents">ފަހުގެ ގައި ދައްކާ</string>
     <string name="recents_stays_running">ދުވަމުންދޭ · ފަހުގެ ގައި ހުންނާނެ</string>
     <string name="recents_stays_needs_input">އިންޕުޓް ބޭނުންވޭ · ފަހުގެ ގައި ހުންނާނެ</string>
-    <string name="recents_removed_snackbar">“%1$s” ނައްތާލެވިއްޖެ</string>
+    <string name="recents_hidden_snackbar">ފަހުގެއިން ފޮރުވިއްޖެ</string>
+    <string name="recents_mark_as_read">ކިޔިކަމަށް ނިޝާން ޖަހާ</string>
+    <string name="recents_mark_all_as_read">ހުރިހާ އެއްޗެއް ކިޔިކަމަށް ނިޝާން ޖަހާ</string>
+    <string name="recents_marked_read_snackbar">ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">ސެޝަން %1$d ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</item>
+        <item quantity="other">ސެޝަން %1$d ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ކިޔިކަމަށް ނިޝާން ނުޖެހުނު</string>
     <string name="recents_undo">އަންޑޯ</string>
     <string name="recents_promo_title">ހޯމް، ހަމައެކަނި ފަހުގެ ތަކެތި</string>
     <string name="recents_promo_body">“ފަހުގެ” ގައި ފާއިތުވި 24 ގަޑިއިރާއި ތިބާއަށް އިންތިޒާރުކުރާ ހުރިހާ އެއްޗެއް ހުންނާނެ. އިތުރަށް ބާ ސެޝަންތައް “ހުރިހާ ސެޝަނެއް” އަށް ބަދަލުވާނެ.</string>

@@ -2005,12 +2005,23 @@
         <item quantity="many">Pašalinta %1$d sesijos · Naujos sesijos atsiras čia</item>
         <item quantity="other">Pašalinta %1$d sesijų · Naujos sesijos atsiras čia</item>
     </plurals>
-    <string name="recents_remove">Pašalinti iš „Naujausi“</string>
-    <string name="recents_removed_label">Pašalinta iš „Naujausi“</string>
+    <string name="recents_remove">Slėpti iš „Naujausi“</string>
+    <string name="recents_hide_swipe">Slėpti</string>
+    <string name="recents_removed_label">Paslėpta iš „Naujausi“</string>
     <string name="recents_show_in_recents">Rodyti sąraše „Naujausi“</string>
     <string name="recents_stays_running">Vykdoma · lieka sąraše „Naujausi“</string>
     <string name="recents_stays_needs_input">Laukia įvesties · lieka sąraše „Naujausi“</string>
-    <string name="recents_removed_snackbar">Pašalinta: „%1$s“</string>
+    <string name="recents_hidden_snackbar">Paslėpta iš „Naujausi“</string>
+    <string name="recents_mark_as_read">Pažymėti kaip perskaitytą</string>
+    <string name="recents_mark_all_as_read">Pažymėti visas kaip perskaitytas</string>
+    <string name="recents_marked_read_snackbar">Pažymėta kaip perskaityta</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesija pažymėta kaip perskaityta</item>
+        <item quantity="few">%1$d sesijos pažymėtos kaip perskaitytos</item>
+        <item quantity="many">%1$d sesijos pažymėta kaip perskaityta</item>
+        <item quantity="other">%1$d sesijų pažymėta kaip perskaitytos</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nepavyko pažymėti kaip perskaitytos</string>
     <string name="recents_undo">Anuliuoti</string>
     <string name="recents_promo_title">Pradžia – tik tai, kas naujausia</string>
     <string name="recents_promo_body">„Naujausi“ rodo paskutines 24 valandas ir viską, kas jūsų laukia. Senesnės sesijos perkeliamos į „Visos sesijos“.</string>

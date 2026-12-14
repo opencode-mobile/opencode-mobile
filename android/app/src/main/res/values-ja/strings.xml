@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d件を外しました · 新しい作業はここに表示されます</item>
     </plurals>
-    <string name="recents_remove">「最近」から外す</string>
-    <string name="recents_removed_label">「最近」から除外済み</string>
+    <string name="recents_remove">「最近」から非表示</string>
+    <string name="recents_hide_swipe">非表示</string>
+    <string name="recents_removed_label">「最近」から非表示</string>
     <string name="recents_show_in_recents">「最近」に表示</string>
     <string name="recents_stays_running">実行中 · 「最近」に残ります</string>
     <string name="recents_stays_needs_input">入力待ち · 「最近」に残ります</string>
-    <string name="recents_removed_snackbar">「%1$s」を外しました</string>
+    <string name="recents_hidden_snackbar">「最近」から非表示にしました</string>
+    <string name="recents_mark_as_read">既読にする</string>
+    <string name="recents_mark_all_as_read">すべて既読にする</string>
+    <string name="recents_marked_read_snackbar">既読にしました</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">%1$d 件のセッションを既読にしました</item>
+    </plurals>
+    <string name="recents_mark_read_failed">既読にできませんでした</string>
     <string name="recents_undo">元に戻す</string>
     <string name="recents_promo_title">ホームに最近のものだけを</string>
     <string name="recents_promo_body">「最近」には過去 24 時間のセッションと対応が必要なセッションが表示されます。それより前のセッションは「すべてのセッション」に移動します。</string>

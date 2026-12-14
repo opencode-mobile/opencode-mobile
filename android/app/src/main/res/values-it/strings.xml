@@ -1904,12 +1904,22 @@
         <item quantity="many">%1$d di sessioni rimosse · Le nuove sessioni appariranno qui</item>
         <item quantity="other">%1$d sessioni rimosse · Le nuove sessioni appariranno qui</item>
     </plurals>
-    <string name="recents_remove">Rimuovi da Recenti</string>
-    <string name="recents_removed_label">Rimossa da Recenti</string>
+    <string name="recents_remove">Nascondi da Recenti</string>
+    <string name="recents_hide_swipe">Nascondi</string>
+    <string name="recents_removed_label">Nascosta da Recenti</string>
     <string name="recents_show_in_recents">Mostra in Recenti</string>
     <string name="recents_stays_running">In esecuzione · resta in Recenti</string>
     <string name="recents_stays_needs_input">In attesa di risposta · resta in Recenti</string>
-    <string name="recents_removed_snackbar">«%1$s» rimossa</string>
+    <string name="recents_hidden_snackbar">Nascosta da Recenti</string>
+    <string name="recents_mark_as_read">Segna come letta</string>
+    <string name="recents_mark_all_as_read">Segna tutte come lette</string>
+    <string name="recents_marked_read_snackbar">Segnata come letta</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sessione segnata come letta</item>
+        <item quantity="many">%1$d sessioni segnate come lette</item>
+        <item quantity="other">%1$d sessioni segnate come lette</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Impossibile segnare come letta</string>
     <string name="recents_undo">Annulla</string>
     <string name="recents_promo_title">Home, solo ciò che è recente</string>
     <string name="recents_promo_body">Recenti mostra le ultime 24 ore e tutto ciò che ti aspetta. Le sessioni più vecchie passano in Tutte le sessioni.</string>

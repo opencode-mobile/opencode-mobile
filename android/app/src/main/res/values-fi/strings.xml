@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d istunto poistettu · Uudet istunnot näkyvät tässä</item>
         <item quantity="other">%1$d istuntoa poistettu · Uudet istunnot näkyvät tässä</item>
     </plurals>
-    <string name="recents_remove">Poista viimeaikaisista</string>
-    <string name="recents_removed_label">Poistettu viimeaikaisista</string>
+    <string name="recents_remove">Piilota viimeaikaisista</string>
+    <string name="recents_hide_swipe">Piilota</string>
+    <string name="recents_removed_label">Piilotettu viimeaikaisista</string>
     <string name="recents_show_in_recents">Näytä viimeaikaisissa</string>
     <string name="recents_stays_running">Käynnissä · pysyy viimeaikaisissa</string>
     <string name="recents_stays_needs_input">Odottaa syötettä · pysyy viimeaikaisissa</string>
-    <string name="recents_removed_snackbar">”%1$s” poistettu</string>
+    <string name="recents_hidden_snackbar">Piilotettu viimeaikaisista</string>
+    <string name="recents_mark_as_read">Merkitse luetuksi</string>
+    <string name="recents_mark_all_as_read">Merkitse kaikki luetuiksi</string>
+    <string name="recents_marked_read_snackbar">Merkitty luetuksi</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d istunto merkitty luetuksi</item>
+        <item quantity="other">%1$d istuntoa merkitty luetuiksi</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Luetuksi merkitseminen epäonnistui</string>
     <string name="recents_undo">Kumoa</string>
     <string name="recents_promo_title">Kotinäkymä, vain tuoreimmat</string>
     <string name="recents_promo_body">Viimeaikaiset näyttää viimeiset 24 tuntia ja kaiken, mikä odottaa sinua. Vanhemmat istunnot siirtyvät kohtaan Kaikki istunnot.</string>

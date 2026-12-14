@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d sesi dialih keluar · Sesi baharu akan muncul di sini</item>
     </plurals>
-    <string name="recents_remove">Alih keluar daripada Terbaharu</string>
-    <string name="recents_removed_label">Dialih keluar daripada Terbaharu</string>
+    <string name="recents_remove">Sembunyikan daripada Terbaharu</string>
+    <string name="recents_hide_swipe">Sembunyikan</string>
+    <string name="recents_removed_label">Disembunyikan daripada Terbaharu</string>
     <string name="recents_show_in_recents">Tunjukkan dalam Terbaharu</string>
     <string name="recents_stays_running">Sedang berjalan · kekal dalam Terbaharu</string>
     <string name="recents_stays_needs_input">Menunggu input · kekal dalam Terbaharu</string>
-    <string name="recents_removed_snackbar">“%1$s” dialih keluar</string>
+    <string name="recents_hidden_snackbar">Disembunyikan daripada Terbaharu</string>
+    <string name="recents_mark_as_read">Tandai sebagai dibaca</string>
+    <string name="recents_mark_all_as_read">Tandai semua sebagai dibaca</string>
+    <string name="recents_marked_read_snackbar">Ditandai sebagai dibaca</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">%1$d sesi ditandai sebagai dibaca</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Tidak dapat menandai sebagai dibaca</string>
     <string name="recents_undo">Undur</string>
     <string name="recents_promo_title">Laman Utama, hanya yang terbaharu</string>
     <string name="recents_promo_body">Terbaharu memaparkan 24 jam terakhir dan apa-apa yang menunggu anda. Sesi yang lebih lama berpindah ke Semua sesi.</string>

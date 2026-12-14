@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d مورد برداشته شد · کارهای تازه اینجا نمایش داده می‌شوند</item>
         <item quantity="other">%1$d مورد برداشته شد · کارهای تازه اینجا نمایش داده می‌شوند</item>
     </plurals>
-    <string name="recents_remove">برداشتن از «اخیر»</string>
-    <string name="recents_removed_label">برداشته‌شده از «اخیر»</string>
+    <string name="recents_remove">پنهان کردن از «اخیر»</string>
+    <string name="recents_hide_swipe">پنهان کردن</string>
+    <string name="recents_removed_label">پنهان‌شده از «اخیر»</string>
     <string name="recents_show_in_recents">نمایش در «اخیر»</string>
     <string name="recents_stays_running">در حال اجرا · در «اخیر» می‌ماند</string>
     <string name="recents_stays_needs_input">نیازمند ورودی · در «اخیر» می‌ماند</string>
-    <string name="recents_removed_snackbar">«%1$s» برداشته شد</string>
+    <string name="recents_hidden_snackbar">از «اخیر» پنهان شد</string>
+    <string name="recents_mark_as_read">علامت‌گذاری به‌عنوان خوانده‌شده</string>
+    <string name="recents_mark_all_as_read">علامت‌گذاری همه به‌عنوان خوانده‌شده</string>
+    <string name="recents_marked_read_snackbar">به‌عنوان خوانده‌شده علامت خورد</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d جلسه به‌عنوان خوانده‌شده علامت خورد</item>
+        <item quantity="other">%1$d جلسه به‌عنوان خوانده‌شده علامت خورد</item>
+    </plurals>
+    <string name="recents_mark_read_failed">علامت‌گذاری به‌عنوان خوانده‌شده انجام نشد</string>
     <string name="recents_undo">واگرد</string>
     <string name="recents_promo_title">خانه، فقط موارد اخیر</string>
     <string name="recents_promo_body">«اخیر» ۲۴ ساعت گذشته و هر چیزی را که منتظر شماست نگه می‌دارد. جلسات قدیمی‌تر به «همه‌ی جلسات» منتقل می‌شوند.</string>

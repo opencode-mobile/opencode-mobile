@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d ہٹایا گیا · نیا کام یہاں نظر آئے گا</item>
         <item quantity="other">%1$d ہٹائے گئے · نیا کام یہاں نظر آئے گا</item>
     </plurals>
-    <string name="recents_remove">حالیہ سے ہٹائیں</string>
-    <string name="recents_removed_label">حالیہ سے ہٹایا گیا</string>
+    <string name="recents_remove">حالیہ سے چھپائیں</string>
+    <string name="recents_hide_swipe">چھپائیں</string>
+    <string name="recents_removed_label">حالیہ سے چھپایا گیا</string>
     <string name="recents_show_in_recents">حالیہ میں دکھائیں</string>
     <string name="recents_stays_running">جاری · حالیہ میں رہے گا</string>
     <string name="recents_stays_needs_input">ان پٹ درکار ہے · حالیہ میں رہے گا</string>
-    <string name="recents_removed_snackbar">“%1$s” ہٹا دیا گیا</string>
+    <string name="recents_hidden_snackbar">حالیہ سے چھپا دیا گیا</string>
+    <string name="recents_mark_as_read">پڑھا ہوا نشان زد کریں</string>
+    <string name="recents_mark_all_as_read">سب کو پڑھا ہوا نشان زد کریں</string>
+    <string name="recents_marked_read_snackbar">پڑھا ہوا نشان زد کر دیا گیا</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d سیشن پڑھا ہوا نشان زد کیا گیا</item>
+        <item quantity="other">%1$d سیشنز پڑھے ہوئے نشان زد کیے گئے</item>
+    </plurals>
+    <string name="recents_mark_read_failed">پڑھا ہوا نشان زد نہیں ہو سکا</string>
     <string name="recents_undo">کالعدم کریں</string>
     <string name="recents_promo_title">ہوم، صرف حالیہ</string>
     <string name="recents_promo_body">«حالیہ» میں پچھلے 24 گھنٹے اور ہر وہ چیز رہتی ہے جو آپ کی منتظر ہو۔ پرانے سیشنز «تمام سیشنز» میں چلے جاتے ہیں۔</string>

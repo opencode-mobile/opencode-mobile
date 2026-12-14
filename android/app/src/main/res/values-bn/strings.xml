@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
         <item quantity="other">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
     </plurals>
-    <string name="recents_remove">সাম্প্রতিক থেকে সরান</string>
-    <string name="recents_removed_label">সাম্প্রতিক থেকে সরানো হয়েছে</string>
+    <string name="recents_remove">সাম্প্রতিক থেকে লুকান</string>
+    <string name="recents_hide_swipe">লুকান</string>
+    <string name="recents_removed_label">সাম্প্রতিক থেকে লুকানো হয়েছে</string>
     <string name="recents_show_in_recents">সাম্প্রতিকে দেখান</string>
     <string name="recents_stays_running">চলছে · সাম্প্রতিকে থাকবে</string>
     <string name="recents_stays_needs_input">ইনপুট প্রয়োজন · সাম্প্রতিকে থাকবে</string>
-    <string name="recents_removed_snackbar">“%1$s” সরানো হয়েছে</string>
+    <string name="recents_hidden_snackbar">সাম্প্রতিক থেকে লুকানো হয়েছে</string>
+    <string name="recents_mark_as_read">পঠিত হিসেবে চিহ্নিত করুন</string>
+    <string name="recents_mark_all_as_read">সবগুলো পঠিত হিসেবে চিহ্নিত করুন</string>
+    <string name="recents_marked_read_snackbar">পঠিত হিসেবে চিহ্নিত হয়েছে</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$dটি সেশন পঠিত হিসেবে চিহ্নিত হয়েছে</item>
+        <item quantity="other">%1$dটি সেশন পঠিত হিসেবে চিহ্নিত হয়েছে</item>
+    </plurals>
+    <string name="recents_mark_read_failed">পঠিত হিসেবে চিহ্নিত করা যায়নি</string>
     <string name="recents_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="recents_promo_title">হোম, শুধু সাম্প্রতিকগুলো</string>
     <string name="recents_promo_body">“সাম্প্রতিক” গত 24 ঘণ্টা আর আপনার অপেক্ষায় থাকা সবকিছু রাখে। পুরোনো সেশন “সব সেশন”-এ চলে যায়।</string>

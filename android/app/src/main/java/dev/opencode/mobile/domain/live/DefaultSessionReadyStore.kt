@@ -135,6 +135,50 @@ class DefaultSessionReadyStore
             }
         }
 
+        override fun markRead(sessionIds: Collection<String>): SessionReadyMarks {
+            synchronized(lock) {
+                val records =
+                    sessionIds.distinct().mapNotNull { sessionId ->
+                        val record = ready.remove(sessionId) ?: return@mapNotNull null
+                        SessionReadyMarks.Record(sessionId, record.directory, record.readyAtEpochMs)
+                    }
+                if (records.isNotEmpty()) {
+                    persistStateLocked()
+                    records.map { it.directory }.toSet().forEach { publishReadyLocked(it) }
+                }
+                logI("ready marked read requested=${sessionIds.size} cleared=${records.size}")
+                return SessionReadyMarks(profileId = currentProfileId, records = records)
+            }
+        }
+
+        override fun restoreRead(marks: SessionReadyMarks): Int {
+            synchronized(lock) {
+                if (marks.records.isEmpty()) return 0
+                if (marks.profileId != currentProfileId) {
+                    logI("ready restore skipped count=${marks.records.size} reason=other-profile")
+                    return 0
+                }
+                val now = clock.nowEpochMs()
+                val restored =
+                    marks.records.filter { mark ->
+                        // Opened since, watching a new run, or expired: the read stands.
+                        mark.sessionId != focusedSessionId &&
+                            mark.sessionId !in ready &&
+                            mark.sessionId !in watched &&
+                            now - mark.readyAtEpochMs < READY_TTL_MS
+                    }
+                restored.forEach { mark ->
+                    ready[mark.sessionId] = ReadyRecord(directory = mark.directory, readyAtEpochMs = mark.readyAtEpochMs)
+                }
+                if (restored.isNotEmpty()) {
+                    persistStateLocked()
+                    restored.map { it.directory }.toSet().forEach { publishReadyLocked(it) }
+                }
+                logI("ready restored requested=${marks.records.size} restored=${restored.size}")
+                return restored.size
+            }
+        }
+
         private fun armLeaveWhileBusyLocked() {
             val priorId = focusedSessionId ?: return
             val priorDirectory = focusedDirectory ?: return

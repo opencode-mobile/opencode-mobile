@@ -192,6 +192,73 @@ class SessionReadyStoreTest {
         }
 
     @Test
+    fun markRead_clearsReadyWithoutFocus_andRestoreReadBringsItBack() =
+        runTest(testDispatcher) {
+            val statusStore = FakeReadyStatusStore()
+            val store = createStore(statusStore)
+            val emissions = mutableListOf<Set<String>>()
+            val job = launch { store.observeReadyIds("/repo").collect { emissions.add(it) } }
+            advanceUntilIdle()
+            store.notifyPromptSent("ses-1", "/repo")
+            statusStore.emit("/repo", runningSnapshot())
+            advanceUntilIdle()
+            statusStore.emit("/repo", idleSnapshot())
+            advanceUntilIdle()
+            assertEquals(setOf("ses-1"), emissions.last())
+
+            val marks = store.markRead(listOf("ses-1", "ses-never-ready"))
+            advanceUntilIdle()
+            assertEquals(listOf("ses-1"), marks.sessionIds)
+            assertTrue(emissions.last().isEmpty())
+
+            assertEquals(1, store.restoreRead(marks))
+            advanceUntilIdle()
+            job.cancel()
+            assertEquals(setOf("ses-1"), emissions.last())
+        }
+
+    @Test
+    fun restoreRead_leavesASessionOpenedSinceRead() =
+        runTest(testDispatcher) {
+            val statusStore = FakeReadyStatusStore()
+            val store = createStore(statusStore)
+            val job = launch { store.observeReadyIds("/repo").collect { } }
+            advanceUntilIdle()
+            store.notifyPromptSent("ses-1", "/repo")
+            statusStore.emit("/repo", runningSnapshot())
+            advanceUntilIdle()
+            statusStore.emit("/repo", idleSnapshot())
+            advanceUntilIdle()
+
+            val marks = store.markRead(listOf("ses-1"))
+            store.setFocusedSession("ses-1", "/repo")
+
+            assertEquals(0, store.restoreRead(marks))
+            job.cancel()
+        }
+
+    @Test
+    fun restoreRead_skipsAnotherProfile() =
+        runTest(testDispatcher) {
+            val statusStore = FakeReadyStatusStore()
+            val store = createStore(statusStore)
+            store.bindProfile("profile-a")
+            val job = launch { store.observeReadyIds("/repo").collect { } }
+            advanceUntilIdle()
+            store.notifyPromptSent("ses-1", "/repo")
+            statusStore.emit("/repo", runningSnapshot())
+            advanceUntilIdle()
+            statusStore.emit("/repo", idleSnapshot())
+            advanceUntilIdle()
+
+            val marks = store.markRead(listOf("ses-1"))
+            store.bindProfile("profile-b")
+
+            assertEquals(0, store.restoreRead(marks))
+            job.cancel()
+        }
+
+    @Test
     fun setFocusedSession_clearsReady() =
         runTest(testDispatcher) {
             val statusStore = FakeReadyStatusStore()

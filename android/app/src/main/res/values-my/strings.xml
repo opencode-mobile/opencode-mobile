@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">ဆက်ရှင် %1$d ခု ဖယ်ရှားပြီး · ဆက်ရှင်အသစ်များ ဤနေရာတွင် ပေါ်လာမည်</item>
     </plurals>
-    <string name="recents_remove">မကြာသေးမီမှ ဖယ်ရှားရန်</string>
-    <string name="recents_removed_label">မကြာသေးမီမှ ဖယ်ရှားထားသည်</string>
+    <string name="recents_remove">မကြာသေးမီမှ ဖျောက်ရန်</string>
+    <string name="recents_hide_swipe">ဖျောက်ရန်</string>
+    <string name="recents_removed_label">မကြာသေးမီမှ ဖျောက်ထားသည်</string>
     <string name="recents_show_in_recents">မကြာသေးမီတွင် ပြရန်</string>
     <string name="recents_stays_running">လုပ်ဆောင်နေသည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
     <string name="recents_stays_needs_input">ထည့်သွင်းမှု လိုအပ်သည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
-    <string name="recents_removed_snackbar">“%1$s” ကို ဖယ်ရှားလိုက်သည်</string>
+    <string name="recents_hidden_snackbar">မကြာသေးမီမှ ဖျောက်ထားသည်</string>
+    <string name="recents_mark_as_read">ဖတ်ပြီးအဖြစ် မှတ်ရန်</string>
+    <string name="recents_mark_all_as_read">အားလုံးကို ဖတ်ပြီးအဖြစ် မှတ်ရန်</string>
+    <string name="recents_marked_read_snackbar">ဖတ်ပြီးအဖြစ် မှတ်ပြီးပါပြီ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">ဆက်ရှင် %1$d ခုကို ဖတ်ပြီးအဖြစ် မှတ်ပြီးပါပြီ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ဖတ်ပြီးအဖြစ် မှတ်၍မရပါ</string>
     <string name="recents_undo">ပြန်ရုပ်သိမ်းရန်</string>
     <string name="recents_promo_title">ပင်မစာမျက်နှာ၊ မကြာသေးမီ အရာများသာ</string>
     <string name="recents_promo_body">“မကြာသေးမီ” တွင် နောက်ဆုံး 24 နာရီနှင့် သင့်ကို စောင့်နေသည့် အရာအားလုံး ပါဝင်သည်။ ပိုဟောင်းသော ဆက်ရှင်များသည် “ဆက်ရှင်အားလုံး” သို့ ရွှေ့သွားသည်။</string>

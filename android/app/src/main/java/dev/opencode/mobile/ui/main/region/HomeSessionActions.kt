@@ -51,6 +51,7 @@ class HomeSessionActions(
         canArchive: Boolean,
         recentsAction: HomeRecentsSheetAction? = null,
         recentsRemovalBlocked: RecentsActiveReason? = null,
+        canMarkRead: Boolean = false,
     ) {
         forkCheckJob?.cancel()
         forkCheckJob = null
@@ -67,8 +68,17 @@ class HomeSessionActions(
                 canArchive = canArchive,
                 recentsAction = recentsAction,
                 recentsRemovalBlocked = recentsRemovalBlocked,
+                canMarkRead = canMarkRead,
             ),
         )
+    }
+
+    /** The sheet's Mark as read was chosen: the sheet closes and the screen model marks it read. */
+    fun takeMarkReadTarget(): HomeSessionActionTarget? {
+        val target = _state.value.target ?: return null
+        if (!_state.value.canMarkRead) return null
+        clear()
+        return target
     }
 
     /** The sheet's Recents entry was chosen: the sheet closes and the screen model acts on it. */

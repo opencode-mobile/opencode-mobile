@@ -71,6 +71,34 @@ class OpenCodeSwipeToRemoveTest {
     }
 
     @Test
+    fun stage_withoutAShortAction_armsRemovingAtTheThreshold() {
+        val threshold = 96f
+        assertEquals(SwipeStage.Idle, swipeStage(-95f, threshold, fullAt = null))
+        assertEquals(SwipeStage.Remove, swipeStage(-96f, threshold, fullAt = null))
+        assertEquals(SwipeStage.Remove, swipeStage(-400f, threshold, fullAt = null))
+    }
+
+    @Test
+    fun stage_withAShortAction_armsItFirstThenRemovingPastHalfTheRow() {
+        val threshold = 96f
+        val fullAt = swipeFullAt(rowWidth = 400f, threshold = threshold, minSpan = 48f)
+        assertEquals(200f, fullAt)
+        assertEquals(SwipeStage.Idle, swipeStage(-60f, threshold, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-96f, threshold, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-199f, threshold, fullAt))
+        assertEquals(SwipeStage.Remove, swipeStage(-200f, threshold, fullAt))
+        // Pulling back under the threshold cancels.
+        assertEquals(SwipeStage.Idle, swipeStage(-95f, threshold, fullAt))
+    }
+
+    @Test
+    fun fullAt_keepsRoomForTheShortActionOnANarrowRow() {
+        assertEquals(144f, swipeFullAt(rowWidth = 200f, threshold = 96f, minSpan = 48f))
+        // Before the row is measured.
+        assertEquals(144f, swipeFullAt(rowWidth = 0f, threshold = 96f, minSpan = 48f))
+    }
+
+    @Test
     fun blockedReasonScale_shrinksOnlyALongWord_toAFloor() {
         assertEquals(1f, blockedReasonScale(widestWord = 120f, available = 180f), 0f)
         assertEquals(0.9f, blockedReasonScale(widestWord = 200f, available = 180f), 0.001f)

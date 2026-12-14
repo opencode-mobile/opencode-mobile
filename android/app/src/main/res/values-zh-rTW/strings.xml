@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">已移除 %1$d 個 · 新的工作階段會顯示在這裡</item>
     </plurals>
-    <string name="recents_remove">從「最近」中移除</string>
-    <string name="recents_removed_label">已從「最近」中移除</string>
+    <string name="recents_remove">從「最近」中隱藏</string>
+    <string name="recents_hide_swipe">隱藏</string>
+    <string name="recents_removed_label">已從「最近」中隱藏</string>
     <string name="recents_show_in_recents">在「最近」中顯示</string>
     <string name="recents_stays_running">執行中 · 保留在「最近」中</string>
     <string name="recents_stays_needs_input">需要輸入 · 保留在「最近」中</string>
-    <string name="recents_removed_snackbar">已移除「%1$s」</string>
+    <string name="recents_hidden_snackbar">已從「最近」中隱藏</string>
+    <string name="recents_mark_as_read">標示為已讀</string>
+    <string name="recents_mark_all_as_read">全部標示為已讀</string>
+    <string name="recents_marked_read_snackbar">已標示為已讀</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">已將 %1$d 個工作階段標示為已讀</item>
+    </plurals>
+    <string name="recents_mark_read_failed">無法標示為已讀</string>
     <string name="recents_undo">復原</string>
     <string name="recents_promo_title">主畫面，只看最近</string>
     <string name="recents_promo_body">「最近」會顯示過去 24 小時的工作階段，以及所有在等你處理的工作階段。較舊的工作階段會移到「所有工作階段」。</string>

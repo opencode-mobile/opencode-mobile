@@ -32,6 +32,7 @@ import dev.opencode.mobile.domain.live.InMemorySessionReadyPersistence
 import dev.opencode.mobile.domain.live.LiveStoreScope
 import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionReadyClock
+import dev.opencode.mobile.domain.live.SessionReadyMarks
 import dev.opencode.mobile.domain.live.SessionReadyStore
 import dev.opencode.mobile.domain.live.SessionStatusLiveStore
 import dev.opencode.mobile.domain.message.DisplayMessage
@@ -646,7 +647,7 @@ class MainScreenViewModelTest {
             viewModel.removeFromRecents("ses-1")
             assertEquals(setOf("ses-1"), viewModel.uiState.value.recents.removedIds)
             val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
-            assertEquals(UiText.resource(R.string.recents_removed_snackbar, "Fix login"), snackbar.text)
+            assertEquals(UiText.resource(R.string.recents_hidden_snackbar), snackbar.text)
             assertTrue(snackbar.action is HomeSnackbarAction.UndoRecentsRemoval)
 
             viewModel.onSnackbarAction(snackbar.id)
@@ -3413,6 +3414,107 @@ class MainScreenViewModelTest {
             assertTrue(byId.values.all { it.unreadOutcome == null })
         }
 
+    @Test
+    fun v2MarkAsRead_postsTheViewAndClearsUnreadWithoutUndo() =
+        runTest(testDispatcher) {
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAsRead("ses-done")
+            advanceUntilIdle()
+
+            assertEquals(listOf("ses-done" to 30L), repository.viewed)
+            assertEquals(SessionListStatus.Idle, homeSummaries(viewModel).getValue("ses-done").toSessionListStatus())
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_marked_read_snackbar), snackbar.text)
+            // The server keeps the newest view only: a read cannot go back.
+            assertNull(snackbar.action)
+
+            // A read session has nothing to mark.
+            viewModel.markAsRead("ses-read")
+            advanceUntilIdle()
+            assertEquals(listOf("ses-done" to 30L), repository.viewed)
+        }
+
+    @Test
+    fun v2MarkAllAsRead_marksEveryUnreadOutcomeInScope() =
+        runTest(testDispatcher) {
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAllAsRead(SessionListFilterTab.ALL_ID)
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-done", "ses-failed", "ses-stopped"), repository.viewed.map { it.first }.toSet())
+            assertTrue(homeSummaries(viewModel).values.all { it.unreadOutcome == null })
+            assertEquals(
+                UiText.plural(R.plurals.recents_marked_read_count_snackbar, 3),
+                requireNotNull(viewModel.uiState.value.snackbar).text,
+            )
+        }
+
+    @Test
+    fun v1MarkAsRead_clearsLocalReadyAndUndoBringsItBack() =
+        runTest(testDispatcher) {
+            val readyStore = MarkableReadyStore(setOf("ses-read"))
+            val repository = FakeSessionRepository(mutableMapOf("/repo" to readStateSessions()))
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V1),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    readyStoreOverride = readyStore,
+                    serverProtocol = ServerProtocol.V1,
+                )
+            advanceUntilIdle()
+            assertEquals(SessionListStatus.Ready, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+
+            viewModel.markAsRead("ses-read")
+            advanceUntilIdle()
+
+            // v1 servers have no read state: nothing goes over the network.
+            assertEquals(emptyList<Pair<String, Long>>(), repository.viewed)
+            assertEquals(SessionListStatus.Idle, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_marked_read_snackbar), snackbar.text)
+            assertTrue(snackbar.action is HomeSnackbarAction.UndoMarkRead)
+
+            viewModel.onSnackbarAction(snackbar.id)
+            advanceUntilIdle()
+            assertEquals(SessionListStatus.Ready, homeSummaries(viewModel).getValue("ses-read").toSessionListStatus())
+        }
+
+    @Test
+    fun hideFromRecents_keepsTheSessionUnread() =
+        runTest(testDispatcher) {
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.removeFromRecents("ses-done")
+
+            assertEquals(setOf("ses-done"), viewModel.uiState.value.recents.removedIds)
+            assertEquals(SessionListStatus.Done, homeSummaries(viewModel).getValue("ses-done").toSessionListStatus())
+        }
+
     private fun homeSummaries(viewModel: MainScreenViewModel): Map<String, SessionSummary> =
         (viewModel.uiState.value.content as MainScreenUiState.Loaded)
             .sections
@@ -4127,6 +4229,16 @@ private class FakeSessionRepository(
     /** Directory and limit of each Home window request. */
     val windowLimits = mutableListOf<Pair<String?, Int>>()
 
+    /** Session and idle watermark of each view post (v2 Mark as read). */
+    val viewed = mutableListOf<Pair<String, Long>>()
+
+    override suspend fun markSessionViewed(
+        sessionId: String,
+        idleAtEpochMs: Long,
+    ) {
+        viewed += sessionId to idleAtEpochMs
+    }
+
     /** Pages like a server: newest first, [limit] rows, more when the page is full. */
     override suspend fun listRootSessionsWindow(
         directory: String?,
@@ -4582,6 +4694,42 @@ private class FakeHomeStatusLiveStore(
     private val snapshots: MutableStateFlow<SessionActivitySnapshot>,
 ) : SessionStatusLiveStore {
     override fun observeActivity(directory: String): Flow<SessionActivitySnapshot> = snapshots
+
+    override fun clearCache() = Unit
+}
+
+/** Local Ready ids that Mark as read clears and its Undo puts back. */
+private class MarkableReadyStore(
+    initial: Set<String>,
+) : SessionReadyStore {
+    private val ids = MutableStateFlow(initial)
+
+    override fun observeReadyIds(directory: String): Flow<Set<String>> = ids
+
+    override fun markRead(sessionIds: Collection<String>): SessionReadyMarks {
+        val cleared = sessionIds.filter { it in ids.value }
+        ids.value = ids.value - cleared.toSet()
+        return SessionReadyMarks(profileId = "p", records = cleared.map { SessionReadyMarks.Record(it, "/repo", 1L) })
+    }
+
+    override fun restoreRead(marks: SessionReadyMarks): Int {
+        ids.value = ids.value + marks.sessionIds
+        return marks.records.size
+    }
+
+    override fun notifyPromptSent(
+        sessionId: String,
+        directory: String,
+    ) = Unit
+
+    override fun setFocusedSession(
+        sessionId: String?,
+        directory: String?,
+    ) = Unit
+
+    override fun releaseFocusedSession(sessionId: String) = Unit
+
+    override fun bindProfile(profileId: String?) = Unit
 
     override fun clearCache() = Unit
 }

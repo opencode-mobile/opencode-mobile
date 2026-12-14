@@ -15,6 +15,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.OpenCodeTheme
+import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -29,11 +30,19 @@ class OpenCodeSwipeToRemoveGestureTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var removed = 0
+    private var markedRead = 0
 
-    private fun setRow() {
+    /** A Recent row; [withShortAction] makes it an unread one, with Mark as read on a short swipe. */
+    private fun setRow(withShortAction: Boolean = false) {
         rule.setContent {
             OpenCodeTheme {
-                OpenCodeSwipeToRemove(label = "Remove from Recents", onRemove = { removed++ }) {
+                OpenCodeSwipeToRemove(
+                    label = "Hide",
+                    onRemove = { removed++ },
+                    shortAction =
+                        OpenCodeSwipeShortAction(label = "Mark as read", icon = OpenCodeIcons.Check, onAction = { markedRead++ })
+                            .takeIf { withShortAction },
+                ) {
                     Box(Modifier.fillMaxWidth().height(56.dp).testTag("row")) { Text("Session") }
                 }
             }
@@ -49,7 +58,8 @@ class OpenCodeSwipeToRemoveGestureTest {
         val px = with(rule.density) { dragDp.dp.toPx() }
         val backPx = with(rule.density) { backDp.dp.toPx() }
         rule.onNodeWithTag("row").performTouchInput {
-            down(center)
+            // From near the end edge, so a long drag stays on the row.
+            down(centerRight - Offset(with(rule.density) { 8.dp.toPx() }, 0f))
             val steps = 20
             repeat(steps) { moveBy(Offset(-px / steps, 0f)) }
             if (pauseMs > 0) {
@@ -107,5 +117,47 @@ class OpenCodeSwipeToRemoveGestureTest {
         rule.onNodeWithTag("row").performTouchInput { swipeLeft(durationMillis = 100) }
         rule.waitForIdle()
         assertEquals(1, removed)
+    }
+
+    @Test
+    fun shortActionRow_armedShortDrag_runsTheShortActionOnly() {
+        setRow(withShortAction = true)
+        drag(130f, pauseMs = 300)
+        assertEquals(1, markedRead)
+        assertEquals(0, removed)
+    }
+
+    @Test
+    fun shortActionRow_dragPastHalfTheRow_removesOnly() {
+        setRow(withShortAction = true)
+        val rowWidthPx =
+            rule
+                .onNodeWithTag("row")
+                .fetchSemanticsNode()
+                .size.width
+        val rowWidthDp = with(rule.density) { rowWidthPx.toDp().value }
+        drag(rowWidthDp * 0.75f, pauseMs = 300)
+        assertEquals(1, removed)
+        assertEquals(0, markedRead)
+    }
+
+    @Test
+    fun shortActionRow_pulledBackUnderTheThreshold_cancels() {
+        setRow(withShortAction = true)
+        drag(130f, backDp = 80f)
+        assertEquals(0, markedRead)
+        assertEquals(0, removed)
+    }
+
+    @Test
+    fun shortActionRow_shortFastFlick_runsNothing() {
+        setRow(withShortAction = true)
+        val px = with(rule.density) { 60.dp.toPx() }
+        rule.onNodeWithTag("row").performTouchInput {
+            swipe(start = centerRight - Offset(20f, 0f), end = centerRight - Offset(20f + px, 0f), durationMillis = 40)
+        }
+        rule.waitForIdle()
+        assertEquals(0, markedRead)
+        assertEquals(0, removed)
     }
 }

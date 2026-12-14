@@ -1803,12 +1803,21 @@
         <item quantity="one">%1$d ተወግዷል · አዲስ ሥራ እዚህ ይታያል</item>
         <item quantity="other">%1$d ተወግዷል · አዲስ ሥራ እዚህ ይታያል</item>
     </plurals>
-    <string name="recents_remove">ከ«የቅርብ ጊዜ» ያስወግዱ</string>
-    <string name="recents_removed_label">ከ«የቅርብ ጊዜ» ተወግዷል</string>
+    <string name="recents_remove">ከ«የቅርብ ጊዜ» ይደብቁ</string>
+    <string name="recents_hide_swipe">ይደብቁ</string>
+    <string name="recents_removed_label">ከ«የቅርብ ጊዜ» ተደብቋል</string>
     <string name="recents_show_in_recents">በ«የቅርብ ጊዜ» ውስጥ ያሳዩ</string>
     <string name="recents_stays_running">በሂደት ላይ · በ«የቅርብ ጊዜ» ውስጥ ይቆያል</string>
     <string name="recents_stays_needs_input">ግብዓት ይፈልጋል · በ«የቅርብ ጊዜ» ውስጥ ይቆያል</string>
-    <string name="recents_removed_snackbar">«%1$s» ተወግዷል</string>
+    <string name="recents_hidden_snackbar">ከ«የቅርብ ጊዜ» ተደብቋል</string>
+    <string name="recents_mark_as_read">እንደተነበበ ምልክት ያድርጉ</string>
+    <string name="recents_mark_all_as_read">ሁሉንም እንደተነበበ ምልክት ያድርጉ</string>
+    <string name="recents_marked_read_snackbar">እንደተነበበ ምልክት ተደርጓል</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d ክፍለ ጊዜ እንደተነበበ ምልክት ተደርጓል</item>
+        <item quantity="other">%1$d ክፍለ ጊዜዎች እንደተነበቡ ምልክት ተደርጓል</item>
+    </plurals>
+    <string name="recents_mark_read_failed">እንደተነበበ ምልክት ማድረግ አልተቻለም</string>
     <string name="recents_undo">ይቀልብሱ</string>
     <string name="recents_promo_title">መነሻ ገጽ፣ የቅርብ ጊዜው ብቻ</string>
     <string name="recents_promo_body">«የቅርብ ጊዜ» ያለፉትን 24 ሰዓታት እና እርስዎን የሚጠብቅ ማንኛውንም ነገር ይይዛል። የቆዩ ክፍለ ጊዜዎች ወደ «ሁሉም ክፍለ ጊዜዎች» ይዛወራሉ።</string>

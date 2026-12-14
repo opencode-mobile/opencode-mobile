@@ -102,6 +102,8 @@ import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.StartDecorator
+import dev.opencode.mobile.ui.components.canMarkAsRead
+import dev.opencode.mobile.ui.components.visibleForFilter
 import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.components.showsDock
 import dev.opencode.mobile.ui.components.staysInRecentsLabel
@@ -143,8 +145,10 @@ data class HomeSessionActionsCallbacks(
     val onChooseDelete: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDeleteConfirm: () -> Unit = {},
-    /** Remove from Recents or Show in Recents (#1217). */
+    /** Hide from Recents or Show in Recents (#1217). */
     val onChooseRecentsAction: () -> Unit = {},
+    /** Mark as read, on an unread finished session (Recents style). */
+    val onChooseMarkAsRead: () -> Unit = {},
 )
 
 @Composable
@@ -205,6 +209,8 @@ fun MainScreen(
         onSnackbarAction = viewModel::onSnackbarAction,
         recents = home.recents,
         onRemoveFromRecents = viewModel::removeFromRecents,
+        onMarkAsRead = viewModel::markAsRead,
+        onMarkAllAsRead = viewModel::markAllAsRead,
         onRecentsReorderTick = viewModel::onRecentsReorderTick,
         sessionActions = home.sessionActions,
         revealNewestToken = home.revealNewestToken,
@@ -391,6 +397,10 @@ internal fun MainScreen(
     homeStyle: HomeStyle = HomeDisplayPreferences.homeStyle,
     recents: HomeRecentsUiState = HomeRecentsUiState(clockEpochMs = System.currentTimeMillis()),
     onRemoveFromRecents: (String) -> Unit = {},
+    /** Short swipe on an unread finished Recent row. */
+    onMarkAsRead: (String) -> Unit = {},
+    /** Home menu's Mark all as read, with the selected scope id. */
+    onMarkAllAsRead: (scopeId: String) -> Unit = {},
     onRecentsReorderTick: () -> Unit = {},
 ) {
     val pendingOpenSession = (uiState as? MainScreenUiState.Loaded)?.pendingOpenSession
@@ -470,6 +480,21 @@ internal fun MainScreen(
     val loaded = uiState as? MainScreenUiState.Loaded
     val homeSessions = rememberHomeSessionRows(loaded, worktreesEnabled, recents)
     val chromeProjects = rememberHomeChromeProjects(loaded, homeSessions)
+    // Recents' Mark all as read: shown while the selected scope lists an unread finished session.
+    val unreadInScope =
+        remember(homeSessions, selectedFilterId, recentsStyle) {
+            recentsStyle && homeSessions.visibleForFilter(selectedFilterId).any { it.canMarkAsRead() }
+        }
+    val markAllAsReadEntry =
+        OpenCodeOverflowMenuEntry(
+            title = stringResource(R.string.recents_mark_all_as_read),
+            icon = OpenCodeIcons.Check,
+            testTag = HomeMenu.MARK_ALL_AS_READ_TEST_TAG,
+            onClick = {
+                homeMenuExpanded = false
+                onMarkAllAsRead(selectedFilterId)
+            },
+        ).takeIf { unreadInScope }
     val showTerminalAction =
         SessionListHomeChrome.terminalAction(chromeProjects) is SessionListHomeChrome.TerminalAction.OpenCatalog
     LaunchedEffect(loaded, worktreesEnabled) {
@@ -501,6 +526,7 @@ internal fun MainScreen(
                         onClick = openSearch,
                         testTag = SessionSearchTags.MENU_ENTRY,
                     ).takeIf { loaded != null },
+                    markAllAsReadEntry,
                     archivedMenuEntry,
                     OpenCodeOverflowMenuEntry(
                         title = stringResource(R.string.worktrees_title),
@@ -687,6 +713,7 @@ internal fun MainScreen(
                                             clockEpochMs = recents.clockEpochMs,
                                             onShowAllSessions = { onShowAllSessions(selectedFilterId) },
                                             onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
+                                            onMarkAsRead = { session -> onMarkAsRead(session.id) },
                                             onReorderTick = onRecentsReorderTick,
                                         )
                                     } else {
@@ -931,7 +958,14 @@ internal fun HomeSessionActions(
         title = stringResource(R.string.home_session_actions_title),
         onDismissRequest = callbacks.onDismissSheet,
     ) {
-        // Recents (#1217): the first entry, as on iOS.
+        // Recents (#1217): Mark as read, then the Recents entry, first as on iOS.
+        if (state.canMarkRead) {
+            OpenCodeBottomSheetEntry(
+                title = stringResource(R.string.recents_mark_as_read),
+                startDecorator = BottomSheetEntryDecorator.Icon(OpenCodeIcons.Check),
+                onClick = callbacks.onChooseMarkAsRead,
+            )
+        }
         state.recentsAction?.let { action ->
             val blocked = state.recentsRemovalBlocked.takeIf { action == HomeRecentsSheetAction.RemoveFromRecents }
             OpenCodeBottomSheetEntry(
@@ -1448,6 +1482,7 @@ internal fun MainScreenViewModel.homeSessionActionsCallbacks(): HomeSessionActio
         onConfirmDelete = ::confirmDelete,
         onDismissDeleteConfirm = ::dismissDeleteConfirm,
         onChooseRecentsAction = ::chooseRecentsAction,
+        onChooseMarkAsRead = ::chooseMarkAsRead,
     )
 
 /** Plain holder: the list reports its rows on every composition, and only key handling reads them. */

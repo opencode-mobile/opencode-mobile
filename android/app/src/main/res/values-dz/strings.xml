@@ -1702,12 +1702,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d བཏོན་ཡོད། · ལཱ་ཡུན་གསརཔ་ཚུ་ ནཱ་ལུ་སྟོན་འོང་།</item>
     </plurals>
-    <string name="recents_remove">ཉེ་ཆར་ནང་ལས་བཏོན།</string>
-    <string name="recents_removed_label">ཉེ་ཆར་ནང་ལས་བཏོན་ཡོད།</string>
+    <string name="recents_remove">ཉེ་ཆར་ནང་ལས་སྦ།</string>
+    <string name="recents_hide_swipe">སྦ།</string>
+    <string name="recents_removed_label">ཉེ་ཆར་ནང་ལས་སྦ་ཡོད།</string>
     <string name="recents_show_in_recents">ཉེ་ཆར་ནང་སྟོན།</string>
     <string name="recents_stays_running">གཡོག་བཀོལ་དོ། · ཉེ་ཆར་ནང་སྡོད།</string>
     <string name="recents_stays_needs_input">ཨིན་པུཊི་དགོཔ་ཨིན། · ཉེ་ཆར་ནང་སྡོད།</string>
-    <string name="recents_removed_snackbar">“%1$s” བཏོན་ཡོད།</string>
+    <string name="recents_hidden_snackbar">ཉེ་ཆར་ནང་ལས་སྦ་ཡི།</string>
+    <string name="recents_mark_as_read">ལྷག་ཚར་ཡོདཔ་སྦེ་རྟགས་བཀལ།</string>
+    <string name="recents_mark_all_as_read">ཆ་མཉམ་ལྷག་ཚར་ཡོདཔ་སྦེ་རྟགས་བཀལ།</string>
+    <string name="recents_marked_read_snackbar">ལྷག་ཚར་ཡོདཔ་སྦེ་རྟགས་བཀལ་ཡི།</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">ལཱ་ཡུན་ %1$d ལྷག་ཚར་ཡོདཔ་སྦེ་རྟགས་བཀལ་ཡི།</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ལྷག་ཚར་ཡོདཔ་སྦེ་རྟགས་བཀལ་མ་ཚུགས།</string>
     <string name="recents_undo">འབད་བཤོལ་འབད།</string>
     <string name="recents_promo_title">གདོང་ཤོག་ ཉེ་ཆར་གྱི་རྐྱངམ་ཅིག།</string>
     <string name="recents_promo_body">ཉེ་ཆར་ནང་ ཆུ་ཚོད་ 24 གི་ཧེ་མ་དང་ ཁྱོད་ལུ་བསྒུག་སྡོད་མི་ཆ་མཉམ་བཞགཔ་ཨིན། ལཱ་ཡུན་རྙིངམ་ཚུ་ ལཱ་ཡུན་ཆ་མཉམ་ནང་ སྤོཝ་ཨིན།</string>

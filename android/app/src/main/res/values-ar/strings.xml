@@ -2207,12 +2207,25 @@
         <item quantity="many">تمت إزالة %1$d جلسة · سيظهر العمل الجديد هنا</item>
         <item quantity="other">تمت إزالة %1$d جلسة · سيظهر العمل الجديد هنا</item>
     </plurals>
-    <string name="recents_remove">إزالة من الأخيرة</string>
-    <string name="recents_removed_label">أُزيلت من الأخيرة</string>
+    <string name="recents_remove">إخفاء من الأخيرة</string>
+    <string name="recents_hide_swipe">إخفاء</string>
+    <string name="recents_removed_label">مخفية من الأخيرة</string>
     <string name="recents_show_in_recents">عرض في الأخيرة</string>
     <string name="recents_stays_running">قيد التشغيل · تبقى في الأخيرة</string>
     <string name="recents_stays_needs_input">بانتظار إدخالك · تبقى في الأخيرة</string>
-    <string name="recents_removed_snackbar">أُزيلت «%1$s»</string>
+    <string name="recents_hidden_snackbar">أُخفيت من الأخيرة</string>
+    <string name="recents_mark_as_read">تعليم كمقروءة</string>
+    <string name="recents_mark_all_as_read">تعليم الكل كمقروء</string>
+    <string name="recents_marked_read_snackbar">عُلّمت كمقروءة</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="zero">عُلّمت %1$d جلسة كمقروءة</item>
+        <item quantity="one">عُلّمت %1$d جلسة كمقروءة</item>
+        <item quantity="two">عُلّمت جلستان كمقروءتين</item>
+        <item quantity="few">عُلّمت %1$d جلسات كمقروءة</item>
+        <item quantity="many">عُلّمت %1$d جلسة كمقروءة</item>
+        <item quantity="other">عُلّمت %1$d جلسة كمقروءة</item>
+    </plurals>
+    <string name="recents_mark_read_failed">تعذّر التعليم كمقروءة</string>
     <string name="recents_undo">تراجع</string>
     <string name="recents_promo_title">الرئيسية، الأحدث فقط</string>
     <string name="recents_promo_body">تعرض «الأخيرة» آخر 24 ساعة وكل ما ينتظرك. تنتقل الجلسات الأقدم إلى «كل الجلسات».</string>

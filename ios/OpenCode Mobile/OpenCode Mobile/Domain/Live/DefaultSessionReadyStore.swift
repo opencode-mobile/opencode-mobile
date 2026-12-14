@@ -156,6 +156,51 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         setFocusedSession(sessionID: nil, directory: nil)
     }
 
+    func markRead(sessionIDs: [String]) -> SessionReadyMarks {
+        var seen: Set<String> = []
+        var records: [SessionReadyMarks.Record] = []
+        for sessionID in sessionIDs where seen.insert(sessionID).inserted {
+            guard let record = ready.removeValue(forKey: sessionID) else { continue }
+            records.append(SessionReadyMarks.Record(sessionID: sessionID, directory: record.directory, readyAtEpochMs: record.readyAtEpochMs))
+        }
+        if !records.isEmpty {
+            persistState()
+            for directory in Set(records.map(\.directory)) {
+                publishReady(directory: directory)
+            }
+        }
+        DiagnosticLog.info(.session, "ready marked read requested=\(sessionIDs.count) cleared=\(records.count)")
+        return SessionReadyMarks(profileID: currentProfileID, records: records)
+    }
+
+    @discardableResult
+    func restoreRead(_ marks: SessionReadyMarks) -> Int {
+        guard !marks.records.isEmpty else { return 0 }
+        guard marks.profileID == currentProfileID else {
+            DiagnosticLog.info(.session, "ready restore skipped count=\(marks.records.count) reason=other-profile")
+            return 0
+        }
+        let now = clock.nowEpochMs()
+        // Opened since, watching a new run, or expired: the read stands.
+        let restored = marks.records.filter { mark in
+            mark.sessionID != focusedSessionID
+                && ready[mark.sessionID] == nil
+                && watched[mark.sessionID] == nil
+                && now - mark.readyAtEpochMs < Self.readyTTLMs
+        }
+        for mark in restored {
+            ready[mark.sessionID] = ReadyRecord(directory: mark.directory, readyAtEpochMs: mark.readyAtEpochMs)
+        }
+        if !restored.isEmpty {
+            persistState()
+            for directory in Set(restored.map(\.directory)) {
+                publishReady(directory: directory)
+            }
+        }
+        DiagnosticLog.info(.session, "ready restored requested=\(marks.records.count) restored=\(restored.count)")
+        return restored.count
+    }
+
     private func armLeaveWhileBusy() {
         guard let priorID = focusedSessionID, let priorDirectory = focusedDirectory else { return }
         let type = handles[priorDirectory]?.previousTypes[priorID] ?? nil

@@ -33,4 +33,26 @@ struct OpenCodeSwipeActionTests {
         #expect(cap < OpenCodeSwipeAction.threshold)
         #expect(last < OpenCodeSwipeAction.threshold)
     }
+
+    @Test func stageWithoutAShortActionArmsTheMainActionAtTheThreshold() {
+        #expect(OpenCodeSwipeAction.stage(offset: -95, threshold: 96, fullAt: nil) == .idle)
+        #expect(OpenCodeSwipeAction.stage(offset: -96, threshold: 96, fullAt: nil) == .main)
+        #expect(OpenCodeSwipeAction.stage(offset: -400, threshold: 96, fullAt: nil) == .main)
+    }
+
+    @Test func stageWithAShortActionArmsItFirstThenTheMainActionPastHalfTheRow() {
+        let fullAt = OpenCodeSwipeAction.fullAt(rowWidth: 400, threshold: 96, minSpan: 48)
+        #expect(fullAt == 200)
+        #expect(OpenCodeSwipeAction.stage(offset: -60, threshold: 96, fullAt: fullAt) == .idle)
+        #expect(OpenCodeSwipeAction.stage(offset: -96, threshold: 96, fullAt: fullAt) == .short)
+        #expect(OpenCodeSwipeAction.stage(offset: -199, threshold: 96, fullAt: fullAt) == .short)
+        #expect(OpenCodeSwipeAction.stage(offset: -200, threshold: 96, fullAt: fullAt) == .main)
+        // Pulling back under the threshold cancels.
+        #expect(OpenCodeSwipeAction.stage(offset: -95, threshold: 96, fullAt: fullAt) == .idle)
+    }
+
+    @Test func fullAtKeepsRoomForTheShortActionOnANarrowRow() {
+        #expect(OpenCodeSwipeAction.fullAt(rowWidth: 200, threshold: 96, minSpan: 48) == 144)
+        #expect(OpenCodeSwipeAction.fullAt(rowWidth: 0, threshold: 96, minSpan: 48) == 144)
+    }
 }

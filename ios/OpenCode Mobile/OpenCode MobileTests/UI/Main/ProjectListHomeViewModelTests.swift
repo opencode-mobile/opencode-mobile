@@ -3729,6 +3729,24 @@ private final class ControllableReadyStore: SessionReadyStore {
     func releaseFocusedSession(sessionID: String) {}
     func bindProfile(profileID: String?) {}
     func clearCache() {}
+
+    func markRead(sessionIDs: [String]) -> SessionReadyMarks {
+        var records: [SessionReadyMarks.Record] = []
+        for (directory, ids) in latest {
+            let cleared = ids.intersection(sessionIDs)
+            guard !cleared.isEmpty else { continue }
+            records += cleared.map { SessionReadyMarks.Record(sessionID: $0, directory: directory, readyAtEpochMs: 1) }
+            emit(directory: directory, ids: ids.subtracting(cleared))
+        }
+        return SessionReadyMarks(profileID: "p", records: records)
+    }
+
+    func restoreRead(_ marks: SessionReadyMarks) -> Int {
+        for record in marks.records {
+            emit(directory: record.directory, ids: (latest[record.directory] ?? []).union([record.sessionID]))
+        }
+        return marks.records.count
+    }
 }
 
 private extension ProjectLoadTiming {
@@ -4024,13 +4042,14 @@ struct ProjectListHomeRecentsTests {
         initialProfile: ConnectionProfile = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: ""),
         clock: RecentsTestClock? = nil,
         statusLive suppliedStatusLive: ControllableStatusLiveStore? = nil,
+        readyIDs: Set<String> = [],
         onManager: (ActiveConnectionManager) -> Void = { _ in }
     ) async -> ProjectListHomeViewModel {
         let sessionLive = ControllableSessionLiveStore()
         let statusLive = suppliedStatusLive ?? ControllableStatusLiveStore()
         let readyLive = ControllableReadyStore()
         sessionLive.emit(directory: "/repo", sessions: sessions)
-        readyLive.emit(directory: "/repo", ids: [])
+        readyLive.emit(directory: "/repo", ids: readyIDs)
         if suppliedStatusLive == nil {
             statusLive.emit(directory: "/repo", snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
         }
@@ -4165,7 +4184,7 @@ struct ProjectListHomeRecentsTests {
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
         #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
         let snackbar = try #require(viewModel.uiState.snackbar)
-        #expect(snackbar.text == "Removed \u{201C}Alpha\u{201D}")
+        #expect(snackbar.text == "Hidden from Recents")
         #expect(snackbar.actionLabel == "Undo")
 
         viewModel.onSnackbarAction(snackbar)
@@ -4174,6 +4193,60 @@ struct ProjectListHomeRecentsTests {
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
         viewModel.noteSessionOpened(sessionId: "ses-1")
         #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+    }
+
+    @Test func v1MarkAsReadClearsLocalReadyAndUndoBringsItBack() async throws {
+        let viewModel = await loadedModel(readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+
+        viewModel.markAsRead(sessionId: "ses-1")
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == false })
+        #expect(await waitUntil { viewModel.uiState.snackbar?.text == "Marked as read" })
+        let snackbar = try #require(viewModel.uiState.snackbar)
+        #expect(snackbar.actionLabel == "Undo")
+        // Marking read never hides the session.
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+
+        viewModel.onSnackbarAction(snackbar)
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+    }
+
+    @Test func markAsReadSkipsAReadSession() async {
+        let viewModel = await loadedModel()
+        // The skip is decided before any work starts.
+        viewModel.markAsRead(sessionId: "ses-1")
+        #expect(viewModel.uiState.snackbar == nil)
+    }
+
+    @Test func hideKeepsTheSessionUnread() async {
+        let viewModel = await loadedModel(readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
+        #expect(homeSession(viewModel, id: "ses-1")?.isReady == true)
+    }
+
+    @Test func sessionSheetOffersMarkAsReadForAnUnreadSessionInTheRecentsStyle() async {
+        let name = "ProjectListHomeRecentsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = HomeDisplayPreferences(defaults: defaults)
+        let viewModel = await loadedModel(preferences: preferences, readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(!viewModel.uiState.sessionActions.canMarkRead)
+        viewModel.dismissSessionActions()
+
+        preferences.setHomeStyle(.recents)
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.canMarkRead)
+        viewModel.chooseSessionMarkRead()
+        #expect(!viewModel.uiState.sessionActions.sheetVisible)
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == false })
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(!viewModel.uiState.sessionActions.canMarkRead)
     }
 
     @Test func sessionSheetOffersRemoveOrShowOnlyInTheRecentsStyle() async {
