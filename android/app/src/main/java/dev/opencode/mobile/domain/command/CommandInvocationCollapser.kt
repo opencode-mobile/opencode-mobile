@@ -82,7 +82,9 @@ object CommandInvocationCollapser {
         )
     }
 
-    class Catalog(commands: List<ServerCommand>) {
+    class Catalog(
+        commands: List<ServerCommand>,
+    ) {
         val commands = commands.toList()
         internal val names: Set<String> = this.commands.mapTo(mutableSetOf()) { it.name }
         internal val templates =
