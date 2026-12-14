@@ -46,11 +46,11 @@ enum SseFaultOracleDriver {
             protocol: serverProtocol,
             directories: directories.value
         )
-        let coordinator = DefaultSyncCoordinator(
+        let coordinator = ObservedSyncCoordinator(base: DefaultSyncCoordinator(
             connection: stream,
             worldSignals: world,
             eventStream: stream
-        )
+        ))
         let sync = MessageSync(
             listMessages: { _, _ in
                 restInFlight.mutate { $0 += 1 }
@@ -105,7 +105,22 @@ enum SseFaultOracleDriver {
                         catchUp.value = flag
                     }
                 })
-                _ = await waitUntil(timeoutMs: 1_000) { !transcript.value.isEmpty || !sync.recordedRestAttempts().isEmpty }
+                // The next step must find the open settled: the first load landed and the sync
+                // handled its Fresh, or the load is parked in a held REST call. A signal sent
+                // while the load is still committing would race it: a landing load clears the
+                // chrome a path loss or stop raised, and a path loss before the first frame shows
+                // none. The deadline only turns a hang into a failure.
+                let projection = ProjectionKey.transcript(directory: observedDirectory, sessionID: observedSession)
+                let settled = await waitUntil(timeoutMs: 30_000) {
+                    restHold.isHeld
+                        ? restInFlight.value > 0
+                        : coordinator.handledState(of: projection) == .fresh
+                }
+                if !settled {
+                    throw SseFaultOracleError.mismatch(
+                        "observe: the first load did not settle (handled \(String(describing: coordinator.handledState(of: projection))))"
+                    )
+                }
             case "unobserve":
                 coordinator.markFocused(nil)
                 observeTasks.forEach { $0.cancel() }
