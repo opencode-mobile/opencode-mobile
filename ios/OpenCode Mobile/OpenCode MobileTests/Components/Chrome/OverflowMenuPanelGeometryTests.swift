@@ -87,7 +87,8 @@ struct OverflowMenuPanelGeometryTests {
             bottomInset: 21
         )
 
-        #expect(maxHeight == 402 - 21 - 8 - (60 + 8))
+        let safeBottom: CGFloat = 402 - 21
+        #expect(anchor.maxY + 8 + maxHeight == safeBottom - 8)
     }
 
     @Test func aboveMenuTakesTheRoomierSideOfItsAnchor() {
@@ -101,7 +102,8 @@ struct OverflowMenuPanelGeometryTests {
             bottomInset: 34
         )
 
-        #expect(maxHeight == 700 - 8 - 62 - 8)
+        let safeTop: CGFloat = 62
+        #expect(lowAnchor.minY - 8 - maxHeight == safeTop + 8)
     }
 
     @Test func veryShortWindowStillShowsOneRow() {
