@@ -8,6 +8,16 @@ struct OpenCodeSegmentedControlOption<ID: Hashable>: Identifiable {
     let id: ID
     let title: OpenCodeText
     var accessibilityIdentifier: String?
+    var count: Int?
+    var unseen = false
+
+    var accessibilityLabel: String {
+        [
+            title.resolved,
+            count.map(String.init),
+            unseen ? String(localized: "component.filter_tabs.unseen", defaultValue: "new") : nil,
+        ].compactMap { $0 }.joined(separator: ", ")
+    }
 }
 
 /// A short, exclusive choice drawn as equal-width segments in one track, such as the
@@ -27,10 +37,11 @@ struct OpenCodeSegmentedControl<ID: Hashable>: View {
                 segment(option)
             }
         }
+        .openCodeFocusGroup(.horizontal)
         .padding(segmentedControlInset)
         .frame(height: segmentedControlHeight)
         .background(
-            OpenCodeColors.surfaceRaisedBase,
+            OpenCodeColors.textStrong.opacity(0.08),
             in: RoundedRectangle(cornerRadius: segmentedControlCornerRadius, style: .continuous)
         )
         .animation(.easeOut(duration: 0.18), value: selection)
@@ -44,26 +55,41 @@ struct OpenCodeSegmentedControl<ID: Hashable>: View {
             guard isEnabled, !selected else { return }
             onSelect(option.id)
         } label: {
-            Text(openCode: option.title)
-                .font(OpenCodeTypography.button)
-                .foregroundStyle(selected ? OpenCodeColors.textStrong : OpenCodeColors.textBase)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    if selected {
-                        RoundedRectangle(
-                            cornerRadius: segmentedControlCornerRadius - segmentedControlInset,
-                            style: .continuous
-                        )
-                        .fill(OpenCodeColors.backgroundBase)
-                        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
-                        .matchedGeometryEffect(id: "selection", in: selectionNamespace)
-                    }
+            HStack(spacing: 6) {
+                Text(openCode: option.title)
+                    .foregroundStyle(selected ? OpenCodeColors.textStrong : OpenCodeColors.textBase)
+                    .minimumScaleFactor(0.8)
+                if let count = option.count {
+                    Text(verbatim: String(count))
+                        .monospacedDigit()
+                        .foregroundStyle(OpenCodeColors.textWeak)
+                        .fixedSize()
                 }
-                .contentShape(Rectangle())
+                if option.unseen {
+                    Circle()
+                        .fill(OpenCodeColors.interactive)
+                        .frame(width: 6, height: 6)
+                }
+            }
+            .font(OpenCodeTypography.button)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                if selected {
+                    RoundedRectangle(
+                        cornerRadius: segmentedControlCornerRadius - segmentedControlInset,
+                        style: .continuous
+                    )
+                    .fill(OpenCodeColors.backgroundBase)
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                    .matchedGeometryEffect(id: "selection", in: selectionNamespace)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(option.accessibilityLabel)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(option.accessibilityIdentifier ?? "")
         .openCodeKeyboardFocusable(

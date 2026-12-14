@@ -23,6 +23,8 @@ import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 @Composable
 fun SegmentedControlGalleryScreen(modifier: Modifier = Modifier) {
     var mode by rememberSaveable { mutableStateOf(AppearanceMode.System) }
+    var showingDone by rememberSaveable { mutableStateOf(false) }
+    var unseen by rememberSaveable { mutableStateOf(true) }
     val options =
         listOf(
             OpenCodeSegmentedControlOption(AppearanceMode.System, stringResource(R.string.appearance_mode_system)),
@@ -45,6 +47,18 @@ fun SegmentedControlGalleryScreen(modifier: Modifier = Modifier) {
                 ),
             style = MaterialTheme.typography.bodySmall,
             color = openCodeColor("text-weak"),
+        )
+        OpenCodeSegmentedControl(
+            options =
+                listOf(
+                    OpenCodeSegmentedControlOption(false, "Running", count = 2),
+                    OpenCodeSegmentedControlOption(true, "Done", count = 12, unseen = unseen),
+                ),
+            selection = showingDone,
+            onSelect = {
+                showingDone = it
+                unseen = false
+            },
         )
         Text(
             text = "Disabled",

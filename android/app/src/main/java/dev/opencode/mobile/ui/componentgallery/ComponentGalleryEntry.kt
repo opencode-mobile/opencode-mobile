@@ -60,7 +60,6 @@ enum class ComponentGalleryEntryId {
     FeatureItem,
     ReorderableList,
     ChoiceBadge,
-    FilterTabs,
     SegmentedControl,
     TextSizeSlider,
     MenuChip,
@@ -231,12 +230,6 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.ChoiceBadge,
             title = "Choice Badge",
             description = "Selectable pill for compact single-choice controls.",
-            category = ComponentGalleryCategory.Controls,
-        ),
-        ComponentGalleryEntry(
-            id = ComponentGalleryEntryId.FilterTabs,
-            title = "Filter Tabs",
-            description = "Horizontal single-select filters with optional count badges.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(

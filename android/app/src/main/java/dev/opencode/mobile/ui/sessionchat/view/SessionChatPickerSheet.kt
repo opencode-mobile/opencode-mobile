@@ -45,13 +45,12 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeSwipeToReveal
 import dev.opencode.mobile.ui.components.OpenCodeSwipeToRevealContainer
 import dev.opencode.mobile.ui.components.OpenCodeTextInput
@@ -281,23 +280,20 @@ internal fun SessionChatPickerSheet(
         keyboard = if (showsModelFilter) OpenCodeBottomSheetKeyboard.Keep else OpenCodeBottomSheetKeyboard.Dismiss,
         pinnedTop = {
             if (showsTabs) {
-                OpenCodeFilterTabs(
-                    tabs =
+                OpenCodeSegmentedControl(
+                    options =
                         listOf(
-                            OpenCodeFilterTab(
-                                id = ModelPickerTab.Favorites.name,
+                            OpenCodeSegmentedControlOption(
+                                id = ModelPickerTab.Favorites,
                                 title = stringResource(R.string.session_chat_model_picker_tab_favorites),
                             ),
-                            OpenCodeFilterTab(
-                                id = ModelPickerTab.Providers.name,
+                            OpenCodeSegmentedControlOption(
+                                id = ModelPickerTab.Providers,
                                 title = stringResource(R.string.session_chat_model_picker_tab_providers),
                             ),
                         ),
-                    selectedTabId = modelLocation.tab.name,
-                    onTabSelected = { id ->
-                        onModelLocationChange(ModelPickerLocation(tab = ModelPickerTab.valueOf(id)))
-                    },
-                    style = OpenCodeFilterTabsStyle.Segmented,
+                    selection = modelLocation.tab,
+                    onSelect = { onModelLocationChange(ModelPickerLocation(tab = it)) },
                     // Free-form pinned content takes the sheet's content inset (narrow phones put
                     // the track against the card edge otherwise).
                     modifier =
