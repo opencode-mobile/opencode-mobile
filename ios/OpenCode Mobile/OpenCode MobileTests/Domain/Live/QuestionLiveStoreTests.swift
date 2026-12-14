@@ -27,13 +27,11 @@ struct QuestionLiveStoreTests {
 
         _ = try await collector.awaitEmission { $0.isEmpty }
 
-        let started = ContinuousClock.now
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
         _ = try await collector.awaitEmission { $0.map(\.id) == ["que-1"] }
-        // Measured to the refetch starting, not to the emission reaching the test: a busy
-        // parallel run delays the hop back to the main actor, not a debounce.
-        let refetchStarted = try #require(repository.fetchStartTimes.dropFirst().first)
-        #expect(started.duration(to: refetchStarted) < .milliseconds(LiveStoreRefreshPolicy.statusDebounceMs))
+        // Each event refetches at once: a debounce would merge the two events below into one
+        // fetch, which the fetch count catches. Wall-clock latency is not asserted: on a busy
+        // parallel run, scheduling alone took longer than the debounce window.
 
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
         eventStream.emit(OpencodeEvent(type: "question.asked", sessionID: "ses-1"))
@@ -224,14 +222,6 @@ private final class QuestionLiveStoreFakeSessionRepository: SessionRepository, @
     private let lock = NSLock()
     private var index = 0
     private var _questionFetchCount = 0
-    private var _fetchStartTimes: [ContinuousClock.Instant] = []
-
-    /// When each fetch started, in order.
-    var fetchStartTimes: [ContinuousClock.Instant] {
-        lock.lock()
-        defer { lock.unlock() }
-        return _fetchStartTimes
-    }
 
     var questionFetchCount: Int {
         lock.lock()
@@ -246,7 +236,6 @@ private final class QuestionLiveStoreFakeSessionRepository: SessionRepository, @
     func listPendingQuestions(directory: String?) async throws -> [QuestionRequest] {
         lock.lock()
         _questionFetchCount += 1
-        _fetchStartTimes.append(ContinuousClock.now)
         let result: [QuestionRequest]
         if script.isEmpty {
             result = []

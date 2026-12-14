@@ -27,13 +27,11 @@ struct PermissionLiveStoreTests {
 
         _ = try await collector.awaitEmission { $0.isEmpty }
 
-        let started = ContinuousClock.now
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))
         _ = try await collector.awaitEmission { $0.map(\.id) == ["perm-1"] }
-        // Measured to the refetch starting, not to the emission reaching the test: a busy
-        // parallel run delays the hop back to the main actor, not a debounce.
-        let refetchStarted = try #require(repository.fetchStartTimes.dropFirst().first)
-        #expect(started.duration(to: refetchStarted) < .milliseconds(LiveStoreRefreshPolicy.statusDebounceMs))
+        // Each event refetches at once: a debounce would merge the two events below into one
+        // fetch, which the fetch count catches. Wall-clock latency is not asserted: on a busy
+        // parallel run, scheduling alone took longer than the debounce window.
 
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))
@@ -277,14 +275,6 @@ private final class PermissionLiveStoreFakeSessionRepository: SessionRepository,
     private let lock = NSLock()
     private var index = 0
     private var _permissionFetchCount = 0
-    private var _fetchStartTimes: [ContinuousClock.Instant] = []
-
-    /// When each fetch started, in order.
-    var fetchStartTimes: [ContinuousClock.Instant] {
-        lock.lock()
-        defer { lock.unlock() }
-        return _fetchStartTimes
-    }
     var delayAfterFirstFetch: Duration?
 
     var permissionFetchCount: Int {
@@ -300,7 +290,6 @@ private final class PermissionLiveStoreFakeSessionRepository: SessionRepository,
     func listPendingPermissions(directory: String?) async throws -> [PermissionRequest] {
         lock.lock()
         _permissionFetchCount += 1
-        _fetchStartTimes.append(ContinuousClock.now)
         let fetchNumber = _permissionFetchCount
         let delay = delayAfterFirstFetch
         let result: [PermissionRequest]
