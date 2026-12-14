@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Markera text</string>
     <string name="session_chat_loading">Läser in session</string>
     <string name="session_chat_more_options">Fler alternativ</string>
+    <string name="session_chat_menu_section_session">Session</string>
+    <string name="session_chat_menu_section_inspect">Granska</string>
+    <string name="session_chat_menu_new_session">Starta en ny session</string>
     <string name="session_chat_menu_rename">Byt namn på session</string>
     <string name="session_chat_menu_review_changes">Granska ändringar</string>
     <string name="session_chat_menu_fork">Förgrena session</string>
-    <string name="session_chat_menu_browse_files">Bläddra bland filer</string>
     <string name="session_chat_menu_session_context">Sessionskontext</string>
     <string name="session_chat_menu_copy_session_id">Kopiera sessions-ID</string>
     <string name="session_chat_menu_archive">Arkivera</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Kommandon</string>
     <string name="session_chat_commands_mcp_title">MCP-servrar</string>
     <string name="session_chat_commands_back">Tillbaka till kommandon</string>
+    <string name="session_chat_commands_group_session">Session</string>
+    <string name="session_chat_commands_group_history">Historik</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Ny</string>
     <string name="session_chat_commands_new_description">Starta en ny session</string>
     <string name="session_chat_commands_fork_label">Förgrena</string>

@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Vybrat text</string>
     <string name="session_chat_loading">Načítání relace</string>
     <string name="session_chat_more_options">Další možnosti</string>
+    <string name="session_chat_menu_section_session">Relace</string>
+    <string name="session_chat_menu_section_inspect">Kontrola</string>
+    <string name="session_chat_menu_new_session">Spustit novou relaci</string>
     <string name="session_chat_menu_rename">Přejmenovat relaci</string>
     <string name="session_chat_menu_review_changes">Zkontrolovat změny</string>
     <string name="session_chat_menu_fork">Rozvětvit relaci</string>
-    <string name="session_chat_menu_browse_files">Procházet soubory</string>
     <string name="session_chat_menu_session_context">Kontext relace</string>
     <string name="session_chat_menu_copy_session_id">Kopírovat ID relace</string>
     <string name="session_chat_menu_archive">Archivovat</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Příkazy</string>
     <string name="session_chat_commands_mcp_title">Servery MCP</string>
     <string name="session_chat_commands_back">Zpět na příkazy</string>
+    <string name="session_chat_commands_group_session">Relace</string>
+    <string name="session_chat_commands_group_history">Historie</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Nová</string>
     <string name="session_chat_commands_new_description">Spustit novou relaci</string>
     <string name="session_chat_commands_fork_label">Rozvětvit</string>

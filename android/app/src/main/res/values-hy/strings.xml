@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Ընտրել տեքստը</string>
     <string name="session_chat_loading">Նիստը բեռնվում է</string>
     <string name="session_chat_more_options">Այլ ընտրանքներ</string>
+    <string name="session_chat_menu_section_session">Նիստ</string>
+    <string name="session_chat_menu_section_inspect">Զննում</string>
+    <string name="session_chat_menu_new_session">Սկսել նոր նիստ</string>
     <string name="session_chat_menu_rename">Վերանվանել նիստը</string>
     <string name="session_chat_menu_review_changes">Դիտել փոփոխությունները</string>
     <string name="session_chat_menu_fork">Ճյուղավորել նիստը</string>
-    <string name="session_chat_menu_browse_files">Դիտել ֆայլերը</string>
     <string name="session_chat_menu_session_context">Նիստի համատեքստ</string>
     <string name="session_chat_menu_copy_session_id">Պատճենել նիստի ID-ն</string>
     <string name="session_chat_menu_archive">Արխիվացնել</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Հրամաններ</string>
     <string name="session_chat_commands_mcp_title">MCP սերվերներ</string>
     <string name="session_chat_commands_back">Վերադառնալ հրամաններին</string>
+    <string name="session_chat_commands_group_session">Նիստ</string>
+    <string name="session_chat_commands_group_history">Պատմություն</string>
+    <string name="session_chat_commands_group_project">Նախագիծ</string>
     <string name="session_chat_commands_new_label">Նոր</string>
     <string name="session_chat_commands_new_description">Սկսել նոր նիստ</string>
     <string name="session_chat_commands_fork_label">Ճյուղավորել</string>

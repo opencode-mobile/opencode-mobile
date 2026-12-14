@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Избор на текст</string>
     <string name="session_chat_loading">Сесията се зарежда</string>
     <string name="session_chat_more_options">Още опции</string>
+    <string name="session_chat_menu_section_session">Сесия</string>
+    <string name="session_chat_menu_section_inspect">Преглед</string>
+    <string name="session_chat_menu_new_session">Започване на нова сесия</string>
     <string name="session_chat_menu_rename">Преименуване на сесията</string>
     <string name="session_chat_menu_review_changes">Преглед на промените</string>
     <string name="session_chat_menu_fork">Разклоняване на сесията</string>
-    <string name="session_chat_menu_browse_files">Преглед на файловете</string>
     <string name="session_chat_menu_session_context">Контекст на сесията</string>
     <string name="session_chat_menu_copy_session_id">Копиране на ID на сесията</string>
     <string name="session_chat_menu_archive">Архивиране</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Команди</string>
     <string name="session_chat_commands_mcp_title">MCP сървъри</string>
     <string name="session_chat_commands_back">Назад към командите</string>
+    <string name="session_chat_commands_group_session">Сесия</string>
+    <string name="session_chat_commands_group_history">История</string>
+    <string name="session_chat_commands_group_project">Проект</string>
     <string name="session_chat_commands_new_label">Нова</string>
     <string name="session_chat_commands_new_description">Започване на нова сесия</string>
     <string name="session_chat_commands_fork_label">Разклоняване</string>

@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Изаберите текст</string>
     <string name="session_chat_loading">Учитавање сесије</string>
     <string name="session_chat_more_options">Више опција</string>
+    <string name="session_chat_menu_section_session">Сесија</string>
+    <string name="session_chat_menu_section_inspect">Преглед</string>
+    <string name="session_chat_menu_new_session">Започни нову сесију</string>
     <string name="session_chat_menu_rename">Преименуј сесију</string>
     <string name="session_chat_menu_review_changes">Прегледај измене</string>
     <string name="session_chat_menu_fork">Гранај сесију</string>
-    <string name="session_chat_menu_browse_files">Прегледај датотеке</string>
     <string name="session_chat_menu_session_context">Контекст сесије</string>
     <string name="session_chat_menu_copy_session_id">Копирај ID сесије</string>
     <string name="session_chat_menu_archive">Архивирај</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Команде</string>
     <string name="session_chat_commands_mcp_title">MCP сервери</string>
     <string name="session_chat_commands_back">Назад на команде</string>
+    <string name="session_chat_commands_group_session">Сесија</string>
+    <string name="session_chat_commands_group_history">Историја</string>
+    <string name="session_chat_commands_group_project">Пројекат</string>
     <string name="session_chat_commands_new_label">Ново</string>
     <string name="session_chat_commands_new_description">Започни нову сесију</string>
     <string name="session_chat_commands_fork_label">Гранај</string>

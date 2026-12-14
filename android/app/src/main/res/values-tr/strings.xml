@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Metni seç</string>
     <string name="session_chat_loading">Oturum yükleniyor</string>
     <string name="session_chat_more_options">Diğer seçenekler</string>
+    <string name="session_chat_menu_section_session">Oturum</string>
+    <string name="session_chat_menu_section_inspect">İncele</string>
+    <string name="session_chat_menu_new_session">Yeni oturum başlat</string>
     <string name="session_chat_menu_rename">Oturumu yeniden adlandır</string>
     <string name="session_chat_menu_review_changes">Değişiklikleri incele</string>
     <string name="session_chat_menu_fork">Oturumu çatalla</string>
-    <string name="session_chat_menu_browse_files">Dosyalara göz at</string>
     <string name="session_chat_menu_session_context">Oturum bağlamı</string>
     <string name="session_chat_menu_copy_session_id">Oturum kimliğini kopyala</string>
     <string name="session_chat_menu_archive">Arşivle</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Komutlar</string>
     <string name="session_chat_commands_mcp_title">MCP sunucuları</string>
     <string name="session_chat_commands_back">Komutlara dön</string>
+    <string name="session_chat_commands_group_session">Oturum</string>
+    <string name="session_chat_commands_group_history">Geçmiş</string>
+    <string name="session_chat_commands_group_project">Proje</string>
     <string name="session_chat_commands_new_label">Yeni</string>
     <string name="session_chat_commands_new_description">Yeni oturum başlat</string>
     <string name="session_chat_commands_fork_label">Çatalla</string>

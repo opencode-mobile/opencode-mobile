@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Velja texta</string>
     <string name="session_chat_loading">Hleð lotu</string>
     <string name="session_chat_more_options">Fleiri valkostir</string>
+    <string name="session_chat_menu_section_session">Lota</string>
+    <string name="session_chat_menu_section_inspect">Skoða</string>
+    <string name="session_chat_menu_new_session">Hefja nýja lotu</string>
     <string name="session_chat_menu_rename">Endurnefna lotu</string>
     <string name="session_chat_menu_review_changes">Yfirfara breytingar</string>
     <string name="session_chat_menu_fork">Kvísla lotu</string>
-    <string name="session_chat_menu_browse_files">Skoða skrár</string>
     <string name="session_chat_menu_session_context">Samhengi lotu</string>
     <string name="session_chat_menu_copy_session_id">Afrita auðkenni lotu</string>
     <string name="session_chat_menu_archive">Setja í skjalasafn</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Skipanir</string>
     <string name="session_chat_commands_mcp_title">MCP netþjónar</string>
     <string name="session_chat_commands_back">Til baka í skipanir</string>
+    <string name="session_chat_commands_group_session">Lota</string>
+    <string name="session_chat_commands_group_history">Ferill</string>
+    <string name="session_chat_commands_group_project">Verkefni</string>
     <string name="session_chat_commands_new_label">Ný</string>
     <string name="session_chat_commands_new_description">Hefja nýja lotu</string>
     <string name="session_chat_commands_fork_label">Kvísla</string>

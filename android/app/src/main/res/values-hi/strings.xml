@@ -474,10 +474,12 @@
     <string name="terminal_select_text">टेक्स्ट चुनें</string>
     <string name="session_chat_loading">सेशन लोड हो रहा है</string>
     <string name="session_chat_more_options">और विकल्प</string>
+    <string name="session_chat_menu_section_session">सेशन</string>
+    <string name="session_chat_menu_section_inspect">जाँच</string>
+    <string name="session_chat_menu_new_session">नया सेशन शुरू करें</string>
     <string name="session_chat_menu_rename">सेशन का नाम बदलें</string>
     <string name="session_chat_menu_review_changes">बदलाव देखें</string>
     <string name="session_chat_menu_fork">सेशन फ़ोर्क करें</string>
-    <string name="session_chat_menu_browse_files">फ़ाइलें ब्राउज़ करें</string>
     <string name="session_chat_menu_session_context">सेशन कॉन्टेक्स्ट</string>
     <string name="session_chat_menu_copy_session_id">सेशन ID कॉपी करें</string>
     <string name="session_chat_menu_archive">संग्रहित करें</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">कमांड</string>
     <string name="session_chat_commands_mcp_title">MCP सर्वर</string>
     <string name="session_chat_commands_back">कमांड पर वापस जाएँ</string>
+    <string name="session_chat_commands_group_session">सेशन</string>
+    <string name="session_chat_commands_group_history">इतिहास</string>
+    <string name="session_chat_commands_group_project">प्रोजेक्ट</string>
     <string name="session_chat_commands_new_label">नया</string>
     <string name="session_chat_commands_new_description">नया सेशन शुरू करें</string>
     <string name="session_chat_commands_fork_label">फ़ोर्क</string>

@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Valitse teksti</string>
     <string name="session_chat_loading">Ladataan istuntoa</string>
     <string name="session_chat_more_options">Lisää vaihtoehtoja</string>
+    <string name="session_chat_menu_section_session">Istunto</string>
+    <string name="session_chat_menu_section_inspect">Tarkastele</string>
+    <string name="session_chat_menu_new_session">Aloita uusi istunto</string>
     <string name="session_chat_menu_rename">Nimeä istunto uudelleen</string>
     <string name="session_chat_menu_review_changes">Tarkista muutokset</string>
     <string name="session_chat_menu_fork">Haarauta istunto</string>
-    <string name="session_chat_menu_browse_files">Selaa tiedostoja</string>
     <string name="session_chat_menu_session_context">Istunnon konteksti</string>
     <string name="session_chat_menu_copy_session_id">Kopioi istunnon tunnus</string>
     <string name="session_chat_menu_archive">Arkistoi</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Komennot</string>
     <string name="session_chat_commands_mcp_title">MCP-palvelimet</string>
     <string name="session_chat_commands_back">Takaisin komentoihin</string>
+    <string name="session_chat_commands_group_session">Istunto</string>
+    <string name="session_chat_commands_group_history">Historia</string>
+    <string name="session_chat_commands_group_project">Projekti</string>
     <string name="session_chat_commands_new_label">Uusi</string>
     <string name="session_chat_commands_new_description">Aloita uusi istunto</string>
     <string name="session_chat_commands_fork_label">Haarauta</string>
