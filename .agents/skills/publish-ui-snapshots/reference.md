@@ -22,17 +22,17 @@ From `ios/OpenCode Mobile`, after writing the throwaway test:
 ```bash
 OUT="$REPO/.snapshot-evidence/out"
 mkdir -p "$OUT"
-xcodebuild test \
+"$REPO/scripts/with-device.sh" ios -- bash -c 'xcodebuild test \
   -project "OpenCode Mobile.xcodeproj" \
   -scheme "OpenCode Mobile" \
-  -destination "platform=iOS Simulator,name=iPhone 16" \
+  -destination "$DEVICE_DESTINATION" \
   -only-testing:"OpenCode MobileTests/AssistantMessageSnapshotEvidence" \
-  SNAPSHOT_EVIDENCE_OUT="$OUT" \
-  CODE_SIGNING_ALLOWED=NO
+  SNAPSHOT_EVIDENCE_OUT="'"$OUT"'" \
+  CODE_SIGNING_ALLOWED=NO'
 ```
 
-If the simulator name is wrong, use `.github/scripts/select-ios-simulator.sh` /
-`xcrun simctl list`. Skip iOS on Linux.
+`with-device.sh` boots the shared agent simulator for the run and shuts it
+down after. Skip iOS on Linux.
 
 
 ## Android generation
