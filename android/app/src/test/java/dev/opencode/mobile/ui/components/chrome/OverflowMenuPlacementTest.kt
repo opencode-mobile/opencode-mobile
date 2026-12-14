@@ -57,4 +57,34 @@ class OverflowMenuPlacementTest {
             contextMenuPosition(row, nearEdge, menu, window, LayoutDirection.Ltr),
         )
     }
+
+    @Test
+    fun `top bar menu fits between the bar and the safe bottom edge`() {
+        val maxHeight =
+            topBarOverflowMenuMaxHeight(
+                barBottom = 300,
+                topOffset = 20,
+                windowHeight = 1080,
+                safeBottomInset = 60,
+                margin = 20,
+                minHeight = 120,
+            )
+
+        assertEquals(1080 - 60 - 20 - 320, maxHeight)
+    }
+
+    @Test
+    fun `top bar menu keeps one row on a very short window`() {
+        val maxHeight =
+            topBarOverflowMenuMaxHeight(
+                barBottom = 300,
+                topOffset = 20,
+                windowHeight = 400,
+                safeBottomInset = 60,
+                margin = 20,
+                minHeight = 120,
+            )
+
+        assertEquals(120, maxHeight)
+    }
 }

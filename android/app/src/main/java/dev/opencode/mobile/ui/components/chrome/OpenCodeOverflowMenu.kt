@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,6 +75,8 @@ private val OverflowMenuEntryIconSpacing = 12.dp
 private val OverflowMenuDividerPaddingVertical = 4.dp
 private val OverflowMenuAnchorEndInset = 4.dp
 private val OverflowMenuAnchorTopOffset = 8.dp
+/** Space kept between a constrained menu and the window's safe bottom edge. */
+private val OverflowMenuWindowMargin = 8.dp
 private val OverflowMenuEntryTextMaxWidth = 240.dp
 private val OverflowMenuEntryTrailingSpacing = 16.dp
 private val OverflowMenuHeadingTopPaddingFirst = 8.dp
@@ -120,6 +128,19 @@ fun OpenCodeTopBarOverflowHost(
     val endInsetPx = with(density) { OverflowMenuAnchorEndInset.roundToPx() }
     val topOffsetPx = with(density) { OverflowMenuAnchorTopOffset.roundToPx() }
     var topBarBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val safeBottomPx = WindowInsets.safeDrawing.getBottom(density)
+    val maxHeight =
+        with(density) {
+            topBarOverflowMenuMaxHeight(
+                barBottom = topBarBounds.bottom.roundToInt(),
+                topOffset = topOffsetPx,
+                windowHeight = windowHeightPx,
+                safeBottomInset = safeBottomPx,
+                margin = OverflowMenuWindowMargin.roundToPx(),
+                minHeight = OverflowMenuEntryMinHeight.roundToPx(),
+            ).toDp()
+        }
 
     Box(modifier = modifier.fillMaxWidth()) {
         Box(
@@ -154,6 +175,7 @@ fun OpenCodeTopBarOverflowHost(
                 OpenCodeOverflowMenuPanel(
                     entries = entries,
                     onDismissRequest = onDismissRequest,
+                    modifier = Modifier.heightIn(max = maxHeight),
                 )
             }
         }
@@ -307,10 +329,12 @@ private fun OpenCodeOverflowMenuPanel(
         shadowElevation = 0.dp,
     ) {
         // As wide as the widest row: dividers and rows fill that width, not the popup window's.
+        // Scrolls when the window is too short for every row (landscape, large text).
         Column(
             modifier =
                 Modifier
                     .width(IntrinsicSize.Max)
+                    .verticalScroll(rememberScrollState())
                     .padding(vertical = OverflowMenuPaddingVertical),
         ) {
             entries.forEachIndexed { index, entry ->

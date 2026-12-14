@@ -18,6 +18,8 @@ private let overflowMenuHeadingBottomPadding: CGFloat = 4
 private let overflowMenuHeadingTracking: CGFloat = 0.5
 private let overflowMenuAnchorEndInset: CGFloat = 4
 private let overflowMenuAnchorTopOffset: CGFloat = 8
+/// Space kept between a constrained menu and the window's safe edge.
+private let overflowMenuWindowMargin: CGFloat = 8
 /// Gap between an iPhone Duo rail item and the menu that opens beside it.
 private let overflowMenuRailItemSpacing: CGFloat = 8
 
@@ -295,6 +297,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                             placement: placement,
                             layoutDirection: layoutDirection,
                             entries: entries,
+                            safeAreaInsets: window.safeAreaInsets,
                             onDismiss: onDismiss,
                             onEntrySelected: onDismiss
                         )
@@ -313,6 +316,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                         placement: placement,
                         layoutDirection: layoutDirection,
                         entries: entries,
+                        safeAreaInsets: window.safeAreaInsets,
                         onDismiss: onDismiss,
                         onEntrySelected: onDismiss
                     )
@@ -339,6 +343,8 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
     let placement: OverflowMenuPlacement
     let layoutDirection: LayoutDirection
     let entries: [OpenCodeOverflowMenuEntry]
+    /// The window's safe area: a menu taller than the room it has stops inside it and scrolls.
+    let safeAreaInsets: UIEdgeInsets
     let onDismiss: () -> Void
     let onEntrySelected: () -> Void
 
@@ -346,12 +352,12 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
 
     var body: some View {
         GeometryReader { proxy in
-            overlay(containerWidth: proxy.size.width)
+            overlay(containerWidth: proxy.size.width, containerHeight: proxy.size.height)
         }
         .ignoresSafeArea()
     }
 
-    private func overlay(containerWidth: CGFloat) -> some View {
+    private func overlay(containerWidth: CGFloat, containerHeight: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -360,6 +366,13 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
 
             OpenCodeOverflowMenuPanel(
                 entries: entries,
+                maxHeight: OverflowMenuPanelGeometry.maxHeight(
+                    anchor: anchorFrame,
+                    placement: placement,
+                    containerHeight: containerHeight,
+                    topInset: safeAreaInsets.top,
+                    bottomInset: safeAreaInsets.bottom
+                ),
                 onEntrySelected: onEntrySelected
             )
             .environment(\.layoutDirection, layoutDirection)
@@ -426,6 +439,31 @@ enum OverflowMenuPanelGeometry {
         )
     }
 
+    /// The tallest the panel may be where `placement` puts it: down to the safe bottom edge,
+    /// or for `.aboveLeading` the roomier side of the anchor. A taller panel scrolls; it keeps
+    /// at least one row on a very short window.
+    static func maxHeight(
+        anchor: CGRect,
+        placement: OverflowMenuPlacement,
+        containerHeight: CGFloat,
+        topInset: CGFloat,
+        bottomInset: CGFloat
+    ) -> CGFloat {
+        let bottomEdge = containerHeight - bottomInset - overflowMenuWindowMargin
+        let below = bottomEdge - (anchor.maxY + overflowMenuAnchorTopOffset)
+        let room: CGFloat
+        switch placement {
+        case .belowTrailing, .belowLeading:
+            room = below
+        case .aboveLeading:
+            let above = anchor.minY - overflowMenuAnchorTopOffset - topInset - overflowMenuWindowMargin
+            room = max(above, below)
+        case .besideRailItem:
+            room = bottomEdge - anchor.minY
+        }
+        return max(room, overflowMenuEntryMinHeight)
+    }
+
     private static func clampedMinX(_ minX: CGFloat, width: CGFloat, containerWidth: CGFloat) -> CGFloat {
         guard containerWidth > 0, width <= containerWidth else { return minX }
         return min(max(minX, 0), containerWidth - width)
@@ -434,6 +472,7 @@ enum OverflowMenuPanelGeometry {
 
 private struct OpenCodeOverflowMenuPanel: View {
     let entries: [OpenCodeOverflowMenuEntry]
+    var maxHeight: CGFloat = .infinity
     let onEntrySelected: () -> Void
 
     private var reservesIconColumn: Bool {
@@ -441,6 +480,23 @@ private struct OpenCodeOverflowMenuPanel: View {
     }
 
     var body: some View {
+        // Compact when every row fits; otherwise as tall as the room allows, scrolling.
+        ViewThatFits(in: .vertical) {
+            rows
+            ScrollView(.vertical) { rows }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxHeight: maxHeight)
+        .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: overflowMenuCornerRadius)
+                .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
+    }
+
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if entry.dividerAbove {
@@ -521,11 +577,6 @@ private struct OpenCodeOverflowMenuPanel: View {
         .openCodeFocusGroup(.vertical)
         .padding(.vertical, overflowMenuPaddingVertical)
         .fixedSize(horizontal: true, vertical: true)
-        .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: overflowMenuCornerRadius)
-                .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
-        }
     }
 }
 

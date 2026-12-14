@@ -74,4 +74,47 @@ struct OverflowMenuPanelGeometryTests {
 
         #expect(frame.minX == 0)
     }
+
+    @Test func topBarMenuStopsAtTheSafeBottomEdge() {
+        // Landscape phone: a 402pt-tall window, top bar ending at 60, 21pt home indicator.
+        let anchor = CGRect(x: 0, y: 0, width: 874, height: 60)
+
+        let maxHeight = OverflowMenuPanelGeometry.maxHeight(
+            anchor: anchor,
+            placement: .belowTrailing,
+            containerHeight: 402,
+            topInset: 0,
+            bottomInset: 21
+        )
+
+        #expect(maxHeight == 402 - 21 - 8 - (60 + 8))
+    }
+
+    @Test func aboveMenuTakesTheRoomierSideOfItsAnchor() {
+        let lowAnchor = CGRect(x: 24, y: 700, width: 40, height: 40)
+
+        let maxHeight = OverflowMenuPanelGeometry.maxHeight(
+            anchor: lowAnchor,
+            placement: .aboveLeading,
+            containerHeight: 874,
+            topInset: 62,
+            bottomInset: 34
+        )
+
+        #expect(maxHeight == 700 - 8 - 62 - 8)
+    }
+
+    @Test func veryShortWindowStillShowsOneRow() {
+        let anchor = CGRect(x: 0, y: 0, width: 400, height: 300)
+
+        let maxHeight = OverflowMenuPanelGeometry.maxHeight(
+            anchor: anchor,
+            placement: .belowTrailing,
+            containerHeight: 320,
+            topInset: 0,
+            bottomInset: 0
+        )
+
+        #expect(maxHeight == 48)
+    }
 }
