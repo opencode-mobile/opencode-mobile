@@ -1168,7 +1168,7 @@ final class FakeSyncClock: SyncClock, @unchecked Sendable {
 }
 
 func coordinatorWaitUntil(
-    timeoutMs: Int = 5_000,
+    timeoutMs: Int = TestWait.backstopMs,
     _ predicate: @escaping @Sendable () -> Bool
 ) async -> Bool {
     await Task.detached {

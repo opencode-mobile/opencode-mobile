@@ -59,7 +59,8 @@ struct SessionChatTimelineOlderHistoryTests {
         repository.liveUpdates = [.messages([row], isFromCache: false, contentFromCache: true)]
         let timeline = SessionChatTimeline(sessionID: "ses-1", worktree: "/repo", messageRepository: repository, timing: timing)
         timeline.startObserving()
-        for _ in 0 ..< 200 where timeline.state.timeline != .ready {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while timeline.state.timeline != .ready, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }
         #expect(timeline.state.timeline == .ready)
@@ -231,7 +232,7 @@ struct SessionChatTimelineOlderHistoryTests {
     }
 
     private func waitUntil(
-        timeoutNanoseconds: UInt64 = 2_000_000_000,
+        timeoutNanoseconds: UInt64 = TestWait.backstopNanoseconds,
         _ condition: @escaping @MainActor () -> Bool
     ) async -> Bool {
         let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds

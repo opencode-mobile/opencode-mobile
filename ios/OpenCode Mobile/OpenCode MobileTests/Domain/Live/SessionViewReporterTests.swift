@@ -328,7 +328,7 @@ struct SessionLiveStoreViewedTests {
         // The server list still reports the stale watermark (it raced the view).
         let listCalls = repository.listSessionsCount
         eventStream.emit(OpencodeEvent(type: "session.updated", sessionID: "ses-1"))
-        #expect(await viewedWaitUntil(timeoutMs: 3_000) { repository.listSessionsCount > listCalls })
+        #expect(await viewedWaitUntil { repository.listSessionsCount > listCalls })
         try? await Task.sleep(for: .milliseconds(100))
         #expect(collector.latest?.first?.viewedAtEpochMs == 100)
         #expect(collector.latest?.first?.isServerUnread == false)
@@ -347,7 +347,7 @@ struct SessionLiveStoreViewedTests {
         // The refresh loads the stale (unviewed) list, then suspends in the cache write.
         cache.suspendNextWrite()
         eventStream.emit(OpencodeEvent(type: "session.updated", sessionID: "ses-1"))
-        #expect(await viewedWaitUntil(timeoutMs: 3_000) { cache.isSuspended })
+        #expect(await viewedWaitUntil { cache.isSuspended })
 
         store.applySessionViewed(sessionId: "ses-1", idleAtEpochMs: 100)
         #expect(await viewedWaitUntil { collector.latest?.first?.isServerUnread == false })
@@ -376,7 +376,7 @@ struct SessionLiveStoreViewedTests {
 
         repository.session = listedSession(idle: 200, viewed: nil, outcome: .failed)
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
-        #expect(await viewedWaitUntil(timeoutMs: 3_000) { collector.latest?.first?.idleOutcome == .failed })
+        #expect(await viewedWaitUntil { collector.latest?.first?.idleOutcome == .failed })
         #expect(repository.listSessionsCount > listCalls)
         // The reporter's re-check trigger sees the new watermark too.
         #expect(await viewedWaitUntil { known.latest?.idleAtEpochMs == 200 })
@@ -431,7 +431,7 @@ struct SessionLiveStoreViewedTests {
 
 @MainActor
 private func viewedWaitUntil(
-    timeoutMs: Int = 2_000,
+    timeoutMs: Int = TestWait.backstopMs,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

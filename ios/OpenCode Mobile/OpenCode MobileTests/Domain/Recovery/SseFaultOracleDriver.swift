@@ -205,10 +205,10 @@ enum SseFaultOracleDriver {
                 let name = try unwrap(step.name, "snapshot step needs name")
                 let expected = try unwrap(trace.expected.snapshots[name], "Missing expected snapshot \(name)")
                 if let wanted = expected.catchUpChrome {
-                    _ = await waitUntil(timeoutMs: 2_000) { catchUp.value == wanted }
+                    _ = await waitUntil { catchUp.value == wanted }
                 }
                 if let wanted = expected.transcript {
-                    _ = await waitUntil(timeoutMs: 2_000) { transcript.value == wanted }
+                    _ = await waitUntil { transcript.value == wanted }
                 }
                 try assertSnapshot(
                     expected,
@@ -474,7 +474,7 @@ private func drainOracle(
     if restHold.isHeld && restInFlight.value > 0 { return }
     let baseline = sync.recordedRestAttempts()
     if expectWork {
-        _ = await waitUntil(timeoutMs: 1_000) {
+        _ = await waitUntil {
             restInFlight.value > 0 || sync.recordedRestAttempts() != baseline
         }
     }
@@ -530,7 +530,8 @@ final class OracleClock: @unchecked Sendable {
     }
 }
 
-func waitUntil(timeoutMs: Int = 1_000, predicate: () -> Bool) async -> Bool {
+/// Polls `predicate` until it holds or the shared backstop passes.
+func waitUntil(timeoutMs: Int = TestWait.backstopMs, predicate: () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
     while Date() < deadline {
         if predicate() { return true }

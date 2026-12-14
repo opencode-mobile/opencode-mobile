@@ -426,7 +426,8 @@ struct SessionCacheListScopeTests {
         cache.rememberListScope(worktree: "/notes", scope: .directory)
         // Home records are written by a queued task: wait for them to land.
         var stored = false
-        for _ in 0 ..< 300 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             let repo = await cache.seedListScope(worktree: "/repo")
             let notes = await cache.seedListScope(worktree: "/notes")
             if repo == .project("prj"), notes == .directory {

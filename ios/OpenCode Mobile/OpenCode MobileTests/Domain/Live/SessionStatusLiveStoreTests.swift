@@ -721,7 +721,7 @@ private final class ActivityCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = TestWait.backstop,
         matching predicate: @escaping (SessionActivitySnapshot) -> Bool
     ) async throws -> SessionActivitySnapshot {
         let deadline = ContinuousClock.now + timeout
@@ -795,7 +795,7 @@ private final class ControllableSyncClock: SyncClock, @unchecked Sendable {
         pending.forEach { $0.resume() }
     }
 
-    func awaitWaiter(milliseconds: Int, timeout: Duration = .seconds(3)) async throws {
+    func awaitWaiter(milliseconds: Int, timeout: Duration = TestWait.backstop) async throws {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             lock.lock()
@@ -808,7 +808,7 @@ private final class ControllableSyncClock: SyncClock, @unchecked Sendable {
     }
 }
 
-private func awaitPredicate(timeout: Duration = .seconds(3), _ predicate: () -> Bool) async -> Bool {
+private func awaitPredicate(timeout: Duration = TestWait.backstop, _ predicate: () -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
         if predicate() { return true }
