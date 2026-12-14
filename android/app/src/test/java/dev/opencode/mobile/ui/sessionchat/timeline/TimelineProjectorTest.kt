@@ -259,6 +259,29 @@ class TimelineProjectorTest {
     }
 
     @Test
+    fun orderedDisplayMessages_keepsEachStoreUserBeforeItsOwnAssistantAcrossTurns() {
+        fun display(
+            id: String,
+            role: MessageRole,
+            sentAtEpochMs: Long,
+        ) = DisplayMessage(Message(id = id, role = role, text = id, sentAtEpochMs = sentAtEpochMs))
+
+        // Store order, with every user stamped after the reply it was stored in front of.
+        val ordered =
+            TimelineDisplayOrder.ordered(
+                listOf(
+                    display("u1", MessageRole.User, 30L),
+                    display("a1", MessageRole.Assistant, 10L),
+                    display("u2", MessageRole.User, 60L),
+                    display("a2", MessageRole.Assistant, 20L),
+                    display("a3", MessageRole.Assistant, 40L),
+                    display("u3", MessageRole.User, 50L),
+                ),
+            )
+        assertEquals(listOf("u1", "a1", "u2", "a2", "a3", "u3"), ordered.map { it.id })
+    }
+
+    @Test
     fun orderedDisplayMessages_ordersNullTimestampConsistentlyWithTimedMessages() {
         val ordered =
             TimelineDisplayOrder.ordered(
