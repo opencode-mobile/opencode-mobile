@@ -39,6 +39,7 @@ import dev.opencode.mobile.domain.live.SessionAncestry
 import dev.opencode.mobile.domain.live.SessionListSnapshot
 import dev.opencode.mobile.domain.live.SessionLiveStore
 import dev.opencode.mobile.domain.live.SessionReadMarker
+import dev.opencode.mobile.domain.live.SessionReadResult
 import dev.opencode.mobile.domain.live.SessionReadTarget
 import dev.opencode.mobile.domain.live.SessionReadyMarks
 import dev.opencode.mobile.domain.live.SessionReadyStore
@@ -82,6 +83,7 @@ import dev.opencode.mobile.ui.sessionchat.SessionConnectionStatus
 import dev.opencode.mobile.ui.sessionchat.toSessionConnectionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -198,6 +200,9 @@ class MainScreenViewModel
                 capabilities = { activeConnectionManager.currentCapabilities() },
             )
 
+        /** Mark as read requests in flight; a profile switch or clear cancels them. */
+        private val markReadJobs = mutableSetOf<Job>()
+
         private val archivedMenuRegion =
             HomeArchivedMenu(
                 sessionRepository = sessionRepository,
@@ -224,6 +229,7 @@ class MainScreenViewModel
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
                     needsInputSource.stop()
+                    cancelMarkRead(reason = "switch")
                     DiagnosticLog.info(DiagnosticLogArea.Connection, "switch profile ui id=${target.id}")
                     val isCurrent = { serversRegion.isCurrent(generation, target.id) }
                     viewModelScope.launch {
@@ -383,6 +389,7 @@ class MainScreenViewModel
                     if (pending != null && active?.id != pending) return@collect
                     // The switch's paint already reset and seeded this server's projects and worktrees.
                     val painted = pending != null && paintedProfileId == pending
+                    cancelMarkRead(reason = "profile-saved")
                     serversRegion.completeSwitch()
                     // The bound server is the shown one now.
                     paintedProfileId = null
@@ -422,6 +429,7 @@ class MainScreenViewModel
             }
             viewModelScope.launch {
                 connectionSessionCoordinator.profileCleared.collect {
+                    cancelMarkRead(reason = "profile-cleared")
                     paintedProfileId = null
                     projectList.invalidateLoads()
                     projectList.stopLiveObservations()
@@ -765,11 +773,21 @@ class MainScreenViewModel
             if (row == null || !row.canMarkAsRead()) {
                 DiagnosticLog.info(
                     DiagnosticLogArea.Session,
-                    "home markRead skipped session=$sessionId reason=${if (row == null) "not-listed" else "not-unread"}",
+                    "home markRead skipped source=single session=$sessionId reason=${if (row == null) "not-listed" else "not-unread"}",
                 )
                 return
             }
             markRead(listOf(row), source = "single")
+        }
+
+        /** A Recent row's swipe was pulled back without running an action. */
+        fun recentsSwipeCancelled(sessionId: String) {
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home swipe cancelled session=$sessionId")
+        }
+
+        /** The Home menu's Mark all as read entry showed or hid. */
+        fun markAllVisibilityChanged(visible: Boolean) {
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home markAllRead visible=${if (visible) 1 else 0}")
         }
 
         /**
@@ -789,33 +807,66 @@ class MainScreenViewModel
             rows: List<SessionListSession>,
             source: String,
         ) {
+            // Mid-switch the rows can be the target's cached ones while the old server is bound.
+            if (serversRegion.pendingId != null || paintedProfileId != null) {
+                DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead skipped source=$source reason=switch-pending")
+                return
+            }
+            val profileId = currentProfileId()
             val targets = rows.map { SessionReadTarget(sessionId = it.id, idleAtEpochMs = it.finishedAtEpochMs) }
             DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead start source=$source count=${targets.size}")
-            viewModelScope.launch {
-                val result =
-                    try {
-                        readMarker.markRead(targets)
-                    } catch (cancel: CancellationException) {
-                        DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancelled source=$source")
-                        throw cancel
+            val job =
+                viewModelScope.launch {
+                    val result =
+                        try {
+                            readMarker.markRead(targets, isCurrent = { currentProfileId() == profileId })
+                        } catch (cancel: CancellationException) {
+                            DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancelled source=$source")
+                            throw cancel
+                        }
+                    if (currentProfileId() != profileId) {
+                        DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancelled source=$source reason=other-profile")
+                        return@launch
                     }
-                DiagnosticLog.info(
-                    DiagnosticLogArea.Session,
-                    "home markRead ${if (result.failedIds.isEmpty()) "success" else "failed"} source=$source " +
-                        "marked=${result.markedIds.size} failed=${result.failedIds.size} undo=${result.undo != null}",
-                )
-                when {
-                    result.markedIds.isNotEmpty() ->
-                        setSnackbar(
-                            HomeSnackbar(
-                                text = HomeText.markedRead(result.markedIds.size),
-                                action = result.undo?.takeIf { it.records.isNotEmpty() }?.let(HomeSnackbarAction::UndoMarkRead),
-                            ),
-                        )
-                    result.failedIds.isNotEmpty() ->
-                        setSnackbar(HomeSnackbar(text = HomeText.markReadFailed, variant = OpenCodeSnackbarVariant.Error))
+                    showMarkReadResult(result, source, requested = targets.size)
                 }
+            markReadJobs += job
+            job.invokeOnCompletion { markReadJobs -= job }
+        }
+
+        private fun showMarkReadResult(
+            result: SessionReadResult,
+            source: String,
+            requested: Int,
+        ) {
+            val counts =
+                "source=$source requested=$requested marked=${result.markedIds.size} failed=${result.failedIds.size} " +
+                    "undo=${result.undo?.records?.isNotEmpty() == true}"
+            when {
+                // Any failure wins: a success snackbar would hide sessions that stayed unread.
+                result.failedIds.isNotEmpty() -> {
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead failed $counts")
+                    setSnackbar(HomeSnackbar(text = HomeText.markReadFailed, variant = OpenCodeSnackbarVariant.Error))
+                }
+                result.markedIds.isNotEmpty() -> {
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead success $counts")
+                    setSnackbar(
+                        HomeSnackbar(
+                            text = HomeText.markedRead(result.markedIds.size),
+                            action = result.undo?.takeIf { it.records.isNotEmpty() }?.let(HomeSnackbarAction::UndoMarkRead),
+                        ),
+                    )
+                }
+                else -> DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead skipped $counts reason=nothing-marked")
             }
+        }
+
+        /** Stops Mark as read requests listed for a server Home no longer shows. */
+        private fun cancelMarkRead(reason: String) {
+            if (markReadJobs.isEmpty()) return
+            DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead cancel count=${markReadJobs.size} reason=$reason")
+            markReadJobs.toList().forEach { it.cancel() }
+            markReadJobs.clear()
         }
 
         /** The sheet's Remove from Recents or Show in Recents (#1217). */
@@ -855,10 +906,16 @@ class MainScreenViewModel
             when (val action = snackbar.action) {
                 is HomeSnackbarAction.UndoRecentsRemoval -> recentsRegion.undo(action.undo)
                 is HomeSnackbarAction.UndoMarkRead -> {
+                    val requested = action.marks.records.size
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "home markRead undo start count=$requested")
                     val restored = readMarker.undo(action.marks)
                     DiagnosticLog.info(
                         DiagnosticLogArea.Session,
-                        "home markRead undo requested=${action.marks.records.size} restored=$restored",
+                        if (restored > 0) {
+                            "home markRead undo success requested=$requested restored=$restored"
+                        } else {
+                            "home markRead undo skipped requested=$requested reason=read-stands"
+                        },
                     )
                 }
                 HomeSnackbarAction.UndoTryRecents -> HomeDisplayPreferences.updateHomeStyle(HomeStyle.TimeLadder)

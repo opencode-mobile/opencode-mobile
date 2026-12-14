@@ -42,11 +42,19 @@ final class SessionReadMarker {
         self.capabilities = capabilities
     }
 
-    /// Whether Undo can put a read back on the active server.
-    var supportsUndo: Bool { !capabilities().supportsSessionViewed }
-
-    func markRead(_ targets: [SessionReadTarget]) async throws -> SessionReadResult {
+    /// Marks `targets` read. `isCurrent` says whether the profile the caller listed them for is
+    /// still the bound one; once it is not, the rest is skipped and nothing local changes, so a
+    /// request that returns after a switch cannot mark the next server's lists.
+    func markRead(
+        _ targets: [SessionReadTarget],
+        isCurrent: () -> Bool = { true }
+    ) async throws -> SessionReadResult {
         guard !targets.isEmpty else { return SessionReadResult(markedIDs: []) }
+        try Task.checkCancellation()
+        guard isCurrent() else {
+            DiagnosticLog.info(.session, "sessionRead markRead skipped count=\(targets.count) reason=other-profile")
+            return SessionReadResult(markedIDs: [])
+        }
         guard capabilities().supportsSessionViewed else {
             let marks = sessionReadyStore.markRead(sessionIDs: targets.map(\.sessionID))
             return SessionReadResult(markedIDs: marks.sessionIDs, undo: marks)
@@ -63,13 +71,22 @@ final class SessionReadMarker {
                 try await sessionRepository.markSessionViewed(sessionId: target.sessionID, idleAtEpochMs: idle)
             } catch let cancel as CancellationError {
                 throw cancel
+            } catch let error as URLError where error.code == .cancelled {
+                throw CancellationError()
             } catch {
+                try Task.checkCancellation()
+                guard isCurrent() else { break }
                 DiagnosticLog.info(
                     .session,
                     "sessionRead markRead failed session=\(target.sessionID) error=\(String(describing: type(of: error)))"
                 )
                 result.failedIDs.append(target.sessionID)
                 continue
+            }
+            try Task.checkCancellation()
+            guard isCurrent() else {
+                DiagnosticLog.info(.session, "sessionRead markRead stopped session=\(target.sessionID) reason=other-profile")
+                break
             }
             sessionLiveStore.applySessionViewed(sessionId: target.sessionID, idleAtEpochMs: idle)
             result.markedIDs.append(target.sessionID)

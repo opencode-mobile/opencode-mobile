@@ -532,7 +532,6 @@ struct SessionReadMarkerTests {
 
         #expect(result.markedIDs == ["ses-1"])
         #expect(result.undo == nil)
-        #expect(!marker.supportsUndo)
         #expect(repository.markCalls.map { $0.id } == ["ses-1"])
         #expect(liveStore.applied.map { $0.idle } == [100])
         #expect(ready.marked.isEmpty)
@@ -556,6 +555,29 @@ struct SessionReadMarkerTests {
         #expect(liveStore.applied.isEmpty)
     }
 
+    @Test func cancelledViewStopsTheBatchWithoutReportingFailure() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        repository.markError = URLError(.cancelled)
+        let liveStore = ViewedFakeSessionLiveStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: MarkRecordingReadyStore(),
+            capabilities: { .forProtocol(.v2) }
+        )
+
+        do {
+            _ = try await marker.markRead([
+                SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100),
+                SessionReadTarget(sessionID: "ses-2", idleAtEpochMs: 200),
+            ])
+            Issue.record("Expected cancellation to stop the batch")
+        } catch is CancellationError {
+            #expect(repository.markCalls.map { $0.id } == ["ses-1"])
+            #expect(liveStore.applied.isEmpty)
+        }
+    }
+
     @Test func v1ClearsLocalReadyWithoutTheNetworkAndUndoes() async throws {
         let repository = ViewedFakeSessionRepository(session: markerSession)
         let ready = MarkRecordingReadyStore()
@@ -569,11 +591,52 @@ struct SessionReadMarkerTests {
         let result = try await marker.markRead([SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: nil)])
 
         #expect(result.markedIDs == ["ses-1"])
-        #expect(marker.supportsUndo)
         #expect(repository.markCalls.isEmpty)
         let undo = try #require(result.undo)
         #expect(marker.undo(undo) == 1)
         #expect(ready.restored == ["ses-1"])
+    }
+
+    @Test func aProfileChangeMidRequestLeavesTheListsAlone() async throws {
+        let repository = ViewedFakeSessionRepository(session: markerSession)
+        let liveStore = ViewedFakeSessionLiveStore()
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: repository,
+            sessionLiveStore: liveStore,
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v2) }
+        )
+        // The switch lands while the first view request is out.
+        let result = try await marker.markRead(
+            [
+                SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: 100),
+                SessionReadTarget(sessionID: "ses-2", idleAtEpochMs: 200),
+            ],
+            isCurrent: { repository.markCalls.isEmpty }
+        )
+
+        #expect(result.markedIDs.isEmpty)
+        #expect(repository.markCalls.map { $0.id } == ["ses-1"])
+        #expect(liveStore.applied.isEmpty)
+    }
+
+    @Test func anotherProfileSkipsTheLocalReadState() async throws {
+        let ready = MarkRecordingReadyStore()
+        let marker = SessionReadMarker(
+            sessionRepository: ViewedFakeSessionRepository(session: markerSession),
+            sessionLiveStore: ViewedFakeSessionLiveStore(),
+            sessionReadyStore: ready,
+            capabilities: { .forProtocol(.v1) }
+        )
+
+        let result = try await marker.markRead(
+            [SessionReadTarget(sessionID: "ses-1", idleAtEpochMs: nil)],
+            isCurrent: { false }
+        )
+
+        #expect(result.markedIDs.isEmpty)
+        #expect(ready.marked.isEmpty)
     }
 }
 

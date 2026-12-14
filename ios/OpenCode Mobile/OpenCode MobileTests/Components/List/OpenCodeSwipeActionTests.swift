@@ -41,8 +41,9 @@ struct OpenCodeSwipeActionTests {
     }
 
     @Test func stageWithAShortActionArmsItFirstThenTheMainActionPastHalfTheRow() {
-        let fullAt = OpenCodeSwipeAction.fullAt(rowWidth: 400, threshold: 96, minSpan: 48)
+        let fullAt = OpenCodeSwipeAction.fullAt(rowWidth: 400)
         #expect(fullAt == 200)
+        #expect(OpenCodeSwipeAction.shortThreshold(fullAt: fullAt, threshold: 96, minSpan: 48) == 96)
         #expect(OpenCodeSwipeAction.stage(offset: -60, threshold: 96, fullAt: fullAt) == .idle)
         #expect(OpenCodeSwipeAction.stage(offset: -96, threshold: 96, fullAt: fullAt) == .short)
         #expect(OpenCodeSwipeAction.stage(offset: -199, threshold: 96, fullAt: fullAt) == .short)
@@ -51,8 +52,23 @@ struct OpenCodeSwipeActionTests {
         #expect(OpenCodeSwipeAction.stage(offset: -95, threshold: 96, fullAt: fullAt) == .idle)
     }
 
-    @Test func fullAtKeepsRoomForTheShortActionOnANarrowRow() {
-        #expect(OpenCodeSwipeAction.fullAt(rowWidth: 200, threshold: 96, minSpan: 48) == 144)
-        #expect(OpenCodeSwipeAction.fullAt(rowWidth: 0, threshold: 96, minSpan: 48) == 144)
+    @Test func narrowRowSwitchesToTheMainActionAtHalfAndArmsTheShortActionSooner() {
+        // 200 wide: the main action takes over at 100, so the short action arms at 52, keeping 48.
+        let fullAt = OpenCodeSwipeAction.fullAt(rowWidth: 200)
+        #expect(fullAt == 100)
+        let shortAt = OpenCodeSwipeAction.shortThreshold(fullAt: fullAt, threshold: 96, minSpan: 48)
+        #expect(shortAt == 52)
+        #expect(OpenCodeSwipeAction.stage(offset: -51, threshold: shortAt, fullAt: fullAt) == .idle)
+        #expect(OpenCodeSwipeAction.stage(offset: -52, threshold: shortAt, fullAt: fullAt) == .short)
+        #expect(OpenCodeSwipeAction.stage(offset: -99, threshold: shortAt, fullAt: fullAt) == .short)
+        #expect(OpenCodeSwipeAction.stage(offset: -100, threshold: shortAt, fullAt: fullAt) == .main)
+    }
+
+    @Test func shortThresholdNeverDropsUnderHalfOfFullAtAndNeverArmsUnmeasured() {
+        // 120 wide: the main action at 60; 60 - 48 would arm at 12, so the short action arms at 30.
+        #expect(OpenCodeSwipeAction.shortThreshold(fullAt: OpenCodeSwipeAction.fullAt(rowWidth: 120), threshold: 96, minSpan: 48) == 30)
+        #expect(OpenCodeSwipeAction.shortThreshold(fullAt: OpenCodeSwipeAction.fullAt(rowWidth: 1000), threshold: 96, minSpan: 48) == 96)
+        #expect(OpenCodeSwipeAction.shortThreshold(fullAt: OpenCodeSwipeAction.fullAt(rowWidth: 0), threshold: 96, minSpan: 48) == 0)
+        #expect(OpenCodeSwipeAction.stage(offset: -50, threshold: 0, fullAt: 0) == .idle)
     }
 }

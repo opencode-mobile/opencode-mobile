@@ -90,6 +90,27 @@ final class SessionReadyStoreTests: XCTestCase {
         XCTAssertEqual(store.restoreRead(marks), 0)
     }
 
+    func testRestoreRead_leavesASessionOpenedAndClosedSinceRead() {
+        let store = storeWithReadySession()
+        let marks = store.markRead(sessionIDs: ["ses-1"])
+        store.setFocusedSession(sessionID: "ses-1", directory: "/repo")
+        store.releaseFocusedSession(sessionID: "ses-1")
+        XCTAssertEqual(store.restoreRead(marks), 0)
+    }
+
+    func testRestoreRead_ofAnOlderMark_leavesASessionMarkedAgain() {
+        let store = storeWithReadySession()
+        let first = store.markRead(sessionIDs: ["ses-1"])
+        XCTAssertEqual(store.restoreRead(first), 1)
+        let second = store.markRead(sessionIDs: ["ses-1"])
+
+        // The first Undo is spent; only the latest mark can come back, once.
+        XCTAssertEqual(store.restoreRead(first), 0)
+        XCTAssertEqual(store.restoreRead(second), 1)
+        _ = store.markRead(sessionIDs: ["ses-1"])
+        XCTAssertEqual(store.restoreRead(second), 0)
+    }
+
     func testRestoreRead_skipsAnotherProfile() {
         let store = storeWithReadySession()
         let marks = store.markRead(sessionIDs: ["ses-1"])

@@ -941,8 +941,10 @@ struct ProjectListHomeView: View {
     }
 
     private var homeListPane: some View {
-        VStack(spacing: 0) {
-            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
+        let entries = homeMenuEntries
+        let markAllVisible = homeMenuPresented ? entries.contains { $0.id == HomeMenu.markAllAsReadID } : nil
+        return VStack(spacing: 0) {
+            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: entries) {
                 OpenCodeTopBar(
                     title: viewModel.uiState.servers.title,
                     subtitleAccessory: showsLiveUpdatesStatus
@@ -952,6 +954,9 @@ struct ProjectListHomeView: View {
                     onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
                     titleMenuExpanded: viewModel.uiState.servers.sheetVisible
                 )
+            }
+            .onChange(of: markAllVisible, initial: true) { _, visible in
+                if let visible { viewModel.markAllVisibilityChanged(visible: visible) }
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1753,6 +1758,7 @@ struct ProjectListHomeView: View {
                 viewModel.removeFromRecents(sessionId: session.id, title: session.title)
             },
             onMarkAsRead: { session in viewModel.markAsRead(sessionId: session.id) },
+            onSwipeCancelled: { viewModel.recentsSwipeCancelled(sessionId: $0) },
             onRecentsReorderTick: { viewModel.onRecentsReorderTick() },
             onShowAllSessions: { openAllSessions() },
             onChangeRecentWindow: { showRecentWindowPicker = true },

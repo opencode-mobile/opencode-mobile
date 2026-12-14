@@ -12,7 +12,8 @@ protocol SessionReadyStore: AnyObject, Sendable {
     /// opening Session Chat does. Returns what it dropped, so Undo can put it back.
     func markRead(sessionIDs: [String]) -> SessionReadyMarks
     /// Undo of ``markRead(sessionIDs:)``: puts the dropped Ready records back when the same
-    /// profile is bound and the session has not been opened, watched, or expired since.
+    /// profile is bound and the session has not been opened (even if closed again), marked
+    /// again, watched, or expired since.
     /// Returns how many came back.
     @discardableResult
     func restoreRead(_ marks: SessionReadyMarks) -> Int
@@ -39,6 +40,8 @@ struct SessionReadyMarks: Equatable, Sendable {
 
     let profileID: String
     let records: [Record]
+    /// Which mark this is; Undo only restores sessions this mark is still the latest for.
+    var generation: UInt64 = 0
 
     var sessionIDs: [String] { records.map(\.sessionID) }
 }

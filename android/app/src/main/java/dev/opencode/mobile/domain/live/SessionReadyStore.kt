@@ -29,7 +29,8 @@ interface SessionReadyStore {
 
     /**
      * Undo of [markRead]: puts the dropped Ready records back when the same profile is bound and
-     * the session has not been opened, watched, or expired since. Returns how many came back.
+     * the session has not been opened (even if closed again), marked again, watched, or expired
+     * since. Returns how many came back.
      */
     fun restoreRead(marks: SessionReadyMarks): Int = 0
 
@@ -45,6 +46,8 @@ interface SessionReadyStore {
 data class SessionReadyMarks(
     val profileId: String,
     val records: List<Record>,
+    /** Which mark this is; Undo only restores sessions this mark is still the latest for. */
+    val generation: Long = 0L,
 ) {
     data class Record(
         val sessionId: String,

@@ -600,6 +600,7 @@ struct SessionList<EmptyContent: View>: View {
     let onRemoveFromRecents: ((SessionListSession) -> Void)?
     /// Short swipe left on an unread finished Recent row (Recents mode); nil offers only Hide.
     let onMarkAsRead: ((SessionListSession) -> Void)?
+    let onSwipeCancelled: ((String) -> Void)?
     /// The list applied a held reorder (Recents and All sessions): the Recents clock should move.
     let onRecentsReorderTick: (() -> Void)?
     /// The All sessions row at the end of Recent, and in its empty state (Recents mode).
@@ -658,6 +659,7 @@ struct SessionList<EmptyContent: View>: View {
         mode: SessionListMode = .timeLadder,
         onRemoveFromRecents: ((SessionListSession) -> Void)? = nil,
         onMarkAsRead: ((SessionListSession) -> Void)? = nil,
+        onSwipeCancelled: ((String) -> Void)? = nil,
         onRecentsReorderTick: (() -> Void)? = nil,
         onShowAllSessions: (() -> Void)? = nil,
         onChangeRecentWindow: (() -> Void)? = nil,
@@ -690,6 +692,7 @@ struct SessionList<EmptyContent: View>: View {
         self.mode = mode
         self.onRemoveFromRecents = onRemoveFromRecents
         self.onMarkAsRead = onMarkAsRead
+        self.onSwipeCancelled = onSwipeCancelled
         self.onRecentsReorderTick = onRecentsReorderTick
         self.onShowAllSessions = onShowAllSessions
         self.onChangeRecentWindow = onChangeRecentWindow
@@ -945,6 +948,7 @@ struct SessionList<EmptyContent: View>: View {
                     blockedReason: session.recentsCandidate.activeReason.map(SessionListRecentsCopy.swipeBlockedReason),
                     // An unread finished row: a short swipe marks it read, a long one hides it.
                     shortAction: markAsReadSwipe(session),
+                    onSwipeCancelled: { onSwipeCancelled?(session.id) },
                     action: mode.isRecents ? onRemoveFromRecents.map { remove in { remove(session) } } : nil
                 )
         }

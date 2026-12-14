@@ -224,6 +224,8 @@ final class ProjectListHomeViewModel {
     @ObservationIgnored private let readMarker: SessionReadMarker
     /// What the shown Marked as read snackbar's Undo makes unread again (v1 only).
     @ObservationIgnored private var readUndo: (snackbarID: UInt64, marks: SessionReadyMarks)?
+    /// Mark as read requests in flight; a profile switch, clear, or teardown cancels them.
+    @ObservationIgnored private var markReadTasks: [UUID: Task<Void, Never>] = [:]
 
     init(
         projectRepository: any ProjectRepository,
@@ -361,6 +363,7 @@ final class ProjectListHomeViewModel {
             // Drop the previous server's live updates immediately. Local projects paint next;
             // the connection switch and session lists catch up in the background.
             self.projectList.stopLiveObservations()
+            self.cancelMarkRead(reason: "switch")
             return Task { [weak self] in
                 guard let self else { return }
                 let isCurrent = { [weak self] in
@@ -411,6 +414,7 @@ final class ProjectListHomeViewModel {
             Task { @MainActor in
                 guard let self else { return }
                 let completesSwitch = self.servers.pendingID != nil
+                self.cancelMarkRead(reason: "profile-saved")
                 if let pending = self.servers.pendingID {
                     let active = await self.connectionProfileStore.activeProfile()
                     guard active?.id == pending else { return }
@@ -452,6 +456,7 @@ final class ProjectListHomeViewModel {
         })
         coordinatorRegistrations.append(connectionSessionCoordinator.onProfileCleared { [weak self] in
             Task { @MainActor in
+                self?.cancelMarkRead(reason: "profile-cleared")
                 self?.paintedProfileID = nil
                 self?.projectList.clearProjectLoads()
                 self?.projectList.stopLiveObservations()
@@ -470,6 +475,9 @@ final class ProjectListHomeViewModel {
     /// retain the model, so nothing else cancels it once the model goes away.
     deinit {
         connectionStateObservationTask?.cancel()
+        for task in markReadTasks.values {
+            task.cancel()
+        }
     }
 
     /// Rebuilds `uiState` from the regions; assigns only when something changed, so an
@@ -604,6 +612,18 @@ final class ProjectListHomeViewModel {
         return sections.lazy.flatMap(\.allSessions).first { $0.id == sessionId }
     }
 
+    /// Every listed session by id, built in one pass; the first listing of an id wins.
+    private func sessionItemsByID() -> [String: SessionListItem] {
+        guard case let .loaded(sections, _, _, _) = content else { return [:] }
+        var items: [String: SessionListItem] = [:]
+        for section in sections {
+            for session in section.allSessions where items[session.id] == nil {
+                items[session.id] = session
+            }
+        }
+        return items
+    }
+
     /// The sheet's Mark as read.
     func chooseSessionMarkRead() {
         guard let target = sessionActionsRegion.chooseMarkRead() else { return }
@@ -616,17 +636,30 @@ final class ProjectListHomeViewModel {
     func markAsRead(sessionId: String) {
         guard let item = sessionItem(sessionId: sessionId), Self.canMarkRead(item.recentsCandidate) else {
             let reason = sessionItem(sessionId: sessionId) == nil ? "not-listed" : "not-unread"
-            DiagnosticLog.info(.session, "home markRead skipped session=\(sessionId) reason=\(reason)")
+            DiagnosticLog.info(.session, "home markRead skipped source=single session=\(sessionId) reason=\(reason)")
             return
         }
         markRead([item], source: "single")
+    }
+
+    /// A Recent row's swipe was pulled back without running an action.
+    func recentsSwipeCancelled(sessionId: String) {
+        DiagnosticLog.info(.session, "home swipe cancelled session=\(sessionId)")
+    }
+
+    /// The Home menu's Mark all as read entry showed or hid.
+    func markAllVisibilityChanged(visible: Bool) {
+        DiagnosticLog.info(.session, "home markAllRead visible=\(visible ? 1 : 0)")
     }
 
     /// Mark all as read from the Home menu: every finished, unread session of the ids Home's
     /// scope lists (an active one keeps its status). Hidden sessions count too: hiding keeps them
     /// unread.
     func markAllAsRead(sessionIds: [String]) {
-        let items = sessionIds.compactMap(sessionItem(sessionId:)).filter { Self.canMarkRead($0.recentsCandidate) }
+        let listed = sessionItemsByID()
+        var seen: Set<String> = []
+        let items = sessionIds.compactMap { id in seen.insert(id).inserted ? listed[id] : nil }
+            .filter { Self.canMarkRead($0.recentsCandidate) }
         guard !items.isEmpty else {
             DiagnosticLog.info(.session, "home markRead skipped source=all reason=none-unread")
             return
@@ -635,39 +668,70 @@ final class ProjectListHomeViewModel {
     }
 
     private func markRead(_ items: [SessionListItem], source: String) {
+        // Mid-switch the rows can be the target's cached ones while the old server is bound.
+        guard servers.pendingID == nil, paintedProfileID == nil else {
+            DiagnosticLog.info(.session, "home markRead skipped source=\(source) reason=switch-pending")
+            return
+        }
+        let profileID = activeConnectionManager.currentProfile()?.id
         let targets = items.map { SessionReadTarget(sessionID: $0.id, idleAtEpochMs: $0.finishedAtEpochMs) }
         DiagnosticLog.info(.session, "home markRead start source=\(source) count=\(targets.count)")
-        Task { [weak self, readMarker] in
+        let taskID = UUID()
+        let task = Task { [weak self, readMarker] in
+            defer { self?.markReadTasks.removeValue(forKey: taskID) }
             let result: SessionReadResult
             do {
-                result = try await readMarker.markRead(targets)
+                result = try await readMarker.markRead(targets, isCurrent: { [weak self] in
+                    self?.isCurrentProfile(profileID) ?? false
+                })
             } catch {
                 DiagnosticLog.info(.session, "home markRead cancelled source=\(source)")
                 return
             }
-            let outcome = result.failedIDs.isEmpty ? "success" : "failed"
-            DiagnosticLog.info(
-                .session,
-                "home markRead \(outcome) source=\(source) marked=\(result.markedIDs.count) failed=\(result.failedIDs.count) undo=\(result.undo != nil)"
-            )
-            self?.showMarkReadResult(result)
+            guard let self else { return }
+            guard !Task.isCancelled, self.isCurrentProfile(profileID) else {
+                DiagnosticLog.info(.session, "home markRead cancelled source=\(source) reason=other-profile")
+                return
+            }
+            self.showMarkReadResult(result, source: source, requested: targets.count)
         }
+        markReadTasks[taskID] = task
     }
 
-    private func showMarkReadResult(_ result: SessionReadResult) {
-        if !result.markedIDs.isEmpty {
-            let undo = result.undo.flatMap { $0.records.isEmpty ? nil : $0 }
+    private func isCurrentProfile(_ profileID: String?) -> Bool {
+        activeConnectionManager.currentProfile()?.id == profileID
+    }
+
+    /// Stops Mark as read requests listed for a server Home no longer shows.
+    private func cancelMarkRead(reason: String) {
+        guard !markReadTasks.isEmpty else { return }
+        DiagnosticLog.info(.session, "home markRead cancel count=\(markReadTasks.count) reason=\(reason)")
+        for task in markReadTasks.values {
+            task.cancel()
+        }
+        markReadTasks.removeAll()
+    }
+
+    private func showMarkReadResult(_ result: SessionReadResult, source: String, requested: Int) {
+        let undo = result.undo.flatMap { $0.records.isEmpty ? nil : $0 }
+        let counts = "source=\(source) requested=\(requested) marked=\(result.markedIDs.count) failed=\(result.failedIDs.count) undo=\(undo != nil)"
+        if !result.failedIDs.isEmpty {
+            // Any failure wins: a success snackbar would hide sessions that stayed unread.
+            DiagnosticLog.info(.session, "home markRead failed \(counts)")
+            setSnackbar(OpenCodeSnackbarMessage(
+                text: String(localized: "recents.mark_read_failed", defaultValue: "Couldn\u{2019}t mark as read"),
+                variant: .error
+            ))
+        } else if !result.markedIDs.isEmpty {
+            DiagnosticLog.info(.session, "home markRead success \(counts)")
             let message = OpenCodeSnackbarMessage(
                 text: Self.markedReadText(count: result.markedIDs.count),
                 actionLabel: undo == nil ? nil : String(localized: "recents.undo", defaultValue: "Undo")
             )
             readUndo = undo.map { (snackbarID: message.id, marks: $0) }
             setSnackbar(message)
-        } else if !result.failedIDs.isEmpty {
-            setSnackbar(OpenCodeSnackbarMessage(
-                text: String(localized: "recents.mark_read_failed", defaultValue: "Couldn\u{2019}t mark as read"),
-                variant: .error
-            ))
+        } else {
+            DiagnosticLog.info(.session, "home markRead skipped \(counts) reason=nothing-marked")
         }
     }
 
@@ -743,8 +807,14 @@ final class ProjectListHomeViewModel {
         }
         if let undo = readUndo, undo.snackbarID == message.id {
             readUndo = nil
+            let requested = undo.marks.records.count
+            DiagnosticLog.info(.session, "home markRead undo start count=\(requested)")
             let restored = readMarker.undo(undo.marks)
-            DiagnosticLog.info(.session, "home markRead undo requested=\(undo.marks.records.count) restored=\(restored)")
+            if restored > 0 {
+                DiagnosticLog.info(.session, "home markRead undo success requested=\(requested) restored=\(restored)")
+            } else {
+                DiagnosticLog.info(.session, "home markRead undo skipped requested=\(requested) reason=read-stands")
+            }
             return
         }
         guard let undo = recentsUndo, undo.snackbarID == message.id else { return }

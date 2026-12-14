@@ -361,6 +361,7 @@ sealed interface SessionListGrouping {
         val onChangeRecentWindow: () -> Unit = {},
         /** Short swipe on an unread finished row ([canMarkAsRead]); null offers only Hide. */
         val onMarkAsRead: ((SessionListSession) -> Unit)? = null,
+        val onSwipeCancelled: (String) -> Unit = {},
     ) : SessionListGrouping
 }
 
@@ -1181,6 +1182,7 @@ private fun RecentsRows(
                         } else {
                             null
                         },
+                    onSwipeCancelled = { recents.onSwipeCancelled(session.id) },
                     // A swiped row is already off screen: its strip goes quickly so the rows below
                     // close up without a pause.
                     modifier = Modifier.recentsAnimateItem(this),

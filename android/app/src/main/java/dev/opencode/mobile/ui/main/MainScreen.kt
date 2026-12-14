@@ -211,6 +211,8 @@ fun MainScreen(
         onRemoveFromRecents = viewModel::removeFromRecents,
         onMarkAsRead = viewModel::markAsRead,
         onMarkAllAsRead = viewModel::markAllAsRead,
+        onSwipeCancelled = viewModel::recentsSwipeCancelled,
+        onMarkAllVisibilityChanged = viewModel::markAllVisibilityChanged,
         onRecentsReorderTick = viewModel::onRecentsReorderTick,
         sessionActions = home.sessionActions,
         revealNewestToken = home.revealNewestToken,
@@ -401,6 +403,8 @@ internal fun MainScreen(
     onMarkAsRead: (String) -> Unit = {},
     /** Home menu's Mark all as read, with the selected scope id. */
     onMarkAllAsRead: (scopeId: String) -> Unit = {},
+    onSwipeCancelled: (String) -> Unit = {},
+    onMarkAllVisibilityChanged: (Boolean) -> Unit = {},
     onRecentsReorderTick: () -> Unit = {},
 ) {
     val pendingOpenSession = (uiState as? MainScreenUiState.Loaded)?.pendingOpenSession
@@ -485,6 +489,9 @@ internal fun MainScreen(
         remember(homeSessions, selectedFilterId, recentsStyle) {
             recentsStyle && homeSessions.visibleForFilter(selectedFilterId).any { it.canMarkAsRead() }
         }
+    LaunchedEffect(homeMenuExpanded, unreadInScope) {
+        if (homeMenuExpanded) onMarkAllVisibilityChanged(unreadInScope)
+    }
     val markAllAsReadEntry =
         OpenCodeOverflowMenuEntry(
             title = stringResource(R.string.recents_mark_all_as_read),
@@ -714,6 +721,7 @@ internal fun MainScreen(
                                             onShowAllSessions = { onShowAllSessions(selectedFilterId) },
                                             onRemoveFromRecents = { session -> onRemoveFromRecents(session.id) },
                                             onMarkAsRead = { session -> onMarkAsRead(session.id) },
+                                            onSwipeCancelled = onSwipeCancelled,
                                             onReorderTick = onRecentsReorderTick,
                                         )
                                     } else {

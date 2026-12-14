@@ -82,6 +82,7 @@ import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
+import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListLocationPart
 import dev.opencode.mobile.ui.components.SessionListScrollPin
@@ -3468,6 +3469,31 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun v2MarkAllAsRead_withAFailure_showsTheFailureNotTheSuccess() =
+        runTest(testDispatcher) {
+            val repository =
+                FakeSessionRepository(mutableMapOf("/repo" to readStateSessions())).apply { viewFailures += "ses-failed" }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo"), serverProtocol = ServerProtocol.V2),
+                    sessionsByWorktree = mapOf("/repo" to readStateSessions()),
+                    sessionRepository = repository,
+                    serverProtocol = ServerProtocol.V2,
+                )
+            advanceUntilIdle()
+
+            viewModel.markAllAsRead(SessionListFilterTab.ALL_ID)
+            advanceUntilIdle()
+
+            assertEquals(setOf("ses-done", "ses-stopped"), repository.viewed.map { it.first }.toSet())
+            // The failed one stays unread, and the snackbar says so instead of claiming success.
+            assertNotNull(homeSummaries(viewModel).getValue("ses-failed").unreadOutcome)
+            val snackbar = requireNotNull(viewModel.uiState.value.snackbar)
+            assertEquals(UiText.resource(R.string.recents_mark_read_failed), snackbar.text)
+            assertEquals(OpenCodeSnackbarVariant.Error, snackbar.variant)
+        }
+
+    @Test
     fun v1MarkAsRead_clearsLocalReadyAndUndoBringsItBack() =
         runTest(testDispatcher) {
             val readyStore = MarkableReadyStore(setOf("ses-read"))
@@ -4232,10 +4258,14 @@ private class FakeSessionRepository(
     /** Session and idle watermark of each view post (v2 Mark as read). */
     val viewed = mutableListOf<Pair<String, Long>>()
 
+    /** Sessions whose view post fails. */
+    val viewFailures = mutableSetOf<String>()
+
     override suspend fun markSessionViewed(
         sessionId: String,
         idleAtEpochMs: Long,
     ) {
+        if (sessionId in viewFailures) throw java.io.IOException("offline")
         viewed += sessionId to idleAtEpochMs
     }
 
