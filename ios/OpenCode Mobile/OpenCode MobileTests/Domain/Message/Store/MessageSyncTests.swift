@@ -2272,8 +2272,13 @@ struct MessageSyncTests {
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "bash", status: "completed", sessionID: "ses-1"))
         // Tool labels stay on structured parts; flattened text is TextPart-only (OPE-49).
         let expectedText = "First\nSecond"
+        // The text is complete after the third event; wait for the last one, the tool update, too.
         let updated = await waitUntil {
-            collector.latest()?.first(where: { $0.id == "msg-2" })?.text == expectedText
+            guard let message = collector.latest()?.first(where: { $0.id == "msg-2" }) else { return false }
+            return message.text == expectedText && message.parts.contains { part in
+                if case .tool(let tool) = part { return tool.status == .completed }
+                return false
+            }
         }
         task.cancel()
 
