@@ -111,7 +111,7 @@ enum SseFaultOracleDriver {
                 // The next steps assume the observation is set up: its transcript key registered
                 // with the coordinator and the catch-up chrome stream answering. On a busy run the
                 // observe tasks can start late, so this waits for that instead of a time window.
-                _ = await waitUntil { coordinator.state(of: transcriptKey) != nil && chromeAnswered.value }
+                _ = await waitUntil { coordinator.base.state(of: transcriptKey) != nil && chromeAnswered.value }
                 // The next step must find the open settled: the first load landed and the sync
                 // handled its Fresh, or the load is parked in a held REST call. A signal sent
                 // while the load is still committing would race it: a landing load clears the
