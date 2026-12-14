@@ -552,6 +552,19 @@ struct SessionChatTimelineProjectorTests {
         #expect(frame.messages.map(\.id) == ["msg-photo", "msg-asst", "msg-hey"])
     }
 
+    @Test func displayFrameBuilder_keepsEachStoreUserBeforeItsOwnAssistantAcrossTurns() {
+        func assistant(_ id: String, _ sentAtEpochMs: Int64) -> DisplayMessage {
+            DisplayMessage(message: makeMessage(id: id, parts: [text("t-\(id)", id)], text: id, sentAtEpochMs: sentAtEpochMs))
+        }
+        func user(_ id: String, _ sentAtEpochMs: Int64) -> DisplayMessage {
+            DisplayMessage(message: userMessage(id: id, text: id, sentAtEpochMs: sentAtEpochMs))
+        }
+        // Store order, with every user stamped after the reply it was stored in front of.
+        let stored = [user("u1", 30), assistant("a1", 10), user("u2", 60), assistant("a2", 20), assistant("a3", 40), user("u3", 50)]
+        let ordered = DisplayFrameBuilder.orderedDisplayMessages(stored)
+        #expect(ordered.map(\.id) == ["u1", "a1", "u2", "a2", "a3", "u3"])
+    }
+
     @Test func optimisticFile_reconcilesWhenLocalDataURLDiffersFromServer() {
         let pendingFile = filePart(id: "local-file", dataURL: "data:image/jpeg;base64,abc")
         let pending = TimelineRow(

@@ -7,9 +7,10 @@ nonisolated struct ContentRevision: Hashable, Sendable, Equatable {
     let textLength: Int
 
     nonisolated static func of(_ plain: String) -> ContentRevision {
+        // UTF-8 length is O(1); a grapheme count walks the whole text, several times per frame.
         ContentRevision(
             textHash: stableMarkdownSourceHash(plain),
-            textLength: plain.count
+            textLength: plain.utf8.count
         )
     }
 }
@@ -247,7 +248,7 @@ nonisolated enum DisplayFrameBuilder {
             displayMessages.enumerated().map { ($0.element.id, $0.offset) },
             uniquingKeysWith: { _, latest in latest }
         )
-        var ordered =
+        let sorted =
             displayMessages
                 .enumerated()
                 .sorted { left, right in
@@ -261,31 +262,49 @@ nonisolated enum DisplayFrameBuilder {
                 }
                 .map(\.element)
 
-        var i = 0
-        while i < ordered.count {
-            let current = ordered[i]
-            guard current.message.role == .assistant else {
-                i += 1
+        // A user moves in front of the first earlier assistant the store placed after it. That
+        // assistant always has a higher input position than every assistant before it, so only
+        // those "leaders" are searched. This runs on every frame: one pass, not one per assistant.
+        let inputs = sorted.map { inputIndex[$0.id] ?? .max }
+        var leaders: [(input: Int, position: Int)] = []
+        var displaced: [Int: [Int]] = [:]
+        var moved = [Bool](repeating: false, count: sorted.count)
+        for position in sorted.indices {
+            let input = inputs[position]
+            switch sorted[position].message.role {
+            case .assistant:
+                if leaders.last.map({ input > $0.input }) ?? true {
+                    leaders.append((input, position))
+                }
+            case .user:
+                var low = 0
+                var high = leaders.count
+                while low < high {
+                    let middle = (low + high) / 2
+                    if leaders[middle].input > input {
+                        high = middle
+                    } else {
+                        low = middle + 1
+                    }
+                }
+                guard low < leaders.count else { continue }
+                displaced[leaders[low].position, default: []].append(position)
+                moved[position] = true
+            default:
                 continue
             }
-            let assistantInput = inputIndex[current.id] ?? i
-            var displaced: [DisplayMessage] = []
-            var rest: [DisplayMessage] = []
-            for message in ordered[(i + 1)...] {
-                let messageInput = inputIndex[message.id] ?? .max
-                if message.message.role == .user && messageInput < assistantInput {
-                    displaced.append(message)
-                } else {
-                    rest.append(message)
+        }
+        guard !displaced.isEmpty else { return sorted }
+
+        var ordered: [DisplayMessage] = []
+        ordered.reserveCapacity(sorted.count)
+        for position in sorted.indices where !moved[position] {
+            if let users = displaced[position] {
+                for user in users.sorted(by: { inputs[$0] < inputs[$1] }) {
+                    ordered.append(sorted[user])
                 }
             }
-            guard !displaced.isEmpty else {
-                i += 1
-                continue
-            }
-            displaced.sort { (inputIndex[$0.id] ?? 0) < (inputIndex[$1.id] ?? 0) }
-            ordered = Array(ordered[..<i]) + displaced + [current] + rest
-            i += displaced.count + 1
+            ordered.append(sorted[position])
         }
         return ordered
     }
