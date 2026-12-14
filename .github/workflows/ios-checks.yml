@@ -181,6 +181,7 @@ jobs:
         if: github.event_name == 'merge_group'
         run: bash ../../.github/scripts/stop-if-merge-group-gone.sh
 
+      # Swift Testing runs tests in parallel in one test process (one worker, no clones).
       - name: Run unit tests
         # Two 15-minute watchdog attempts plus the simulator reset between them.
         timeout-minutes: 40
@@ -192,6 +193,8 @@ jobs:
             -configuration Debug \
             -destination "${{ steps.simulator.outputs.destination }}" \
             -only-testing:"OpenCode MobileTests" \
+            -parallel-testing-enabled YES \
+            -parallel-testing-worker-count 1 \
             -skipPackageUpdates \
             -onlyUsePackageVersionsFromResolvedFile \
             -disableAutomaticPackageResolution \
