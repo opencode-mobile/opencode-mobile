@@ -188,6 +188,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   {
     echo "### Mac hygiene"
     echo "Free space: ${before} GB → ${after} GB"
-    for line in "${summary[@]}"; do echo "- ${line}"; done
+    # ${summary[@]+...}: macOS bash 3.2 treats an empty array as unset under set -u.
+    for line in ${summary[@]+"${summary[@]}"}; do echo "- ${line}"; done
   } >> "${GITHUB_STEP_SUMMARY}"
 fi
