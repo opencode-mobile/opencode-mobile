@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -29,13 +32,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 
@@ -53,14 +60,14 @@ data class OpenCodeSegmentedControlOption<ID>(
     val id: ID,
     val title: String,
     val testTag: String? = null,
+    val count: Int? = null,
+    val unseen: Boolean = false,
 )
 
 /**
  * A short, exclusive choice drawn as equal-width segments in one track, such as the Appearance
  * mode or a server's notification level. The selected segment is raised and slides to a new
  * choice. Each segment is a selectable button; tapping the selected one does nothing.
- *
- * For views of one list (Running and Done), use [OpenCodeFilterTabs] instead.
  */
 @Composable
 fun <ID> OpenCodeSegmentedControl(
@@ -79,7 +86,7 @@ fun <ID> OpenCodeSegmentedControl(
                 .height(SegmentedControlHeight)
                 .alpha(if (enabled) 1f else SEGMENTED_CONTROL_DISABLED_ALPHA)
                 .clip(SegmentedControlTrackShape)
-                .background(openCodeColor("surface-raised-base"))
+                .background(openCodeColor("text-strong").copy(alpha = 0.08f))
                 .padding(SegmentedControlInset),
     ) {
         val segmentWidth = maxWidth / options.size
@@ -137,7 +144,15 @@ private fun <ID> SegmentedControlSegment(
     onSelect: (ID) -> Unit,
     modifier: Modifier,
 ) {
-    Box(
+    val unseen = if (option.unseen) stringResource(R.string.component_filter_tabs_unseen) else null
+    val label =
+        if (option.count != null || option.unseen) {
+            val description = listOfNotNull(option.title, option.count?.toString(), unseen).joinToString(", ")
+            Modifier.clearAndSetSemantics { contentDescription = description }
+        } else {
+            Modifier
+        }
+    Row(
         modifier =
             modifier
                 .fillMaxHeight()
@@ -149,12 +164,15 @@ private fun <ID> SegmentedControlSegment(
                     onClick = { if (!selected) onSelect(option.id) },
                 ).openCodeFocusRing(SegmentedControlThumbShape, enabled)
                 .then(option.testTag?.let { Modifier.testTag(it) } ?: Modifier)
+                .then(label)
                 .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         val style = MaterialTheme.typography.labelLarge
         BasicText(
             text = option.title,
+            modifier = Modifier.weight(1f, fill = false),
             style =
                 style.copy(
                     color = if (selected) openCodeColor("text-strong") else openCodeColor("text-base"),
@@ -165,6 +183,16 @@ private fun <ID> SegmentedControlSegment(
             // Shrink a long label to 80% before it truncates, as on iOS.
             autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.8f, maxFontSize = style.fontSize),
         )
+        option.count?.let {
+            BasicText(
+                text = it.toString(),
+                style = style.copy(color = openCodeColor("text-weak"), fontFeatureSettings = "tnum"),
+                maxLines = 1,
+            )
+        }
+        if (option.unseen) {
+            Box(Modifier.size(6.dp).background(openCodeColor("interactive"), CircleShape))
+        }
     }
 }
 
