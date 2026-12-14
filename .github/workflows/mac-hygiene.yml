@@ -1,0 +1,40 @@
+name: Mac Hygiene
+
+# The macOS runner is also where agents build and run the apps. Weekly, and on
+# demand, trim caches that grow without bound, delete simulators unused for two
+# weeks, and report worktrees whose branch is gone. See scripts/mac-hygiene.sh.
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Delete (otherwise only report)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-hygiene
+  cancel-in-progress: false
+
+jobs:
+  hygiene:
+    if: github.repository == 'opencode-mobile/opencode-mobile'
+    runs-on: [self-hosted, macOS, mac-mini]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+
+      - name: Clean up the runner
+        env:
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          args=(--stop-idle-devices 6)
+          if [[ "$APPLY" == "true" ]]; then args+=(--apply); fi
+          bash scripts/mac-hygiene.sh "${args[@]}"
