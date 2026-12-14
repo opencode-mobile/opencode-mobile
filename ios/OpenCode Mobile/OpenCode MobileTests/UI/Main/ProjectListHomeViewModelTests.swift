@@ -2706,16 +2706,18 @@ struct ProjectListHomeViewModelTests {
         )
         await viewModel.refresh()
 
+        // Taken before the add: with no grace, loading shows during it, and the test may only
+        // see it later on a busy run, so this is a lower bound on how long it stays.
+        let beforeShown = ContinuousClock.now
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
-        let shown = ContinuousClock.now
 
         stores.sessions.emit(directory: "/two", sessions: [projectLoadSession("two-1", directory: "/two")])
         // Rows land at once; the loading marker holds for the rest of its minimum time.
         #expect(await waitUntil { homeSession(viewModel, id: "two-1") != nil })
         #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == nil })
-        #expect(shown.duration(to: .now) >= projectLoadTimerUnderTest - .milliseconds(50))
+        #expect(beforeShown.duration(to: .now) >= projectLoadTimerUnderTest - .milliseconds(50))
     }
 
     @Test func addProject_storeFailure_failsThenRetryLoads() async {
