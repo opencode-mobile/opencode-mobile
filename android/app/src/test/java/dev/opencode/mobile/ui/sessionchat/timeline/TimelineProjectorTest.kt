@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
+import dev.opencode.mobile.domain.command.CommandInvocationCollapser
 import dev.opencode.mobile.domain.command.ServerCommand
 import dev.opencode.mobile.domain.command.ServerCommandSource
 import dev.opencode.mobile.domain.message.AttachmentKind
@@ -408,12 +409,14 @@ class TimelineProjectorTest {
         val blocks =
             SessionChatTimelineBlocks.present(
                 message = message,
-                commands =
-                    listOf(
-                        ServerCommand(
-                            name = "publish-prototype",
-                            source = ServerCommandSource.Skill,
-                            skillId = "publish-prototype",
+                catalog =
+                    CommandInvocationCollapser.Catalog(
+                        listOf(
+                            ServerCommand(
+                                name = "publish-prototype",
+                                source = ServerCommandSource.Skill,
+                                skillId = "publish-prototype",
+                            ),
                         ),
                     ),
             )

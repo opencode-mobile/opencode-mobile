@@ -82,23 +82,31 @@ object CommandInvocationCollapser {
         )
     }
 
-    fun collapse(
-        text: String,
-        commands: List<ServerCommand>,
-    ): Display? {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty() || commands.isEmpty()) return null
-
-        fromSlashForm(trimmed, commands.map { it.name }.toSet())?.let { return it }
-
-        val withTemplates =
-            commands
+    class Catalog(commands: List<ServerCommand>) {
+        val commands = commands.toList()
+        internal val names: Set<String> = this.commands.mapTo(mutableSetOf()) { it.name }
+        internal val templates =
+            this.commands
                 .mapNotNull { command ->
                     val template = command.template?.trim().orEmpty()
                     if (template.isEmpty()) null else command to template
                 }.sortedByDescending { it.second.length }
+    }
 
-        for ((command, template) in withTemplates) {
+    fun collapse(
+        text: String,
+        commands: List<ServerCommand>,
+    ): Display? = collapse(text, Catalog(commands))
+
+    fun collapse(
+        text: String,
+        catalog: Catalog,
+    ): Display? {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || catalog.commands.isEmpty()) return null
+
+        fromSlashForm(trimmed, catalog.names)?.let { return it }
+        for ((command, template) in catalog.templates) {
             if (trimmed == template) {
                 return display(command.name, arguments = "")
             }

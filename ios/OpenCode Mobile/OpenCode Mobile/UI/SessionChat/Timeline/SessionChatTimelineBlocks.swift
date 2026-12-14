@@ -1685,7 +1685,7 @@ nonisolated enum SessionChatTimelineBlocks {
     /// optimistic send instead of leaving a second copy of the image.
     static func present(
         message: Message,
-        commands: [ServerCommand],
+        catalog: CommandInvocationCollapser.Catalog = .init([]),
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false
@@ -1705,10 +1705,10 @@ nonisolated enum SessionChatTimelineBlocks {
                 role: message.role,
                 blocks: built,
                 skills: message.promptSkills,
-                commands: commands
+                catalog: catalog
             ),
-            commands: commands,
-            skillMentions: skillMentions(message.promptSkills, commands: commands)
+            catalog: catalog,
+            skillMentions: skillMentions(message.promptSkills, commands: catalog.commands)
         )
         return limitUserText(role: message.role, blocks: collapsed)
     }
@@ -1756,12 +1756,12 @@ nonisolated enum SessionChatTimelineBlocks {
         role: MessageRole,
         blocks: [SessionChatTimelineBlock],
         skills: [PromptSkill],
-        commands: [ServerCommand]
+        catalog: CommandInvocationCollapser.Catalog
     ) -> [SessionChatTimelineBlock] {
         guard role == .user, !skills.isEmpty else { return blocks }
         var names: [String] = []
         for skill in skills {
-            guard let name = Self.slashName(skill, commands: commands), !names.contains(name) else { continue }
+            guard let name = Self.slashName(skill, commands: catalog.commands), !names.contains(name) else { continue }
             names.append(name)
         }
         guard !names.isEmpty else { return blocks }
@@ -1776,7 +1776,7 @@ nonisolated enum SessionChatTimelineBlocks {
             existing = ""
         }
         if !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           CommandInvocationCollapser.collapse(text: existing, commands: commands) != nil
+           CommandInvocationCollapser.collapse(text: existing, catalog: catalog) != nil
         {
             return blocks
         }
@@ -1837,10 +1837,10 @@ nonisolated enum SessionChatTimelineBlocks {
     static func collapseCommandInvocations(
         role: MessageRole,
         blocks: [SessionChatTimelineBlock],
-        commands: [ServerCommand],
+        catalog: CommandInvocationCollapser.Catalog,
         skillMentions: [SkillMention] = []
     ) -> [SessionChatTimelineBlock] {
-        guard role == .user, !blocks.isEmpty, !commands.isEmpty || !skillMentions.isEmpty else { return blocks }
+        guard role == .user, !blocks.isEmpty, !catalog.commands.isEmpty || !skillMentions.isEmpty else { return blocks }
         var skillsPending = !skillMentions.isEmpty
         return blocks.map { block in
             guard case .text(let blockID, let text, _) = block else { return block }
@@ -1848,9 +1848,9 @@ nonisolated enum SessionChatTimelineBlocks {
             if skillsPending {
                 skillsPending = false
                 collapsed = CommandInvocationCollapser.collapseSkillMentions(text: text, skillMentions: skillMentions)
-                    ?? CommandInvocationCollapser.collapse(text: text, commands: commands)
+                    ?? CommandInvocationCollapser.collapse(text: text, catalog: catalog)
             } else {
-                collapsed = CommandInvocationCollapser.collapse(text: text, commands: commands)
+                collapsed = CommandInvocationCollapser.collapse(text: text, catalog: catalog)
             }
             guard let collapsed else { return block }
             return .text(

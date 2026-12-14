@@ -8,6 +8,21 @@ import org.junit.Test
 
 class CommandInvocationCollapserTest {
     @Test
+    fun catalogUsesLongestValidPrefixAndKeepsFirstTie() {
+        val catalog =
+            CommandInvocationCollapser.Catalog(
+                listOf(
+                    ServerCommand("short", template = "Run"),
+                    ServerCommand("long", template = " Run tests "),
+                    ServerCommand("duplicate", template = "Run tests"),
+                ),
+            )
+        assertEquals("[/long] now", CommandInvocationCollapser.collapse("Run tests\n\nnow", catalog)?.text)
+        assertEquals("[/short] testsuite", CommandInvocationCollapser.collapse("Run testsuite", catalog)?.text)
+        assertEquals("[/duplicate]", CommandInvocationCollapser.collapse("/duplicate", catalog)?.text)
+    }
+
+    @Test
     fun collapse_slashForm_formatsTokenAndArgs() {
         val commands = listOf(ServerCommand(name = "prototype", source = ServerCommandSource.Skill))
         val display = CommandInvocationCollapser.collapse("/prototype ship the home page", commands)!!

@@ -63,7 +63,7 @@ final class SessionChatTimeline {
     private var networkCacheSyncConfirmed = false
     private var catchUpSyncing = false
     /// Catalog used to collapse expanded slash-command templates in user bubbles.
-    private(set) var serverCommands: [ServerCommand] = []
+    private var commandCatalog = CommandInvocationCollapser.Catalog([])
     /// Collapse-consecutive-tool-calls preference (OPE-144); widens grouping.
     private(set) var collapseConsecutiveToolCalls = false
     /// Step rail timeline preference (#779); one line per step on a rail.
@@ -121,9 +121,9 @@ final class SessionChatTimeline {
     private var steerRun = SteerRunTracker()
 
     func updateServerCommands(_ commands: [ServerCommand]) {
-        guard commands != serverCommands else { return }
-        let wasEmpty = serverCommands.isEmpty
-        serverCommands = commands
+        guard commands != commandCatalog.commands else { return }
+        let wasEmpty = commandCatalog.commands.isEmpty
+        commandCatalog = CommandInvocationCollapser.Catalog(commands)
         guard wasEmpty, !commands.isEmpty, !lastLoadedDisplayMessages.isEmpty else { return }
         let snapshot = lastLoadedDisplayMessages
         let fromCache = state.messagesFromCache
@@ -561,7 +561,7 @@ final class SessionChatTimeline {
             frameRevision: frameRevision,
             sourceRevision: frameRevision,
             displayMessages: Self.hidingReverted(displayMessages, from: revertBoundaryMessageID),
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
@@ -903,7 +903,7 @@ final class SessionChatTimeline {
             frameRevision: 0,
             sourceRevision: 0,
             displayMessages: [display],
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
@@ -973,7 +973,7 @@ final class SessionChatTimeline {
             await gate()
         }
         let sessionKey = sessionID
-        let commands = serverCommands
+        let catalog = commandCatalog
         let collapse = collapseConsecutiveToolCalls
         let stepRail = stepRailTimeline
         let activityCard = activityCardTimeline
@@ -1006,7 +1006,7 @@ final class SessionChatTimeline {
                 frameRevision: frameRevision,
                 sourceRevision: frameRevision,
                 displayMessages: visibleDisplayMessages,
-                serverCommands: commands,
+                commandCatalog: catalog,
                 collapseConsecutiveToolCalls: collapse,
                 stepRail: stepRail,
                 activityCard: activityCard,
@@ -1132,7 +1132,7 @@ final class SessionChatTimeline {
             frameRevision: 0,
             sourceRevision: 0,
             displayMessages: lastLoadedDisplayMessages,
-            serverCommands: serverCommands,
+            commandCatalog: commandCatalog,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
