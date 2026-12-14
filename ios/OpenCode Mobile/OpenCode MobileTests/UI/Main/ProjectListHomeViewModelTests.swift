@@ -2702,20 +2702,20 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .milliseconds(300), slowThreshold: .seconds(60), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: projectLoadTimerUnderTest, slowThreshold: .seconds(60), timeout: .seconds(60))
         )
         await viewModel.refresh()
 
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
-        let shown = Date()
+        let shown = ContinuousClock.now
 
         stores.sessions.emit(directory: "/two", sessions: [projectLoadSession("two-1", directory: "/two")])
         // Rows land at once; the loading marker holds for the rest of its minimum time.
         #expect(await waitUntil { homeSession(viewModel, id: "two-1") != nil })
         #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == nil })
-        #expect(Date().timeIntervalSince(shown) >= 0.25)
+        #expect(shown.duration(to: .now) >= projectLoadTimerUnderTest - .milliseconds(50))
     }
 
     @Test func addProject_storeFailure_failsThenRetryLoads() async {
@@ -2760,7 +2760,7 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .milliseconds(150), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: projectLoadTimerUnderTest, timeout: .seconds(60))
         )
         await viewModel.refresh()
 
@@ -2773,7 +2773,7 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: .milliseconds(200))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: projectLoadTimerUnderTest)
         )
         await viewModel.refresh()
 
@@ -3592,6 +3592,10 @@ private enum TestError: LocalizedError {
         }
     }
 }
+
+/// The project-load timer a test checks fires after this. The test first sees the state before
+/// it; on a busy parallel run that takes seconds, so the timer must not be shorter.
+private let projectLoadTimerUnderTest: Duration = .seconds(5)
 
 @MainActor
 private func waitUntil(
