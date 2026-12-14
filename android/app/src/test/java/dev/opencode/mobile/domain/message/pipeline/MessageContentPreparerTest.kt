@@ -487,11 +487,11 @@ class MessageContentPreparerTest {
                     )
                 }
 
-            assertTrue(highlighter.entered.await(2, TimeUnit.SECONDS))
+            assertTrue(highlighter.entered.await(HANG_BACKSTOP_SECONDS, TimeUnit.SECONDS))
             try {
                 val streamingMarkdown = "```kotlin\nval live = true\n```"
                 val streaming =
-                    withTimeout(2_000) {
+                    withTimeout(HANG_BACKSTOP_SECONDS * 1_000) {
                         preparer.prepareMessage(
                             Message(
                                 id = "live",
@@ -543,10 +543,10 @@ class MessageContentPreparerTest {
                         MessagePreparationMode.Final,
                     )
                 }
-            assertTrue(highlighter.entered.await(2, TimeUnit.SECONDS))
+            assertTrue(highlighter.entered.await(HANG_BACKSTOP_SECONDS, TimeUnit.SECONDS))
             try {
                 val placeholder =
-                    withTimeout(2_000) {
+                    withTimeout(HANG_BACKSTOP_SECONDS * 1_000) {
                         preparer.prepareMessages(
                             listOf(
                                 Message(
@@ -741,13 +741,22 @@ class MessageContentPreparerTest {
         override suspend fun highlight(request: HighlightRequest): HighlightResult = emptyResult(request, TextMateParseOutcome.Failed)
     }
 
+    private companion object {
+        /**
+         * These tests wait on latches and calls that return as soon as the code is right; the
+         * timeouts only turn a regression's hang into a failure, so they leave room for a busy CI
+         * machine instead of measuring speed.
+         */
+        const val HANG_BACKSTOP_SECONDS = 30L
+    }
+
     private class BlockingEngine : TextMateHighlightingEngine {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
 
         override suspend fun highlight(request: HighlightRequest): HighlightResult {
             entered.countDown()
-            check(release.await(5, TimeUnit.SECONDS)) { "Timed out waiting to release highlighter" }
+            check(release.await(2 * HANG_BACKSTOP_SECONDS, TimeUnit.SECONDS)) { "Timed out waiting to release highlighter" }
             return emptyResult(request, TextMateParseOutcome.NoSpans)
         }
     }

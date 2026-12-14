@@ -56,6 +56,8 @@ struct PermissionLiveStoreTests {
         eventStream.setConnectionState(.connected)
         eventStream.emit(OpencodeEvent(type: "stream.reconnected", sessionID: nil))
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
+        // Wait for the reconnect fetch, then check that no second one follows.
+        try await pollUntil { repository.permissionFetchCount >= 2 }
         await settleBeyondDebounce()
 
         #expect(repository.permissionFetchCount == 2)
@@ -183,8 +185,9 @@ private final class PermissionCollector {
         }
     }
 
+    /// Waits for an emission the store's tasks will publish; the timeout only ends a broken test.
     func awaitEmission(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(30),
         matching predicate: @escaping ([PermissionRequest]) -> Bool
     ) async throws -> [PermissionRequest] {
         let deadline = ContinuousClock.now + timeout
@@ -207,7 +210,7 @@ private struct PermissionLiveStoreTimeoutError: Error {}
 
 @MainActor
 private func pollUntil(
-    timeout: Duration = .seconds(3),
+    timeout: Duration = .seconds(30),
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
@@ -225,7 +228,7 @@ private func settleBeyondDebounce() async {
 
 @MainActor
 private func waitUntil(
-    timeoutMs: Int = 2_000,
+    timeoutMs: Int = 30_000,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

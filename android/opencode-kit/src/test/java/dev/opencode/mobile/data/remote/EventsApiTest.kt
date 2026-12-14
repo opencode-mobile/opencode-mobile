@@ -3,6 +3,7 @@ package dev.opencode.mobile.data.remote
 import dev.opencode.mobile.domain.connection.ServerProtocol
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -10,9 +11,13 @@ import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteChannel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -126,26 +131,20 @@ class EventsApiTest {
 
     @Test
     fun streamEvents_headerBudgetExceeded_returnsTransportAndEvicts() =
-        runBlocking {
+        runTest {
             val evicted = AtomicInteger(0)
-            val client =
-                HttpClient(
-                    MockEngine {
-                        awaitCancellation()
-                    },
-                )
+            val client = virtualClient { awaitCancellation() }
             try {
-                val startedAt = System.currentTimeMillis()
                 val outcome =
                     EventsApi(
                         httpClient = client,
                         onEvict = { evicted.incrementAndGet() },
                         connectBudgetMs = 80L,
                     ).streamEvents(path = "global/event") { }
-                val elapsedMs = System.currentTimeMillis() - startedAt
                 assertTrue(outcome is SseAttemptOutcome.Transport)
                 assertEquals(1, evicted.get())
-                assertTrue(elapsedMs < 1_500)
+                // Ended by the budget, not by anything later.
+                assertEquals(80L, testScheduler.currentTime)
             } finally {
                 client.close()
             }
@@ -153,14 +152,9 @@ class EventsApiTest {
 
     @Test
     fun streamEvents_outerCancellationIsNotConnectBudget() =
-        runBlocking {
+        runTest {
             val evicted = AtomicInteger(0)
-            val client =
-                HttpClient(
-                    MockEngine {
-                        awaitCancellation()
-                    },
-                )
+            val client = virtualClient { awaitCancellation() }
             try {
                 var outcome: SseAttemptOutcome? = null
                 val job =
@@ -172,7 +166,8 @@ class EventsApiTest {
                                 connectBudgetMs = 2_000L,
                             ).streamEvents(path = "global/event") { }
                     }
-                delay(50)
+                advanceTimeBy(50)
+                runCurrent()
                 job.cancel()
                 job.join()
                 assertTrue(job.isCancelled)
@@ -200,16 +195,11 @@ class EventsApiTest {
 
     @Test
     fun streamEvents_headersWin_budgetDoesNotEvictOrCancel() =
-        runBlocking {
+        runTest {
             val evicted = AtomicInteger(0)
             val race = SseConnectRace()
             assertTrue(race.markHeaders())
-            val client =
-                HttpClient(
-                    MockEngine {
-                        awaitCancellation()
-                    },
-                )
+            val client = virtualClient { awaitCancellation() }
             try {
                 val job =
                     launch {
@@ -220,7 +210,9 @@ class EventsApiTest {
                             newConnectRace = { race },
                         ).streamEvents(path = "global/event") { }
                     }
-                delay(200)
+                // Well past the 50 ms budget, in virtual time: the budget has fired by now.
+                advanceTimeBy(200)
+                runCurrent()
                 assertTrue(job.isActive)
                 assertEquals(0, evicted.get())
                 job.cancel()
@@ -288,4 +280,18 @@ class EventsApiTest {
             assertEquals(SseAttemptOutcome.Ended, outcome)
             assertEquals(listOf(big.length, small.length), lines.map { it.length })
         }
+
+    /**
+     * MockEngine on the test scheduler, so the connect budget (a `delay`) runs in virtual time
+     * against the test's own clock instead of racing real threads.
+     */
+    private fun TestScope.virtualClient(handler: MockRequestHandler): HttpClient {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        return HttpClient(MockEngine) {
+            engine {
+                this.dispatcher = dispatcher
+                addHandler(handler)
+            }
+        }
+    }
 }

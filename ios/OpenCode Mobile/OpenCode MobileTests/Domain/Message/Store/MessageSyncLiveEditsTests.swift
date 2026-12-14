@@ -527,7 +527,9 @@ import Testing
     /// another session event, and that reload still commits under its live edits: it is not
     /// sent down the overflow path, and its window's events do not force yet another reload.
     @Test func followUpThatIsDiscardedAgain_reloadsWithoutAnotherEvent() async {
-        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false)
+        // The second page set aside in a row waits one backoff step: taken at once here.
+        let delays = DelayLog()
+        let harness = Harness(cache: nil, page: staleCache(), holdFirst: false, recoveryDelay: delays.record)
         await harness.open()
         #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
         harness.pages.hold(call: 2)
@@ -555,6 +557,7 @@ import Testing
         harness.emit([delta("prt-3", in: "msg-3", "!")])
         #expect(await harness.waitFor { $0.last?.text == "Hi!" })
         #expect(harness.pages.calls == 4)
+        #expect(delays.values == [500])
         _ = await refresh.value
         harness.close()
     }
@@ -569,15 +572,18 @@ import Testing
         #expect(await harness.waitFor { $0.map(\.id) == ["msg-1"] })
 
         // Three pages in a row are set aside by a revert in their window.
-        for call in 2...4 { harness.pages.hold(call: call) }
+        for call in 2...5 { harness.pages.hold(call: call) }
         let refresh = Task { _ = try? await harness.sync.refreshMessages(sessionID: Self.session, directory: Self.directory) }
         for call in 2...4 {
             #expect(await harness.waitUntil { harness.pages.isWaiting(call: call) })
             await harness.duringLoad([revert("msg-1")])
             harness.pages.release(call: call)
         }
-        // The fourth page commits.
+        // The fourth page commits. It is held until it carries the new reply: with the backoff
+        // taken at once it could otherwise be read before the swap, and a later read would fetch it.
+        #expect(await harness.waitUntil { harness.pages.isWaiting(call: 5) })
         harness.pages.page = staleCache() + [completed("msg-2", "After the reverts")]
+        harness.pages.release(call: 5)
         #expect(await harness.waitFor { $0.map(\.id) == ["msg-1", "msg-2"] })
         #expect(harness.pages.calls == 5)
         #expect(delays.values == [500, 1_000])
@@ -751,8 +757,9 @@ private final class Harness: @unchecked Sendable {
         await waitUntil { self.frames.latest().map(predicate) ?? false }
     }
 
+    /// Waits for state the sync's tasks reach; the timeout is only a backstop for a broken test.
     func waitUntil(_ predicate: @escaping () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
             if predicate() { return true }
             try? await Task.sleep(for: .milliseconds(5))

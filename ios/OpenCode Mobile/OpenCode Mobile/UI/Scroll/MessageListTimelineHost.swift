@@ -130,6 +130,8 @@ where Item.ID == String {
     private var isRestoringOlderPrepend = false
     private var isSettlingInitialLoad = true
     private var initialLoadSettlingTask: Task<Void, Never>?
+    /// How long heights settle after open before growth may glide; tests shorten it.
+    var initialLoadSettlingDuration: Duration = .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds)
     /// Extra top inset so short threads (new session, first message) sit on the
     /// bottom edge instead of the top of the viewport.
     private var bottomAlignmentTopInset: CGFloat = 0
@@ -168,6 +170,8 @@ where Item.ID == String {
     var testContentOffsetY: CGFloat { collectionView.contentOffset.y }
     /// Test seam: a follow glide is easing the offset toward the end.
     var testIsFollowGliding: Bool { isFollowGliding }
+    /// Test seam: the open settle in flight, to await its end instead of sleeping past it.
+    var testInitialLoadSettlingTask: Task<Void, Never>? { initialLoadSettlingTask }
     /// Test seam: true bottom pin offset for simulating a UIKit jump-to-end.
     var testBottomContentOffsetY: CGFloat { bottomContentOffsetY() }
     /// Test seam: composer overlay line in view coordinates.
@@ -1592,9 +1596,7 @@ where Item.ID == String {
         isSettlingInitialLoad = true
         initialLoadSettlingTask?.cancel()
         initialLoadSettlingTask = Task { @MainActor in
-            try? await Task.sleep(
-                for: .milliseconds(MessageListTimelineDefaults.initialLoadSettlingMilliseconds)
-            )
+            try? await Task.sleep(for: self.initialLoadSettlingDuration)
             guard !Task.isCancelled else { return }
             self.isSettlingInitialLoad = false
         }

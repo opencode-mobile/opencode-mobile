@@ -19,6 +19,9 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
     private var buffer: [WorldSignal] = []
     private let bufferLimit = 32
     private var stopTask: Task<Void, Never>?
+    /// The background whose grace may still stop the stream; a foreground or a later background
+    /// replaces it, so a grace that already slept cannot stop a stream the app is using again.
+    private var graceToken: UUID?
     private var registered = false
     private var _occupancy: StreamOccupancy = .active
     private var occupancyContinuations: [UUID: AsyncStream<StreamOccupancy>.Continuation] = [:]
@@ -78,6 +81,7 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         let previous = _occupancy
         stopTask?.cancel()
         stopTask = nil
+        graceToken = nil
         _occupancy = .active
         let occupancySubscribers = Array(occupancyContinuations.values)
         lock.unlock()
@@ -132,6 +136,8 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         lock.lock()
         stopTask?.cancel()
         _occupancy = .grace
+        let token = UUID()
+        graceToken = token
         let occupancySubscribers = Array(occupancyContinuations.values)
         let grace = stopGrace
         let execution = backgroundExecution
@@ -144,10 +150,10 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
                 }
             })
             try? await Task.sleep(for: grace)
-            if !Task.isCancelled {
-                self?.setOccupancy(.stopped)
-                self?.emit(.backgroundStop)
-                await self?.stream.stop()
+            if !Task.isCancelled, let self, self.endGrace(token: token) {
+                self.emit(.backgroundStop)
+                await self.stream.stop()
+                self.restartIfForegroundedDuringStop()
             }
             await assertion.end()
         }
@@ -169,10 +175,37 @@ nonisolated final class SceneWorldSignals: WorldSignals, @unchecked Sendable {
         lock.lock()
         stopTask?.cancel()
         stopTask = nil
+        graceToken = nil
         lock.unlock()
         setOccupancy(.stopped)
         emit(.backgroundStop)
         await stream.stop()
+    }
+
+    /// The grace of the background that took `token` ran out: Stopped, unless a foreground (or
+    /// a newer background) came first. Checked and set under one lock, so a foreground cannot
+    /// land between the check and the write and be overwritten.
+    private func endGrace(token: UUID) -> Bool {
+        lock.lock()
+        guard graceToken == token, _occupancy == .grace else {
+            lock.unlock()
+            return false
+        }
+        graceToken = nil
+        _occupancy = .stopped
+        let subscribers = Array(occupancyContinuations.values)
+        lock.unlock()
+        for continuation in subscribers {
+            continuation.yield(.stopped)
+        }
+        return true
+    }
+
+    /// A foreground that arrived while the grace stop was stopping the stream started a stream
+    /// the stop then took down: start it again.
+    private func restartIfForegroundedDuringStop() {
+        guard occupancy == .active else { return }
+        startIfConnected(reason: "foreground during grace stop")
     }
 
     func onPathReady() {

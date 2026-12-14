@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import OpenCode_Mobile
 
@@ -332,7 +333,7 @@ struct FilesViewModelTests {
         #expect(viewModel.state.viewers["big.swift"]?.textDocument?.lines.count == 9_500)
 
         viewModel.highlightCorePass("big.swift")?.holdsBackgroundFill = false
-        await waitUntil(iterations: 4_000) { viewModel.highlightCorePass("big.swift")?.isFinished == true }
+        await waitUntil { viewModel.highlightCorePass("big.swift")?.isFinished == true }
         #expect(viewModel.state.viewers["big.swift"]?.lineSpans.count == 9_500)
         #expect(viewModel.state.viewers["big.swift"]?.lineSpans[9_499]?.first == NativeCodeSpan(start: 0, end: 3, role: .keyword))
     }
@@ -660,7 +661,7 @@ struct FilesViewModelTests {
         #expect(session != nil)
 
         pass?.holdsBackgroundFill = false
-        await waitUntil(iterations: 1_000) { pass?.isFinished == true }
+        await waitUntil { pass?.isFinished == true }
         await waitUntil { pass?.session == nil }
 
         #expect(session == nil)
@@ -674,13 +675,13 @@ struct FilesViewModelTests {
         repository.contents["big.ts"] = .text(source, isTruncated: false, totalBytes: source.utf8.count)
         let viewModel = makeHighlightCoreViewModel(repository, holdsBackgroundFill: false, maxColoredLines: 1_000)
         viewModel.openFile("big.ts")
-        await waitUntil(iterations: 1_000) { viewModel.state.viewers["big.ts"]?.lineSpans.count == 1_000 }
+        await waitUntil { viewModel.state.viewers["big.ts"]?.lineSpans.count == 1_000 }
         #expect(viewModel.state.viewers["big.ts"]?.lineSpans[0] != nil)
         #expect(viewModel.state.viewers["big.ts"]?.lineSpans[2999] == nil)
 
         // Rows near the end appear after a scroll to the bottom; the top lines give up their colors.
         for line in 2980..<3000 { viewModel.lineAppeared("big.ts", line: line) }
-        await waitUntil(iterations: 1_000) {
+        await waitUntil {
             let spans = viewModel.state.viewers["big.ts"]?.lineSpans ?? [:]
             return spans[2999] != nil && spans[0] == nil && spans.count == 1_000
         }
@@ -705,7 +706,7 @@ struct FilesViewModelTests {
         #expect(viewModel.state.viewers["big.ts"]?.lineSpans[40] == nil)
 
         pass?.holdsBackgroundFill = false
-        await waitUntil(iterations: 1_000) { pass?.isFinished == true }
+        await waitUntil { pass?.isFinished == true }
         #expect(viewModel.state.viewers["big.ts"]?.lineSpans == reference)
         let kinds = pass?.served.dropFirst().map(\.kind) ?? []
         #expect(!kinds.isEmpty && kinds.allSatisfy { $0 == .background })
@@ -748,12 +749,13 @@ struct FilesViewModelTests {
         #expect(viewModel.highlightCorePass("a.rb") != nil)
     }
 
-    private func waitUntil(iterations: Int = 400, _ condition: @MainActor () -> Bool) async {
-        for _ in 0..<iterations {
-            if condition() { return }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        Issue.record("condition not met in time")
+    /// Re-checks `condition` whenever the observed screen state or highlight pass changes, so
+    /// a slow runner (highlighting a large file takes real CPU time) never fails a wait.
+    private func waitUntil(
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ condition: @escaping @MainActor () -> Bool
+    ) async {
+        await waitUntilObserved(sourceLocation: sourceLocation, condition)
     }
 }
 
@@ -829,6 +831,8 @@ private final class FakeProjectFilesRepository: ProjectFilesRepository, @uncheck
     }
 }
 
+/// Observable so a test can await a release.
+@Observable
 private final class FakeFileExportStaging: FileExportStaging, @unchecked Sendable {
     struct Staged {
         let data: Data

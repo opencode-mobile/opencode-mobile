@@ -3708,13 +3708,15 @@ struct SessionChatViewModelTests {
         // See startObserving_afterStop_resumesEventReloads: the initial load only
         // resolves once this fake emits.
         let initialLoad = Task { await viewModel.loadMessages() }
-        try? await Task.sleep(for: .milliseconds(50))
+        // Emit only once the view model observes the fake: an emit before that reaches nobody,
+        // and the load then waits out its 15 s deadline.
+        #expect(await waitUntil(timeoutMs: 30_000) { repository.isObserved })
         let updated = [
             Message(id: "msg-2", role: .assistant, text: "Updated", model: nil, mode: nil, sentAtEpochMs: nil),
         ]
         repository.emit(updated)
         await initialLoad.value
-        let reloaded = await waitUntil {
+        let reloaded = await waitUntil(timeoutMs: 30_000) {
             viewModel.uiState.timeline == .ready && viewModel.uiState.messages.contains { $0.text == "Updated" }
         }
         #expect(reloaded, "Expected a ready timeline with the updated message")
@@ -7000,6 +7002,9 @@ private final class FakeObservingMessageRepository: MessageRepository, @unchecke
     func sendPromptAsync(sessionID: String, options: PromptSendOptions, directory: String?) async throws {}
 
     func runShellCommand(sessionID: String, options: ShellCommandOptions, directory: String?) async throws {}
+
+    /// An observation is running and `emit` reaches it.
+    var isObserved: Bool { publish != nil }
 
     func emit(_ messages: [Message]) {
         publish?(.messages(messages, isFromCache: false))

@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import OpenCodeMarkdownCore
 
 /// The lines one highlight-core call colored in an open file.
@@ -115,7 +116,10 @@ nonisolated final class HighlightCoreFileSession: @unchecked Sendable {
 /// Colors one open file with highlight-core: the first screen on open, then the rows the lazy
 /// stack shows (a jump far down colors at once, through the state-only pass), then the rest in
 /// background chunks with a deadline each. Visible rows are served before the next chunk.
+/// Observable so a test can await its progress (`served`, `isFinished`, `session`) instead of
+/// polling it; nothing in the app observes it.
 @MainActor
+@Observable
 final class FileHighlightCorePass {
     nonisolated struct Configuration: Sendable {
         var firstScreenLines = 80
@@ -151,13 +155,13 @@ final class FileHighlightCorePass {
     private let apply: @MainActor ([Int: [NativeCodeSpan]]) -> Void
     /// Lines whose colors were dropped because they moved out of the kept window.
     private let release: @MainActor (IndexSet) -> Void
-    private var lastVisibleLine = 0
-    private var colored = IndexSet()
-    private var visibleRequests: [Int] = []
-    private var fillLine = 0
-    private var task: Task<Void, Never>?
-    private var idle: CheckedContinuation<Void, Never>?
-    private var started = ContinuousClock.now
+    @ObservationIgnored private var lastVisibleLine = 0
+    @ObservationIgnored private var colored = IndexSet()
+    @ObservationIgnored private var visibleRequests: [Int] = []
+    @ObservationIgnored private var fillLine = 0
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var idle: CheckedContinuation<Void, Never>?
+    @ObservationIgnored private var started = ContinuousClock.now
 
     /// Calls in the order they ran, for tests and timing logs.
     private(set) var served: [Served] = []
@@ -167,7 +171,7 @@ final class FileHighlightCorePass {
 
     /// While true only the first screen and visible rows are colored; tests use it to look at
     /// what visible rows color on their own.
-    var holdsBackgroundFill: Bool {
+    @ObservationIgnored var holdsBackgroundFill: Bool {
         didSet { if !holdsBackgroundFill { wake() } }
     }
 

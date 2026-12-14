@@ -100,8 +100,10 @@ public nonisolated struct ProjectsAPIClient: Sendable {
 
     /// Probe health endpoints and return the detected protocol with the
     /// health `version` of the payload that decided it.
-    public func detectServer() async throws -> ServerProbeOutcome {
-        try await detectServer(expecting: nil)
+    public func detectServer(
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) async throws -> ServerProbeOutcome {
+        try await detectServer(expecting: nil, globalGrace: globalGrace)
     }
 
     /// Same rules as Android's `ServerProtocolDetector.detectServer`:
@@ -110,7 +112,13 @@ public nonisolated struct ProjectsAPIClient: Sendable {
     ///   say the server is v1 now; with no usable v2 answer, all three decide.
     /// - Nothing saved: the first decisive answer settles. A healthy `/global/health` is v1 on its
     ///   own; a usable v2 answer gives `/global/health` the same grace.
-    public func detectServer(expecting expected: ServerProtocol?) async throws -> ServerProbeOutcome {
+    ///
+    /// `globalGrace` returns when that grace has run out (``confirmGlobalGrace`` of wall time);
+    /// detection cancels it once it settles.
+    public func detectServer(
+        expecting expected: ServerProtocol?,
+        globalGrace: @escaping @Sendable () async -> Void = ProjectsAPIClient.waitConfirmGlobalGrace
+    ) async throws -> ServerProbeOutcome {
         var globalResult = HealthFetch(health: nil, error: nil)
         var infoResult = HealthFetch(health: nil, error: nil)
         var apiHealthResult = HealthFetch(health: nil, error: nil)
@@ -156,7 +164,7 @@ public nonisolated struct ProjectsAPIClient: Sendable {
                 if !graceStarted {
                     graceStarted = true
                     group.addTask {
-                        try? await Task.sleep(for: Self.confirmGlobalGrace)
+                        await globalGrace()
                         return (.graceExpired, HealthFetch(health: nil, error: nil))
                     }
                 }
@@ -211,7 +219,14 @@ public nonisolated struct ProjectsAPIClient: Sendable {
         case global, info, apiHealth, graceExpired
     }
 
-    private static let confirmGlobalGrace = Duration.milliseconds(750)
+    /// How long `/global/health` may still say the server is v1 after a usable v2 answer
+    /// (Android's `CONFIRM_GLOBAL_GRACE_MS`).
+    public static let confirmGlobalGrace = Duration.milliseconds(750)
+
+    /// Waits out ``confirmGlobalGrace``; returns early when cancelled.
+    public static let waitConfirmGlobalGrace: @Sendable () async -> Void = {
+        try? await Task.sleep(for: ProjectsAPIClient.confirmGlobalGrace)
+    }
 
     private struct HealthFetch: Sendable {
         public var health: HealthDTO?

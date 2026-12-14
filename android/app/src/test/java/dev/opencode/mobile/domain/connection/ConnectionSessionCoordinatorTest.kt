@@ -15,6 +15,9 @@ import dev.opencode.mobile.domain.event.FakeForegroundEventStream
 import dev.opencode.mobile.domain.event.FakeWorldSignals
 import dev.opencode.mobile.domain.event.LiveConnection
 import dev.opencode.mobile.domain.event.WorldSignal
+import dev.opencode.mobile.domain.event.streamClock
+import dev.opencode.mobile.domain.event.streamDispatcher
+import dev.opencode.mobile.domain.event.virtualMockClient
 import dev.opencode.mobile.domain.home.InMemoryRecentsRemovalStore
 import dev.opencode.mobile.domain.home.RecentsRemoval
 import dev.opencode.mobile.domain.live.ProjectionCaches
@@ -38,8 +41,6 @@ import dev.opencode.mobile.domain.sync.SyncCoordinator
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -804,23 +805,22 @@ class ConnectionSessionCoordinatorTest {
 
     @Test
     fun passwordChange_sameUrl_restartsStreamAfterAuthFailed() =
-        runBlocking {
+        runTest {
             val attempts = AtomicInteger(0)
+            // The stream, its retries, and the mock server all run in virtual time.
             val client =
-                HttpClient(
-                    MockEngine {
-                        val n = attempts.incrementAndGet()
-                        if (n == 1) {
-                            respond(content = "", status = HttpStatusCode.Unauthorized)
-                        } else {
-                            respond(
-                                content = CONNECTED_EVENT,
-                                status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
-                            )
-                        }
-                    },
-                )
+                virtualMockClient {
+                    val n = attempts.incrementAndGet()
+                    if (n == 1) {
+                        respond(content = "", status = HttpStatusCode.Unauthorized)
+                    } else {
+                        respond(
+                            content = CONNECTED_EVENT,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+                        )
+                    }
+                }
             val connectionProfileStore = CatalogConnectionProfileStore()
             val json = Json { ignoreUnknownKeys = true }
             val activeConnectionManager =
@@ -835,6 +835,9 @@ class ConnectionSessionCoordinatorTest {
                     diagnosticLogger = DiagnosticLogger(DiagnosticLogBuffer()),
                     activeConnectionManager = activeConnectionManager,
                     connectionProfileStore = connectionProfileStore,
+                    idleTimeoutMs = 45_000L,
+                    streamContext = streamDispatcher(),
+                    clock = streamClock(),
                 )
             val coordinator =
                 testConnectionSessionCoordinator(

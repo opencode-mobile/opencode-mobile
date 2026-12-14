@@ -71,6 +71,9 @@ final class DefaultSessionTodoLiveStore: SessionTodoLiveStore {
                 let adapter = self.adapter
                 let coordinator = self.syncCoordinator
                 let observedSessions = self.observedSessions
+                // Subscribe before the first load: a `todo.updated` that lands after the server
+                // answered but before a later subscription would be lost.
+                let todoEvents = eventStream.events()
                 if directoryRegistrations[key.directory] == nil {
                     let registration = coordinator.register(key: projection) { [weak self] in
                         let generation = coordinator.profileGeneration
@@ -93,7 +96,7 @@ final class DefaultSessionTodoLiveStore: SessionTodoLiveStore {
                     await coordinator.ensureFresh(projection)
                     await withTaskGroup(of: Void.self) { group in
                         group.addTask {
-                            for await event in eventStream.events() {
+                            for await event in todoEvents {
                                 if event.type == "todo.updated", event.sessionID == key.sessionID {
                                     if let todos = adapter.todos(fromEventProperties: event.rawProperties) {
                                         await MainActor.run {
