@@ -124,6 +124,27 @@ struct TakePartsTests {
         TakePart(range: Int(from * 16_000) ..< Int(to * 16_000), samples: [])
     }
 
+    @Test func onlyAPartEnding12sInOrLaterShowsAHeldTakeHasRunLong() {
+        #expect(!TakeParts.isHeldLong(part(0, 5)))
+        #expect(!TakeParts.isHeldLong(part(5, 11.9)))
+        #expect(TakeParts.isHeldLong(part(5, 12)))
+        #expect(TakeParts.isHeldLong(part(30, 34)))
+        #expect(TakeParts.longHeld == PauseCutter.maxPart)
+    }
+
+    @Test func aTakeHeldLongIsTranscribedInPartsButOnlyShowsOnceLockedOrReleased() {
+        var held = TakeParts()
+        held.add(part(0, 13))
+        held.holdLong()
+        #expect(held.next == 0)
+        #expect(!held.shown)
+        var locked = held
+        locked.lock()
+        #expect(locked.shown)
+        held.end(tail: nil)
+        #expect(held.shown)
+    }
+
     @Test func partsAreTranscribedInOrderOnlyOnceLocked() {
         var parts = TakeParts()
         parts.add(part(0, 3))
@@ -307,6 +328,177 @@ struct LockedTakeTests {
         #expect(home.draft.chunks.map(\.text) == ["hello there"])
         #expect(speech.transcribedParts.isEmpty)
         #expect(speech.transcribed.count == 1)
+    }
+
+    /// Presses the talk button and waits for the recorder to start: a take that stays held.
+    private func startHeld(_ home: HomeModel, _ recorder: FakeRecorder) async {
+        home.pressBegan()
+        await eventually { recorder.started == 1 }
+    }
+
+    @Test func aTakeHeldLongIsTranscribedInPartsWhileItRecords() async {
+        let (home, recorder, speech, clock) = make()
+        await startHeld(home, recorder)
+        // Cuts in the first seconds change nothing: the take may still be a short one.
+        recorder.onPart?(part(0, 5))
+        recorder.onPart?(part(5, 11))
+        #expect(speech.transcribedParts.isEmpty)
+        #expect(home.draft.chunks[0].partial == nil)
+        // A part that ends 12 s or more in: the take is a long one, and its parts so far are transcribed now.
+        recorder.onPart?(part(11, 15))
+        recorder.onPart?(part(15, 20))
+        await eventually { speech.transcribedParts.count == 4 }
+        // Held, it looks as a held take always did: no text shows yet.
+        #expect(!home.locked)
+        #expect(home.draft.chunks.map(\.state) == [.listening])
+        #expect(home.draft.chunks[0].partial == nil)
+
+        // After release only the audio since the last cut is left, and the chunk shows what it has meanwhile.
+        speech.holdsParts = true
+        recorder.split = TakeSplit(parts: 4, tail: part(20, 23))
+        clock.now += 23
+        let release = Task { await home.pressEnded() }
+        await eventually { speech.partsHeld == 1 }
+        #expect(home.draft.chunks.first?.partial == "part 0 part 5 part 11 part 15")
+        speech.releaseParts()
+        await release.value
+        await eventually { home.draft.isComplete }
+        // The whole file is never transcribed.
+        #expect(home.draft.chunks.map(\.text) == ["part 0 part 5 part 11 part 15 part 20"])
+        #expect(speech.transcribedParts.map(\.lowerBound) == [0, 5, 11, 15, 20].map { $0 * 16_000 })
+        #expect(speech.transcribed.isEmpty)
+        #expect(home.canSend)
+    }
+
+    @Test func aHeldTakeCutOnlyInItsFirst12sStaysWhole() async {
+        let (home, recorder, speech, clock) = make()
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 5))
+        recorder.onPart?(part(5, 11))
+        recorder.split = TakeSplit(parts: 2, tail: part(11, 14))
+        clock.now += 14
+        await home.pressEnded()
+        #expect(home.draft.chunks.map(\.text) == ["hello there"])
+        #expect(speech.transcribedParts.isEmpty)
+        #expect(speech.transcribed.count == 1)
+    }
+
+    @Test func aPartFoundWhileAHeldTakeStopsDoesNotMakeItLong() async {
+        let (home, recorder, speech, clock) = make()
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 5))
+        // Nothing of it would be done before release: the take is transcribed whole.
+        recorder.partsAtStop = [part(5, 13)]
+        recorder.split = TakeSplit(parts: 2, tail: nil)
+        clock.now += 14
+        await home.pressEnded()
+        #expect(home.draft.chunks.map(\.text) == ["hello there"])
+        #expect(speech.transcribedParts.isEmpty)
+        #expect(speech.transcribed.count == 1)
+    }
+
+    @Test func lockingATakeAlreadyHeldLongShowsItsTextAtOnceAndTranscribesNothingTwice() async {
+        let (home, recorder, speech, _) = make()
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 13))
+        await eventually { speech.transcribedParts.count == 1 }
+        #expect(home.draft.chunks[0].partial == nil)
+        // The lock shows the text it already has.
+        home.pressMoved(dx: TalkDrag.armDistance)
+        await home.pressEnded()
+        #expect(home.locked)
+        #expect(home.draft.chunks[0].partial == "part 0")
+        recorder.onPart?(part(13, 17))
+        await eventually { home.draft.chunks.first?.partial == "part 0 part 13" }
+        recorder.split = TakeSplit(parts: 2, tail: part(17, 19))
+        await home.finishLockedTake()
+        await eventually { home.draft.isComplete }
+        #expect(home.draft.chunks.map(\.text) == ["part 0 part 13 part 17"])
+        #expect(speech.transcribedParts.map(\.lowerBound) == [0, 13, 17].map { $0 * 16_000 })
+        #expect(speech.transcribed.isEmpty)
+    }
+
+    @Test func aPartOfAHeldTakeStillBeingTranscribedAtTheLockShowsOnceDone() async {
+        let speech = FakeSpeech()
+        speech.holdsParts = true
+        let (home, recorder, _, _) = make(speech)
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 13))
+        await eventually { speech.partsHeld == 1 }
+        home.pressMoved(dx: TalkDrag.armDistance)
+        await home.pressEnded()
+        #expect(home.draft.chunks[0].partial == nil)
+        speech.releaseParts()
+        await eventually { home.draft.chunks.first?.partial == "part 0" }
+        #expect(speech.transcribedParts.count == 1)
+    }
+
+    @Test func aFailedPartOfATakeHeldLongIsTheOnlyOneTriedAgain() async {
+        let speech = FakeSpeech()
+        speech.failingParts = [13 * 16_000]
+        let (home, recorder, _, clock) = make(speech)
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 13))
+        recorder.onPart?(part(13, 17))
+        await eventually { speech.transcribedParts.count == 2 }
+        recorder.split = TakeSplit(parts: 2, tail: part(17, 19))
+        clock.now += 19
+        await home.pressEnded()
+        await eventually { home.canRetryTakes }
+        #expect(home.draft.chunks.map(\.state) == [.failed("Couldn’t turn this take into text")])
+
+        speech.failingParts = []
+        home.retryFailedTakes()
+        await eventually { home.draft.isComplete }
+        #expect(home.draft.chunks.map(\.text) == ["part 0 part 13 part 17"])
+        #expect(speech.transcribedParts.map(\.lowerBound) == [0, 13, 17, 13].map { $0 * 16_000 })
+    }
+
+    @Test func longHoldReleasedBeforeTheModelLoadsWaitsWhole() async {
+        let (home, recorder, speech, clock) = make(FakeSpeech(.loading))
+        await startHeld(home, recorder)
+        recorder.onPart?(part(0, 13))
+        recorder.split = TakeSplit(parts: 1, tail: part(13, 16))
+        clock.now += 16
+        await home.pressEnded()
+        #expect(home.draft.chunks.map(\.state) == [.waiting])
+        speech.status = .ready
+        await eventually { home.draft.isComplete }
+        #expect(speech.transcribedParts.isEmpty)
+        #expect(speech.transcribed == recorder.takes)
+    }
+
+    @Test func aLongHoldLockedOnceTheModelIsReadyKeepsItsParts() async {
+        let (home, recorder, speech, clock) = make(FakeSpeech(.loading))
+        await startHeld(home, recorder)
+        // Past 12 s before the model is ready: the take isn't long yet, but its parts are kept.
+        recorder.onPart?(part(0, 13))
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(speech.transcribedParts.isEmpty)
+        speech.status = .ready
+        home.pressMoved(dx: TalkDrag.armDistance)
+        await home.pressEnded()
+        #expect(home.locked)
+        await eventually { home.draft.chunks.first?.partial == "part 0" }
+        recorder.split = TakeSplit(parts: 1, tail: part(13, 15))
+        clock.now += 15
+        await home.finishLockedTake()
+        await eventually { home.draft.isComplete }
+        #expect(home.draft.chunks.map(\.text) == ["part 0 part 13"])
+        #expect(speech.transcribedParts.map(\.lowerBound) == [0, 13].map { $0 * 16_000 })
+        #expect(speech.transcribed.isEmpty)
+    }
+
+    @Test func aTakeHeldLongWithoutTheVADIsTranscribedWhole() async {
+        let (home, recorder, speech, clock) = make()
+        await startHeld(home, recorder)
+        // No VAD: no parts, and the recorder reports no split.
+        recorder.split = nil
+        clock.now += 40
+        await home.pressEnded()
+        #expect(home.draft.chunks.map(\.text) == ["hello there"])
+        #expect(speech.transcribedParts.isEmpty)
+        #expect(speech.transcribed == recorder.takes)
     }
 
     @Test func partsFoundBeforeLockingAreTranscribedOnceLocked() async {
