@@ -1,13 +1,43 @@
 {
   "releases": [
     {
+      "ios": {
+        "version": "1.6.1",
+        "released": null
+      },
+      "items": [
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash when tapping a notification",
+          "body": "Opening the app from a notification or one of its actions no longer crashes it.",
+          "prs": [
+            1313
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Faster long sessions",
+          "body": "Long sessions open faster, and replies stream with less work, so scrolling stays smooth while text, thoughts and tool steps arrive.",
+          "prs": [
+            1305,
+            1306,
+            1308,
+            1314,
+            1316
+          ]
+        }
+      ]
+    },
+    {
       "android": {
         "version": "1.6.0",
-        "released": null
+        "released": "2026-12-14"
       },
       "ios": {
         "version": "1.6.0",
-        "released": null
+        "released": "2026-12-14"
       },
       "items": [
         {
