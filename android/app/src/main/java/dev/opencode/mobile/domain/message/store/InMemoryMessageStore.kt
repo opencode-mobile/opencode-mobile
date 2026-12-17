@@ -121,7 +121,10 @@ class InMemoryMessageStore
             val orders = partOrders[sessionId] ?: emptyMap()
             val order = messageOrders[sessionId] ?: return null
             if (messageId !in order) return null
-            val baseById = baseMessages[sessionId].orEmpty().associateBy { it.id }
+            // Only this message's base copy is needed (last copy wins, as associateBy): a live frame
+            // is rebuilt for every streamed delta, so no map of the whole transcript is built here.
+            val base = baseMessages[sessionId]?.lastOrNull { it.id == messageId }
+            val baseById = if (base == null) emptyMap() else mapOf(messageId to base)
             return rebuildMessage(sessionId, messageId, infos, parts, orders, baseById)
         }
 
