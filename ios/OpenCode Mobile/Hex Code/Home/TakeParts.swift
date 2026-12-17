@@ -109,9 +109,15 @@ nonisolated struct TakeParts: Equatable, Sendable {
         var failed = false
     }
 
+    /// A take still held is transcribed in parts once a part of it ends this far in (12 s, `PauseCutter.maxPart`).
+    /// Shorter held takes stay whole.
+    static let longHeld = PauseCutter.maxPart
+
     private(set) var parts: [Part] = []
-    /// Parts are only transcribed once the take is locked: a held take is transcribed whole after release.
-    private(set) var locked = false
+    /// Parts are transcribed: the take is locked, or has been held long. A shorter held take is transcribed whole.
+    private(set) var inParts = false
+    /// The text so far is on screen: from the lock or the release on, never while held.
+    private(set) var shown = false
     /// Still recording: more parts may come.
     private(set) var recording = true
 
@@ -119,17 +125,28 @@ nonisolated struct TakeParts: Equatable, Sendable {
         parts.append(Part(audio: part))
     }
 
-    mutating func lock() { locked = true }
+    /// Locked: its parts are transcribed from now on, and their text shows.
+    mutating func lock() {
+        inParts = true
+        shown = true
+    }
+
+    /// Held long: its parts are transcribed from now on, but the take looks as a held one does.
+    mutating func holdLong() { inParts = true }
+
+    /// Whether `part`, cut while the take is still held, shows that it has run long.
+    static func isHeldLong(_ part: TakePart) -> Bool { part.range.upperBound >= longHeld }
 
     /// Released: the audio after the last cut is the last part, if it holds speech.
     mutating func end(tail: TakePart?) {
         if let tail { parts.append(Part(audio: tail)) }
         recording = false
+        shown = true
     }
 
     /// The next part to transcribe, in order: the first one without text that hasn't failed.
     var next: Int? {
-        guard locked else { return nil }
+        guard inParts else { return nil }
         return parts.firstIndex { $0.text == nil && !$0.failed }
     }
 
