@@ -391,7 +391,8 @@ class MessageContentPreparerTest {
                     computationDispatcher = testDispatcher
                 }
             val markdown = "```kotlin\nval answer = 42\n```" + "x".repeat(MessageContentPreparer.STREAMING_PLAIN_TEXT_CHARACTER_THRESHOLD)
-            val highlighted = preparer.highlightStreamingTextBlock(blockID = "m1", plain = markdown)
+            val structure = checkNotNull(preparer.prepareStructureOnlyTextBlock(blockID = "m1", plain = markdown))
+            val highlighted = preparer.highlightStreamingTextBlock(blockID = "m1", structure = structure)
 
             assertEquals("kotlin", engine.requests.single().language)
             assertEquals(
