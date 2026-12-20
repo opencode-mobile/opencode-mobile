@@ -1,14 +1,12 @@
 package dev.opencode.voiceengine
 
-import android.os.Build
-
 /**
  * The voice engine's own entry points into libvoiceengine.so (src/main/cpp/voiceengine_jni.cpp), next to Hex's
  * [dev.opencode.voiceengine.hex.Parakeet], whose `load` opens a session for any family the library keeps.
  */
 internal object Transcribe {
     init {
-        System.loadLibrary("voiceengine")
+        NativeLibrary.require()
     }
 
     /** UTF-8 text of [count] samples of 16 kHz mono speech; [language] picks Whisper's language (null: detect). */
@@ -40,10 +38,7 @@ internal object Transcribe {
  * phones, x86 emulators) report speech as not supported instead of crashing.
  */
 object NativeSpeech {
-    val isSupported: Boolean by lazy {
-        "arm64-v8a" in Build.SUPPORTED_ABIS &&
-            runCatching { System.loadLibrary("voiceengine") }.isSuccess
-    }
+    val isSupported: Boolean by lazy { NativeLibrary.load() }
 
     internal fun require() {
         if (!isSupported) throw UnsupportedOperationException("On-device speech needs a 64-bit ARM phone.")

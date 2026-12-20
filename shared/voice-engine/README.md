@@ -15,7 +15,7 @@ package name, so OpenCode Mobile can use the same module later.
 
 ## The Android engine
 
-One native library, `libvoiceengine.so`, built from source with the NDK when the module builds:
+One native library, `libvoiceengine`, built from source with the NDK when the module builds:
 
 - **transcribe.cpp** at a pinned commit (checked by SHA-256), with its own ggml. A patch keeps three model families and
   drops the rest at link time:
@@ -23,12 +23,22 @@ One native library, `libvoiceengine.so`, built from source with the NDK when the
   - **Whisper** for other languages (`EngineOptions.language`, or detected);
   - **Silero VAD** for the pause detector that cuts a locked take into parts (`PauseDetector`).
 - ggml runs on the CPU with its NEON kernels. There is no GPU, NPU or XNNPACK path.
+- It's built twice, and `NativeLibrary.kt` loads the faster one the CPU can run (the kernel's `AT_HWCAP` bits, read by
+  the tiny `libvoiceengine_cpu.so`):
+  - `libvoiceengine.so` for any arm64 CPU (ARMv8.0);
+  - `libvoiceengine_dotprod.so` for CPUs with the dot product and half-precision instructions (Cortex-A55, A75 and
+    later, most phones from 2018 on). ggml's 8-bit matrix kernels use `SDOT` there, about twice as fast.
+
+  There's no i8mm build: ggml swaps its faster tinyBLAS kernels for its i8mm ones there, which ran slower. ggml's own
+  runtime choice (`GGML_CPU_ALL_VARIANTS`) needs `dlopen`, which the import check below forbids.
 - The JNI bridge and the build are adapted from [Hex](https://github.com/anomalyco/hex)'s Android app
   (`adapter/android/HEX_NOTICE.md` lists what was copied and changed).
 - Only `arm64-v8a` is built. On other ABIs `NativeSpeech.isSupported` is false and the engine reports speech as not
   supported instead of crashing.
-- About 2.4 MB stripped. The library exports only JNI entry points, and the build fails if it imports calls that start
-  or trace processes or load other libraries (`check-imports.cmake`, from Hex).
+- About 2.4 MB stripped for each build, 4.8 MB together. The libraries export only JNI entry points, and the build
+  fails if they import calls that start or trace processes or load other libraries (`check-imports.cmake`, from Hex).
+- The model file is memory-mapped, so most of its memory is clean file pages the system can drop. A process's RSS
+  counts them, so it shows about the file's size more than the engine's own memory.
 
 Android's own on-device recognizer (Android 13 and later) is also listed, for comparison in the lab.
 

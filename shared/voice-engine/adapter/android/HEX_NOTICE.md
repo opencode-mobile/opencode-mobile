@@ -9,14 +9,14 @@ Parts of this module are copied from the Android app of [Hex](https://github.com
 | `src/main/cpp/check-imports.cmake` | `main/cpp/check-imports.cmake` | none |
 | `src/main/cpp/ggml-no-debugger.patch` | `main/cpp/ggml-no-debugger.patch` | none |
 | `src/main/cpp/.gitattributes` | `main/cpp/.gitattributes` | none |
-| `src/main/cpp/CMakeLists.txt` | `main/cpp/CMakeLists.txt` | the transcribe.cpp half only (no whisper.cpp), one library `libvoiceengine` with our JNI files, our families patch instead of `transcribe-parakeet-only.patch`, symbols stripped at link time |
+| `src/main/cpp/CMakeLists.txt` | `main/cpp/CMakeLists.txt` | the transcribe.cpp half only (no whisper.cpp), the library `libvoiceengine` with our JNI files, our families patch instead of `transcribe-parakeet-only.patch`, symbols stripped at link time; one source download built once per CPU variant (`libvoiceengine`, `libvoiceengine_dotprod`), and the `libvoiceengine_cpu` feature check |
 | `src/main/java/dev/opencode/voiceengine/hex/ModelStore.kt` | `main/java/ly/anoma/hex/speech/ModelStore.kt` | package; a public constructor instead of Hex's two fixed models; the folder as a parameter (Hex: `noBackupFilesDir`); `anyHost` for custom models; `downloadNow`, a blocking download with a byte callback; `partIn` internal; a neutral User-Agent. The comment above the class lists them, and the new code is marked `opencode` |
-| `src/main/java/dev/opencode/voiceengine/hex/Parakeet.kt` | `main/java/ly/anoma/hex/speech/Parakeet.kt` | package; loads `libvoiceengine` |
+| `src/main/java/dev/opencode/voiceengine/hex/Parakeet.kt` | `main/java/ly/anoma/hex/speech/Parakeet.kt` | package; loads `libvoiceengine` through our `NativeLibrary` (the variant for the CPU) |
 | `src/test/java/dev/opencode/voiceengine/hex/ModelStoreTest.kt` | `test/java/ly/anoma/hex/speech/ModelStoreTest.kt` | package; builds the store Hex's `ModelStore.english` was |
 
-Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (decoding with a language, Silero VAD) and
+Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (decoding with a language, Silero VAD),
 `src/main/cpp/transcribe-families.patch` (keeps Parakeet, Whisper and Silero VAD in transcribe.cpp, where Hex keeps
-Parakeet only).
+Parakeet only), `src/main/cpp/cpu_features_jni.c` and `NativeLibrary.kt` (which CPU variant to load).
 
 Not copied: Hex's whisper.cpp library (`hexspeech.cpp` and its patches), since transcribe.cpp runs Whisper too, and
 Hex's microphone, routing and text cleanup code.

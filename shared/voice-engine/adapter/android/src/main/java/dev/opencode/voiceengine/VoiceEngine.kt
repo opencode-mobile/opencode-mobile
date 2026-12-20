@@ -183,6 +183,7 @@ class VoiceEngine(
                     null
                 },
                 "${cores.count} cores, ${cores.fastCount} fast",
+                NativeLibrary.loaded?.let { "${it.name} kernels" },
             ).joinToString(" · ")
 
     private val pausesState =

@@ -5,8 +5,10 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -15,7 +17,8 @@ import java.io.File
  * Runs the native engines on a phone or arm64 emulator: each model on the bundled technical clips, Whisper on a German
  * clip, and the pause detector on two clips with a pause between them. Models aren't downloaded here: push their GGUF
  * files (the names in models.json) to /data/local/tmp/ve/ first; a model whose file isn't there is skipped. A German
- * clip at /data/local/tmp/ve/de.wav is optional. Results go to logcat under VoiceEngineTest.
+ * clip at /data/local/tmp/ve/de.wav is optional. Results go to logcat under VoiceEngineTest. The instrumentation
+ * argument `variant` (armv8, dotprod) loads that CPU variant of the library instead of the one the CPU picks.
  */
 @RunWith(AndroidJUnit4::class)
 class NativeEngineTest {
@@ -87,6 +90,17 @@ class NativeEngineTest {
         val rate = 100.0 * errors / words
         log("$id TOTAL words=$words errors=$errors wer=${"%.1f".format(rate)}% audio=${"%.1f".format(audio)}s wait=${waited.toInt()}ms")
         assertTrue("$id word errors $rate%", rate <= maxErrorRate)
+    }
+
+    /** The library loaded is the variant the test asked for, or else the fastest one the CPU reports it can run. */
+    @Test
+    fun loadsTheVariantForThisCpu() {
+        assumeTrue(NativeSpeech.isSupported)
+        val loaded = NativeLibrary.require()
+        val caps = NativeLibrary.cpuFeatures()!!
+        val expected = variant ?: NativeLibrary.pick(caps[0], caps[1]).name
+        log("libvoiceengine variant ${loaded.name} (${loaded.library}), hwcap=${caps[0].toString(16)} hwcap2=${caps[1].toString(16)}")
+        assertEquals(expected, loaded.name)
     }
 
     @Test
@@ -211,7 +225,16 @@ class NativeEngineTest {
         assertTrue(spans.isNotEmpty())
     }
 
-    private companion object {
-        const val TAG = "VoiceEngineTest"
+    companion object {
+        private const val TAG = "VoiceEngineTest"
+
+        private val variant: String? = InstrumentationRegistry.getArguments().getString("variant")
+
+        /** Before anything loads the library: the variant asked for, if any. */
+        @BeforeClass
+        @JvmStatic
+        fun forceVariant() {
+            NativeLibrary.forced = variant
+        }
     }
 }
