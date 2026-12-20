@@ -176,8 +176,6 @@ struct ComponentGalleryDetailView: View {
             MenuChipGalleryView()
         case .chipRows:
             ChipRowsGalleryView()
-        case .filterTabs:
-            FilterTabsGalleryView()
         case .actionPill:
             ActionPillGalleryView()
         case .actionTile:

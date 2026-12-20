@@ -461,10 +461,12 @@
     <string name="terminal_select_text">Chọn văn bản</string>
     <string name="session_chat_loading">Đang tải phiên</string>
     <string name="session_chat_more_options">Thêm tùy chọn</string>
+    <string name="session_chat_menu_section_session">Phiên</string>
+    <string name="session_chat_menu_section_inspect">Kiểm tra</string>
+    <string name="session_chat_menu_new_session">Bắt đầu phiên mới</string>
     <string name="session_chat_menu_rename">Đổi tên phiên</string>
     <string name="session_chat_menu_review_changes">Xem lại thay đổi</string>
     <string name="session_chat_menu_fork">Tách nhánh phiên</string>
-    <string name="session_chat_menu_browse_files">Duyệt tệp</string>
     <string name="session_chat_menu_session_context">Ngữ cảnh phiên</string>
     <string name="session_chat_menu_copy_session_id">Sao chép ID phiên</string>
     <string name="session_chat_menu_archive">Lưu trữ</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">Lệnh</string>
     <string name="session_chat_commands_mcp_title">Máy chủ MCP</string>
     <string name="session_chat_commands_back">Quay lại danh sách lệnh</string>
+    <string name="session_chat_commands_group_session">Phiên</string>
+    <string name="session_chat_commands_group_history">Lịch sử</string>
+    <string name="session_chat_commands_group_project">Dự án</string>
     <string name="session_chat_commands_new_label">Mới</string>
     <string name="session_chat_commands_new_description">Bắt đầu phiên mới</string>
     <string name="session_chat_commands_fork_label">Tách nhánh</string>
@@ -1702,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">Đã bỏ %1$d phiên · Phiên mới sẽ hiện ở đây</item>
     </plurals>
-    <string name="recents_remove">Bỏ khỏi Gần đây</string>
-    <string name="recents_removed_label">Đã bỏ khỏi Gần đây</string>
+    <string name="recents_remove">Ẩn khỏi Gần đây</string>
+    <string name="recents_hide_swipe">Ẩn</string>
+    <string name="recents_removed_label">Đã ẩn khỏi Gần đây</string>
     <string name="recents_show_in_recents">Hiện trong Gần đây</string>
     <string name="recents_stays_running">Đang chạy · vẫn ở trong Gần đây</string>
     <string name="recents_stays_needs_input">Cần nhập liệu · vẫn ở trong Gần đây</string>
-    <string name="recents_removed_snackbar">Đã bỏ “%1$s”</string>
+    <string name="recents_hidden_snackbar">Đã ẩn khỏi Gần đây</string>
+    <string name="recents_mark_as_read">Đánh dấu đã đọc</string>
+    <string name="recents_mark_all_as_read">Đánh dấu tất cả là đã đọc</string>
+    <string name="recents_marked_read_snackbar">Đã đánh dấu là đã đọc</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">Đã đánh dấu %1$d phiên là đã đọc</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Không thể đánh dấu đã đọc</string>
     <string name="recents_undo">Hoàn tác</string>
     <string name="recents_promo_title">Màn hình chính, chỉ những gì gần đây</string>
     <string name="recents_promo_body">Gần đây giữ 24 giờ qua và mọi thứ đang chờ bạn. Các phiên cũ hơn chuyển sang Tất cả phiên.</string>

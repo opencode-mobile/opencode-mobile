@@ -49,8 +49,9 @@ node scripts/scenario-harness/harness.mjs --protocol v1 --state-dir <scratch>/ha
 
 ## Connect the apps
 
-Respect device limits: at most one own iOS simulator and one Android emulator;
-shut each down when its check is done.
+Run each device step through `scripts/with-device.sh ios|android -- <command>`
+(the shared agent simulator or emulator, booted for the command and shut down
+after it; `--keep` for an interactive check you then shut down yourself).
 
 **iOS (Debug build, signed — do not pass `CODE_SIGNING_ALLOWED=NO`).** Build
 for the simulator, install, then launch with seeding args (this also wipes app

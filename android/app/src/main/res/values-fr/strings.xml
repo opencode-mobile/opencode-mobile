@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Sélectionner du texte</string>
     <string name="session_chat_loading">Chargement de la session</string>
     <string name="session_chat_more_options">Plus d’options</string>
+    <string name="session_chat_menu_section_session">Session</string>
+    <string name="session_chat_menu_section_inspect">Inspecter</string>
+    <string name="session_chat_menu_new_session">Démarrer une nouvelle session</string>
     <string name="session_chat_menu_rename">Renommer la session</string>
     <string name="session_chat_menu_review_changes">Examiner les modifications</string>
     <string name="session_chat_menu_fork">Dupliquer la session</string>
-    <string name="session_chat_menu_browse_files">Parcourir les fichiers</string>
     <string name="session_chat_menu_session_context">Contexte de la session</string>
     <string name="session_chat_menu_copy_session_id">Copier l’ID de session</string>
     <string name="session_chat_menu_archive">Archiver</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Commandes</string>
     <string name="session_chat_commands_mcp_title">Serveurs MCP</string>
     <string name="session_chat_commands_back">Retour aux commandes</string>
+    <string name="session_chat_commands_group_session">Session</string>
+    <string name="session_chat_commands_group_history">Historique</string>
+    <string name="session_chat_commands_group_project">Projet</string>
     <string name="session_chat_commands_new_label">Nouvelle</string>
     <string name="session_chat_commands_new_description">Démarrer une nouvelle session</string>
     <string name="session_chat_commands_fork_label">Dupliquer</string>
@@ -1904,12 +1909,22 @@
         <item quantity="many">%1$d de sessions retirées · Les nouvelles sessions apparaîtront ici</item>
         <item quantity="other">%1$d sessions retirées · Les nouvelles sessions apparaîtront ici</item>
     </plurals>
-    <string name="recents_remove">Retirer des Récentes</string>
-    <string name="recents_removed_label">Retirée des Récentes</string>
+    <string name="recents_remove">Masquer des Récentes</string>
+    <string name="recents_hide_swipe">Masquer</string>
+    <string name="recents_removed_label">Masquée des Récentes</string>
     <string name="recents_show_in_recents">Afficher dans Récentes</string>
     <string name="recents_stays_running">En cours · reste dans Récentes</string>
     <string name="recents_stays_needs_input">Réponse requise · reste dans Récentes</string>
-    <string name="recents_removed_snackbar">« %1$s » retirée</string>
+    <string name="recents_hidden_snackbar">Masquée des Récentes</string>
+    <string name="recents_mark_as_read">Marquer comme lue</string>
+    <string name="recents_mark_all_as_read">Tout marquer comme lu</string>
+    <string name="recents_marked_read_snackbar">Marquée comme lue</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d session marquée comme lue</item>
+        <item quantity="many">%1$d sessions marquées comme lues</item>
+        <item quantity="other">%1$d sessions marquées comme lues</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Impossible de marquer comme lue</string>
     <string name="recents_undo">Annuler</string>
     <string name="recents_promo_title">L’accueil, rien que le récent</string>
     <string name="recents_promo_body">Récentes garde les dernières 24 heures et tout ce qui vous attend. Les sessions plus anciennes passent dans Toutes les sessions.</string>

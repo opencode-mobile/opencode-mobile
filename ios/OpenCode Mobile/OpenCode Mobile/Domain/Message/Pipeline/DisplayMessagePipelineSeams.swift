@@ -34,7 +34,7 @@ protocol DisplayMessagePreparing: AnyObject, Sendable {
     /// Does not touch the preparer LRU. A newer token drops the result.
     func highlightStreamingTextBlock(
         blockID: String,
-        plain: String,
+        structure: NativeMarkdownDocument,
         sessionKey: String
     ) async -> StreamingHighlight?
 }
@@ -46,7 +46,7 @@ nonisolated struct StreamingHighlight: Sendable {
 }
 
 /// Monotonic clock and sleep used for streaming quiet-window / max-batch pacing.
-protocol DisplayMessagePipelineClock: AnyObject, Sendable {
+nonisolated protocol DisplayMessagePipelineClock: AnyObject, Sendable {
     var now: Duration { get }
     func sleep(for duration: Duration) async
 }

@@ -30,6 +30,7 @@ import dev.opencode.mobile.ui.components.SessionListProjectPickerRows
 import dev.opencode.mobile.ui.components.SessionListScopeLoad
 import dev.opencode.mobile.ui.components.SessionListSession
 import dev.opencode.mobile.ui.components.SessionListStatus
+import dev.opencode.mobile.ui.components.canMarkAsRead
 
 @Composable
 fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
@@ -41,6 +42,8 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
     // Home style and screen the list draws (#1217), and sessions swiped out of Recents here.
     var listMode by rememberSaveable { mutableStateOf(SessionListGalleryMode.TimeLadder) }
     var removedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    // Unread finished samples a short swipe marked read here.
+    var readIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
     // Quiet: every sample idle and days old, so Recents shows its empty state with Earlier rows.
     var quiet by rememberSaveable { mutableStateOf(false) }
     // Cleared: every sample idle and every recent one removed, so Recents says All clear.
@@ -62,10 +65,11 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
             removedIds
         }
     val samples =
-        remember(baseSamples, shownRemovedIds, cutoff) {
+        remember(baseSamples, shownRemovedIds, readIds, cutoff) {
             baseSamples.map { session ->
+                val shown = if (session.id in readIds && session.canMarkAsRead()) idleGallerySample(session) else session
                 // All sessions labels a removal while the session is in the window.
-                session.copy(removedFromRecents = session.id in shownRemovedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
+                shown.copy(removedFromRecents = session.id in shownRemovedIds && (session.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff)
             }
         }
     val grouping =
@@ -77,9 +81,11 @@ fun SessionListGalleryScreen(modifier: Modifier = Modifier) {
                     removedIds = shownRemovedIds,
                     clockEpochMs = clockEpochMs,
                     onShowAllSessions = { listMode = SessionListGalleryMode.AllSessions },
-                    // OpenCodeSwipeToRemove: swipe a Recent row left. Running and Needs input rows
-                    // show the blocked swipe: they give a little, name why, and spring back.
+                    // OpenCodeSwipeToRemove: swipe a Recent row left to hide it; on an unread finished
+                    // row a short swipe marks it read first. Running and Needs input rows show the
+                    // blocked swipe: they give a little, name why, and spring back.
                     onRemoveFromRecents = { session -> removedIds = removedIds + session.id },
+                    onMarkAsRead = { session -> readIds = readIds + session.id },
                 )
         }
     val filterTabs =

@@ -51,13 +51,12 @@ import dev.opencode.mobile.ui.components.OpenCodeChartLegendSwatch
 import dev.opencode.mobile.ui.components.OpenCodeChartSurface
 import dev.opencode.mobile.ui.components.OpenCodeChartTone
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeKeyValueRow
 import dev.opencode.mobile.ui.components.OpenCodeProportionRow
 import dev.opencode.mobile.ui.components.OpenCodeProportionTone
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeSparkline
 import dev.opencode.mobile.ui.components.OpenCodeStatTile
 import dev.opencode.mobile.ui.components.OpenCodeStatusStrip
@@ -116,17 +115,16 @@ fun ServerHealthContent(
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
                 } else if (report != null) {
-                    OpenCodeFilterTabs(
-                        tabs =
+                    OpenCodeSegmentedControl(
+                        options =
                             ServerHealthRange.entries.map {
-                                OpenCodeFilterTab(
-                                    it.name,
+                                OpenCodeSegmentedControlOption(
+                                    it,
                                     stringResource(ServerHealthFormat.rangeLabel(it)),
                                 )
                             },
-                        selectedTabId = uiState.range.name,
-                        onTabSelected = { id -> onSelectRange(ServerHealthRange.valueOf(id)) },
-                        style = OpenCodeFilterTabsStyle.Segmented,
+                        selection = uiState.range,
+                        onSelect = onSelectRange,
                     )
                     ServerHealthTiles(report)
                     ServerHealthCharts(report)

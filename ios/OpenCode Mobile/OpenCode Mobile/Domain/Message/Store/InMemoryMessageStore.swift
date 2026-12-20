@@ -5,12 +5,25 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
     private let adapter = MessageDomainAdapter()
     private let decoder = JSONDecoder()
 
-    private var infoCache: [String: [String: AnySendable]] = [:]
+    private var infoCache: [String: [String: AnySendable]] = [:] {
+        // Infos change far less often than frames are built: drop the decoded copies wholesale.
+        didSet { decodedInfos.removeAll(keepingCapacity: true) }
+    }
+
+    /// Decoded `infoCache` entries by session and message, filled on demand. A live frame is
+    /// rebuilt for every streamed delta, and decoding the info again each time dominated it.
+    private var decodedInfos: [String: [String: MessageInfoDTO]] = [:]
     private var partsCache: [String: [String: [String: MessagePart]]] = [:]
     private var partOrder: [String: [String: [String]]] = [:]
     private var ignoredPartIDs: [String: [String: Set<String>]] = [:]
     private var messageOrder: [String: [String]] = [:]
-    private var baseMessages: [String: [Message]] = [:]
+    private var baseMessages: [String: [Message]] = [:] {
+        didSet { baseIndexes.removeAll(keepingCapacity: true) }
+    }
+
+    /// `baseMessages` by id per session, filled on demand. Built once per change of the base
+    /// list rather than once per rebuilt message, which made reading a transcript quadratic.
+    private var baseIndexes: [String: [String: Message]] = [:]
     private var revisions: [String: UInt64] = [:]
 
     /// Pending text delta pieces keyed by session → "messageID\0partID".
@@ -91,8 +104,29 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         var seen = Set<String>()
         return order.compactMap { messageID -> Message? in
             guard seen.insert(messageID).inserted else { return nil }
-            return rebuildMessageLocked(sessionID: sessionID, messageID: messageID)
+            return rebuildMessageLocked(sessionID: sessionID, messageID: messageID, knownInOrder: true)
         }
+    }
+
+    /// Last copy wins, matching Android associateBy. `messages()` also drops repeated ids so
+    /// session open can dictionary the list.
+    private func baseIndexLocked(sessionID: String) -> [String: Message] {
+        if let index = baseIndexes[sessionID] { return index }
+        let base = baseMessages[sessionID] ?? []
+        let index = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        baseIndexes[sessionID] = index
+        return index
+    }
+
+    private func decodedInfoLocked(
+        sessionID: String,
+        messageID: String,
+        infoDict: [String: AnySendable]
+    ) -> MessageInfoDTO? {
+        if let info = decodedInfos[sessionID]?[messageID] { return info }
+        guard let info = decodeInfo(from: infoDict) else { return nil }
+        decodedInfos[sessionID, default: [:]][messageID] = info
+        return info
     }
 
     /// Rebuild one message with the same base+live parts overlay as `messages()`.
@@ -102,20 +136,20 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
         return rebuildMessageLocked(sessionID: sessionID, messageID: messageID)
     }
 
-    private func rebuildMessageLocked(sessionID: String, messageID: String) -> Message? {
-        let order = messageOrder[sessionID] ?? []
-        guard order.contains(messageID) else { return nil }
+    private func rebuildMessageLocked(
+        sessionID: String,
+        messageID: String,
+        knownInOrder: Bool = false
+    ) -> Message? {
+        guard knownInOrder || (messageOrder[sessionID]?.contains(messageID) ?? false) else { return nil }
 
         let infos = infoCache[sessionID] ?? [:]
         let parts = partsCache[sessionID] ?? [:]
         let orders = partOrder[sessionID] ?? [:]
-        let base = baseMessages[sessionID] ?? []
-        // Last copy wins, matching Android associateBy. `messages()` also
-        // drops repeated ids so session open can dictionary the list.
-        let baseByID = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let baseByID = baseIndexLocked(sessionID: sessionID)
 
         if let infoValue = infos[messageID], case .dictionary(let infoDict) = infoValue,
-           let info = decodeInfo(from: infoDict) {
+           let info = decodedInfoLocked(sessionID: sessionID, messageID: messageID, infoDict: infoDict) {
             let sortedParts = orderedParts(
                 sessionID: sessionID,
                 messageID: messageID,
@@ -844,10 +878,11 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
     ) -> Bool {
         guard let key = chunkKey(messageID: messageID, partID: partID) else { return false }
         ensureCaches(sessionID: sessionID)
-        var sessionChunks = deltaChunks[sessionID] ?? [:]
-        var chunks = sessionChunks[key] ?? []
+        // Appended in place: a local copy of the chunk list is a second reference, and
+        // appending to it copies every chunk of the stream so far.
+        let hasChunks = !(deltaChunks[sessionID]?[key]?.isEmpty ?? true)
 
-        if chunks.isEmpty, !baseText.isEmpty, !delta.isEmpty {
+        if !hasChunks, !baseText.isEmpty, !delta.isEmpty {
             var sessionAbsorbed = absorbedReplayChars[sessionID] ?? [:]
             let absorbed = sessionAbsorbed[key] ?? 0
             if absorbed < baseText.count {
@@ -862,9 +897,7 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
                     absorbedReplayChars[sessionID] = sessionAbsorbed
                     let overflow = String(delta.dropFirst(unmatched.count))
                     guard !overflow.isEmpty else { return false }
-                    chunks.append(overflow)
-                    sessionChunks[key] = chunks
-                    deltaChunks[sessionID] = sessionChunks
+                    deltaChunks[sessionID, default: [:]][key, default: []].append(overflow)
                     return true
                 }
                 // Not a replay of the snapshot — stop absorbing and append.
@@ -873,9 +906,7 @@ nonisolated final class InMemoryMessageStore: MessageStore, @unchecked Sendable 
             }
         }
 
-        chunks.append(delta)
-        sessionChunks[key] = chunks
-        deltaChunks[sessionID] = sessionChunks
+        deltaChunks[sessionID, default: [:]][key, default: []].append(delta)
         return true
     }
 

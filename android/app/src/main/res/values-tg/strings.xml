@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Интихоби матн</string>
     <string name="session_chat_loading">Сессия бор мешавад</string>
     <string name="session_chat_more_options">Имконоти бештар</string>
+    <string name="session_chat_menu_section_session">Сессия</string>
+    <string name="session_chat_menu_section_inspect">Санҷиш</string>
+    <string name="session_chat_menu_new_session">Оғози сессияи нав</string>
     <string name="session_chat_menu_rename">Номи дигари сессия</string>
     <string name="session_chat_menu_review_changes">Дидани тағйирот</string>
     <string name="session_chat_menu_fork">Шоха кардани сессия</string>
-    <string name="session_chat_menu_browse_files">Дидани файлҳо</string>
     <string name="session_chat_menu_session_context">Контексти сессия</string>
     <string name="session_chat_menu_copy_session_id">Нусхабардории ID-и сессия</string>
     <string name="session_chat_menu_archive">Ба архив гузоштан</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Фармонҳо</string>
     <string name="session_chat_commands_mcp_title">Серверҳои MCP</string>
     <string name="session_chat_commands_back">Бозгашт ба фармонҳо</string>
+    <string name="session_chat_commands_group_session">Сессия</string>
+    <string name="session_chat_commands_group_history">Таърих</string>
+    <string name="session_chat_commands_group_project">Лоиҳа</string>
     <string name="session_chat_commands_new_label">Нав</string>
     <string name="session_chat_commands_new_description">Оғози сессияи нав</string>
     <string name="session_chat_commands_fork_label">Шоха кардан</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d хориҷ шуд · Кори нав дар ин ҷо пайдо мешавад</item>
         <item quantity="other">%1$d хориҷ шуд · Кори нав дар ин ҷо пайдо мешавад</item>
     </plurals>
-    <string name="recents_remove">Хориҷ кардан аз «Охирин»</string>
-    <string name="recents_removed_label">Аз «Охирин» хориҷ шуд</string>
+    <string name="recents_remove">Пинҳон кардан аз «Охирин»</string>
+    <string name="recents_hide_swipe">Пинҳон кардан</string>
+    <string name="recents_removed_label">Аз «Охирин» пинҳон шуд</string>
     <string name="recents_show_in_recents">Нишон додан дар «Охирин»</string>
     <string name="recents_stays_running">Иҷро мешавад · дар «Охирин» мемонад</string>
     <string name="recents_stays_needs_input">Вуруд лозим аст · дар «Охирин» мемонад</string>
-    <string name="recents_removed_snackbar">«%1$s» хориҷ шуд</string>
+    <string name="recents_hidden_snackbar">Аз «Охирин» пинҳон шуд</string>
+    <string name="recents_mark_as_read">Ҳамчун хондашуда қайд кардан</string>
+    <string name="recents_mark_all_as_read">Ҳамаро ҳамчун хондашуда қайд кардан</string>
+    <string name="recents_marked_read_snackbar">Ҳамчун хондашуда қайд шуд</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d сессия ҳамчун хондашуда қайд шуд</item>
+        <item quantity="other">%1$d сессия ҳамчун хондашуда қайд шуд</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Ҳамчун хондашуда қайд кардан нашуд</string>
     <string name="recents_undo">Бекор кардан</string>
     <string name="recents_promo_title">Саҳифаи асосӣ, танҳо охирин</string>
     <string name="recents_promo_body">«Охирин» 24 соати охир ва ҳар чизеро, ки шуморо интизор аст, нигоҳ медорад. Сессияҳои кӯҳна ба «Ҳамаи сессияҳо» мегузаранд.</string>

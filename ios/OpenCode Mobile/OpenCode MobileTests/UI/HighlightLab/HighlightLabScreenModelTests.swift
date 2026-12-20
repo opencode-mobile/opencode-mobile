@@ -329,10 +329,11 @@ nonisolated struct HighlightLabStorageTests {
     }
 }
 
-/// Waits for `condition`, yielding to queued main-actor work; fails after about two seconds.
+/// Waits for `condition`, yielding to queued main-actor work; fails after the wait backstop.
 @MainActor
 func until(_ condition: () -> Bool) async throws {
-    for _ in 0..<200 {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while ContinuousClock.now < deadline {
         if condition() { return }
         try await Task.sleep(for: .milliseconds(10))
     }

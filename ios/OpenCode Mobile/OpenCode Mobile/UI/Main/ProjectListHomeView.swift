@@ -394,6 +394,14 @@ struct ProjectListHomeView: View {
                 isPresented: sessionActionsSheetBinding,
                 title: "home.session_actions.title"
             ) {
+                // Recents (#1217): Mark as read, then the Recents entry, first as on Android.
+                if viewModel.uiState.sessionActions.canMarkRead {
+                    OpenCodeBottomSheetEntry(
+                        title: SessionListRecentsCopy.markAsRead,
+                        startDecorator: .icon(.check),
+                        action: { viewModel.chooseSessionMarkRead() }
+                    )
+                }
                 switch viewModel.uiState.sessionActions.recentsAction {
                 case .remove:
                     // An active session stays in Recents: shown disabled with the reason, not hidden.
@@ -933,8 +941,10 @@ struct ProjectListHomeView: View {
     }
 
     private var homeListPane: some View {
-        VStack(spacing: 0) {
-            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: homeMenuEntries) {
+        let entries = homeMenuEntries
+        let markAllVisible = homeMenuPresented ? entries.contains { $0.id == HomeMenu.markAllAsReadID } : nil
+        return VStack(spacing: 0) {
+            OpenCodeTopBarOverflowHost(isPresented: $homeMenuPresented, entries: entries) {
                 OpenCodeTopBar(
                     title: viewModel.uiState.servers.title,
                     subtitleAccessory: showsLiveUpdatesStatus
@@ -944,6 +954,9 @@ struct ProjectListHomeView: View {
                     onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
                     titleMenuExpanded: viewModel.uiState.servers.sheetVisible
                 )
+            }
+            .onChange(of: markAllVisible, initial: true) { _, visible in
+                if let visible { viewModel.markAllVisibilityChanged(visible: visible) }
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1314,9 +1327,26 @@ struct ProjectListHomeView: View {
             ),
         ] : []
         return HomeMenu.entries(
-            features: search + [archivedMenuEntry, worktreesMenuEntry].compactMap { $0 }
+            features: search + [markAllAsReadMenuEntry, archivedMenuEntry, worktreesMenuEntry].compactMap { $0 }
                 + [HomeMenu.viewOptionsEntry(action: openViewOptions)],
             openSettings: openSettings
+        )
+    }
+
+    /// Recents' Mark all as read: shown while the selected scope lists an unread finished session.
+    private var markAllAsReadMenuEntry: OpenCodeOverflowMenuEntry? {
+        guard homeDisplayPreferences.homeStyle == .recents else { return nil }
+        let unread = homeSessions.visibleForFilter(selectedSessionFilterId).filter(\.canMarkAsRead).map(\.id)
+        guard !unread.isEmpty else { return nil }
+        return OpenCodeOverflowMenuEntry(
+            id: HomeMenu.markAllAsReadID,
+            title: SessionListRecentsCopy.markAllAsRead,
+            icon: .check,
+            accessibilityIdentifier: HomeMenu.markAllAsReadID,
+            action: {
+                homeMenuPresented = false
+                viewModel.markAllAsRead(sessionIds: unread)
+            }
         )
     }
 
@@ -1727,6 +1757,8 @@ struct ProjectListHomeView: View {
             onRemoveFromRecents: { session in
                 viewModel.removeFromRecents(sessionId: session.id, title: session.title)
             },
+            onMarkAsRead: { session in viewModel.markAsRead(sessionId: session.id) },
+            onSwipeCancelled: { viewModel.recentsSwipeCancelled(sessionId: $0) },
             onRecentsReorderTick: { viewModel.onRecentsReorderTick() },
             onShowAllSessions: { openAllSessions() },
             onChangeRecentWindow: { showRecentWindowPicker = true },

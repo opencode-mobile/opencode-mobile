@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.playground
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -52,9 +54,9 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
 import dev.opencode.mobile.ui.components.OpenCodeFloatingChrome
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlin.math.roundToInt
 
@@ -213,14 +215,15 @@ internal fun PlaygroundPlaybackCapsule(
                             }
                         }
                         if (siblings.size > 1) {
-                            OpenCodeFilterTabs(
-                                tabs = siblings.map { OpenCodeFilterTab(id = it.name, title = it.code) },
-                                selectedTabId = scenario.name,
-                                onTabSelected = { id ->
-                                    val picked = PlaygroundScenarioId.entries.first { it.name == id }
-                                    if (picked != scenario) onSelect(picked)
-                                },
-                                modifier = Modifier.testTag("playgroundScenarioChips"),
+                            OpenCodeSegmentedControl(
+                                options = siblings.map { OpenCodeSegmentedControlOption(it, it.code) },
+                                selection = scenario,
+                                onSelect = onSelect,
+                                modifier =
+                                    Modifier
+                                        .testTag("playgroundScenarioChips")
+                                        .horizontalScroll(rememberScrollState())
+                                        .width(maxOf(CapsuleWidth - 16.dp, 56.dp * siblings.size)),
                             )
                         }
                     }

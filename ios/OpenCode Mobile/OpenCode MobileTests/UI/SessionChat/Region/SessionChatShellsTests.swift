@@ -109,7 +109,7 @@ struct SessionChatShellsTests {
         try #require(await waitUntil { region.transcriptSubscriberCount == 0 })
     }
 
-    private func waitUntil(timeoutMs: Int = 3_000, _ predicate: @MainActor () -> Bool) async -> Bool {
+    private func waitUntil(timeoutMs: Int = TestWait.backstopMs, _ predicate: @MainActor () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
         while Date() < deadline {
             if predicate() { return true }

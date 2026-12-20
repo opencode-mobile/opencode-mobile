@@ -109,7 +109,7 @@ import Testing
             return
         }
 
-        let blocks = SessionChatTimelineBlocks.present(message: rebuilt, commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: rebuilt)
         #expect(blocks.compactMap { $0.textContent?.text } == ["fix [/tdd-check] the login flow [/security-check]"])
     }
 
@@ -131,7 +131,7 @@ import Testing
         }
 
         #expect(message.promptSkills == skills)
-        let blocks = SessionChatTimelineBlocks.present(message: message, commands: [])
+        let blocks = SessionChatTimelineBlocks.present(message: message)
         #expect(blocks.compactMap { $0.textContent?.text } == ["fix [/tdd-check] the login flow [/security-check]"])
     }
 

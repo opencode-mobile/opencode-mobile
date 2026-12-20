@@ -461,10 +461,12 @@
     <string name="terminal_select_text">テキストを選択</string>
     <string name="session_chat_loading">セッションを読み込み中</string>
     <string name="session_chat_more_options">その他のオプション</string>
+    <string name="session_chat_menu_section_session">セッション</string>
+    <string name="session_chat_menu_section_inspect">確認</string>
+    <string name="session_chat_menu_new_session">新しいセッションを開始</string>
     <string name="session_chat_menu_rename">セッション名を変更</string>
     <string name="session_chat_menu_review_changes">変更をレビュー</string>
     <string name="session_chat_menu_fork">セッションをフォーク</string>
-    <string name="session_chat_menu_browse_files">ファイルを参照</string>
     <string name="session_chat_menu_session_context">セッションのコンテキスト</string>
     <string name="session_chat_menu_copy_session_id">セッションIDをコピー</string>
     <string name="session_chat_menu_archive">アーカイブ</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">コマンド</string>
     <string name="session_chat_commands_mcp_title">MCPサーバー</string>
     <string name="session_chat_commands_back">コマンドに戻る</string>
+    <string name="session_chat_commands_group_session">セッション</string>
+    <string name="session_chat_commands_group_history">履歴</string>
+    <string name="session_chat_commands_group_project">プロジェクト</string>
     <string name="session_chat_commands_new_label">新規</string>
     <string name="session_chat_commands_new_description">新しいセッションを開始</string>
     <string name="session_chat_commands_fork_label">フォーク</string>
@@ -1702,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d件を外しました · 新しい作業はここに表示されます</item>
     </plurals>
-    <string name="recents_remove">「最近」から外す</string>
-    <string name="recents_removed_label">「最近」から除外済み</string>
+    <string name="recents_remove">「最近」から非表示</string>
+    <string name="recents_hide_swipe">非表示</string>
+    <string name="recents_removed_label">「最近」から非表示</string>
     <string name="recents_show_in_recents">「最近」に表示</string>
     <string name="recents_stays_running">実行中 · 「最近」に残ります</string>
     <string name="recents_stays_needs_input">入力待ち · 「最近」に残ります</string>
-    <string name="recents_removed_snackbar">「%1$s」を外しました</string>
+    <string name="recents_hidden_snackbar">「最近」から非表示にしました</string>
+    <string name="recents_mark_as_read">既読にする</string>
+    <string name="recents_mark_all_as_read">すべて既読にする</string>
+    <string name="recents_marked_read_snackbar">既読にしました</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">%1$d 件のセッションを既読にしました</item>
+    </plurals>
+    <string name="recents_mark_read_failed">既読にできませんでした</string>
     <string name="recents_undo">元に戻す</string>
     <string name="recents_promo_title">ホームに最近のものだけを</string>
     <string name="recents_promo_body">「最近」には過去 24 時間のセッションと対応が必要なセッションが表示されます。それより前のセッションは「すべてのセッション」に移動します。</string>

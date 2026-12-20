@@ -359,8 +359,17 @@ sealed interface SessionListGrouping {
         val onRemoveFromRecents: (SessionListSession) -> Unit,
         val onReorderTick: () -> Unit = {},
         val onChangeRecentWindow: () -> Unit = {},
+        /** Short swipe on an unread finished row ([canMarkAsRead]); null offers only Hide. */
+        val onMarkAsRead: ((SessionListSession) -> Unit)? = null,
+        val onSwipeCancelled: (String) -> Unit = {},
     ) : SessionListGrouping
 }
+
+/**
+ * Whether Mark as read applies to the row: finished and not yet seen, and not active (an active
+ * session's swipe is blocked, and its finish is not the outcome on show).
+ */
+fun SessionListSession.canMarkAsRead(): Boolean = isUnseenFinish && recentsFacts().activeReason == null
 
 /** What Recent needs to know about a row (#1217). */
 fun SessionListSession.recentsFacts(): RecentsRowFacts =
@@ -1156,11 +1165,24 @@ private fun RecentsRows(
             }
             // Keyed by session id alone, so a swipe or reorder moves the row itself.
             items(section.items, key = { session -> session.id }) { session ->
+                val markAsRead = recents.onMarkAsRead
                 OpenCodeSwipeToRemove(
-                    label = stringResource(R.string.recents_remove),
+                    label = stringResource(R.string.recents_hide_swipe),
                     onRemove = { recents.onRemoveFromRecents(session) },
                     // An active session stays in Recents: the swipe gives a little and names why.
                     blockedReason = session.recentsFacts().activeReason?.let { stringResource(it.swipeLabel()) },
+                    // An unread finished row: a short swipe marks it read, a long one hides it.
+                    shortAction =
+                        if (markAsRead != null && session.canMarkAsRead()) {
+                            OpenCodeSwipeShortAction(
+                                label = stringResource(R.string.recents_mark_as_read),
+                                icon = OpenCodeIcons.Check,
+                                onAction = { markAsRead(session) },
+                            )
+                        } else {
+                            null
+                        },
+                    onSwipeCancelled = { recents.onSwipeCancelled(session.id) },
                     // A swiped row is already off screen: its strip goes quickly so the rows below
                     // close up without a pause.
                     modifier = Modifier.recentsAnimateItem(this),

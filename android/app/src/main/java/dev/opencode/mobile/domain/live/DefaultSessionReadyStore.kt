@@ -30,6 +30,14 @@ class DefaultSessionReadyStore
         private var focusedSessionId: String? = null
         private var focusedDirectory: String? = null
         private val previousTypes = mutableMapOf<String, MutableMap<String, String?>>()
+
+        /**
+         * Sessions a Home Mark as read cleared, by the mark that cleared them, until Session Chat
+         * opens them. Undo restores only marks still listed here, so opening a session and leaving
+         * it again keeps it read. Bounded; the oldest marks drop first and their Undo does nothing.
+         */
+        private val pendingReadMarks = LinkedHashMap<String, Long>()
+        private var readMarkGeneration = 0L
         private val readyFlows = ConcurrentHashMap<String, MutableStateFlow<Set<String>>>()
         private val statusJobs = ConcurrentHashMap<String, Job>()
 
@@ -93,6 +101,7 @@ class DefaultSessionReadyStore
                     }
                     focusedSessionId = sessionId
                     focusedDirectory = directory
+                    pendingReadMarks.remove(sessionId)
                     // Opening Session Chat acknowledges Ready. Drop Ready and any
                     // leftover watch so idle catch-up cannot immediately re-stamp Ready
                     // after a focused session.status arms a speculative watch.
@@ -135,6 +144,70 @@ class DefaultSessionReadyStore
             }
         }
 
+        override fun markRead(sessionIds: Collection<String>): SessionReadyMarks {
+            synchronized(lock) {
+                val generation = ++readMarkGeneration
+                val records =
+                    sessionIds.distinct().mapNotNull { sessionId ->
+                        val record = ready.remove(sessionId) ?: return@mapNotNull null
+                        SessionReadyMarks.Record(sessionId, record.directory, record.readyAtEpochMs)
+                    }
+                records.forEach { record ->
+                    // Re-insert so the newest mark is last when the bound trims the oldest.
+                    pendingReadMarks.remove(record.sessionId)
+                    pendingReadMarks[record.sessionId] = generation
+                }
+                trimPendingReadMarksLocked()
+                if (records.isNotEmpty()) {
+                    persistStateLocked()
+                    records.map { it.directory }.toSet().forEach { publishReadyLocked(it) }
+                }
+                logI("ready marked read requested=${sessionIds.size} cleared=${records.size}")
+                return SessionReadyMarks(profileId = currentProfileId, records = records, generation = generation)
+            }
+        }
+
+        override fun restoreRead(marks: SessionReadyMarks): Int {
+            synchronized(lock) {
+                if (marks.records.isEmpty()) return 0
+                if (marks.profileId != currentProfileId) {
+                    logI("ready restore skipped count=${marks.records.size} reason=other-profile")
+                    return 0
+                }
+                val now = clock.nowEpochMs()
+                val restored =
+                    marks.records.filter { mark ->
+                        // Opened since (even if closed again), marked again, watching a new run, or
+                        // expired: the read stands.
+                        pendingReadMarks[mark.sessionId] == marks.generation &&
+                            mark.sessionId != focusedSessionId &&
+                            mark.sessionId !in ready &&
+                            mark.sessionId !in watched &&
+                            now - mark.readyAtEpochMs < READY_TTL_MS
+                    }
+                marks.records.forEach { mark ->
+                    if (pendingReadMarks[mark.sessionId] == marks.generation) pendingReadMarks.remove(mark.sessionId)
+                }
+                restored.forEach { mark ->
+                    ready[mark.sessionId] = ReadyRecord(directory = mark.directory, readyAtEpochMs = mark.readyAtEpochMs)
+                }
+                if (restored.isNotEmpty()) {
+                    persistStateLocked()
+                    restored.map { it.directory }.toSet().forEach { publishReadyLocked(it) }
+                }
+                logI("ready restored requested=${marks.records.size} restored=${restored.size}")
+                return restored.size
+            }
+        }
+
+        private fun trimPendingReadMarksLocked() {
+            val iterator = pendingReadMarks.entries.iterator()
+            while (pendingReadMarks.size > MAX_PENDING_READ_MARKS && iterator.hasNext()) {
+                iterator.next()
+                iterator.remove()
+            }
+        }
+
         private fun armLeaveWhileBusyLocked() {
             val priorId = focusedSessionId ?: return
             val priorDirectory = focusedDirectory ?: return
@@ -165,6 +238,7 @@ class DefaultSessionReadyStore
                 persistStateLocked()
                 watched.clear()
                 ready.clear()
+                pendingReadMarks.clear()
                 focusedSessionId = null
                 focusedDirectory = null
                 previousTypes.clear()
@@ -186,6 +260,7 @@ class DefaultSessionReadyStore
                     val directories = (ready.values.map { it.directory } + watched.values.map { it.directory }).toSet()
                     ready.clear()
                     watched.clear()
+                    pendingReadMarks.clear()
                     directories.forEach { publishReadyLocked(it, prune = false) }
                 }
                 val stored = persistence.load()
@@ -203,6 +278,7 @@ class DefaultSessionReadyStore
             synchronized(lock) {
                 watched.clear()
                 ready.clear()
+                pendingReadMarks.clear()
                 focusedSessionId = null
                 focusedDirectory = null
                 previousTypes.clear()
@@ -508,6 +584,7 @@ class DefaultSessionReadyStore
 
         companion object {
             const val READY_TTL_MS: Long = 24L * 60L * 60L * 1000L
+            private const val MAX_PENDING_READ_MARKS = 512
         }
     }
 
