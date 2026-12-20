@@ -11,10 +11,25 @@ private let overflowMenuEntryIconSpacing: CGFloat = 12
 private let overflowMenuEntrySubtitleSpacing: CGFloat = 2
 private let overflowMenuEntrySubtitlePaddingVertical: CGFloat = 6
 private let overflowMenuDividerPaddingVertical: CGFloat = 4
+private let overflowMenuEntryTrailingSpacing: CGFloat = 16
+private let overflowMenuHeadingTopPaddingFirst: CGFloat = 8
+private let overflowMenuHeadingTopPadding: CGFloat = 12
+private let overflowMenuHeadingBottomPadding: CGFloat = 4
+private let overflowMenuHeadingTracking: CGFloat = 0.5
 private let overflowMenuAnchorEndInset: CGFloat = 4
 private let overflowMenuAnchorTopOffset: CGFloat = 8
+/// Space kept between a constrained menu and the window's safe edge.
+private let overflowMenuWindowMargin: CGFloat = 8
 /// Gap between an iPhone Duo rail item and the menu that opens beside it.
 private let overflowMenuRailItemSpacing: CGFloat = 8
+
+/// Quiet content on the trailing edge of an overflow menu entry.
+enum OpenCodeOverflowMenuEntryTrailing {
+    /// The typed command that does the same, such as `/new`; visual only, kept as written.
+    case shortcut(String)
+    /// A count for what the entry opens, read after the title as `accessibilityLabel`.
+    case count(Int, accessibilityLabel: OpenCodeText)
+}
 
 struct OpenCodeOverflowMenuEntry: Identifiable {
     let id: String
@@ -26,6 +41,9 @@ struct OpenCodeOverflowMenuEntry: Identifiable {
     let destructive: Bool
     /// Draws a divider above the entry, starting a new group.
     let dividerAbove: Bool
+    /// Short label above the entry, naming the group it starts (drawn after the divider).
+    let heading: OpenCodeText?
+    let trailing: OpenCodeOverflowMenuEntryTrailing?
     let accessibilityLabel: OpenCodeText?
     let accessibilityIdentifier: String?
     let action: () -> Void
@@ -38,6 +56,8 @@ struct OpenCodeOverflowMenuEntry: Identifiable {
         enabled: Bool = true,
         destructive: Bool = false,
         dividerAbove: Bool = false,
+        heading: OpenCodeText? = nil,
+        trailing: OpenCodeOverflowMenuEntryTrailing? = nil,
         accessibilityLabel: OpenCodeText? = nil,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
@@ -49,14 +69,38 @@ struct OpenCodeOverflowMenuEntry: Identifiable {
         self.enabled = enabled
         self.destructive = destructive
         self.dividerAbove = dividerAbove
+        self.heading = heading
+        self.trailing = trailing
         self.accessibilityLabel = accessibilityLabel
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
     }
 
-    /// Spoken label: the title (or override), then the subtitle.
+    /// The same entry starting a group: `heading` above it, after a divider when `dividerAbove`.
+    func startingGroup(heading: OpenCodeText?, dividerAbove: Bool) -> OpenCodeOverflowMenuEntry {
+        OpenCodeOverflowMenuEntry(
+            id: id,
+            title: title,
+            subtitle: subtitle,
+            icon: icon,
+            enabled: enabled,
+            destructive: destructive,
+            dividerAbove: dividerAbove,
+            heading: heading,
+            trailing: trailing,
+            accessibilityLabel: accessibilityLabel,
+            accessibilityIdentifier: accessibilityIdentifier,
+            action: action
+        )
+    }
+
+    /// Spoken label: the title (or override), a trailing count, then the subtitle.
+    /// A shortcut hint is not read: the title already says what the entry does.
     var spokenLabel: String {
-        let label = (accessibilityLabel ?? title).resolved
+        var label = (accessibilityLabel ?? title).resolved
+        if case let .count(_, countLabel) = trailing {
+            label += ", \(countLabel.resolved)"
+        }
         guard let subtitle else { return label }
         return "\(label), \(subtitle.resolved)"
     }
@@ -253,6 +297,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                             placement: placement,
                             layoutDirection: layoutDirection,
                             entries: entries,
+                            safeAreaInsets: window.safeAreaInsets,
                             onDismiss: onDismiss,
                             onEntrySelected: onDismiss
                         )
@@ -271,6 +316,7 @@ private struct OpenCodeOverflowMenuWindowOverlay: UIViewRepresentable {
                         placement: placement,
                         layoutDirection: layoutDirection,
                         entries: entries,
+                        safeAreaInsets: window.safeAreaInsets,
                         onDismiss: onDismiss,
                         onEntrySelected: onDismiss
                     )
@@ -297,6 +343,8 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
     let placement: OverflowMenuPlacement
     let layoutDirection: LayoutDirection
     let entries: [OpenCodeOverflowMenuEntry]
+    /// The window's safe area: a menu taller than the room it has stops inside it and scrolls.
+    let safeAreaInsets: UIEdgeInsets
     let onDismiss: () -> Void
     let onEntrySelected: () -> Void
 
@@ -304,12 +352,12 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
 
     var body: some View {
         GeometryReader { proxy in
-            overlay(containerWidth: proxy.size.width)
+            overlay(containerWidth: proxy.size.width, containerHeight: proxy.size.height)
         }
         .ignoresSafeArea()
     }
 
-    private func overlay(containerWidth: CGFloat) -> some View {
+    private func overlay(containerWidth: CGFloat, containerHeight: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -318,6 +366,13 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
 
             OpenCodeOverflowMenuPanel(
                 entries: entries,
+                maxHeight: OverflowMenuPanelGeometry.maxHeight(
+                    anchor: anchorFrame,
+                    placement: placement,
+                    containerHeight: containerHeight,
+                    topInset: safeAreaInsets.top,
+                    bottomInset: safeAreaInsets.bottom
+                ),
                 onEntrySelected: onEntrySelected
             )
             .environment(\.layoutDirection, layoutDirection)
@@ -384,6 +439,31 @@ enum OverflowMenuPanelGeometry {
         )
     }
 
+    /// The tallest the panel may be where `placement` puts it: down to the safe bottom edge,
+    /// or for `.aboveLeading` the roomier side of the anchor. A taller panel scrolls; it keeps
+    /// at least one row on a very short window.
+    static func maxHeight(
+        anchor: CGRect,
+        placement: OverflowMenuPlacement,
+        containerHeight: CGFloat,
+        topInset: CGFloat,
+        bottomInset: CGFloat
+    ) -> CGFloat {
+        let bottomEdge = containerHeight - bottomInset - overflowMenuWindowMargin
+        let below = bottomEdge - (anchor.maxY + overflowMenuAnchorTopOffset)
+        let room: CGFloat
+        switch placement {
+        case .belowTrailing, .belowLeading:
+            room = below
+        case .aboveLeading:
+            let above = anchor.minY - overflowMenuAnchorTopOffset - topInset - overflowMenuWindowMargin
+            room = max(above, below)
+        case .besideRailItem:
+            room = bottomEdge - anchor.minY
+        }
+        return max(room, overflowMenuEntryMinHeight)
+    }
+
     private static func clampedMinX(_ minX: CGFloat, width: CGFloat, containerWidth: CGFloat) -> CGFloat {
         guard containerWidth > 0, width <= containerWidth else { return minX }
         return min(max(minX, 0), containerWidth - width)
@@ -392,6 +472,7 @@ enum OverflowMenuPanelGeometry {
 
 private struct OpenCodeOverflowMenuPanel: View {
     let entries: [OpenCodeOverflowMenuEntry]
+    var maxHeight: CGFloat = .infinity
     let onEntrySelected: () -> Void
 
     private var reservesIconColumn: Bool {
@@ -399,14 +480,34 @@ private struct OpenCodeOverflowMenuPanel: View {
     }
 
     var body: some View {
+        // Compact when every row fits; otherwise as tall as the room allows, scrolling.
+        ViewThatFits(in: .vertical) {
+            rows
+            ScrollView(.vertical) { rows }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxHeight: maxHeight)
+        .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: overflowMenuCornerRadius)
+                .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
+    }
+
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(entries) { entry in
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if entry.dividerAbove {
                     Rectangle()
                         .fill(OpenCodeColors.borderWeakBase)
                         .frame(height: 1)
                         .padding(.vertical, overflowMenuDividerPaddingVertical)
                         .accessibilityHidden(true)
+                }
+                if let heading = entry.heading {
+                    OverflowMenuHeading(text: heading, first: index == 0 || entry.dividerAbove)
                 }
                 Button {
                     guard entry.enabled else { return }
@@ -443,6 +544,10 @@ private struct OpenCodeOverflowMenuPanel: View {
                             }
                         }
                         .padding(.vertical, entry.subtitle == nil ? 0 : overflowMenuEntrySubtitlePaddingVertical)
+                        if let trailing = entry.trailing {
+                            Spacer(minLength: overflowMenuEntryTrailingSpacing)
+                            OverflowMenuEntryTrailingView(trailing: trailing, enabled: entry.enabled)
+                        }
                     }
                     .frame(
                         minWidth: overflowMenuMinWidth,
@@ -472,11 +577,6 @@ private struct OpenCodeOverflowMenuPanel: View {
         .openCodeFocusGroup(.vertical)
         .padding(.vertical, overflowMenuPaddingVertical)
         .fixedSize(horizontal: true, vertical: true)
-        .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: overflowMenuCornerRadius)
-                .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
-        }
     }
 }
 
@@ -536,6 +636,77 @@ private struct OpenCodeOverflowMenuPanel: View {
         OpenCodeTopBar(title: "Sessions", showDivider: true)
     }
     .openCodeTheme()
+}
+
+/// A group label inside the menu, styled like an `OpenCodeSectionHeader` label.
+/// Headed groups with a typed-command hint and a count on the trailing edge.
+#Preview("Headed") {
+    OpenCodeTopBarOverflowHost(
+        isPresented: .constant(true),
+        entries: [
+            OpenCodeOverflowMenuEntry(
+                title: "Start a new session",
+                icon: .add,
+                heading: "Session",
+                trailing: .shortcut("/new"),
+                action: {}
+            ),
+            OpenCodeOverflowMenuEntry(title: "Rename session", icon: .edit, action: {}),
+            OpenCodeOverflowMenuEntry(
+                title: "Review changes",
+                icon: .description,
+                heading: "Inspect",
+                trailing: .count(3, accessibilityLabel: "3 uncommitted files"),
+                action: {}
+            ),
+            OpenCodeOverflowMenuEntry(title: "Delete", icon: .close, destructive: true, dividerAbove: true, action: {}),
+        ]
+    ) {
+        OpenCodeTopBar(title: "Session", showDivider: true)
+    }
+    .openCodeTheme()
+}
+
+private struct OverflowMenuHeading: View {
+    let text: OpenCodeText
+    let first: Bool
+
+    var body: some View {
+        Text(verbatim: text.resolved.uppercased())
+            .openCodeFont(.caption, weight: .semibold)
+            .tracking(overflowMenuHeadingTracking)
+            .foregroundStyle(OpenCodeColors.textBase)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, overflowMenuEntryPaddingHorizontal)
+            .padding(.top, first ? overflowMenuHeadingTopPaddingFirst : overflowMenuHeadingTopPadding)
+            .padding(.bottom, overflowMenuHeadingBottomPadding)
+            .accessibilityLabel(text.resolved)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct OverflowMenuEntryTrailingView: View {
+    let trailing: OpenCodeOverflowMenuEntryTrailing
+    let enabled: Bool
+
+    var body: some View {
+        switch trailing {
+        case let .shortcut(text):
+            Text(verbatim: text)
+                .font(OpenCodeTypography.caption.monospaced())
+                .foregroundStyle(OpenCodeColors.textWeak)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        case let .count(count, _):
+            Text(verbatim: "\(count)")
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeak)
+                .monospacedDigit()
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 private struct OverflowEntryIdentifier: ViewModifier {

@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Selectează text</string>
     <string name="session_chat_loading">Se încarcă sesiunea</string>
     <string name="session_chat_more_options">Mai multe opțiuni</string>
+    <string name="session_chat_menu_section_session">Sesiune</string>
+    <string name="session_chat_menu_section_inspect">Inspectare</string>
+    <string name="session_chat_menu_new_session">Începe o sesiune nouă</string>
     <string name="session_chat_menu_rename">Redenumește sesiunea</string>
     <string name="session_chat_menu_review_changes">Revizuiește modificările</string>
     <string name="session_chat_menu_fork">Bifurcă sesiunea</string>
-    <string name="session_chat_menu_browse_files">Răsfoiește fișierele</string>
     <string name="session_chat_menu_session_context">Contextul sesiunii</string>
     <string name="session_chat_menu_copy_session_id">Copiază ID-ul sesiunii</string>
     <string name="session_chat_menu_archive">Arhivează</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Comenzi</string>
     <string name="session_chat_commands_mcp_title">Servere MCP</string>
     <string name="session_chat_commands_back">Înapoi la comenzi</string>
+    <string name="session_chat_commands_group_session">Sesiune</string>
+    <string name="session_chat_commands_group_history">Istoric</string>
+    <string name="session_chat_commands_group_project">Proiect</string>
     <string name="session_chat_commands_new_label">Nou</string>
     <string name="session_chat_commands_new_description">Începe o sesiune nouă</string>
     <string name="session_chat_commands_fork_label">Bifurcă</string>
@@ -1904,12 +1909,22 @@
         <item quantity="few">%1$d sesiuni eliminate · Sesiunile noi vor apărea aici</item>
         <item quantity="other">%1$d de sesiuni eliminate · Sesiunile noi vor apărea aici</item>
     </plurals>
-    <string name="recents_remove">Elimină din Recente</string>
-    <string name="recents_removed_label">Eliminată din Recente</string>
+    <string name="recents_remove">Ascunde din Recente</string>
+    <string name="recents_hide_swipe">Ascunde</string>
+    <string name="recents_removed_label">Ascunsă din Recente</string>
     <string name="recents_show_in_recents">Afișează în Recente</string>
     <string name="recents_stays_running">În execuție · rămâne în Recente</string>
     <string name="recents_stays_needs_input">Așteaptă răspuns · rămâne în Recente</string>
-    <string name="recents_removed_snackbar">„%1$s” a fost eliminată</string>
+    <string name="recents_hidden_snackbar">Ascunsă din Recente</string>
+    <string name="recents_mark_as_read">Marchează ca citită</string>
+    <string name="recents_mark_all_as_read">Marchează toate ca citite</string>
+    <string name="recents_marked_read_snackbar">Marcată ca citită</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesiune marcată ca citită</item>
+        <item quantity="few">%1$d sesiuni marcate ca citite</item>
+        <item quantity="other">%1$d de sesiuni marcate ca citite</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nu s-a putut marca drept citită</string>
     <string name="recents_undo">Anulează</string>
     <string name="recents_promo_title">Ecranul principal, doar ce e recent</string>
     <string name="recents_promo_body">„Recente” păstrează ultimele 24 de ore și tot ce te așteaptă. Sesiunile mai vechi trec în „Toate sesiunile”.</string>

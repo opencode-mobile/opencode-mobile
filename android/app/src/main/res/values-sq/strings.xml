@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Zgjidh tekstin</string>
     <string name="session_chat_loading">Po ngarkohet sesioni</string>
     <string name="session_chat_more_options">Më shumë opsione</string>
+    <string name="session_chat_menu_section_session">Sesioni</string>
+    <string name="session_chat_menu_section_inspect">Shqyrtim</string>
+    <string name="session_chat_menu_new_session">Nis një sesion të ri</string>
     <string name="session_chat_menu_rename">Riemërto sesionin</string>
     <string name="session_chat_menu_review_changes">Shqyrto ndryshimet</string>
     <string name="session_chat_menu_fork">Degëzo sesionin</string>
-    <string name="session_chat_menu_browse_files">Shfleto skedarët</string>
     <string name="session_chat_menu_session_context">Konteksti i sesionit</string>
     <string name="session_chat_menu_copy_session_id">Kopjo ID-në e sesionit</string>
     <string name="session_chat_menu_archive">Arkivo</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Komandat</string>
     <string name="session_chat_commands_mcp_title">Serverat MCP</string>
     <string name="session_chat_commands_back">Kthehu te komandat</string>
+    <string name="session_chat_commands_group_session">Sesioni</string>
+    <string name="session_chat_commands_group_history">Historiku</string>
+    <string name="session_chat_commands_group_project">Projekti</string>
     <string name="session_chat_commands_new_label">I ri</string>
     <string name="session_chat_commands_new_description">Nis një sesion të ri</string>
     <string name="session_chat_commands_fork_label">Degëzo</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d sesion u hoq · Sesionet e reja shfaqen këtu</item>
         <item quantity="other">%1$d sesione u hoqën · Sesionet e reja shfaqen këtu</item>
     </plurals>
-    <string name="recents_remove">Hiq nga Së fundi</string>
-    <string name="recents_removed_label">U hoq nga Së fundi</string>
+    <string name="recents_remove">Fshih nga Së fundi</string>
+    <string name="recents_hide_swipe">Fshih</string>
+    <string name="recents_removed_label">E fshehur nga Së fundi</string>
     <string name="recents_show_in_recents">Shfaq te Së fundi</string>
     <string name="recents_stays_running">Në ekzekutim · mbetet te Së fundi</string>
     <string name="recents_stays_needs_input">Pret përgjigje · mbetet te Së fundi</string>
-    <string name="recents_removed_snackbar">U hoq «%1$s»</string>
+    <string name="recents_hidden_snackbar">U fsheh nga Së fundi</string>
+    <string name="recents_mark_as_read">Shëno si të lexuar</string>
+    <string name="recents_mark_all_as_read">Shëno të gjitha si të lexuara</string>
+    <string name="recents_marked_read_snackbar">U shënua si e lexuar</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesion u shënua si i lexuar</item>
+        <item quantity="other">%1$d sesione u shënuan si të lexuara</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nuk u shënua dot si e lexuar</string>
     <string name="recents_undo">Zhbëj</string>
     <string name="recents_promo_title">Ballina, vetëm ato së fundi</string>
     <string name="recents_promo_body">Së fundi mban 24 orët e fundit dhe çdo gjë që të pret. Sesionet më të vjetra kalojnë te Të gjitha sesionet.</string>

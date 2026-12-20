@@ -414,33 +414,20 @@ struct OpenCodeRenderedMarkdown: View {
 }
 
 enum NativeMarkdownAttributedString {
-    private struct CodeCacheKey: Hashable {
+    nonisolated private struct CodeCacheKey: Hashable, Sendable {
         let code: String
         let spans: [NativeCodeSpan]
         let paletteRevision: UInt64
-    }
 
-    nonisolated private final class CodeAttributedCache: @unchecked Sendable {
-        private let lock = NSLock()
-        private var key: CodeCacheKey?
-        private var value: AttributedString?
-
-        func value(for key: CodeCacheKey) -> AttributedString? {
-            lock.lock()
-            defer { lock.unlock() }
-            guard self.key == key else { return nil }
-            return value
-        }
-
-        func store(_ value: AttributedString, for key: CodeCacheKey) {
-            lock.lock()
-            defer { lock.unlock() }
-            self.key = key
-            self.value = value
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            // Canonically equivalent strings can have different UTF-16 span offsets.
+            lhs.paletteRevision == rhs.paletteRevision && lhs.spans == rhs.spans && lhs.code.utf8.elementsEqual(rhs.code.utf8)
         }
     }
 
-    nonisolated private static let codeCache = CodeAttributedCache()
+    /// The SwiftUI and UIKit builds carry different attributes, so each has its own store.
+    nonisolated private static let codeCache = HighlightedCodeCache<CodeCacheKey>()
+    nonisolated private static let uiKitCodeCache = HighlightedCodeCache<CodeCacheKey>()
 
     static func plainText(from inlines: [NativeMarkdownInline]) -> String {
         var output = ""
@@ -469,22 +456,31 @@ enum NativeMarkdownAttributedString {
         return scaled
     }
 
+    /// Highlighted code for a SwiftUI `Text`. A block that grew or changed since its last
+    /// build (a streaming reply) only rebuilds from the first changed line.
     static func code(
         _ code: String,
         spans: [NativeCodeSpan]
     ) -> AttributedString {
-        let cacheKey = CodeCacheKey(
-            code: code,
-            spans: spans,
-            paletteRevision: ThemeManager.shared.revision
-        )
-        if let cached = codeCache.value(for: cacheKey) {
+        let paletteRevision = ThemeManager.shared.revision
+        let cacheKey = CodeCacheKey(code: code, spans: spans, paletteRevision: paletteRevision)
+        if let cached = codeCache.text(for: cacheKey) {
             return cached
         }
 
-        let output = codeUsingSwiftUI(code, spans: spans)
-        codeCache.store(output, for: cacheKey)
-        return output
+        let layout = HighlightedCodeLayout(code: code, spans: spans)
+        let previous = codeCache.predecessor(of: layout, scope: paletteRevision)
+        let built = HighlightedCodeBuilder.build(
+            layout,
+            reusing: previous?.built,
+            style: HighlightedCodeBuilder.Style(
+                font: OpenCodeTypography.code,
+                plain: OpenCodeColors.codeText,
+                color: { color(for: $0) }
+            )
+        )
+        codeCache.store(built, for: cacheKey, scope: paletteRevision, replacing: previous?.key)
+        return built.text
     }
 
     /// Builds via UIKit colors so highlighting can leave the main actor.
@@ -498,12 +494,16 @@ enum NativeMarkdownAttributedString {
             spans: spans,
             paletteRevision: palette.cacheRevision
         )
-        if let cached = codeCache.value(for: cacheKey) {
+        if let cached = uiKitCodeCache.text(for: cacheKey) {
             return cached
         }
 
         let output = codeUsingUIKit(code, spans: spans, palette: palette)
-        codeCache.store(output, for: cacheKey)
+        uiKitCodeCache.store(
+            HighlightedCodeBuilder.Built(layout: HighlightedCodeLayout(code: code, spans: []), text: output),
+            for: cacheKey,
+            scope: palette.cacheRevision
+        )
         return output
     }
 
@@ -521,17 +521,7 @@ enum NativeMarkdownAttributedString {
             ]
         )
         let utf16Count = (code as NSString).length
-        let sortedSpans = spans.sorted {
-            let leftPriority = stylePriority(for: $0.role)
-            let rightPriority = stylePriority(for: $1.role)
-            if leftPriority != rightPriority { return leftPriority < rightPriority }
-            let leftWidth = $0.end - $0.start
-            let rightWidth = $1.end - $1.start
-            if leftWidth != rightWidth { return leftWidth > rightWidth }
-            if $0.start != $1.start { return $0.start < $1.start }
-            return $0.end < $1.end
-        }
-        for span in sortedSpans {
+        for span in spans.sortedForPainting() {
             let start = max(0, min(span.start, utf16Count))
             let end = max(start, min(span.end, utf16Count))
             guard start < end else { continue }
@@ -542,52 +532,6 @@ enum NativeMarkdownAttributedString {
             )
         }
         return AttributedString(attributed)
-    }
-
-    private static func codeUsingSwiftUI(
-        _ code: String,
-        spans: [NativeCodeSpan]
-    ) -> AttributedString {
-        var output = AttributedString(code)
-        output.font = OpenCodeTypography.code
-        output.foregroundColor = OpenCodeColors.codeText
-
-        let sortedSpans = spans.sorted {
-            let leftPriority = stylePriority(for: $0.role)
-            let rightPriority = stylePriority(for: $1.role)
-            if leftPriority != rightPriority { return leftPriority < rightPriority }
-            let leftWidth = $0.end - $0.start
-            let rightWidth = $1.end - $1.start
-            if leftWidth != rightWidth { return leftWidth > rightWidth }
-            if $0.start != $1.start { return $0.start < $1.start }
-            return $0.end < $1.end
-        }
-
-        for span in sortedSpans {
-            let start = max(0, min(span.start, code.utf16.count))
-            let end = max(start, min(span.end, code.utf16.count))
-            guard start < end,
-                  let stringStart = stringIndex(in: code, utf16Offset: start),
-                  let stringEnd = stringIndex(in: code, utf16Offset: end) else {
-                continue
-            }
-
-            let startIndex = output.index(
-                output.startIndex,
-                offsetByCharacters: code.distance(from: code.startIndex, to: stringStart)
-            )
-            let endIndex = output.index(
-                output.startIndex,
-                offsetByCharacters: code.distance(from: code.startIndex, to: stringEnd)
-            )
-            output[startIndex..<endIndex].foregroundColor = color(for: span.role)
-        }
-        return output
-    }
-
-    private static func stringIndex(in value: String, utf16Offset: Int) -> String.Index? {
-        let utf16Index = value.utf16.index(value.utf16.startIndex, offsetBy: utf16Offset)
-        return String.Index(utf16Index, within: value)
     }
 
     private static func appendPlain(_ inlines: [NativeMarkdownInline], into output: inout String) {
@@ -666,45 +610,6 @@ enum NativeMarkdownAttributedString {
         text.font = font
         text.foregroundColor = color
         return text
-    }
-
-    nonisolated private static func stylePriority(for role: NativeCodeTokenRole) -> Int {
-        switch role {
-        case .punctuation:
-            0
-        case .operatorToken:
-            1
-        case .plain:
-            2
-        case .variable:
-            3
-        case .property, .attribute:
-            4
-        case .function:
-            5
-        case .number:
-            6
-        case .constant:
-            7
-        case .string:
-            8
-        case .comment:
-            9
-        case .keyword:
-            10
-        case .type:
-            11
-        case .tag:
-            12
-        case .inserted:
-            14
-        case .deleted:
-            15
-        case .warning:
-            16
-        case .critical:
-            17
-        }
     }
 
     /// Every highlighted surface colors roles through `OpenCodeCodeColors`.

@@ -60,7 +60,6 @@ enum ComponentGalleryEntryID: String, Hashable {
     case choiceBadge
     case menuChip
     case chipRows
-    case filterTabs
     case actionPill
     case actionTile
     case floatingPill
@@ -252,12 +251,6 @@ let componentGalleryEntries = [
         id: .chipRows,
         title: "Chip Rows",
         description: "Chips in two balanced rows that scroll sideways together, such as a project filter.",
-        category: .controls
-    ),
-    ComponentGalleryEntry(
-        id: .filterTabs,
-        title: "Filter Tabs",
-        description: "Horizontal single-select filters with optional count badges.",
         category: .controls
     ),
     ComponentGalleryEntry(

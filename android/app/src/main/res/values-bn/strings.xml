@@ -474,10 +474,12 @@
     <string name="terminal_select_text">টেক্সট বেছে নিন</string>
     <string name="session_chat_loading">সেশন লোড হচ্ছে</string>
     <string name="session_chat_more_options">আরও বিকল্প</string>
+    <string name="session_chat_menu_section_session">সেশন</string>
+    <string name="session_chat_menu_section_inspect">পর্যালোচনা</string>
+    <string name="session_chat_menu_new_session">নতুন সেশন শুরু করুন</string>
     <string name="session_chat_menu_rename">সেশনের নাম পরিবর্তন করুন</string>
     <string name="session_chat_menu_review_changes">পরিবর্তন পর্যালোচনা করুন</string>
     <string name="session_chat_menu_fork">সেশন ফর্ক করুন</string>
-    <string name="session_chat_menu_browse_files">ফাইল ব্রাউজ করুন</string>
     <string name="session_chat_menu_session_context">সেশনের প্রসঙ্গ</string>
     <string name="session_chat_menu_copy_session_id">সেশন ID কপি করুন</string>
     <string name="session_chat_menu_archive">সংরক্ষণাগারে পাঠান</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">কমান্ড</string>
     <string name="session_chat_commands_mcp_title">MCP সার্ভার</string>
     <string name="session_chat_commands_back">কমান্ডে ফিরে যান</string>
+    <string name="session_chat_commands_group_session">সেশন</string>
+    <string name="session_chat_commands_group_history">ইতিহাস</string>
+    <string name="session_chat_commands_group_project">প্রকল্প</string>
     <string name="session_chat_commands_new_label">নতুন</string>
     <string name="session_chat_commands_new_description">নতুন সেশন শুরু করুন</string>
     <string name="session_chat_commands_fork_label">ফর্ক</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
         <item quantity="other">%1$dটি সরানো হয়েছে · নতুন কাজ এখানে দেখা যাবে</item>
     </plurals>
-    <string name="recents_remove">সাম্প্রতিক থেকে সরান</string>
-    <string name="recents_removed_label">সাম্প্রতিক থেকে সরানো হয়েছে</string>
+    <string name="recents_remove">সাম্প্রতিক থেকে লুকান</string>
+    <string name="recents_hide_swipe">লুকান</string>
+    <string name="recents_removed_label">সাম্প্রতিক থেকে লুকানো হয়েছে</string>
     <string name="recents_show_in_recents">সাম্প্রতিকে দেখান</string>
     <string name="recents_stays_running">চলছে · সাম্প্রতিকে থাকবে</string>
     <string name="recents_stays_needs_input">ইনপুট প্রয়োজন · সাম্প্রতিকে থাকবে</string>
-    <string name="recents_removed_snackbar">“%1$s” সরানো হয়েছে</string>
+    <string name="recents_hidden_snackbar">সাম্প্রতিক থেকে লুকানো হয়েছে</string>
+    <string name="recents_mark_as_read">পঠিত হিসেবে চিহ্নিত করুন</string>
+    <string name="recents_mark_all_as_read">সবগুলো পঠিত হিসেবে চিহ্নিত করুন</string>
+    <string name="recents_marked_read_snackbar">পঠিত হিসেবে চিহ্নিত হয়েছে</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$dটি সেশন পঠিত হিসেবে চিহ্নিত হয়েছে</item>
+        <item quantity="other">%1$dটি সেশন পঠিত হিসেবে চিহ্নিত হয়েছে</item>
+    </plurals>
+    <string name="recents_mark_read_failed">পঠিত হিসেবে চিহ্নিত করা যায়নি</string>
     <string name="recents_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="recents_promo_title">হোম, শুধু সাম্প্রতিকগুলো</string>
     <string name="recents_promo_body">“সাম্প্রতিক” গত 24 ঘণ্টা আর আপনার অপেক্ষায় থাকা সবকিছু রাখে। পুরোনো সেশন “সব সেশন”-এ চলে যায়।</string>

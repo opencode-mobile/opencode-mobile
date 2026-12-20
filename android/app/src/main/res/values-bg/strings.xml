@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Избор на текст</string>
     <string name="session_chat_loading">Сесията се зарежда</string>
     <string name="session_chat_more_options">Още опции</string>
+    <string name="session_chat_menu_section_session">Сесия</string>
+    <string name="session_chat_menu_section_inspect">Преглед</string>
+    <string name="session_chat_menu_new_session">Започване на нова сесия</string>
     <string name="session_chat_menu_rename">Преименуване на сесията</string>
     <string name="session_chat_menu_review_changes">Преглед на промените</string>
     <string name="session_chat_menu_fork">Разклоняване на сесията</string>
-    <string name="session_chat_menu_browse_files">Преглед на файловете</string>
     <string name="session_chat_menu_session_context">Контекст на сесията</string>
     <string name="session_chat_menu_copy_session_id">Копиране на ID на сесията</string>
     <string name="session_chat_menu_archive">Архивиране</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Команди</string>
     <string name="session_chat_commands_mcp_title">MCP сървъри</string>
     <string name="session_chat_commands_back">Назад към командите</string>
+    <string name="session_chat_commands_group_session">Сесия</string>
+    <string name="session_chat_commands_group_history">История</string>
+    <string name="session_chat_commands_group_project">Проект</string>
     <string name="session_chat_commands_new_label">Нова</string>
     <string name="session_chat_commands_new_description">Започване на нова сесия</string>
     <string name="session_chat_commands_fork_label">Разклоняване</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">Премахната %1$d сесия · Новите сесии ще се появяват тук</item>
         <item quantity="other">Премахнати %1$d сесии · Новите сесии ще се появяват тук</item>
     </plurals>
-    <string name="recents_remove">Премахване от „Скорошни“</string>
-    <string name="recents_removed_label">Премахната от „Скорошни“</string>
+    <string name="recents_remove">Скриване от „Скорошни“</string>
+    <string name="recents_hide_swipe">Скриване</string>
+    <string name="recents_removed_label">Скрита от „Скорошни“</string>
     <string name="recents_show_in_recents">Показване в „Скорошни“</string>
     <string name="recents_stays_running">Изпълнява се · остава в „Скорошни“</string>
     <string name="recents_stays_needs_input">Чака въвеждане · остава в „Скорошни“</string>
-    <string name="recents_removed_snackbar">Премахната: „%1$s“</string>
+    <string name="recents_hidden_snackbar">Скрита от „Скорошни“</string>
+    <string name="recents_mark_as_read">Маркиране като прочетена</string>
+    <string name="recents_mark_all_as_read">Маркиране на всички като прочетени</string>
+    <string name="recents_marked_read_snackbar">Маркирана като прочетена</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d сесия е маркирана като прочетена</item>
+        <item quantity="other">%1$d сесии са маркирани като прочетени</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Неуспешно маркиране като прочетена</string>
     <string name="recents_undo">Отмяна</string>
     <string name="recents_promo_title">Началният екран – само скорошното</string>
     <string name="recents_promo_body">„Скорошни“ пази последните 24 часа и всичко, което ви чака. По-старите сесии отиват във „Всички сесии“.</string>

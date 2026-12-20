@@ -22,14 +22,13 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.shell.AgentShell
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPill
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPillLayout
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPillState
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderInset
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeShellRow
 import dev.opencode.mobile.ui.components.OpenCodeTaskRow
 import dev.opencode.mobile.ui.components.OpenCodeTaskRowState
@@ -95,26 +94,23 @@ fun SessionChatBackgroundWorkList(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OpenCodeFilterTabs(
-            tabs =
+        OpenCodeSegmentedControl(
+            options =
                 listOf(
-                    OpenCodeFilterTab(
-                        id = RUNNING_TAB_ID,
+                    OpenCodeSegmentedControlOption(
+                        id = SessionChatBackgroundWorkTab.Running,
                         title = stringResource(R.string.session_chat_sheet_background_work_tab_running),
                         count = tabs.running.size + shells.size,
                     ),
-                    OpenCodeFilterTab(
-                        id = DONE_TAB_ID,
+                    OpenCodeSegmentedControlOption(
+                        id = SessionChatBackgroundWorkTab.Done,
                         title = stringResource(R.string.session_chat_sheet_background_work_tab_done),
                         count = tabs.done.size,
                         unseen = doneUnseen,
                     ),
                 ),
-            selectedTabId = if (tab == SessionChatBackgroundWorkTab.Done) DONE_TAB_ID else RUNNING_TAB_ID,
-            onTabSelected = { id ->
-                onTabSelected(if (id == DONE_TAB_ID) SessionChatBackgroundWorkTab.Done else SessionChatBackgroundWorkTab.Running)
-            },
-            style = OpenCodeFilterTabsStyle.Segmented,
+            selection = tab,
+            onSelect = onTabSelected,
             modifier = Modifier.padding(bottom = 4.dp),
         )
         when (tab) {
@@ -237,9 +233,6 @@ internal fun SessionChatBackgroundWorkSheet(
         )
     }
 }
-
-private const val RUNNING_TAB_ID = "running"
-private const val DONE_TAB_ID = "done"
 
 internal val SessionChatSubagentStatus.taskRowState: OpenCodeTaskRowState
     get() =

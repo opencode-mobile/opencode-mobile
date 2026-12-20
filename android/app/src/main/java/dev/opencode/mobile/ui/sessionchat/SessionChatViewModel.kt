@@ -1275,6 +1275,16 @@ class SessionChatViewModel
             )
         }
 
+        /** Overflow menu "Start a new session": the same new session as the `/new` command. */
+        fun startNewSessionFromMenu() {
+            if (!hasCreatedSession()) return
+            logAction(
+                actionId = ProductAnalytics.Action.CHAT_OVERFLOW_NEW_SESSION,
+                screenId = ProductAnalytics.Screen.SESSION_OVERFLOW,
+            )
+            commands.runNew(prepareNewSessionDraft())
+        }
+
         /** Overflow menu "Fork session": forks the whole session (no message id). */
         fun openForkSession() {
             if (!hasCreatedSession()) return

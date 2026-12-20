@@ -3145,8 +3145,8 @@ struct SessionChatViewModelTests {
             username: "opencode"
         )
         var storedAgent: String?
-        let deadline = Date().addingTimeInterval(2)
-        while Date() < deadline {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             storedAgent = await selectionStore.loadSession(
                 connectionIdentity: identity,
                 worktree: "/repo",
@@ -3654,7 +3654,7 @@ struct SessionChatViewModelTests {
         ]
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        let reconciled = await waitUntil(timeoutMs: 5_000) {
+        let reconciled = await waitUntil {
             viewModel.uiState.messages.count == 2 && !viewModel.uiState.messages.contains(where: \.isPending)
         }
 
@@ -3678,7 +3678,7 @@ struct SessionChatViewModelTests {
             Message(id: "msg-2", role: .assistant, text: "Resumed", model: nil, mode: nil, sentAtEpochMs: nil),
         ]
         repository.emit(updated)
-        let resumed = await waitUntil(timeoutMs: 2_000) {
+        let resumed = await waitUntil {
             viewModel.uiState.timeline == .ready &&
                 viewModel.uiState.messages.contains { $0.text == "Resumed" }
         }
@@ -3710,13 +3710,13 @@ struct SessionChatViewModelTests {
         let initialLoad = Task { await viewModel.loadMessages() }
         // Emit only once the view model observes the fake: an emit before that reaches nobody,
         // and the load then waits out its 15 s deadline.
-        #expect(await waitUntil(timeoutMs: 30_000) { repository.isObserved })
+        #expect(await waitUntil { repository.isObserved })
         let updated = [
             Message(id: "msg-2", role: .assistant, text: "Updated", model: nil, mode: nil, sentAtEpochMs: nil),
         ]
         repository.emit(updated)
         await initialLoad.value
-        let reloaded = await waitUntil(timeoutMs: 30_000) {
+        let reloaded = await waitUntil {
             viewModel.uiState.timeline == .ready && viewModel.uiState.messages.contains { $0.text == "Updated" }
         }
         #expect(reloaded, "Expected a ready timeline with the updated message")
@@ -5803,7 +5803,7 @@ struct SessionChatViewModelTests {
         )
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
 
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -5837,7 +5837,7 @@ struct SessionChatViewModelTests {
         )
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
 
         #expect(viewModel.uiState.sessionStatusLabel == nil)
@@ -5866,13 +5866,13 @@ struct SessionChatViewModelTests {
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.sessionStatusLabel == nil)
         #expect(viewModel.uiState.snackbar == nil)
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
         #expect(viewModel.uiState.sessionStatusLabel == nil)
 
@@ -5904,7 +5904,7 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.sessionStatusLabel == .text(SessionCompactChrome.statusLabel))
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.sessionStatusLabel == nil)
         #expect(viewModel.uiState.snackbar == nil)
@@ -5929,12 +5929,12 @@ struct SessionChatViewModelTests {
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.sessionStatusLabel == nil }
+        await waitUntil { viewModel.uiState.sessionStatusLabel == nil }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(viewModel.uiState.snackbar == nil)
 
         await hold.open()
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
 
         viewModel.consumeSnackbar()
@@ -5976,7 +5976,7 @@ struct SessionChatViewModelTests {
         repository.messages.append(completedCompactionMessage(summary: "## Goal\nShip it"))
         eventStream.openGap()
         eventStream.emit(OpencodeEvent(type: "server.connected", sessionID: nil))
-        await waitUntil(timeoutMs: 5_000) { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
+        await waitUntil { viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess }
         #expect(viewModel.uiState.snackbar?.message == SessionCompactChrome.fallbackSuccess)
     }
 
@@ -6828,7 +6828,7 @@ struct SessionChatViewModelTests {
     }
 
     private func waitUntil(
-        timeoutMs: Int = 5_000,
+        timeoutMs: Int = TestWait.backstopMs,
         predicate: @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
@@ -8258,7 +8258,7 @@ private final class ChatTestSyncClock: SyncClock, @unchecked Sendable {
         pending.forEach { $0.resume() }
     }
 
-    func awaitWaiter(milliseconds: Int, timeout: Duration = .seconds(3)) async throws {
+    func awaitWaiter(milliseconds: Int, timeout: Duration = TestWait.backstop) async throws {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             lock.lock()

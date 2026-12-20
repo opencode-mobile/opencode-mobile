@@ -750,6 +750,16 @@ final class SessionChatViewModel {
         }
     }
 
+    /// Overflow menu "Start a new session": the same new session as the `/new` command.
+    func startNewSessionFromMenu() {
+        guard hasCreatedSession, isConnectionLive else { return }
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.sessionOverflow,
+            actionId: ProductAnalytics.Action.chatOverflowNewSession
+        )
+        commands.runNew()
+    }
+
     func compactCurrentSession() {
         guard hasCreatedSession, let model = composer.state.composer.selectedModel else { return }
         let beforeFraction = uiState.contextUsageFraction.map { Float($0) }

@@ -474,10 +474,12 @@
     <string name="terminal_select_text">ޓެކްސްޓް ހޮވާ</string>
     <string name="session_chat_loading">ސެޝަން ލޯޑުކުރަނީ</string>
     <string name="session_chat_more_options">އިތުރު އޮޕްޝަންތައް</string>
+    <string name="session_chat_menu_section_session">ސެޝަން</string>
+    <string name="session_chat_menu_section_inspect">ބެލުން</string>
+    <string name="session_chat_menu_new_session">އައު ސެޝަނެއް ފައްޓާ</string>
     <string name="session_chat_menu_rename">ސެޝަންގެ ނަން ބަދަލުކުރޭ</string>
     <string name="session_chat_menu_review_changes">ބަދަލުތައް ރިވިއުކުރޭ</string>
     <string name="session_chat_menu_fork">ސެޝަން ފޯކްކުރޭ</string>
-    <string name="session_chat_menu_browse_files">ފައިލްތައް ބަލާ</string>
     <string name="session_chat_menu_session_context">ސެޝަންގެ ކޮންޓެކްސްޓް</string>
     <string name="session_chat_menu_copy_session_id">ސެޝަން ID ކޮޕީކުރޭ</string>
     <string name="session_chat_menu_archive">އާކައިވްކުރޭ</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">އަމުރުތައް</string>
     <string name="session_chat_commands_mcp_title">MCP ސަރވަރތައް</string>
     <string name="session_chat_commands_back">އަމުރުތަކަށް ފަހަތަށް</string>
+    <string name="session_chat_commands_group_session">ސެޝަން</string>
+    <string name="session_chat_commands_group_history">ތާރީޚު</string>
+    <string name="session_chat_commands_group_project">ޕްރޮޖެކްޓް</string>
     <string name="session_chat_commands_new_label">އައު</string>
     <string name="session_chat_commands_new_description">އައު ސެޝަނެއް ފައްޓާ</string>
     <string name="session_chat_commands_fork_label">ފޯކް</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
         <item quantity="other">%1$d ނައްތާލެވިއްޖެ · އައު ސެޝަންތައް މިތާ ފެންނާނެ</item>
     </plurals>
-    <string name="recents_remove">ފަހުގެއިން ނައްތާލާ</string>
-    <string name="recents_removed_label">ފަހުގެއިން ނައްތާލެވިފައި</string>
+    <string name="recents_remove">ފަހުގެއިން ފޮރުވާ</string>
+    <string name="recents_hide_swipe">ފޮރުވާ</string>
+    <string name="recents_removed_label">ފަހުގެއިން ފޮރުވިފައި</string>
     <string name="recents_show_in_recents">ފަހުގެ ގައި ދައްކާ</string>
     <string name="recents_stays_running">ދުވަމުންދޭ · ފަހުގެ ގައި ހުންނާނެ</string>
     <string name="recents_stays_needs_input">އިންޕުޓް ބޭނުންވޭ · ފަހުގެ ގައި ހުންނާނެ</string>
-    <string name="recents_removed_snackbar">“%1$s” ނައްތާލެވިއްޖެ</string>
+    <string name="recents_hidden_snackbar">ފަހުގެއިން ފޮރުވިއްޖެ</string>
+    <string name="recents_mark_as_read">ކިޔިކަމަށް ނިޝާން ޖަހާ</string>
+    <string name="recents_mark_all_as_read">ހުރިހާ އެއްޗެއް ކިޔިކަމަށް ނިޝާން ޖަހާ</string>
+    <string name="recents_marked_read_snackbar">ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">ސެޝަން %1$d ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</item>
+        <item quantity="other">ސެޝަން %1$d ކިޔިކަމަށް ނިޝާން ޖެހިއްޖެ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ކިޔިކަމަށް ނިޝާން ނުޖެހުނު</string>
     <string name="recents_undo">އަންޑޯ</string>
     <string name="recents_promo_title">ހޯމް، ހަމައެކަނި ފަހުގެ ތަކެތި</string>
     <string name="recents_promo_body">“ފަހުގެ” ގައި ފާއިތުވި 24 ގަޑިއިރާއި ތިބާއަށް އިންތިޒާރުކުރާ ހުރިހާ އެއްޗެއް ހުންނާނެ. އިތުރަށް ބާ ސެޝަންތައް “ހުރިހާ ސެޝަނެއް” އަށް ބަދަލުވާނެ.</string>

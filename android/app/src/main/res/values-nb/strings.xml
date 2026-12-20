@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Merk tekst</string>
     <string name="session_chat_loading">Laster sesjon</string>
     <string name="session_chat_more_options">Flere valg</string>
+    <string name="session_chat_menu_section_session">Sesjon</string>
+    <string name="session_chat_menu_section_inspect">Undersøk</string>
+    <string name="session_chat_menu_new_session">Start en ny sesjon</string>
     <string name="session_chat_menu_rename">Gi sesjonen nytt navn</string>
     <string name="session_chat_menu_review_changes">Se gjennom endringer</string>
     <string name="session_chat_menu_fork">Fork sesjon</string>
-    <string name="session_chat_menu_browse_files">Bla gjennom filer</string>
     <string name="session_chat_menu_session_context">Sesjonskontekst</string>
     <string name="session_chat_menu_copy_session_id">Kopier sesjons-ID</string>
     <string name="session_chat_menu_archive">Arkiver</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Kommandoer</string>
     <string name="session_chat_commands_mcp_title">MCP-servere</string>
     <string name="session_chat_commands_back">Tilbake til kommandoer</string>
+    <string name="session_chat_commands_group_session">Sesjon</string>
+    <string name="session_chat_commands_group_history">Historikk</string>
+    <string name="session_chat_commands_group_project">Prosjekt</string>
     <string name="session_chat_commands_new_label">Ny</string>
     <string name="session_chat_commands_new_description">Start en ny sesjon</string>
     <string name="session_chat_commands_fork_label">Fork</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d sesjon fjernet · Nye sesjoner vises her</item>
         <item quantity="other">%1$d sesjoner fjernet · Nye sesjoner vises her</item>
     </plurals>
-    <string name="recents_remove">Fjern fra Nylige</string>
-    <string name="recents_removed_label">Fjernet fra Nylige</string>
+    <string name="recents_remove">Skjul fra Nylige</string>
+    <string name="recents_hide_swipe">Skjul</string>
+    <string name="recents_removed_label">Skjult fra Nylige</string>
     <string name="recents_show_in_recents">Vis i Nylige</string>
     <string name="recents_stays_running">Kjører · blir i Nylige</string>
     <string name="recents_stays_needs_input">Venter på svar · blir i Nylige</string>
-    <string name="recents_removed_snackbar">Fjernet «%1$s»</string>
+    <string name="recents_hidden_snackbar">Skjult fra Nylige</string>
+    <string name="recents_mark_as_read">Merk som lest</string>
+    <string name="recents_mark_all_as_read">Merk alle som lest</string>
+    <string name="recents_marked_read_snackbar">Merket som lest</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesjon merket som lest</item>
+        <item quantity="other">%1$d sesjoner merket som lest</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Kunne ikke merke som lest</string>
     <string name="recents_undo">Angre</string>
     <string name="recents_promo_title">Hjem, bare det nyeste</string>
     <string name="recents_promo_body">Nylige viser de siste 24 timene og alt som venter på deg. Eldre sesjoner flyttes til Alle sesjoner.</string>

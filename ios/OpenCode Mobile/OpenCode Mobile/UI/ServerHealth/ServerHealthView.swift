@@ -53,13 +53,10 @@ struct ServerHealthContent: View {
         VStack(alignment: .leading, spacing: 12) {
             ServerHealthHeroCard(state: state)
             if let report = state.report, !report.isEmpty {
-                OpenCodeFilterTabs(
-                    tabs: ServerHealthRange.allCases.map { OpenCodeFilterTab(id: $0.rawValue, title: Self.rangeTitle($0)) },
-                    selectedTabId: state.range.rawValue,
-                    style: .segmented,
-                    onTabSelected: { id in
-                        if let range = ServerHealthRange(rawValue: id) { onSelectRange(range) }
-                    }
+                OpenCodeSegmentedControl(
+                    options: ServerHealthRange.allCases.map { OpenCodeSegmentedControlOption(id: $0, title: Self.rangeTitle($0)) },
+                    selection: state.range,
+                    onSelect: onSelectRange
                 )
                 ServerHealthTiles(report: report)
                 ServerHealthCharts(report: report)

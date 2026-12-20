@@ -210,14 +210,12 @@ nonisolated final class MessageContentPreparer: @unchecked Sendable {
     /// highlight-core session re-lexes a growing fence from its last changed line.
     nonisolated func highlightStreamingTextBlock(
         blockID: String,
-        plain: String,
+        structure: NativeMarkdownDocument,
         sessionKey: String = ""
     ) async -> StreamingHighlight? {
         let textMateEngine = textMateEngine
         let highlightRevisions = highlightRevisions
         return await Task.detached(priority: .userInitiated) {
-            guard OpenCodeRenderedMarkdownDetector.shouldRender(plain) else { return nil }
-            let structure = OpenCodeRenderedMarkdownParser.parse(plain, structureOnly: true)
             let revision = highlightRevisions.next()
             let fences = structure.textMateFences(
                 ownerKey: "\(sessionKey.utf16.count):\(sessionKey):\(blockID)",

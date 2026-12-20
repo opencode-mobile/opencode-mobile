@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Izberite besedilo</string>
     <string name="session_chat_loading">Nalaganje seje</string>
     <string name="session_chat_more_options">Več možnosti</string>
+    <string name="session_chat_menu_section_session">Seja</string>
+    <string name="session_chat_menu_section_inspect">Pregled</string>
+    <string name="session_chat_menu_new_session">Začni novo sejo</string>
     <string name="session_chat_menu_rename">Preimenuj sejo</string>
     <string name="session_chat_menu_review_changes">Preglej spremembe</string>
     <string name="session_chat_menu_fork">Razveji sejo</string>
-    <string name="session_chat_menu_browse_files">Prebrskaj datoteke</string>
     <string name="session_chat_menu_session_context">Kontekst seje</string>
     <string name="session_chat_menu_copy_session_id">Kopiraj ID seje</string>
     <string name="session_chat_menu_archive">Arhiviraj</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Ukazi</string>
     <string name="session_chat_commands_mcp_title">Strežniki MCP</string>
     <string name="session_chat_commands_back">Nazaj na ukaze</string>
+    <string name="session_chat_commands_group_session">Seja</string>
+    <string name="session_chat_commands_group_history">Zgodovina</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Nova</string>
     <string name="session_chat_commands_new_description">Začni novo sejo</string>
     <string name="session_chat_commands_fork_label">Razveji</string>
@@ -2005,12 +2010,23 @@
         <item quantity="few">Odstranjene %1$d seje · Nove seje se bodo prikazale tukaj</item>
         <item quantity="other">Odstranjenih %1$d sej · Nove seje se bodo prikazale tukaj</item>
     </plurals>
-    <string name="recents_remove">Odstrani iz Nedavno</string>
-    <string name="recents_removed_label">Odstranjeno iz Nedavno</string>
+    <string name="recents_remove">Skrij iz Nedavno</string>
+    <string name="recents_hide_swipe">Skrij</string>
+    <string name="recents_removed_label">Skrito iz Nedavno</string>
     <string name="recents_show_in_recents">Pokaži v Nedavno</string>
     <string name="recents_stays_running">V teku · ostane v Nedavno</string>
     <string name="recents_stays_needs_input">Čaka na vnos · ostane v Nedavno</string>
-    <string name="recents_removed_snackbar">Odstranjeno: »%1$s«</string>
+    <string name="recents_hidden_snackbar">Skrito iz Nedavno</string>
+    <string name="recents_mark_as_read">Označi kot prebrano</string>
+    <string name="recents_mark_all_as_read">Označi vse kot prebrano</string>
+    <string name="recents_marked_read_snackbar">Označeno kot prebrano</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d seja označena kot prebrana</item>
+        <item quantity="two">%1$d seji označeni kot prebrani</item>
+        <item quantity="few">%1$d seje označene kot prebrane</item>
+        <item quantity="other">%1$d sej označenih kot prebrane</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Označevanje kot prebrano ni uspelo</string>
     <string name="recents_undo">Razveljavi</string>
     <string name="recents_promo_title">Začetni zaslon, samo nedavno</string>
     <string name="recents_promo_body">Nedavno prikazuje zadnjih 24 ur in vse, kar čaka na vas. Starejše seje se premaknejo v Vse seje.</string>

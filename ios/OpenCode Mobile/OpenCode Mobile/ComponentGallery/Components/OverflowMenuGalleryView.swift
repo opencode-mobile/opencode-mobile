@@ -7,6 +7,7 @@ struct OverflowMenuGalleryView: View {
     @State private var selectionRowsEnabled = false
     @State private var showDestructive = false
     @State private var showDivider = false
+    @State private var showHeadings = false
     @State private var itemCount = 2
 
     private var entries: [OpenCodeOverflowMenuEntry] {
@@ -15,6 +16,8 @@ struct OverflowMenuGalleryView: View {
                 title: "Session context",
                 icon: selectionRowsEnabled ? .check : .architecture,
                 enabled: entriesEnabled,
+                heading: showHeadings ? "Inspect" : nil,
+                trailing: showHeadings ? .count(3, accessibilityLabel: "3 uncommitted files") : nil,
                 accessibilityLabel: selectionRowsEnabled ? "Session context, selected" : nil,
                 action: {}
             ),
@@ -26,6 +29,20 @@ struct OverflowMenuGalleryView: View {
                 action: {}
             ),
         ]
+
+        if showHeadings {
+            items.insert(
+                OpenCodeOverflowMenuEntry(
+                    title: "Start a new session",
+                    icon: .add,
+                    enabled: entriesEnabled,
+                    heading: "Session",
+                    trailing: .shortcut("/new"),
+                    action: {}
+                ),
+                at: 0
+            )
+        }
 
         if itemCount >= 3 {
             items.append(
@@ -91,6 +108,11 @@ struct OverflowMenuGalleryView: View {
                         label: "Divider",
                         selected: showDivider,
                         action: { showDivider.toggle() }
+                    )
+                    OpenCodeChoiceBadge(
+                        label: "Headings & trailing",
+                        selected: showHeadings,
+                        action: { showHeadings.toggle() }
                     )
                 }
 

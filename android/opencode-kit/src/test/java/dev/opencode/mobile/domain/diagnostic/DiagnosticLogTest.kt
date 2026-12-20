@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.diagnostic
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +49,23 @@ class DiagnosticLogTest {
             assertFalse(message.contains("super-secret"))
             assertTrue(message.contains("[REDACTED]"))
             assertTrue(message.contains("cause="))
+        } finally {
+            DiagnosticLogBuffer.resetSharedForTests()
+        }
+    }
+
+    @Test
+    fun infoStoresTheRedactedLine() {
+        DiagnosticLogBuffer.resetSharedForTests()
+        try {
+            DiagnosticLog.info(DiagnosticLogArea.Connection, "probe password=leaked-value status=200")
+            val message =
+                DiagnosticLogBuffer.shared
+                    .snapshot()
+                    .entries
+                    .single()
+                    .message
+            assertEquals("probe password=[REDACTED] status=200", message)
         } finally {
             DiagnosticLogBuffer.resetSharedForTests()
         }

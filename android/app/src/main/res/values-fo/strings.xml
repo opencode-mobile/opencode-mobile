@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Vel tekst</string>
     <string name="session_chat_loading">Heintar setu</string>
     <string name="session_chat_more_options">Fleiri møguleikar</string>
+    <string name="session_chat_menu_section_session">Seta</string>
+    <string name="session_chat_menu_section_inspect">Eftirkanna</string>
+    <string name="session_chat_menu_new_session">Byrja nýggja setu</string>
     <string name="session_chat_menu_rename">Umnevna setu</string>
     <string name="session_chat_menu_review_changes">Eftirkanna broytingar</string>
     <string name="session_chat_menu_fork">Fork setu</string>
-    <string name="session_chat_menu_browse_files">Blaðra í skrám</string>
     <string name="session_chat_menu_session_context">Samanhangur setunnar</string>
     <string name="session_chat_menu_copy_session_id">Avrita ID hjá setuni</string>
     <string name="session_chat_menu_archive">Arkivera</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Skipanir</string>
     <string name="session_chat_commands_mcp_title">MCP ambætarar</string>
     <string name="session_chat_commands_back">Aftur til skipanir</string>
+    <string name="session_chat_commands_group_session">Seta</string>
+    <string name="session_chat_commands_group_history">Søga</string>
+    <string name="session_chat_commands_group_project">Verkætlan</string>
     <string name="session_chat_commands_new_label">Nýtt</string>
     <string name="session_chat_commands_new_description">Byrja nýggja setu</string>
     <string name="session_chat_commands_fork_label">Fork</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d seta tikin burtur · Nýggjar setur síggjast her</item>
         <item quantity="other">%1$d setur tiknar burtur · Nýggjar setur síggjast her</item>
     </plurals>
-    <string name="recents_remove">Tak burtur úr Seinastu</string>
-    <string name="recents_removed_label">Tikin burtur úr Seinastu</string>
+    <string name="recents_remove">Fjal úr Seinastu</string>
+    <string name="recents_hide_swipe">Fjal</string>
+    <string name="recents_removed_label">Fjald úr Seinastu</string>
     <string name="recents_show_in_recents">Vís í Seinastu</string>
     <string name="recents_stays_running">Koyrir · verður verandi í Seinastu</string>
     <string name="recents_stays_needs_input">Bíðar eftir inntaki · verður verandi í Seinastu</string>
-    <string name="recents_removed_snackbar">„%1$s“ tikin burtur</string>
+    <string name="recents_hidden_snackbar">Fjald úr Seinastu</string>
+    <string name="recents_mark_as_read">Merk sum lisið</string>
+    <string name="recents_mark_all_as_read">Merk øll sum lisin</string>
+    <string name="recents_marked_read_snackbar">Merkt sum lisið</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d seta merkt sum lisin</item>
+        <item quantity="other">%1$d setur merktar sum lisnar</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Tað bar ikki til at merkja sum lisið</string>
     <string name="recents_undo">Angra</string>
     <string name="recents_promo_title">Heim, bara tað seinasta</string>
     <string name="recents_promo_body">Seinastu goymir seinastu 24 tímarnar og alt, sum bíðar eftir tær. Eldri setur flyta til Allar setur.</string>

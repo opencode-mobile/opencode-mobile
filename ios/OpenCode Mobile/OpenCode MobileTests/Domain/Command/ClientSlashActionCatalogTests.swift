@@ -3,6 +3,44 @@ import Testing
 @testable import OpenCode_Mobile
 
 struct ClientSlashActionCatalogTests {
+    @Test func sections_emptySession_groupsVisibleActionsAndHidesEmptyHistory() {
+        let sections = ClientSlashActionCatalog.sections([.new, .terminal, .files, .mcp])
+
+        #expect(sections == [
+            ClientSlashActionSection(group: .session, actions: [.new]),
+            ClientSlashActionSection(group: .project, actions: [.files, .terminal, .mcp]),
+        ])
+    }
+
+    @Test func sections_everyAction_keepsGroupOrderAndLeavesTypedOrderAlone() {
+        let visible = ClientSlashActionCatalog.visibleActions(
+            ClientSlashActionVisibilityInput(
+                visibleUserMessageCount: 2,
+                hasUndoableUserMessage: true,
+                hasActiveSessionRevert: true,
+                hasSelectedComposerModel: true,
+                supportsSideQuestion: true
+            )
+        )
+
+        let sections = ClientSlashActionCatalog.sections(visible)
+
+        #expect(visible.first == .btw)
+        #expect(sections.map(\.actions) == [
+            [.new, .fork, .btw],
+            [.undo, .redo, .compact],
+            [.files, .terminal, .mcp],
+        ])
+        #expect(Set(ClientSlashActionGroup.allCases.flatMap(\.actions)) == Set(ClientSlashAction.allCases))
+    }
+
+    @Test func sections_redoOnlyAfterUndo() {
+        let sections = ClientSlashActionCatalog.sections([.redo, .mcp])
+
+        #expect(sections.map(\.group) == [.history, .project])
+        #expect(sections.first?.actions == [.redo])
+    }
+
     @Test func visibleActions_emptySession_showsOnlyNew() {
         let visible = ClientSlashActionCatalog.visibleActions(
             ClientSlashActionVisibilityInput(

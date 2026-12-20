@@ -82,7 +82,8 @@ import Testing
         await cache.purgeConnection(profileID: "profile-b", serverBaseURL: "http://192.0.2.9:4096/")
 
         var seeded: [SessionActivityCacheEntry]?
-        for _ in 0 ..< 200 where seeded == nil {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while seeded == nil, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(5))
             seeded = await cache.seedActivity(directory: "/repo")
         }
@@ -244,7 +245,8 @@ import Testing
         cache.rememberWorktreeLayout(worktree: "/repo", layout: layout)
 
         var seeded = await cache.seedWorktreeLayout(worktree: "/repo", connectionID: nil)
-        for _ in 0 ..< 200 where seeded == nil {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while seeded == nil, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
             seeded = await cache.seedWorktreeLayout(worktree: "/repo", connectionID: nil)
         }
@@ -272,7 +274,8 @@ import Testing
         let older = HomeProjectResolution(id: "prj_old", canonical: "/repo", name: nil, isRepository: false)
         let newer = HomeProjectResolution(id: "prj_new", canonical: "/repo", name: nil, isRepository: false)
         cache.rememberProjectResolution(worktree: "/repo", resolution: older)
-        for _ in 0 ..< 200 where await store.commits == 0 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while await store.commits == 0, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(5))
         }
         cache.rememberProjectResolution(worktree: "/repo", resolution: newer)
@@ -283,7 +286,7 @@ import Testing
         #expect(await cache.seedProjectResolution(worktree: "/repo", connectionID: nil) == newer)
     }
 
-    /// Polls until `done` holds for the seeded resolution, or about two seconds pass.
+    /// Polls until `done` holds for the seeded resolution, or the wait backstop passes.
     private func seededResolution(
         _ cache: DefaultSessionCache,
         worktree: String,
@@ -291,7 +294,8 @@ import Testing
         until done: (HomeProjectResolution?) -> Bool
     ) async -> HomeProjectResolution? {
         var seeded = await cache.seedProjectResolution(worktree: worktree, connectionID: connectionID)
-        for _ in 0 ..< 200 where !done(seeded) {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !done(seeded), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
             seeded = await cache.seedProjectResolution(worktree: worktree, connectionID: connectionID)
         }
@@ -334,7 +338,8 @@ import Testing
         #expect(await handle.seed() == nil)
 
         var seeded: [Message]?
-        for _ in 0..<40 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
             seeded = await handle.seed()
             if seeded != nil { break }
@@ -577,7 +582,8 @@ import Testing
         #expect(await cache.seedActivity(directory: "/repo") == nil)
 
         var seeded: [SessionActivityCacheEntry]?
-        for _ in 0..<40 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
             seeded = await cache.seedActivity(directory: "/repo")
             if seeded != nil { break }

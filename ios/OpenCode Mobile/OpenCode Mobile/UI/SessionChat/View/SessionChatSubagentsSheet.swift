@@ -45,14 +45,13 @@ struct SessionChatBackgroundWorkList: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let nowMs = Int64(context.date.timeIntervalSince1970 * 1_000)
             VStack(alignment: .leading, spacing: 8) {
-                OpenCodeFilterTabs(
-                    tabs: [
-                        OpenCodeFilterTab(id: Self.runningTabID, title: Self.runningTitle, count: tabs.running.count + shells.count),
-                        OpenCodeFilterTab(id: Self.doneTabID, title: Self.doneTitle, count: tabs.done.count, unseen: doneUnseen),
+                OpenCodeSegmentedControl(
+                    options: [
+                        OpenCodeSegmentedControlOption(id: .running, title: Self.runningTitle, count: tabs.running.count + shells.count),
+                        OpenCodeSegmentedControlOption(id: .done, title: Self.doneTitle, count: tabs.done.count, unseen: doneUnseen),
                     ],
-                    selectedTabId: tab == .done ? Self.doneTabID : Self.runningTabID,
-                    style: .segmented,
-                    onTabSelected: { id in tab = id == Self.doneTabID ? .done : .running }
+                    selection: tab,
+                    onSelect: { tab = $0 }
                 )
                 .padding(.bottom, 4)
                 switch tab {
@@ -111,8 +110,6 @@ struct SessionChatBackgroundWorkList: View {
             .padding(.vertical, 16)
     }
 
-    private static let runningTabID = "running"
-    private static let doneTabID = "done"
     static let runningTitle = OpenCodeText(
         LocalizedStringResource("session_chat_sheet.background_work.tab_running", defaultValue: "Running")
     )
