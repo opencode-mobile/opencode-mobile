@@ -24,6 +24,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** The reconnect read-back and the setup calls over OpenCode's API, with live-captured bodies (m2-api-notes.md). */
 class OpenCodeTodayApiTest {
     private val headers = headersOf(HttpHeaders.ContentType, "application/json")
+
     // snapshot() sends its requests concurrently and MockEngine answers them on IO threads.
     private val requests = CopyOnWriteArrayList<String>()
     private val messageOrders = CopyOnWriteArrayList<String?>()
