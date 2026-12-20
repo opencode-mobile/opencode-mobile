@@ -137,13 +137,15 @@ EOF
   adb push -q "$out/$name.list" "$device_dir/sets/$name.list" >/dev/null
 done
 
-# The app's cores (Cores in VoiceEngine.kt): the strongest k, at most 8, for the k with the most k x the capacity of
-# the weakest of them; one thread on each.
+# The app's cores (Cores in VoiceEngine.kt): two cores (one with fewer than 6) left for the app's own threads, then of
+# the rest the strongest k, at most 8, for the k with the most k x the capacity of the weakest of them; one thread on
+# each. Ties go to the higher-numbered core.
 caps=$(adb shell 'n=$(ls -d /sys/devices/system/cpu/cpu[0-9]* | wc -l); i=0; while [ $i -lt $n ]; do cat /sys/devices/system/cpu/cpu$i/cpu_capacity 2>/dev/null || echo 1024; i=$((i + 1)); done' | tr -d '\r')
 read -r run_count run_mask < <(python3 -I - $caps <<'EOF'
 import sys
 caps = [int(c) for c in sys.argv[1:]]
-strongest = sorted(range(len(caps)), key=lambda i: -caps[i])[:8]
+limit = max(1, min(8, len(caps) - (2 if len(caps) >= 6 else 1)))
+strongest = sorted(range(len(caps)), key=lambda i: (-caps[i], -i))[:limit]
 k = max(range(1, len(strongest) + 1), key=lambda k: (k * caps[strongest[k - 1]], -k)) if strongest else 1
 print(k, format(sum(1 << i for i in strongest[:k]), "x"))
 EOF

@@ -12,7 +12,7 @@ package name, so OpenCode Mobile can use the same module later.
 | Platform | Default model | Runtime | Where it's set |
 |---|---|---|---|
 | iOS | Parakeet TDT 0.6B v2 | FluidAudio 0.15.5 (CoreML, Apple Neural Engine) | `adapter/ios/` (Swift package `VoiceEngineKit`) |
-| Android | Parakeet TDT-CTC 110M, Q8_0 GGUF (135 MB); 0.6B v2 (730 MB) is more accurate and about four times slower | [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) (ggml) on the CPU, one thread on each core `Cores` picks: of those the app's cpuset allows, the strongest k (at most 8) with the most k × the slowest one's capacity | `SpeechModels.DICTATION_DEFAULT` and `EngineOptions` in `adapter/android/` |
+| Android | Parakeet TDT-CTC 110M, Q8_0 GGUF (135 MB); 0.6B v2 (730 MB) is more accurate and about four times slower | [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) (ggml) on the CPU, one thread on each core `Cores` picks: of those the app's cpuset allows, less two for the app's own threads (one under 6 cores), the strongest k (at most 8) with the most k × the slowest one's capacity | `SpeechModels.DICTATION_DEFAULT` and `EngineOptions` in `adapter/android/` |
 
 ## The Android engine
 

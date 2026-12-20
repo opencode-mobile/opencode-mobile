@@ -12,10 +12,11 @@ class CoresTest {
     }
 
     @Test
-    fun twoBigAndSixLittlePicksAllEight() {
+    fun twoBigAndSixLittlePicksTheBigOnesAndTheTopFourLittle() {
+        // A Galaxy A15: two cores stay free, the lowest-numbered little ones.
         val cores = Cores(listOf(348, 348, 348, 348, 348, 348, 1024, 1024))
-        assertEquals(0xffL, cores.runMask)
-        assertEquals(8, cores.runCount)
+        assertEquals(0xfcL, cores.runMask)
+        assertEquals(6, cores.runCount)
     }
 
     @Test
@@ -26,11 +27,18 @@ class CoresTest {
     }
 
     @Test
-    fun equalCoresUseAtMostEight() {
-        assertEquals(0xffL, Cores(List(8) { 1024 }).runMask)
-        val ten = Cores(List(10) { 1024 })
-        assertEquals(Cores.MAX_THREADS, ten.runCount)
-        assertEquals(0xffL, ten.runMask)
+    fun equalCoresLeaveTwoFreeAndUseAtMostEight() {
+        assertEquals(0xfcL, Cores(List(8) { 1024 }).runMask)
+        val twelve = Cores(List(12) { 1024 })
+        assertEquals(Cores.MAX_THREADS, twelve.runCount)
+        assertEquals(0xff0L, twelve.runMask)
+    }
+
+    @Test
+    fun fourEqualCoresLeaveOneFree() {
+        val cores = Cores(List(4) { 1024 })
+        assertEquals(0x0eL, cores.runMask)
+        assertEquals(3, cores.runCount)
     }
 
     @Test

@@ -537,19 +537,24 @@ internal class Cores(
     val count = capacities.size
 
     /**
-     * The cores a run uses: the strongest k of the allowed ones, at most [MAX_THREADS], for the k with the most k × the
-     * capacity of the weakest of the k. Most of a step is split evenly over the threads, so it ends when the slowest
-     * core finishes its share. A Pixel 9 (1 + 3 big, 4 little) picks its 4 big cores; a Galaxy A15 (2 big, 6 little at
-     * a third of their speed) picks all 8, which measured faster than its 2 big ones. Android keeps a process that is
-     * not on screen off some cores (a Pixel 9's foreground cpuset lacks its strongest core); asking for them anyway
-     * would put more threads than cores on the rest.
+     * The cores a run uses: the strongest k of the allowed ones, for the k with the most k × the capacity of the weakest
+     * of the k. Most of a step is split evenly over the threads, so it ends when the slowest core finishes its share.
+     * Two of the allowed cores (one on a phone with fewer than 6) stay free for the app's own threads, its UI, rendering
+     * and audio: a thread of the run that waits for one of them holds up every other at the step's end. In Hex Code on
+     * a Galaxy A15 (2 big, 6 little at a third of their speed) all 8 cores took twice as long per take as 6, though
+     * the bench, with nothing else running, was faster on 8. Of equal cores it takes the highest-numbered, as Android
+     * keeps background work on the low ones. So a Pixel 9 (1 + 3 big, 4 little) runs on its 4 big cores and an A15 on
+     * its 2 big and 4 of its little ones. Android keeps a process that is not on screen off some cores (a Pixel 9's
+     * foreground cpuset lacks its strongest core); asking for them anyway would put more threads than cores on the
+     * rest.
      */
     val runMask: Long
     val runCount: Int
 
     init {
         val usable = capacities.indices.filter { allowed == null || it in allowed }.ifEmpty { capacities.indices.toList() }
-        val strongest = usable.sortedByDescending { capacities[it] }.take(MAX_THREADS)
+        val limit = (usable.size - if (usable.size >= 6) 2 else 1).coerceIn(1, MAX_THREADS)
+        val strongest = usable.sortedWith(compareByDescending<Int> { capacities[it] }.thenByDescending { it }).take(limit)
         val k = (1..strongest.size).maxByOrNull { it.toLong() * capacities[strongest[it - 1]] } ?: 1
         runMask = strongest.take(k).fold(0L) { mask, i -> mask or (1L shl i) }
         runCount = k
