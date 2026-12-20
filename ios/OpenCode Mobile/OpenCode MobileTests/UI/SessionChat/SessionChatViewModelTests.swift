@@ -5402,7 +5402,9 @@ struct SessionChatViewModelTests {
         )
         defer { viewModel.stopObserving() }
         await viewModel.loadMessages()
-        #expect(viewModel.uiState.sessionStatusLabel != nil)
+        // The busy status loads separately from the messages.
+        let busy = await waitUntil { viewModel.uiState.sessionStatusLabel != nil }
+        #expect(busy)
 
         viewModel.revertMessage("msg-1")
         await waitUntil { sessionRepository.revertRequest != nil }
