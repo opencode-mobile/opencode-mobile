@@ -1,0 +1,181 @@
+#!/bin/bash
+# The voice engine's native benchmark on an Android phone or arm64 emulator, in one command:
+#
+#   ANDROID_SERIAL=<serial> shared/voice-engine/lab/bench/run.sh [model id ...]
+#
+# Builds bench.cpp with the NDK once per CPU variant of libvoiceengine (the same transcribe.cpp and ggml build),
+# downloads the models from models.json (checked against their SHA-256) unless they are cached, pushes everything to
+# the device, runs every variant x model x clip set there, pulls the TSVs and prints the table (table.py). Variants
+# the device's CPU can't run are listed as skipped. The models default to Parakeet V2 and Parakeet 110M (Q8_0).
+#
+# Settings, all optional:
+#   VE_BENCH_SETS      more clip sets, "name=folder name=folder"; each folder has clips.json and its WAVs (as
+#                      make-edacc-set.py writes). The bundled technical set always runs. Never commit these sets.
+#   VE_BENCH_VARIANTS  variant names to run (default: all built)
+#   VE_BENCH_EXTRA     variants to build next to the app's, as VOICEENGINE_VARIANTS in the adapter's CMakeLists.txt
+#                      (default: armv8_f16pw, the baseline with F16 pointwise weights; i8mm, ggml's i8mm build; and
+#                      i8mm_tinyblas, i8mm keeping tinyBLAS). "none" builds only the app's.
+#   VE_BENCH_THREADS   threads (default: the device's fast cores, as the app counts them, at most 4)
+#   VE_BENCH_CPUS      CPU mask in hex to pin to (default: those fast cores)
+#   VE_BENCH_COOLDOWN  seconds of rest before each run, so the phone cools (default 60)
+#   VE_BENCH_ARGS      more bench arguments, such as --no-mmap or "--warmup 0"
+#   VE_BENCH_OUT       work folder on this computer (default: $TMPDIR/voice-engine-bench)
+#   VE_BENCH_MODELS    folder of cached models (default: $VE_BENCH_OUT/models)
+#   ANDROID_HOME       Android SDK (default: ~/Library/Android/sdk); the NDK and CMake versions are the module's
+set -euo pipefail
+
+: "${ANDROID_SERIAL:?set ANDROID_SERIAL to the device to run on (adb devices)}"
+export ANDROID_SERIAL
+here=$(cd "$(dirname "$0")" && pwd)
+lab=$(dirname "$here")
+assets="$lab/../adapter/android/src/main/assets/lab"
+sdk=${ANDROID_HOME:-$HOME/Library/Android/sdk}
+ndk="$sdk/ndk/27.2.12479018"
+cmake_bin="$sdk/cmake/3.31.6/bin"
+out=${VE_BENCH_OUT:-${TMPDIR:-/tmp}/voice-engine-bench}
+models_dir=${VE_BENCH_MODELS:-$out/models}
+cooldown=${VE_BENCH_COOLDOWN:-60}
+device_dir=/data/local/tmp/vebench
+models=("$@")
+[ ${#models[@]} -gt 0 ] || models=(parakeet-v2-q8 parakeet-110m-q8)
+mkdir -p "$out" "$models_dir"
+
+extra="armv8_f16pw=armv8-a=VOICEENGINE_F16_POINTWISE;i8mm=armv8.2-a+dotprod+fp16+i8mm=VOICEENGINE_F16_POINTWISE"
+extra="$extra;i8mm_tinyblas=armv8.2-a+dotprod+fp16+i8mm=VOICEENGINE_F16_POINTWISE,VOICEENGINE_KEEP_TINYBLAS"
+extra=${VE_BENCH_EXTRA:-$extra}
+[ "$extra" != none ] || extra=""
+echo "== building the benchmark"
+"$cmake_bin/cmake" -S "$here" -B "$out/build" -G Ninja -DCMAKE_MAKE_PROGRAM="$cmake_bin/ninja" \
+  -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
+  -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+  -DCMAKE_BUILD_TYPE=Release -Wno-deprecated "-DVOICEENGINE_EXTRA_VARIANTS=$extra" >/dev/null
+"$cmake_bin/cmake" --build "$out/build" >/dev/null
+# The app's variants (VOICEENGINE_VARIANTS in the adapter's CMakeLists.txt), then the extra ones.
+built=$(sed -n 's/^set(VOICEENGINE_VARIANTS "\(.*\)")$/\1/p' "$lab/../adapter/android/src/main/cpp/CMakeLists.txt")${extra:+;$extra}
+variants=()
+for v in $(echo "$built" | tr ';' ' '); do
+  name=${v%%=*}
+  if [ -z "${VE_BENCH_VARIANTS:-}" ] || [[ " $VE_BENCH_VARIANTS " == *" $name "* ]]; then variants+=("$name"); fi
+done
+
+echo "== models: ${models[*]}"
+files=()
+for id in "${models[@]}"; do
+  line=$(python3 -I - "$assets/models.json" "$id" <<'EOF'
+import json, sys
+m = next((m for m in json.load(open(sys.argv[1]))["models"] if m["id"] == sys.argv[2]), None)
+if not m or m["engine"] != "transcribe.cpp": sys.exit(f"no transcribe.cpp model {sys.argv[2]} in models.json")
+f = m["files"][0]
+print(f["name"], f["url"], f["sha256"], m.get("languages", ["en"])[0] if m["family"] == "whisper" else "")
+EOF
+  )
+  read -r name url sha lang <<<"$line"
+  if [ ! -f "$models_dir/$name" ] || [ "$(shasum -a 256 "$models_dir/$name" | cut -d' ' -f1)" != "$sha" ]; then
+    echo "   downloading $name"
+    curl -fL --retry 3 -o "$models_dir/$name.part" "$url"
+    [ "$(shasum -a 256 "$models_dir/$name.part" | cut -d' ' -f1)" = "$sha" ] || { echo "$name: SHA-256 mismatch" >&2; exit 1; }
+    mv "$models_dir/$name.part" "$models_dir/$name"
+  fi
+  files+=("$id|$name|$lang")
+done
+
+sets=("technical=$assets")
+for s in ${VE_BENCH_SETS:-}; do sets+=("$s"); done
+
+stamp=$(date +%Y%m%d-%H%M%S)
+results="$out/results/$stamp"
+mkdir -p "$results/sets"
+echo "$built" | tr ';' '\n' >"$results/variants.txt"
+
+echo "== pushing to the device"
+adb wait-for-device
+adb shell "mkdir -p $device_dir/bin $device_dir/models $device_dir/sets $device_dir/results && rm -f $device_dir/results/*"
+for v in "${variants[@]}"; do adb push -q "$out/build/voiceengine-bench-$v" "$device_dir/bin/" >/dev/null; done
+for f in "${files[@]}"; do
+  IFS='|' read -r id name lang <<<"$f"
+  size=$(stat -f %z "$models_dir/$name" 2>/dev/null || stat -c %s "$models_dir/$name")
+  [ "$(adb shell "stat -c %s $device_dir/models/$name 2>/dev/null" | tr -d '\r')" = "$size" ] ||
+    adb push "$models_dir/$name" "$device_dir/models/$name" >/dev/null
+done
+for s in "${sets[@]}"; do
+  name=${s%%=*}
+  folder=${s#*=}
+  # On this computer: id, seconds and reference per clip, for scoring. On the device: id and WAV path.
+  python3 -I - "$folder/clips.json" "$results/sets/$name.tsv" "$device_dir/sets/$name" "$out/$name.list" <<'EOF'
+import json, sys
+clips = json.load(open(sys.argv[1]))["clips"]
+with open(sys.argv[2], "w") as score, open(sys.argv[4], "w") as lst:
+    for c in clips:
+        score.write(f"{c['id']}\t{c['seconds']}\t{c['reference']}\n")
+        lst.write(f"{c['id']}\t{sys.argv[3]}/{c['file']}\n")
+EOF
+  adb shell "mkdir -p $device_dir/sets/$name"
+  adb push -q --sync "$folder"/*.wav "$device_dir/sets/$name/" >/dev/null
+  adb push -q "$out/$name.list" "$device_dir/sets/$name.list" >/dev/null
+done
+
+# The app's cores: those with at least half the capacity of the strongest (Cores in VoiceEngine.kt).
+caps=$(adb shell 'for c in /sys/devices/system/cpu/cpu[0-9]*; do cat $c/cpu_capacity 2>/dev/null || echo 1024; done' | tr -d '\r')
+top=0
+for c in $caps; do [ "$c" -gt "$top" ] && top=$c; done
+mask=0
+fast=0
+i=0
+for c in $caps; do
+  if [ $((c * 2)) -ge "$top" ]; then mask=$((mask | (1 << i))); fast=$((fast + 1)); fi
+  i=$((i + 1))
+done
+threads=${VE_BENCH_THREADS:-$((fast < 4 ? fast : 4))}
+cpus=${VE_BENCH_CPUS:-$(printf '%x' "$mask")}
+
+prop() { adb shell getprop "$1" | tr -d '\r'; }
+{
+  echo "Commit: $(git -C "$here" rev-parse --short HEAD)$(git -C "$here" diff --quiet HEAD -- "$lab/.." || echo ' (with local changes)')"
+  echo "Build: NDK $(basename "$ndk"), Release, -O3 by ggml, variants $(echo "$built" | tr ';' ' ')"
+  echo "Device: $(prop ro.product.manufacturer) $(prop ro.product.model), $(prop ro.soc.manufacturer) $(prop ro.soc.model), Android $(prop ro.build.version.release), $(echo $caps | wc -w | tr -d ' ') CPUs (capacities: $(echo $caps))"
+  echo "CPU features: $(adb shell grep -m1 Features /proc/cpuinfo | tr -d '\r' | cut -d: -f2)"
+  echo "Runs: $threads threads on CPU mask $cpus, ${cooldown} s rest before each, args: ${VE_BENCH_ARGS:-none}"
+} >"$results/meta.txt"
+
+# Runs on the device under nohup, so a dropped USB connection doesn't stop it; writes done when finished.
+runner="$out/run-device.sh"
+{
+  echo "cd $device_dir"
+  echo 'thermal() { echo "$(dumpsys thermalservice 2>/dev/null | grep -m1 "Thermal Status" | tr -d " ") battery$(dumpsys battery 2>/dev/null | grep -m1 temperature | tr -d " ")"; }'
+  echo "rm -f done progress.txt"
+  for f in "${files[@]}"; do
+    IFS='|' read -r id name lang <<<"$f"
+    for s in "${sets[@]}"; do
+      set_name=${s%%=*}
+      for v in "${variants[@]}"; do
+        base="results/$v.$id.$set_name"
+        echo "sleep $cooldown"
+        echo "echo \"\$(date +%T) $v $id $set_name start \$(thermal)\" >> progress.txt"
+        echo "bin/voiceengine-bench-$v models/$name $threads $cpus sets/$set_name.list ${lang:+--lang $lang} ${VE_BENCH_ARGS:-} > $base.tsv 2> $base.err; echo \"exit \$?\" >> $base.err"
+        echo "echo \"\$(date +%T) $v $id $set_name end \$(thermal)\" >> progress.txt"
+      done
+    done
+  done
+  echo "touch done"
+} >"$runner"
+adb push -q "$runner" "$device_dir/run.sh" >/dev/null
+n=$((${#files[@]} * ${#sets[@]} * ${#variants[@]}))
+echo "== running $n runs on the device ($threads threads, CPUs $cpus); progress: adb shell cat $device_dir/progress.txt"
+adb shell "cd $device_dir && rm -f done && nohup sh run.sh > run.log 2>&1 &"
+seen=0
+until adb shell "test -f $device_dir/done" 2>/dev/null; do
+  sleep 10
+  adb wait-for-device
+  lines=$(adb shell "cat $device_dir/progress.txt 2>/dev/null" | tr -d '\r' || true)
+  count=$(printf '%s\n' "$lines" | grep -c . || true)
+  if [ "$count" -gt "$seen" ]; then printf '%s\n' "$lines" | tail -n $((count - seen)); seen=$count; fi
+done
+
+adb pull "$device_dir/results/." "$results/" >/dev/null
+adb pull "$device_dir/progress.txt" "$results/thermal.txt" >/dev/null
+for e in "$results"/*.err; do
+  grep -q "^exit 0$" "$e" || grep -q "^exit 10$" "$e" || echo "!! $(basename "$e" .err) failed: $(tail -2 "$e" | tr '\n' ' ')"
+done
+python3 -I "$here/table.py" "$results" | tee "$results/table.md"
+echo
+echo "Results: $results"

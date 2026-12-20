@@ -89,7 +89,8 @@ adb -s <serial> shell "chmod a+r /data/local/tmp/<file>.gguf && run-as dev.openc
   - **On-device test:** `src/androidTest/` runs every engine and the pause detector on the bundled clips. Push the GGUF
     files to `/data/local/tmp/ve/` first, then run
     `./gradlew :voice-engine:connectedDebugAndroidTest` from `android/`; results are in logcat under `VoiceEngineTest`.
-- `lab/`: scripts that make test clips and model lists, run lab runs and score results.
+- `lab/`: scripts that make test clips and model lists, run lab runs and score results, and `lab/bench/`, the native
+  benchmark.
 
 ## The speech model lab (Android)
 
@@ -120,6 +121,23 @@ adb -s <serial> pull /sdcard/Android/data/dev.opencode.hexcode/files/lab/results
 
 The lab keeps the screen on while it runs, because a locked screen throttles the app. Long sessions heat the
 phone too, so give it a few minutes between big runs, and repeat any close call.
+
+## The native benchmark (Android)
+
+`lab/bench/` runs the engine without the app: `bench.cpp` linked with each CPU build of transcribe.cpp and ggml, the
+same as the app's, plus two i8mm builds and the ARMv8.0 build with F16 weights, to measure on phones. One command
+builds it, downloads the models, runs every build, model and clip set on the device, and prints a table (word
+errors, median and 90th percentile wait per 10 s of speech, the mel, encoder and decoder split, load, peak RSS and
+PSS), with the commit, build flags, device and its thermal status:
+
+```bash
+ANDROID_SERIAL=<serial> shared/voice-engine/lab/bench/run.sh
+```
+
+It runs Parakeet V2 and Parakeet 110M on the technical set by default; model ids as arguments pick others.
+`VE_BENCH_SETS="edacc=<folder>"` adds a clip set, and the comment at the top of `run.sh` lists the other settings.
+Results stay in the work folder it prints. An arm64 emulator hides i8mm from its guest, so it skips those builds
+unless `VE_BENCH_ARGS=--force`.
 
 ## The lab on iOS
 

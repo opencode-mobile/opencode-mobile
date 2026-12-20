@@ -34,12 +34,16 @@ find_program(PATCH_EXECUTABLE patch REQUIRED)
 #            pointwise conv weights stay F16 and mapped from the file instead of F32 copies in memory
 #            (VOICEENGINE_F16_POINTWISE, parakeet-f16-pointwise.patch): about 290 MB less for Parakeet V2.
 # No i8mm (SMMLA) variant: ggml drops tinyBLAS from a build with i8mm for its i8mm vec_dot kernels, which ran slower
-# than the dotprod build on an arm64 emulator.
+# than the dotprod build on an arm64 emulator, and keeping tinyBLAS (VOICEENGINE_KEEP_TINYBLAS,
+# ggml-keep-tinyblas.patch) ran as fast as dotprod. lab/bench builds those to measure on phones.
 set(VOICEENGINE_VARIANTS "armv8=armv8-a;dotprod=armv8.2-a+dotprod+fp16=VOICEENGINE_F16_POINTWISE")
+# More variants of transcribe.cpp and ggml alone (no library), the same way, for lab/bench.
+set(VOICEENGINE_EXTRA_VARIANTS "" CACHE STRING "Variants built for lab/bench only, as VOICEENGINE_VARIANTS")
 
 include(ExternalProject)
 set(TRANSCRIBE_FLAGS "-fvisibility=hidden -ffunction-sections -fdata-sections")
-set(TRANSCRIBE_PATCHES ggml-no-debugger.patch transcribe-families.patch parakeet-f16-pointwise.patch)
+set(TRANSCRIBE_PATCHES ggml-no-debugger.patch transcribe-families.patch ggml-keep-tinyblas.patch
+    parakeet-f16-pointwise.patch)
 # The source and builds live in a folder named after the patches, so changing one starts from a fresh source instead
 # of patching an already patched one.
 set(patches_text "")
@@ -69,7 +73,7 @@ ExternalProject_Get_Property(transcribe_src SOURCE_DIR)
 set(TRANSCRIBE_SOURCE_DIR ${SOURCE_DIR})
 
 set(VOICEENGINE_LIBRARIES "")
-foreach(variant IN LISTS VOICEENGINE_VARIANTS)
+foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
     string(REPLACE "=" ";" parts "${variant}")
     list(GET parts 0 name)
     list(GET parts 1 march)
@@ -99,7 +103,8 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS)
             <BINARY_DIR>/ggml/src/libggml-cpu.a <BINARY_DIR>/ggml/src/libggml-base.a)
     ExternalProject_Get_Property(transcribe_${name} BINARY_DIR)
 
-    # transcribe.cpp and ggml of this variant, for the library below.
+    # transcribe.cpp and ggml of this variant, for the library below and for lab/bench (VOICEENGINE_ENGINES lists them).
+    set_property(GLOBAL APPEND PROPERTY VOICEENGINE_ENGINES ${name})
     add_library(transcribe_engine_${name} INTERFACE)
     add_dependencies(transcribe_engine_${name} transcribe_${name})
     target_include_directories(transcribe_engine_${name} INTERFACE ${TRANSCRIBE_SOURCE_DIR}/include)
@@ -107,7 +112,9 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS)
         ${BINARY_DIR}/ggml/src/libggml.a ${BINARY_DIR}/ggml/src/libggml-cpu.a ${BINARY_DIR}/ggml/src/libggml-base.a
         -Wl,--end-group)
 
-    if(VOICEENGINE_LIBRARIES)
+    if(NOT variant IN_LIST VOICEENGINE_VARIANTS)
+        continue()
+    elseif(VOICEENGINE_LIBRARIES)
         set(library voiceengine_${name})
     else()
         set(library voiceengine)
