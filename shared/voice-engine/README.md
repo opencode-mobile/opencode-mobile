@@ -27,7 +27,9 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
   the tiny `libvoiceengine_cpu.so`):
   - `libvoiceengine.so` for any arm64 CPU (ARMv8.0);
   - `libvoiceengine_dotprod.so` for CPUs with the dot product and half-precision instructions (Cortex-A55, A75 and
-    later, most phones from 2018 on). ggml's 8-bit matrix kernels use `SDOT` there, about twice as fast.
+    later, most phones from 2018 on). ggml's 8-bit matrix kernels use `SDOT` there, about twice as fast, and
+    Parakeet's pointwise convolution weights stay F16 in the mapped file instead of F32 copies (about 290 MB less
+    for Parakeet V2).
 
   There's no i8mm build: ggml swaps its faster tinyBLAS kernels for its i8mm ones there, which ran slower. ggml's own
   runtime choice (`GGML_CPU_ALL_VARIANTS`) needs `dlopen`, which the import check below forbids.
