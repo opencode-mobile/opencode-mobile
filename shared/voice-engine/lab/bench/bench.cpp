@@ -52,7 +52,7 @@ double now_ms(clockid_t clock) {
 // (bench-only) need SMMLA too.
 bool cpu_runs_variant(const std::string & variant) {
     const unsigned long caps = getauxval(AT_HWCAP), caps2 = getauxval(AT_HWCAP2);
-    const unsigned long dotprod = (1UL << 8) | (1UL << 9) | (1UL << 10) | (1UL << 12) | (1UL << 20);
+    const unsigned long dotprod = (1UL << 7) | (1UL << 8) | (1UL << 9) | (1UL << 10) | (1UL << 12) | (1UL << 20);
     const unsigned long i8mm2 = 1UL << 13;
     if (variant == "dotprod") return (caps & dotprod) == dotprod;
     if (variant.rfind("i8mm", 0) == 0) return (caps & dotprod) == dotprod && (caps2 & i8mm2) == i8mm2;

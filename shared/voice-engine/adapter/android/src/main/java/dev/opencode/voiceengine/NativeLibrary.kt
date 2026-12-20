@@ -23,14 +23,17 @@ internal object NativeLibrary {
     }
 
     // Linux's arm64 uapi/asm/hwcap.h.
+    private const val HWCAP_CRC32 = 1L shl 7
     private const val HWCAP_ATOMICS = 1L shl 8
     private const val HWCAP_FPHP = 1L shl 9
     private const val HWCAP_ASIMDHP = 1L shl 10
     private const val HWCAP_ASIMDRDM = 1L shl 12
     private const val HWCAP_ASIMDDP = 1L shl 20
 
-    // ARMv8.2 with dot product and half precision; the ARMv8.1 atomics and rounding multiply come with it.
-    private const val DOTPROD = HWCAP_ATOMICS or HWCAP_FPHP or HWCAP_ASIMDHP or HWCAP_ASIMDRDM or HWCAP_ASIMDDP
+    // ARMv8.2 with dot product and half precision. -march=armv8.2-a also lets the compiler use what ARMv8.1 makes
+    // mandatory: CRC32, the atomics and the rounding multiply.
+    private const val DOTPROD =
+        HWCAP_CRC32 or HWCAP_ATOMICS or HWCAP_FPHP or HWCAP_ASIMDHP or HWCAP_ASIMDRDM or HWCAP_ASIMDDP
 
     /**
      * Fastest first; the last runs on every arm64 CPU. The variants VOICEENGINE_VARIANTS in CMakeLists.txt builds

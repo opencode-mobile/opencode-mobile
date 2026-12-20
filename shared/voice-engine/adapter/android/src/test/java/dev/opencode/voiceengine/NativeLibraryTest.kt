@@ -26,6 +26,9 @@ class NativeLibraryTest {
     fun dotProductWithoutHalfPrecisionGetsTheBaseline() = assertEquals("armv8", NativeLibrary.pick(armv82 and bits(9, 10).inv(), 0).name)
 
     @Test
+    fun dotProductWithoutCrc32GetsTheBaseline() = assertEquals("armv8", NativeLibrary.pick(armv82 and bits(7).inv(), 0).name)
+
+    @Test
     fun theBaselineIsLastAndRunsAnywhere() {
         val baseline = NativeLibrary.variants.last()
         assertEquals("voiceengine", baseline.library)
