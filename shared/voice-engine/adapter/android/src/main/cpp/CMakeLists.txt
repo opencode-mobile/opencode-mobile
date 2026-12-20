@@ -46,7 +46,7 @@ set(VOICEENGINE_EXTRA_VARIANTS "" CACHE STRING "Variants built for lab/bench onl
 include(ExternalProject)
 set(TRANSCRIBE_FLAGS "-fvisibility=hidden -ffunction-sections -fdata-sections")
 set(TRANSCRIBE_PATCHES ggml-no-debugger.patch transcribe-families.patch ggml-keep-tinyblas.patch
-    parakeet-f16-pointwise.patch parakeet-decoder-weights.patch)
+    parakeet-f16-pointwise.patch parakeet-decoder-weights.patch ggml-sgemm-q0-chunks.patch)
 # The source and builds live in a folder named after the patches, so changing one starts from a fresh source instead
 # of patching an already patched one.
 set(patches_text "")

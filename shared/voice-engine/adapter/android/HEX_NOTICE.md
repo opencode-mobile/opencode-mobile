@@ -18,7 +18,8 @@ Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (decoding with a 
 `src/main/cpp/transcribe-families.patch` (keeps Parakeet, Whisper and Silero VAD in transcribe.cpp, where Hex keeps
 Parakeet only), `src/main/cpp/cpu_features_jni.c` and `NativeLibrary.kt` (which CPU variant to load),
 `src/main/cpp/parakeet-f16-pointwise.patch` (F16 pointwise conv weights on CPUs with F16 arithmetic),
-`src/main/cpp/parakeet-decoder-weights.patch` (F16 decoder weights there too) and
+`src/main/cpp/parakeet-decoder-weights.patch` (F16 decoder weights there too),
+`src/main/cpp/ggml-sgemm-q0-chunks.patch` (tinyBLAS's Q8_0 tiles shared out as threads finish) and
 `src/main/cpp/ggml-keep-tinyblas.patch` (tinyBLAS in an i8mm build, for the benchmark).
 
 Not copied: Hex's whisper.cpp library (`hexspeech.cpp` and its patches), since transcribe.cpp runs Whisper too, and
