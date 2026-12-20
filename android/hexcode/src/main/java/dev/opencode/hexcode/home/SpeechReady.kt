@@ -18,14 +18,14 @@ import kotlinx.coroutines.flow.combine
 data class SpeechModelInfo(
     /** "Parakeet V2": the model list's title, before its " · ". */
     val name: String,
-    /** "ONNX int8": the rest of the title, if any. */
+    /** "Q8": the rest of the title, if any. */
     val variant: String?,
     val bytes: Long,
-    /** "sherpa-onnx": what runs it. */
+    /** "transcribe.cpp": what runs it. */
     val runtime: String,
-    /** "ONNX Runtime, XNNPACK". */
+    /** "ggml, CPU · Parakeet". */
     val runtimeDetail: String?,
-    /** "Silero VAD v5". */
+    /** "Silero VAD v6.2". */
     val pausesName: String,
     val pausesBytes: Long,
     val pauses: VoiceEngine.PausesState,
@@ -56,8 +56,9 @@ data class SpeechModelInfo(
                 runtime = model.engine,
                 runtimeDetail =
                     when (model.engine) {
-                        "sherpa-onnx" -> "ONNX Runtime, ${options.provider.uppercase()}"
-                        "litert" -> "LiteRT"
+                        SpeechModels.TRANSCRIBE_CPP ->
+                            "ggml, CPU · ${model.family.replaceFirstChar { it.uppercase() }}" +
+                                if (model.family == SpeechModels.WHISPER) " · ${options.language ?: "auto"}" else ""
                         else -> null
                     },
                 pausesName = detector.title,

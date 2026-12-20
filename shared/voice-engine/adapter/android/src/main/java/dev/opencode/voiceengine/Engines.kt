@@ -13,10 +13,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.annotation.RequiresApi
-import com.k2fsa.sherpa.onnx.OfflineModelConfig
-import com.k2fsa.sherpa.onnx.OfflineRecognizer
-import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
-import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import dev.opencode.voiceengine.hex.Parakeet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -25,16 +22,23 @@ import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
-/** How an engine runs: on the fast cores only (the default) or all of them, and ONNX Runtime's provider. */
+/**
+ * How an engine runs: on the fast cores only (the default) or all of them, and for Whisper which language it hears.
+ */
 data class EngineOptions(
     val allCores: Boolean = false,
-    /** sherpa-onnx only: "cpu", "xnnpack" (the default: fastest measured, NNAPI matched it) or "nnapi". */
-    val provider: String = "xnnpack",
+    /**
+     * Kept for callers of the sherpa-onnx engine, which chose ONNX Runtime's provider here. transcribe.cpp runs on the
+     * CPU only, so it is ignored.
+     */
+    val provider: String = "cpu",
+    /** Whisper's language as a short code ("de"), or null to let Whisper detect it. Parakeet is English only. */
+    val language: String? = null,
 ) {
     fun label(model: SpeechModel): String =
         buildList {
             add(if (allCores) "all cores" else "fast cores")
-            if (model.engine == "sherpa-onnx") add(provider)
+            if (model.family == SpeechModels.WHISPER) add(language ?: "auto")
         }.joinToString(" · ")
 }
 
@@ -71,67 +75,55 @@ internal fun openEngine(
     val threads = if (options.allCores) cores.count else cores.fastCount
     val mask = if (options.allCores) 0L else cores.fastMask
     return when (model.engine) {
-        "sherpa-onnx" -> SherpaOnnxEngine(store, model, threads, options.provider, mask)
-        "litert" -> LiteRtEngine(store, model, threads, gpu = model.kind == "tdt_gpu", context.cacheDir, mask)
+        SpeechModels.TRANSCRIBE_CPP -> {
+            NativeSpeech.require()
+            // Hashed once per process before the first load, as Hex does: a damaged file is deleted, to download again.
+            check(store.verified(model)) { "${model.title} is damaged on the phone. Download it again." }
+            TranscribeEngine(store, model, threads, mask, options.language.takeIf { model.family == SpeechModels.WHISPER })
+        }
         "android" -> if (Build.VERSION.SDK_INT >= 33) AndroidSystemEngine(context) else error("Needs Android 13 or later.")
         else -> error("Unknown engine ${model.engine}")
     }
 }
 
 /**
- * sherpa-onnx: ONNX Runtime with an ONNX export of the model. ONNX Runtime starts its worker threads when the
- * recognizer is created, so creating it on the fast cores keeps the workers there too.
+ * transcribe.cpp (ggml, CPU): Parakeet or Whisper from one GGUF file. The session is opened through Hex's JNI bridge
+ * ([Parakeet.load], which takes any family) and decoded through ours ([Transcribe.decode]). ggml starts its worker
+ * threads from the thread that decodes, so decoding on the fast cores keeps the workers there too.
  */
-private class SherpaOnnxEngine(
+private class TranscribeEngine(
     store: ModelStore,
-    model: SpeechModel,
+    private val model: SpeechModel,
     threads: Int,
-    provider: String,
     private val mask: Long,
+    private val language: String?,
 ) : SpeechEngine {
-    private val recognizer: OfflineRecognizer
+    private val handle: Long
 
     init {
-        fun path(suffix: String) = store.file(model, model.files.first { it.name.startsWith(suffix) }.name).path
-        val config =
-            OfflineRecognizerConfig(
-                modelConfig =
-                    OfflineModelConfig(
-                        transducer =
-                            OfflineTransducerModelConfig(
-                                encoder = path("encoder"),
-                                decoder = path("decoder"),
-                                joiner = path("joiner"),
-                            ),
-                        tokens = path("tokens"),
-                        numThreads = threads,
-                        provider = provider,
-                        modelType = model.kind,
-                    ),
-                decodingMethod = "greedy_search",
-            )
-        recognizer = onCores(mask) { OfflineRecognizer(config = config) }
+        val path = store.file(model, model.files.single().name).path
+        handle = onCores(mask) { Parakeet.load(path, threads) }
+        if (handle == 0L) {
+            if (Parakeet.outOfMemory()) throw IllegalStateException("The phone ran out of memory loading ${model.title}.")
+            error("${model.title} didn't load.")
+        }
     }
 
-    override suspend fun transcribe(pcm: FloatArray): String =
-        withContext(EngineThread.dispatcher) {
+    override suspend fun transcribe(pcm: FloatArray): String {
+        if (pcm.isEmpty()) return ""
+        return withContext(EngineThread.dispatcher) {
             onCores(mask) {
-                val stream = recognizer.createStream()
-                try {
-                    stream.acceptWaveform(pcm, VoiceEngine.SAMPLE_RATE)
-                    recognizer.decode(stream)
-                    recognizer.getResult(stream).text
-                } finally {
-                    stream.release()
-                }
+                val bytes = Transcribe.decode(handle, pcm, pcm.size, language) ?: error("${model.title} couldn't transcribe that.")
+                String(bytes, Charsets.UTF_8)
             }
         }
+    }
 
-    override fun close() = recognizer.release()
+    override fun close() = Parakeet.free(handle)
 }
 
 /**
- * The engine's own thread: sherpa-onnx turns one stretch of audio into text at a time, in the order asked, here. It runs
+ * The engine's own thread: transcribe.cpp turns one stretch of audio into text at a time, in the order asked, here. It runs
  * at the normal priority, below the microphone's reading thread (`THREAD_PRIORITY_URGENT_AUDIO`), so a recording never
  * waits for a part being transcribed (spike S3, §4).
  */

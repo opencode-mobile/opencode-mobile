@@ -1,9 +1,5 @@
 package dev.opencode.voiceengine
 
-import com.k2fsa.sherpa.onnx.SileroVadModelConfig
-import com.k2fsa.sherpa.onnx.Vad
-import com.k2fsa.sherpa.onnx.VadModelConfig
-
 /**
  * A stretch of speech the detector closed: the take's samples [start] to [end], closed once [heard] samples of the take
  * had been fed to it. The pause after the speech runs from [end] to at least [heard].
@@ -24,75 +20,40 @@ class Detected(
 )
 
 /**
- * Finds the speaker's pauses in one take, fed as it records (app-plan.md, Dictation › Locked takes): Silero VAD v5 on
- * sherpa-onnx, with spike S3's settings. A stretch of speech closes after a 1.0 s pause; one longer than 12 s closes at
- * the next short dip (sherpa-onnx's `max_speech_duration`: a 0.1 s dip below 0.9). It also gives each 32 ms window's
- * speech probability, from a second copy of the model fed the same windows (sherpa-onnx's `compute` would otherwise
- * move the detector's own state on). Not thread safe: feed it from one thread, and [close] it there.
+ * Finds the speaker's pauses in one take, fed as it records (app-plan.md, Dictation › Locked takes): Silero VAD on
+ * transcribe.cpp scores each 32 ms window, and [SpanTracker] turns the scores into stretches of speech with spike S3's
+ * settings. A stretch of speech closes after a 1.0 s pause; one longer than 12 s closes at the next short dip (a 0.1 s
+ * dip below 0.9). Not thread safe: feed it from one thread, and [close] it there.
  */
 class PauseDetector internal constructor(
     model: String,
 ) : AutoCloseable {
-    private val config =
-        VadModelConfig(
-            sileroVadModelConfig =
-                SileroVadModelConfig(
-                    model = model,
-                    threshold = THRESHOLD,
-                    minSilenceDuration = MIN_SILENCE_S,
-                    minSpeechDuration = MIN_SPEECH_S,
-                    windowSize = WINDOW,
-                    maxSpeechDuration = MAX_SPEECH_S,
-                ),
-            sampleRate = VoiceEngine.SAMPLE_RATE,
-            numThreads = 1,
-            provider = "cpu",
-        )
-    private val vad = Vad(config = config)
-    private val prober = Vad(config = config)
-    private val window = FloatArray(WINDOW)
-    private var windowFill = 0
+    private val handle: Long
+
+    init {
+        NativeSpeech.require()
+        handle = Transcribe.vadOpen(model)
+        check(handle != 0L) { "The pause detector didn't load." }
+        val frame = Transcribe.vadFrame(handle)
+        if (frame != WINDOW) {
+            Transcribe.vadFree(handle)
+            error("The pause detector reads $frame samples at a time, not $WINDOW.")
+        }
+    }
+
+    private val tracker = SpanTracker()
 
     /** Samples fed so far. */
-    var heard = 0L
-        private set
+    val heard: Long get() = tracker.heard
 
     /** Feeds the next samples of the take. */
     fun accept(samples: FloatArray): Detected {
         if (samples.isEmpty()) return Detected(emptyList(), FloatArray(0))
-        vad.acceptWaveform(samples)
-        heard += samples.size
-        val probabilities = FloatArray((windowFill + samples.size) / WINDOW)
-        var made = 0
-        var at = 0
-        while (at < samples.size) {
-            val n = minOf(WINDOW - windowFill, samples.size - at)
-            samples.copyInto(window, windowFill, at, at + n)
-            windowFill += n
-            at += n
-            if (windowFill == WINDOW) {
-                probabilities[made++] = prober.compute(window)
-                windowFill = 0
-            }
-        }
-        return Detected(drain(), probabilities)
+        val probabilities = Transcribe.vadFeed(handle, samples, samples.size) ?: error("The pause detector failed.")
+        return Detected(tracker.accept(samples.size, probabilities), probabilities)
     }
 
-    private fun drain(): List<SpeechSpan> {
-        if (vad.empty()) return emptyList()
-        val spans = mutableListOf<SpeechSpan>()
-        while (!vad.empty()) {
-            val segment = vad.front()
-            spans += SpeechSpan(segment.start, segment.start + segment.samples.size, heard)
-            vad.pop()
-        }
-        return spans
-    }
-
-    override fun close() {
-        vad.release()
-        prober.release()
-    }
+    override fun close() = Transcribe.vadFree(handle)
 
     companion object {
         /** Speech probability above which a window counts as speech, and as speech heard. */
@@ -107,7 +68,81 @@ class PauseDetector internal constructor(
         /** A part longer than this ends at the next short dip. */
         const val MAX_SPEECH_S = 12f
 
-        /** Silero v5 reads 512 samples (32 ms) at a time at 16 kHz. */
+        /** Silero reads 512 samples (32 ms) at a time at 16 kHz. */
         const val WINDOW = 512
+    }
+}
+
+/**
+ * Turns per-window speech probabilities into stretches of speech, the way sherpa-onnx's detector did for the same
+ * settings: speech starts after [PauseDetector.MIN_SPEECH_S] of windows at [PauseDetector.THRESHOLD] or more (taken back
+ * two windows, so the first sound is kept), and ends after [PauseDetector.MIN_SILENCE_S] of windows below it. A
+ * stretch past [PauseDetector.MAX_SPEECH_S] ends at the first 0.1 s of windows below 0.9. Plain Kotlin, for tests.
+ */
+internal class SpanTracker(
+    private val rate: Int = VoiceEngine.SAMPLE_RATE,
+) {
+    private val window = PauseDetector.WINDOW
+    private val minSpeechWindows = windowsFor(PauseDetector.MIN_SPEECH_S)
+    private val minSilenceWindows = windowsFor(PauseDetector.MIN_SILENCE_S)
+    private val dipWindows = windowsFor(0.1f)
+    private val maxSpeechSamples = (PauseDetector.MAX_SPEECH_S * rate).toLong()
+
+    /** Samples fed so far. */
+    var heard = 0L
+        private set
+
+    /** Windows scored so far. */
+    private var windows = 0L
+    private var speechRun = 0
+    private var speechRunStart = 0L
+    private var start = -1L
+    private var silenceRun = 0
+    private var silenceStart = 0L
+
+    private fun windowsFor(seconds: Float) = maxOf(1, Math.round(seconds * rate / window))
+
+    /** [count] more samples, and the probabilities of the windows they completed. */
+    fun accept(
+        count: Int,
+        probabilities: FloatArray,
+    ): List<SpeechSpan> {
+        heard += count
+        val spans = mutableListOf<SpeechSpan>()
+        for (p in probabilities) {
+            val at = windows * window
+            windows++
+            if (start < 0) {
+                if (p >= PauseDetector.THRESHOLD) {
+                    if (speechRun++ == 0) speechRunStart = at
+                    if (speechRun >= minSpeechWindows) {
+                        start = maxOf(0L, speechRunStart - 2L * window)
+                        silenceRun = 0
+                    }
+                } else {
+                    speechRun = 0
+                }
+                continue
+            }
+            val long = at - start > maxSpeechSamples
+            val quiet = if (long) p < LONG_THRESHOLD else p < PauseDetector.THRESHOLD
+            if (quiet) {
+                if (silenceRun++ == 0) silenceStart = at
+                if (silenceRun >= (if (long) dipWindows else minSilenceWindows)) {
+                    spans += SpeechSpan(start, silenceStart, heard)
+                    start = -1
+                    speechRun = 0
+                    silenceRun = 0
+                }
+            } else {
+                silenceRun = 0
+            }
+        }
+        return spans
+    }
+
+    private companion object {
+        /** Past the longest stretch, anything below this is a dip to end it at. */
+        const val LONG_THRESHOLD = 0.9f
     }
 }

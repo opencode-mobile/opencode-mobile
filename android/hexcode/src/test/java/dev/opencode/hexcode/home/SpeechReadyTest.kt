@@ -77,10 +77,10 @@ class SpeechReadyTest {
     fun theModelComesFromTheModelList() {
         val model =
             SpeechModel(
-                id = "parakeet-v2-onnx-int8",
-                title = "Parakeet V2 · ONNX int8",
-                engine = "sherpa-onnx",
-                kind = "nemo_transducer",
+                id = "parakeet-v2-q8",
+                title = "Parakeet V2 · Q8",
+                engine = "transcribe.cpp",
+                kind = "Q8_0",
                 params = 0,
                 license = "",
                 source = "",
@@ -88,14 +88,15 @@ class SpeechReadyTest {
                 librispeechWer = null,
                 fleursWer = null,
                 files = listOf(ModelFile("a", "", 400_000_000, ""), ModelFile("b", "", 261_190_513, "")),
+                family = "parakeet",
             )
         val failed = VoiceEngine.ModelState.Failed("gone", done = 120_000_000, total = model.bytes + SpeechModels.PAUSES.bytes)
         val info = SpeechModelInfo.of(model, EngineOptions(), VoiceEngine.PausesState.NotOnPhone, failed)
         assertEquals("Parakeet V2", info.name)
-        assertEquals("ONNX int8", info.variant)
+        assertEquals("Q8", info.variant)
         assertEquals(661_190_513L, info.bytes)
-        assertEquals("ONNX Runtime, XNNPACK", info.runtimeDetail)
-        assertEquals("Silero VAD v5", info.pausesName)
+        assertEquals("ggml, CPU · Parakeet", info.runtimeDetail)
+        assertEquals("Silero VAD v6.2", info.pausesName)
         // The pause detector comes with the first download.
         assertEquals(model.bytes + SpeechModels.PAUSES.bytes, info.toDownload)
         assertEquals(SpeechDownload(120_000_000, failed.total), info.stopped)

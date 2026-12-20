@@ -152,13 +152,12 @@ class MainActivity : ComponentActivity() {
         val sample = if (BuildConfig.DEBUG) intent.getStringExtra("HexCodeSample") else null
         // debug builds: `--es HexCodeLab <model ids, comma separated, or all>` opens the lab and tests those models
         val labRun = if (BuildConfig.DEBUG) intent.getStringExtra("HexCodeLab") else null
-        // with `--es HexCodeLabOptions <allCores, cpu|xnnpack|nnapi>` (comma separated) for that run
+        // with `--es HexCodeLabOptions <allCores, lang=<code>>` (comma separated) for that run: lang is Whisper's language
         val labOptions =
             intent.getStringExtra("HexCodeLabOptions")?.split(",")?.map { it.trim() }?.let { words ->
                 EngineOptions(
                     allCores = "allCores" in words,
-                    provider =
-                        words.firstOrNull { it in listOf("cpu", "xnnpack", "nnapi") } ?: "cpu",
+                    language = words.firstOrNull { it.startsWith("lang=") }?.removePrefix("lang="),
                 )
             }
         // and `--es HexCodeLabSet <name>` for a clip set copied into files/lab-sets instead of the bundled one

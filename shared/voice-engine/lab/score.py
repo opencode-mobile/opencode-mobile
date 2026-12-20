@@ -3,9 +3,8 @@
 and setting. Takes the Android lab's lab/results.jsonl and the iOS lab's lab/<set>.jsonl files alike, and scores
 them the same way as the app (Wer in SpeechLab.kt): case, punctuation, camelCase, digits against words and
 hesitations ("uh", "um") don't count as errors. "Differs from default" compares against Android dictation's default,
-Parakeet V2 on sherpa-onnx with XNNPACK, from the same phone, or from any Android phone for the iPhone (it gives the
-same text everywhere). Older results recorded transcribe.cpp as "parakeet-v2-q8"; they still score, but only
-against the default.
+Parakeet V2 (Q8_0) on transcribe.cpp on the fast cores, from the same phone, or from any Android phone for the iPhone.
+Older results of the removed sherpa-onnx and LiteRT engines still score, against that default.
 
   python3 score.py <results.jsonl> [<results.jsonl> ...]
 """
@@ -41,7 +40,7 @@ def errors(r, h):
 rows = [json.loads(l) for f in sys.argv[1:] for l in open(f) if l.strip()]
 rows = [r for r in rows if not r["clipId"].startswith("voice:")]
 setname = lambda r: r["clipId"].split("/")[0] if "/" in r["clipId"] else "technical"
-REFERENCE = ("parakeet-v2-onnx-int8", "fast cores · xnnpack")
+REFERENCE = ("parakeet-v2-q8", "fast cores")
 # the default from any phone, by clip set, for phones without that run (the iPhone)
 hex_any = {}
 for r in rows:

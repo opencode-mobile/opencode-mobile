@@ -151,11 +151,10 @@ class SpeechLab(
     fun summaries(set: String = TECHNICAL): List<LabSummary> {
         val all = results().filter { it.device == device && !it.clipId.startsWith("voice:") && setName(it.clipId) == set }
         val latest = all.groupBy { it.modelId to it.options }.mapValues { (_, rs) -> rs.filter { it.runId == rs.maxOf { r -> r.runId } } }
-        val default = EngineOptions()
         val reference =
             latest.entries
                 .firstOrNull {
-                    it.key.first == SpeechModels.DICTATION_DEFAULT && it.key.second == "fast cores · ${default.provider}"
+                    it.key.first == SpeechModels.DICTATION_DEFAULT && it.key.second == "fast cores"
                 }?.value
         return latest.values
             .map { rs ->
