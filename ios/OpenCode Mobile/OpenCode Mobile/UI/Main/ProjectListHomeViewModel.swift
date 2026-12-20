@@ -191,9 +191,7 @@ final class ProjectListHomeViewModel {
     private let liveUpdates: any LiveUpdates
     /// The Worktrees screen reads Home's projects and sessions here and asks Home to act.
     let homeWorktreesFeed: HomeWorktreesFeed
-    /// Session search over Home's pane (#929).
-    let sessionSearch: SessionSearchModel
-    /// The search field of the All sessions screen (#1217), scoped by its filter chips.
+    /// The search field of the All sessions screen (#1217, #1336), scoped by its filter chips.
     let allSessionsSearch: SessionSearchModel
     private let foregroundEventStream: (any ForegroundEventStream)?
     @ObservationIgnored private var connectionStateObservationTask: Task<Void, Never>?
@@ -271,10 +269,6 @@ final class ProjectListHomeViewModel {
         self.nowEpochMs = nowEpochMs
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
-        self.sessionSearch = SessionSearchModel(
-            repository: sessionRepository,
-            archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
-        )
         self.allSessionsSearch = SessionSearchModel(
             repository: sessionRepository,
             archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }

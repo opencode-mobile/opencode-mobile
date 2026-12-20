@@ -1558,7 +1558,6 @@
     <string name="session_search_include_archived_count">Include arhivate · %1$d</string>
     <string name="session_search_archived_section">Arhivate</string>
     <string name="session_search_archived_tag">Arhivată</string>
-    <string name="session_search_scope_selected">%1$s, selectat</string>
     <string name="keyboard_shortcuts_group_session">Sesiune</string>
     <string name="keyboard_shortcuts_group_prompt">Solicitare</string>
     <string name="keyboard_shortcuts_group_go">Navigare</string>

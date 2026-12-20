@@ -1558,7 +1558,6 @@
     <string name="session_search_include_archived_count">כולל ארכיון · %1$d</string>
     <string name="session_search_archived_section">בארכיון</string>
     <string name="session_search_archived_tag">בארכיון</string>
-    <string name="session_search_scope_selected">%1$s, נבחר</string>
     <string name="keyboard_shortcuts_group_session">הפעלה</string>
     <string name="keyboard_shortcuts_group_prompt">פרומפט</string>
     <string name="keyboard_shortcuts_group_go">מעבר</string>

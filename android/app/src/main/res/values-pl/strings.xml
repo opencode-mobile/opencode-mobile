@@ -1643,7 +1643,6 @@
     <string name="session_search_include_archived_count">Uwzględnij zarchiwizowane · %1$d</string>
     <string name="session_search_archived_section">Zarchiwizowane</string>
     <string name="session_search_archived_tag">Zarchiwizowana</string>
-    <string name="session_search_scope_selected">%1$s, wybrano</string>
     <string name="keyboard_shortcuts_group_session">Sesja</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">Przejdź</string>

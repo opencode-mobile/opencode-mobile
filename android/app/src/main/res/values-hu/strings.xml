@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Archiváltak is · %1$d</string>
     <string name="session_search_archived_section">Archivált</string>
     <string name="session_search_archived_tag">Archivált</string>
-    <string name="session_search_scope_selected">%1$s, kiválasztva</string>
     <string name="keyboard_shortcuts_group_session">Munkamenet</string>
     <string name="keyboard_shortcuts_group_prompt">Utasítás</string>
     <string name="keyboard_shortcuts_group_go">Ugrás</string>

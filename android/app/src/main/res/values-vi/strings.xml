@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">Bao gồm đã lưu trữ · %1$d</string>
     <string name="session_search_archived_section">Đã lưu trữ</string>
     <string name="session_search_archived_tag">Đã lưu trữ</string>
-    <string name="session_search_scope_selected">%1$s, đã chọn</string>
     <string name="keyboard_shortcuts_group_session">Phiên</string>
     <string name="keyboard_shortcuts_group_prompt">Lời nhắc</string>
     <string name="keyboard_shortcuts_group_go">Đi tới</string>

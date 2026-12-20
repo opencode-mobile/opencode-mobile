@@ -1,15 +1,12 @@
 package dev.opencode.mobile.ui.main
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -159,6 +156,8 @@ fun MainScreen(
     onWorktreesClick: () -> Unit = {},
     /** Recents style's Show all sessions (#1217): pushes All sessions, starting on Home's scope. */
     onShowAllSessions: (homeFilterId: String) -> Unit = {},
+    /** Search sessions and Ctrl+F (#1336): All sessions with its field focused, on Home's scope. */
+    onSearchSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnectionClick: (dev.opencode.mobile.domain.connection.ConnectionProfile?) -> Unit,
     onConnectClick: () -> Unit,
@@ -167,7 +166,7 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     selectedSessionId: String? = null,
     sessionKeyboardNavigationEnabled: Boolean = false,
-    /** Whether Home shows its sessions with nothing over them: no sheet, dialog, menu, or search. */
+    /** Whether Home shows its sessions with nothing over them: no sheet, dialog, or menu. */
     onHomeIdleChange: (Boolean) -> Unit = {},
     /**
      * Home is the visible, idle screen and What's new has decided this launch; the Recents promo
@@ -176,10 +175,8 @@ fun MainScreen(
     recentsPromoReady: Boolean = false,
     whatsNewOfferedThisLaunch: Boolean = false,
     viewModel: MainScreenViewModel = hiltViewModel(),
-    searchViewModel: SessionSearchViewModel = hiltViewModel(),
 ) {
     val home by viewModel.uiState.collectAsStateWithLifecycle()
-    val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
     // Read through derived state so the list that asks "can load more" only recomposes when the
     // paging set changes, not on every Home state change.
     val moreSessionDirectories by remember { derivedStateOf { home.paging.moreSessionDirectories } }
@@ -234,6 +231,7 @@ fun MainScreen(
         onArchivedSessionsClick = onArchivedSessionsClick,
         onWorktreesClick = onWorktreesClick,
         onShowAllSessions = onShowAllSessions,
+        onSearchSessions = onSearchSessions,
         onSessionClick = { target ->
             viewModel.onSessionOpened(target.sessionId)
             onSessionClick(target)
@@ -295,22 +293,6 @@ fun MainScreen(
         selectedSessionId = selectedSessionId,
         sessionKeyboardNavigationEnabled = sessionKeyboardNavigationEnabled,
         onHomeIdleChange = onHomeIdleChange,
-        search =
-            HomeSessionSearch(
-                state = searchState,
-                callbacks =
-                    SessionSearchCallbacks(
-                        onClose = searchViewModel::close,
-                        onQueryChange = searchViewModel::updateQuery,
-                        onEscape = searchViewModel::escape,
-                        onSelectScope = searchViewModel::selectScope,
-                        onSearchAllProjects = searchViewModel::searchAllProjects,
-                        onToggleIncludeArchived = searchViewModel::toggleIncludeArchived,
-                        onIncludeArchived = searchViewModel::includeArchived,
-                    ),
-                onOpen = searchViewModel::open,
-                onHomeChanged = searchViewModel::homeChanged,
-            ),
     )
     ItemIconEditorSheet(viewModel = iconEditor)
 }
@@ -343,6 +325,7 @@ internal fun MainScreen(
     onTerminalClick: () -> Unit = {},
     onWorktreesClick: () -> Unit = {},
     onShowAllSessions: (homeFilterId: String) -> Unit = {},
+    onSearchSessions: (homeFilterId: String) -> Unit = {},
     onSessionClick: (SessionOpenTarget) -> Unit,
     onEditConnection: () -> Unit,
     onConnectClick: () -> Unit,
@@ -387,12 +370,11 @@ internal fun MainScreen(
     onRepairServerClick: () -> Unit = {},
     selectedSessionId: String? = null,
     sessionKeyboardNavigationEnabled: Boolean = false,
-    search: HomeSessionSearch = HomeSessionSearch(),
     /** Home menu's Archived sessions entry; null leaves it out (no archive support). */
     archivedMenu: HomeArchivedMenuEntry? = null,
     onHomeMenuOpen: (scopeId: String, worktreesEnabled: Boolean) -> Unit = { _, _ -> },
     onArchivedSessionsClick: (scopeId: String) -> Unit = {},
-    /** Whether Home shows its sessions with nothing over them: no sheet, dialog, menu, or search. */
+    /** Whether Home shows its sessions with nothing over them: no sheet, dialog, or menu. */
     onHomeIdleChange: (Boolean) -> Unit = {},
     /** The snackbar's button was tapped; receives the snackbar id. */
     onSnackbarAction: (Long) -> Unit = {},
@@ -450,7 +432,6 @@ internal fun MainScreen(
             (uiState as? MainScreenUiState.Loaded)?.pendingProjectRemoval == null &&
             pendingOpenSession == null &&
             !homeMenuExpanded &&
-            !search.state.open &&
             !projectPickerShown &&
             !viewOptionsShown
     LaunchedEffect(homeIdle) { onHomeIdleChange(homeIdle) }
@@ -504,20 +485,10 @@ internal fun MainScreen(
         ).takeIf { unreadInScope }
     val showTerminalAction =
         SessionListHomeChrome.terminalAction(chromeProjects) is SessionListHomeChrome.TerminalAction.OpenCatalog
-    LaunchedEffect(loaded, worktreesEnabled) {
-        loaded?.let { search.onHomeChanged(SessionSearchHome.from(it, worktreesEnabled)) }
-    }
-    // Another server: what search found belongs to the old one, so search closes.
-    val searchServerId = serversChrome.active?.id
-    var searchedServerId by rememberSaveable { mutableStateOf(searchServerId) }
-    LaunchedEffect(searchServerId) {
-        if (searchServerId != searchedServerId) {
-            searchedServerId = searchServerId
-            search.callbacks.onClose()
-        }
-    }
+    // All sessions searches (#1336); its chips start on Home's scope, a worktree on its project.
     val openSearch: () -> Unit = {
-        search.onOpen(homeScopeId(selectedFilterId, loaded?.projects.orEmpty(), worktreesEnabled))
+        homeMenuExpanded = false
+        onSearchSessions(selectedFilterId)
     }
     // Ctrl+F: Search sessions, wherever Home shows its projects.
     KeyboardShortcutHandler(KeyboardShortcutAction.SearchSessions, enabled = loaded != null, onShortcut = openSearch)
@@ -772,27 +743,6 @@ internal fun MainScreen(
             }
         }
 
-        if (search.state.open && loaded != null) {
-            SessionSearchScreen(
-                state = search.state,
-                callbacks = search.callbacks,
-                onOpenSession = { session ->
-                    ProductAnalytics.logUserAction(
-                        screenId = ProductAnalytics.Screen.HOME,
-                        actionId = ProductAnalytics.Action.HOME_OPEN_SESSION,
-                    )
-                    onSessionClick(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
-                },
-                selectedSessionId = selectedSessionId,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                        .imePadding()
-                        .navigationBarsPadding(),
-            )
-        }
-
         OpenCodeSnackbarHost(
             message = removalSnackbar,
             onDismissed = {
@@ -806,7 +756,7 @@ internal fun MainScreen(
                     // Above the floating dock while Home's list shows, as on iOS.
                     .padding(
                         bottom =
-                            if ((uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty) && !search.state.open) {
+                            if ((uiState is MainScreenUiState.Loaded || uiState is MainScreenUiState.Empty)) {
                                 homeDockHeight
                             } else {
                                 0.dp
@@ -1775,12 +1725,3 @@ fun MainScreenPreview() {
         )
     }
 }
-
-/** Search sessions (#929) as Home hosts it: the search Screen Model's state and actions. */
-data class HomeSessionSearch(
-    val state: SessionSearchUiState = SessionSearchUiState(),
-    val callbacks: SessionSearchCallbacks = SessionSearchCallbacks(),
-    /** Opens search in Home's scope id. */
-    val onOpen: (String) -> Unit = {},
-    val onHomeChanged: (SessionSearchHome) -> Unit = {},
-)

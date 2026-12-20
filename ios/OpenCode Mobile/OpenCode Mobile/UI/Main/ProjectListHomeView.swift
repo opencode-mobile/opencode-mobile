@@ -202,7 +202,6 @@ struct ProjectListHomeView: View {
                 // drop every session the trailing pane could be showing.
                 selectedSession = nil
                 lastLoadedSessions = nil
-                sessionSearch.close()
                 closeAllSessions()
                 // A notification tap that switched servers opens its session once the switch landed.
                 if let request = pushOpen.activeServerChanged(to: activeID) {
@@ -211,9 +210,6 @@ struct ProjectListHomeView: View {
             }
             .onChange(of: pushNavigation.pending, initial: true) { _, _ in
                 handlePushOpen()
-            }
-            .onChange(of: searchHomeWhilePresented) { _, snapshot in
-                if let snapshot { sessionSearch.homeChanged(snapshot) }
             }
             .onChange(of: allSessionsSearch.isPresented ? searchHome : nil) { _, snapshot in
                 if let snapshot { allSessionsSearch.homeChanged(snapshot) }
@@ -700,14 +696,14 @@ struct ProjectListHomeView: View {
         homeRoutes.isEmpty && !showSettings && scenePhase == .active
     }
 
-    /// How far Home's snackbar rises to clear the list's dock; 0 over a pushed screen or search.
+    /// How far Home's snackbar rises to clear the list's dock; 0 over a pushed screen.
     private var snackbarDockLift: CGFloat {
-        homeRoutes.isEmpty && !showSettings && !sessionSearch.isPresented ? homeDockHeight : 0
+        homeRoutes.isEmpty && !showSettings ? homeDockHeight : 0
     }
 
     /// Home is the visible screen with nothing over it: no connection setup or
-    /// onboarding, sheet, dialog, menu, search or App Lock, and no pushed screen
-    /// (so not a Session Chat the app opened into).
+    /// onboarding, sheet, dialog, menu or App Lock, and no pushed screen (so not
+    /// All sessions or a Session Chat the app opened into).
     private var isIdleForWhatsNew: Bool {
         guard isHomeVisible,
               !appLockState.isLocked,
@@ -717,7 +713,6 @@ struct ProjectListHomeView: View {
               !showProjectPicker,
               !showViewOptions,
               !showRecentWindowPicker,
-              !sessionSearch.isPresented,
               !viewModel.uiState.addProject.isPresented,
               !viewModel.uiState.servers.sheetVisible,
               !viewModel.uiState.sessionActions.sheetVisible,
@@ -915,32 +910,6 @@ struct ProjectListHomeView: View {
     }
 
     private var homePane: some View {
-        ZStack {
-            homeListPane
-                .accessibilityHidden(sessionSearch.isPresented)
-            if sessionSearch.isPresented {
-                SessionSearchView(
-                    model: sessionSearch,
-                    rowStyle: homeDisplayPreferences.sessionRowStyle,
-                    selectedSessionId: isSplitLayout ? selectedSession?.id : nil,
-                    onOpen: { session in openListSession(session) },
-                    onLongPress: { session in
-                        viewModel.onSessionLongPress(
-                            sessionId: session.id,
-                            title: session.title,
-                            worktree: session.directory
-                        )
-                    }
-                )
-                // Esc clears the query, then closes, while search is the visible screen.
-                .openCodeScreenEscape(isHomeVisible && connectionSetupPresentation == nil ? { sessionSearch.escape() } : nil)
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.18), value: sessionSearch.isPresented)
-    }
-
-    private var homeListPane: some View {
         let entries = homeMenuEntries
         let markAllVisible = homeMenuPresented ? entries.contains { $0.id == HomeMenu.markAllAsReadID } : nil
         return VStack(spacing: 0) {
@@ -966,9 +935,16 @@ struct ProjectListHomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// "Show all sessions" pushes All sessions, filtered like Home to start with.
-    private func openAllSessions() {
-        guard !homeRoutes.contains(.allSessions) else { return }
+    /// Pushes All sessions, filtered like Home to start with. Recents' "All sessions" link leaves
+    /// the field alone; search (`focusesField`) puts the caret in it, and on an All sessions
+    /// already open goes back to it and focuses the field again.
+    private func openAllSessions(focusesField: Bool = false) {
+        if let index = homeRoutes.firstIndex(of: .allSessions) {
+            guard focusesField else { return }
+            homeRoutes = Array(homeRoutes.prefix(through: index))
+            allSessionsSearch.focusField()
+            return
+        }
         let filter = liveHomeFilter
         let tabs = filter.tabs
         allSessionsFilterId = AllSessionsFilter.resolvedID(
@@ -980,7 +956,7 @@ struct ProjectListHomeView: View {
             tabs: tabs
         )
         allSessionsSearch.homeChanged(searchHome)
-        allSessionsSearch.open(homeScopeId: allSessionsFilterId)
+        allSessionsSearch.open(homeScopeId: allSessionsFilterId, focusesField: focusesField)
         homeRoutes.append(.allSessions)
     }
 
@@ -1146,27 +1122,19 @@ struct ProjectListHomeView: View {
         viewModel.openNewSessionDraft(start)
     }
 
-    private var sessionSearch: SessionSearchModel {
-        viewModel.sessionSearch
-    }
-
     private var allSessionsSearch: SessionSearchModel {
         viewModel.allSessionsSearch
     }
 
-    /// Search needs Home's sessions: a loaded Home, visible, like Settings.
+    /// Search needs Home's sessions: a loaded Home, visible or under All sessions.
     private var acceptsSearchShortcut: Bool {
-        acceptsHomeShortcuts && homeLoaded
+        scenePhase == .active && !showSettings && connectionSetupPresentation == nil && homeLoaded &&
+            HomeKeyboardShortcutContext.acceptsSearch(topRoute: homeRoutes.last)
     }
 
     private var homeLoaded: Bool {
         if case .loaded = viewModel.uiState.content { return true }
         return false
-    }
-
-    /// What search reads from Home, kept current only while it is open.
-    private var searchHomeWhilePresented: SessionSearchHome? {
-        sessionSearch.isPresented ? searchHome : nil
     }
 
     private var searchHome: SessionSearchHome {
@@ -1183,18 +1151,14 @@ struct ProjectListHomeView: View {
         )
     }
 
-    /// From the Home menu or ⌘F: opens search on Home's scope, or puts the caret back in its field.
+    /// From the Home menu or ⌘F, in either Home style: All sessions on Home's scope with the
+    /// field focused, or the caret back in its field when it is already open.
     private func openSearch() {
         homeMenuPresented = false
         if let control = splitSidebar.control, isSplitLayout, control.isCollapsed {
             control.toggle()
         }
-        if sessionSearch.isPresented {
-            sessionSearch.focusField()
-            return
-        }
-        sessionSearch.homeChanged(searchHome)
-        sessionSearch.open(homeScopeId: liveHomeFilter.selectedId)
+        openAllSessions(focusesField: true)
     }
 
     /// From the Home menu or ⌘,.
@@ -1578,7 +1542,7 @@ struct ProjectListHomeView: View {
         )
     }
 
-    /// All sessions, pushed from Recent (#1217). Reads Home's data, with its own filter.
+    /// All sessions, pushed from Recents or search (#1217, #1336). Reads Home's data, with its own filter.
     private var allSessionsScreen: some View {
         let filterTabs = liveHomeFilter.tabs
         let selectedFilterId = AllSessionsFilter.resolvedID(allSessionsFilterId, tabs: filterTabs)
@@ -1649,7 +1613,8 @@ struct ProjectListHomeView: View {
                 showsLoadingFooter: viewModel.showsLoadMoreFooter(scopeId: selectedFilterId),
                 canLoadMore: viewModel.canLoadMoreSessions(scopeId: selectedFilterId),
                 mode: .allSessions(
-                    removals: viewModel.uiState.recentsRemovals,
+                    // "Removed from Recents" marks only mean something while Home shows Recents (#1336).
+                    removals: homeDisplayPreferences.homeStyle == .recents ? viewModel.uiState.recentsRemovals : [:],
                     clockEpochMs: viewModel.uiState.recentsClockEpochMs
                 ),
                 onRecentsReorderTick: { viewModel.onRecentsReorderTick() }
@@ -1765,9 +1730,6 @@ struct ProjectListHomeView: View {
             emptyContent: { NoProjectsEmptyState() }
         )
         .openCodeRecentWindowPicker(isPresented: $showRecentWindowPicker)
-        .onChange(of: homeDisplayPreferences.homeStyle) { _, style in
-            if style == .timeLadder { closeAllSessions() }
-        }
         .openCodeTextScale(.homeList)
         .onChange(of: selectedFilterId, initial: true) { _, resolved in
             if selectedSessionFilterId != resolved {
@@ -2206,6 +2168,12 @@ nonisolated enum HomeKeyboardShortcutContext {
     /// another pushed screen (terminal). `topRouteIsSession` is nil with nothing pushed.
     static func acceptsNewSession(topRouteIsSession: Bool?) -> Bool {
         topRouteIsSession ?? true
+    }
+
+    /// ⌘F fires on Home itself or over All sessions, where it focuses the field again.
+    /// `topRoute` is nil with nothing pushed.
+    static func acceptsSearch(topRoute: HomeRoute?) -> Bool {
+        topRoute == nil || topRoute == .allSessions
     }
 
     /// The chat ⌘N takes its project from: the chat pushed on Home, else the split's

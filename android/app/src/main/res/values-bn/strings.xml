@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">সংরক্ষণাগারভুক্ত সহ · %1$d</string>
     <string name="session_search_archived_section">সংরক্ষণাগারভুক্ত</string>
     <string name="session_search_archived_tag">সংরক্ষণাগারভুক্ত</string>
-    <string name="session_search_scope_selected">%1$s, নির্বাচিত</string>
     <string name="keyboard_shortcuts_group_session">সেশন</string>
     <string name="keyboard_shortcuts_group_prompt">প্রম্পট</string>
     <string name="keyboard_shortcuts_group_go">যান</string>

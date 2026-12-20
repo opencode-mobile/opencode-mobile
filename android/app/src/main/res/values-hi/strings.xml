@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">संग्रहित शामिल करें · %1$d</string>
     <string name="session_search_archived_section">संग्रहित</string>
     <string name="session_search_archived_tag">संग्रहित</string>
-    <string name="session_search_scope_selected">%1$s, चुना गया</string>
     <string name="keyboard_shortcuts_group_session">सेशन</string>
     <string name="keyboard_shortcuts_group_prompt">प्रॉम्प्ट</string>
     <string name="keyboard_shortcuts_group_go">जाएँ</string>
