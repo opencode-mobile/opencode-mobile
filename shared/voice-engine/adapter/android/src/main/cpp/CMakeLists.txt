@@ -25,9 +25,9 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 add_compile_options(-fvisibility=hidden -ffunction-sections -fdata-sections)
 find_program(PATCH_EXECUTABLE patch REQUIRED)
 
-# The variants the app ships, as name=-march value[=defines, comma separated]. The first is the baseline every arm64
-# phone runs; NativeLibrary.kt has the CPU features each other one needs, under the same names. A library is
-# libvoiceengine.so for the baseline and libvoiceengine_<name>.so for the others.
+# The variants the app ships, as name=-march value[=items, comma separated: defines, or compiler flags starting with
+# "-"]. The first is the baseline every arm64 phone runs; NativeLibrary.kt has the CPU features each other one needs,
+# under the same names. A library is libvoiceengine.so for the baseline and libvoiceengine_<name>.so for the others.
 #   armv8:   any arm64 CPU.
 #   dotprod: SDOT and half-precision arithmetic (Cortex-A55, A75 and later; most phones from 2018 on). ggml's Q8_0
 #            kernels, its own and tinyBLAS's (llamafile_sgemm), use SDOT. With half-precision arithmetic, Parakeet's
@@ -74,15 +74,21 @@ set(TRANSCRIBE_SOURCE_DIR ${SOURCE_DIR})
 
 set(VOICEENGINE_LIBRARIES "")
 foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
-    string(REPLACE "=" ";" parts "${variant}")
-    list(GET parts 0 name)
-    list(GET parts 1 march)
+    # name=march[=items]; the items may hold "=" themselves (-mtune=...).
+    string(REGEX MATCH "^([^=]+)=([^=]+)(=(.*))?$" parsed "${variant}")
+    set(name ${CMAKE_MATCH_1})
+    set(march ${CMAKE_MATCH_2})
+    set(defines "${CMAKE_MATCH_4}")
     set(flags "${TRANSCRIBE_FLAGS}")
-    list(LENGTH parts n)
-    if(n GREATER 2)
-        list(GET parts 2 defines)
-        string(REPLACE "," " -D" defines "${defines}")
-        string(APPEND flags " -D${defines}")
+    if(defines)
+        string(REPLACE "," ";" defines "${defines}")
+        foreach(define IN LISTS defines)
+            if(define MATCHES "^-")
+                string(APPEND flags " ${define}")
+            else()
+                string(APPEND flags " -D${define}")
+            endif()
+        endforeach()
     endif()
     ExternalProject_Add(transcribe_${name}
         PREFIX ${TRANSCRIBE_PREFIX}/${name}
