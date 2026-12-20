@@ -8,7 +8,8 @@
 //
 // <list> has one clip per line: id, a tab, and the path of a 16 kHz mono 16-bit WAV file.
 // Options: --lang <code> (Whisper's language), --warmup <n> (runs of the first clip before timing, default 1),
-// --no-mmap (read the weights into memory instead of mapping the file), --verbose (transcribe.cpp's log to standard
+// --no-mmap (read the weights into memory instead of mapping the file), --env NAME=VALUE (an environment variable,
+// such as one of transcribe.cpp's TRANSCRIBE_* tuning variables, set before the model loads), --verbose (transcribe.cpp's log to standard
 // error: how the weights were stored, buffer sizes; the text it logs is the clip's), --force (run even if the CPU doesn't report
 // the variant's features: an emulator can hide features its host has).
 //
@@ -116,7 +117,7 @@ bool read_wav(const std::string & path, std::vector<float> & out) {
 
 int main(int argc, char ** argv) {
     if (argc < 5) {
-        std::fprintf(stderr, "usage: %s <model.gguf> <threads> <cpu mask> <list> [--lang <code>] [--warmup <n>] [--no-mmap] [--verbose] [--force]\n",
+        std::fprintf(stderr, "usage: %s <model.gguf> <threads> <cpu mask> <list> [--lang <code>] [--warmup <n>] [--no-mmap] [--env NAME=VALUE] [--verbose] [--force]\n",
                      argv[0]);
         return 2;
     }
@@ -134,6 +135,12 @@ int main(int argc, char ** argv) {
         else if (a == "--no-mmap") no_mmap = true;
         else if (a == "--force") force = true;
         else if (a == "--verbose") verbose = true;
+        else if (a == "--env" && i + 1 < argc) {
+            // NAME=VALUE, set before the model loads: transcribe.cpp's tuning variables.
+            const std::string kv = argv[++i];
+            const size_t eq = kv.find('=');
+            if (eq == std::string::npos || setenv(kv.substr(0, eq).c_str(), kv.substr(eq + 1).c_str(), 1) != 0) return 2;
+        }
         else return 2;
     }
     if (threads < 1) return 2;

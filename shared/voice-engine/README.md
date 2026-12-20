@@ -125,19 +125,20 @@ phone too, so give it a few minutes between big runs, and repeat any close call.
 ## The native benchmark (Android)
 
 `lab/bench/` runs the engine without the app: `bench.cpp` linked with each CPU build of transcribe.cpp and ggml, the
-same as the app's, plus two i8mm builds and the ARMv8.0 build with F16 weights, to measure on phones. One command
-builds it, downloads the models, runs every build, model and clip set on the device, and prints a table (word
-errors, median and 90th percentile wait per 10 s of speech, the mel, encoder and decoder split, load, peak RSS and
-PSS), with the commit, build flags, device and its thermal status:
+same as the app's, to measure on phones. One command builds it, downloads the model, runs it on the device, and prints
+a table (word errors, wait per 10 s of speech, the mel, encoder and decoder split, load, peak RSS and PSS), with the
+commit, build flags, device and its thermal status:
 
 ```bash
 ANDROID_SERIAL=<serial> shared/voice-engine/lab/bench/run.sh
 ```
 
-It runs Parakeet V2 and Parakeet 110M on the technical set by default; model ids as arguments pick others.
-`VE_BENCH_SETS="edacc=<folder>"` adds a clip set, and the comment at the top of `run.sh` lists the other settings.
-Results stay in the work folder it prints. An arm64 emulator hides i8mm from its guest, so it skips those builds
-unless `VE_BENCH_ARGS=--force`.
+By default it runs Parakeet 110M on the technical set, three passes per build taking turns (A B A B), and gives each
+build's best and median pass and the thermal status of each pass; it takes about 2 minutes. Model ids as arguments
+pick others. `VE_BENCH_CONFIGS` compares thread counts, CPU masks or bench arguments instead of builds,
+`VE_BENCH_EXTRA=lab` adds the i8mm builds and the ARMv8.0 build with F16 weights, `VE_BENCH_SETS="edacc=<folder>"`
+adds a clip set, and the comment at the top of `run.sh` lists the other settings. Results stay in the work folder it
+prints. An arm64 emulator hides i8mm from its guest, so it skips those builds unless `VE_BENCH_ARGS=--force`.
 
 ## The lab on iOS
 

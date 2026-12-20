@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Scores a run.sh results folder: one Markdown table per clip set, one row per CPU variant and model, with the
-lab's word rules (../score.py). Wait is the decode's wall time scaled to 10 s of speech, per clip; the table gives the
-median and 90th percentile over the clips. "Differs from <baseline>" compares each variant's text with the baseline
-variant's (armv8) for the same model, which should be (nearly) zero.
+"""Scores a run.sh results folder: one Markdown table per model and clip set, one row per configuration, with the
+lab's word rules (../score.py). Wait is the decode's wall time scaled to 10 s of speech. For each pass over the clips
+it takes the median over the clips; the table gives the best and the median of those passes, the passes' thermal
+status, and the mel, encoder and decoder split of the best pass. Word errors are the first pass's ("passes differ"
+if another pass wrote different text). "Differs from <first>" compares each configuration's text with the first
+configuration's, which should be (nearly) zero.
 
   python3 table.py <results folder>
 """
+import collections
 import os
+import re
 import statistics
 import sys
 
@@ -29,68 +33,71 @@ def read_tsv(path):
     return meta, rows
 
 
-def p90(xs):
-    xs = sorted(xs)
-    return xs[min(len(xs) - 1, round(0.9 * (len(xs) - 1)))]
+def rate(errs, ref):
+    return f"{100 * errs / max(ref, 1):.1f}%"
 
 
 def main(folder):
     print(open(os.path.join(folder, "meta.txt"), encoding="utf-8").read().rstrip())
-    runs = {}
+    configs = open(os.path.join(folder, "configs.txt")).read().split()
+    runs = collections.defaultdict(dict)  # (model, set) -> config -> pass -> path
     for name in sorted(os.listdir(folder)):
-        if name.endswith(".tsv"):
-            variant, model, cset = name[:-4].split(".", 2)
-            runs[(cset, model, variant)] = os.path.join(folder, name)
-    variants = [v.split("=")[0] for v in open(os.path.join(folder, "variants.txt")).read().split()]
-    for cset in sorted({k[0] for k in runs}):
+        m = re.fullmatch(r"([A-Za-z0-9_-]+)\.(.+)\.([^.]+)\.p(\d+)\.tsv", name)
+        if m:
+            runs[(m[2], m[3])].setdefault(m[1], {})[int(m[4])] = os.path.join(folder, name)
+    for (model, cset), by_config in sorted(runs.items()):
         clips = {}
         for line in open(os.path.join(folder, "sets", cset + ".tsv"), encoding="utf-8"):
             cid, seconds, reference = line.rstrip("\n").split("\t", 2)
             clips[cid] = (float(seconds), reference)
-        print(f"\n### {cset} clips ({len(clips)}, {sum(s for s, _ in clips.values()):.0f} s)\n")
-        print(f"| Model | Variant | Clips | Word errors | Wait per 10 s, median | p90 | Longest clip | CPU per 10 s | "
-              f"Mel · encoder · decoder | Load | Peak RSS | Anon | PSS | Differs from {variants[0]} |")
-        print("|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|")
-        for model in sorted({k[1] for k in runs if k[0] == cset}):
-            base = None
-            for variant in variants:
-                path = runs.get((cset, model, variant))
-                if not path:
-                    continue
-                meta, rows = read_tsv(path)
-                if "skipped" in meta.get("variant", ""):
-                    print(f"| {model} | {variant} | skipped: the CPU lacks its features |||||||||||")
-                    continue
-                if not rows:
-                    print(f"| {model} | {variant} | failed (see {os.path.basename(path)[:-4]}.err) |||||||||||")
-                    continue
-                label = f"{variant} (forced)" if "forced" in meta.get("variant", "") else variant
-                err = ref = 0
-                per10, cpu10 = [], []
-                mel = enc = dec = 0.0
-                for r in rows:
-                    seconds, reference = clips[r["id"]]
-                    err += errors(reference, r["text"])
-                    ref += len(words(reference))
-                    per10.append(float(r["wall_ms"]) / 1000 / seconds * 10)
-                    cpu10.append(float(r["cpu_ms"]) / 1000 / seconds * 10)
-                    mel += float(r["mel_ms"]); enc += float(r["encode_ms"]); dec += float(r["decode_ms"])
-                longest = max(rows, key=lambda r: clips[r["id"]][0])
-                split = mel + enc + dec
-                texts = {r["id"]: r["text"] for r in rows}
-                if base is None:
-                    base = texts
-                    differs = ""
-                else:
-                    pairs = [(base[i], t) for i, t in texts.items() if i in base]
-                    differs = f"{100 * sum(errors(a, b) for a, b in pairs) / max(1, sum(len(words(a)) for a, _ in pairs)):.1f}%"
-                mb = lambda kb: f"{int(kb) / 1024:.0f} MB"
-                print(f"| {model} | {label} | {len(rows)}/{len(clips)} | {100 * err / max(ref, 1):.1f}% | "
-                      f"{statistics.median(per10):.2f} s | {p90(per10):.2f} s | {float(longest['wall_ms']) / 1000:.2f} s | "
-                      f"{statistics.median(cpu10):.2f} s | "
-                      f"{100 * mel / split:.0f}% · {100 * enc / split:.0f}% · {100 * dec / split:.0f}% | "
-                      f"{float(rows[0]['load_ms']) / 1000:.2f} s | {mb(max(int(r['peak_rss_kb']) for r in rows))} | "
-                      f"{mb(max(int(r['rss_anon_kb']) for r in rows))} | {mb(max(int(r['pss_kb']) for r in rows))} | {differs} |")
+        print(f"\n### {model} · {cset} clips ({len(clips)}, {sum(s for s, _ in clips.values()):.0f} s)\n")
+        print(f"| Configuration | Passes | Word errors | Wait per 10 s, best | Median pass | p90, best pass | "
+              f"Mel · encoder · decoder | Load | Peak RSS | PSS | Thermal per pass | Differs from {configs[0]} |")
+        print("|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|---:|")
+        base = None
+        for config in configs:
+            passes = by_config.get(config)
+            if not passes:
+                continue
+            results = []
+            for n in sorted(passes):
+                meta, rows = read_tsv(passes[n])
+                thermal = re.search(r"ThermalStatus:(\d+)", meta.get("thermal", ""))
+                results.append((n, meta, rows, thermal[1] if thermal else "?"))
+            if any("skipped" in meta.get("variant", "") for _, meta, _, _ in results):
+                print(f"| {config} | skipped: the CPU lacks its features |||||||||||")
+                continue
+            done = [(n, meta, rows, t) for n, meta, rows, t in results if len(rows) == len(clips)]
+            if not done:
+                print(f"| {config} | failed (see {config}.{model}.{cset}.p*.err) |||||||||||")
+                continue
+            per_pass = []
+            for n, meta, rows, t in done:
+                per10 = sorted(float(r["wall_ms"]) / 1000 / clips[r["id"]][0] * 10 for r in rows)
+                per_pass.append((statistics.median(per10), per10, rows))
+            best = min(per_pass, key=lambda p: p[0])
+            first = {r["id"]: r["text"] for r in done[0][2]}
+            err = sum(errors(clips[i][1], t) for i, t in first.items())
+            ref = sum(len(words(clips[i][1])) for i in first)
+            same = all({r["id"]: r["text"] for r in rows} == first for _, _, rows, _ in done)
+            rows = best[2]
+            mel = sum(float(r["mel_ms"]) for r in rows)
+            enc = sum(float(r["encode_ms"]) for r in rows)
+            dec = sum(float(r["decode_ms"]) for r in rows)
+            split = max(mel + enc + dec, 1e-9)
+            p90 = best[1][min(len(best[1]) - 1, round(0.9 * (len(best[1]) - 1)))]
+            if base is None:
+                base, differs = first, ""
+            else:
+                pairs = [(base[i], t) for i, t in first.items() if i in base]
+                differs = rate(sum(errors(a, b) for a, b in pairs), sum(len(words(a)) for a, _ in pairs))
+            load = statistics.median(float(rows[0]["load_ms"]) for _, _, rows, _ in done)
+            mb = lambda key: f"{max(int(r[key]) for _, _, rows, _ in done for r in rows) / 1024:.0f} MB"
+            print(f"| {config} | {len(done)}/{len(results)} | {rate(err, ref)}{'' if same else ' (passes differ)'} | "
+                  f"{best[0]:.2f} s | {statistics.median(p[0] for p in per_pass):.2f} s | {p90:.2f} s | "
+                  f"{100 * mel / split:.0f}% · {100 * enc / split:.0f}% · {100 * dec / split:.0f}% | "
+                  f"{load / 1000:.2f} s | {mb('peak_rss_kb')} | {mb('pss_kb')} | "
+                  f"{','.join(t for _, _, _, t in results)} | {differs} |")
 
 
 if __name__ == "__main__":
