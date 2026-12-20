@@ -36,6 +36,10 @@
 
 #include "transcribe.h"
 
+#if defined(_OPENMP)
+#include <omp.h>
+#endif
+
 #ifndef VOICEENGINE_VARIANT
 #error "VOICEENGINE_VARIANT must name the CPU variant"
 #endif
@@ -198,6 +202,12 @@ int main(int argc, char ** argv) {
 
     std::printf("# variant\t%s%s\n# threads\t%d\n# cpu mask\t%llx\n# mmap\t%s\n# load ms\t%.1f\n",
                 VOICEENGINE_VARIANT, reported ? "" : " (forced: the CPU doesn't report its features)", threads, mask, no_mmap ? "no" : "yes", load_ms);
+#if defined(_OPENMP)
+    // What the OpenMP runtime runs with: openmp_runtime.c's KMP_BLOCKTIME unless --env set another.
+    std::printf("# openmp\tblocktime %d ms\n", kmp_get_blocktime());
+#else
+    std::printf("# openmp\tnone (ggml's own threads)\n");
+#endif
     std::printf("# memory before load kB\thwm=%ld anon=%ld file=%ld pss=%ld\n", before.hwm, before.rss_anon,
                 before.rss_file, before.pss);
     std::printf("# memory after load kB\thwm=%ld anon=%ld file=%ld pss=%ld\n", loaded.hwm, loaded.rss_anon,

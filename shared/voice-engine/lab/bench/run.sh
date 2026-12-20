@@ -26,8 +26,8 @@
 #   VE_BENCH_CONFIGS   configurations instead of one per variant, ";" separated, each "label=variant threads cpu-mask
 #                      [bench arguments]", for example "t4=dotprod 4 f0;t2=dotprod 2 c0". Labels are letters, digits,
 #                      "_" and "-".
-#   VE_BENCH_THREADS   threads (default: the device's fast cores, as the app counts them, at most 4)
-#   VE_BENCH_CPUS      CPU mask in hex to pin to (default: those fast cores)
+#   VE_BENCH_THREADS   threads (default: one per core the app picks, as Cores in VoiceEngine.kt does)
+#   VE_BENCH_CPUS      CPU mask in hex to pin to (default: those cores)
 #   VE_BENCH_ARGS      more bench arguments for every run, such as --no-mmap or "--warmup 0"
 #   VE_BENCH_OUT       work folder on this computer (default: $TMPDIR/voice-engine-bench)
 #   VE_BENCH_MODELS    folder of cached models (default: $VE_BENCH_OUT/models)
@@ -137,19 +137,19 @@ EOF
   adb push -q "$out/$name.list" "$device_dir/sets/$name.list" >/dev/null
 done
 
-# The app's cores: those with at least half the capacity of the strongest (Cores in VoiceEngine.kt).
-caps=$(adb shell 'for c in /sys/devices/system/cpu/cpu[0-9]*; do cat $c/cpu_capacity 2>/dev/null || echo 1024; done' | tr -d '\r')
-top=0
-for c in $caps; do [ "$c" -gt "$top" ] && top=$c; done
-mask=0
-fast=0
-i=0
-for c in $caps; do
-  if [ $((c * 2)) -ge "$top" ]; then mask=$((mask | (1 << i))); fast=$((fast + 1)); fi
-  i=$((i + 1))
-done
-threads=${VE_BENCH_THREADS:-$((fast < 4 ? fast : 4))}
-cpus=${VE_BENCH_CPUS:-$(printf '%x' "$mask")}
+# The app's cores (Cores in VoiceEngine.kt): the strongest k, at most 8, for the k with the most k x the capacity of
+# the weakest of them; one thread on each.
+caps=$(adb shell 'n=$(ls -d /sys/devices/system/cpu/cpu[0-9]* | wc -l); i=0; while [ $i -lt $n ]; do cat /sys/devices/system/cpu/cpu$i/cpu_capacity 2>/dev/null || echo 1024; i=$((i + 1)); done' | tr -d '\r')
+read -r run_count run_mask < <(python3 -I - $caps <<'EOF'
+import sys
+caps = [int(c) for c in sys.argv[1:]]
+strongest = sorted(range(len(caps)), key=lambda i: -caps[i])[:8]
+k = max(range(1, len(strongest) + 1), key=lambda k: (k * caps[strongest[k - 1]], -k)) if strongest else 1
+print(k, format(sum(1 << i for i in strongest[:k]), "x"))
+EOF
+)
+threads=${VE_BENCH_THREADS:-$run_count}
+cpus=${VE_BENCH_CPUS:-$run_mask}
 configs=()
 if [ -n "${VE_BENCH_CONFIGS:-}" ]; then
   IFS=';' read -ra configs <<<"$VE_BENCH_CONFIGS"
