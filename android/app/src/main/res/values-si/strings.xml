@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">සංරක්ෂිත ඇතුළත් කරන්න · %1$d</string>
     <string name="session_search_archived_section">සංරක්ෂිත</string>
     <string name="session_search_archived_tag">සංරක්ෂිත</string>
-    <string name="session_search_scope_selected">%1$s, තෝරා ඇත</string>
     <string name="keyboard_shortcuts_group_session">සැසිය</string>
     <string name="keyboard_shortcuts_group_prompt">ප්‍රොම්ප්ට්</string>
     <string name="keyboard_shortcuts_group_go">යන්න</string>

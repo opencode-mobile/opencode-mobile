@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Kaasa arhiveeritud · %1$d</string>
     <string name="session_search_archived_section">Arhiveeritud</string>
     <string name="session_search_archived_tag">Arhiveeritud</string>
-    <string name="session_search_scope_selected">%1$s, valitud</string>
     <string name="keyboard_shortcuts_group_session">Seanss</string>
     <string name="keyboard_shortcuts_group_prompt">Viip</string>
     <string name="keyboard_shortcuts_group_go">Liigu</string>

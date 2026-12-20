@@ -11,13 +11,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.ui.components.OpenCodeChipRows
 import dev.opencode.mobile.ui.components.OpenCodeMenuChip
 import dev.opencode.mobile.ui.components.OpenCodeMenuChipLeading
@@ -42,23 +48,27 @@ import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListGrouping
 import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.keyboard.KeyboardShortcutAction
+import dev.opencode.mobile.ui.keyboard.KeyboardShortcutHandler
 import dev.opencode.mobile.ui.text.ResourcesUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
 
-/** Test tags of the Recents style's All sessions screen (#1217). */
+/** Test tags of the All sessions screen (#1217). */
 object HomeAllSessionsTags {
     const val SCREEN = "homeAllSessions"
     const val SEARCH_FIELD = "homeAllSessionsSearch"
     const val CHIPS = "homeAllSessionsChips"
+    const val INCLUDE_ARCHIVED = "homeAllSessionsIncludeArchived"
 
     fun chip(id: String): String = "homeAllSessionsChip:$id"
 }
 
 /**
- * All sessions of the Recents Home style (#1217), pushed over Home. It lists Home's sessions
- * from [homeViewModel] (the one Home itself uses) by day and week, with its own search field and
- * project chips. The chips start on Home's scope [homeFilterId] and scope both the list and the
- * search, never Home: Home's scope also decides where New session starts.
+ * All sessions (#1217), pushed over Home: Recents' All sessions link and, in either Home style,
+ * Search sessions (#1336). It lists Home's sessions from [homeViewModel] (the one Home itself
+ * uses) by day and week, with its own search field and project chips. The chips start on Home's
+ * scope [homeFilterId] and scope both the list and the search, never Home: Home's scope also
+ * decides where New session starts. [focusSearch] focuses the field when the screen opens.
  */
 @Composable
 fun AllSessionsScreen(
@@ -67,6 +77,7 @@ fun AllSessionsScreen(
     onNavigateBack: () -> Unit,
     onSessionClick: (SessionOpenTarget) -> Unit,
     modifier: Modifier = Modifier,
+    focusSearch: Boolean = false,
     searchViewModel: SessionSearchViewModel = hiltViewModel(),
 ) {
     val home by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +89,7 @@ fun AllSessionsScreen(
     }
     AllSessionsScreen(
         homeFilterId = homeFilterId,
+        focusSearch = focusSearch,
         state =
             AllSessionsScreenState(
                 uiState = home.content,
@@ -108,6 +120,7 @@ fun AllSessionsScreen(
                 onSearchScope = searchViewModel::selectScope,
                 onQueryChange = searchViewModel::updateQuery,
                 onIncludeArchived = searchViewModel::includeArchived,
+                onToggleIncludeArchived = searchViewModel::toggleIncludeArchived,
             ),
         modifier = modifier,
     )
@@ -143,6 +156,7 @@ internal data class AllSessionsScreenCallbacks(
     val onSearchScope: (scopeId: String) -> Unit = {},
     val onQueryChange: (String) -> Unit = {},
     val onIncludeArchived: () -> Unit = {},
+    val onToggleIncludeArchived: () -> Unit = {},
 )
 
 @Composable
@@ -151,8 +165,12 @@ internal fun AllSessionsScreen(
     state: AllSessionsScreenState,
     callbacks: AllSessionsScreenCallbacks,
     modifier: Modifier = Modifier,
+    focusSearch: Boolean = false,
 ) {
     val loaded = state.uiState as? MainScreenUiState.Loaded
+    // Bumped by Search sessions' open and Ctrl+F here; saved so Back from a session does not refocus.
+    var focusRequest by rememberSaveable { mutableIntStateOf(if (focusSearch) 1 else 0) }
+    KeyboardShortcutHandler(KeyboardShortcutAction.SearchSessions, enabled = loaded != null) { focusRequest++ }
     LaunchedEffect(loaded?.pendingOpenSession) {
         // A fork opened from the action sheet while All sessions is on top.
         loaded?.pendingOpenSession?.let { target ->
@@ -178,6 +196,7 @@ internal fun AllSessionsScreen(
                     homeFilterId = homeFilterId,
                     state = state,
                     callbacks = callbacks,
+                    focusRequest = focusRequest,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -199,10 +218,30 @@ private fun AllSessionsLoadedContent(
     homeFilterId: String,
     state: AllSessionsScreenState,
     callbacks: AllSessionsScreenCallbacks,
+    focusRequest: Int,
     modifier: Modifier = Modifier,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    // A focused field would take focus and the keyboard back on Back from the session.
+    val openSession: (SessionOpenTarget) -> Unit = { target ->
+        focusManager.clearFocus()
+        keyboard?.hide()
+        callbacks.onSessionClick(target)
+    }
+    var handledFocusRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(focusRequest) {
+        if (focusRequest == handledFocusRequest) return@LaunchedEffect
+        handledFocusRequest = focusRequest
+        focusRequester.requestFocus()
+        keyboard?.show()
+    }
     val worktreesEnabled = HomeDisplayPreferences.showsWorktrees
-    val sessions = rememberHomeSessionRows(loaded, worktreesEnabled, state.recents)
+    // "Removed from Recents" marks only mean something while Home shows Recents (#1336).
+    val recents =
+        if (HomeDisplayPreferences.homeStyle == HomeStyle.Recents) state.recents else state.recents.copy(removedIds = emptySet())
+    val sessions = rememberHomeSessionRows(loaded, worktreesEnabled, recents)
     val chromeProjects = rememberHomeChromeProjects(loaded, sessions)
     // Null until the person picks a chip: until then the chip follows Home's scope as it opened.
     var pickedChipId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -245,6 +284,7 @@ private fun AllSessionsLoadedContent(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .focusRequester(focusRequester)
                     .testTag(HomeAllSessionsTags.SEARCH_FIELD),
         )
         if (AllSessionsFilter.showsChips(loaded.projects.size) && chips.size > 1) {
@@ -255,17 +295,28 @@ private fun AllSessionsLoadedContent(
                 chips.forEach { chip -> AllSessionsChip(chip = chip, selected = chip.id == chipId, onClick = { selectChip(chip.id) }) }
             }
         }
+        val archive = state.search.archive
+        if (archive != null && state.search.open && state.search.query.isNotBlank()) {
+            // One chip row, laid out like the project chips (bounds as drawn), as far below them
+            // as they sit below the field.
+            OpenCodeChipRows(
+                selectedIndex = null,
+                rows = 1,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+            ) {
+                AllSessionsIncludeArchivedChip(archive = archive, onClick = callbacks.onToggleIncludeArchived)
+            }
+        }
         if (searching) {
             SessionSearchContentPane(
                 state = state.search,
                 callbacks =
                     SessionSearchCallbacks(
-                        onQueryChange = callbacks.onQueryChange,
                         onSearchAllProjects = { selectChip(SessionListFilterTab.ALL_ID) },
                         onIncludeArchived = callbacks.onIncludeArchived,
                     ),
                 onOpenSession = { session ->
-                    callbacks.onSessionClick(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
+                    openSession(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
                 },
                 modifier =
                     Modifier
@@ -286,7 +337,7 @@ private fun AllSessionsLoadedContent(
                 onRefresh = callbacks.onRefresh,
                 // No dock here: nothing adds a project, starts a session, or edits projects.
                 onBrowseProjectsClick = {},
-                onSessionClick = callbacks.onSessionClick,
+                onSessionClick = openSession,
                 onNewSessionAction = {},
                 onRemoveProject = {},
                 onReorderProjects = {},
@@ -304,6 +355,25 @@ private fun AllSessionsLoadedContent(
             )
         }
     }
+}
+
+/** Include archived (#1336): adds archived matches as their own section while searching. */
+@Composable
+private fun AllSessionsIncludeArchivedChip(
+    archive: SessionSearchArchive,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OpenCodeMenuChip(
+        title =
+            archive.count?.takeIf { it > 0 }?.let { stringResource(R.string.session_search_include_archived_count, it) }
+                ?: stringResource(R.string.session_search_include_archived),
+        onClick = onClick,
+        leading = OpenCodeMenuChipLeading.Icon(OpenCodeIcons.Archive),
+        selected = archive.included,
+        variant = OpenCodeMenuChipVariant.Toggle,
+        modifier = modifier.testTag(HomeAllSessionsTags.INCLUDE_ARCHIVED),
+    )
 }
 
 @Composable

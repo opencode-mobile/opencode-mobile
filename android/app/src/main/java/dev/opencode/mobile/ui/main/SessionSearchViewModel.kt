@@ -118,8 +118,6 @@ data class SessionSearchUiState(
     val content: SessionSearchContent = SessionSearchContent.Hint,
     /** Null on servers that cannot list archived sessions: no chip, no archived results. */
     val archive: SessionSearchArchive? = null,
-    /** Bumped when the field should take focus again (Ctrl+F while search is open). */
-    val focusRequest: Int = 0,
 ) {
     companion object {
         val ALL_PROJECTS = SessionSearchScopeOption(HomeScope.ALL_ID, UiText.resource(R.string.home_all_projects))
@@ -127,7 +125,7 @@ data class SessionSearchUiState(
 }
 
 /**
- * Screen Model of Search sessions (#929). Results come from Home's rows at once, then from the
+ * Screen Model of All sessions' search (#929, #1336). Results come from Home's rows at once, then from the
  * server's title search, which also finds sessions Home has not loaded.
  */
 @HiltViewModel
@@ -172,10 +170,7 @@ class SessionSearchViewModel internal constructor(
 
     /** Opens search in Home's scope (a worktree scope searches its project) with an empty query. */
     fun open(homeScopeId: String) {
-        if (_uiState.value.open) {
-            _uiState.value = _uiState.value.copy(focusRequest = _uiState.value.focusRequest + 1)
-            return
-        }
+        if (_uiState.value.open) return
         cancelServerSearch()
         serverRows = null
         val scopeId =
@@ -191,17 +186,9 @@ class SessionSearchViewModel internal constructor(
                 scope = scopeOption(scopeId),
                 scopeOptions = scopeOptions(),
                 archive = if (supportsArchive) SessionSearchArchive() else null,
-                focusRequest = _uiState.value.focusRequest + 1,
             )
         cancelArchiveListing()
         if (supportsArchive) listArchivedSessions()
-    }
-
-    fun close() {
-        cancelServerSearch()
-        serverRows = null
-        cancelArchiveListing()
-        _uiState.value = SessionSearchUiState(focusRequest = _uiState.value.focusRequest)
     }
 
     fun updateQuery(text: String) {
@@ -210,15 +197,11 @@ class SessionSearchViewModel internal constructor(
         refresh(debounce = true)
     }
 
-    fun clearQuery() = updateQuery("")
-
     fun selectScope(id: String) {
         if (id == _uiState.value.scope.id) return
         _uiState.value = _uiState.value.copy(scope = scopeOption(id))
         refresh(debounce = false)
     }
-
-    fun searchAllProjects() = selectScope(HomeScope.ALL_ID)
 
     fun toggleIncludeArchived() {
         val archive = _uiState.value.archive ?: return
@@ -229,11 +212,6 @@ class SessionSearchViewModel internal constructor(
     /** The no-match state's Include archived. */
     fun includeArchived() {
         if (_uiState.value.archive?.included == false) toggleIncludeArchived()
-    }
-
-    /** Esc (#869 order): clears the query first, then closes search. */
-    fun escape() {
-        if (_uiState.value.query.isNotEmpty()) clearQuery() else close()
     }
 
     /** Home's lists changed (live status, a new session, a project added or removed). */

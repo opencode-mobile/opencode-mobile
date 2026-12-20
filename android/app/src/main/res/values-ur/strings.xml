@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">آرکائیو شدہ شامل کریں · %1$d</string>
     <string name="session_search_archived_section">آرکائیو شدہ</string>
     <string name="session_search_archived_tag">آرکائیو شدہ</string>
-    <string name="session_search_scope_selected">%1$s، منتخب</string>
     <string name="keyboard_shortcuts_group_session">سیشن</string>
     <string name="keyboard_shortcuts_group_prompt">پرامپٹ</string>
     <string name="keyboard_shortcuts_group_go">جائیں</string>

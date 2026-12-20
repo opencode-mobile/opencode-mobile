@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">በማህደር ያሉትን አካትት · %1$d</string>
     <string name="session_search_archived_section">በማህደር የተቀመጡ</string>
     <string name="session_search_archived_tag">በማህደር</string>
-    <string name="session_search_scope_selected">%1$s፣ ተመርጧል</string>
     <string name="keyboard_shortcuts_group_session">ክፍለ ጊዜ</string>
     <string name="keyboard_shortcuts_group_prompt">ፕሮምፕት</string>
     <string name="keyboard_shortcuts_group_go">ሂድ</string>

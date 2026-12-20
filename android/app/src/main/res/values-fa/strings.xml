@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">شامل بایگانی‌شده‌ها · %1$d</string>
     <string name="session_search_archived_section">بایگانی‌شده</string>
     <string name="session_search_archived_tag">بایگانی‌شده</string>
-    <string name="session_search_scope_selected">%1$s، انتخاب‌شده</string>
     <string name="keyboard_shortcuts_group_session">جلسه</string>
     <string name="keyboard_shortcuts_group_prompt">پرامپت</string>
     <string name="keyboard_shortcuts_group_go">رفتن</string>

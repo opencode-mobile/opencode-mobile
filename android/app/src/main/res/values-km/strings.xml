@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">រួមបញ្ចូលបណ្ណសារ · %1$d</string>
     <string name="session_search_archived_section">បណ្ណសារ</string>
     <string name="session_search_archived_tag">បណ្ណសារ</string>
-    <string name="session_search_scope_selected">%1$s, បានជ្រើសរើស</string>
     <string name="keyboard_shortcuts_group_session">សម័យ</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">ទៅ</string>

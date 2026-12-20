@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Бо архившудаҳо · %1$d</string>
     <string name="session_search_archived_section">Архившуда</string>
     <string name="session_search_archived_tag">Архившуда</string>
-    <string name="session_search_scope_selected">%1$s, интихоб шуд</string>
     <string name="keyboard_shortcuts_group_session">Сессия</string>
     <string name="keyboard_shortcuts_group_prompt">Промпт</string>
     <string name="keyboard_shortcuts_group_go">Гузариш</string>

@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">آرکائیو وی شامل کرو · %1$d</string>
     <string name="session_search_archived_section">آرکائیو</string>
     <string name="session_search_archived_tag">آرکائیو</string>
-    <string name="session_search_scope_selected">%1$s، چُنیا ہویا</string>
     <string name="keyboard_shortcuts_group_session">سیشن</string>
     <string name="keyboard_shortcuts_group_prompt">پرامپٹ</string>
     <string name="keyboard_shortcuts_group_go">جاؤ</string>

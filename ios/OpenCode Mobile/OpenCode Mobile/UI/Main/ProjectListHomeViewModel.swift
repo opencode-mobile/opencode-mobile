@@ -94,6 +94,14 @@ struct ProjectLoadTiming: Equatable {
     static let standard = ProjectLoadTiming()
 }
 
+/// Where the ``ProjectLoadTiming`` timers read the time and wait. Tests drive a manual one.
+nonisolated struct ProjectLoadClock: Sendable {
+    var now: @Sendable () -> ContinuousClock.Instant
+    var sleep: @Sendable (Duration) async throws -> Void
+
+    static let continuous = ProjectLoadClock(now: { .now }, sleep: { try await Task.sleep(for: $0) })
+}
+
 enum ProjectListHomeState: Equatable {
     case disconnected
     case probing
@@ -183,9 +191,7 @@ final class ProjectListHomeViewModel {
     private let liveUpdates: any LiveUpdates
     /// The Worktrees screen reads Home's projects and sessions here and asks Home to act.
     let homeWorktreesFeed: HomeWorktreesFeed
-    /// Session search over Home's pane (#929).
-    let sessionSearch: SessionSearchModel
-    /// The search field of the All sessions screen (#1217), scoped by its filter chips.
+    /// The search field of the All sessions screen (#1217, #1336), scoped by its filter chips.
     let allSessionsSearch: SessionSearchModel
     private let foregroundEventStream: (any ForegroundEventStream)?
     @ObservationIgnored private var connectionStateObservationTask: Task<Void, Never>?
@@ -247,6 +253,7 @@ final class ProjectListHomeViewModel {
         liveUpdates: any LiveUpdates = FixedLiveUpdates(),
         addProjectListingDebounce: Duration = .milliseconds(250),
         projectLoadTiming: ProjectLoadTiming = .standard,
+        projectLoadClock: ProjectLoadClock = .continuous,
         worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
         foregroundEventStream: (any ForegroundEventStream)? = nil,
         branchRetryDelays: [Duration] = [.seconds(1), .seconds(3)],
@@ -262,10 +269,6 @@ final class ProjectListHomeViewModel {
         self.nowEpochMs = nowEpochMs
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
-        self.sessionSearch = SessionSearchModel(
-            repository: sessionRepository,
-            archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
-        )
         self.allSessionsSearch = SessionSearchModel(
             repository: sessionRepository,
             archivedSessionsSupported: { activeConnectionManager.capabilities.supportsArchivedSessions }
@@ -312,6 +315,7 @@ final class ProjectListHomeViewModel {
             newSessionDraftStore: newSessionDraftStore ?? NewSessionDraftStore(),
             worktrees: worktrees,
             projectLoadTiming: projectLoadTiming,
+            projectLoadClock: projectLoadClock,
             serverBaseURL: serverBaseURL,
             isConnected: { activeConnectionManager.connection != nil },
             currentProfile: { activeConnectionManager.currentProfile() },
