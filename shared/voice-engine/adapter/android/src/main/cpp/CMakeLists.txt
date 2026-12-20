@@ -140,6 +140,7 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
     if(openmp)
         # openmp_runtime.c sets the runtime up and stubs its one dlopen call.
         target_sources(transcribe_engine_${name} INTERFACE ${CMAKE_CURRENT_LIST_DIR}/openmp_runtime.c)
+        target_compile_options(transcribe_engine_${name} INTERFACE -fopenmp)
         target_link_options(transcribe_engine_${name} INTERFACE -fopenmp -static-openmp -Wl,--wrap=dlopen)
     endif()
 

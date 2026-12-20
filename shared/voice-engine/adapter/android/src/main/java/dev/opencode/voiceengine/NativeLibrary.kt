@@ -78,6 +78,7 @@ internal object NativeLibrary {
                         }.isSuccess
                 } ?: throw failure ?: UnsatisfiedLinkError("no libvoiceengine variant")
             loaded = variant
+            Log.i(TAG, "loaded ${variant.library}")
             variant
         }
     }

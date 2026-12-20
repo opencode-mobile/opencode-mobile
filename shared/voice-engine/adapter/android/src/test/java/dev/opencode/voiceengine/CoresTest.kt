@@ -34,6 +34,26 @@ class CoresTest {
     }
 
     @Test
+    fun aPixel9OffItsPrimeCorePicksTheOtherThree() {
+        // Its foreground cpuset: CPUs 0 to 6.
+        val cores = Cores(listOf(191, 191, 191, 191, 741, 741, 741, 1024), allowed = (0..6).toSet())
+        assertEquals(0x70L, cores.runMask)
+        assertEquals(3, cores.runCount)
+    }
+
+    @Test
+    fun noAllowedCoreFallsBackToAll() {
+        assertEquals(0xf0L, Cores(listOf(191, 191, 191, 191, 741, 741, 741, 1024), allowed = emptySet()).runMask)
+    }
+
+    @Test
+    fun readsTheKernelsCpuLists() {
+        assertEquals(setOf(0, 1, 2, 3, 6), Cores.cpuList(" 0-3,6\n"))
+        assertEquals(setOf(5), Cores.cpuList("5"))
+        assertEquals(null, Cores.cpuList("x"))
+    }
+
+    @Test
     fun aSingleCoreRunsOne() {
         assertEquals(1, Cores(listOf(1024)).runCount)
         assertEquals(1, Cores(emptyList()).runCount)

@@ -159,7 +159,7 @@ class VoiceEngine(
 
     // Phones mix fast and slow cores, and most of each step is split evenly across the engine's threads, so a step
     // takes as long as its slowest core. Runs use one thread per picked core ([Cores.runMask]) and stay on them.
-    internal val cores = Cores.read()
+    internal val cores: Cores get() = Cores.read()
     private var recorder: AudioRecord? = null
     private var reader: Thread? = null
     private var stream: SpeechStream? = null
@@ -514,23 +514,30 @@ class VoiceEngine(
     }
 }
 
-/** The phone's cores and which of them a run uses, from the kernel's per-core capacity (big.LITTLE aware). */
+/**
+ * The phone's cores and which of them a run uses, from the kernel's per-core capacity (big.LITTLE aware) and the cores
+ * the process may run on now ([allowed]: Android's cpuset for the app's state; null means all of them).
+ */
 internal class Cores(
     val capacities: List<Int>,
+    val allowed: Set<Int>? = null,
 ) {
     val count = capacities.size
 
     /**
-     * The cores a run uses: the strongest k of them, at most [MAX_THREADS], for the k with the most k × the capacity of
-     * the weakest of the k. Most of a step is split evenly over the threads, so it ends when the slowest core finishes
-     * its share. A Pixel 9 (1 + 3 big, 4 little) picks its 4 big cores; a Galaxy A15 (2 big, 6 little at a third of
-     * their speed) picks all 8, which measured faster than its 2 big ones.
+     * The cores a run uses: the strongest k of the allowed ones, at most [MAX_THREADS], for the k with the most k × the
+     * capacity of the weakest of the k. Most of a step is split evenly over the threads, so it ends when the slowest
+     * core finishes its share. A Pixel 9 (1 + 3 big, 4 little) picks its 4 big cores; a Galaxy A15 (2 big, 6 little at
+     * a third of their speed) picks all 8, which measured faster than its 2 big ones. Android keeps a process that is
+     * not on screen off some cores (a Pixel 9's foreground cpuset lacks its strongest core); asking for them anyway
+     * would put more threads than cores on the rest.
      */
     val runMask: Long
     val runCount: Int
 
     init {
-        val strongest = capacities.indices.sortedByDescending { capacities[it] }.take(MAX_THREADS)
+        val usable = capacities.indices.filter { allowed == null || it in allowed }.ifEmpty { capacities.indices.toList() }
+        val strongest = usable.sortedByDescending { capacities[it] }.take(MAX_THREADS)
         val k = (1..strongest.size).maxByOrNull { it.toLong() * capacities[strongest[it - 1]] } ?: 1
         runMask = strongest.take(k).fold(0L) { mask, i -> mask or (1L shl i) }
         runCount = k
@@ -540,14 +547,33 @@ internal class Cores(
         /** ggml's own default caps its threads here; more costs more in waking them than it gains. */
         const val MAX_THREADS = 8
 
+        /** Read when an engine opens: the cores allowed change as the app comes and goes from the screen. */
         fun read(): Cores {
             val n = Runtime.getRuntime().availableProcessors()
             val caps =
                 (0 until n).map { cpu ->
                     runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpu_capacity").readText().trim().toInt() }.getOrDefault(1024)
                 }
-            return Cores(caps)
+            val allowed =
+                runCatching {
+                    File("/proc/self/status").useLines { lines ->
+                        lines.firstOrNull { it.startsWith("Cpus_allowed_list:") }?.substringAfter(':')?.let(::cpuList)
+                    }
+                }.getOrNull()
+            return Cores(caps, allowed)
         }
+
+        /** "0-3,6" as {0, 1, 2, 3, 6}; null if it doesn't parse. */
+        fun cpuList(text: String): Set<Int>? =
+            runCatching {
+                text
+                    .trim()
+                    .split(',')
+                    .flatMap { part ->
+                        val ends = part.trim().split('-').map { it.trim().toInt() }
+                        (ends.first()..ends.last()).toList()
+                    }.toSet()
+            }.getOrNull()
     }
 }
 

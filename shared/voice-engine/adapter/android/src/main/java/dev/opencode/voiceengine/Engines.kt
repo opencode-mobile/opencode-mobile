@@ -95,7 +95,7 @@ internal fun openEngine(
 private class TranscribeEngine(
     store: ModelStore,
     private val model: SpeechModel,
-    threads: Int,
+    private val threads: Int,
     private val mask: Long,
     private val language: String?,
 ) : SpeechEngine {
@@ -114,6 +114,7 @@ private class TranscribeEngine(
         if (pcm.isEmpty()) return ""
         return withContext(EngineThread.dispatcher) {
             onCores(mask) {
+                Transcribe.pinWorkers(threads, mask)
                 val bytes = Transcribe.decode(handle, pcm, pcm.size, language) ?: error("${model.title} couldn't transcribe that.")
                 String(bytes, Charsets.UTF_8)
             }

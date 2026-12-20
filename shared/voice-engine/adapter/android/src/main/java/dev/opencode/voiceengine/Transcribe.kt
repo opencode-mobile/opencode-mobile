@@ -23,6 +23,15 @@ internal object Transcribe {
 
     external fun close(handle: Long)
 
+    /**
+     * Puts the engine's worker threads for a run of [threads] threads on [mask]'s CPUs (0: any), before each run. They
+     * outlive engines and keep the CPUs they started on otherwise.
+     */
+    external fun pinWorkers(
+        threads: Int,
+        mask: Long,
+    )
+
     /** UTF-8 text of [count] samples of 16 kHz mono speech; [language] picks Whisper's language (null: detect). */
     external fun decode(
         handle: Long,
