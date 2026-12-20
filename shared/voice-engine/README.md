@@ -7,7 +7,7 @@ device. Both platforms run NVIDIA's Parakeet TDT 0.6B v2, each on the fastest ru
 
 | Platform | Model | Runtime | Where it's set |
 |---|---|---|---|
-| iOS | Parakeet TDT 0.6B v2 | FluidAudio 0.15.5 (CoreML, Apple Neural Engine) | `adapter/ios/` (Swift package `VoiceEngineKit`) |
+| iOS | Parakeet TDT 0.6B v2 | FluidAudio 0.18.5, speech recognition only (CoreML, Apple Neural Engine) | `adapter/ios/` (Swift package `VoiceEngineKit`) |
 | Android | Parakeet TDT 0.6B v2, int8 ONNX export | sherpa-onnx (ONNX Runtime) with the XNNPACK provider, on the fast cores only | `SpeechModels.DICTATION_DEFAULT` and `EngineOptions` in `adapter/android/` |
 
 The Android choice was measured against Parakeet V2 on transcribe.cpp, the setup the
