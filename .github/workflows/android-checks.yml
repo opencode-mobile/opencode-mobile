@@ -132,27 +132,21 @@ jobs:
           -x :hexcode:testDebugUnitTest -x :voice-engine:testDebugUnitTest
 
   android-ktlint:
-    # Pre-existing style debt: report-only, never a required check. Runs after
-    # android-checks because the single self-hosted Android runner takes one job
-    # at a time; skipped whenever android-checks is (no relevant change, draft,
-    # fork) and in the merge queue.
-    needs: android-checks
-    if: ${{ !cancelled() && needs.android-checks.result != 'skipped' && github.event_name != 'merge_group' && github.event_name != 'push' }}
-    runs-on: [self-hosted, Linux, X64, android]
+    # Pre-existing style debt: report-only, never a required check. Runs on a
+    # GitHub-hosted runner, in parallel with android-checks, so it never holds
+    # the single self-hosted Android runner. Same gate as android-checks, minus
+    # the merge queue and pushes to main.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) && github.event_name != 'merge_group' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: android
 
     steps:
-      # Keep Gradle's build outputs between jobs: see the first Checkout in this file.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          clean: false
-      - name: Remove untracked files except Gradle build outputs
-        working-directory: .
-        run: git clean -ffdx -e build/ -e .gradle/ -e .kotlin/
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -162,9 +156,7 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
-          cache-disabled: true
+        # GitHub-hosted: the Actions cache restores ~/.gradle. Only main writes it.
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1
@@ -177,25 +169,19 @@ jobs:
 
   android-lint-main:
     # Not a required check. Pushes to main run only Android Lint, to catch a lint
-    # break from pull requests that each passed alone. Lint analysis is
-    # build-cacheable, so this is usually quick after the pull request ran it.
+    # break from pull requests that each passed alone. GitHub-hosted, so a merge
+    # never queues pull request checks behind it on the self-hosted runner.
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' && (github.repository == 'opencode-mobile/opencode-mobile' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository))) && github.event_name == 'push' }}
-    runs-on: [self-hosted, Linux, X64, android]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
         working-directory: android
 
     steps:
-      # Keep Gradle's build outputs between jobs: see the first Checkout in this file.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          clean: false
-      - name: Remove untracked files except Gradle build outputs
-        working-directory: .
-        run: git clean -ffdx -e build/ -e .gradle/ -e .kotlin/
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -205,9 +191,7 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          # The self-hosted runner keeps ~/.gradle; the Actions cache only adds a save.
-          cache-disabled: true
+        # GitHub-hosted: the Actions cache restores ~/.gradle. Only main writes it.
       - name: Install Android compile SDK 37.1
         working-directory: .
         run: ./scripts/ensure-android-platform.sh 37.1

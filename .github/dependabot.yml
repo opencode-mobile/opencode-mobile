@@ -12,6 +12,16 @@ updates:
       default-days: 7
       semver-major-days: 30
     groups:
+      # One pull request a week for every minor and patch update: each Android
+      # pull request costs about 11 minutes on the single self-hosted Android
+      # runner. A dependency joins the first group that matches, so majors fall
+      # through to the groups below or get their own pull request.
+      android-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
       # Kotlin, KSP, and the Compose compiler plugin must move together.
       kotlin-toolchain:
         patterns:
@@ -47,6 +57,15 @@ updates:
       default-days: 7
       semver-major-days: 30
     groups:
+      # One pull request a week for minor and patch updates (about 5 minutes on
+      # the single macOS runner each). Majors fall through to firebase below or
+      # get their own pull request.
+      ios-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
       firebase:
         patterns:
           - "*firebase*"
