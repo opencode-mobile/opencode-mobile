@@ -70,6 +70,7 @@ final class HomeProjectList {
     private let newSessionDraftStore: NewSessionDraftStore
     private let worktrees: HomeWorktrees
     private let projectLoadTiming: ProjectLoadTiming
+    private let projectLoadClock: ProjectLoadClock
     private let serverBaseURL: @MainActor () -> String
     private let isConnected: @MainActor () -> Bool
     private let currentProfile: @MainActor () -> ConnectionProfile?
@@ -132,6 +133,7 @@ final class HomeProjectList {
         newSessionDraftStore: NewSessionDraftStore,
         worktrees: HomeWorktrees,
         projectLoadTiming: ProjectLoadTiming,
+        projectLoadClock: ProjectLoadClock = .continuous,
         serverBaseURL: @escaping @MainActor () -> String,
         isConnected: @escaping @MainActor () -> Bool,
         currentProfile: @escaping @MainActor () -> ConnectionProfile?,
@@ -152,6 +154,7 @@ final class HomeProjectList {
         self.newSessionDraftStore = newSessionDraftStore
         self.worktrees = worktrees
         self.projectLoadTiming = projectLoadTiming
+        self.projectLoadClock = projectLoadClock
         self.serverBaseURL = serverBaseURL
         self.isConnected = isConnected
         self.currentProfile = currentProfile
@@ -850,7 +853,7 @@ final class HomeProjectList {
         let attempt = projectLoadAttempt
         var tracker = ProjectLoadTracker(attempt: attempt)
         if showImmediately {
-            tracker.shownAt = .now
+            tracker.shownAt = projectLoadClock.now()
             setProjectLoadState(worktree, .loading(isSlow: false))
         } else {
             setProjectLoadState(worktree, nil)
@@ -870,9 +873,10 @@ final class HomeProjectList {
         after delay: Duration,
         fire: @escaping @MainActor (HomeProjectList) -> Void
     ) -> Task<Void, Never> {
-        Task { @MainActor [weak self] in
+        let sleep = projectLoadClock.sleep
+        return Task { @MainActor [weak self] in
             if delay > .zero {
-                try? await Task.sleep(for: delay)
+                try? await sleep(delay)
             } else {
                 await Task.yield()
             }
@@ -883,7 +887,7 @@ final class HomeProjectList {
 
     private func exposeProjectLoad(_ worktree: String) {
         guard var tracker = projectLoads[worktree], tracker.isPending, tracker.shownAt == nil else { return }
-        tracker.shownAt = .now
+        tracker.shownAt = projectLoadClock.now()
         projectLoads[worktree] = tracker
         setProjectLoadState(worktree, .loading(isSlow: tracker.isSlow))
     }
@@ -911,7 +915,7 @@ final class HomeProjectList {
         guard var tracker = projectLoads[worktree], !tracker.completing else { return }
         tracker.timers.forEach { $0.cancel() }
         tracker.timers = []
-        let remaining = tracker.failed ? nil : tracker.shownAt.map { projectLoadTiming.minimumVisible - $0.duration(to: .now) }
+        let remaining = tracker.failed ? nil : tracker.shownAt.map { projectLoadTiming.minimumVisible - $0.duration(to: projectLoadClock.now()) }
         guard let remaining, remaining > .zero else {
             clearProjectLoad(worktree)
             return
