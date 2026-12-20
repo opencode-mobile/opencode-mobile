@@ -27,6 +27,15 @@ enum InteractivePopBeginPolicy {
     }
 }
 
+/// A content-area pan only counts as a back swipe when it moves mostly
+/// horizontally toward the trailing side. Edge swipes need no such check.
+enum ContentPopDirectionPolicy {
+    static func isBackSwipe(velocity: CGPoint, isRightToLeft: Bool) -> Bool {
+        let towardTrailing = isRightToLeft ? -velocity.x : velocity.x
+        return towardTrailing > 0 && towardTrailing > abs(velocity.y)
+    }
+}
+
 /// Restores UIKit's native interactive-pop gesture while SwiftUI hides the
 /// system navigation bar in favor of `OpenCodeTopBar`.
 ///
@@ -175,8 +184,12 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
     /// Behind `FeatureFlag.wideBackSwipe` while we try how it feels.
     private func installContentRecognizer() {
         guard #available(iOS 26.0, *) else { return }
+        guard FeatureFlags.shared.isEnabled(.wideBackSwipe) else {
+            // Flag turned off while installed: hand the recognizer back to UIKit.
+            restoreContentRecognizer()
+            return
+        }
         guard
-            FeatureFlags.shared.isEnabled(.wideBackSwipe),
             let navigationController,
             let recognizer = navigationController.interactiveContentPopGestureRecognizer,
             recognizer.delegate !== contentDelegate
@@ -188,7 +201,17 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
         ) { [weak self] recognizer, touch in
             self?.contentPopShouldReceive(recognizer, touch: touch) ?? false
         } shouldBegin: { [weak self] recognizer in
-            self?.gestureRecognizerShouldBegin(recognizer) ?? false
+            // Check direction first: the begin policy may close an overlay.
+            guard
+                let self,
+                let pan = recognizer as? UIPanGestureRecognizer,
+                let view = self.navigationController?.view,
+                ContentPopDirectionPolicy.isBackSwipe(
+                    velocity: pan.velocity(in: view),
+                    isRightToLeft: view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                )
+            else { return false }
+            return self.gestureRecognizerShouldBegin(recognizer)
         }
         contentDelegate = delegate
         recognizer.delegate = delegate
