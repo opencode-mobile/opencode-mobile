@@ -9,7 +9,7 @@ Parts of this module are copied from the Android app of [Hex](https://github.com
 | `src/main/cpp/check-imports.cmake` | `main/cpp/check-imports.cmake` | none |
 | `src/main/cpp/ggml-no-debugger.patch` | `main/cpp/ggml-no-debugger.patch` | none |
 | `src/main/cpp/.gitattributes` | `main/cpp/.gitattributes` | none |
-| `src/main/cpp/CMakeLists.txt` | `main/cpp/CMakeLists.txt` | the transcribe.cpp half only (no whisper.cpp), the library `libvoiceengine` with our JNI files, our families patch instead of `transcribe-parakeet-only.patch`, symbols stripped at link time; one source download built once per CPU variant (`libvoiceengine`, `libvoiceengine_dotprod`) with our ggml and Parakeet patches, the `libvoiceengine_cpu` feature check, and targets for `lab/bench` |
+| `src/main/cpp/CMakeLists.txt` | `main/cpp/CMakeLists.txt` | the transcribe.cpp half only (no whisper.cpp), the library `libvoiceengine` with our JNI files, our families patch instead of `transcribe-parakeet-only.patch`, symbols stripped at link time; one source download built once per CPU variant (`libvoiceengine`, `libvoiceengine_dotprod`) with our ggml and Parakeet patches and ggml threaded through the NDK's OpenMP runtime, the `libvoiceengine_cpu` feature check, and targets for `lab/bench` |
 | `src/main/java/dev/opencode/voiceengine/hex/ModelStore.kt` | `main/java/ly/anoma/hex/speech/ModelStore.kt` | package; a public constructor instead of Hex's two fixed models; the folder as a parameter (Hex: `noBackupFilesDir`); `anyHost` for custom models; `downloadNow`, a blocking download with a byte callback; `partIn` internal; a neutral User-Agent. The comment above the class lists them, and the new code is marked `opencode` |
 | `src/main/java/dev/opencode/voiceengine/hex/Parakeet.kt` | `main/java/ly/anoma/hex/speech/Parakeet.kt` | package; loads `libvoiceengine` through our `NativeLibrary` (the variant for the CPU) |
 | `src/test/java/dev/opencode/voiceengine/hex/ModelStoreTest.kt` | `test/java/ly/anoma/hex/speech/ModelStoreTest.kt` | package; builds the store Hex's `ModelStore.english` was |
@@ -19,7 +19,8 @@ Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (decoding with a 
 Parakeet only), `src/main/cpp/cpu_features_jni.c` and `NativeLibrary.kt` (which CPU variant to load),
 `src/main/cpp/parakeet-f16-pointwise.patch` (F16 pointwise conv weights on CPUs with F16 arithmetic),
 `src/main/cpp/parakeet-decoder-weights.patch` (F16 decoder weights there too),
-`src/main/cpp/ggml-sgemm-q0-chunks.patch` (tinyBLAS's Q8_0 tiles shared out as threads finish) and
+`src/main/cpp/ggml-sgemm-q0-chunks.patch` (tinyBLAS's Q8_0 tiles shared out as threads finish),
+`src/main/cpp/openmp_runtime.c` (the OpenMP runtime's settings and its `dlopen` stub) and
 `src/main/cpp/ggml-keep-tinyblas.patch` (tinyBLAS in an i8mm build, for the benchmark).
 
 Not copied: Hex's whisper.cpp library (`hexspeech.cpp` and its patches), since transcribe.cpp runs Whisper too, and

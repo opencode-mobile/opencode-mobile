@@ -22,7 +22,9 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
   - **Parakeet** for English: TDT 0.6B v2 (the default) and TDT-CTC 110M (the light option);
   - **Whisper** for other languages (`EngineOptions.language`, or detected);
   - **Silero VAD** for the pause detector that cuts a locked take into parts (`PauseDetector`).
-- ggml runs on the CPU with its NEON kernels. There is no GPU, NPU or XNNPACK path.
+- ggml runs on the CPU with its NEON kernels, its threads through the NDK's OpenMP runtime (linked in) instead of
+  ggml's own pool, whose waiting threads give up their cores on phones with cores of different speeds. There is no
+  GPU, NPU or XNNPACK path.
 - It's built twice, and `NativeLibrary.kt` loads the faster one the CPU can run (the kernel's `AT_HWCAP` bits, read by
   the tiny `libvoiceengine_cpu.so`):
   - `libvoiceengine.so` for any arm64 CPU (ARMv8.0);
@@ -37,8 +39,10 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
   (`adapter/android/HEX_NOTICE.md` lists what was copied and changed).
 - Only `arm64-v8a` is built. On other ABIs `NativeSpeech.isSupported` is false and the engine reports speech as not
   supported instead of crashing.
-- About 2.4 MB stripped for each build, 4.8 MB together. The libraries export only JNI entry points, and the build
-  fails if they import calls that start or trace processes or load other libraries (`check-imports.cmake`, from Hex).
+- About 2.8 MB stripped for each build, 5.6 MB together (0.4 MB of each is OpenMP). The libraries export only JNI
+  entry points, and the build fails if they import calls that start or trace processes or load other libraries
+  (`check-imports.cmake`, from Hex); OpenMP's one `dlopen` call, its profiler-tool loader, goes to a stub that loads
+  nothing (`openmp_runtime.c`).
 - The model file is memory-mapped, so most of its memory is clean file pages the system can drop. A process's RSS
   counts them, so it shows about the file's size more than the engine's own memory.
 

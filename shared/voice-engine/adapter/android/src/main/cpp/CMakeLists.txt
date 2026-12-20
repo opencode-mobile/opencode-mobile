@@ -25,9 +25,10 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 add_compile_options(-fvisibility=hidden -ffunction-sections -fdata-sections)
 find_program(PATCH_EXECUTABLE patch REQUIRED)
 
-# The variants the app ships, as name=-march value[=items, comma separated: defines, or compiler flags starting with
-# "-"]. The first is the baseline every arm64 phone runs; NativeLibrary.kt has the CPU features each other one needs,
-# under the same names. A library is libvoiceengine.so for the baseline and libvoiceengine_<name>.so for the others.
+# The variants the app ships, as name=-march value[=items, comma separated: defines, compiler flags starting with "-",
+# or CMake settings for transcribe.cpp's build starting with "+"]. The first is the baseline every arm64 phone runs;
+# NativeLibrary.kt has the CPU features each other one needs, under the same names. A library is libvoiceengine.so for
+# the baseline and libvoiceengine_<name>.so for the others.
 #   armv8:   any arm64 CPU.
 #   dotprod: SDOT and half-precision arithmetic (Cortex-A55, A75 and later; most phones from 2018 on). ggml's Q8_0
 #            kernels, its own and tinyBLAS's (llamafile_sgemm), use SDOT. With half-precision arithmetic, Parakeet's
@@ -83,11 +84,27 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
     set(march ${CMAKE_MATCH_2})
     set(defines "${CMAKE_MATCH_4}")
     set(flags "${TRANSCRIBE_FLAGS}")
+    set(cmake_args "")
+
+    # ggml threads through OpenMP (the NDK's runtime, linked in) rather than its own pool, whose barrier waiters give
+    # up their core (sched_yield) when a slower core keeps them waiting: about 40% less wait for Parakeet 110M on a
+    # Pixel 9 (1 + 3 big cores of different speeds), the same on a Galaxy A15, and less CPU time on both. transcribe.cpp defaults it off for
+    # libraries a process may unload and for clashes with another OpenMP runtime; neither applies here (an Android app
+    # never unloads it, and the runtime's symbols stay hidden). "+GGML_OPENMP=OFF" in a variant (lab/bench) measures
+    # ggml's own pool.
+    set(openmp ON)
+    if(defines MATCHES "(^|,)\\+GGML_OPENMP=OFF(,|$)")
+        set(openmp OFF)
+    endif()
     if(defines)
+        # Defines, or compiler flags where an item starts with "-", or CMake settings for transcribe.cpp's build where
+        # it starts with "+" (+GGML_OPENMP=OFF).
         string(REPLACE "," ";" defines "${defines}")
         foreach(define IN LISTS defines)
             if(define MATCHES "^-")
                 string(APPEND flags " ${define}")
+            elseif(define MATCHES "^\\+(.*)")
+                list(APPEND cmake_args "-D${CMAKE_MATCH_1}")
             else()
                 string(APPEND flags " -D${define}")
             endif()
@@ -104,9 +121,9 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
             -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM} -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON
             "-DCMAKE_C_FLAGS=${flags}" "-DCMAKE_CXX_FLAGS=${flags} -fvisibility-inlines-hidden"
             -DTRANSCRIBE_BUILD_TESTS=OFF -DTRANSCRIBE_BUILD_EXAMPLES=OFF -DTRANSCRIBE_BUILD_TOOLS=OFF
-            -DTRANSCRIBE_METAL=OFF -DTRANSCRIBE_VULKAN=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DTRANSCRIBE_USE_OPENMP=OFF
+            -DTRANSCRIBE_METAL=OFF -DTRANSCRIBE_VULKAN=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
             -DTRANSCRIBE_BUILD_SHARED=OFF -DTRANSCRIBE_GGML_BACKEND_DL=OFF -DTRANSCRIBE_INSTALL=OFF -DGGML_NATIVE=OFF
-            -DGGML_OPENMP=OFF -DGGML_CPU_ARM_ARCH=${march}
+            -DGGML_OPENMP=${openmp} -DGGML_CPU_ARM_ARCH=${march} ${cmake_args}
         INSTALL_COMMAND ""
         BUILD_BYPRODUCTS <BINARY_DIR>/src/libtranscribe.a <BINARY_DIR>/ggml/src/libggml.a
             <BINARY_DIR>/ggml/src/libggml-cpu.a <BINARY_DIR>/ggml/src/libggml-base.a)
@@ -120,6 +137,11 @@ foreach(variant IN LISTS VOICEENGINE_VARIANTS VOICEENGINE_EXTRA_VARIANTS)
     target_link_libraries(transcribe_engine_${name} INTERFACE -Wl,--start-group ${BINARY_DIR}/src/libtranscribe.a
         ${BINARY_DIR}/ggml/src/libggml.a ${BINARY_DIR}/ggml/src/libggml-cpu.a ${BINARY_DIR}/ggml/src/libggml-base.a
         -Wl,--end-group)
+    if(openmp)
+        # openmp_runtime.c sets the runtime up and stubs its one dlopen call.
+        target_sources(transcribe_engine_${name} INTERFACE ${CMAKE_CURRENT_LIST_DIR}/openmp_runtime.c)
+        target_link_options(transcribe_engine_${name} INTERFACE -fopenmp -static-openmp -Wl,--wrap=dlopen)
+    endif()
 
     if(NOT variant IN_LIST VOICEENGINE_VARIANTS)
         continue()
