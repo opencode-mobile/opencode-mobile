@@ -2,12 +2,26 @@ package dev.opencode.voiceengine
 
 /**
  * The voice engine's own entry points into libvoiceengine.so (src/main/cpp/voiceengine_jni.cpp), next to Hex's
- * [dev.opencode.voiceengine.hex.Parakeet], whose `load` opens a session for any family the library keeps.
+ * [dev.opencode.voiceengine.hex.Parakeet].
  */
 internal object Transcribe {
     init {
         NativeLibrary.require()
     }
+
+    /**
+     * A session on the model at [path] (any family the library keeps) running [threads] threads (1 to 8), or 0 when it
+     * didn't load ([openOutOfMemory] says whether memory was why).
+     */
+    external fun open(
+        path: String,
+        threads: Int,
+    ): Long
+
+    /** Whether the last [open] that failed ran out of memory. */
+    external fun openOutOfMemory(): Boolean
+
+    external fun close(handle: Long)
 
     /** UTF-8 text of [count] samples of 16 kHz mono speech; [language] picks Whisper's language (null: detect). */
     external fun decode(

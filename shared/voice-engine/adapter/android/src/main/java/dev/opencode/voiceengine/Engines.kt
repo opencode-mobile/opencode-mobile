@@ -23,7 +23,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 /**
- * How an engine runs: on the fast cores only (the default) or all of them, and for Whisper which language it hears.
+ * How an engine runs: on the cores [Cores.runMask] picks (the default) or all of them, and for Whisper which language
+ * it hears.
  */
 data class EngineOptions(
     val allCores: Boolean = false,
@@ -37,7 +38,7 @@ data class EngineOptions(
 ) {
     fun label(model: SpeechModel): String =
         buildList {
-            add(if (allCores) "all cores" else "fast cores")
+            add(if (allCores) "all cores" else "picked cores")
             if (model.family == SpeechModels.WHISPER) add(language ?: "auto")
         }.joinToString(" · ")
 }
@@ -72,8 +73,8 @@ internal fun openEngine(
     options: EngineOptions,
     cores: Cores,
 ): SpeechEngine {
-    val threads = if (options.allCores) cores.count else cores.fastCount
-    val mask = if (options.allCores) 0L else cores.fastMask
+    val threads = if (options.allCores) cores.count.coerceAtMost(Cores.MAX_THREADS) else cores.runCount
+    val mask = if (options.allCores) 0L else cores.runMask
     return when (model.engine) {
         SpeechModels.TRANSCRIBE_CPP -> {
             NativeSpeech.require()
@@ -87,9 +88,9 @@ internal fun openEngine(
 }
 
 /**
- * transcribe.cpp (ggml, CPU): Parakeet or Whisper from one GGUF file. The session is opened through Hex's JNI bridge
- * ([Parakeet.load], which takes any family) and decoded through ours ([Transcribe.decode]). ggml starts its worker
- * threads from the thread that decodes, so decoding on the fast cores keeps the workers there too.
+ * transcribe.cpp (ggml, CPU): Parakeet or Whisper from one GGUF file, through our JNI bridge ([Transcribe.open], which
+ * takes up to [Cores.MAX_THREADS] threads where Hex's [Parakeet.load] stops at 4). ggml starts its worker threads from
+ * the thread that decodes, so decoding on the picked cores keeps the workers there too.
  */
 private class TranscribeEngine(
     store: ModelStore,
@@ -102,9 +103,9 @@ private class TranscribeEngine(
 
     init {
         val path = store.file(model, model.files.single().name).path
-        handle = onCores(mask) { Parakeet.load(path, threads) }
+        handle = onCores(mask) { Transcribe.open(path, threads) }
         if (handle == 0L) {
-            if (Parakeet.outOfMemory()) throw IllegalStateException("The phone ran out of memory loading ${model.title}.")
+            if (Transcribe.openOutOfMemory()) throw IllegalStateException("The phone ran out of memory loading ${model.title}.")
             error("${model.title} didn't load.")
         }
     }
@@ -119,7 +120,7 @@ private class TranscribeEngine(
         }
     }
 
-    override fun close() = Parakeet.free(handle)
+    override fun close() = Transcribe.close(handle)
 }
 
 /**

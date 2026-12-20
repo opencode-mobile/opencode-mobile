@@ -14,7 +14,7 @@ Parts of this module are copied from the Android app of [Hex](https://github.com
 | `src/main/java/dev/opencode/voiceengine/hex/Parakeet.kt` | `main/java/ly/anoma/hex/speech/Parakeet.kt` | package; loads `libvoiceengine` through our `NativeLibrary` (the variant for the CPU) |
 | `src/test/java/dev/opencode/voiceengine/hex/ModelStoreTest.kt` | `test/java/ly/anoma/hex/speech/ModelStoreTest.kt` | package; builds the store Hex's `ModelStore.english` was |
 
-Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (decoding with a language, Silero VAD),
+Our own files next to them: `src/main/cpp/voiceengine_jni.cpp` (sessions with up to 8 threads, decoding with a language, Silero VAD),
 `src/main/cpp/transcribe-families.patch` (keeps Parakeet, Whisper and Silero VAD in transcribe.cpp, where Hex keeps
 Parakeet only), `src/main/cpp/cpu_features_jni.c` and `NativeLibrary.kt` (which CPU variant to load),
 `src/main/cpp/parakeet-f16-pointwise.patch` (F16 pointwise conv weights on CPUs with F16 arithmetic),

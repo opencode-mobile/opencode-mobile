@@ -157,8 +157,8 @@ class VoiceEngine(
     private var engine: SpeechEngine? = null
     private val lock = Mutex()
 
-    // Phones mix fast and slow cores, and the engines split each step evenly across their threads, so one thread on
-    // a little core holds everything up. Runs use one thread per fast core and stay on those cores.
+    // Phones mix fast and slow cores, and most of each step is split evenly across the engine's threads, so a step
+    // takes as long as its slowest core. Runs use one thread per picked core ([Cores.runMask]) and stay on them.
     internal val cores = Cores.read()
     private var recorder: AudioRecord? = null
     private var reader: Thread? = null
@@ -171,7 +171,7 @@ class VoiceEngine(
 
     val isRecording: Boolean get() = recorder != null
 
-    /** "8 cores, 4 fast" and the chip, for showing next to results. */
+    /** "8 cores, runs on 4" and the chip, for showing next to results. */
     val deviceDetail: String
         get() =
             listOfNotNull(
@@ -182,7 +182,7 @@ class VoiceEngine(
                 } else {
                     null
                 },
-                "${cores.count} cores, ${cores.fastCount} fast",
+                "${cores.count} cores, runs on ${cores.runCount}",
                 NativeLibrary.loaded?.let { "${it.name} kernels" },
             ).joinToString(" · ")
 
@@ -514,21 +514,32 @@ class VoiceEngine(
     }
 }
 
-/** The phone's cores and which of them are fast, from the kernel's per-core capacity (big.LITTLE aware). */
+/** The phone's cores and which of them a run uses, from the kernel's per-core capacity (big.LITTLE aware). */
 internal class Cores(
     val capacities: List<Int>,
 ) {
     val count = capacities.size
-    private val top = capacities.maxOrNull() ?: 0
 
-    /** Cores with at least half the capacity of the strongest one. */
-    val fastMask = capacities.foldIndexed(0L) { i, mask, c -> if (top > 0 && c * 2 >= top) mask or (1L shl i) else mask }
-    val fastCount =
-        java.lang.Long
-            .bitCount(fastMask)
-            .coerceAtLeast(1)
+    /**
+     * The cores a run uses: the strongest k of them, at most [MAX_THREADS], for the k with the most k × the capacity of
+     * the weakest of the k. Most of a step is split evenly over the threads, so it ends when the slowest core finishes
+     * its share. A Pixel 9 (1 + 3 big, 4 little) picks its 4 big cores; a Galaxy A15 (2 big, 6 little at a third of
+     * their speed) picks all 8, which measured faster than its 2 big ones.
+     */
+    val runMask: Long
+    val runCount: Int
+
+    init {
+        val strongest = capacities.indices.sortedByDescending { capacities[it] }.take(MAX_THREADS)
+        val k = (1..strongest.size).maxByOrNull { it.toLong() * capacities[strongest[it - 1]] } ?: 1
+        runMask = strongest.take(k).fold(0L) { mask, i -> mask or (1L shl i) }
+        runCount = k
+    }
 
     companion object {
+        /** ggml's own default caps its threads here; more costs more in waking them than it gains. */
+        const val MAX_THREADS = 8
+
         fun read(): Cores {
             val n = Runtime.getRuntime().availableProcessors()
             val caps =

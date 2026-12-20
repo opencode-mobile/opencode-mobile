@@ -1,9 +1,10 @@
-// The voice engine's own JNI entry points next to Hex's hexenglish.cpp: turning a take into text with any family the
-// library keeps (Parakeet or Whisper, with an optional language for Whisper), and Silero VAD fed as a take records.
-// Sessions are opened with hexenglish.cpp's Parakeet.load, which works for every family transcribe.cpp knows.
+// The voice engine's own JNI entry points next to Hex's hexenglish.cpp: opening a session on any family the library
+// keeps (Parakeet or Whisper) and turning a take into text with it (with an optional language for Whisper), and Silero
+// VAD fed as a take records.
 #include <jni.h>
 
 #include <algorithm>
+#include <atomic>
 #include <new>
 #include <string>
 #include <vector>
@@ -27,7 +28,55 @@ struct Vad {
     transcribe_vad_session *session = nullptr;
 };
 
+// How the last open failed, for Transcribe.openOutOfMemory.
+std::atomic<int> open_failure{TRANSCRIBE_OK};
+
 }  // namespace
+
+// As hexenglish.cpp's Parakeet.load, but with up to 8 threads instead of 4: on a phone with 2 big and 6 little cores
+// all 8 are faster than the 2 big ones (Cores in VoiceEngine.kt picks them).
+extern "C" JNIEXPORT jlong JNICALL
+Java_dev_opencode_voiceengine_Transcribe_open(JNIEnv *env, jobject, jstring file, jint threads) {
+    try {
+        quiet_logs();
+        const char *chars = env->GetStringUTFChars(file, nullptr);
+        if (!chars) {
+            open_failure.store(TRANSCRIBE_ERR_OOM);
+            return 0;
+        }
+        const std::string path(chars);
+        env->ReleaseStringUTFChars(file, chars);
+        transcribe_model_load_params load;
+        transcribe_model_load_params_init(&load);
+        load.backend = TRANSCRIBE_BACKEND_CPU;
+        transcribe_session_params options;
+        transcribe_session_params_init(&options);
+        options.n_threads = std::clamp<int>(threads, 1, 8);
+        transcribe_session *session = nullptr;
+        const transcribe_status status = transcribe_open(path.c_str(), &load, &options, &session);
+        open_failure.store(status);
+        return status == TRANSCRIBE_OK ? reinterpret_cast<jlong>(session) : 0;
+    } catch (const std::bad_alloc &) {
+        open_failure.store(TRANSCRIBE_ERR_OOM);
+        return 0;
+    } catch (...) {
+        open_failure.store(-1);
+        return 0;
+    }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_dev_opencode_voiceengine_Transcribe_openOutOfMemory(JNIEnv *, jobject) {
+    return open_failure.load() == TRANSCRIBE_ERR_OOM;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_opencode_voiceengine_Transcribe_close(JNIEnv *, jobject, jlong handle) {
+    try {
+        transcribe_close(reinterpret_cast<transcribe_session *>(handle));
+    } catch (...) {
+    }
+}
 
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_dev_opencode_voiceengine_Transcribe_decode(JNIEnv *env, jobject, jlong handle, jfloatArray samples, jint count,
