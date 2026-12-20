@@ -131,6 +131,7 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
     private weak var previousDelegate: (any UIGestureRecognizerDelegate)?
     private var previousIsEnabled: Bool?
     private let owners = NSHashTable<InteractivePopGestureReaderView>.weakObjects()
+    private var contentDelegate: ContentPopGestureDelegate?
 
     init(navigationController: UINavigationController) {
         self.navigationController = navigationController
@@ -155,6 +156,7 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
 
     private func installRecognizer() {
         guard !owners.allObjects.isEmpty else { return }
+        installContentRecognizer()
 
         guard
             let recognizer = navigationController?.interactivePopGestureRecognizer,
@@ -169,10 +171,61 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
         recognizer.isEnabled = true
     }
 
+    /// iOS 26+ content-area pop, limited to the leading half of the screen.
+    /// Behind `FeatureFlag.wideBackSwipe` while we try how it feels.
+    private func installContentRecognizer() {
+        guard #available(iOS 26.0, *) else { return }
+        guard
+            FeatureFlags.shared.isEnabled(.wideBackSwipe),
+            let navigationController,
+            let recognizer = navigationController.interactiveContentPopGestureRecognizer,
+            recognizer.delegate !== contentDelegate
+        else { return }
+
+        let delegate = ContentPopGestureDelegate(
+            previous: recognizer.delegate,
+            previousIsEnabled: recognizer.isEnabled
+        ) { [weak self] recognizer, touch in
+            self?.contentPopShouldReceive(recognizer, touch: touch) ?? false
+        } shouldBegin: { [weak self] recognizer in
+            self?.gestureRecognizerShouldBegin(recognizer) ?? false
+        }
+        contentDelegate = delegate
+        recognizer.delegate = delegate
+        recognizer.isEnabled = true
+    }
+
+    private func contentPopShouldReceive(_ recognizer: UIGestureRecognizer, touch: UITouch) -> Bool {
+        guard
+            FeatureFlags.shared.isEnabled(.wideBackSwipe),
+            let view = navigationController?.view
+        else { return false }
+        let x = touch.location(in: view).x
+        let half = view.bounds.width * Self.wideBackSwipeFraction
+        return view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            ? x > view.bounds.width - half
+            : x < half
+    }
+
+    private static let wideBackSwipeFraction: CGFloat = 0.5
+
     func unregister(_ owner: InteractivePopGestureReaderView) {
         owners.remove(owner)
         guard owners.allObjects.isEmpty else { return }
         restoreRecognizer()
+        restoreContentRecognizer()
+    }
+
+    private func restoreContentRecognizer() {
+        guard #available(iOS 26.0, *) else { return }
+        guard
+            let contentDelegate,
+            let recognizer = navigationController?.interactiveContentPopGestureRecognizer,
+            recognizer.delegate === contentDelegate
+        else { return }
+        recognizer.delegate = contentDelegate.previous
+        recognizer.isEnabled = contentDelegate.previousIsEnabled
+        self.contentDelegate = nil
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -219,6 +272,58 @@ private final class InteractivePopGestureCoordinator: NSObject, UIGestureRecogni
         }
         previousDelegate = nil
         previousIsEnabled = nil
+    }
+}
+
+/// Delegate for the content-area pop recognizer. Our own checks decide where
+/// the swipe may start and whether it may begin; conflict handling with
+/// scroll views and other recognizers stays with UIKit's original delegate.
+private final class ContentPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
+    weak var previous: (any UIGestureRecognizerDelegate)?
+    let previousIsEnabled: Bool
+    private let shouldReceive: (UIGestureRecognizer, UITouch) -> Bool
+    private let shouldBegin: (UIGestureRecognizer) -> Bool
+
+    init(
+        previous: (any UIGestureRecognizerDelegate)?,
+        previousIsEnabled: Bool,
+        shouldReceive: @escaping (UIGestureRecognizer, UITouch) -> Bool,
+        shouldBegin: @escaping (UIGestureRecognizer) -> Bool
+    ) {
+        self.previous = previous
+        self.previousIsEnabled = previousIsEnabled
+        self.shouldReceive = shouldReceive
+        self.shouldBegin = shouldBegin
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard shouldReceive(gestureRecognizer, touch) else { return false }
+        return previous?.gestureRecognizer?(gestureRecognizer, shouldReceive: touch) ?? true
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        shouldBegin(gestureRecognizer)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        previous?.gestureRecognizer?(gestureRecognizer, shouldRecognizeSimultaneouslyWith: other) ?? false
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRequireFailureOf other: UIGestureRecognizer
+    ) -> Bool {
+        previous?.gestureRecognizer?(gestureRecognizer, shouldRequireFailureOf: other) ?? false
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool {
+        previous?.gestureRecognizer?(gestureRecognizer, shouldBeRequiredToFailBy: other) ?? false
     }
 }
 

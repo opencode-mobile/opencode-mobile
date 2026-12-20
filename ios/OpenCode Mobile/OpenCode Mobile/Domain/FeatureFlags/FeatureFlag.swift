@@ -5,6 +5,8 @@ import Foundation
 /// platforms. Feature code reads flags through `FeatureFlags`, never Firebase.
 enum FeatureFlag: String, CaseIterable, Sendable {
     case sessionComposerDocked = "session_composer_docked"
+    /// iOS only: Android back is the system gesture.
+    case wideBackSwipe = "wide_back_swipe"
 
     var key: String { rawValue }
 
@@ -14,18 +16,21 @@ enum FeatureFlag: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .sessionComposerDocked: "Docked composer"
+        case .wideBackSwipe: "Wide back swipe"
         }
     }
 
     var flagDescription: String {
         switch self {
         case .sessionComposerDocked: "Session Composer becomes a full-width bar attached to the bottom edge"
+        case .wideBackSwipe: "Swipe back from anywhere in the leading half of the screen (iOS 26+)"
         }
     }
 
     var defaultValue: Bool {
         switch self {
         case .sessionComposerDocked: false
+        case .wideBackSwipe: false
         }
     }
 }
