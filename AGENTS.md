@@ -173,8 +173,6 @@ The macOS machine is also the CI runner, so devices are borrowed, never kept:
 run simulator and emulator work through `scripts/with-device.sh ios|android --
 <command>`, which shares one agent device per platform, takes turns with other
 agents, runs at background priority, and shuts the device down afterwards.
-`scripts/mac-hygiene.sh` bounds the disk caches (CI runs it when space runs
-low and weekly).
 
 Measured device geometry for unusual form factors (iPhone Duo poses, safe
 areas, status column, fold, system bars, simulator pose control) lives in
