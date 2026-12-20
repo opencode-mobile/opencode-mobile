@@ -362,15 +362,24 @@ class VoiceEngine(
         options: EngineOptions,
         block: suspend (SpeechEngine, Double) -> T,
     ): T {
-        unload()
         try {
-            var opened: SpeechEngine? = null
-            val loadMs = withContext(Dispatchers.IO) { SpeechLab.timed { opened = openEngine(appContext, store, model, options, cores) } }
-            val e = opened!!
-            try {
-                return block(e, loadMs)
-            } finally {
-                e.close()
+            // Held throughout, so a prepare() meanwhile (the app getting dictation ready) waits instead of loading
+            // dictation's model next to this one.
+            return lock.withLock {
+                engine?.close()
+                engine = null
+                state.value = ModelState.NotLoaded
+                var opened: SpeechEngine? = null
+                val loadMs =
+                    withContext(Dispatchers.IO) {
+                        SpeechLab.timed { opened = openEngine(appContext, store, model, options, cores) }
+                    }
+                val e = opened!!
+                try {
+                    block(e, loadMs)
+                } finally {
+                    e.close()
+                }
             }
         } finally {
             prepare()
