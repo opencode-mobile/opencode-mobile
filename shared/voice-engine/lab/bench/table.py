@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Scores a run.sh results folder: one Markdown table per model and clip set, one row per configuration, with the
 lab's word rules (../score.py). Wait is the decode's wall time scaled to 10 s of speech. For each pass over the clips
-it takes the median over the clips; the table gives the best and the median of those passes, the passes' thermal
-status, and the mel, encoder and decoder split of the best pass. Word errors are the first pass's ("passes differ"
-if another pass wrote different text). "Differs from <first>" compares each configuration's text with the first
-configuration's, which should be (nearly) zero.
+it takes the median over the clips; the table gives the best and the median of those passes, the thermal status and
+1-minute load average before each pass (a load above the threads used means other work competed), and the mel,
+encoder and decoder split of the best pass. Word errors are the first pass's ("passes differ" if another pass wrote
+different text). "Differs from <first>" compares each configuration's text with the first configuration's, which
+should be (nearly) zero.
 
   python3 table.py <results folder>
 """
@@ -52,7 +53,7 @@ def main(folder):
             clips[cid] = (float(seconds), reference)
         print(f"\n### {model} · {cset} clips ({len(clips)}, {sum(s for s, _ in clips.values()):.0f} s)\n")
         print(f"| Configuration | Passes | Word errors | Wait per 10 s, best | Median pass | p90, best pass | "
-              f"Mel · encoder · decoder | Load | Peak RSS | PSS | Thermal per pass | Differs from {configs[0]} |")
+              f"Mel · encoder · decoder | Load | Peak RSS | PSS | Thermal (load) per pass | Differs from {configs[0]} |")
         print("|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|---:|")
         base = None
         for config in configs:
@@ -63,7 +64,8 @@ def main(folder):
             for n in sorted(passes):
                 meta, rows = read_tsv(passes[n])
                 thermal = re.search(r"ThermalStatus:(\d+)", meta.get("thermal", ""))
-                results.append((n, meta, rows, thermal[1] if thermal else "?"))
+                load = re.search(r"load:([\d.]+)", meta.get("thermal", ""))
+                results.append((n, meta, rows, (thermal[1] if thermal else "?") + (f" ({load[1]})" if load else "")))
             if any("skipped" in meta.get("variant", "") for _, meta, _, _ in results):
                 print(f"| {config} | skipped: the CPU lacks its features |||||||||||")
                 continue
@@ -97,7 +99,7 @@ def main(folder):
                   f"{best[0]:.2f} s | {statistics.median(p[0] for p in per_pass):.2f} s | {p90:.2f} s | "
                   f"{100 * mel / split:.0f}% · {100 * enc / split:.0f}% · {100 * dec / split:.0f}% | "
                   f"{load / 1000:.2f} s | {mb('peak_rss_kb')} | {mb('pss_kb')} | "
-                  f"{','.join(t for _, _, _, t in results)} | {differs} |")
+                  f"{', '.join(t for _, _, _, t in results)} | {differs} |")
 
 
 if __name__ == "__main__":

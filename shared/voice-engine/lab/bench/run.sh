@@ -10,7 +10,8 @@
 # technical clips: about 2 minutes on a phone.
 #
 # A phone heats as it runs and slows down, so the configurations take turns: pass 1 of each, then pass 2 of each,
-# and so on (A B A B ...). The table gives each one's best and median pass, and the thermal status of each pass.
+# and so on (A B A B ...). The table gives each one's best and median pass, and the thermal status and load average
+# before each pass.
 # Variants the device's CPU can't run are listed as skipped.
 #
 # Settings, all optional:
@@ -30,6 +31,8 @@
 #   VE_BENCH_ARGS      more bench arguments for every run, such as --no-mmap or "--warmup 0"
 #   VE_BENCH_OUT       work folder on this computer (default: $TMPDIR/voice-engine-bench)
 #   VE_BENCH_MODELS    folder of cached models (default: $VE_BENCH_OUT/models)
+#   VE_BENCH_MODELS_JSON  model list to take the ids from, in models.json's format (default: the app's models.json),
+#                      to measure models the app doesn't offer
 #   ANDROID_HOME       Android SDK (default: ~/Library/Android/sdk); the NDK and CMake versions are the module's
 set -euo pipefail
 
@@ -72,7 +75,7 @@ done
 echo "== models: ${models[*]}"
 files=()
 for id in "${models[@]}"; do
-  line=$(python3 -I - "$assets/models.json" "$id" <<'EOF'
+  line=$(python3 -I - "${VE_BENCH_MODELS_JSON:-$assets/models.json}" "$id" <<'EOF'
 import json, sys
 m = next((m for m in json.load(open(sys.argv[1]))["models"] if m["id"] == sys.argv[2]), None)
 if not m or m["engine"] != "transcribe.cpp": sys.exit(f"no transcribe.cpp model {sys.argv[2]} in models.json")
@@ -163,7 +166,9 @@ prop() { adb shell getprop "$1" | tr -d '\r'; }
 runner="$out/run-device.sh"
 {
   echo "cd $device_dir"
-  echo 'thermal() { echo "$(dumpsys thermalservice 2>/dev/null | grep -m1 "Thermal Status" | tr -d " ") battery$(dumpsys battery 2>/dev/null | grep -m1 temperature | tr -d " ")"; }'
+  # Thermal status, battery temperature and the 1-minute load average: other work on the phone (an app update's
+  # dexopt, say) slows a run as much as heat does.
+  echo 'thermal() { echo "$(dumpsys thermalservice 2>/dev/null | grep -m1 "Thermal Status" | tr -d " ") battery$(dumpsys battery 2>/dev/null | grep -m1 temperature | tr -d " ") load:$(cut -d" " -f1 /proc/loadavg)"; }'
   echo "rm -f done progress.txt"
   for pass in $(seq 1 "$passes"); do
     for f in "${files[@]}"; do
