@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 import kotlin.math.sqrt
 
 /**
@@ -449,7 +450,14 @@ class VoiceEngine(
     /** Transcribes 16 kHz mono samples, for takes, checks and tests. */
     suspend fun transcribe(pcm: FloatArray): String {
         val e = engine ?: error("${active.value.title} is not ready.")
-        return e.transcribe(pcm).trim().ifEmpty { throw NoSpeechException() }
+        val started = SystemClock.elapsedRealtime()
+        val text = e.transcribe(pcm).trim()
+        // How long, never what: no words reach logcat.
+        Log.i(
+            TAG,
+            "%.1f s of audio in %d ms".format(Locale.ROOT, pcm.size / SAMPLE_RATE.toDouble(), SystemClock.elapsedRealtime() - started),
+        )
+        return text.ifEmpty { throw NoSpeechException() }
     }
 
     /**
