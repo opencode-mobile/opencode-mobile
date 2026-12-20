@@ -94,6 +94,14 @@ struct ProjectLoadTiming: Equatable {
     static let standard = ProjectLoadTiming()
 }
 
+/// Where the ``ProjectLoadTiming`` timers read the time and wait. Tests drive a manual one.
+nonisolated struct ProjectLoadClock: Sendable {
+    var now: @Sendable () -> ContinuousClock.Instant
+    var sleep: @Sendable (Duration) async throws -> Void
+
+    static let continuous = ProjectLoadClock(now: { .now }, sleep: { try await Task.sleep(for: $0) })
+}
+
 enum ProjectListHomeState: Equatable {
     case disconnected
     case probing
@@ -247,6 +255,7 @@ final class ProjectListHomeViewModel {
         liveUpdates: any LiveUpdates = FixedLiveUpdates(),
         addProjectListingDebounce: Duration = .milliseconds(250),
         projectLoadTiming: ProjectLoadTiming = .standard,
+        projectLoadClock: ProjectLoadClock = .continuous,
         worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
         foregroundEventStream: (any ForegroundEventStream)? = nil,
         branchRetryDelays: [Duration] = [.seconds(1), .seconds(3)],
@@ -312,6 +321,7 @@ final class ProjectListHomeViewModel {
             newSessionDraftStore: newSessionDraftStore ?? NewSessionDraftStore(),
             worktrees: worktrees,
             projectLoadTiming: projectLoadTiming,
+            projectLoadClock: projectLoadClock,
             serverBaseURL: serverBaseURL,
             isConnected: { activeConnectionManager.connection != nil },
             currentProfile: { activeConnectionManager.currentProfile() },

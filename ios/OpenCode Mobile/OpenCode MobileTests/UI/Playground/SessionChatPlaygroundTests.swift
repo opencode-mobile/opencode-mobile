@@ -379,15 +379,19 @@ struct SessionChatPlaygroundTests {
     }
 
     @Test func nextFinishesAStreamingStepThenRunsTheNextAtOnce() async {
+        let clock = ManualTestClock(epochMs: now)
         let session = PlaygroundSession(scenario: scripted([
             PlaygroundStep(label: "stream", frames: ["one", "one two", "one two three"].enumerated().map { index, text in
                 PlaygroundFrame(afterMs: index == 0 ? 100 : 500) { state, _ in branch(state, text) }
             }),
             PlaygroundStep(afterMs: 5_000, label: "done") { state, _ in branch(state, "done") },
-        ]))
+        ]), clock: clock)
         defer { session.close() }
         await session.prepare()
         // Two frames of the three-frame step have streamed.
+        #expect(await finishWait(clock, waiting: 1, ms: 100))
+        #expect(await eventually { session.world.state.branch == "one" })
+        #expect(await finishWait(clock, waiting: 2, ms: 500))
         #expect(await eventually { session.world.state.branch == "one two" })
         #expect(session.player.progress.shownSteps == 1)
         #expect(session.player.progress.label == "stream")
@@ -405,33 +409,39 @@ struct SessionChatPlaygroundTests {
     }
 
     @Test func fastPlayWaitsAQuarterAndScalesAWaitInProgress() async {
+        let clock = ManualTestClock(epochMs: now)
         let session = PlaygroundSession(scenario: scripted([
             PlaygroundStep(afterMs: 200, label: "first") { state, _ in branch(state, "first") },
             PlaygroundStep(afterMs: 2_000, label: "second") { state, _ in branch(state, "second") },
-        ]))
+        ]), clock: clock)
         defer { session.close() }
         session.player.setFast(true)
         #expect(session.player.progress.isFast)
         #expect(session.player.nextWaitMs == 50)
 
         await session.prepare()
+        #expect(await finishWait(clock, waiting: 1, ms: 50))
         #expect(await eventually { session.world.state.branch == "first" })
         // 2 000 ms at 4× is 500 ms; pause partway, then the speed scales what is left.
-        try? await Task.sleep(for: .milliseconds(100))
+        #expect(await eventually { clock.requestedSleeps.count == 2 && clock.pendingSleeps == 1 })
+        #expect(clock.requestedSleeps.last == .milliseconds(500))
+        clock.advance(by: .milliseconds(100))
         session.player.pause()
-        let remaining = session.player.nextWaitMs ?? 0
-        #expect(remaining > 0 && remaining < 500, "paused with \(remaining) ms left")
+        #expect(session.player.nextWaitMs == 400)
         session.player.setFast(false)
-        #expect(session.player.nextWaitMs == remaining * PlaygroundPlayer.fastFactor)
+        #expect(session.player.nextWaitMs == 400 * PlaygroundPlayer.fastFactor)
         session.player.setFast(true)
-        #expect(session.player.nextWaitMs == remaining)
+        #expect(session.player.nextWaitMs == 400)
         #expect(session.world.state.branch == "first")
 
-        let resumedAt = PlaygroundWorld.systemNow()
         session.player.play()
+        // Play waits only the quarter-speed remainder, not a full wait at either speed.
+        #expect(await eventually { clock.requestedSleeps.count == 3 && clock.pendingSleeps == 1 })
+        #expect(clock.requestedSleeps.last == .milliseconds(400))
+        clock.advance(by: .milliseconds(399))
+        #expect(session.world.state.branch == "first")
+        clock.advance(by: .milliseconds(1))
         #expect(await eventually { session.world.state.branch == "second" })
-        // A full wait at 1× would land well after the quarter-speed remainder.
-        #expect(PlaygroundWorld.systemNow() - resumedAt < remaining + 400)
     }
 
     @Test func realScreenModelStreamsTheReplyIncrementally() async {
@@ -491,38 +501,48 @@ struct SessionChatPlaygroundTests {
     }
 
     @Test func leavingMidScriptStopsTheScript() async {
+        let clock = ManualTestClock(epochMs: now)
         let session = PlaygroundSession(scenario: scripted([
             PlaygroundStep(afterMs: 50, label: "first") { state, _ in branch(state, "first") },
             PlaygroundStep(afterMs: 150, label: "second") { state, _ in branch(state, "second") },
-        ]))
+        ]), clock: clock)
         await session.prepare()
         #expect(session.player.progress.isPlaying)
+        #expect(await finishWait(clock, waiting: 1, ms: 50))
         #expect(await eventually { session.world.state.branch == "first" })
+        #expect(await eventually { clock.requestedSleeps.count == 2 && clock.pendingSleeps == 1 })
         session.close()
         let afterClose = session.world.state
-        try? await Task.sleep(for: .milliseconds(300))
+        // Closing cancelled the wait for the second step; time passing runs nothing.
+        #expect(await eventually { clock.pendingSleeps == 0 })
+        clock.advance(by: .milliseconds(300))
+        await Task.yield()
         #expect(session.world.state == afterClose)
         #expect(session.world.state.branch == "first")
         #expect(!session.player.progress.isPlaying)
     }
 
     @Test func pauseThenPlayKeepsTheRemainingWait() async {
+        let clock = ManualTestClock(epochMs: now)
         let session = PlaygroundSession(scenario: scripted([
             PlaygroundStep(afterMs: 600, label: "only") { state, _ in branch(state, "done") },
-        ]))
+        ]), clock: clock)
         defer { session.close() }
         await session.prepare()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await eventually { clock.pendingSleeps == 1 })
+        clock.advance(by: .milliseconds(300))
         session.player.pause()
-        let remaining = session.player.nextWaitMs ?? 0
-        #expect(remaining > 0 && remaining < 600, "paused with \(remaining) ms left")
+        #expect(session.player.nextWaitMs == 300)
         #expect(session.world.state.branch != "done")
 
-        let resumedAt = PlaygroundWorld.systemNow()
         session.player.play()
+        // Play waits the remaining 300 ms, not a full 600 ms again.
+        #expect(await eventually { clock.requestedSleeps.count == 2 && clock.pendingSleeps == 1 })
+        #expect(clock.requestedSleeps.last == .milliseconds(300))
+        clock.advance(by: .milliseconds(299))
+        #expect(session.world.state.branch != "done")
+        clock.advance(by: .milliseconds(1))
         #expect(await eventually { session.world.state.branch == "done" })
-        // A full 600 ms wait again would land well after the remaining time.
-        #expect(PlaygroundWorld.systemNow() - resumedAt < 550)
         #expect(session.player.progress.isFinished)
     }
 
@@ -631,6 +651,15 @@ struct SessionChatPlaygroundTests {
         return scenario
     }
 
+    /// Waits until the script has asked for its `waiting`-th sleep, then lets `ms` pass.
+    private func finishWait(_ clock: ManualTestClock, waiting: Int, ms: Int64) async -> Bool {
+        guard await eventually({ clock.requestedSleeps.count == waiting && clock.pendingSleeps == 1 }),
+              clock.requestedSleeps.last == .milliseconds(ms)
+        else { return false }
+        clock.advance(by: .milliseconds(ms))
+        return true
+    }
+
     private func runningFold(_ scenario: PlaygroundScenario) -> [PlaygroundState] {
         scenario.steps.reduce(into: [scenario.initial]) { states, step in states.append(step.apply(states.last!, now)) }
     }
@@ -685,4 +714,11 @@ private func branch(_ state: PlaygroundState, _ name: String) -> PlaygroundState
     var copy = state
     copy.branch = name
     return copy
+}
+
+private extension PlaygroundSession {
+    /// A session whose world reads `clock` and whose script waits on it.
+    convenience init(scenario: PlaygroundScenario, clock: ManualTestClock) {
+        self.init(scenario: scenario, now: { clock.epochMs }, sleep: { try await clock.sleep($0) })
+    }
 }

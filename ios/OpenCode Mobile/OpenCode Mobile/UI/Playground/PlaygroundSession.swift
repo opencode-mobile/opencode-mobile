@@ -12,11 +12,15 @@ final class PlaygroundSession {
     private let sideQuestionStore: SideQuestionStore
     private var tasks: [Task<Void, Never>] = []
 
-    init(scenario: PlaygroundScenario, now: @escaping () -> Int64 = PlaygroundWorld.systemNow) {
+    init(
+        scenario: PlaygroundScenario,
+        now: @escaping () -> Int64 = PlaygroundWorld.systemNow,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = PlaygroundPlayer.systemSleep
+    ) {
         self.scenario = scenario
         let world = PlaygroundWorld(scenario.initial, now: now)
         self.world = world
-        player = PlaygroundPlayer(world: world, steps: scenario.steps)
+        player = PlaygroundPlayer(world: world, steps: scenario.steps, sleep: sleep)
 
         let manager = ActiveConnectionManager(connectionProbing: PlaygroundConnectionProbing())
         manager.apply(playgroundProfile, serverProtocol: .v2)
@@ -141,6 +145,8 @@ final class PlaygroundPlayer {
 
     @ObservationIgnored private let world: PlaygroundWorld
     @ObservationIgnored private let steps: [PlaygroundStep]
+    /// Waits out a frame's delay; tests pass one they advance by hand.
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The next frame to apply: `steps[stepIndex].frames[frameIndex]`.
     @ObservationIgnored private var stepIndex = 0
@@ -159,9 +165,18 @@ final class PlaygroundPlayer {
         return remainingMs ?? scaled(steps[stepIndex].frames[frameIndex].afterMs)
     }
 
-    init(world: PlaygroundWorld, steps: [PlaygroundStep]) {
+    nonisolated static func systemSleep(_ duration: Duration) async throws {
+        try await Task.sleep(for: duration)
+    }
+
+    init(
+        world: PlaygroundWorld,
+        steps: [PlaygroundStep],
+        sleep: @escaping @Sendable (Duration) async throws -> Void = PlaygroundPlayer.systemSleep
+    ) {
         self.world = world
         self.steps = steps
+        self.sleep = sleep
         progress = Progress(stepCount: steps.count, isFinished: steps.isEmpty)
     }
 
@@ -174,7 +189,7 @@ final class PlaygroundPlayer {
                 self.waitMs = self.remainingMs ?? self.scaled(frame.afterMs)
                 self.remainingMs = nil
                 self.waitStartedAtMs = self.world.now()
-                try? await Task.sleep(for: .milliseconds(self.waitMs))
+                try? await self.sleep(.milliseconds(self.waitMs))
                 if Task.isCancelled { return }
                 self.waitStartedAtMs = nil
                 self.applyFrame()
