@@ -225,6 +225,12 @@ struct SessionSearchModelTests {
         #expect(model.focusRequest == 1)
         model.focusField()
         #expect(model.focusRequest == 2)
+
+        // The field took focus: Back from a chat does not ask again, a later ⌘F does.
+        model.focusRequestHandled()
+        #expect(model.focusRequest == 0)
+        model.focusField()
+        #expect(model.focusRequest == 1)
     }
 
     @Test func homeChange_dropsAScopeThatLeftHome() {

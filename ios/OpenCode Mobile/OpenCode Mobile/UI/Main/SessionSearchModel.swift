@@ -68,7 +68,7 @@ final class SessionSearchModel {
     private(set) var scope = HomeScope.allID
     /// A server search for the current query and scope is pending or running.
     private(set) var busy = false
-    /// Requests for keyboard focus since the last open (⋯ Search sessions, ⌘F); 0 when nothing asked.
+    /// Unhandled requests for keyboard focus (⋯ Search sessions, ⌘F); 0 when nothing is waiting.
     private(set) var focusRequest = 0
 
     private var home = SessionSearchHome()
@@ -168,6 +168,11 @@ final class SessionSearchModel {
     /// ⋯ Search sessions or ⌘F while search is already open: back to the field.
     func focusField() {
         focusRequest += 1
+    }
+
+    /// The field took focus; coming back to the screen later does not ask again.
+    func focusRequestHandled() {
+        focusRequest = 0
     }
 
     func close() {

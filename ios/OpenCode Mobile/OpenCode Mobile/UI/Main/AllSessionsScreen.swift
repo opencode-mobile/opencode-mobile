@@ -90,9 +90,10 @@ struct AllSessionsScreen<ListContent: View>: View {
             )
         }
         // ⋯ Search sessions and ⌘F focus the field; the Recents link and coming back from a
-        // pushed chat do not.
+        // pushed chat do not. The request is spent here, since this view is rebuilt on Back.
         .onChange(of: search.focusRequest, initial: true) { _, request in
             guard request > 0 else { return }
+            search.focusRequestHandled()
             Task { @MainActor in
                 // The field takes focus once it is in the window.
                 try? await Task.sleep(for: .milliseconds(50))

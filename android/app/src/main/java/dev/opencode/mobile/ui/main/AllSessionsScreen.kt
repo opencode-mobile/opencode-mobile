@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -222,6 +223,13 @@ private fun AllSessionsLoadedContent(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    // A focused field would take focus and the keyboard back on Back from the session.
+    val openSession: (SessionOpenTarget) -> Unit = { target ->
+        focusManager.clearFocus()
+        keyboard?.hide()
+        callbacks.onSessionClick(target)
+    }
     var handledFocusRequest by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(focusRequest) {
         if (focusRequest == handledFocusRequest) return@LaunchedEffect
@@ -304,7 +312,7 @@ private fun AllSessionsLoadedContent(
                         onIncludeArchived = callbacks.onIncludeArchived,
                     ),
                 onOpenSession = { session ->
-                    callbacks.onSessionClick(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
+                    openSession(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
                 },
                 modifier =
                     Modifier
@@ -325,7 +333,7 @@ private fun AllSessionsLoadedContent(
                 onRefresh = callbacks.onRefresh,
                 // No dock here: nothing adds a project, starts a session, or edits projects.
                 onBrowseProjectsClick = {},
-                onSessionClick = callbacks.onSessionClick,
+                onSessionClick = openSession,
                 onNewSessionAction = {},
                 onRemoveProject = {},
                 onReorderProjects = {},
