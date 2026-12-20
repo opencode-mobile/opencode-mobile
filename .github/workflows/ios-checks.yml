@@ -69,7 +69,6 @@ jobs:
             .github/scripts/run-ios-unit-tests.sh
             .github/scripts/stop-if-merge-group-gone.sh
             .github/workflows/ios-checks.yml
-            scripts/mac-hygiene.sh
             .github/scripts/changed-paths.py
         run: python3 .github/scripts/changed-paths.py
 
@@ -91,13 +90,6 @@ jobs:
       - name: Stop if the merge group left the queue
         if: github.event_name == 'merge_group'
         run: bash ../../.github/scripts/stop-if-merge-group-gone.sh
-      # The runner is also an agent workstation: free disk when it runs low and
-      # shut down simulators and emulators left running for hours, so this job
-      # has room to build and boot its simulator.
-      - name: Keep the runner healthy
-        working-directory: .
-        run: bash scripts/mac-hygiene.sh --apply --if-free-below 20 --stop-idle-devices 6
-
       - name: Validate app VERSION
         working-directory: .
         run: ./scripts/read-app-version.sh ios
