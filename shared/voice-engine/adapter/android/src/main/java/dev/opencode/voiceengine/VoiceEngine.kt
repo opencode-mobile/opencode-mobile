@@ -20,8 +20,8 @@ import kotlin.math.sqrt
 
 /**
  * The voice engine as an app sees it: get the chosen speech model ready, record one take, turn it into text.
- * By default that is Parakeet TDT 0.6B V2 on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); the speech model lab
- * can switch to others, and the app can add its own ([addCustomModel]). Speech never leaves the phone.
+ * By default that is Parakeet TDT-CTC 110M on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); [use] switches to
+ * Parakeet V2 ([SpeechModels.MORE_ACCURATE]) or the speech model lab's others, and the app can add its own ([addCustomModel]). Speech never leaves the phone.
  */
 class VoiceEngine(
     context: Context,
@@ -79,9 +79,13 @@ class VoiceEngine(
     /** Every model dictation can use: the bundled list, then the custom ones. */
     val models: List<SpeechModel> get() = builtIn + custom.value
 
+    // With no choice saved, a phone that already has the previous default (Parakeet V2) keeps it rather than download
+    // the new one.
     private val active =
         MutableStateFlow(
-            models.firstOrNull { it.id == prefs.getString("model", null) } ?: models.first { it.id == SpeechModels.DICTATION_DEFAULT },
+            models.firstOrNull { it.id == prefs.getString("model", null) }
+                ?: models.firstOrNull { it.id == SpeechModels.MORE_ACCURATE }?.takeIf { store.isInstalled(it) }
+                ?: models.first { it.id == SpeechModels.DICTATION_DEFAULT },
         )
     val activeModel: StateFlow<SpeechModel> = active.asStateFlow()
     val modelName: String get() = active.value.title

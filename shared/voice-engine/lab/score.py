@@ -42,8 +42,10 @@ def errors(r, h):
 def main(paths):
     rows = [json.loads(l) for f in paths for l in open(f) if l.strip()]
     rows = [r for r in rows if not r["clipId"].startswith("voice:")]
+    for r in rows:  # the default options' label before "picked cores"
+        r["options"] = r["options"].replace("fast cores", "picked cores")
     setname = lambda r: r["clipId"].split("/")[0] if "/" in r["clipId"] else "technical"
-    REFERENCE = ("parakeet-v2-q8", "fast cores")
+    REFERENCE = ("parakeet-110m-q8", "picked cores")  # the app's default model and options
     # the default from any phone, by clip set, for phones without that run (the iPhone)
     hex_any = {}
     for r in rows:

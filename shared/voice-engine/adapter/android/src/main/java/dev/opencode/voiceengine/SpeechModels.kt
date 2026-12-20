@@ -69,10 +69,19 @@ object SpeechModels {
     val TRANSCRIBING_FAMILIES = setOf(PARAKEET, WHISPER)
 
     /**
-     * What dictation uses until someone picks another model: Parakeet TDT 0.6B V2, the model the iPhone runs, as a Q8_0
-     * GGUF on transcribe.cpp.
+     * What dictation uses until someone picks another model: Parakeet TDT-CTC 110M as a Q8_0 GGUF on transcribe.cpp.
+     * About four times faster than [MORE_ACCURATE] on a Pixel 9 and a Galaxy A15, a 135 MB download instead of 730.
      */
-    const val DICTATION_DEFAULT = "parakeet-v2-q8"
+    const val DICTATION_DEFAULT = "parakeet-110m-q8"
+
+    /**
+     * Parakeet TDT 0.6B V2, the model the iPhone runs: fewer word errors (2.7% against 8.1% on the technical clips),
+     * a larger download, and about four times the wait. It was the default before [DICTATION_DEFAULT].
+     */
+    const val MORE_ACCURATE = "parakeet-v2-q8"
+
+    /** The models an app offers for dictation, default first. */
+    val DICTATION_CHOICES = listOf(DICTATION_DEFAULT, MORE_ACCURATE)
 
     /**
      * The pause detector that cuts a locked take into parts while it records (app-plan.md, Dictation › Locked takes):

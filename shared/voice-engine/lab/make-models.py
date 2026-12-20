@@ -45,12 +45,13 @@ def model(id, title, repo, name, family, params, license, languages, note, libri
 
 
 models = [
-    model("parakeet-v2-q8", "Parakeet V2 · Q8", "handy-computer/parakeet-tdt-0.6b-v2-gguf", "parakeet-tdt-0.6b-v2-Q8_0.gguf",
-          "parakeet", 617869958, "CC-BY-4.0", ["en"],
-          "The default. NVIDIA's Parakeet TDT 0.6B V2, the model the iPhone runs, on transcribe.cpp.", 1.69, 4.11),
     model("parakeet-110m-q8", "Parakeet 110M · Q8", "handy-computer/parakeet-tdt_ctc-110m-gguf",
           "parakeet-tdt_ctc-110m-Q8_0.gguf", "parakeet", 114113670, "CC-BY-4.0", ["en"],
-          "The light option: NVIDIA's Parakeet TDT-CTC 110M, Hex's faster English model.", 2.43, 6.11),
+          "The default. NVIDIA's Parakeet TDT-CTC 110M, Hex's faster English model, on transcribe.cpp.", 2.43, 6.11),
+    model("parakeet-v2-q8", "Parakeet V2 · Q8", "handy-computer/parakeet-tdt-0.6b-v2-gguf", "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "parakeet", 617869958, "CC-BY-4.0", ["en"],
+          "More accurate and larger: NVIDIA's Parakeet TDT 0.6B V2, the model the iPhone runs. About four times "
+          "slower on a phone's CPU.", 1.69, 4.11),
     model("whisper-base-q8", "Whisper Base · Q8", "handy-computer/whisper-base-gguf", "whisper-base-Q8_0.gguf",
           "whisper", 72610400, "Apache-2.0", WHISPER_LANGUAGES,
           "OpenAI's Whisper Base for other languages. Small and quick, weak outside the big languages.", 5.12, 9.88),
