@@ -12,6 +12,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -72,12 +76,45 @@ private val SwipeBlockedTravel = 80.dp
 private const val SWIPE_BLOCKED_TICK = 0.9f
 
 /**
- * A row that a swipe toward the start removes from a list it does not delete from, such as Remove
+ * Room a short action keeps between its threshold and the point where the swipe switches to
+ * removing: on a row too narrow for [SwipeToRemoveThreshold] plus this before half its width, the
+ * short action arms sooner instead. Matches iOS.
+ */
+private val SwipeShortActionMinSpan = 48.dp
+
+/** Share of the row's width past which a swipe with a short action switches to removing. Matches iOS. */
+private const val SWIPE_FULL_SHARE = 0.5f
+
+/**
+ * A second, shorter action on a swipe-to-remove row, such as Mark as read on an unread Recent row.
+ * A short swipe past the threshold shows and arms it; carrying on past half the row switches the
+ * reveal to the remove action instead. On a narrow row the short action arms sooner, so it keeps
+ * room before half the row.
+ */
+data class OpenCodeSwipeShortAction(
+    val label: String,
+    val icon: ImageVector,
+    val onAction: () -> Unit,
+)
+
+/**
+ * A row that a swipe toward the start removes from a list it does not delete from, such as Hide
  * from Recents (#1217). Only end-to-start swipes act; the revealed background names the action in
  * [label] over a neutral fill. Past [SwipeToRemoveThreshold] the swipe arms: the icon grows and a
  * haptic marks it; releasing there (or flinging) slides the row out. Screen readers get the
  * same action as a custom action. [onRemove] runs once per swipe; the row settles back so a list
  * that keeps it (or brings it back with Undo) shows it in place.
+ *
+ * With a [shortAction] the swipe has two stages. Past the threshold it shows and arms the short
+ * action; past half the row's width it shows and arms the remove action instead. Releasing runs
+ * only the action on display, and only once armed: pulling back under the threshold cancels, and a
+ * fling never picks an action the reveal did not show. The short action springs the row back in
+ * place. Screen readers get both actions. On a narrow row the short action arms sooner than
+ * [SwipeToRemoveThreshold], so it keeps room before half the row.
+ *
+ * [onSwipeCancelled] runs once for each drag that ends without an action: released short of the
+ * threshold (or pulled back under it), or interrupted by the system (a cancelled gesture never
+ * runs an action, wherever the row was).
  *
  * A non-null [blockedReason] says why this row cannot be removed now (an active session stays in
  * Recents). The row then gives under the drag with growing resistance, up to
@@ -91,38 +128,105 @@ fun OpenCodeSwipeToRemove(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     blockedReason: String? = null,
+    shortAction: OpenCodeSwipeShortAction? = null,
+    onSwipeCancelled: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     when {
         !enabled -> Box(modifier = modifier) { content() }
         blockedReason != null -> BlockedSwipe(reason = blockedReason, modifier = modifier, content = content)
-        else -> RemovableSwipe(label = label, onRemove = onRemove, modifier = modifier, content = content)
+        else ->
+            RemovableSwipe(
+                label = label,
+                onRemove = onRemove,
+                shortAction = shortAction,
+                onSwipeCancelled = onSwipeCancelled,
+                modifier = modifier,
+                content = content,
+            )
     }
 }
+
+/** What a removable swipe shows and would run on release. Matches iOS. */
+internal enum class SwipeStage {
+    /** Short of the threshold: releasing cancels. */
+    Idle,
+
+    /** The short action is armed. */
+    Short,
+
+    /** The remove action is armed. */
+    Remove,
+}
+
+/**
+ * The stage of a removable swipe at [offset] (negative toward the start). Without a short action
+ * ([fullAt] null) it arms the remove action at [threshold]; with one, [fullAt] is where removing
+ * takes over. Matches iOS.
+ */
+internal fun swipeStage(
+    offset: Float,
+    threshold: Float,
+    fullAt: Float?,
+): SwipeStage =
+    when {
+        !isSwipeToRemoveArmed(offset, threshold) -> SwipeStage.Idle
+        fullAt == null || -offset >= fullAt -> SwipeStage.Remove
+        else -> SwipeStage.Short
+    }
+
+/** Where a swipe with a short action switches to removing: half the row's [rowWidth]. Matches iOS. */
+internal fun swipeFullAt(rowWidth: Float): Float = rowWidth * SWIPE_FULL_SHARE
+
+/**
+ * Where a swipe with a short action arms it: at [threshold], or sooner on a narrow row so the
+ * short action keeps [minSpan] before [fullAt], but never before half of [fullAt]. Always short of
+ * [fullAt]; 0 (never arms) before the row is measured. Matches iOS.
+ */
+internal fun swipeShortThreshold(
+    fullAt: Float,
+    threshold: Float,
+    minSpan: Float,
+): Float = minOf(threshold, maxOf(fullAt - minSpan, fullAt * 0.5f)).coerceAtLeast(0f)
 
 @Composable
 private fun RemovableSwipe(
     label: String,
     onRemove: () -> Unit,
+    shortAction: OpenCodeSwipeShortAction?,
+    onSwipeCancelled: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     val currentOnRemove by rememberUpdatedState(onRemove)
+    val currentShortAction by rememberUpdatedState(shortAction)
+    val currentOnSwipeCancelled by rememberUpdatedState(onSwipeCancelled)
     val density = LocalDensity.current
-    val thresholdPx = with(density) { SwipeToRemoveThreshold.toPx() }
+    val baseThresholdPx = with(density) { SwipeToRemoveThreshold.toPx() }
     val labelFadePx = with(density) { SwipeToRemoveLabelFade.toPx() }
+    val minSpanPx = with(density) { SwipeShortActionMinSpan.toPx() }
     val haptic = LocalHapticFeedback.current
     // Row offset in pixels; negative while it slides toward the start.
     var offset by remember { mutableFloatStateOf(0f) }
     var rowWidth by remember { mutableIntStateOf(0) }
+    // Tells a cancelled drag from a lift: `draggable` reports both as a stop, a cancel at zero
+    // velocity like a finger that stopped before lifting.
+    val dragEnd = remember { DragEndRecorder() }
+    // The action an ended swipe ran, shown until the row is back in place: running it can change
+    // the row (Mark as read drops the short action), which must not change the reveal or re-arm it.
+    var held by remember { mutableStateOf<SwipeReveal?>(null) }
     // Spring-back and slide-out; a new drag stops it and takes the row from where it is.
     val motion = remember { Animatable(0f) }
-    val armed = isSwipeToRemoveArmed(offset, thresholdPx)
+    val fullAt = if (shortAction != null) swipeFullAt(rowWidth.toFloat()) else null
+    val thresholdPx = if (fullAt != null) swipeShortThreshold(fullAt, baseThresholdPx, minSpanPx) else baseThresholdPx
+    val stage = swipeStage(offset, thresholdPx, fullAt)
+    val armed = stage != SwipeStage.Idle
     val dragState =
         rememberDraggableState { delta ->
             val floor = -(rowWidth.toFloat().takeIf { it > 0f } ?: Float.MAX_VALUE)
             val next = (offset + delta).coerceIn(floor, 0f)
-            if (isSwipeToRemoveArmed(next, thresholdPx) != isSwipeToRemoveArmed(offset, thresholdPx)) {
+            val nextStage = swipeStage(next, thresholdPx, fullAt)
+            if (nextStage != swipeStage(offset, thresholdPx, fullAt)) {
                 haptic.performHapticFeedback(
                     if (next < offset) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
                 )
@@ -131,9 +235,13 @@ private fun RemovableSwipe(
         }
 
     val armSpring = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-    val armProgress by animateFloatAsState(if (armed) 1f else 0f, armSpring, label = "swipeArm")
+    val armProgress by animateFloatAsState(if (armed && held == null) 1f else 0f, armSpring, label = "swipeArm")
     val fill = openCodeColor("surface-raised-base")
     val tint = openCodeColor("text-strong")
+    // Until the swipe reaches the remove stage, a row with a short action names the short action.
+    val shownShort = shortAction?.takeIf { stage != SwipeStage.Remove }
+    val shownLabel = held?.label ?: shownShort?.label ?: label
+    val shownIcon = held?.icon ?: shownShort?.icon ?: OpenCodeIcons.Close
 
     Box(
         modifier =
@@ -142,7 +250,13 @@ private fun RemovableSwipe(
                 .clipToBounds()
                 .semantics {
                     customActions =
-                        listOf(
+                        listOfNotNull(
+                            shortAction?.let { short ->
+                                CustomAccessibilityAction(short.label) {
+                                    currentShortAction?.onAction?.invoke()
+                                    true
+                                }
+                            },
                             CustomAccessibilityAction(label) {
                                 currentOnRemove()
                                 true
@@ -151,25 +265,51 @@ private fun RemovableSwipe(
                 }.draggable(
                     state = dragState,
                     orientation = Orientation.Horizontal,
-                    // Catching the row mid-animation stops it where it is.
-                    startDragImmediately = offset != 0f,
+                    interactionSource = dragEnd,
+                    // Catching the row mid-animation stops it where it is, except after an action ran:
+                    // a touch then must not run another one from where the row happens to be.
+                    startDragImmediately = offset != 0f && held == null,
                     onDragStarted = { motion.stop() },
                     onDragStopped = { velocity ->
-                        if (swipeToRemoveReleases(offset, velocity, thresholdPx)) {
-                            // Slide the row out, then remove it while it is off screen, so it never
-                            // flashes back in place as the rows below close up (matches iOS).
-                            val width = rowWidth.toFloat().takeIf { it > 0f } ?: thresholdPx * 4
+                        val short = currentShortAction
+                        val interrupted = dragEnd.cancelled
+                        val releaseStage = swipeStage(offset, thresholdPx, fullAt)
+                        val releases =
+                            if (interrupted) {
+                                false
+                            } else if (short != null) {
+                                // Only the action on display runs: no fling shortcut past the short stage.
+                                releaseStage == SwipeStage.Remove
+                            } else {
+                                swipeToRemoveReleases(offset, velocity, thresholdPx)
+                            }
+                        try {
+                            if (interrupted) {
+                                currentOnSwipeCancelled()
+                            } else if (short != null && releaseStage == SwipeStage.Short) {
+                                held = SwipeReveal(short.label, short.icon)
+                                short.onAction()
+                            } else if (releases) {
+                                held = SwipeReveal(label, OpenCodeIcons.Close)
+                                // Slide the row out, then remove it while it is off screen, so it never
+                                // flashes back in place as the rows below close up (matches iOS).
+                                val width = rowWidth.toFloat().takeIf { it > 0f } ?: thresholdPx * 4
+                                motion.snapTo(offset)
+                                motion.animateTo(-width, tween(SLIDE_OUT_MILLIS, easing = LinearOutSlowInEasing)) {
+                                    offset = value
+                                }
+                                currentOnRemove()
+                                // A list that keeps the row (or a removal that is ignored) gets it back.
+                                delay(KEPT_ROW_RETURN_MILLIS)
+                            } else {
+                                currentOnSwipeCancelled()
+                            }
                             motion.snapTo(offset)
-                            motion.animateTo(-width, tween(SLIDE_OUT_MILLIS, easing = LinearOutSlowInEasing)) {
+                            motion.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) {
                                 offset = value
                             }
-                            currentOnRemove()
-                            // A list that keeps the row (or a removal that is ignored) gets it back.
-                            delay(KEPT_ROW_RETURN_MILLIS)
-                        }
-                        motion.snapTo(offset)
-                        motion.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) {
-                            offset = value
+                        } finally {
+                            held = null
                         }
                     },
                 ),
@@ -187,13 +327,13 @@ private fun RemovableSwipe(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = OpenCodeIcons.Close,
+                    imageVector = shownIcon,
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(18.dp).scale(1f + 0.15f * armProgress),
                 )
                 Text(
-                    text = label,
+                    text = shownLabel,
                     style = MaterialTheme.typography.labelLarge,
                     color = tint,
                     maxLines = 1,
@@ -208,6 +348,41 @@ private fun RemovableSwipe(
         ) { content() }
     }
 }
+
+/**
+ * Records whether the last drag on a `draggable` ended in a cancel (the system took the gesture,
+ * or another node consumed it) rather than a lift. `draggable` emits the drag's end here just
+ * before it calls `onDragStopped`, so the record is current there.
+ */
+private class DragEndRecorder(
+    private val delegate: MutableInteractionSource = MutableInteractionSource(),
+) : MutableInteractionSource by delegate {
+    var cancelled = false
+        private set
+
+    override suspend fun emit(interaction: Interaction) {
+        record(interaction)
+        delegate.emit(interaction)
+    }
+
+    override fun tryEmit(interaction: Interaction): Boolean {
+        record(interaction)
+        return delegate.tryEmit(interaction)
+    }
+
+    private fun record(interaction: Interaction) {
+        when (interaction) {
+            is DragInteraction.Start, is DragInteraction.Stop -> cancelled = false
+            is DragInteraction.Cancel -> cancelled = true
+        }
+    }
+}
+
+/** What a removable swipe reveals behind the row. */
+private data class SwipeReveal(
+    val label: String,
+    val icon: ImageVector,
+)
 
 /** Slide-out time for a removed row. Matches iOS. */
 private const val SLIDE_OUT_MILLIS = 200

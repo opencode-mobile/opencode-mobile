@@ -7,6 +7,58 @@ import org.junit.Test
 
 class ClientSlashActionCatalogTest {
     @Test
+    fun sections_emptySession_groupsVisibleActionsAndHidesEmptyHistory() {
+        val visible = listOf(ClientSlashAction.New, ClientSlashAction.Terminal, ClientSlashAction.Files, ClientSlashAction.Mcp)
+
+        val sections = ClientSlashActionCatalog.sections(visible)
+
+        assertEquals(
+            listOf(
+                ClientSlashActionSection(ClientSlashActionGroup.Session, listOf(ClientSlashAction.New)),
+                ClientSlashActionSection(
+                    ClientSlashActionGroup.Project,
+                    listOf(ClientSlashAction.Files, ClientSlashAction.Terminal, ClientSlashAction.Mcp),
+                ),
+            ),
+            sections,
+        )
+    }
+
+    @Test
+    fun sections_everyAction_keepsGroupOrderAndLeavesTypedOrderAlone() {
+        val input =
+            ClientSlashActionVisibilityInput(
+                visibleUserMessageCount = 2,
+                hasUndoableUserMessage = true,
+                hasActiveSessionRevert = true,
+                hasSelectedComposerModel = true,
+                supportsSideQuestion = true,
+            )
+        val visible = ClientSlashActionCatalog.visibleActions(input)
+
+        val sections = ClientSlashActionCatalog.sections(visible)
+
+        assertEquals(ClientSlashAction.Btw, visible.first())
+        assertEquals(
+            listOf(
+                listOf(ClientSlashAction.New, ClientSlashAction.Fork, ClientSlashAction.Btw),
+                listOf(ClientSlashAction.Undo, ClientSlashAction.Redo, ClientSlashAction.Compact),
+                listOf(ClientSlashAction.Files, ClientSlashAction.Terminal, ClientSlashAction.Mcp),
+            ),
+            sections.map { it.actions },
+        )
+        assertEquals(ClientSlashAction.entries.toSet(), ClientSlashActionGroup.entries.flatMap { it.actions }.toSet())
+    }
+
+    @Test
+    fun sections_redoOnlyAfterUndo() {
+        val sections = ClientSlashActionCatalog.sections(listOf(ClientSlashAction.Redo, ClientSlashAction.Mcp))
+
+        assertEquals(listOf(ClientSlashActionGroup.History, ClientSlashActionGroup.Project), sections.map { it.group })
+        assertEquals(listOf(ClientSlashAction.Redo), sections.first().actions)
+    }
+
+    @Test
     fun visibleActions_emptySession_showsOnlyNew() {
         val visible =
             ClientSlashActionCatalog.visibleActions(

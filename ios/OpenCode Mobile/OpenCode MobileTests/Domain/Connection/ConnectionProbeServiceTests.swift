@@ -471,7 +471,7 @@ struct ConnectionProbeSavedProtocolTests {
             return try await GatedHealthURLProtocol.service(globalGrace: {})
                 .confirmServer(connection: sampleConnection, expected: .v1)
         }
-        #expect(await coordinatorWaitUntil(timeoutMs: 30_000) {
+        #expect(await coordinatorWaitUntil {
             GatedHealthURLProtocol.answered.isSuperset(of: ["/api/info", "/api/health"])
         })
         // A short window: it can only miss a wrong early settle, never fail a right wait.

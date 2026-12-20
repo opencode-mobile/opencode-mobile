@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Tekst saýlaň</string>
     <string name="session_chat_loading">Sessiýa ýüklenýär</string>
     <string name="session_chat_more_options">Başga opsiýalar</string>
+    <string name="session_chat_menu_section_session">Sessiýa</string>
+    <string name="session_chat_menu_section_inspect">Barlag</string>
+    <string name="session_chat_menu_new_session">Täze sessiýa başla</string>
     <string name="session_chat_menu_rename">Sessiýanyň adyny üýtget</string>
     <string name="session_chat_menu_review_changes">Üýtgeşmeleri gözden geçir</string>
     <string name="session_chat_menu_fork">Sessiýany fork et</string>
-    <string name="session_chat_menu_browse_files">Faýllara göz aýla</string>
     <string name="session_chat_menu_session_context">Sessiýa konteksti</string>
     <string name="session_chat_menu_copy_session_id">Sessiýa ID-sini göçür</string>
     <string name="session_chat_menu_archive">Arhiwle</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Buýruklar</string>
     <string name="session_chat_commands_mcp_title">MCP serwerleri</string>
     <string name="session_chat_commands_back">Buýruklara gaýt</string>
+    <string name="session_chat_commands_group_session">Sessiýa</string>
+    <string name="session_chat_commands_group_history">Taryh</string>
+    <string name="session_chat_commands_group_project">Taslama</string>
     <string name="session_chat_commands_new_label">Täze</string>
     <string name="session_chat_commands_new_description">Täze sessiýa başla</string>
     <string name="session_chat_commands_fork_label">Fork</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
         <item quantity="other">%1$d sessiýa aýryldy · Täze sessiýalar şu ýerde görüner</item>
     </plurals>
-    <string name="recents_remove">“Soňky” sanawyndan aýyryň</string>
-    <string name="recents_removed_label">“Soňky” sanawyndan aýryldy</string>
+    <string name="recents_remove">“Soňky” sanawyndan gizlediň</string>
+    <string name="recents_hide_swipe">Gizlediň</string>
+    <string name="recents_removed_label">“Soňky” sanawyndan gizlendi</string>
     <string name="recents_show_in_recents">“Soňky” sanawynda görkeziň</string>
     <string name="recents_stays_running">Işleýär · “Soňky” sanawynda galýar</string>
     <string name="recents_stays_needs_input">Jogap garaşýar · “Soňky” sanawynda galýar</string>
-    <string name="recents_removed_snackbar">“%1$s” aýryldy</string>
+    <string name="recents_hidden_snackbar">“Soňky” sanawyndan gizlendi</string>
+    <string name="recents_mark_as_read">Okalan diýip belläň</string>
+    <string name="recents_mark_all_as_read">Hemmesini okalan diýip belläň</string>
+    <string name="recents_marked_read_snackbar">Okalan diýip bellendi</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sessiýa okalan diýip bellendi</item>
+        <item quantity="other">%1$d sessiýa okalan diýip bellendi</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Okalan diýip bellenip bilmedi</string>
     <string name="recents_undo">Yza gaýtar</string>
     <string name="recents_promo_title">Baş sahypa, diňe soňkylar</string>
     <string name="recents_promo_body">“Soňky” soňky 24 sagady we size garaşýan ähli zady saklaýar. Köne sessiýalar “Ähli sessiýalar” bölümine geçýär.</string>

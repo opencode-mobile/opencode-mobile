@@ -2,7 +2,10 @@ import Foundation
 import Testing
 @testable import OpenCode_Mobile
 
+/// Serialized: `SessionDiffURLProtocol` keeps its responses and recorded requests in
+/// process-global statics.
 @MainActor
+@Suite(.serialized)
 struct SessionsAPIClientDiffTests {
     @Test func scopesLastTurnRequestByMessageAndDirectory() async throws {
         let configuration = URLSessionConfiguration.ephemeral

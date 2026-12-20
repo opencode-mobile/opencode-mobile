@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Ընտրել տեքստը</string>
     <string name="session_chat_loading">Նիստը բեռնվում է</string>
     <string name="session_chat_more_options">Այլ ընտրանքներ</string>
+    <string name="session_chat_menu_section_session">Նիստ</string>
+    <string name="session_chat_menu_section_inspect">Զննում</string>
+    <string name="session_chat_menu_new_session">Սկսել նոր նիստ</string>
     <string name="session_chat_menu_rename">Վերանվանել նիստը</string>
     <string name="session_chat_menu_review_changes">Դիտել փոփոխությունները</string>
     <string name="session_chat_menu_fork">Ճյուղավորել նիստը</string>
-    <string name="session_chat_menu_browse_files">Դիտել ֆայլերը</string>
     <string name="session_chat_menu_session_context">Նիստի համատեքստ</string>
     <string name="session_chat_menu_copy_session_id">Պատճենել նիստի ID-ն</string>
     <string name="session_chat_menu_archive">Արխիվացնել</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Հրամաններ</string>
     <string name="session_chat_commands_mcp_title">MCP սերվերներ</string>
     <string name="session_chat_commands_back">Վերադառնալ հրամաններին</string>
+    <string name="session_chat_commands_group_session">Նիստ</string>
+    <string name="session_chat_commands_group_history">Պատմություն</string>
+    <string name="session_chat_commands_group_project">Նախագիծ</string>
     <string name="session_chat_commands_new_label">Նոր</string>
     <string name="session_chat_commands_new_description">Սկսել նոր նիստ</string>
     <string name="session_chat_commands_fork_label">Ճյուղավորել</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d հեռացված է · Նոր աշխատանքը կհայտնվի այստեղ</item>
         <item quantity="other">%1$d հեռացված է · Նոր աշխատանքը կհայտնվի այստեղ</item>
     </plurals>
-    <string name="recents_remove">Հեռացնել Վերջիններից</string>
-    <string name="recents_removed_label">Հեռացված է Վերջիններից</string>
+    <string name="recents_remove">Թաքցնել Վերջիններից</string>
+    <string name="recents_hide_swipe">Թաքցնել</string>
+    <string name="recents_removed_label">Թաքցված է Վերջիններից</string>
     <string name="recents_show_in_recents">Ցույց տալ Վերջիններում</string>
     <string name="recents_stays_running">Աշխատում է · մնում է Վերջիններում</string>
     <string name="recents_stays_needs_input">Սպասում է ձեր պատասխանին · մնում է Վերջիններում</string>
-    <string name="recents_removed_snackbar">Հեռացվեց «%1$s»</string>
+    <string name="recents_hidden_snackbar">Թաքցվեց Վերջիններից</string>
+    <string name="recents_mark_as_read">Նշել որպես կարդացված</string>
+    <string name="recents_mark_all_as_read">Նշել բոլորը որպես կարդացված</string>
+    <string name="recents_marked_read_snackbar">Նշվեց որպես կարդացված</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d նիստ նշվեց որպես կարդացված</item>
+        <item quantity="other">%1$d նիստ նշվեց որպես կարդացված</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Չհաջողվեց նշել որպես կարդացված</string>
     <string name="recents_undo">Հետարկել</string>
     <string name="recents_promo_title">Գլխավոր էջ՝ միայն վերջինը</string>
     <string name="recents_promo_body">«Վերջինները» պահում է վերջին 24 ժամը և այն ամենը, ինչ սպասում է ձեզ։ Ավելի հին նիստերը տեղափոխվում են «Բոլոր նիստերը»։</string>

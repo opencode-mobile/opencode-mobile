@@ -599,7 +599,7 @@ struct SessionSearchModelTests {
         for _ in 0 ..< 20 { await Task.yield() }
     }
 
-    private func waitUntil(timeoutMs: Int = 2_000, _ condition: () -> Bool) async -> Bool {
+    private func waitUntil(timeoutMs: Int = TestWait.backstopMs, _ condition: () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
         while ContinuousClock.now < deadline {
             if condition() { return true }

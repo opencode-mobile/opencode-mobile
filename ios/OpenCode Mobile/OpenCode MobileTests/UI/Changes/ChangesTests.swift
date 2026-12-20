@@ -120,7 +120,8 @@ struct ChangesViewModelTests {
 
         let observer = Task { await viewModel.observeSessionIdle() }
         defer { observer.cancel() }
-        for _ in 0..<200 where viewModel.content?.files.count != 2 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while viewModel.content?.files.count != 2, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
 

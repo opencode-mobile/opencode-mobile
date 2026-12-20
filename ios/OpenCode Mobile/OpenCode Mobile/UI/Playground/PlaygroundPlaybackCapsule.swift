@@ -133,16 +133,15 @@ struct PlaygroundPlaybackCapsule: View {
             }
 
             if siblings.count > 1 {
-                OpenCodeFilterTabs(
-                    tabs: siblings.map { OpenCodeFilterTab(id: $0.rawValue, title: .verbatim($0.code)) },
-                    selectedTabId: scenario.rawValue,
-                    onTabSelected: { id in
-                        if let picked = PlaygroundScenarioID(rawValue: id), picked != scenario { onSelect(picked) }
-                    }
-                )
-                // The tabs pad themselves for a full-width row; the capsule already insets them.
-                .padding(.horizontal, -12)
-                .padding(.vertical, -4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    OpenCodeSegmentedControl(
+                        options: siblings.map { OpenCodeSegmentedControlOption(id: $0, title: .verbatim($0.code)) },
+                        selection: scenario,
+                        onSelect: onSelect
+                    )
+                    .frame(width: max(capsuleWidth - 16, CGFloat(siblings.count) * 56))
+                }
+                .scrollBounceBehavior(.basedOnSize)
                 .accessibilityIdentifier("playgroundScenarioChips")
             }
         }

@@ -610,6 +610,7 @@ struct MessageSyncTests {
                 sentAtEpochMs: 2
             ),
         ]
+        let coordinator = ObservedSyncCoordinator(eventStream: eventStream, worldSignals: SilentWorldSignals.shared)
         let sync = MessageSync(
             listMessages: { sessionID, directory in
                 try await repo.listMessages(sessionID: sessionID, directory: directory)
@@ -618,7 +619,8 @@ struct MessageSyncTests {
             eventStream: eventStream,
             connectionProfileIDProvider: { "local" },
             recoveryDelay: { _ in try? await Task.sleep(for: .milliseconds(1)) },
-            sessionCache: SeedingSessionCache(messages: cached)
+            sessionCache: SeedingSessionCache(messages: cached),
+            syncCoordinator: coordinator
         )
         let collector = CacheConfirmAwareCollector()
         let task = Task {
@@ -631,7 +633,8 @@ struct MessageSyncTests {
         let merged = await waitUntil {
             collector.latest()?.contains(where: { $0.id == "msg-2" }) == true
         }
-        try? await Task.sleep(for: .milliseconds(40))
+        // The load is over once its Fresh is handled: any second publish it makes is out by then.
+        #expect(await waitUntilHandledFresh(coordinator))
         task.cancel()
         #expect(merged)
         #expect(collector.emissions.count == 2)
@@ -2269,8 +2272,13 @@ struct MessageSyncTests {
         eventStream.emit(eventWithToolPart(partID: "prt-t1", messageID: "msg-2", tool: "bash", status: "completed", sessionID: "ses-1"))
         // Tool labels stay on structured parts; flattened text is TextPart-only (OPE-49).
         let expectedText = "First\nSecond"
+        // The text is complete after the third event; wait for the last one, the tool update, too.
         let updated = await waitUntil {
-            collector.latest()?.first(where: { $0.id == "msg-2" })?.text == expectedText
+            guard let message = collector.latest()?.first(where: { $0.id == "msg-2" }) else { return false }
+            return message.text == expectedText && message.parts.contains { part in
+                if case .tool(let tool) = part { return tool.status == .completed }
+                return false
+            }
         }
         task.cancel()
 
@@ -2732,23 +2740,29 @@ private final class MainThreadFlag: @unchecked Sendable {
     }
 }
 
+/// Written by the collecting task while the test reads it: every field is locked.
 private final class CacheConfirmAwareCollector: @unchecked Sendable {
-    private(set) var emissions: [[Message]] = []
-    private(set) var sawCacheSyncConfirmed = false
-    private(set) var isFinished = false
+    private let lock = NSLock()
+    private var _emissions: [[Message]] = []
+    private var _sawCacheSyncConfirmed = false
+    private var _isFinished = false
+
+    var emissions: [[Message]] { lock.withLock { _emissions } }
+    var sawCacheSyncConfirmed: Bool { lock.withLock { _sawCacheSyncConfirmed } }
+    var isFinished: Bool { lock.withLock { _isFinished } }
 
     func collect(_ stream: AsyncStream<MessageListUpdate>) async {
         for await update in stream {
             switch update {
             case .messages(let messages, _):
-                emissions.append(messages)
+                lock.withLock { _emissions.append(messages) }
             case .cacheSyncConfirmed:
-                sawCacheSyncConfirmed = true
+                lock.withLock { _sawCacheSyncConfirmed = true }
             case .loadFailed:
                 break
             }
         }
-        isFinished = true
+        lock.withLock { _isFinished = true }
     }
 
     func latest() -> [Message]? {
@@ -2787,80 +2801,6 @@ private final class DisplayMessageCollector: @unchecked Sendable {
 
     func latest() -> [DisplayMessage]? {
         emissions.last
-    }
-}
-
-/// A real coordinator that also tells which state each key's observer has handled.
-///
-/// MessageSync turns the coordinator's states into sync health and catch-up chrome on a task of
-/// its own, which can run behind the load: the first frame can be out while the Syncing state
-/// is still to be handled. A test that checks health or chrome waits for `handledState` first.
-/// The observer asks for its next state only once it has handled the last, which is the signal.
-private final class ObservedSyncCoordinator: SyncCoordinator, @unchecked Sendable {
-    private let base: DefaultSyncCoordinator
-    private let lock = NSLock()
-    private var handled: [ProjectionKey: ProjectionState] = [:]
-
-    init(eventStream: FakeForegroundEventStream, worldSignals: any WorldSignals) {
-        base = DefaultSyncCoordinator(
-            connection: eventStream.asLiveConnection(),
-            worldSignals: worldSignals,
-            eventStream: eventStream
-        )
-    }
-
-    func handledState(of key: ProjectionKey) -> ProjectionState? {
-        lock.withLock { handled[key] }
-    }
-
-    func observe(_ key: ProjectionKey) -> AsyncStream<ProjectionState> {
-        let source = StateIteratorBox(base.observe(key).makeAsyncIterator())
-        return AsyncStream(unfolding: { [weak self] in
-            if let last = source.last {
-                self?.lock.withLock { self?.handled[key] = last }
-            }
-            source.last = await source.next()
-            return source.last
-        })
-    }
-
-    var profileGeneration: UInt64 { base.profileGeneration }
-    func beginProfileSwitch(generation: UInt64) { base.beginProfileSwitch(generation: generation) }
-    func register(
-        key: ProjectionKey,
-        spec: LoadSpec,
-        loader: @escaping @Sendable () async throws -> Void
-    ) -> SyncRegistration {
-        base.register(key: key, spec: spec, loader: loader)
-    }
-    func unregister(_ registration: SyncRegistration) { base.unregister(registration) }
-    func ensureFresh(_ key: ProjectionKey) async { await base.ensureFresh(key) }
-    func refresh(_ key: ProjectionKey) async -> Result<Void, any Error> { await base.refresh(key) }
-    func invalidate(_ key: ProjectionKey?) { base.invalidate(key) }
-    func markFocused(_ sessionKey: ProjectionKey?) { base.markFocused(sessionKey) }
-    func markPainted(_ key: ProjectionKey) { base.markPainted(key) }
-    func visible(_ key: ProjectionKey, _ isVisible: Bool) { base.visible(key, isVisible) }
-    func runBackground(_ work: @escaping @Sendable () async throws -> Void) async -> BackgroundOutcome {
-        await base.runBackground(work)
-    }
-    func openTimingWindow(_ kind: ResumeTiming.Window, waitingFor key: ProjectionKey) {
-        base.openTimingWindow(kind, waitingFor: key)
-    }
-    func hasPendingWork(atOrAbove priority: SyncPriority) -> Bool { base.hasPendingWork(atOrAbove: priority) }
-    func waitForIdle(atOrAbove priority: SyncPriority) async { await base.waitForIdle(atOrAbove: priority) }
-}
-
-/// One observer's iterator; only that observer's task touches it.
-private final class StateIteratorBox: @unchecked Sendable {
-    private var iterator: AsyncStream<ProjectionState>.Iterator
-    var last: ProjectionState?
-
-    init(_ iterator: AsyncStream<ProjectionState>.Iterator) {
-        self.iterator = iterator
-    }
-
-    func next() async -> ProjectionState? {
-        await iterator.next()
     }
 }
 

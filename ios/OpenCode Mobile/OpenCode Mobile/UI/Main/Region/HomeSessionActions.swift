@@ -1,6 +1,6 @@
 import Foundation
 
-/// The sheet's Recents entry (#1217): Remove from Recents, or Show in Recents for a removed one.
+/// The sheet's Recents entry (#1217): Hide from Recents, or Show in Recents for a hidden one.
 enum HomeRecentsSheetAction: Equatable {
     case remove
     case show
@@ -13,9 +13,11 @@ struct HomeSessionActionsState: Equatable {
     var canArchive = true
     /// Nil in the time-ladder Home style.
     var recentsAction: HomeRecentsSheetAction?
-    /// Set when Remove from Recents is shown disabled: the session runs or needs input, and an
+    /// Set when Hide from Recents is shown disabled: the session runs or needs input, and an
     /// active session stays in Recents.
     var recentsRemovalBlocked: RecentsActiveReason?
+    /// Mark as read shows: the session finished unread and is not active (Recents style).
+    var canMarkRead = false
     var renameDialog = HomeSessionTitleDialogState()
     var forkDialog = HomeSessionTitleDialogState()
     var forkResult = HomeSessionForkResultState()
@@ -55,7 +57,8 @@ final class HomeSessionActions {
         worktree: String,
         canArchive: Bool,
         recentsAction: HomeRecentsSheetAction? = nil,
-        recentsRemovalBlocked: RecentsActiveReason? = nil
+        recentsRemovalBlocked: RecentsActiveReason? = nil,
+        canMarkRead: Bool = false
     ) {
         let next = HomeSessionActionTarget(sessionId: sessionId, title: title, worktree: worktree)
         state.target = next
@@ -63,6 +66,7 @@ final class HomeSessionActions {
         state.canArchive = canArchive
         state.recentsAction = recentsAction
         state.recentsRemovalBlocked = recentsRemovalBlocked
+        state.canMarkRead = canMarkRead
         forkCheckTask?.cancel()
         forkCheckTask = nil
     }
@@ -241,6 +245,13 @@ final class HomeSessionActions {
         return target
     }
 
+    /// Closes the sheet for Mark as read and hands back the session it was for.
+    func chooseMarkRead() -> HomeSessionActionTarget? {
+        guard let target = state.target, state.canMarkRead else { return nil }
+        clear()
+        return target
+    }
+
     func chooseDelete() {
         guard state.target != nil else { return }
         state.sheetVisible = false
@@ -327,6 +338,7 @@ final class HomeSessionActions {
         state.canArchive = true
         state.recentsAction = nil
         state.recentsRemovalBlocked = nil
+        state.canMarkRead = false
     }
 
     /// Server and system text stays verbatim; the app's own fallbacks are keyed.

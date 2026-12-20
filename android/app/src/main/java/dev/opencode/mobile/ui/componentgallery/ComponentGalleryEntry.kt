@@ -60,7 +60,6 @@ enum class ComponentGalleryEntryId {
     FeatureItem,
     ReorderableList,
     ChoiceBadge,
-    FilterTabs,
     SegmentedControl,
     TextSizeSlider,
     MenuChip,
@@ -231,12 +230,6 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.ChoiceBadge,
             title = "Choice Badge",
             description = "Selectable pill for compact single-choice controls.",
-            category = ComponentGalleryCategory.Controls,
-        ),
-        ComponentGalleryEntry(
-            id = ComponentGalleryEntryId.FilterTabs,
-            title = "Filter Tabs",
-            description = "Horizontal single-select filters with optional count badges.",
             category = ComponentGalleryCategory.Controls,
         ),
         ComponentGalleryEntry(
@@ -526,8 +519,9 @@ val ComponentGalleryEntries =
             title = "Session List",
             description =
                 "Cross-project sessions with status and relative time: time ladder, Recents with swipe to " +
-                    "remove (OpenCodeSwipeToRemove; Running and Needs input rows resist and stay), and All sessions " +
-                    "(a removed session shows a muted mark before its time).",
+                    "hide (OpenCodeSwipeToRemove; a short swipe marks an unread finished row read first; Running " +
+                    "and Needs input rows resist and stay), and All sessions (a hidden session shows a muted mark " +
+                    "before its time).",
             category = ComponentGalleryCategory.Session,
         ),
         ComponentGalleryEntry(

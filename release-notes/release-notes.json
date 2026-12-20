@@ -1,27 +1,58 @@
 {
   "releases": [
     {
+      "ios": {
+        "version": "1.6.1",
+        "released": null
+      },
+      "items": [
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash when tapping a notification",
+          "body": "Opening the app from a notification or one of its actions no longer crashes it.",
+          "prs": [
+            1313
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Faster long sessions",
+          "body": "Long sessions open faster, and replies stream with less work, so scrolling stays smooth while text, thoughts and tool steps arrive.",
+          "prs": [
+            1305,
+            1306,
+            1308,
+            1314,
+            1316
+          ]
+        }
+      ]
+    },
+    {
       "android": {
         "version": "1.6.0",
-        "released": null
+        "released": "2026-12-14"
       },
       "ios": {
         "version": "1.6.0",
-        "released": null
+        "released": "2026-12-14"
       },
       "items": [
         {
           "kind": "new",
           "icon": "phone",
           "title": "Push notifications",
-          "body": "Get a notification when a session finishes or needs your input. Pick a level per server in Edit Server → Notifications, and tap a notification to open its session, even on another server. Needs opencode 2.4.5 or newer.",
+          "body": "Get a notification when a session finishes or needs your input. Settings → Notifications shows every server in one place: pick a level for each, and see which ones need an opencode update. Tap a notification to open its session, even on another server. Needs opencode 2.4.5 or newer.",
           "prs": [
             1173,
             1175,
             1177,
             1244,
             1249,
-            1269
+            1269,
+            1274
           ]
         },
         {
@@ -33,7 +64,8 @@
             1221,
             1245,
             1261,
-            1266
+            1266,
+            1277
           ]
         },
         {
@@ -61,6 +93,24 @@
           "body": "Turn on Link Cards in Session Chat’s View options to end each message with a card for every web link in it.",
           "prs": [
             1235
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "agent",
+          "title": "Model picker favorites",
+          "body": "The model picker opens on your favorites. Star models inside each provider, hide the ones you never use, and see context size and pricing. Fast now lives in the effort sheet, and on servers that support it you can set a default model for each agent.",
+          "prs": [
+            1283
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "edit",
+          "title": "Server and project icons",
+          "body": "Servers and projects get more distinct colors. Pick your own color, letter or emoji in Edit server › Icon, or from a project’s swipe and context menu.",
+          "prs": [
+            1282
           ]
         },
         {
@@ -126,6 +176,26 @@
           ],
           "platforms": [
             "ios"
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Tidier Session Chat menu",
+          "body": "The ⋯ menu and the command tiles are grouped by what they do. Review changes shows how many files are uncommitted, and long menus scroll on small screens.",
+          "prs": [
+            1303
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "Consistent controls",
+          "body": "Filters and settings choices use one segmented control everywhere, and Background work shows counts. A sheet’s Edit or Done joins its Close button.",
+          "prs": [
+            1279,
+            1281,
+            1301
           ]
         },
         {

@@ -461,10 +461,12 @@
     <string name="terminal_select_text">텍스트 선택</string>
     <string name="session_chat_loading">세션 불러오는 중</string>
     <string name="session_chat_more_options">더보기</string>
+    <string name="session_chat_menu_section_session">세션</string>
+    <string name="session_chat_menu_section_inspect">검사</string>
+    <string name="session_chat_menu_new_session">새 세션 시작</string>
     <string name="session_chat_menu_rename">세션 이름 바꾸기</string>
     <string name="session_chat_menu_review_changes">변경 사항 검토</string>
     <string name="session_chat_menu_fork">세션 포크</string>
-    <string name="session_chat_menu_browse_files">파일 찾아보기</string>
     <string name="session_chat_menu_session_context">세션 컨텍스트</string>
     <string name="session_chat_menu_copy_session_id">세션 ID 복사</string>
     <string name="session_chat_menu_archive">보관</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">명령어</string>
     <string name="session_chat_commands_mcp_title">MCP 서버</string>
     <string name="session_chat_commands_back">명령어로 돌아가기</string>
+    <string name="session_chat_commands_group_session">세션</string>
+    <string name="session_chat_commands_group_history">기록</string>
+    <string name="session_chat_commands_group_project">프로젝트</string>
     <string name="session_chat_commands_new_label">새 세션</string>
     <string name="session_chat_commands_new_description">새 세션 시작</string>
     <string name="session_chat_commands_fork_label">포크</string>
@@ -1702,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">%1$d개 제거됨 · 새 작업은 여기에 표시돼요</item>
     </plurals>
-    <string name="recents_remove">최근에서 제거</string>
-    <string name="recents_removed_label">최근에서 제거됨</string>
+    <string name="recents_remove">최근에서 숨기기</string>
+    <string name="recents_hide_swipe">숨기기</string>
+    <string name="recents_removed_label">최근에서 숨김</string>
     <string name="recents_show_in_recents">최근에 표시</string>
     <string name="recents_stays_running">실행 중 · 최근에 남아 있어요</string>
     <string name="recents_stays_needs_input">입력 필요 · 최근에 남아 있어요</string>
-    <string name="recents_removed_snackbar">“%1$s” 제거됨</string>
+    <string name="recents_hidden_snackbar">최근에서 숨겼습니다</string>
+    <string name="recents_mark_as_read">읽음으로 표시</string>
+    <string name="recents_mark_all_as_read">모두 읽음으로 표시</string>
+    <string name="recents_marked_read_snackbar">읽음으로 표시했습니다</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">세션 %1$d개를 읽음으로 표시했습니다</item>
+    </plurals>
+    <string name="recents_mark_read_failed">읽음으로 표시할 수 없습니다</string>
     <string name="recents_undo">실행 취소</string>
     <string name="recents_promo_title">홈, 최근 항목만</string>
     <string name="recents_promo_body">‘최근’에는 지난 24시간의 세션과 확인이 필요한 세션이 표시돼요. 이전 세션은 ‘모든 세션’으로 이동해요.</string>

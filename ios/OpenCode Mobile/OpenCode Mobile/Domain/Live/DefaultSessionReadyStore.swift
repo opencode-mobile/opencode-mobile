@@ -3,6 +3,7 @@ import Foundation
 @MainActor
 final class DefaultSessionReadyStore: SessionReadyStore {
     static let readyTTLMs: Double = 24 * 60 * 60 * 1000
+    private static let maxPendingReadMarks = 512
 
     private final class DirectoryHandle {
         var continuations: [UUID: AsyncStream<Set<String>>.Continuation] = [:]
@@ -34,6 +35,11 @@ final class DefaultSessionReadyStore: SessionReadyStore {
     private var focusedDirectory: String?
     private var handles: [String: DirectoryHandle] = [:]
     private var eventTask: Task<Void, Never>?
+    /// Sessions a Home Mark as read cleared, by the mark that cleared them, until Session Chat
+    /// opens them. Undo restores only marks still listed here, so opening a session and leaving
+    /// it again keeps it read. Bounded; the oldest marks drop first and their Undo does nothing.
+    private var pendingReadMarks: [String: UInt64] = [:]
+    private var readMarkGeneration: UInt64 = 0
 
     init(
         sessionStatusLiveStore: any SessionStatusLiveStore,
@@ -120,6 +126,7 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         }
         focusedSessionID = sessionID
         focusedDirectory = directory
+        pendingReadMarks.removeValue(forKey: sessionID)
         // Opening Session Chat acknowledges Ready. Drop Ready and any leftover watch so
         // idle catch-up cannot immediately re-stamp Ready after a focused session.status
         // arms a speculative watch.
@@ -156,6 +163,69 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         setFocusedSession(sessionID: nil, directory: nil)
     }
 
+    func markRead(sessionIDs: [String]) -> SessionReadyMarks {
+        readMarkGeneration += 1
+        let generation = readMarkGeneration
+        var seen: Set<String> = []
+        var records: [SessionReadyMarks.Record] = []
+        for sessionID in sessionIDs where seen.insert(sessionID).inserted {
+            guard let record = ready.removeValue(forKey: sessionID) else { continue }
+            records.append(SessionReadyMarks.Record(sessionID: sessionID, directory: record.directory, readyAtEpochMs: record.readyAtEpochMs))
+            pendingReadMarks[sessionID] = generation
+        }
+        trimPendingReadMarks()
+        if !records.isEmpty {
+            persistState()
+            for directory in Set(records.map(\.directory)) {
+                publishReady(directory: directory)
+            }
+        }
+        DiagnosticLog.info(.session, "ready marked read requested=\(sessionIDs.count) cleared=\(records.count)")
+        return SessionReadyMarks(profileID: currentProfileID, records: records, generation: generation)
+    }
+
+    /// Generations only grow, so the smallest ones are the oldest marks.
+    private func trimPendingReadMarks() {
+        let excess = pendingReadMarks.count - Self.maxPendingReadMarks
+        guard excess > 0 else { return }
+        for (sessionID, _) in pendingReadMarks.sorted(by: { $0.value < $1.value }).prefix(excess) {
+            pendingReadMarks.removeValue(forKey: sessionID)
+        }
+    }
+
+    @discardableResult
+    func restoreRead(_ marks: SessionReadyMarks) -> Int {
+        guard !marks.records.isEmpty else { return 0 }
+        guard marks.profileID == currentProfileID else {
+            DiagnosticLog.info(.session, "ready restore skipped count=\(marks.records.count) reason=other-profile")
+            return 0
+        }
+        let now = clock.nowEpochMs()
+        // Opened since (even if closed again), marked again, watching a new run, or expired:
+        // the read stands.
+        let restored = marks.records.filter { mark in
+            pendingReadMarks[mark.sessionID] == marks.generation
+                && mark.sessionID != focusedSessionID
+                && ready[mark.sessionID] == nil
+                && watched[mark.sessionID] == nil
+                && now - mark.readyAtEpochMs < Self.readyTTLMs
+        }
+        for mark in marks.records where pendingReadMarks[mark.sessionID] == marks.generation {
+            pendingReadMarks.removeValue(forKey: mark.sessionID)
+        }
+        for mark in restored {
+            ready[mark.sessionID] = ReadyRecord(directory: mark.directory, readyAtEpochMs: mark.readyAtEpochMs)
+        }
+        if !restored.isEmpty {
+            persistState()
+            for directory in Set(restored.map(\.directory)) {
+                publishReady(directory: directory)
+            }
+        }
+        DiagnosticLog.info(.session, "ready restored requested=\(marks.records.count) restored=\(restored.count)")
+        return restored.count
+    }
+
     private func armLeaveWhileBusy() {
         guard let priorID = focusedSessionID, let priorDirectory = focusedDirectory else { return }
         let type = handles[priorDirectory]?.previousTypes[priorID] ?? nil
@@ -182,6 +252,7 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         persistState()
         watched.removeAll()
         ready.removeAll()
+        pendingReadMarks.removeAll()
         focusedSessionID = nil
         focusedDirectory = nil
         currentProfileID = next
@@ -209,6 +280,7 @@ final class DefaultSessionReadyStore: SessionReadyStore {
         if profileID == currentProfileID {
             watched.removeAll()
             ready.removeAll()
+            pendingReadMarks.removeAll()
             focusedSessionID = nil
             focusedDirectory = nil
             for (directory, handle) in handles {
@@ -226,6 +298,7 @@ final class DefaultSessionReadyStore: SessionReadyStore {
     func clearCache() {
         watched.removeAll()
         ready.removeAll()
+        pendingReadMarks.removeAll()
         focusedSessionID = nil
         focusedDirectory = nil
         persistence.save(SessionReadyPersistedState())

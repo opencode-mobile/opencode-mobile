@@ -474,10 +474,12 @@
     <string name="terminal_select_text">पाठ चयन गर्नुहोस्</string>
     <string name="session_chat_loading">सत्र लोड हुँदैछ</string>
     <string name="session_chat_more_options">थप विकल्पहरू</string>
+    <string name="session_chat_menu_section_session">सत्र</string>
+    <string name="session_chat_menu_section_inspect">जाँच</string>
+    <string name="session_chat_menu_new_session">नयाँ सत्र सुरु गर्नुहोस्</string>
     <string name="session_chat_menu_rename">सत्रको नाम बदल्नुहोस्</string>
     <string name="session_chat_menu_review_changes">परिवर्तनहरू समीक्षा गर्नुहोस्</string>
     <string name="session_chat_menu_fork">सत्र फोर्क गर्नुहोस्</string>
-    <string name="session_chat_menu_browse_files">फाइलहरू ब्राउज गर्नुहोस्</string>
     <string name="session_chat_menu_session_context">सत्रको सन्दर्भ</string>
     <string name="session_chat_menu_copy_session_id">सत्र ID प्रतिलिपि गर्नुहोस्</string>
     <string name="session_chat_menu_archive">अभिलेख गर्नुहोस्</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">आदेशहरू</string>
     <string name="session_chat_commands_mcp_title">MCP सर्भरहरू</string>
     <string name="session_chat_commands_back">आदेशहरूमा फर्कनुहोस्</string>
+    <string name="session_chat_commands_group_session">सत्र</string>
+    <string name="session_chat_commands_group_history">इतिहास</string>
+    <string name="session_chat_commands_group_project">परियोजना</string>
     <string name="session_chat_commands_new_label">नयाँ</string>
     <string name="session_chat_commands_new_description">नयाँ सत्र सुरु गर्नुहोस्</string>
     <string name="session_chat_commands_fork_label">फोर्क</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
         <item quantity="other">%1$d हटाइयो · नयाँ काम यहाँ देखिनेछ</item>
     </plurals>
-    <string name="recents_remove">“हालैका” बाट हटाउनुहोस्</string>
-    <string name="recents_removed_label">“हालैका” बाट हटाइयो</string>
+    <string name="recents_remove">“हालैका” बाट लुकाउनुहोस्</string>
+    <string name="recents_hide_swipe">लुकाउनुहोस्</string>
+    <string name="recents_removed_label">“हालैका” बाट लुकाइयो</string>
     <string name="recents_show_in_recents">“हालैका” मा देखाउनुहोस्</string>
     <string name="recents_stays_running">चलिरहेको · “हालैका” मा रहन्छ</string>
     <string name="recents_stays_needs_input">इनपुट चाहिन्छ · “हालैका” मा रहन्छ</string>
-    <string name="recents_removed_snackbar">“%1$s” हटाइयो</string>
+    <string name="recents_hidden_snackbar">“हालैका” बाट लुकाइयो</string>
+    <string name="recents_mark_as_read">पढिएको रूपमा चिनो लगाउनुहोस्</string>
+    <string name="recents_mark_all_as_read">सबैलाई पढिएको रूपमा चिनो लगाउनुहोस्</string>
+    <string name="recents_marked_read_snackbar">पढिएको रूपमा चिनो लगाइयो</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d सत्र पढिएको रूपमा चिनो लगाइयो</item>
+        <item quantity="other">%1$d सत्र पढिएको रूपमा चिनो लगाइयो</item>
+    </plurals>
+    <string name="recents_mark_read_failed">पढिएको रूपमा चिनो लगाउन सकिएन</string>
     <string name="recents_undo">पूर्ववत गर्नुहोस्</string>
     <string name="recents_promo_title">होम, हालैका मात्र</string>
     <string name="recents_promo_body">“हालैका” ले पछिल्लो 24 घण्टा र तपाईंलाई पर्खिरहेका सबै कुरा राख्छ। पुराना सत्रहरू “सबै सत्रहरू” मा सर्छन्।</string>

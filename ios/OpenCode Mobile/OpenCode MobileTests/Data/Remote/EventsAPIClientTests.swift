@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import OpenCode_Mobile
 
+/// Serialized: `MockSSEURLProtocol` and `HangingSSEURLProtocol` keep their script and recorded
+/// requests in process-global statics.
+@Suite(.serialized)
 struct EventsAPIClientTests {
     @Test func streamingSessionKey_usesFingerprintNotRawPassword() {
         let first = ServerConnection(

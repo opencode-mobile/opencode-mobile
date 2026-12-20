@@ -702,7 +702,8 @@ private struct AnsweringProbe: ConnectionProbing {
 
 @MainActor
 private func eventually(_ condition: () -> Bool) async -> Bool {
-    for _ in 0 ..< 300 {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while ContinuousClock.now < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(10))
     }

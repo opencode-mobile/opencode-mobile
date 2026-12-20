@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Atlasīt tekstu</string>
     <string name="session_chat_loading">Ielādē sesiju</string>
     <string name="session_chat_more_options">Vairāk iespēju</string>
+    <string name="session_chat_menu_section_session">Sesija</string>
+    <string name="session_chat_menu_section_inspect">Pārbaude</string>
+    <string name="session_chat_menu_new_session">Sākt jaunu sesiju</string>
     <string name="session_chat_menu_rename">Pārdēvēt sesiju</string>
     <string name="session_chat_menu_review_changes">Pārskatīt izmaiņas</string>
     <string name="session_chat_menu_fork">Atzarot sesiju</string>
-    <string name="session_chat_menu_browse_files">Pārlūkot failus</string>
     <string name="session_chat_menu_session_context">Sesijas konteksts</string>
     <string name="session_chat_menu_copy_session_id">Kopēt sesijas ID</string>
     <string name="session_chat_menu_archive">Arhivēt</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Komandas</string>
     <string name="session_chat_commands_mcp_title">MCP serveri</string>
     <string name="session_chat_commands_back">Atpakaļ uz komandām</string>
+    <string name="session_chat_commands_group_session">Sesija</string>
+    <string name="session_chat_commands_group_history">Vēsture</string>
+    <string name="session_chat_commands_group_project">Projekts</string>
     <string name="session_chat_commands_new_label">Jauna</string>
     <string name="session_chat_commands_new_description">Sākt jaunu sesiju</string>
     <string name="session_chat_commands_fork_label">Atzarot</string>
@@ -1904,12 +1909,22 @@
         <item quantity="one">Noņemta %1$d sesija · Jaunās sesijas parādīsies šeit</item>
         <item quantity="other">Noņemtas %1$d sesijas · Jaunās sesijas parādīsies šeit</item>
     </plurals>
-    <string name="recents_remove">Noņemt no Nesenajām</string>
-    <string name="recents_removed_label">Noņemta no Nesenajām</string>
+    <string name="recents_remove">Paslēpt no Nesenajām</string>
+    <string name="recents_hide_swipe">Paslēpt</string>
+    <string name="recents_removed_label">Paslēpta no Nesenajām</string>
     <string name="recents_show_in_recents">Rādīt Nesenajās</string>
     <string name="recents_stays_running">Darbojas · paliek Nesenajās</string>
     <string name="recents_stays_needs_input">Gaida ievadi · paliek Nesenajās</string>
-    <string name="recents_removed_snackbar">Noņemta “%1$s”</string>
+    <string name="recents_hidden_snackbar">Paslēpta no Nesenajām</string>
+    <string name="recents_mark_as_read">Atzīmēt kā izlasītu</string>
+    <string name="recents_mark_all_as_read">Atzīmēt visas kā izlasītas</string>
+    <string name="recents_marked_read_snackbar">Atzīmēta kā izlasīta</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="zero">Kā izlasītas atzīmētas sesijas: %1$d</item>
+        <item quantity="one">Kā izlasīta atzīmēta %1$d sesija</item>
+        <item quantity="other">Kā izlasītas atzīmētas sesijas: %1$d</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Neizdevās atzīmēt kā izlasītu</string>
     <string name="recents_undo">Atsaukt</string>
     <string name="recents_promo_title">Sākuma ekrāns tikai ar nesenām lietām</string>
     <string name="recents_promo_body">Nesenās rāda pēdējās 24 stundas un visu, kas gaida uz tevi. Vecākas sesijas pārvietojas uz Visas sesijas.</string>

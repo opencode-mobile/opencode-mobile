@@ -10,24 +10,41 @@ nonisolated enum ClientMessageID {
     private static let timeMask: UInt64 = 0xFFFF_FFFF_FFFF
     private static let base62 = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var lastTimestamp: Int64 = 0
-    nonisolated(unsafe) private static var counter: Int64 = 0
+
+    /// The per-millisecond counter ids are numbered by. The app shares one; a test makes its
+    /// own so ids made elsewhere in the process at the same time don't advance it.
+    nonisolated final class Sequence: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lastTimestamp: Int64 = 0
+        private var counter: Int64 = 0
+
+        init() {}
+
+        fileprivate func value(nowMs: Int64) -> UInt64 {
+            lock.lock()
+            defer { lock.unlock() }
+            if nowMs != lastTimestamp {
+                lastTimestamp = nowMs
+                counter = 0
+            }
+            counter += 1
+            return (UInt64(bitPattern: nowMs) &* 0x1000 &+ UInt64(counter)) & timeMask
+        }
+    }
+
+    static let shared = Sequence()
 
     static func next(now: Date = Date()) -> String {
         var generator = SystemRandomNumberGenerator()
         return next(nowMs: Int64(now.timeIntervalSince1970 * 1000), using: &generator)
     }
 
-    static func next(nowMs: Int64, using generator: inout some RandomNumberGenerator) -> String {
-        lock.lock()
-        if nowMs != lastTimestamp {
-            lastTimestamp = nowMs
-            counter = 0
-        }
-        counter += 1
-        let value = (UInt64(bitPattern: nowMs) &* 0x1000 &+ UInt64(counter)) & timeMask
-        lock.unlock()
+    static func next(
+        nowMs: Int64,
+        using generator: inout some RandomNumberGenerator,
+        sequence: Sequence = shared
+    ) -> String {
+        let value = sequence.value(nowMs: nowMs)
         let hex = String(value, radix: 16)
         let time = String(repeating: "0", count: max(0, 12 - hex.count)) + hex
         let suffix = String((0 ..< randomLength).map { _ in base62[Int.random(in: 0 ..< base62.count, using: &generator)] })

@@ -152,16 +152,11 @@ class MessageContentPreparer
          */
         suspend fun highlightStreamingTextBlock(
             blockID: String,
-            plain: String,
+            structure: MarkdownDocument,
             sessionKey: String = "",
         ): StreamingHighlight? =
             withContext(computationDispatcher) {
-                if (!MarkdownInputProbe.shouldRender(plain)) {
-                    return@withContext null
-                }
                 try {
-                    val structure =
-                        MarkdownInputProbe.parseStructure(plain)
                     val revision = HighlightRevision(nextHighlightRevision.incrementAndGet())
                     val fences =
                         structure.codeFences(

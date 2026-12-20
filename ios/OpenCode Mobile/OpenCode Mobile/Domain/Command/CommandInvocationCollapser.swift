@@ -89,28 +89,41 @@ enum CommandInvocationCollapser {
         return before && after
     }
 
-    static func collapse(text: String, commands: [ServerCommand]) -> Display? {
-        let trimmed = text.trimmingWhitespaceAndNewlines
-        guard !trimmed.isEmpty, !commands.isEmpty else { return nil }
+    struct Catalog: Sendable {
+        let commands: [ServerCommand]
+        fileprivate let names: Set<String>
+        fileprivate let templates: [(name: String, text: String, length: Int)]
 
-        if let slash = fromSlashForm(trimmed, commandNames: Set(commands.map(\.name))) {
+        init(_ commands: [ServerCommand]) {
+            self.commands = commands
+            names = Set(commands.map(\.name))
+            // String.count scans graphemes. Compute it once, outside the sort comparator.
+            templates = commands.compactMap { command -> (name: String, text: String, length: Int)? in
+                guard let text = command.template?.trimmingWhitespaceAndNewlines, !text.isEmpty else { return nil }
+                return (command.name, text, text.count)
+            }
+            .sorted { $0.length > $1.length }
+        }
+    }
+
+    static func collapse(text: String, commands: [ServerCommand]) -> Display? {
+        collapse(text: text, catalog: Catalog(commands))
+    }
+
+    static func collapse(text: String, catalog: Catalog) -> Display? {
+        let trimmed = text.trimmingWhitespaceAndNewlines
+        guard !trimmed.isEmpty, !catalog.commands.isEmpty else { return nil }
+
+        if let slash = fromSlashForm(trimmed, commandNames: catalog.names) {
             return slash
         }
 
-        let withTemplates: [(ServerCommand, String)] = commands.compactMap { command in
-            guard let template = command.template?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !template.isEmpty
-            else { return nil }
-            return (command, template)
-        }
-        .sorted { $0.1.count > $1.1.count }
-
-        for (command, template) in withTemplates {
+        for (name, template, length) in catalog.templates {
             if trimmed == template {
-                return display(commandName: command.name, arguments: "")
+                return display(commandName: name, arguments: "")
             }
             guard trimmed.hasPrefix(template) else { continue }
-            let remainder = String(trimmed.dropFirst(template.count))
+            let remainder = String(trimmed.dropFirst(length))
             let arguments: String
             if remainder.hasPrefix("\n\n") {
                 arguments = String(remainder.dropFirst(2)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -121,7 +134,7 @@ enum CommandInvocationCollapser {
             } else {
                 continue
             }
-            return display(commandName: command.name, arguments: arguments)
+            return display(commandName: name, arguments: arguments)
         }
         return nil
     }

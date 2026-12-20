@@ -319,9 +319,10 @@ struct TerminalsCatalogViewModelTests {
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async {
-        for _ in 0 ..< 50 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if condition() { return }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(5))
         }
     }
 

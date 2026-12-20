@@ -461,10 +461,12 @@
     <string name="terminal_select_text">စာသား ရွေးရန်</string>
     <string name="session_chat_loading">ဆက်ရှင် ဖွင့်နေသည်</string>
     <string name="session_chat_more_options">နောက်ထပ် ရွေးစရာများ</string>
+    <string name="session_chat_menu_section_session">ဆက်ရှင်</string>
+    <string name="session_chat_menu_section_inspect">စစ်ဆေးရန်</string>
+    <string name="session_chat_menu_new_session">ဆက်ရှင်အသစ် စတင်ရန်</string>
     <string name="session_chat_menu_rename">ဆက်ရှင် အမည်ပြောင်းရန်</string>
     <string name="session_chat_menu_review_changes">အပြောင်းအလဲများ ပြန်စစ်ရန်</string>
     <string name="session_chat_menu_fork">ဆက်ရှင် fork လုပ်ရန်</string>
-    <string name="session_chat_menu_browse_files">ဖိုင်များ ရှာကြည့်ရန်</string>
     <string name="session_chat_menu_session_context">ဆက်ရှင် ဆက်စပ်အကြောင်းအရာ</string>
     <string name="session_chat_menu_copy_session_id">ဆက်ရှင် ID ကူးရန်</string>
     <string name="session_chat_menu_archive">မော်ကွန်းတင်ရန်</string>
@@ -492,6 +494,9 @@
     <string name="session_chat_commands_title">အမိန့်များ</string>
     <string name="session_chat_commands_mcp_title">MCP ဆာဗာများ</string>
     <string name="session_chat_commands_back">အမိန့်များသို့ ပြန်သွားရန်</string>
+    <string name="session_chat_commands_group_session">ဆက်ရှင်</string>
+    <string name="session_chat_commands_group_history">မှတ်တမ်း</string>
+    <string name="session_chat_commands_group_project">ပရောဂျက်</string>
     <string name="session_chat_commands_new_label">အသစ်</string>
     <string name="session_chat_commands_new_description">ဆက်ရှင်အသစ် စတင်ရန်</string>
     <string name="session_chat_commands_fork_label">Fork</string>
@@ -1702,12 +1707,20 @@
     <plurals name="recents_cleared_subtitle">
         <item quantity="other">ဆက်ရှင် %1$d ခု ဖယ်ရှားပြီး · ဆက်ရှင်အသစ်များ ဤနေရာတွင် ပေါ်လာမည်</item>
     </plurals>
-    <string name="recents_remove">မကြာသေးမီမှ ဖယ်ရှားရန်</string>
-    <string name="recents_removed_label">မကြာသေးမီမှ ဖယ်ရှားထားသည်</string>
+    <string name="recents_remove">မကြာသေးမီမှ ဖျောက်ရန်</string>
+    <string name="recents_hide_swipe">ဖျောက်ရန်</string>
+    <string name="recents_removed_label">မကြာသေးမီမှ ဖျောက်ထားသည်</string>
     <string name="recents_show_in_recents">မကြာသေးမီတွင် ပြရန်</string>
     <string name="recents_stays_running">လုပ်ဆောင်နေသည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
     <string name="recents_stays_needs_input">ထည့်သွင်းမှု လိုအပ်သည် · မကြာသေးမီတွင် ဆက်ရှိနေမည်</string>
-    <string name="recents_removed_snackbar">“%1$s” ကို ဖယ်ရှားလိုက်သည်</string>
+    <string name="recents_hidden_snackbar">မကြာသေးမီမှ ဖျောက်ထားသည်</string>
+    <string name="recents_mark_as_read">ဖတ်ပြီးအဖြစ် မှတ်ရန်</string>
+    <string name="recents_mark_all_as_read">အားလုံးကို ဖတ်ပြီးအဖြစ် မှတ်ရန်</string>
+    <string name="recents_marked_read_snackbar">ဖတ်ပြီးအဖြစ် မှတ်ပြီးပါပြီ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="other">ဆက်ရှင် %1$d ခုကို ဖတ်ပြီးအဖြစ် မှတ်ပြီးပါပြီ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">ဖတ်ပြီးအဖြစ် မှတ်၍မရပါ</string>
     <string name="recents_undo">ပြန်ရုပ်သိမ်းရန်</string>
     <string name="recents_promo_title">ပင်မစာမျက်နှာ၊ မကြာသေးမီ အရာများသာ</string>
     <string name="recents_promo_body">“မကြာသေးမီ” တွင် နောက်ဆုံး 24 နာရီနှင့် သင့်ကို စောင့်နေသည့် အရာအားလုံး ပါဝင်သည်။ ပိုဟောင်းသော ဆက်ရှင်များသည် “ဆက်ရှင်အားလုံး” သို့ ရွှေ့သွားသည်။</string>

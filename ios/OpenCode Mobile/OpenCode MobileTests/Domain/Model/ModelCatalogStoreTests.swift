@@ -161,7 +161,7 @@ struct ModelCatalogStoreTests {
         )
     }
 
-    private func waitUntil(timeoutMs: Int = 2_000, predicate: @MainActor () -> Bool) async -> Bool {
+    private func waitUntil(timeoutMs: Int = TestWait.backstopMs, predicate: @MainActor () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
         while Date() < deadline {
             if predicate() { return true }

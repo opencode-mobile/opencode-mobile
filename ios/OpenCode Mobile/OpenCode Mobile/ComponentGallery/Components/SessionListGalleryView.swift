@@ -10,6 +10,8 @@ struct SessionListGalleryView: View {
     @State private var listMode: SessionListGalleryMode = .timeLadder
     /// Sessions swiped out of Recents in this gallery.
     @State private var removals: [String: RecentsRemoval] = [:]
+    /// Unread finished samples a short swipe marked read here.
+    @State private var readIDs: Set<String> = []
     /// Every sample is days old and idle, so Recent is empty (#1217).
     @State private var quiet = false
     /// Every sample idle and every recent one removed, so Recent says All clear.
@@ -29,7 +31,12 @@ struct SessionListGalleryView: View {
     private var samples: [SessionListSession] {
         if quiet { return sessionListGalleryQuietSamples }
         if cleared { return sessionListGalleryIdleSamples }
-        return sessionListGallerySamples
+        guard !readIDs.isEmpty else { return sessionListGallerySamples }
+        // A sample marked read shows idle.
+        return sessionListGallerySamples.map { sample in
+            guard readIDs.contains(sample.id), sample.canMarkAsRead else { return sample }
+            return sessionListGalleryIdleSamples.first { $0.id == sample.id } ?? sample
+        }
     }
 
     /// The swiped removals, plus every recent sample while Cleared is on.
@@ -69,8 +76,9 @@ struct SessionListGalleryView: View {
                 onRetryScopeLoad: { _ in load = .loading },
                 rowStyle: rowStyle,
                 mode: mode,
-                // Swipe a Recent row left. Running and Needs input rows show the blocked swipe:
-                // they give a little, name why, and spring back.
+                // Swipe a Recent row left to hide it; on an unread finished row a short swipe marks it
+                // read first. Running and Needs input rows show the blocked swipe: they give a
+                // little, name why, and spring back.
                 onRemoveFromRecents: { session in
                     clockEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
                     removals[session.id] = RecentsRemoval(
@@ -79,6 +87,7 @@ struct SessionListGalleryView: View {
                         removedAtMs: clockEpochMs
                     )
                 },
+                onMarkAsRead: { session in readIDs.insert(session.id) },
                 onRecentsReorderTick: { clockEpochMs = Int64(Date().timeIntervalSince1970 * 1000) },
                 onShowAllSessions: { listMode = .allSessions },
                 onChangeRecentWindow: { showRecentWindowPicker = true }

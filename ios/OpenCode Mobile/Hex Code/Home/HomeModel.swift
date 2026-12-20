@@ -182,6 +182,8 @@ final class HomeModel {
         locked = true
         guard let id = draft.recordingID, parts[id] != nil else { return }
         parts[id]?.lock()
+        // What a long hold already has shows at once.
+        draft.updatePartial(id, text: parts[id]?.text ?? "")
         enqueuePart(id)
     }
 
@@ -342,12 +344,13 @@ final class HomeModel {
             draft.failTranscription(id, message: Self.failedText)
             return
         }
-        // A locked take cut at pauses: only the audio after the last cut is left. A held take, or one with no
-        // pause, is transcribed whole, as before.
-        if locked, let split = take.split, var taken = parts[id], !taken.parts.isEmpty {
+        // A take cut at pauses, locked or held long: only the audio after the last cut is left. A shorter held
+        // take, or one with no pause, is transcribed whole, as before.
+        if let split = take.split, var taken = parts[id], !taken.parts.isEmpty, locked || taken.inParts {
             taken.lock()
             taken.end(tail: split.tail)
             parts[id] = taken
+            draft.updatePartial(id, text: taken.text)
             if let earlier = audio[id] { try? FileManager.default.removeItem(at: earlier.url) }
             audio[id] = take
             HexLog.dictation.info("parts: released after \(taken.parts.count - (split.tail == nil ? 0 : 1)) parts; \(split.tail == nil ? "no speech after the last pause" : "the last part is left", privacy: .public)")
@@ -386,9 +389,11 @@ final class HomeModel {
     }
 
     /// A part of the take being recorded, found at a pause. A locked take's parts are transcribed at once,
-    /// in order; a held take's are kept in case it is locked before release.
+    /// in order. So are those of a take held long (`TakeParts.longHeld`), without showing until the lock or the
+    /// release; a shorter held take's are only kept.
     private func receivePart(_ part: TakePart) {
-        // A stopping take's last part: kept for its release, which locks it if it was locked.
+        // A stopping take's last part: kept for its release, which locks it if it was locked. Too late to make a
+        // held take a long one.
         if let id = stoppingID {
             parts[id, default: TakeParts()].add(part)
             return
@@ -396,10 +401,15 @@ final class HomeModel {
         guard let id = draft.recordingID else { return }
         var taken = parts[id] ?? TakeParts()
         taken.add(part)
-        if locked { taken.lock() }
+        if locked {
+            taken.lock()
+        } else if !taken.inParts, TakeParts.isHeldLong(part), speech.status == .ready {
+            taken.holdLong()
+            HexLog.dictation.info("parts: the take is held long, so its parts are transcribed from now on")
+        }
         parts[id] = taken
         HexLog.dictation.info("parts: part \(taken.parts.count) cut at \(Double(part.range.upperBound) / 16_000, format: .fixed(precision: 2)) s, \(Double(part.range.count) / 16_000, format: .fixed(precision: 2)) s long, \(part.atPause ? "\(Int(part.sinceSpeech * 1000)) ms after the speech ended" : "past 12 s without a pause", privacy: .public)")
-        if locked { enqueuePart(id) }
+        if taken.inParts { enqueuePart(id) }
     }
 
     /// The take being recorded has a part to transcribe: it goes in the queue (behind earlier takes) once.
@@ -492,7 +502,7 @@ final class HomeModel {
         switch result {
         case let .success(text):
             parts[id]?.finish(index, text: text)
-            draft.updatePartial(id, text: parts[id]?.text ?? "")
+            if parts[id]?.shown == true { draft.updatePartial(id, text: parts[id]?.text ?? "") }
             let found = part.foundAt == 0 ? " · after release"
                 : part.atPause ? " · \(hexMilliseconds(from: part.foundAt, to: done)) ms after the pause was found, \(hexMilliseconds(from: part.foundAt - part.sinceSpeech, to: done)) ms after the speech ended"
                 : " · \(hexMilliseconds(from: part.foundAt, to: done)) ms after the cut past 12 s"
