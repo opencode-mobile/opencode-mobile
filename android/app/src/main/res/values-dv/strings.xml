@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">އާކައިވްކޮށްފައިވާ ތަކެތި ހިމަނާ · %1$d</string>
     <string name="session_search_archived_section">އާކައިވްކޮށްފައި</string>
     <string name="session_search_archived_tag">އާކައިވްކޮށްފައި</string>
-    <string name="session_search_scope_selected">%1$s، ހޮވާފައި</string>
     <string name="keyboard_shortcuts_group_session">ސެޝަން</string>
     <string name="keyboard_shortcuts_group_prompt">ޕްރޮމްޕްޓް</string>
     <string name="keyboard_shortcuts_group_go">ދާ</string>

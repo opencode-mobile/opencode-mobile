@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Sisällytä arkistoidut · %1$d</string>
     <string name="session_search_archived_section">Arkistoidut</string>
     <string name="session_search_archived_tag">Arkistoitu</string>
-    <string name="session_search_scope_selected">%1$s, valittu</string>
     <string name="keyboard_shortcuts_group_session">Istunto</string>
     <string name="keyboard_shortcuts_group_prompt">Kehote</string>
     <string name="keyboard_shortcuts_group_go">Siirry</string>

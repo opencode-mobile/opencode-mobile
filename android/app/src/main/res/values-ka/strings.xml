@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">დაარქივებულების ჩართვა · %1$d</string>
     <string name="session_search_archived_section">დაარქივებული</string>
     <string name="session_search_archived_tag">დაარქივებული</string>
-    <string name="session_search_scope_selected">%1$s, არჩეულია</string>
     <string name="keyboard_shortcuts_group_session">სესია</string>
     <string name="keyboard_shortcuts_group_prompt">პრომპტი</string>
     <string name="keyboard_shortcuts_group_go">გადასვლა</string>

@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">မှတ်တမ်းထဲရှိများ ထည့်ရန် · %1$d</string>
     <string name="session_search_archived_section">မှတ်တမ်းထဲ</string>
     <string name="session_search_archived_tag">မှတ်တမ်းထဲ</string>
-    <string name="session_search_scope_selected">%1$s၊ ရွေးထားသည်</string>
     <string name="keyboard_shortcuts_group_session">ဆက်ရှင်</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">သွားရန်</string>

@@ -208,17 +208,23 @@ struct SessionSearchModelTests {
         #expect(model.content == .hint(scopeTitle: "alpha"))
     }
 
-    @Test func escape_clearsTheQueryFirstThenCloses() {
+    @Test func open_focusesTheFieldOnlyWhenSearchAsks() {
         let (model, _, _) = makeModel()
+
+        // ⋯ Search sessions or ⌘F.
+        model.open(homeScopeId: HomeScope.allID, focusesField: true)
+        #expect(model.focusRequest == 1)
+        model.close()
+
+        // Recents' All sessions link, even after an earlier focused open.
         model.open(homeScopeId: HomeScope.allID)
-        model.updateQuery("log")
+        #expect(model.focusRequest == 0)
 
-        model.escape()
-        #expect(model.query.isEmpty)
-        #expect(model.isPresented)
-
-        model.escape()
-        #expect(!model.isPresented)
+        // ⌘F on an open All sessions.
+        model.focusField()
+        #expect(model.focusRequest == 1)
+        model.focusField()
+        #expect(model.focusRequest == 2)
     }
 
     @Test func homeChange_dropsAScopeThatLeftHome() {

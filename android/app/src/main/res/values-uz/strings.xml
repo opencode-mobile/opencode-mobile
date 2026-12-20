@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Arxivdagilarni qo‘shish · %1$d</string>
     <string name="session_search_archived_section">Arxivlangan</string>
     <string name="session_search_archived_tag">Arxivlangan</string>
-    <string name="session_search_scope_selected">%1$s, tanlangan</string>
     <string name="keyboard_shortcuts_group_session">Seans</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">O‘tish</string>

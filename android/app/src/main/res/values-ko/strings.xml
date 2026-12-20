@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">보관된 세션 포함 · %1$d</string>
     <string name="session_search_archived_section">보관됨</string>
     <string name="session_search_archived_tag">보관됨</string>
-    <string name="session_search_scope_selected">%1$s, 선택됨</string>
     <string name="keyboard_shortcuts_group_session">세션</string>
     <string name="keyboard_shortcuts_group_prompt">프롬프트</string>
     <string name="keyboard_shortcuts_group_go">이동</string>

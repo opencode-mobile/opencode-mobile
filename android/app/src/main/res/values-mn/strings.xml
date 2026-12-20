@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Архивлагдсаныг оруулах · %1$d</string>
     <string name="session_search_archived_section">Архивлагдсан</string>
     <string name="session_search_archived_tag">Архивлагдсан</string>
-    <string name="session_search_scope_selected">%1$s, сонгосон</string>
     <string name="keyboard_shortcuts_group_session">Сесс</string>
     <string name="keyboard_shortcuts_group_prompt">Промпт</string>
     <string name="keyboard_shortcuts_group_go">Очих</string>

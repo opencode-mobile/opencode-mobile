@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">གཏན་མཛོད་ཚུ་ཚུད་དེ་སྟོན། · %1$d</string>
     <string name="session_search_archived_section">གཏན་མཛོད།</string>
     <string name="session_search_archived_tag">གཏན་མཛོད།</string>
-    <string name="session_search_scope_selected">%1$s, འདེམ་ཡོད།</string>
     <string name="keyboard_shortcuts_group_session">ལཱ་ཡུན།</string>
     <string name="keyboard_shortcuts_group_prompt">བརྡ་སྤྲོད།</string>
     <string name="keyboard_shortcuts_group_go">འགྱོ།</string>

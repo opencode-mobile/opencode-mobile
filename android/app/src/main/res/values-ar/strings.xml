@@ -1813,7 +1813,6 @@
     <string name="session_search_include_archived_count">تضمين المؤرشفة · %1$d</string>
     <string name="session_search_archived_section">المؤرشفة</string>
     <string name="session_search_archived_tag">مؤرشفة</string>
-    <string name="session_search_scope_selected">%1$s، محدد</string>
     <string name="keyboard_shortcuts_group_session">الجلسة</string>
     <string name="keyboard_shortcuts_group_prompt">الموجّه</string>
     <string name="keyboard_shortcuts_group_go">انتقال</string>

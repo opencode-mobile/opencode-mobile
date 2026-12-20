@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Përfshi të arkivuarat · %1$d</string>
     <string name="session_search_archived_section">Të arkivuara</string>
     <string name="session_search_archived_tag">Arkivuar</string>
-    <string name="session_search_scope_selected">%1$s, e zgjedhur</string>
     <string name="keyboard_shortcuts_group_session">Sesioni</string>
     <string name="keyboard_shortcuts_group_prompt">Prompti</string>
     <string name="keyboard_shortcuts_group_go">Shko</string>

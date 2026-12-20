@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">รวมที่จัดเก็บแล้ว · %1$d</string>
     <string name="session_search_archived_section">จัดเก็บแล้ว</string>
     <string name="session_search_archived_tag">จัดเก็บแล้ว</string>
-    <string name="session_search_scope_selected">%1$s เลือกอยู่</string>
     <string name="keyboard_shortcuts_group_session">เซสชัน</string>
     <string name="keyboard_shortcuts_group_prompt">พรอมต์</string>
     <string name="keyboard_shortcuts_group_go">ไปที่</string>

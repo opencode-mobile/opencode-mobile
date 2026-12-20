@@ -1643,7 +1643,6 @@
     <string name="session_search_include_archived_count">Zahrnout archivované · %1$d</string>
     <string name="session_search_archived_section">Archivované</string>
     <string name="session_search_archived_tag">Archivováno</string>
-    <string name="session_search_scope_selected">%1$s, vybráno</string>
     <string name="keyboard_shortcuts_group_session">Relace</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">Přejít</string>

@@ -66,11 +66,13 @@ import kotlinx.serialization.Serializable
 @Serializable data object WorktreesHome : NavKey
 
 /**
- * The Recents Home style's All sessions (#1217), opened from Home with Home's scope
- * [homeFilterId]; its project chips start there and never change Home's own scope.
+ * All sessions (#1217), opened from Home with Home's scope [homeFilterId]; its project chips
+ * start there and never change Home's own scope. Search sessions (#1336) opens it with
+ * [focusSearch], so its field takes focus.
  */
 @Serializable data class AllSessionsHome(
     val homeFilterId: String,
+    val focusSearch: Boolean = false,
 ) : NavKey
 
 /** Root of the Home split view's trailing pane stack while no session is selected. */
