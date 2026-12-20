@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">ລວມທີ່ຮວບຮວມ · %1$d</string>
     <string name="session_search_archived_section">ຮວບຮວມແລ້ວ</string>
     <string name="session_search_archived_tag">ຮວບຮວມແລ້ວ</string>
-    <string name="session_search_scope_selected">%1$s, ເລືອກແລ້ວ</string>
     <string name="keyboard_shortcuts_group_session">ເຊດຊັນ</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">ໄປ</string>

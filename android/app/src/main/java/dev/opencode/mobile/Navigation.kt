@@ -64,7 +64,6 @@ import dev.opencode.mobile.domain.preferences.AppLockPreferences
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
 import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
-import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.push.PushDeepLinks
 import dev.opencode.mobile.domain.security.AppLockAvailability
 import dev.opencode.mobile.platform.ExternalTarget
@@ -274,11 +273,6 @@ fun MainNavigation(appCovered: Boolean = false) {
     // Home's Screen Model lives here, outside the route entries, so All sessions (#1217), pushed
     // over Home, lists and acts on the very same Home.
     val homeViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "MainNavigation needs a ViewModelStoreOwner" }
-    // All sessions belongs to the Recents style: switching style away closes it.
-    val homeStyle = HomeDisplayPreferences.homeStyle
-    LaunchedEffect(homeStyle) {
-        if (homeStyle != HomeStyle.Recents) backStack.removeAll { it is AllSessionsHome }
-    }
     LaunchedEffect(serversViewModel) {
         serversViewModel.openHealthRequests.collect { profileId ->
             backStack.addRouteUnlessTop(ServerHealth(profileId))
@@ -670,6 +664,12 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onWorktreesClick = { backStack.add(WorktreesHome) },
                                                     onShowAllSessions = { homeFilterId ->
                                                         backStack.addRouteUnlessTop(AllSessionsHome(homeFilterId))
+                                                    },
+                                                    onSearchSessions = { homeFilterId ->
+                                                        // All sessions on top focuses its own field (its Ctrl+F).
+                                                        if (backStack.lastOrNull() !is AllSessionsHome) {
+                                                            backStack.add(AllSessionsHome(homeFilterId, focusSearch = true))
+                                                        }
                                                     },
                                                     onSessionClick = { target ->
                                                         if (useSplitLayout) {
@@ -1207,6 +1207,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                         RouteSurface(edgeToEdgeBottom = true) {
                                             AllSessionsScreen(
                                                 homeFilterId = key.homeFilterId,
+                                                focusSearch = key.focusSearch,
                                                 homeViewModel = hiltViewModel(homeViewModelStoreOwner),
                                                 onNavigateBack = { backStack.popRouteUnlessRoot() },
                                                 onSessionClick = { target -> backStack.add(target.toSessionChatRoute()) },

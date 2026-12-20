@@ -1643,7 +1643,6 @@
     <string name="session_search_include_archived_count">С архивными · %1$d</string>
     <string name="session_search_archived_section">Архив</string>
     <string name="session_search_archived_tag">В архиве</string>
-    <string name="session_search_scope_selected">%1$s, выбрано</string>
     <string name="keyboard_shortcuts_group_session">Сессия</string>
     <string name="keyboard_shortcuts_group_prompt">Промпт</string>
     <string name="keyboard_shortcuts_group_go">Переход</string>

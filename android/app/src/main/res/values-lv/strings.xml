@@ -1558,7 +1558,6 @@
     <string name="session_search_include_archived_count">Iekļaut arhivētās · %1$d</string>
     <string name="session_search_archived_section">Arhivētās</string>
     <string name="session_search_archived_tag">Arhivēta</string>
-    <string name="session_search_scope_selected">%1$s, atlasīts</string>
     <string name="keyboard_shortcuts_group_session">Sesija</string>
     <string name="keyboard_shortcuts_group_prompt">Uzvedne</string>
     <string name="keyboard_shortcuts_group_go">Pāriet</string>

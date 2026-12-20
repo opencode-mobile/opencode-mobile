@@ -682,6 +682,14 @@ import Testing
         #expect(HomeKeyboardShortcutContext.acceptsNewSession(topRouteIsSession: true))
         #expect(!HomeKeyboardShortcutContext.acceptsNewSession(topRouteIsSession: false))
     }
+
+    @Test func search_onHomeOrOverAllSessions_notOverOtherScreens() {
+        let chat = SessionListItem(id: "ses_a", title: "Chat", worktree: "/example/a")
+        #expect(HomeKeyboardShortcutContext.acceptsSearch(topRoute: nil))
+        #expect(HomeKeyboardShortcutContext.acceptsSearch(topRoute: .allSessions))
+        #expect(!HomeKeyboardShortcutContext.acceptsSearch(topRoute: .session(chat)))
+        #expect(!HomeKeyboardShortcutContext.acceptsSearch(topRoute: .worktrees))
+    }
 }
 
 @Suite struct OpenCodeSecondaryClickOutcomeTests {

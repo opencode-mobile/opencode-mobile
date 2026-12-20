@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Archivierte einbeziehen · %1$d</string>
     <string name="session_search_archived_section">Archiviert</string>
     <string name="session_search_archived_tag">Archiviert</string>
-    <string name="session_search_scope_selected">%1$s, ausgewählt</string>
     <string name="keyboard_shortcuts_group_session">Sitzung</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">Gehe zu</string>

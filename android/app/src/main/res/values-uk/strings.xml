@@ -1643,7 +1643,6 @@
     <string name="session_search_include_archived_count">Додати архівовані · %1$d</string>
     <string name="session_search_archived_section">Архівовані</string>
     <string name="session_search_archived_tag">Архівовано</string>
-    <string name="session_search_scope_selected">%1$s, вибрано</string>
     <string name="keyboard_shortcuts_group_session">Сесія</string>
     <string name="keyboard_shortcuts_group_prompt">Запит</string>
     <string name="keyboard_shortcuts_group_go">Перехід</string>

@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">Sertakan yang diarkibkan · %1$d</string>
     <string name="session_search_archived_section">Diarkibkan</string>
     <string name="session_search_archived_tag">Diarkibkan</string>
-    <string name="session_search_scope_selected">%1$s, dipilih</string>
     <string name="keyboard_shortcuts_group_session">Sesi</string>
     <string name="keyboard_shortcuts_group_prompt">Gesaan</string>
     <string name="keyboard_shortcuts_group_go">Pergi</string>

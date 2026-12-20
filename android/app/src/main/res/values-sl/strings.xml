@@ -1643,7 +1643,6 @@
     <string name="session_search_include_archived_count">Vključi arhivirane · %1$d</string>
     <string name="session_search_archived_section">Arhivirano</string>
     <string name="session_search_archived_tag">Arhivirano</string>
-    <string name="session_search_scope_selected">%1$s, izbrano</string>
     <string name="keyboard_shortcuts_group_session">Seja</string>
     <string name="keyboard_shortcuts_group_prompt">Poziv</string>
     <string name="keyboard_shortcuts_group_go">Pojdi</string>

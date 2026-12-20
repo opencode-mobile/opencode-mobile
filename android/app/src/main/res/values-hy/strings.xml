@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Ներառել արխիվացվածները · %1$d</string>
     <string name="session_search_archived_section">Արխիվացված</string>
     <string name="session_search_archived_tag">Արխիվացված</string>
-    <string name="session_search_scope_selected">%1$s, ընտրված է</string>
     <string name="keyboard_shortcuts_group_session">Նիստ</string>
     <string name="keyboard_shortcuts_group_prompt">Հուշում</string>
     <string name="keyboard_shortcuts_group_go">Անցում</string>

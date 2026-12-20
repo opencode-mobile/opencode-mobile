@@ -2632,9 +2632,11 @@ struct ProjectListHomeViewModelTests {
 
     @Test func addProject_newProject_exposesLoadingAfterGraceThenLoadsRows() async {
         let stores = ProjectLoadStores()
+        let clock = ManualTestClock()
         let viewModel = stores.viewModel(
             initial: ["/one", "/three"],
-            timing: ProjectLoadTiming(grace: .milliseconds(400), minimumVisible: .zero, slowThreshold: .seconds(60), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .milliseconds(400), minimumVisible: .zero, slowThreshold: .seconds(60), timeout: .seconds(60)),
+            clock: clock
         )
         await viewModel.refresh()
 
@@ -2642,8 +2644,12 @@ struct ProjectListHomeViewModelTests {
         // Home is on All (three projects); the new project takes the scope anyway.
         #expect(viewModel.uiState.pendingScopeRequest?.filterID == "/two")
         #expect((viewModel.uiState.pendingScopeRequest?.overridesAll ?? false))
+        // Grace, slow and timeout timers are all waiting.
+        #expect(await waitUntil { clock.pendingSleeps == 3 })
         // Inside the grace delay nothing reads as loading yet.
+        clock.advance(by: .milliseconds(399))
         #expect(viewModel.uiState.projectLoadStates["/two"] == nil)
+        clock.advance(by: .milliseconds(1))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
 
         // A cached publish is not the server answer.
@@ -2659,11 +2665,13 @@ struct ProjectListHomeViewModelTests {
 
     @Test func addProject_loadInsideGrace_neverExposesLoading() async {
         let stores = ProjectLoadStores()
+        // The test clock stands still, so the load lands inside the grace however busy the run
+        // is; the test watches until the load lands instead of a fixed window.
+        let clock = ManualTestClock()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            // A grace as long as the wait backstop, so the load lands inside it however busy
-            // the run is; the test watches until the load lands instead of a fixed window.
-            timing: ProjectLoadTiming(grace: TestWait.backstop, minimumVisible: .milliseconds(500), slowThreshold: .seconds(60), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .milliseconds(300), minimumVisible: .milliseconds(500), slowThreshold: .seconds(60), timeout: .seconds(60)),
+            clock: clock
         )
         await viewModel.refresh()
 
@@ -2679,6 +2687,11 @@ struct ProjectListHomeViewModelTests {
         if viewModel.uiState.projectLoadStates["/two"] != nil { exposed = true }
         #expect(!exposed)
         #expect(homeSession(viewModel, id: "two-1") != nil)
+        // The landed load cancelled its timers; the grace passing later shows nothing.
+        #expect(await waitUntil { clock.pendingSleeps == 0 })
+        clock.advance(by: .seconds(1))
+        await Task.yield()
+        #expect(viewModel.uiState.projectLoadStates["/two"] == nil)
     }
 
     @Test func addProject_zeroSessions_clearsLoadingToEmptyProject() async {
@@ -2700,24 +2713,29 @@ struct ProjectListHomeViewModelTests {
 
     @Test func addProject_exposedLoadingStaysForMinimumVisibleTime() async {
         let stores = ProjectLoadStores()
+        let clock = ManualTestClock()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: projectLoadTimerUnderTest, slowThreshold: .seconds(60), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .milliseconds(500), slowThreshold: .seconds(60), timeout: .seconds(60)),
+            clock: clock
         )
         await viewModel.refresh()
 
-        // Taken before the add: with no grace, loading shows during it, and the test may only
-        // see it later on a busy run, so this is a lower bound on how long it stays.
-        let beforeShown = ContinuousClock.now
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
+        // The slow and timeout timers are waiting; loading has shown for 100 ms.
+        #expect(await waitUntil { clock.pendingSleeps == 2 })
+        clock.advance(by: .milliseconds(100))
 
         stores.sessions.emit(directory: "/two", sessions: [projectLoadSession("two-1", directory: "/two")])
         // Rows land at once; the loading marker holds for the rest of its minimum time.
         #expect(await waitUntil { homeSession(viewModel, id: "two-1") != nil })
+        #expect(await waitUntil { clock.pendingSleeps == 1 && clock.requestedSleeps.last == .milliseconds(400) })
         #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
+        clock.advance(by: .milliseconds(399))
+        #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
+        clock.advance(by: .milliseconds(1))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == nil })
-        #expect(beforeShown.duration(to: .now) >= projectLoadTimerUnderTest - .milliseconds(50))
     }
 
     @Test func addProject_storeFailure_failsThenRetryLoads() async {
@@ -2760,27 +2778,39 @@ struct ProjectListHomeViewModelTests {
 
     @Test func addProject_slowLoad_marksSlowAfterThreshold() async {
         let stores = ProjectLoadStores()
+        let clock = ManualTestClock()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: projectLoadTimerUnderTest, timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(4), timeout: .seconds(60)),
+            clock: clock
         )
         await viewModel.refresh()
 
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
+        #expect(await waitUntil { clock.pendingSleeps == 2 })
+        clock.advance(by: .milliseconds(3_999))
+        #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
+        clock.advance(by: .milliseconds(1))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: true) })
     }
 
     @Test func addProject_noOutcome_failsAfterSafetyTimeout() async {
         let stores = ProjectLoadStores()
+        let clock = ManualTestClock()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: projectLoadTimerUnderTest)
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: .seconds(30)),
+            clock: clock
         )
         await viewModel.refresh()
 
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
+        #expect(await waitUntil { clock.pendingSleeps == 2 })
+        clock.advance(by: .milliseconds(29_999))
+        #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
+        clock.advance(by: .milliseconds(1))
         #expect(await waitUntil {
             viewModel.uiState.projectLoadStates["/two"] == .failed(message: ProjectLoadState.failedMessage)
         })
@@ -2900,6 +2930,7 @@ private func makeViewModel(
     sessionStatusLiveStoreOverride: (any SessionStatusLiveStore)? = nil,
     sessionReadyStoreOverride: (any SessionReadyStore)? = nil,
     projectLoadTiming: ProjectLoadTiming = .standard,
+    projectLoadClock: ProjectLoadClock = .continuous,
     worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
     branchRetryDelays: [Duration] = [.seconds(1), .seconds(3)],
     worktreeInventoryCache: WorktreeInventoryCache = WorktreeInventoryCache(),
@@ -2964,6 +2995,7 @@ private func makeViewModel(
         sessionCache: sessionCache,
         addProjectListingDebounce: .zero,
         projectLoadTiming: projectLoadTiming,
+        projectLoadClock: projectLoadClock,
         worktreeRepository: worktreeRepository,
         branchRetryDelays: branchRetryDelays,
         worktreeInventoryCache: worktreeInventoryCache,
@@ -3595,10 +3627,6 @@ private enum TestError: LocalizedError {
     }
 }
 
-/// The project-load timer a test checks fires after this. The test first sees the state before
-/// it; on a busy parallel run that takes seconds, so the timer must not be shorter.
-private let projectLoadTimerUnderTest: Duration = .seconds(5)
-
 @MainActor
 private func waitUntil(
     timeoutMs: Int = TestWait.backstopMs,
@@ -3770,14 +3798,17 @@ private final class ProjectLoadStores {
         statuses.emit(directory: "/one", statuses: [:])
     }
 
-    func viewModel(initial: [String], timing: ProjectLoadTiming) -> ProjectListHomeViewModel {
+    func viewModel(initial: [String], timing: ProjectLoadTiming, clock: ManualTestClock? = nil) -> ProjectListHomeViewModel {
         makeViewModel(
             projectRepository: FakeProjectRepository(),
             connectionProfileStore: FakeConnectionProfileStore(initial: initial),
             sessionLiveStoreOverride: sessions,
             sessionStatusLiveStoreOverride: statuses,
             sessionReadyStoreOverride: ready,
-            projectLoadTiming: timing
+            projectLoadTiming: timing,
+            projectLoadClock: clock.map { clock in
+                ProjectLoadClock(now: { clock.instant }, sleep: { try await clock.sleep($0) })
+            } ?? .continuous
         )
     }
 }

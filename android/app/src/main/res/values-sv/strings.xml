@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Inkludera arkiverade · %1$d</string>
     <string name="session_search_archived_section">Arkiverade</string>
     <string name="session_search_archived_tag">Arkiverad</string>
-    <string name="session_search_scope_selected">%1$s, vald</string>
     <string name="keyboard_shortcuts_group_session">Session</string>
     <string name="keyboard_shortcuts_group_prompt">Prompt</string>
     <string name="keyboard_shortcuts_group_go">Gå till</string>

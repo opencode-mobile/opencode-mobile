@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">包含已归档 · %1$d</string>
     <string name="session_search_archived_section">已归档</string>
     <string name="session_search_archived_tag">已归档</string>
-    <string name="session_search_scope_selected">%1$s，已选中</string>
     <string name="keyboard_shortcuts_group_session">会话</string>
     <string name="keyboard_shortcuts_group_prompt">提示词</string>
     <string name="keyboard_shortcuts_group_go">前往</string>

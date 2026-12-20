@@ -1388,7 +1388,6 @@
     <string name="session_search_include_archived_count">アーカイブを含める · %1$d</string>
     <string name="session_search_archived_section">アーカイブ済み</string>
     <string name="session_search_archived_tag">アーカイブ済み</string>
-    <string name="session_search_scope_selected">%1$s、選択中</string>
     <string name="keyboard_shortcuts_group_session">セッション</string>
     <string name="keyboard_shortcuts_group_prompt">プロンプト</string>
     <string name="keyboard_shortcuts_group_go">移動</string>

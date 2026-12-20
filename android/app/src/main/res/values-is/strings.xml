@@ -1473,7 +1473,6 @@
     <string name="session_search_include_archived_count">Hafa skjalasafn með · %1$d</string>
     <string name="session_search_archived_section">Í skjalasafni</string>
     <string name="session_search_archived_tag">Í skjalasafni</string>
-    <string name="session_search_scope_selected">%1$s, valið</string>
     <string name="keyboard_shortcuts_group_session">Lota</string>
     <string name="keyboard_shortcuts_group_prompt">Fyrirmæli</string>
     <string name="keyboard_shortcuts_group_go">Fara</string>

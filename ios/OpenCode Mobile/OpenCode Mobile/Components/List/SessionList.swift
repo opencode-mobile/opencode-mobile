@@ -284,6 +284,25 @@ enum SessionListRecentsLink {
     }
 }
 
+/// Where the All sessions row ends, and which copy of the row measured it. While a filter or
+/// mode change crossfades the list, the old and new rows both exist; the old one disappears
+/// last, so it may clear only its own measurement, never the new row's.
+struct SessionListRecentsEndRowMeasure: Equatable {
+    private var owner: UUID?
+    private(set) var maxY: CGFloat?
+
+    mutating func report(_ maxY: CGFloat, from owner: UUID) {
+        self.owner = owner
+        self.maxY = maxY
+    }
+
+    mutating func clear(from owner: UUID) {
+        guard self.owner == owner else { return }
+        self.owner = nil
+        maxY = nil
+    }
+}
+
 /// When Home's list asks for older sessions (#981).
 enum SessionListPaging {
     /// What the list samples to decide on a load more. A change in any field samples again, so a
@@ -295,6 +314,21 @@ enum SessionListPaging {
         let loadingMore: Bool
 
         var loadsMore: Bool { nearEnd && canLoadMore && !loadingMore }
+    }
+}
+
+/// Reports where its row ends in list content, as one copy with its own identity.
+private struct SessionListRecentsEndRowReporter<Content: View>: View {
+    @Binding var measure: SessionListRecentsEndRowMeasure
+    @ViewBuilder let content: () -> Content
+    @State private var owner = UUID()
+
+    var body: some View {
+        content()
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
+                measure.report(maxY, from: owner)
+            }
+            .onDisappear { measure.clear(from: owner) }
     }
 }
 
@@ -628,7 +662,7 @@ struct SessionList<EmptyContent: View>: View {
     @State private var visibleRows = SessionListVisibleRows()
     /// List height, and where the All sessions row ends in list content (#1217).
     @State private var listHeight: CGFloat = 0
-    @State private var recentsEndRowMaxY: CGFloat?
+    @State private var recentsEndRowMeasure = SessionListRecentsEndRowMeasure()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
@@ -962,11 +996,9 @@ struct SessionList<EmptyContent: View>: View {
     /// The All sessions row that ends Recent, empty or not. It reports where it ends, for the
     /// RECENT header's All sessions link.
     private var recentsEndRow: some View {
-        allSessionsRow
-            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(sessionListContentSpace)).maxY }) { maxY in
-                recentsEndRowMaxY = maxY
-            }
-            .onDisappear { recentsEndRowMaxY = nil }
+        SessionListRecentsEndRowReporter(measure: $recentsEndRowMeasure) {
+            allSessionsRow
+        }
     }
 
     /// All clear grows in with a light spring as the last row leaves; it only fades under
@@ -994,7 +1026,7 @@ struct SessionList<EmptyContent: View>: View {
     private var recentHeaderTrailing: OpenCodeSectionHeaderTrailing? {
         guard mode.isRecents, let onShowAllSessions,
               SessionListRecentsLink.showsHeaderLink(
-                  endRowMaxY: recentsEndRowMaxY,
+                  endRowMaxY: recentsEndRowMeasure.maxY,
                   viewportHeight: listHeight,
                   dockHeight: dockHeight
               )
