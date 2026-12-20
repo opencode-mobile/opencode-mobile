@@ -65,7 +65,12 @@ echo "== building the benchmark"
   -DCMAKE_BUILD_TYPE=Release -Wno-deprecated "-DVOICEENGINE_EXTRA_VARIANTS=$extra" >/dev/null
 "$cmake_bin/cmake" --build "$out/build" >/dev/null
 # The app's variants (VOICEENGINE_VARIANTS in the adapter's CMakeLists.txt), then the extra ones.
-built=$(sed -n 's/^set(VOICEENGINE_VARIANTS "\(.*\)")$/\1/p' "$lab/../adapter/android/src/main/cpp/CMakeLists.txt")${extra:+;$extra}
+built=$(python3 -I - "$lab/../adapter/android/src/main/cpp/CMakeLists.txt" <<'EOF'
+import re, sys
+body = re.search(r"^set\(VOICEENGINE_VARIANTS\s+(.*?)\)", open(sys.argv[1]).read(), re.M | re.S)[1]
+print(";".join(v for v in re.split(r"[\s;\"]+", body) if v))
+EOF
+)${extra:+;$extra}
 variants=()
 for v in $(echo "$built" | tr ';' ' '); do
   name=${v%%=*}
