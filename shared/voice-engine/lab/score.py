@@ -7,6 +7,8 @@ Parakeet V2 (Q8_0) on transcribe.cpp on the fast cores, from the same phone, or 
 Older results of the removed sherpa-onnx and LiteRT engines still score, against that default.
 
   python3 score.py <results.jsonl> [<results.jsonl> ...]
+
+bench/score.py imports its word rules (words, errors).
 """
 import collections
 import json
@@ -37,36 +39,43 @@ def errors(r, h):
             row[j] = min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (r[i - 1] != h[j - 1]))
         prev = row
     return prev[-1]
-rows = [json.loads(l) for f in sys.argv[1:] for l in open(f) if l.strip()]
-rows = [r for r in rows if not r["clipId"].startswith("voice:")]
-setname = lambda r: r["clipId"].split("/")[0] if "/" in r["clipId"] else "technical"
-REFERENCE = ("parakeet-v2-q8", "fast cores")
-# the default from any phone, by clip set, for phones without that run (the iPhone)
-hex_any = {}
-for r in rows:
-    if (r["modelId"], r["options"]) == REFERENCE:
-        k = (r["device"], setname(r))
-        hex_any.setdefault(k, []).append(r)
-hex_any = {k: [r for r in v if r["runId"] == max(x["runId"] for x in v)] for k, v in hex_any.items()}
-for device, cset in sorted({(r["device"], setname(r)) for r in rows}):
-    d = [r for r in rows if r["device"] == device and setname(r) == cset]
-    groups = collections.defaultdict(list)
-    for r in d: groups[(r["modelId"], r["options"])].append(r)
-    latest = {k: [r for r in v if r["runId"] == max(x["runId"] for x in v)] for k, v in groups.items()}
-    hex = latest.get(REFERENCE) or next(
-        (v for k, v in hex_any.items() if k[1] == cset), None)
-    print(f"\n### {device} · {cset} clips\n")
-    print("| Model | Engine · setting | Wait per 10 s | Longest clip | Word errors | Differs from default | Load | Memory |")
-    print("|---|---|---:|---:|---:|---:|---:|---:|")
-    out = []
-    for (mid, opt), rs in latest.items():
-        audio = sum(r["audioSeconds"] for r in rs); wait = sum(r["waitMs"] for r in rs) / 1000
-        long = max(rs, key=lambda r: r["audioSeconds"])
-        wer = 100 * sum(errors(r["reference"], r["text"]) for r in rs) / sum(len(words(r["reference"])) for r in rs)
-        vs = None
-        if hex:
-            base = {r["clipId"]: r["text"] for r in hex}
-            pairs = [(base[r["clipId"]], r["text"]) for r in rs if r["clipId"] in base]
-            vs = 100 * sum(errors(a, b) for a, b in pairs) / max(1, sum(len(words(a)) for a, _ in pairs))
-        out.append((wait / audio * 10, f"| {rs[0]['modelTitle']} | {rs[0]['engine']} · {opt} | {wait/audio*10:.2f} s | {long['waitMs']/1000:.2f} s | {wer:.1f}% | {'' if vs is None else f'{vs:.1f}%'} | {rs[0]['loadMs']/1000:.1f} s | {max(r['memoryMb'] for r in rs)} MB |"))
-    for _, line in sorted(out): print(line)
+def main(paths):
+    rows = [json.loads(l) for f in paths for l in open(f) if l.strip()]
+    rows = [r for r in rows if not r["clipId"].startswith("voice:")]
+    for r in rows:  # the default options' label before "picked cores"
+        r["options"] = r["options"].replace("fast cores", "picked cores")
+    setname = lambda r: r["clipId"].split("/")[0] if "/" in r["clipId"] else "technical"
+    REFERENCE = ("parakeet-110m-q8", "picked cores")  # the app's default model and options
+    # the default from any phone, by clip set, for phones without that run (the iPhone)
+    hex_any = {}
+    for r in rows:
+        if (r["modelId"], r["options"]) == REFERENCE:
+            k = (r["device"], setname(r))
+            hex_any.setdefault(k, []).append(r)
+    hex_any = {k: [r for r in v if r["runId"] == max(x["runId"] for x in v)] for k, v in hex_any.items()}
+    for device, cset in sorted({(r["device"], setname(r)) for r in rows}):
+        d = [r for r in rows if r["device"] == device and setname(r) == cset]
+        groups = collections.defaultdict(list)
+        for r in d: groups[(r["modelId"], r["options"])].append(r)
+        latest = {k: [r for r in v if r["runId"] == max(x["runId"] for x in v)] for k, v in groups.items()}
+        hex = latest.get(REFERENCE) or next(
+            (v for k, v in hex_any.items() if k[1] == cset), None)
+        print(f"\n### {device} · {cset} clips\n")
+        print("| Model | Engine · setting | Wait per 10 s | Longest clip | Word errors | Differs from default | Load | Memory |")
+        print("|---|---|---:|---:|---:|---:|---:|---:|")
+        out = []
+        for (mid, opt), rs in latest.items():
+            audio = sum(r["audioSeconds"] for r in rs); wait = sum(r["waitMs"] for r in rs) / 1000
+            long = max(rs, key=lambda r: r["audioSeconds"])
+            wer = 100 * sum(errors(r["reference"], r["text"]) for r in rs) / sum(len(words(r["reference"])) for r in rs)
+            vs = None
+            if hex:
+                base = {r["clipId"]: r["text"] for r in hex}
+                pairs = [(base[r["clipId"]], r["text"]) for r in rs if r["clipId"] in base]
+                vs = 100 * sum(errors(a, b) for a, b in pairs) / max(1, sum(len(words(a)) for a, _ in pairs))
+            out.append((wait / audio * 10, f"| {rs[0]['modelTitle']} | {rs[0]['engine']} · {opt} | {wait/audio*10:.2f} s | {long['waitMs']/1000:.2f} s | {wer:.1f}% | {'' if vs is None else f'{vs:.1f}%'} | {rs[0]['loadMs']/1000:.1f} s | {max(r['memoryMb'] for r in rs)} MB |"))
+        for _, line in sorted(out): print(line)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

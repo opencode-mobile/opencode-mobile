@@ -175,7 +175,7 @@ fun LabScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label("Run models on")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("Fast cores", !options.allCores) { options = options.copy(allCores = false) }
+                        Chip("Picked cores", !options.allCores) { options = options.copy(allCores = false) }
                         Chip("All cores", options.allCores) { options = options.copy(allCores = true) }
                     }
                     Label("Test clips")

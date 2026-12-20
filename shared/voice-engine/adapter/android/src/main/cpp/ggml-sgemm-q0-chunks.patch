@@ -1,0 +1,100 @@
+--- a/ggml/src/ggml-cpu/llamafile/sgemm.cpp
++++ b/ggml/src/ggml-cpu/llamafile/sgemm.cpp
+@@ -1306,12 +1306,11 @@
+ template <typename TA>
+ class tinyBLAS_Q0_ARM {
+   public:
+-    tinyBLAS_Q0_ARM(int64_t k,
++    tinyBLAS_Q0_ARM(const ggml_compute_params * params, int64_t k,
+                     const TA *A, int64_t lda,
+                     const block_q8_0 *B, int64_t ldb,
+-                    float *C, int64_t ldc,
+-                    int ith, int nth)
+-        : A(A), B(B), C(C), k(k), lda(lda), ldb(ldb), ldc(ldc), ith(ith), nth(nth) {
++                    float *C, int64_t ldc)
++        : params(params), A(A), B(B), C(C), k(k), lda(lda), ldb(ldb), ldc(ldc), ith(params->ith), nth(params->nth) {
+     }
+ 
+     void matmul(int64_t m, int64_t n) {
+@@ -1376,17 +1375,28 @@
+         mnpack(m0, m, np, n);
+     }
+ 
++    // opencode voice engine: threads take chunks of tiles as they finish the last (ggml_threadpool_chunk_add, as
++    // tinyBLAS's float kernels do) instead of an equal share each, so on a phone's mixed big and little cores the
++    // fast ones take more of the work instead of waiting for the slow ones.
+     template <int RM, int RN>
+     NOINLINE void gemm(int64_t m0, int64_t m, int64_t n0, int64_t n) {
+         int64_t ytiles = (m - m0) / RM;
+         int64_t xtiles = (n - n0) / RN;
+         int64_t tiles = xtiles * ytiles;
+-        int64_t duty = (tiles + nth - 1) / nth;
+-        int64_t start = duty * ith;
+-        int64_t end = start + duty;
+-        if (end > tiles)
+-            end = tiles;
+-        for (int64_t job = start; job < end; ++job) {
++        // About 8 chunks per thread: enough to even out the cores, few enough to keep the counter cold.
++        const int64_t share = nth > 1 ? tiles / (8 * (int64_t) nth) : tiles;
++        const int64_t chunk = share > 1 ? share : 1;
++        const int64_t chunks = (tiles + chunk - 1) / chunk;
++        if (nth > 1) {
++            if (ith == 0) {
++                // Every thread starts at its own chunk, so the first one left is nth.
++                ggml_threadpool_chunk_set(params->threadpool, nth);
++            }
++            ggml_barrier(params->threadpool);
++        }
++        for (int64_t c = ith; c < chunks; c = nth > 1 ? ggml_threadpool_chunk_add(params->threadpool, 1) : chunks) {
++          const int64_t end = (c + 1) * chunk < tiles ? (c + 1) * chunk : tiles;
++          for (int64_t job = c * chunk; job < end; ++job) {
+             int64_t ii = m0 + job / xtiles * RM;
+             int64_t jj = n0 + job % xtiles * RN;
+             float32x4_t Cv[RN][RM] = {};
+@@ -1405,7 +1415,12 @@
+             for (int64_t j = 0; j < RN; ++j)
+                 for (int64_t i = 0; i < RM; ++i)
+                     C[ldc * (jj + j) + (ii + i)] = hsum(Cv[j][i]);
++          }
+         }
++        if (nth > 1) {
++            // The next gemm call resets the counter, so nobody may still be taking chunks from this one.
++            ggml_barrier(params->threadpool);
++        }
+     }
+ 
+     inline int8x16_t load_lo(const block_q8_0 *b) {
+@@ -1427,6 +1442,7 @@
+                         vdupq_n_s8(0x8));
+     }
+ 
++    const ggml_compute_params * params;
+     const TA *const A;
+     const block_q8_0 *const B;
+     float *const C;
+@@ -4142,10 +4158,9 @@
+         return true;
+ #elif defined(__ARM_FEATURE_DOTPROD)
+         tinyBLAS_Q0_ARM<block_q8_0> tb{
+-            k, (const block_q8_0 *)A, lda,
++            params, k, (const block_q8_0 *)A, lda,
+             (const block_q8_0 *)B, ldb,
+-            (float *)C, ldc,
+-            params->ith, params->nth};
++            (float *)C, ldc};
+         tb.matmul(m, n);
+         return true;
+ #elif defined(__MMA__)
+@@ -4179,10 +4194,9 @@
+         return true;
+ #elif defined(__ARM_FEATURE_DOTPROD)
+         tinyBLAS_Q0_ARM<block_q4_0> tb{
+-            k, (const block_q4_0 *)A, lda,
++            params, k, (const block_q4_0 *)A, lda,
+             (const block_q8_0 *)B, ldb,
+-            (float *)C, ldc,
+-            params->ith, params->nth};
++            (float *)C, ldc};
+         tb.matmul(m, n);
+         return true;
+ #elif defined(__MMA__)

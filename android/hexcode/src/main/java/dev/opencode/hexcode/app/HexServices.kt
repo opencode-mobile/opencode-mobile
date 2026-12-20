@@ -167,6 +167,19 @@ class HexServices(
     }
 
     /**
+     * The speech model sheet's Use: dictation switches to the model [id] (Parakeet V2, the more accurate one, or back
+     * to the default), which downloads if it isn't on the phone, loads and warms up. The choice is kept.
+     */
+    fun useSpeechModel(id: String) {
+        val model = voice.models.firstOrNull { it.id == id } ?: return
+        speechStarted.set(true)
+        appScope.launch {
+            Log.i(TalkLog.TAG, "switching the speech model to ${model.id}")
+            voice.use(model)
+        }
+    }
+
+    /**
      * Downloads the model if needed, loads it, and warms it up with half a second of silence, so the first real take is
      * as fast as the rest ([VoiceEngine.prepare]: the model counts as ready after the warm-up).
      */

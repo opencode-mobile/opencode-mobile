@@ -154,7 +154,8 @@ class SpeechLab(
         val reference =
             latest.entries
                 .firstOrNull {
-                    it.key.first == SpeechModels.DICTATION_DEFAULT && it.key.second == "fast cores"
+                    // The default options; "fast cores" is their label in results saved before "picked cores".
+                    it.key.first == SpeechModels.DICTATION_DEFAULT && it.key.second in setOf("picked cores", "fast cores")
                 }?.value
         return latest.values
             .map { rs ->

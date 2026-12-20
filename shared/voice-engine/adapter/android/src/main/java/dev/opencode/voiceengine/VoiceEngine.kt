@@ -16,12 +16,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 import kotlin.math.sqrt
 
 /**
  * The voice engine as an app sees it: get the chosen speech model ready, record one take, turn it into text.
- * By default that is Parakeet TDT 0.6B V2 on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); the speech model lab
- * can switch to others, and the app can add its own ([addCustomModel]). Speech never leaves the phone.
+ * By default that is Parakeet TDT-CTC 110M on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); [use] switches to
+ * Parakeet V2 ([SpeechModels.MORE_ACCURATE]) or the speech model lab's others, and the app can add its own ([addCustomModel]). Speech never leaves the phone.
  */
 class VoiceEngine(
     context: Context,
@@ -79,9 +80,13 @@ class VoiceEngine(
     /** Every model dictation can use: the bundled list, then the custom ones. */
     val models: List<SpeechModel> get() = builtIn + custom.value
 
+    // With no choice saved, a phone that already has the previous default (Parakeet V2) keeps it rather than download
+    // the new one.
     private val active =
         MutableStateFlow(
-            models.firstOrNull { it.id == prefs.getString("model", null) } ?: models.first { it.id == SpeechModels.DICTATION_DEFAULT },
+            models.firstOrNull { it.id == prefs.getString("model", null) }
+                ?: models.firstOrNull { it.id == SpeechModels.MORE_ACCURATE }?.takeIf { store.isInstalled(it) }
+                ?: models.first { it.id == SpeechModels.DICTATION_DEFAULT },
         )
     val activeModel: StateFlow<SpeechModel> = active.asStateFlow()
     val modelName: String get() = active.value.title
@@ -157,9 +162,9 @@ class VoiceEngine(
     private var engine: SpeechEngine? = null
     private val lock = Mutex()
 
-    // Phones mix fast and slow cores, and the engines split each step evenly across their threads, so one thread on
-    // a little core holds everything up. Runs use one thread per fast core and stay on those cores.
-    internal val cores = Cores.read()
+    // Phones mix fast and slow cores, and most of each step is split evenly across the engine's threads, so a step
+    // takes as long as its slowest core. Runs use one thread per picked core ([Cores.runMask]) and stay on them.
+    internal val cores: Cores get() = Cores.read()
     private var recorder: AudioRecord? = null
     private var reader: Thread? = null
     private var stream: SpeechStream? = null
@@ -171,7 +176,7 @@ class VoiceEngine(
 
     val isRecording: Boolean get() = recorder != null
 
-    /** "8 cores, 4 fast" and the chip, for showing next to results. */
+    /** "8 cores, runs on 4" and the chip, for showing next to results. */
     val deviceDetail: String
         get() =
             listOfNotNull(
@@ -182,7 +187,8 @@ class VoiceEngine(
                 } else {
                     null
                 },
-                "${cores.count} cores, ${cores.fastCount} fast",
+                "${cores.count} cores, runs on ${cores.runCount}",
+                NativeLibrary.loaded?.let { "${it.name} kernels" },
             ).joinToString(" · ")
 
     private val pausesState =
@@ -361,15 +367,24 @@ class VoiceEngine(
         options: EngineOptions,
         block: suspend (SpeechEngine, Double) -> T,
     ): T {
-        unload()
         try {
-            var opened: SpeechEngine? = null
-            val loadMs = withContext(Dispatchers.IO) { SpeechLab.timed { opened = openEngine(appContext, store, model, options, cores) } }
-            val e = opened!!
-            try {
-                return block(e, loadMs)
-            } finally {
-                e.close()
+            // Held throughout, so a prepare() meanwhile (the app getting dictation ready) waits instead of loading
+            // dictation's model next to this one.
+            return lock.withLock {
+                engine?.close()
+                engine = null
+                state.value = ModelState.NotLoaded
+                var opened: SpeechEngine? = null
+                val loadMs =
+                    withContext(Dispatchers.IO) {
+                        SpeechLab.timed { opened = openEngine(appContext, store, model, options, cores) }
+                    }
+                val e = opened!!
+                try {
+                    block(e, loadMs)
+                } finally {
+                    e.close()
+                }
             }
         } finally {
             prepare()
@@ -435,7 +450,14 @@ class VoiceEngine(
     /** Transcribes 16 kHz mono samples, for takes, checks and tests. */
     suspend fun transcribe(pcm: FloatArray): String {
         val e = engine ?: error("${active.value.title} is not ready.")
-        return e.transcribe(pcm).trim().ifEmpty { throw NoSpeechException() }
+        val started = SystemClock.elapsedRealtime()
+        val text = e.transcribe(pcm).trim()
+        // How long, never what: no words reach logcat.
+        Log.i(
+            TAG,
+            "%.1f s of audio in %d ms".format(Locale.ROOT, pcm.size / SAMPLE_RATE.toDouble(), SystemClock.elapsedRealtime() - started),
+        )
+        return text.ifEmpty { throw NoSpeechException() }
     }
 
     /**
@@ -504,29 +526,71 @@ class VoiceEngine(
     }
 }
 
-/** The phone's cores and which of them are fast, from the kernel's per-core capacity (big.LITTLE aware). */
+/**
+ * The phone's cores and which of them a run uses, from the kernel's per-core capacity (big.LITTLE aware) and the cores
+ * the process may run on now ([allowed]: Android's cpuset for the app's state; null means all of them).
+ */
 internal class Cores(
     val capacities: List<Int>,
+    val allowed: Set<Int>? = null,
 ) {
     val count = capacities.size
-    private val top = capacities.maxOrNull() ?: 0
 
-    /** Cores with at least half the capacity of the strongest one. */
-    val fastMask = capacities.foldIndexed(0L) { i, mask, c -> if (top > 0 && c * 2 >= top) mask or (1L shl i) else mask }
-    val fastCount =
-        java.lang.Long
-            .bitCount(fastMask)
-            .coerceAtLeast(1)
+    /**
+     * The cores a run uses: the strongest k of the allowed ones, for the k with the most k × the capacity of the weakest
+     * of the k. Most of a step is split evenly over the threads, so it ends when the slowest core finishes its share.
+     * Two of the allowed cores (one on a phone with fewer than 6) stay free for the app's own threads, its UI, rendering
+     * and audio: a thread of the run that waits for one of them holds up every other at the step's end. In Hex Code on
+     * a Galaxy A15 (2 big, 6 little at a third of their speed) all 8 cores took twice as long per take as 6, though
+     * the bench, with nothing else running, was faster on 8. Of equal cores it takes the highest-numbered, as Android
+     * keeps background work on the low ones. So a Pixel 9 (1 + 3 big, 4 little) runs on its 4 big cores and an A15 on
+     * its 2 big and 4 of its little ones. Android keeps a process that is not on screen off some cores (a Pixel 9's
+     * foreground cpuset lacks its strongest core); asking for them anyway would put more threads than cores on the
+     * rest.
+     */
+    val runMask: Long
+    val runCount: Int
+
+    init {
+        val usable = capacities.indices.filter { allowed == null || it in allowed }.ifEmpty { capacities.indices.toList() }
+        val limit = (usable.size - if (usable.size >= 6) 2 else 1).coerceIn(1, MAX_THREADS)
+        val strongest = usable.sortedWith(compareByDescending<Int> { capacities[it] }.thenByDescending { it }).take(limit)
+        val k = (1..strongest.size).maxByOrNull { it.toLong() * capacities[strongest[it - 1]] } ?: 1
+        runMask = strongest.take(k).fold(0L) { mask, i -> mask or (1L shl i) }
+        runCount = k
+    }
 
     companion object {
+        /** ggml's own default caps its threads here; more costs more in waking them than it gains. */
+        const val MAX_THREADS = 8
+
+        /** Read when an engine opens: the cores allowed change as the app comes and goes from the screen. */
         fun read(): Cores {
             val n = Runtime.getRuntime().availableProcessors()
             val caps =
                 (0 until n).map { cpu ->
                     runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpu_capacity").readText().trim().toInt() }.getOrDefault(1024)
                 }
-            return Cores(caps)
+            val allowed =
+                runCatching {
+                    File("/proc/self/status").useLines { lines ->
+                        lines.firstOrNull { it.startsWith("Cpus_allowed_list:") }?.substringAfter(':')?.let(::cpuList)
+                    }
+                }.getOrNull()
+            return Cores(caps, allowed)
         }
+
+        /** "0-3,6" as {0, 1, 2, 3, 6}; null if it doesn't parse. */
+        fun cpuList(text: String): Set<Int>? =
+            runCatching {
+                text
+                    .trim()
+                    .split(',')
+                    .flatMap { part ->
+                        val ends = part.trim().split('-').map { it.trim().toInt() }
+                        (ends.first()..ends.last()).toList()
+                    }.toSet()
+            }.getOrNull()
     }
 }
 

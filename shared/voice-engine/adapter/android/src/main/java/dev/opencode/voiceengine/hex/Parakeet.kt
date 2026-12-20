@@ -3,7 +3,7 @@ package dev.opencode.voiceengine.hex
 /** Faster English dictation (Labs): NVIDIA's Parakeet TDT-CTC 110M through transcribe.cpp, in libhexenglish.so, which
  * is loaded the first time this is used, so never while that switch is off. */
 internal object Parakeet {
-    init { System.loadLibrary("voiceengine") }
+    init { dev.opencode.voiceengine.NativeLibrary.require() }
     /** A session, or 0 when it failed ([outOfMemory] says whether memory was why). */
     external fun load(file: String, threads: Int): Long
     external fun outOfMemory(): Boolean

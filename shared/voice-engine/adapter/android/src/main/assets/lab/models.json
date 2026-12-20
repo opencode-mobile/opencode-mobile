@@ -1,32 +1,6 @@
 {
   "models": [
     {
-      "id": "parakeet-v2-q8",
-      "title": "Parakeet V2 \u00b7 Q8",
-      "engine": "transcribe.cpp",
-      "kind": "Q8_0",
-      "family": "parakeet",
-      "params": 617869958,
-      "license": "CC-BY-4.0",
-      "source": "huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf",
-      "revision": "58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb",
-      "languages": [
-        "en"
-      ],
-      "wifiFirst": true,
-      "note": "The default. NVIDIA's Parakeet TDT 0.6B V2, the model the iPhone runs, on transcribe.cpp.",
-      "librispeechWer": 1.69,
-      "fleursWer": 4.11,
-      "files": [
-        {
-          "name": "parakeet-tdt-0.6b-v2-Q8_0.gguf",
-          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/parakeet-tdt-0.6b-v2-Q8_0.gguf",
-          "bytes": 729574912,
-          "sha256": "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa"
-        }
-      ]
-    },
-    {
       "id": "parakeet-110m-q8",
       "title": "Parakeet 110M \u00b7 Q8",
       "engine": "transcribe.cpp",
@@ -40,7 +14,7 @@
         "en"
       ],
       "wifiFirst": true,
-      "note": "The light option: NVIDIA's Parakeet TDT-CTC 110M, Hex's faster English model.",
+      "note": "The default. NVIDIA's Parakeet TDT-CTC 110M, Hex's faster English model, on transcribe.cpp.",
       "librispeechWer": 2.43,
       "fleursWer": 6.11,
       "files": [
@@ -49,6 +23,32 @@
           "url": "https://huggingface.co/handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/1c3f0d5378fdd358905cc410a93ed9e64f52d170/parakeet-tdt_ctc-110m-Q8_0.gguf",
           "bytes": 135373280,
           "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-v2-q8",
+      "title": "Parakeet V2 \u00b7 Q8",
+      "engine": "transcribe.cpp",
+      "kind": "Q8_0",
+      "family": "parakeet",
+      "params": 617869958,
+      "license": "CC-BY-4.0",
+      "source": "huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "revision": "58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb",
+      "languages": [
+        "en"
+      ],
+      "wifiFirst": true,
+      "note": "More accurate and larger: NVIDIA's Parakeet TDT 0.6B V2, the model the iPhone runs. About four times slower on a phone's CPU.",
+      "librispeechWer": 1.69,
+      "fleursWer": 4.11,
+      "files": [
+        {
+          "name": "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "bytes": 729574912,
+          "sha256": "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa"
         }
       ]
     },

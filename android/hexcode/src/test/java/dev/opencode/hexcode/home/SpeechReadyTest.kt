@@ -104,4 +104,45 @@ class SpeechReadyTest {
         val loadFailed = VoiceEngine.ModelState.Failed("no memory", done = model.bytes, total = model.bytes)
         assertNull(SpeechModelInfo.of(model, EngineOptions(), VoiceEngine.PausesState.Downloaded, loadFailed).stopped)
     }
+
+    private fun parakeet(
+        id: String,
+        title: String,
+        bytes: Long,
+    ) = SpeechModel(
+        id = id,
+        title = title,
+        engine = "transcribe.cpp",
+        kind = "Q8_0",
+        params = 0,
+        license = "",
+        source = "",
+        note = "",
+        librispeechWer = null,
+        fleursWer = null,
+        files = listOf(ModelFile("a", "", bytes, "")),
+        family = "parakeet",
+    )
+
+    @Test
+    fun theSheetOffersTheDefaultThenTheMoreAccurateModel() {
+        val v2 = parakeet(SpeechModels.MORE_ACCURATE, "Parakeet V2 · Q8", 729_574_912)
+        val small = parakeet(SpeechModels.DICTATION_DEFAULT, "Parakeet 110M · Q8", 135_000_000)
+        val other = parakeet("whisper-base-q8", "Whisper Base · Q8", 1)
+        val choices = SpeechModelChoice.of(listOf(v2, other, small), active = small.id) { it == v2 }
+        assertEquals(listOf("Parakeet 110M", "Parakeet V2"), choices.map { it.name })
+        assertEquals(listOf(true, false), choices.map { it.isDefault })
+        assertEquals(listOf(true, false), choices.map { it.inUse })
+        assertEquals(listOf(false, true), choices.map { it.onPhone })
+        assertEquals(729_574_912L, choices[1].bytes)
+    }
+
+    @Test
+    fun switchingWaitsForADownloadOrLoad() {
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Ready))
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Failed))
+        assertEquals(true, SpeechModelChoice.canSwitch(SpeechStatus.Loading(stage = SpeechStage.NotOnPhone)))
+        assertEquals(false, SpeechModelChoice.canSwitch(SpeechStatus.Loading(SpeechDownload(1, 2))))
+        assertEquals(false, SpeechModelChoice.canSwitch(SpeechStatus.Loading(stage = SpeechStage.WarmUp)))
+    }
 }

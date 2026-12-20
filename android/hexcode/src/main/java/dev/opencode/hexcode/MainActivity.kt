@@ -431,6 +431,7 @@ private fun AfterFirstRun(
                         services.speechHoldMs,
                         services.speechFailOnce,
                         services::loadSpeechNow,
+                        services::useSpeechModel,
                     )
                 } else {
                     val app = context.applicationContext
@@ -443,6 +444,7 @@ private fun AfterFirstRun(
                         services.speechHoldMs,
                         services.speechFailOnce,
                         services::loadSpeechNow,
+                        services::useSpeechModel,
                     )
                 },
                 // A sample keeps its takes in memory and uploads nothing: it never touches what the real home keeps.
@@ -657,6 +659,7 @@ private fun AfterFirstRun(
                                 onDone = onDone,
                                 onTryNow = homeModel::speechTryNow,
                                 onTryAgain = homeModel::speechTryAgain,
+                                onUseModel = homeModel::speechUseModel,
                             )
                         },
                     )

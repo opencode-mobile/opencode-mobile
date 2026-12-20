@@ -1,0 +1,15 @@
+--- a/src/arch/parakeet/model.cpp
++++ b/src/arch/parakeet/model.cpp
+@@ -264,6 +264,12 @@
+ // machinery lives in transcribe::load_common; this is the parakeet-
+ // specific weight walk.
+ transcribe_status promote_conv_pw_to_f32_on_cpu(ParakeetModel & m) {
++#if defined(VOICEENGINE_F16_POINTWISE)
++    // opencode voice engine: a build for CPUs with native F16 arithmetic keeps the F16 weights, mapped from the file,
++    // instead of F32 copies in memory.
++    (void) m;
++    return TRANSCRIBE_OK;
++#endif
+     std::vector<load_common::ConvPwF32Slot> slots;
+     slots.reserve(m.weights.blocks.size() * 2);
+     for (auto & b : m.weights.blocks) {
