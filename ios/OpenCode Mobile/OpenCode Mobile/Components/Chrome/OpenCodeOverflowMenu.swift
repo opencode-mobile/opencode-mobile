@@ -470,6 +470,37 @@ enum OverflowMenuPanelGeometry {
     }
 }
 
+/// Offers the panel at most `maxHeight` and keeps the height it picks, so the
+/// panel hugs its rows when they fit and scrolls within the cap when they do not.
+private struct OverflowMenuHeightCap: ViewModifier {
+    let maxHeight: CGFloat
+
+    func body(content: Content) -> some View {
+        OverflowMenuHeightCapLayout(maxHeight: maxHeight) { content }
+    }
+}
+
+private struct OverflowMenuHeightCapLayout: Layout {
+    let maxHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let size = child.sizeThatFits(capped(proposal))
+        return CGSize(width: size.width, height: min(size.height, maxHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height)
+        )
+    }
+
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? maxHeight, maxHeight))
+    }
+}
+
 private struct OpenCodeOverflowMenuPanel: View {
     let entries: [OpenCodeOverflowMenuEntry]
     var maxHeight: CGFloat = .infinity
@@ -487,7 +518,9 @@ private struct OpenCodeOverflowMenuPanel: View {
                 .scrollBounceBehavior(.basedOnSize)
         }
         .fixedSize(horizontal: true, vertical: false)
-        .frame(maxHeight: maxHeight)
+        // Not `.frame(maxHeight:)`: that frame takes all the height it is offered up to
+        // the cap, so a short menu would stretch to the bottom of the window.
+        .modifier(OverflowMenuHeightCap(maxHeight: maxHeight))
         .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: overflowMenuCornerRadius))
         .overlay {
             RoundedRectangle(cornerRadius: overflowMenuCornerRadius)
