@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -19,7 +21,7 @@ data class ModelFile(
 )
 
 /**
- * A speech model the app can run, from `assets/lab/models.json`.
+ * A speech model the app can run, from `assets/lab/models.json` or registered by the app ([VoiceEngine.addCustomModel]).
  * [engine] says what runs it: "transcribe.cpp" (one GGUF file) or "android" (the phone's own recognizer, nothing to
  * download). [family] is transcribe.cpp's model family ("parakeet", "whisper" or "silero_vad") and [kind] the weights'
  * quantization ("Q8_0"). [languages] are the short codes it transcribes. The word error rates are published ones
@@ -42,6 +44,8 @@ data class SpeechModel(
     val languages: List<String> = emptyList(),
     val revision: String = "",
     val wifiFirst: Boolean = false,
+    /** Registered by the app rather than listed with the library: it may come from any HTTPS host. */
+    val custom: Boolean = false,
 ) {
     val bytes: Long get() = files.sumOf { it.bytes }
 }
@@ -60,6 +64,9 @@ object SpeechModels {
     const val PARAKEET = "parakeet"
     const val WHISPER = "whisper"
     const val SILERO_VAD = "silero_vad"
+
+    /** The families a custom model can be: the ones libvoiceengine.so keeps that turn speech into text. */
+    val TRANSCRIBING_FAMILIES = setOf(PARAKEET, WHISPER)
 
     /**
      * What dictation uses until someone picks another model: Parakeet TDT 0.6B V2, the model the iPhone runs, as a Q8_0
@@ -105,7 +112,7 @@ object SpeechModels {
                 .readText(),
         )
 
-    /** Reads a `models.json` (`{"models": [...]}`). */
+    /** Reads a `models.json` (`{"models": [...]}`), the bundled list or the app's custom models. */
     fun parse(json: String): List<SpeechModel> {
         val models = JSONObject(json).getJSONArray("models")
         return (0 until models.length()).map { i -> fromJson(models.getJSONObject(i)) }
@@ -134,7 +141,109 @@ object SpeechModels {
             languages = (0 until languages.length()).map { languages.getString(it) },
             revision = m.optString("revision"),
             wifiFirst = m.optBoolean("wifiFirst"),
+            custom = m.optBoolean("custom"),
         )
+    }
+
+    internal fun toJson(m: SpeechModel): JSONObject =
+        JSONObject()
+            .put("id", m.id)
+            .put("title", m.title)
+            .put("engine", m.engine)
+            .put("kind", m.kind)
+            .put("params", m.params)
+            .put("license", m.license)
+            .put("source", m.source)
+            .put("note", m.note)
+            .put("family", m.family)
+            .put("languages", JSONArray(m.languages))
+            .put("revision", m.revision)
+            .put("wifiFirst", m.wifiFirst)
+            .put("custom", m.custom)
+            .put(
+                "files",
+                JSONArray(
+                    m.files.map {
+                        JSONObject()
+                            .put("name", it.name)
+                            .put("url", it.url)
+                            .put("bytes", it.bytes)
+                            .put("sha256", it.sha256)
+                    },
+                ),
+            )
+
+    /**
+     * A custom model for transcribe.cpp from one GGUF file at [url] (HTTPS), checked against [sha256] and [bytes]. Its
+     * id comes from the checksum, so registering the same file twice gives the same model.
+     */
+    fun custom(
+        url: String,
+        sha256: String,
+        family: String,
+        bytes: Long,
+        title: String? = null,
+        languages: List<String> = emptyList(),
+        wifiFirst: Boolean = true,
+    ): SpeechModel {
+        val hash = sha256.lowercase()
+        require(Regex("[0-9a-f]{64}").matches(hash)) { "The SHA-256 must be 64 hexadecimal digits." }
+        require(family in TRANSCRIBING_FAMILIES) { "A custom model must be one of ${TRANSCRIBING_FAMILIES.joinToString()}." }
+        require(bytes > 0) { "The model's size must be known." }
+        val parsed = runCatching { URL(url) }.getOrNull()
+        require(parsed != null && parsed.protocol == "https" && parsed.userInfo == null) { "The model's URL must be HTTPS." }
+        val fileName =
+            parsed.path
+                .substringAfterLast('/')
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .ifEmpty { "model.gguf" }
+                .let { if ('.' in it) it else "$it.gguf" }
+        return SpeechModel(
+            id = "custom-${hash.take(12)}",
+            title = title ?: fileName.substringBeforeLast('.'),
+            engine = TRANSCRIBE_CPP,
+            kind = "custom",
+            params = 0,
+            license = "",
+            source = url,
+            note = "Added by URL.",
+            librispeechWer = null,
+            fleursWer = null,
+            files = listOf(ModelFile(fileName, url, bytes, hash)),
+            family = family,
+            languages = languages.ifEmpty { if (family == PARAKEET) listOf("en") else emptyList() },
+            wifiFirst = wifiFirst,
+            custom = true,
+        )
+    }
+
+    /** The size of the file at [url], from a HEAD request that follows redirects; null when the server doesn't say. */
+    internal fun remoteSize(url: String): Long? {
+        var target = URL(url)
+        repeat(6) {
+            val http = target.openConnection() as HttpURLConnection
+            try {
+                http.requestMethod = "HEAD"
+                http.instanceFollowRedirects = false
+                http.connectTimeout = 15_000
+                http.readTimeout = 30_000
+                http.setRequestProperty("User-Agent", "VoiceEngineModelDownloader/1")
+                http.setRequestProperty("Accept-Encoding", "identity")
+                when (http.responseCode) {
+                    200 -> return http.contentLengthLong.takeIf { it > 0 }
+                    301, 302, 303, 307, 308 -> {
+                        // Hugging Face says the size of a large file on its redirect.
+                        http.getHeaderField("X-Linked-Size")?.toLongOrNull()?.let { return it }
+                        target = URL(target, http.getHeaderField("Location") ?: return null)
+                        if (target.protocol != "https") return null
+                    }
+                    else -> return null
+                }
+            } finally {
+                http.disconnect()
+            }
+        }
+        return null
     }
 
     fun clips(context: Context): List<TestClip> =
@@ -202,6 +311,7 @@ class ModelStore(
                 extension = file.name.substringAfterLast('.', "bin"),
                 wifiFirst = model.wifiFirst,
                 dir = { dir(model) },
+                anyHost = model.custom,
             )
         }
 
@@ -253,14 +363,14 @@ class ModelStore(
      * Returns the names it removed.
      */
     fun removeUnlisted(models: List<SpeechModel>): List<String> {
-        val keep = models.map { it.id }.toSet() + SpeechModels.PAUSES.id
+        val keep = models.map { it.id }.toSet() + SpeechModels.PAUSES.id + CUSTOM_LIST
         val legacy = File(app.filesDir, "models")
         val removed = mutableListOf<String>()
         if (legacy.exists() && legacy.deleteRecursively()) removed += "files/models"
         root
             .listFiles()
             .orEmpty()
-            .filter { !(it.isDirectory && it.name in keep) }
+            .filter { !(it.name in keep && (it.isDirectory || it.name == CUSTOM_LIST)) }
             .forEach {
                 it.deleteRecursively()
                 removed += it.name
@@ -335,9 +445,22 @@ class ModelStore(
         retrying(0)
     }
 
+    /** The custom models the app registered ([VoiceEngine.addCustomModel]). */
+    internal fun customModels(): List<SpeechModel> =
+        runCatching { SpeechModels.parse(File(root, CUSTOM_LIST).readText()) }.getOrDefault(emptyList())
+
+    internal fun saveCustomModels(models: List<SpeechModel>) {
+        root.mkdirs()
+        val file = File(root, CUSTOM_LIST)
+        val temp = File(root, "$CUSTOM_LIST.tmp")
+        temp.writeText(JSONObject().put("models", JSONArray(models.map(SpeechModels::toJson))).toString())
+        if (!temp.renameTo(file)) throw IOException("Could not save the custom models.")
+    }
+
     companion object {
         /** Waits between failed attempts that got no further: four retries, then the download fails. */
         val BACKOFF_MS = longArrayOf(1_000, 2_000, 4_000, 8_000)
         const val PROGRESS_MS = 250L
+        private const val CUSTOM_LIST = "custom.json"
     }
 }

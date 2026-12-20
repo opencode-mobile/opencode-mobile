@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 /**
  * The voice engine as an app sees it: get the chosen speech model ready, record one take, turn it into text.
  * By default that is Parakeet TDT 0.6B V2 on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); the speech model lab
- * can switch to others. Speech never leaves the phone.
+ * can switch to others, and the app can add its own ([addCustomModel]). Speech never leaves the phone.
  */
 class VoiceEngine(
     context: Context,
@@ -69,8 +69,15 @@ class VoiceEngine(
 
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("voice", Context.MODE_PRIVATE)
-    val models: List<SpeechModel> = SpeechModels.load(appContext)
     val store = ModelStore(appContext)
+    private val builtIn: List<SpeechModel> = SpeechModels.load(appContext)
+    private val custom = MutableStateFlow(store.customModels())
+
+    /** The models the app registered with [addCustomModel], kept across launches. */
+    val customModels: StateFlow<List<SpeechModel>> = custom.asStateFlow()
+
+    /** Every model dictation can use: the bundled list, then the custom ones. */
+    val models: List<SpeechModel> get() = builtIn + custom.value
 
     private val active =
         MutableStateFlow(
@@ -107,6 +114,44 @@ class VoiceEngine(
     suspend fun useMobileData() {
         store.useMobileData(active.value)
         prepare()
+    }
+
+    /**
+     * Registers a custom model: one GGUF file at [url] (HTTPS) for transcribe.cpp, of [family] "parakeet" or "whisper",
+     * checked against [sha256] when it downloads. Without [bytes] its size is asked of the server first. Returns the
+     * model, which [use] switches dictation to; registering the same file again returns the same model.
+     */
+    suspend fun addCustomModel(
+        url: String,
+        sha256: String,
+        family: String,
+        bytes: Long? = null,
+        title: String? = null,
+        languages: List<String> = emptyList(),
+    ): SpeechModel =
+        withContext(Dispatchers.IO) {
+            val size = bytes ?: SpeechModels.remoteSize(url) ?: error("The server didn't say how big the model is.")
+            val model = SpeechModels.custom(url, sha256, family, size, title, languages)
+            synchronized(custom) {
+                val list = custom.value.filter { it.id != model.id } + model
+                store.saveCustomModels(list)
+                custom.value = list
+            }
+            model
+        }
+
+    /** Forgets a custom model and deletes its file; dictation goes back to the default if it was using it. */
+    suspend fun removeCustomModel(id: String) {
+        val model = custom.value.firstOrNull { it.id == id } ?: return
+        if (active.value.id == id) use(builtIn.first { it.id == SpeechModels.DICTATION_DEFAULT })
+        withContext(Dispatchers.IO) {
+            synchronized(custom) {
+                val list = custom.value.filter { it.id != id }
+                store.saveCustomModels(list)
+                custom.value = list
+            }
+            store.delete(model)
+        }
     }
 
     private var engine: SpeechEngine? = null
