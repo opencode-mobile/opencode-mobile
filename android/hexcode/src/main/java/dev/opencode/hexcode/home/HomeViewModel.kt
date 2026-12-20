@@ -109,6 +109,9 @@ interface Dictation {
     /** The speech model sheet's Try now: a download waiting to retry tries again at once. */
     fun tryNow() = Unit
 
+    /** The speech model sheet's Use: dictation switches to the model [id], downloading it if needed, and loads it. */
+    fun useModel(id: String) = Unit
+
     /** The model and pause detector, for the speech model sheet; null when there's nothing to describe. */
     val model: StateFlow<SpeechModelInfo?> get() = SpeechModelInfo.None
 
@@ -201,6 +204,8 @@ class VoiceEngineDictation(
     failOnce: Boolean = false,
     /** A talk press: the speech model downloads if needed and loads now, if that hasn't started. */
     private val startLoad: () -> Unit = {},
+    /** The speech model sheet's Use. */
+    private val switchModel: (String) -> Unit = {},
 ) : Dictation {
     private val threads = DictationThreads()
     private val audio = threads.audio
@@ -256,6 +261,8 @@ class VoiceEngineDictation(
     override fun loadNow() = startLoad()
 
     override fun tryNow() = engine.tryNow()
+
+    override fun useModel(id: String) = switchModel(id)
 
     override val model: StateFlow<SpeechModelInfo?> = gate.model
 
@@ -427,7 +434,7 @@ class SpeechGate(
         SpeechModelInfo.of(engine).stateIn(
             scope,
             SharingStarted.Eagerly,
-            SpeechModelInfo.of(engine.activeModel.value, engine.options, engine.pauses.value, engine.modelState.value),
+            SpeechModelInfo.now(engine),
         )
 }
 
@@ -2428,6 +2435,9 @@ class HomeViewModel(
     /** The sheet's Try now: a download waiting to retry after a dropped connection tries again at once. */
     fun speechTryNow() = dictation.tryNow()
 
+    /** The sheet's Use, on another model: dictation switches to it and gets it ready. */
+    fun speechUseModel(id: String) = dictation.useModel(id)
+
     /** The sheet's Try again: loads the model again, then turns the waiting takes into text ([retryTakes]). */
     fun speechTryAgain() = retryTakes()
 
@@ -2556,6 +2566,7 @@ class ClipDictation(
     holdMs: Long = 0,
     failOnce: Boolean = false,
     private val startLoad: () -> Unit = {},
+    private val switchModel: (String) -> Unit = {},
 ) : Dictation {
     private val clips = SpeechModels.clips(context)
     private var next = 0
@@ -2599,6 +2610,8 @@ class ClipDictation(
     override fun loadNow() = startLoad()
 
     override fun tryNow() = engine.tryNow()
+
+    override fun useModel(id: String) = switchModel(id)
 
     override val model: StateFlow<SpeechModelInfo?> get() = gate.model
 

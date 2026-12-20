@@ -635,6 +635,7 @@ fun HomeScreen(
                 onDone = vm::closeSpeechSheet,
                 onTryNow = vm::speechTryNow,
                 onTryAgain = vm::speechTryAgain,
+                onUseModel = vm::speechUseModel,
             )
             DraftReader(reader, state, vm, onClose = { reader = null })
             NeedsSheets(state, vm, micReady)

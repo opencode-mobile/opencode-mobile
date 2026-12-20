@@ -359,6 +359,12 @@
     <string name="speech_model_detail">%1$s · %2$d MB</string>
     <string name="speech_runs_here">Runs on this phone</string>
     <string name="speech_runs_here_sub">Speech never leaves it.</string>
+    <string name="speech_models">Models</string>
+    <string name="speech_choice_default">Default · faster · %1$d MB</string>
+    <string name="speech_choice_accurate">More accurate · larger, slower · %1$d MB download</string>
+    <string name="speech_choice_accurate_on_phone">More accurate · larger, slower · %1$d MB on this phone</string>
+    <string name="speech_choice_in_use">In use</string>
+    <string name="speech_choice_use">Use</string>
     <string name="speech_pauses">Pause detector</string>
     <string name="speech_pauses_title">%1$s · %2$d MB</string>
     <string name="speech_pauses_sub">Cuts locked takes at pauses</string>
