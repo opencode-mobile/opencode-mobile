@@ -46,11 +46,11 @@ enum SseFaultOracleDriver {
             protocol: serverProtocol,
             directories: directories.value
         )
-        let coordinator = DefaultSyncCoordinator(
+        let coordinator = ObservedSyncCoordinator(base: DefaultSyncCoordinator(
             connection: stream,
             worldSignals: world,
             eventStream: stream
-        )
+        ))
         let sync = MessageSync(
             listMessages: { _, _ in
                 restInFlight.mutate { $0 += 1 }
@@ -92,7 +92,9 @@ enum SseFaultOracleDriver {
             case "observe":
                 let observedSession = sessionID.value
                 let observedDirectory = directory.value
-                coordinator.markFocused(.transcript(directory: observedDirectory, sessionID: observedSession))
+                let transcriptKey = ProjectionKey.transcript(directory: observedDirectory, sessionID: observedSession)
+                let chromeAnswered = Locked(false)
+                coordinator.markFocused(transcriptKey)
                 observeTasks.append(Task {
                     for await update in sync.observeMessages(sessionID: observedSession, directory: observedDirectory) {
                         if case .messages(let next, _) = update {
@@ -103,9 +105,29 @@ enum SseFaultOracleDriver {
                 observeTasks.append(Task {
                     for await flag in sync.observeCatchUpChrome(sessionID: observedSession, directory: observedDirectory) {
                         catchUp.value = flag
+                        chromeAnswered.value = true
                     }
                 })
-                _ = await waitUntil(timeoutMs: 1_000) { !transcript.value.isEmpty || !sync.recordedRestAttempts().isEmpty }
+                // The next steps assume the observation is set up: its transcript key registered
+                // with the coordinator and the catch-up chrome stream answering. On a busy run the
+                // observe tasks can start late, so this waits for that instead of a time window.
+                _ = await waitUntil { coordinator.base.state(of: transcriptKey) != nil && chromeAnswered.value }
+                // The next step must find the open settled: the first load landed and the sync
+                // handled its Fresh, or the load is parked in a held REST call. A signal sent
+                // while the load is still committing would race it: a landing load clears the
+                // chrome a path loss or stop raised, and a path loss before the first frame shows
+                // none. The deadline only turns a hang into a failure.
+                let projection = ProjectionKey.transcript(directory: observedDirectory, sessionID: observedSession)
+                let settled = await waitUntil(timeoutMs: 30_000) {
+                    restHold.isHeld
+                        ? restInFlight.value > 0
+                        : coordinator.handledState(of: projection) == .fresh
+                }
+                if !settled {
+                    throw SseFaultOracleError.mismatch(
+                        "observe: the first load did not settle (handled \(String(describing: coordinator.handledState(of: projection))))"
+                    )
+                }
             case "unobserve":
                 coordinator.markFocused(nil)
                 observeTasks.forEach { $0.cancel() }
@@ -135,6 +157,11 @@ enum SseFaultOracleDriver {
             case "epoch.bump", "openGap":
                 // Visible keys reload on their own once invalidated (no bootstrap pass).
                 coordinator.invalidate(nil)
+                // With REST held, the reload must be in flight before later steps (an SSE patch
+                // that races it) run; a busy run can start it late.
+                if restHold.isHeld {
+                    _ = await waitUntil { restInFlight.value > 0 }
+                }
             case "cache.clear":
                 sync.clearCache()
             case "protocol.set":
@@ -189,11 +216,15 @@ enum SseFaultOracleDriver {
                 await drainOracle(sync: sync, restInFlight: restInFlight, restHold: restHold, expectWork: false)
                 let name = try unwrap(step.name, "snapshot step needs name")
                 let expected = try unwrap(trace.expected.snapshots[name], "Missing expected snapshot \(name)")
-                if let wanted = expected.catchUpChrome {
-                    _ = await waitUntil(timeoutMs: 2_000) { catchUp.value == wanted }
-                }
-                if let wanted = expected.transcript {
-                    _ = await waitUntil(timeoutMs: 2_000) { transcript.value == wanted }
+                // One wait for every awaited value: waiting for each in turn lets an earlier one
+                // move on (the chrome shows while the transcript reconciles) before the assert.
+                let wantedChrome = expected.catchUpChrome
+                let wantedTranscript = expected.transcript
+                if wantedChrome != nil || wantedTranscript != nil {
+                    _ = await waitUntil {
+                        (wantedChrome.map { catchUp.value == $0 } ?? true)
+                            && (wantedTranscript.map { transcript.value == $0 } ?? true)
+                    }
                 }
                 try assertSnapshot(
                     expected,
@@ -459,7 +490,7 @@ private func drainOracle(
     if restHold.isHeld && restInFlight.value > 0 { return }
     let baseline = sync.recordedRestAttempts()
     if expectWork {
-        _ = await waitUntil(timeoutMs: 1_000) {
+        _ = await waitUntil {
             restInFlight.value > 0 || sync.recordedRestAttempts() != baseline
         }
     }
@@ -515,7 +546,8 @@ final class OracleClock: @unchecked Sendable {
     }
 }
 
-func waitUntil(timeoutMs: Int = 1_000, predicate: () -> Bool) async -> Bool {
+/// Polls `predicate` until it holds or the shared backstop passes.
+func waitUntil(timeoutMs: Int = TestWait.backstopMs, predicate: () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
     while Date() < deadline {
         if predicate() { return true }

@@ -213,8 +213,8 @@ struct TimelineScrollControllerTests {
             contentHeight: 1_200
         )
 
-        try? await Task.sleep(for: .milliseconds(80))
-
+        // The first settle finds the view short of the end and retries.
+        #expect(await performs(performer, count: 2))
         #expect(performer.calls.count == 2)
         #expect(performer.calls.last == .init(animated: false))
 
@@ -223,7 +223,7 @@ struct TimelineScrollControllerTests {
             viewportHeight: 400,
             contentHeight: 1_200
         )
-        try? await Task.sleep(for: .milliseconds(80))
+        #expect(await settles(controller))
 
         controller.updateMessageCount(3)
         #expect(performer.calls.last == .init(animated: false))
@@ -480,10 +480,20 @@ struct TimelineScrollControllerTests {
 /// Waits for the controller's settle task instead of sleeping past it. The settle task finishes
 /// its bookkeeping synchronously after clearing the flag, so the state is final once it reads false.
 @MainActor
-private func settles(_ controller: TimelineScrollController, timeoutMs: Int = 3_000) async -> Bool {
+private func settles(_ controller: TimelineScrollController, timeoutMs: Int = TestWait.backstopMs) async -> Bool {
     let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
     while controller.isProgrammaticScrolling, ContinuousClock.now < deadline {
         try? await Task.sleep(for: .milliseconds(5))
     }
     return !controller.isProgrammaticScrolling
+}
+
+/// Waits until the performer has been asked to scroll at least `count` times.
+@MainActor
+private func performs(_ performer: FakeTimelineScrollPerformer, count: Int) async -> Bool {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while performer.calls.count < count, ContinuousClock.now < deadline {
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return performer.calls.count >= count
 }

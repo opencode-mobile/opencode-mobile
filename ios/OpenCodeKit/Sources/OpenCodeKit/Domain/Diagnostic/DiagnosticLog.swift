@@ -27,14 +27,20 @@ public nonisolated enum DiagnosticLog {
         message: String,
         error: Error? = nil
     ) {
-        let redacted = DiagnosticLogRedactor.redact(DiagnosticLogCause.appendTo(message, error: error))
-        if level != .debug {
-            DiagnosticLogBuffer.shared.append(area: area, level: level, message: redacted)
-        }
+        let composed = DiagnosticLogCause.appendTo(message, error: error)
         let logger = Logger(subsystem: subsystem, category: area.rawValue)
+        if level == .debug {
+            // Debug lines never reach the buffer, and the unified log builds the interpolation
+            // only when debug logging is enabled, so a disabled debug line costs no redaction.
+            logger.debug("\(DiagnosticLogRedactor.redact(composed), privacy: .public)")
+            return
+        }
+        // Redacted once here for both sinks; the buffer stores it as is.
+        let redacted = DiagnosticLogRedactor.redact(composed)
+        DiagnosticLogBuffer.shared.append(area: area, level: level, redactedMessage: redacted)
         switch level {
         case .debug:
-            logger.debug("\(redacted, privacy: .public)")
+            break
         case .info:
             logger.info("\(redacted, privacy: .public)")
         case .warning:

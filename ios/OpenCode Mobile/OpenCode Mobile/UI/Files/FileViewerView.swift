@@ -202,9 +202,6 @@ struct FileViewerContent: View {
     let viewModel: FilesViewModel
     let relativePath: String
 
-    private static let previewTabID = "preview"
-    private static let sourceTabID = "source"
-
     var body: some View {
         Group {
             if let viewer = viewModel.state.viewers[relativePath] {
@@ -300,31 +297,29 @@ struct FileViewerContent: View {
                 .fill(OpenCodeColors.borderWeakerBase)
                 .frame(height: 1)
             HStack(spacing: 8) {
-                if viewer.isMarkdown {
-                    OpenCodeFilterTabs(
-                        tabs: [
-                            OpenCodeFilterTab(id: Self.previewTabID, title: "file_viewer.tab.preview"),
-                            OpenCodeFilterTab(id: Self.sourceTabID, title: "file_viewer.tab.source"),
-                        ],
-                        selectedTabId: viewer.showsMarkdownSource ? Self.sourceTabID : Self.previewTabID,
-                        onTabSelected: { id in
-                            let showsSource = id == Self.sourceTabID
-                            guard showsSource != viewer.showsMarkdownSource else { return }
-                            FileViewerMenu.log(ProductAnalytics.Action.filesViewerToggleMarkdownSource)
-                            viewModel.setMarkdownSource(relativePath, showsSource: showsSource)
-                        }
-                    )
-                    .fixedSize()
-                }
-                Spacer(minLength: 0)
                 Text(document.metaText)
                     .font(OpenCodeTypography.caption)
                     .foregroundStyle(OpenCodeColors.textWeak)
                     .lineLimit(1)
-                    .padding(.trailing, 16)
-                    .padding(.leading, viewer.isMarkdown ? 0 : 16)
-                    .padding(.vertical, viewer.isMarkdown ? 0 : 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if viewer.isMarkdown {
+                    OpenCodeSegmentedControl(
+                        options: [
+                            OpenCodeSegmentedControlOption(id: false, title: "file_viewer.tab.preview"),
+                            OpenCodeSegmentedControlOption(id: true, title: "file_viewer.tab.source"),
+                        ],
+                        selection: viewer.showsMarkdownSource,
+                        onSelect: { showsSource in
+                            FileViewerMenu.log(ProductAnalytics.Action.filesViewerToggleMarkdownSource)
+                            viewModel.setMarkdownSource(relativePath, showsSource: showsSource)
+                        }
+                    )
+                    .frame(maxWidth: 200)
+                    .layoutPriority(1)
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, viewer.isMarkdown ? 8 : 12)
         }
         .background(OpenCodeColors.backgroundBase)
     }

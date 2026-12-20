@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Vybrat text</string>
     <string name="session_chat_loading">Načítání relace</string>
     <string name="session_chat_more_options">Další možnosti</string>
+    <string name="session_chat_menu_section_session">Relace</string>
+    <string name="session_chat_menu_section_inspect">Kontrola</string>
+    <string name="session_chat_menu_new_session">Spustit novou relaci</string>
     <string name="session_chat_menu_rename">Přejmenovat relaci</string>
     <string name="session_chat_menu_review_changes">Zkontrolovat změny</string>
     <string name="session_chat_menu_fork">Rozvětvit relaci</string>
-    <string name="session_chat_menu_browse_files">Procházet soubory</string>
     <string name="session_chat_menu_session_context">Kontext relace</string>
     <string name="session_chat_menu_copy_session_id">Kopírovat ID relace</string>
     <string name="session_chat_menu_archive">Archivovat</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Příkazy</string>
     <string name="session_chat_commands_mcp_title">Servery MCP</string>
     <string name="session_chat_commands_back">Zpět na příkazy</string>
+    <string name="session_chat_commands_group_session">Relace</string>
+    <string name="session_chat_commands_group_history">Historie</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Nová</string>
     <string name="session_chat_commands_new_description">Spustit novou relaci</string>
     <string name="session_chat_commands_fork_label">Rozvětvit</string>
@@ -2005,12 +2010,23 @@
         <item quantity="many">Odebráno %1$d relace · Nové relace se zobrazí tady</item>
         <item quantity="other">Odebráno %1$d relací · Nové relace se zobrazí tady</item>
     </plurals>
-    <string name="recents_remove">Odebrat z Nedávných</string>
-    <string name="recents_removed_label">Odebráno z Nedávných</string>
+    <string name="recents_remove">Skrýt z Nedávných</string>
+    <string name="recents_hide_swipe">Skrýt</string>
+    <string name="recents_removed_label">Skryto z Nedávných</string>
     <string name="recents_show_in_recents">Zobrazit v Nedávných</string>
     <string name="recents_stays_running">Běží · zůstává v Nedávných</string>
     <string name="recents_stays_needs_input">Čeká na vstup · zůstává v Nedávných</string>
-    <string name="recents_removed_snackbar">Odebráno: „%1$s“</string>
+    <string name="recents_hidden_snackbar">Skryto z Nedávných</string>
+    <string name="recents_mark_as_read">Označit jako přečtené</string>
+    <string name="recents_mark_all_as_read">Označit vše jako přečtené</string>
+    <string name="recents_marked_read_snackbar">Označeno jako přečtené</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d relace označena jako přečtená</item>
+        <item quantity="few">%1$d relace označeny jako přečtené</item>
+        <item quantity="many">%1$d relace označeno jako přečtené</item>
+        <item quantity="other">%1$d relací označeno jako přečtené</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nelze označit jako přečtené</string>
     <string name="recents_undo">Vrátit zpět</string>
     <string name="recents_promo_title">Domovská obrazovka jen s tím nedávným</string>
     <string name="recents_promo_body">„Nedávné“ ukazují posledních 24 hodin a vše, co na vás čeká. Starší relace se přesunou do „Všech relací“.</string>

@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Markera text</string>
     <string name="session_chat_loading">Läser in session</string>
     <string name="session_chat_more_options">Fler alternativ</string>
+    <string name="session_chat_menu_section_session">Session</string>
+    <string name="session_chat_menu_section_inspect">Granska</string>
+    <string name="session_chat_menu_new_session">Starta en ny session</string>
     <string name="session_chat_menu_rename">Byt namn på session</string>
     <string name="session_chat_menu_review_changes">Granska ändringar</string>
     <string name="session_chat_menu_fork">Förgrena session</string>
-    <string name="session_chat_menu_browse_files">Bläddra bland filer</string>
     <string name="session_chat_menu_session_context">Sessionskontext</string>
     <string name="session_chat_menu_copy_session_id">Kopiera sessions-ID</string>
     <string name="session_chat_menu_archive">Arkivera</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Kommandon</string>
     <string name="session_chat_commands_mcp_title">MCP-servrar</string>
     <string name="session_chat_commands_back">Tillbaka till kommandon</string>
+    <string name="session_chat_commands_group_session">Session</string>
+    <string name="session_chat_commands_group_history">Historik</string>
+    <string name="session_chat_commands_group_project">Projekt</string>
     <string name="session_chat_commands_new_label">Ny</string>
     <string name="session_chat_commands_new_description">Starta en ny session</string>
     <string name="session_chat_commands_fork_label">Förgrena</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d session borttagen · Nya sessioner visas här</item>
         <item quantity="other">%1$d sessioner borttagna · Nya sessioner visas här</item>
     </plurals>
-    <string name="recents_remove">Ta bort från Senaste</string>
-    <string name="recents_removed_label">Borttagen från Senaste</string>
+    <string name="recents_remove">Dölj från Senaste</string>
+    <string name="recents_hide_swipe">Dölj</string>
+    <string name="recents_removed_label">Dold från Senaste</string>
     <string name="recents_show_in_recents">Visa i Senaste</string>
     <string name="recents_stays_running">Körs · stannar i Senaste</string>
     <string name="recents_stays_needs_input">Väntar på svar · stannar i Senaste</string>
-    <string name="recents_removed_snackbar">Tog bort ”%1$s”</string>
+    <string name="recents_hidden_snackbar">Dold från Senaste</string>
+    <string name="recents_mark_as_read">Markera som läst</string>
+    <string name="recents_mark_all_as_read">Markera alla som lästa</string>
+    <string name="recents_marked_read_snackbar">Markerad som läst</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d session markerad som läst</item>
+        <item quantity="other">%1$d sessioner markerade som lästa</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Kunde inte markera som läst</string>
     <string name="recents_undo">Ångra</string>
     <string name="recents_promo_title">Startsidan, bara det senaste</string>
     <string name="recents_promo_body">Senaste visar de senaste 24 timmarna och allt som väntar på dig. Äldre sessioner flyttas till Alla sessioner.</string>

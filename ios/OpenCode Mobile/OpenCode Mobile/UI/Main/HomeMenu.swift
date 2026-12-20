@@ -5,6 +5,7 @@ import Foundation
 enum HomeMenu {
     static let settingsID = "homeMenuSettings"
     static let archivedSessionsID = "homeMenuArchivedSessions"
+    static let markAllAsReadID = "homeMenuMarkAllAsRead"
     static let viewOptionsID = "homeMenuViewOptions"
 
     static func entries(

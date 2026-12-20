@@ -15,7 +15,7 @@ struct MessageSyncCacheFlushTests {
         #expect(env.cache.handle.flushes == 0)
         task.cancel()
         // Long before the 60 s stop timeout and the never-ending retention grace.
-        #expect(await coordinatorWaitUntil(timeoutMs: 2_000) { env.cache.handle.flushes >= 1 })
+        #expect(await coordinatorWaitUntil { env.cache.handle.flushes >= 1 })
         #expect(env.cache.handle.closes == 0)
     }
 
@@ -26,9 +26,9 @@ struct MessageSyncCacheFlushTests {
         #expect(await coordinatorWaitUntil { env.cache.handle.notes > 0 })
         #expect(env.cache.handle.flushes == 0)
         env.world.setOccupancy(.grace)
-        #expect(await coordinatorWaitUntil(timeoutMs: 2_000) { env.cache.handle.flushes == 1 })
+        #expect(await coordinatorWaitUntil { env.cache.handle.flushes == 1 })
         env.world.setOccupancy(.stopped)
-        #expect(await coordinatorWaitUntil(timeoutMs: 2_000) { env.cache.handle.flushes == 2 })
+        #expect(await coordinatorWaitUntil { env.cache.handle.flushes == 2 })
         // Coming back writes nothing.
         env.world.setOccupancy(.active)
         #expect(!(await coordinatorWaitUntil(timeoutMs: 300) { env.cache.handle.flushes > 2 }))

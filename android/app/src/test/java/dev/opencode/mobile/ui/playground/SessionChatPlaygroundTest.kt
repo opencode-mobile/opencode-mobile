@@ -818,7 +818,7 @@ class SessionChatPlaygroundTest {
 
         override suspend fun highlightStreamingTextBlock(
             blockID: String,
-            plain: String,
+            structure: MarkdownDocument,
             sessionKey: String,
         ): StreamingHighlight? = null
     }

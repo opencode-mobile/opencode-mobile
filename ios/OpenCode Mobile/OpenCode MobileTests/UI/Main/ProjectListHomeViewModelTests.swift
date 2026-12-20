@@ -25,7 +25,7 @@ struct ProjectListHomeViewModelTests {
 
         sessionRepository.holdNextListSessions()
         let refreshTask = Task { await viewModel.pullToRefresh() }
-        let blocked = await waitUntil(timeoutMs: 5_000) {
+        let blocked = await waitUntil {
             viewModel.uiState.isRefreshing && sessionRepository.isListBlocked
         }
         #expect(blocked)
@@ -77,12 +77,12 @@ struct ProjectListHomeViewModelTests {
 
         sessionRepository.holdNextListSessions()
         let refreshTask = Task { await viewModel.pullToRefresh() }
-        let blocked = await waitUntil(timeoutMs: 5_000) {
+        let blocked = await waitUntil {
             viewModel.uiState.isRefreshing && sessionRepository.isListBlocked
         }
         #expect(blocked)
 
-        let released = await waitUntil(timeoutMs: 5_000) { !viewModel.uiState.isRefreshing }
+        let released = await waitUntil { !viewModel.uiState.isRefreshing }
         #expect(
             released,
             "the spinner must drop once the ack ceiling passes; a never-acked invalidate leaves isRefreshing latched true forever"
@@ -90,11 +90,11 @@ struct ProjectListHomeViewModelTests {
         refreshTask.cancel()
 
         sessionRepository.resumeListSessions()
-        let settled = await waitUntil(timeoutMs: 5_000) { !sessionRepository.isListBlocked }
+        let settled = await waitUntil { !sessionRepository.isListBlocked }
         #expect(settled)
         let callsBefore = sessionRepository.listCallCount
         await viewModel.pullToRefresh()
-        let refetched = await waitUntil(timeoutMs: 5_000) {
+        let refetched = await waitUntil {
             sessionRepository.listCallCount > callsBefore
         }
         #expect(
@@ -426,7 +426,8 @@ struct ProjectListHomeViewModelTests {
         await live.refresh()
         #expect(await waitUntil { live.uiState.projects.map(\.key) == ["prj_repo"] })
         var remembered: HomeProjectResolution?
-        for _ in 0 ..< 100 where remembered == nil {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while remembered == nil, ContinuousClock.now < deadline {
             remembered = await cache.seedProjectResolution(worktree: "/repo", connectionID: nil)
             if remembered == nil { try? await Task.sleep(for: .milliseconds(10)) }
         }
@@ -486,7 +487,8 @@ struct ProjectListHomeViewModelTests {
             branches: ["/repo": "main", "/wt/tax": "feature/tax-rounding"]
         )
         var remembered: HomeWorktreeLayout?
-        for _ in 0 ..< 200 where remembered != expectedLayout {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while remembered != expectedLayout, ContinuousClock.now < deadline {
             remembered = await cache.seedWorktreeLayout(worktree: "/repo", connectionID: nil)
             if remembered != expectedLayout { try? await Task.sleep(for: .milliseconds(10)) }
         }
@@ -528,7 +530,8 @@ struct ProjectListHomeViewModelTests {
             )
         }
         func remembered(_ profileID: String) async -> String? {
-            for _ in 0 ..< 100 {
+            let deadline = ContinuousClock.now + TestWait.backstop
+            while ContinuousClock.now < deadline {
                 if let found = await cache(profileID).seedProjectResolution(worktree: "/repo", connectionID: nil) {
                     return found.id
                 }
@@ -599,7 +602,8 @@ struct ProjectListHomeViewModelTests {
         unreadFinish.idleAtEpochMs = now - 90000
         await cache("profile-other").rememberSessions(worktree: "/repo", sessions: [unreadFinish, session("o2")])
         var seeded = false
-        for _ in 0 ..< 100 where !seeded {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !seeded, ContinuousClock.now < deadline {
             seeded = await cache("profile-other").seedSessions(worktree: "/repo", connectionID: "profile-other")?.count == 2
             if !seeded { try? await Task.sleep(for: .milliseconds(10)) }
         }
@@ -2232,7 +2236,7 @@ struct ProjectListHomeViewModelTests {
         )
         await viewModel.refresh()
 
-        let working = await waitUntil(timeoutMs: ancestryWaitMs) {
+        let working = await waitUntil {
             homeSession(viewModel, id: "root")?.busyStatus == .running
         }
         #expect(working)
@@ -2270,7 +2274,7 @@ struct ProjectListHomeViewModelTests {
 
         // Two lookups (grandchild, then child) and a rebuild each run in background tasks; wait
         // for the walk to reach the root rather than for whatever the first rebuild showed.
-        let working = await waitUntil(timeoutMs: ancestryWaitMs) {
+        let working = await waitUntil {
             repository.fetchedIDs == ["grandchild", "child"]
                 && homeSession(viewModel, id: "root")?.busyStatus == .running
         }
@@ -2308,7 +2312,7 @@ struct ProjectListHomeViewModelTests {
         )
         await viewModel.refresh()
 
-        let merged = await waitUntil(timeoutMs: ancestryWaitMs) {
+        let merged = await waitUntil {
             homeSession(viewModel, id: "old")?.busyStatus == .running
         }
         #expect(merged)
@@ -2657,7 +2661,9 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .milliseconds(300), minimumVisible: .milliseconds(500), slowThreshold: .seconds(60), timeout: .seconds(60))
+            // A grace as long as the wait backstop, so the load lands inside it however busy
+            // the run is; the test watches until the load lands instead of a fixed window.
+            timing: ProjectLoadTiming(grace: TestWait.backstop, minimumVisible: .milliseconds(500), slowThreshold: .seconds(60), timeout: .seconds(60))
         )
         await viewModel.refresh()
 
@@ -2665,11 +2671,12 @@ struct ProjectListHomeViewModelTests {
         stores.sessions.emit(directory: "/two", sessions: [projectLoadSession("two-1", directory: "/two")])
 
         var exposed = false
-        let deadline = Date().addingTimeInterval(0.6)
-        while Date() < deadline {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while homeSession(viewModel, id: "two-1") == nil, ContinuousClock.now < deadline {
             if viewModel.uiState.projectLoadStates["/two"] != nil { exposed = true }
             try? await Task.sleep(for: .milliseconds(5))
         }
+        if viewModel.uiState.projectLoadStates["/two"] != nil { exposed = true }
         #expect(!exposed)
         #expect(homeSession(viewModel, id: "two-1") != nil)
     }
@@ -2695,20 +2702,22 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .milliseconds(300), slowThreshold: .seconds(60), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: projectLoadTimerUnderTest, slowThreshold: .seconds(60), timeout: .seconds(60))
         )
         await viewModel.refresh()
 
+        // Taken before the add: with no grace, loading shows during it, and the test may only
+        // see it later on a busy run, so this is a lower bound on how long it stays.
+        let beforeShown = ContinuousClock.now
         await viewModel.addProject(worktree: "/two")
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false) })
-        let shown = Date()
 
         stores.sessions.emit(directory: "/two", sessions: [projectLoadSession("two-1", directory: "/two")])
         // Rows land at once; the loading marker holds for the rest of its minimum time.
         #expect(await waitUntil { homeSession(viewModel, id: "two-1") != nil })
         #expect(viewModel.uiState.projectLoadStates["/two"] == .loading(isSlow: false))
         #expect(await waitUntil { viewModel.uiState.projectLoadStates["/two"] == nil })
-        #expect(Date().timeIntervalSince(shown) >= 0.25)
+        #expect(beforeShown.duration(to: .now) >= projectLoadTimerUnderTest - .milliseconds(50))
     }
 
     @Test func addProject_storeFailure_failsThenRetryLoads() async {
@@ -2753,7 +2762,7 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .milliseconds(150), timeout: .seconds(60))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: projectLoadTimerUnderTest, timeout: .seconds(60))
         )
         await viewModel.refresh()
 
@@ -2766,7 +2775,7 @@ struct ProjectListHomeViewModelTests {
         let stores = ProjectLoadStores()
         let viewModel = stores.viewModel(
             initial: ["/one"],
-            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: .milliseconds(200))
+            timing: ProjectLoadTiming(grace: .zero, minimumVisible: .zero, slowThreshold: .seconds(60), timeout: projectLoadTimerUnderTest)
         )
         await viewModel.refresh()
 
@@ -3272,7 +3281,8 @@ private final class HeldProbe: ConnectionProbing, @unchecked Sendable {
 
 @MainActor
 private func eventually(_ condition: () -> Bool) async -> Bool {
-    for _ in 0 ..< 300 {
+    let deadline = ContinuousClock.now + TestWait.backstop
+    while ContinuousClock.now < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(10))
     }
@@ -3585,9 +3595,13 @@ private enum TestError: LocalizedError {
     }
 }
 
+/// The project-load timer a test checks fires after this. The test first sees the state before
+/// it; on a busy parallel run that takes seconds, so the timer must not be shorter.
+private let projectLoadTimerUnderTest: Duration = .seconds(5)
+
 @MainActor
 private func waitUntil(
-    timeoutMs: Int = 2_000,
+    timeoutMs: Int = TestWait.backstopMs,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
@@ -3597,10 +3611,6 @@ private func waitUntil(
     }
     return predicate()
 }
-
-/// Ancestry lookups hop through background tasks per parent; a parallel test run can delay them
-/// well past the default wait.
-private let ancestryWaitMs = 10_000
 
 /// Ancestry that looks sessions up in `repository`, as the live store's does.
 private func fetchingAncestry(_ repository: FakeSessionRepository) -> SessionAncestry {
@@ -3719,6 +3729,24 @@ private final class ControllableReadyStore: SessionReadyStore {
     func releaseFocusedSession(sessionID: String) {}
     func bindProfile(profileID: String?) {}
     func clearCache() {}
+
+    func markRead(sessionIDs: [String]) -> SessionReadyMarks {
+        var records: [SessionReadyMarks.Record] = []
+        for (directory, ids) in latest {
+            let cleared = ids.intersection(sessionIDs)
+            guard !cleared.isEmpty else { continue }
+            records += cleared.map { SessionReadyMarks.Record(sessionID: $0, directory: directory, readyAtEpochMs: 1) }
+            emit(directory: directory, ids: ids.subtracting(cleared))
+        }
+        return SessionReadyMarks(profileID: "p", records: records)
+    }
+
+    func restoreRead(_ marks: SessionReadyMarks) -> Int {
+        for record in marks.records {
+            emit(directory: record.directory, ids: (latest[record.directory] ?? []).union([record.sessionID]))
+        }
+        return marks.records.count
+    }
 }
 
 private extension ProjectLoadTiming {
@@ -3769,14 +3797,14 @@ struct SessionLiveStoreLoadOutcomeTests {
         let collector = SessionListSnapshotCollector(stream: store.observeSessions(directory: "/repo"))
         defer { collector.cancel() }
 
-        #expect(await waitUntil(timeoutMs: 3_000) { collector.snapshots.contains { $0.loadFailed } })
+        #expect(await waitUntil { collector.snapshots.contains { $0.loadFailed } })
         let failed = collector.snapshots.first { $0.loadFailed }
         #expect(failed?.isFromCache == true)
         #expect(failed?.sessions.isEmpty == true)
 
         // The coordinator's backoff retry now succeeds.
         repository.setListSessionsFailing(false)
-        #expect(await waitUntil(timeoutMs: 5_000) {
+        #expect(await waitUntil {
             collector.snapshots.last.map { !$0.loadFailed && !$0.isFromCache } == true
         })
         #expect(collector.snapshots.last?.sessions.map(\.id) == ["1"])
@@ -4014,13 +4042,14 @@ struct ProjectListHomeRecentsTests {
         initialProfile: ConnectionProfile = ConnectionProfile(baseURL: "http://127.0.0.1:4096/", username: "opencode", password: ""),
         clock: RecentsTestClock? = nil,
         statusLive suppliedStatusLive: ControllableStatusLiveStore? = nil,
+        readyIDs: Set<String> = [],
         onManager: (ActiveConnectionManager) -> Void = { _ in }
     ) async -> ProjectListHomeViewModel {
         let sessionLive = ControllableSessionLiveStore()
         let statusLive = suppliedStatusLive ?? ControllableStatusLiveStore()
         let readyLive = ControllableReadyStore()
         sessionLive.emit(directory: "/repo", sessions: sessions)
-        readyLive.emit(directory: "/repo", ids: [])
+        readyLive.emit(directory: "/repo", ids: readyIDs)
         if suppliedStatusLive == nil {
             statusLive.emit(directory: "/repo", snapshot: SessionActivitySnapshot(entries: [:], seeded: true))
         }
@@ -4155,7 +4184,7 @@ struct ProjectListHomeRecentsTests {
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
         #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
         let snackbar = try #require(viewModel.uiState.snackbar)
-        #expect(snackbar.text == "Removed \u{201C}Alpha\u{201D}")
+        #expect(snackbar.text == "Hidden from Recents")
         #expect(snackbar.actionLabel == "Undo")
 
         viewModel.onSnackbarAction(snackbar)
@@ -4164,6 +4193,60 @@ struct ProjectListHomeRecentsTests {
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
         viewModel.noteSessionOpened(sessionId: "ses-1")
         #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+    }
+
+    @Test func v1MarkAsReadClearsLocalReadyAndUndoBringsItBack() async throws {
+        let viewModel = await loadedModel(readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+
+        viewModel.markAsRead(sessionId: "ses-1")
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == false })
+        #expect(await waitUntil { viewModel.uiState.snackbar?.text == "Marked as read" })
+        let snackbar = try #require(viewModel.uiState.snackbar)
+        #expect(snackbar.actionLabel == "Undo")
+        // Marking read never hides the session.
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] == nil)
+
+        viewModel.onSnackbarAction(snackbar)
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+    }
+
+    @Test func markAsReadSkipsAReadSession() async {
+        let viewModel = await loadedModel()
+        // The skip is decided before any work starts.
+        viewModel.markAsRead(sessionId: "ses-1")
+        #expect(viewModel.uiState.snackbar == nil)
+    }
+
+    @Test func hideKeepsTheSessionUnread() async {
+        let viewModel = await loadedModel(readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+        viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
+        #expect(viewModel.uiState.recentsRemovals["ses-1"] != nil)
+        #expect(homeSession(viewModel, id: "ses-1")?.isReady == true)
+    }
+
+    @Test func sessionSheetOffersMarkAsReadForAnUnreadSessionInTheRecentsStyle() async {
+        let name = "ProjectListHomeRecentsTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = HomeDisplayPreferences(defaults: defaults)
+        let viewModel = await loadedModel(preferences: preferences, readyIDs: ["ses-1"])
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == true })
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(!viewModel.uiState.sessionActions.canMarkRead)
+        viewModel.dismissSessionActions()
+
+        preferences.setHomeStyle(.recents)
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(viewModel.uiState.sessionActions.canMarkRead)
+        viewModel.chooseSessionMarkRead()
+        #expect(!viewModel.uiState.sessionActions.sheetVisible)
+        #expect(await waitUntil { homeSession(viewModel, id: "ses-1")?.isReady == false })
+
+        viewModel.onSessionLongPress(sessionId: "ses-1", title: "Alpha", worktree: "/repo")
+        #expect(!viewModel.uiState.sessionActions.canMarkRead)
     }
 
     @Test func sessionSheetOffersRemoveOrShowOnlyInTheRecentsStyle() async {

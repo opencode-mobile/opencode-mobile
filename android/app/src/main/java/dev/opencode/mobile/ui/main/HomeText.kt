@@ -31,6 +31,16 @@ internal object HomeText {
 
     fun alreadyOnHome(displayName: String): UiText = UiText.resource(R.string.home_snackbar_already_on_home, displayName)
 
-    /** Remove from Recents' snackbar: Removed “title” (#1217). */
-    fun removedFromRecents(title: String): UiText = UiText.resource(R.string.recents_removed_snackbar, title)
+    /** Hide from Recents' snackbar (#1217); its button is Undo. */
+    val hiddenFromRecents: UiText get() = UiText.resource(R.string.recents_hidden_snackbar)
+
+    /** Mark as read's snackbar: "Marked as read" for one session, else the count. */
+    fun markedRead(count: Int): UiText =
+        if (count == 1) {
+            UiText.resource(R.string.recents_marked_read_snackbar)
+        } else {
+            UiText.plural(R.plurals.recents_marked_read_count_snackbar, count)
+        }
+
+    val markReadFailed: UiText get() = UiText.resource(R.string.recents_mark_read_failed)
 }

@@ -528,6 +528,36 @@ struct DisplayMessagePipelineCharacterizationTests {
         _ = await waitUntil { collector.isFinished }
     }
 
+    @Test func streamingColorsReuseTheStructureParse() async {
+        let source = ControllableSnapshotSource()
+        let pipeline = DisplayMessagePipeline(
+            snapshotSource: source,
+            contentPreparer: MessageContentPreparer(),
+            clock: ControllablePipelineClock(holdSleep: false),
+            decorationCache: BlockDecorationCache(maxEntries: 32)
+        )
+        let fenced = "```swift\nlet reuseStreamingParse = 42\n```"
+        let collector = CharacterizationDisplayCollector()
+        await confirmation("one parse for both frames", expectedCount: 1) { parsed in
+            let probe = MarkdownInputProbe.observe { stage, text in
+                if case .parse = stage, text == fenced { parsed() }
+            }
+            defer { MarkdownInputProbe.stopObserving(probe) }
+            let task = Task {
+                await collector.collect(pipeline.observeDisplayMessages(sessionID: "ses-reuse", directory: nil))
+            }
+            await source.emit(.messages([streamingAssistant(id: "reuse", text: fenced)], isFromCache: false))
+            let colored = await waitUntil {
+                guard case .codeBlock(_, _, let spans) = collector.emissions.last?.first?.renderedMarkdown?.blocks.first
+                else { return false }
+                return !spans.isEmpty
+            }
+            #expect(colored)
+            task.cancel()
+            await task.value
+        }
+    }
+
     @Test func structureFirstStreamingPublishesCodeBlockChromeBeforeHighlighting() async {
         let harness = Harness(holdSleep: true)
         let collector = CharacterizationDisplayCollector()
@@ -749,6 +779,178 @@ struct DisplayMessagePipelineCharacterizationTests {
         let confirmed = await waitUntil { collector.sawCacheSyncConfirmed }
         #expect(confirmed)
         #expect(collector.fromCacheFlags == [true])
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func reasoningDeltasShareOnePublishInsideOpenWindow() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        await harness.source.emit(.messages([plainAssistant("seed")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+        // The first live frame is never held back.
+        await harness.source.emit(.messages([plainAssistant("seed"), reasoningAssistant("a")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 2 }
+        collector.emissions.removeAll()
+        harness.preparer.prepareMessagesInvocations.removeAll()
+        harness.clock.resetSleepCallCount()
+
+        for thought in ["ab", "abc", "abcd"] {
+            await harness.source.emit(
+                .messages([plainAssistant("seed"), reasoningAssistant(thought)], isFromCache: false)
+            )
+        }
+        _ = await waitUntil { harness.clock.pendingSleep != nil }
+        #expect(collector.emissions.isEmpty)
+        #expect(harness.preparer.prepareMessagesInvocations.isEmpty)
+        #expect(harness.clock.sleepCallCount == 1)
+        #expect(harness.clock.pendingSleep == .nanoseconds(Int64(streamingPrepareDebounceNs)))
+
+        harness.clock.releaseSleep()
+        let published = await waitUntil { collector.emissions.count == 1 }
+        #expect(published)
+        #expect(harness.preparer.prepareMessagesInvocations.count == 1)
+        #expect(collector.emissions.first?.last?.message == reasoningAssistant("abcd"))
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func toolArgumentDeltasShareOnePublishInsideOpenWindow() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        await harness.source.emit(.messages([plainAssistant("seed")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+        await harness.source.emit(.messages([plainAssistant("seed"), receivingTool("{")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 2 }
+        collector.emissions.removeAll()
+        harness.preparer.prepareMessagesInvocations.removeAll()
+
+        await harness.source.emit(.messages([plainAssistant("seed"), receivingTool("{\"con")], isFromCache: false))
+        await harness.source.emit(
+            .messages([plainAssistant("seed"), receivingTool("{\"content")], isFromCache: false)
+        )
+        _ = await waitUntil { harness.clock.pendingSleep != nil }
+        #expect(collector.emissions.isEmpty)
+
+        harness.clock.releaseSleep()
+        let published = await waitUntil { collector.emissions.count == 1 }
+        #expect(published)
+        #expect(harness.preparer.prepareMessagesInvocations.count == 1)
+        #expect(collector.emissions.first?.last?.message == receivingTool("{\"content"))
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func liveDeltaPublishesAtOnceWhenMaxBatchAgeExceeded() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        await harness.source.emit(.messages([plainAssistant("seed")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+        await harness.source.emit(.messages([plainAssistant("seed"), reasoningAssistant("a")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 2 }
+        collector.emissions.removeAll()
+        harness.clock.resetSleepCallCount()
+
+        harness.clock.advance(by: streamingPrepareMaxBatchDuration)
+        await harness.source.emit(.messages([plainAssistant("seed"), reasoningAssistant("ab")], isFromCache: false))
+        let published = await waitUntil { collector.emissions.count == 1 }
+        #expect(published)
+        #expect(harness.clock.sleepCallCount == 0)
+        #expect(collector.emissions.first?.last?.message == reasoningAssistant("ab"))
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func settledSnapshotReplacesAHeldLiveDelta() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        await harness.source.emit(.messages([plainAssistant("seed")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+        await harness.source.emit(.messages([plainAssistant("seed"), reasoningAssistant("a")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 2 }
+        await harness.source.emit(.messages([plainAssistant("seed"), reasoningAssistant("ab")], isFromCache: false))
+        _ = await waitUntil { harness.clock.pendingSleep != nil }
+        collector.emissions.removeAll()
+        harness.preparer.prepareMessagesInvocations.removeAll()
+
+        // The thought ends: published at once, and the held frame never follows it.
+        let settled = [plainAssistant("seed"), reasoningAssistant("abc", isStreaming: false)]
+        await harness.source.emit(.messages(settled, isFromCache: false))
+        let published = await waitUntil { collector.emissions.count == 1 }
+        #expect(published)
+        harness.clock.releaseSleep()
+        _ = await waitUntil { harness.clock.pendingSleep == nil }
+        await Task.yield()
+
+        #expect(collector.emissions.count == 1)
+        #expect(collector.emissions.first?.map(\.message) == settled)
+        #expect(harness.preparer.prepareMessagesInvocations.count == 1)
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func textStreamEndingIntoReasoningFinalizesAtOnce() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        await harness.source.emit(.messages([streamingAssistant(id: "msg-1", text: "# Hi")], isFromCache: false))
+        _ = await waitUntil { collector.emissions.count == 1 }
+        collector.emissions.removeAll()
+        harness.preparer.prepareMessagesInvocations.removeAll()
+        harness.clock.resetSleepCallCount()
+
+        await harness.source.emit(
+            .messages([finalAssistant(id: "msg-1", text: "# Hi"), reasoningAssistant("a")], isFromCache: false)
+        )
+        let published = await waitUntil { collector.emissions.count == 2 }
+        #expect(published)
+        #expect(harness.clock.sleepCallCount == 0)
+        #expect(harness.preparer.prepareMessagesInvocations.map(\.mode) == [.finalPlaceholder, .final])
+
+        task.cancel()
+        _ = await waitUntil { collector.isFinished }
+    }
+
+    @Test func cacheSeededLiveDeltaIsNotHeldAndStillConfirms() async {
+        let harness = Harness(holdSleep: true)
+        let collector = CharacterizationDisplayCollector()
+        let task = Task {
+            await collector.collect(harness.pipeline.observeDisplayMessages(sessionID: "ses-1", directory: nil))
+        }
+
+        let cached = [plainAssistant("seed"), reasoningAssistant("a")]
+        await harness.source.emit(.messages(cached, isFromCache: true))
+        _ = await waitUntil { collector.fromCacheFlags.last == true }
+        harness.clock.resetSleepCallCount()
+
+        await harness.source.emit(.messages(cached, isFromCache: false))
+        let confirmed = await waitUntil { collector.sawCacheSyncConfirmed }
+        #expect(confirmed)
+        #expect(harness.clock.sleepCallCount == 0)
 
         task.cancel()
         _ = await waitUntil { collector.isFinished }
@@ -1078,7 +1280,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
 
     func highlightStreamingTextBlock(
         blockID: String,
-        plain: String,
+        structure: NativeMarkdownDocument,
         sessionKey: String
     ) async -> StreamingHighlight? {
         nil
@@ -1128,7 +1330,7 @@ private final class ControllableDisplayMessagePreparing: DisplayMessagePreparing
     }
 }
 
-private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unchecked Sendable {
+nonisolated private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unchecked Sendable {
     private let lock = NSLock()
     private var _now: Duration = .zero
     private let holdSleep: Bool
@@ -1185,16 +1387,21 @@ private final class ControllablePipelineClock: DisplayMessagePipelineClock, @unc
     }
 
     func sleep(for duration: Duration) async {
-        lock.lock()
-        _sleepCallCount += 1
-        _now += duration
-        lock.unlock()
+        lock.withLock {
+            _sleepCallCount += 1
+            _now += duration
+        }
         pipelineChanges.notify()
         guard holdSleep else { return }
         let id = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 lock.lock()
+                if Task.isCancelled {
+                    lock.unlock()
+                    continuation.resume()
+                    return
+                }
                 _pendingSleep = duration
                 sleepContinuations[id] = continuation
                 lock.unlock()
@@ -1325,6 +1532,39 @@ private func streamingAssistant(id: String, text: String) -> Message {
     )
 }
 
+private func reasoningAssistant(_ thought: String, isStreaming: Bool = true) -> Message {
+    Message(
+        id: "msg-live",
+        role: .assistant,
+        text: "",
+        parts: [.reasoning(ReasoningPart(id: "prt-reasoning", text: thought, isStreaming: isStreaming))],
+        model: nil,
+        mode: nil,
+        sentAtEpochMs: nil
+    )
+}
+
+private func receivingTool(_ rawArguments: String) -> Message {
+    Message(
+        id: "msg-live",
+        role: .assistant,
+        text: "",
+        parts: [
+            .tool(
+                ToolPart(
+                    id: "prt-tool",
+                    toolName: "write",
+                    status: .pending,
+                    input: [ToolArgumentsPreview.inputKey: .string(rawArguments)]
+                )
+            )
+        ],
+        model: nil,
+        mode: nil,
+        sentAtEpochMs: nil
+    )
+}
+
 private func finalAssistant(id: String, text: String) -> Message {
     Message(
         id: id,
@@ -1357,7 +1597,7 @@ private func markdownAssistant(id: String, text: String) -> Message {
 }
 
 /// Notified by the collector, preparer, and clock fakes whenever their state changes.
-private let pipelineChanges = TestStateSignal()
+nonisolated private let pipelineChanges = TestStateSignal()
 
 /// Re-checks `condition` after each change in the fakes, so a slow runner never fails a wait.
 @MainActor

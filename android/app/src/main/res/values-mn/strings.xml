@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Текст сонгох</string>
     <string name="session_chat_loading">Сессийг ачаалж байна</string>
     <string name="session_chat_more_options">Бусад сонголт</string>
+    <string name="session_chat_menu_section_session">Сесс</string>
+    <string name="session_chat_menu_section_inspect">Шалгах</string>
+    <string name="session_chat_menu_new_session">Шинэ сесс эхлүүлэх</string>
     <string name="session_chat_menu_rename">Сессийн нэрийг өөрчлөх</string>
     <string name="session_chat_menu_review_changes">Өөрчлөлтийг хянах</string>
     <string name="session_chat_menu_fork">Сесс салаалах</string>
-    <string name="session_chat_menu_browse_files">Файл үзэх</string>
     <string name="session_chat_menu_session_context">Сессийн контекст</string>
     <string name="session_chat_menu_copy_session_id">Сессийн ID хуулбарлах</string>
     <string name="session_chat_menu_archive">Архивлах</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Тушаалууд</string>
     <string name="session_chat_commands_mcp_title">MCP серверүүд</string>
     <string name="session_chat_commands_back">Тушаалууд руу буцах</string>
+    <string name="session_chat_commands_group_session">Сесс</string>
+    <string name="session_chat_commands_group_history">Түүх</string>
+    <string name="session_chat_commands_group_project">Төсөл</string>
     <string name="session_chat_commands_new_label">Шинэ</string>
     <string name="session_chat_commands_new_description">Шинэ сесс эхлүүлэх</string>
     <string name="session_chat_commands_fork_label">Салаалах</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">%1$d хасагдсан · Шинэ ажил энд харагдана</item>
         <item quantity="other">%1$d хасагдсан · Шинэ ажил энд харагдана</item>
     </plurals>
-    <string name="recents_remove">«Сүүлийн»-ээс хасах</string>
-    <string name="recents_removed_label">«Сүүлийн»-ээс хасагдсан</string>
+    <string name="recents_remove">«Сүүлийн»-ээс нуух</string>
+    <string name="recents_hide_swipe">Нуух</string>
+    <string name="recents_removed_label">«Сүүлийн»-ээс нуугдсан</string>
     <string name="recents_show_in_recents">«Сүүлийн»-д харуулах</string>
     <string name="recents_stays_running">Ажиллаж байна · «Сүүлийн»-д үлдэнэ</string>
     <string name="recents_stays_needs_input">Оролт хүлээж байна · «Сүүлийн»-д үлдэнэ</string>
-    <string name="recents_removed_snackbar">«%1$s» хасагдлаа</string>
+    <string name="recents_hidden_snackbar">«Сүүлийн»-ээс нуугдлаа</string>
+    <string name="recents_mark_as_read">Уншсан гэж тэмдэглэх</string>
+    <string name="recents_mark_all_as_read">Бүгдийг уншсан гэж тэмдэглэх</string>
+    <string name="recents_marked_read_snackbar">Уншсан гэж тэмдэглэлээ</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d сессийг уншсан гэж тэмдэглэлээ</item>
+        <item quantity="other">%1$d сессийг уншсан гэж тэмдэглэлээ</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Уншсан гэж тэмдэглэж чадсангүй</string>
     <string name="recents_undo">Буцаах</string>
     <string name="recents_promo_title">Нүүр хуудас, зөвхөн сүүлийнх</string>
     <string name="recents_promo_body">«Сүүлийн» нь сүүлийн 24 цаг болон таныг хүлээж буй бүхнийг харуулна. Хуучин сессүүд «Бүх сесс» рүү шилжинэ.</string>

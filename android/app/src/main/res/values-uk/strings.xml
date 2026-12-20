@@ -500,10 +500,12 @@
     <string name="terminal_select_text">Виділити текст</string>
     <string name="session_chat_loading">Завантаження сесії</string>
     <string name="session_chat_more_options">Інші дії</string>
+    <string name="session_chat_menu_section_session">Сесія</string>
+    <string name="session_chat_menu_section_inspect">Перегляд</string>
+    <string name="session_chat_menu_new_session">Почати нову сесію</string>
     <string name="session_chat_menu_rename">Перейменувати сесію</string>
     <string name="session_chat_menu_review_changes">Переглянути зміни</string>
     <string name="session_chat_menu_fork">Розгалузити сесію</string>
-    <string name="session_chat_menu_browse_files">Огляд файлів</string>
     <string name="session_chat_menu_session_context">Контекст сесії</string>
     <string name="session_chat_menu_copy_session_id">Копіювати ID сесії</string>
     <string name="session_chat_menu_archive">Архівувати</string>
@@ -531,6 +533,9 @@
     <string name="session_chat_commands_title">Команди</string>
     <string name="session_chat_commands_mcp_title">Сервери MCP</string>
     <string name="session_chat_commands_back">Назад до команд</string>
+    <string name="session_chat_commands_group_session">Сесія</string>
+    <string name="session_chat_commands_group_history">Історія</string>
+    <string name="session_chat_commands_group_project">Проєкт</string>
     <string name="session_chat_commands_new_label">Нова</string>
     <string name="session_chat_commands_new_description">Почати нову сесію</string>
     <string name="session_chat_commands_fork_label">Розгалузити</string>
@@ -2005,12 +2010,23 @@
         <item quantity="many">Прибрано %1$d сесій · Нові сесії з’являться тут</item>
         <item quantity="other">Прибрано %1$d сесії · Нові сесії з’являться тут</item>
     </plurals>
-    <string name="recents_remove">Прибрати з «Нещодавніх»</string>
-    <string name="recents_removed_label">Прибрано з «Нещодавніх»</string>
+    <string name="recents_remove">Сховати з «Нещодавніх»</string>
+    <string name="recents_hide_swipe">Сховати</string>
+    <string name="recents_removed_label">Приховано з «Нещодавніх»</string>
     <string name="recents_show_in_recents">Показати в «Нещодавніх»</string>
     <string name="recents_stays_running">Виконується · залишається в «Нещодавніх»</string>
     <string name="recents_stays_needs_input">Чекає на введення · залишається в «Нещодавніх»</string>
-    <string name="recents_removed_snackbar">Прибрано: «%1$s»</string>
+    <string name="recents_hidden_snackbar">Приховано з «Нещодавніх»</string>
+    <string name="recents_mark_as_read">Позначити як прочитану</string>
+    <string name="recents_mark_all_as_read">Позначити всі як прочитані</string>
+    <string name="recents_marked_read_snackbar">Позначено як прочитану</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d сесію позначено як прочитану</item>
+        <item quantity="few">%1$d сесії позначено як прочитані</item>
+        <item quantity="many">%1$d сесій позначено як прочитані</item>
+        <item quantity="other">%1$d сесії позначено як прочитані</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Не вдалося позначити як прочитану</string>
     <string name="recents_undo">Скасувати</string>
     <string name="recents_promo_title">Головний екран — лише нещодавнє</string>
     <string name="recents_promo_body">У «Нещодавніх» — останні 24 години і все, що чекає на вас. Старіші сесії переходять до «Усіх сесій».</string>

@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,13 +43,13 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeCodeFile
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdownVariant
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeStatusStackStyle
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
@@ -319,18 +318,11 @@ private fun TextContent(
                 .height(1.dp)
                 .background(openCodeColor("border-weaker-base")),
         )
-        // Filter Tabs bring their own row padding, so the footer drops its end and vertical inset.
-        val hasModeTabs = content.markdown != null
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 16.dp,
-                        end = if (hasModeTabs) 0.dp else 16.dp,
-                        top = if (hasModeTabs) 0.dp else 8.dp,
-                        bottom = if (hasModeTabs) 0.dp else 8.dp,
-                    ),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -342,14 +334,16 @@ private fun TextContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (hasModeTabs) {
-                OpenCodeFilterTabs(
-                    tabs = markdownModeTabs(),
-                    selectedTabId = if (viewer.showsMarkdownSource) MARKDOWN_SOURCE_TAB else MARKDOWN_PREVIEW_TAB,
-                    onTabSelected = { id ->
-                        if ((id == MARKDOWN_SOURCE_TAB) != viewer.showsMarkdownSource) onToggleMarkdownSource()
-                    },
-                    modifier = Modifier.width(IntrinsicSize.Max),
+            if (content.markdown != null) {
+                OpenCodeSegmentedControl(
+                    options =
+                        listOf(
+                            OpenCodeSegmentedControlOption(false, stringResource(R.string.file_viewer_tab_preview)),
+                            OpenCodeSegmentedControlOption(true, stringResource(R.string.file_viewer_tab_source)),
+                        ),
+                    selection = viewer.showsMarkdownSource,
+                    onSelect = { onToggleMarkdownSource() },
+                    modifier = Modifier.width(200.dp),
                 )
             }
         }
@@ -407,18 +401,8 @@ private fun decodeSampledBitmap(bytes: ByteArray): ImageBitmap? =
 
 private const val MAX_IMAGE_DIMENSION = 4096
 
-private const val MARKDOWN_PREVIEW_TAB = "preview"
-private const val MARKDOWN_SOURCE_TAB = "source"
-
 /** Lab builds only. Developer tools are not translated. */
 private const val HIGHLIGHTING_LAB_ENTRY_TITLE = "Open in Highlighting Lab"
-
-@Composable
-private fun markdownModeTabs(): List<OpenCodeFilterTab> =
-    listOf(
-        OpenCodeFilterTab(id = MARKDOWN_PREVIEW_TAB, title = stringResource(R.string.file_viewer_tab_preview)),
-        OpenCodeFilterTab(id = MARKDOWN_SOURCE_TAB, title = stringResource(R.string.file_viewer_tab_source)),
-    )
 
 @Composable
 private fun BinaryPlaceholder(mimeType: String?) {

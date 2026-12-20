@@ -487,10 +487,12 @@
     <string name="terminal_select_text">Označi tekst</string>
     <string name="session_chat_loading">Učitavanje sesije</string>
     <string name="session_chat_more_options">Više opcija</string>
+    <string name="session_chat_menu_section_session">Sesija</string>
+    <string name="session_chat_menu_section_inspect">Pregled</string>
+    <string name="session_chat_menu_new_session">Pokreni novu sesiju</string>
     <string name="session_chat_menu_rename">Preimenuj sesiju</string>
     <string name="session_chat_menu_review_changes">Pregledaj promjene</string>
     <string name="session_chat_menu_fork">Forkaj sesiju</string>
-    <string name="session_chat_menu_browse_files">Pregledaj datoteke</string>
     <string name="session_chat_menu_session_context">Kontekst sesije</string>
     <string name="session_chat_menu_copy_session_id">Kopiraj ID sesije</string>
     <string name="session_chat_menu_archive">Arhiviraj</string>
@@ -518,6 +520,9 @@
     <string name="session_chat_commands_title">Komande</string>
     <string name="session_chat_commands_mcp_title">MCP serveri</string>
     <string name="session_chat_commands_back">Nazad na komande</string>
+    <string name="session_chat_commands_group_session">Sesija</string>
+    <string name="session_chat_commands_group_history">Historija</string>
+    <string name="session_chat_commands_group_project">Projekat</string>
     <string name="session_chat_commands_new_label">Nova</string>
     <string name="session_chat_commands_new_description">Pokreni novu sesiju</string>
     <string name="session_chat_commands_fork_label">Forkaj</string>
@@ -1904,12 +1909,22 @@
         <item quantity="few">Uklonjene %1$d sesije · Nove sesije će se pojaviti ovdje</item>
         <item quantity="other">Uklonjeno %1$d sesija · Nove sesije će se pojaviti ovdje</item>
     </plurals>
-    <string name="recents_remove">Ukloni iz „Nedavno“</string>
-    <string name="recents_removed_label">Uklonjeno iz „Nedavno“</string>
+    <string name="recents_remove">Sakrij iz „Nedavno“</string>
+    <string name="recents_hide_swipe">Sakrij</string>
+    <string name="recents_removed_label">Sakriveno iz „Nedavno“</string>
     <string name="recents_show_in_recents">Prikaži u „Nedavno“</string>
     <string name="recents_stays_running">U toku · ostaje u „Nedavno“</string>
     <string name="recents_stays_needs_input">Čeka unos · ostaje u „Nedavno“</string>
-    <string name="recents_removed_snackbar">Uklonjeno: „%1$s“</string>
+    <string name="recents_hidden_snackbar">Sakriveno iz „Nedavno“</string>
+    <string name="recents_mark_as_read">Označi kao pročitano</string>
+    <string name="recents_mark_all_as_read">Označi sve kao pročitano</string>
+    <string name="recents_marked_read_snackbar">Označeno kao pročitano</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d sesija označena kao pročitana</item>
+        <item quantity="few">%1$d sesije označene kao pročitane</item>
+        <item quantity="other">%1$d sesija označeno kao pročitano</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Nije moguće označiti kao pročitano</string>
     <string name="recents_undo">Poništi</string>
     <string name="recents_promo_title">Početni ekran, samo ono nedavno</string>
     <string name="recents_promo_body">„Nedavno“ čuva posljednja 24 sata i sve što te čeka. Starije sesije prelaze u „Sve sesije“.</string>

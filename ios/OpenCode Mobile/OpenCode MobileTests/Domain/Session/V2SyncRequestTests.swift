@@ -137,7 +137,8 @@ private final class OverlapMessagesAPI: MessagesAPI, @unchecked Sendable {
     }
 
     private func waitFor(_ condition: @escaping @Sendable () -> Bool) async throws {
-        for _ in 0 ..< 500 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if lock.withLock(condition) { return }
             try await Task.sleep(for: .milliseconds(2))
         }
@@ -148,6 +149,7 @@ private final class OverlapMessagesAPI: MessagesAPI, @unchecked Sendable {
 
 /// #1263: only the answer derived from `GET /api/location` is persisted, never a session's
 /// project: a non-git directory (global "/" project) is stored as "list this directory alone".
+/// Serialized, and the only suite on `ScopeURLProtocol`: its recorded paths are process-global.
 @Suite(.serialized)
 struct V2ListScopePersistenceTests {
     @Test(arguments: [
@@ -189,6 +191,37 @@ struct V2ListScopePersistenceTests {
         _ = try await remote.listRootSessionsWindow(directory: "/repo", limit: 20)
         #expect(ScopeURLProtocol.count(suffix: "/api/location") == 0)
         #expect(ScopeURLProtocol.lastListQuery?.contains("project=proj") == true)
+    }
+
+    /// #1263 E2E: project resolution (Home, worktrees, Session Chat header) reads the same v2
+    /// location entries as the session list, so a warm refresh sends no `GET /api/location`.
+    @MainActor
+    @Test func listAndProjectResolutionShareOneLocationRead() async throws {
+        ScopeURLProtocol.reset(location: (200, #"{"directory":"/repo","project":{"id":"proj","directory":"/repo","canonical":"/repo"}}"#))
+        let connection = ServerConnection(
+            baseURL: URL(string: "https://example.test")!, username: "opencode", password: "test-password", serverProtocol: .v2
+        )
+        let manager = ActiveConnectionManager(connectionProbing: nil)
+        manager.applyConnection(connection)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ScopeURLProtocol.self]
+        let urlSession = URLSession(configuration: configuration)
+        let locations = V2LocationCache()
+        let sessions = SessionsAPIClient(connectionProvider: { connection }, urlSession: urlSession)
+        let remote = V2SessionRemote(api: sessions, adapter: SessionDomainAdapter(), locations: locations)
+        let projects = DefaultProjectRepository(
+            api: ProjectsAPIClient(fixedConnection: connection, urlSession: urlSession),
+            adapter: ProjectDomainAdapter(),
+            activeConnectionManager: manager,
+            locations: locations,
+            connectionIdentity: { sessions.connectionIdentity }
+        )
+        _ = try await remote.listRootSessionsWindow(directory: "/repo", limit: 20)
+        let project = try await projects.getCurrentProject(directory: "/repo")
+        _ = try await remote.listRootSessionsWindow(directory: "/repo", limit: 20)
+        _ = try await projects.getCurrentProject(directory: "/repo")
+        #expect(project.id == "proj")
+        #expect(ScopeURLProtocol.count(suffix: "/api/location") == 1)
     }
 
     private func makeScopeClient() -> SessionsAPIClient {
@@ -238,40 +271,6 @@ private final class ScopeURLProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
-}
-
-/// #1263 E2E: project resolution (Home, worktrees, Session Chat header) reads the same v2
-/// location entries as the session list, so a warm refresh sends no `GET /api/location`.
-@MainActor
-@Suite(.serialized)
-struct V2ProjectResolutionSharesLocationsTests {
-    @Test func listAndProjectResolutionShareOneLocationRead() async throws {
-        ScopeURLProtocol.reset(location: (200, #"{"directory":"/repo","project":{"id":"proj","directory":"/repo","canonical":"/repo"}}"#))
-        let connection = ServerConnection(
-            baseURL: URL(string: "https://example.test")!, username: "opencode", password: "test-password", serverProtocol: .v2
-        )
-        let manager = ActiveConnectionManager(connectionProbing: nil)
-        manager.applyConnection(connection)
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [ScopeURLProtocol.self]
-        let urlSession = URLSession(configuration: configuration)
-        let locations = V2LocationCache()
-        let sessions = SessionsAPIClient(connectionProvider: { connection }, urlSession: urlSession)
-        let remote = V2SessionRemote(api: sessions, adapter: SessionDomainAdapter(), locations: locations)
-        let projects = DefaultProjectRepository(
-            api: ProjectsAPIClient(fixedConnection: connection, urlSession: urlSession),
-            adapter: ProjectDomainAdapter(),
-            activeConnectionManager: manager,
-            locations: locations,
-            connectionIdentity: { sessions.connectionIdentity }
-        )
-        _ = try await remote.listRootSessionsWindow(directory: "/repo", limit: 20)
-        let project = try await projects.getCurrentProject(directory: "/repo")
-        _ = try await remote.listRootSessionsWindow(directory: "/repo", limit: 20)
-        _ = try await projects.getCurrentProject(directory: "/repo")
-        #expect(project.id == "proj")
-        #expect(ScopeURLProtocol.count(suffix: "/api/location") == 1)
-    }
 }
 
 /// #1263 E2E: an uncached v2 open (first frame, then the full tail) reads the inbox once.

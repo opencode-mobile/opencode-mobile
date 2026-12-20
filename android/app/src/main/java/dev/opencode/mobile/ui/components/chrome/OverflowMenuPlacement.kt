@@ -48,3 +48,17 @@ internal fun contextMenuPosition(
         y = y.coerceIn(0, (windowSize.height - popupSize.height).coerceAtLeast(0)),
     )
 }
+
+/**
+ * The tallest the top-bar overflow menu may be: from its top (under the bar) down to the
+ * window's safe bottom, less [margin]. A taller menu scrolls. Never below [minHeight], so a
+ * very short window still shows at least one row.
+ */
+internal fun topBarOverflowMenuMaxHeight(
+    barBottom: Int,
+    topOffset: Int,
+    windowHeight: Int,
+    safeBottomInset: Int,
+    margin: Int,
+    minHeight: Int,
+): Int = (windowHeight - safeBottomInset - margin - (barBottom + topOffset)).coerceAtLeast(minHeight)

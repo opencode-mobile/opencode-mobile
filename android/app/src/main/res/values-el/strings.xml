@@ -474,10 +474,12 @@
     <string name="terminal_select_text">Επιλογή κειμένου</string>
     <string name="session_chat_loading">Φόρτωση συνεδρίας</string>
     <string name="session_chat_more_options">Περισσότερες επιλογές</string>
+    <string name="session_chat_menu_section_session">Συνεδρία</string>
+    <string name="session_chat_menu_section_inspect">Έλεγχος</string>
+    <string name="session_chat_menu_new_session">Έναρξη νέας συνεδρίας</string>
     <string name="session_chat_menu_rename">Μετονομασία συνεδρίας</string>
     <string name="session_chat_menu_review_changes">Έλεγχος αλλαγών</string>
     <string name="session_chat_menu_fork">Διακλάδωση συνεδρίας</string>
-    <string name="session_chat_menu_browse_files">Περιήγηση αρχείων</string>
     <string name="session_chat_menu_session_context">Πλαίσιο συνεδρίας</string>
     <string name="session_chat_menu_copy_session_id">Αντιγραφή ID συνεδρίας</string>
     <string name="session_chat_menu_archive">Αρχειοθέτηση</string>
@@ -505,6 +507,9 @@
     <string name="session_chat_commands_title">Εντολές</string>
     <string name="session_chat_commands_mcp_title">Διακομιστές MCP</string>
     <string name="session_chat_commands_back">Πίσω στις εντολές</string>
+    <string name="session_chat_commands_group_session">Συνεδρία</string>
+    <string name="session_chat_commands_group_history">Ιστορικό</string>
+    <string name="session_chat_commands_group_project">Έργο</string>
     <string name="session_chat_commands_new_label">Νέα</string>
     <string name="session_chat_commands_new_description">Έναρξη νέας συνεδρίας</string>
     <string name="session_chat_commands_fork_label">Διακλάδωση</string>
@@ -1803,12 +1808,21 @@
         <item quantity="one">Αφαιρέθηκε %1$d · Οι νέες συνεδρίες θα εμφανίζονται εδώ</item>
         <item quantity="other">Αφαιρέθηκαν %1$d · Οι νέες συνεδρίες θα εμφανίζονται εδώ</item>
     </plurals>
-    <string name="recents_remove">Αφαίρεση από τις Πρόσφατες</string>
-    <string name="recents_removed_label">Αφαιρέθηκε από τις Πρόσφατες</string>
+    <string name="recents_remove">Απόκρυψη από τις Πρόσφατες</string>
+    <string name="recents_hide_swipe">Απόκρυψη</string>
+    <string name="recents_removed_label">Κρυμμένη από τις Πρόσφατες</string>
     <string name="recents_show_in_recents">Εμφάνιση στις Πρόσφατες</string>
     <string name="recents_stays_running">Εκτελείται · μένει στις Πρόσφατες</string>
     <string name="recents_stays_needs_input">Χρειάζεται εισαγωγή · μένει στις Πρόσφατες</string>
-    <string name="recents_removed_snackbar">Αφαιρέθηκε η «%1$s»</string>
+    <string name="recents_hidden_snackbar">Αποκρύφτηκε από τις Πρόσφατες</string>
+    <string name="recents_mark_as_read">Σήμανση ως αναγνωσμένης</string>
+    <string name="recents_mark_all_as_read">Σήμανση όλων ως αναγνωσμένων</string>
+    <string name="recents_marked_read_snackbar">Σημάνθηκε ως αναγνωσμένη</string>
+    <plurals name="recents_marked_read_count_snackbar">
+        <item quantity="one">%1$d συνεδρία σημάνθηκε ως αναγνωσμένη</item>
+        <item quantity="other">%1$d συνεδρίες σημάνθηκαν ως αναγνωσμένες</item>
+    </plurals>
+    <string name="recents_mark_read_failed">Δεν ήταν δυνατή η σήμανση ως αναγνωσμένης</string>
     <string name="recents_undo">Αναίρεση</string>
     <string name="recents_promo_title">Αρχική, μόνο τα πρόσφατα</string>
     <string name="recents_promo_body">Οι «Πρόσφατες» κρατούν τις τελευταίες 24 ώρες και ό,τι σας περιμένει. Οι παλαιότερες συνεδρίες μεταφέρονται στις «Όλες οι συνεδρίες».</string>

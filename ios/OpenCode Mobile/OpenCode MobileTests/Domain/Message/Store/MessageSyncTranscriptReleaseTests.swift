@@ -105,7 +105,9 @@ struct MessageSyncTranscriptReleaseTests {
         let secondTask = harness.observe("ses-1", into: second)
         #expect(await waitUntil { second.sawServerConfirmation })
 
-        #expect(first.summaries == second.summaries)
+        // The first open is over, so its summaries are final; the second's last one (its
+        // cacheSyncConfirmed) can still be on its way.
+        #expect(await waitUntil { second.summaries == first.summaries })
         #expect(second.summaries.first == "messages:ses-1-a,ses-1-b:cache=true")
         #expect(harness.engine.messages(sessionID: harness.slot("ses-1")).map(\.id) == ["ses-1-a", "ses-1-b"])
         #expect(harness.tailCalls == ["ses-1", "ses-1"])
@@ -214,7 +216,7 @@ struct MessageSyncTranscriptReleaseTests {
     }
 
     private func waitUntil(
-        timeoutNanoseconds: UInt64 = 2_000_000_000,
+        timeoutNanoseconds: UInt64 = TestWait.backstopNanoseconds,
         _ condition: @escaping @MainActor () -> Bool
     ) async -> Bool {
         let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds

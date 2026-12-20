@@ -71,6 +71,53 @@ class OpenCodeSwipeToRemoveTest {
     }
 
     @Test
+    fun stage_withoutAShortAction_armsRemovingAtTheThreshold() {
+        val threshold = 96f
+        assertEquals(SwipeStage.Idle, swipeStage(-95f, threshold, fullAt = null))
+        assertEquals(SwipeStage.Remove, swipeStage(-96f, threshold, fullAt = null))
+        assertEquals(SwipeStage.Remove, swipeStage(-400f, threshold, fullAt = null))
+    }
+
+    @Test
+    fun stage_withAShortAction_armsItFirstThenRemovingPastHalfTheRow() {
+        val threshold = 96f
+        val fullAt = swipeFullAt(rowWidth = 400f)
+        assertEquals(200f, fullAt)
+        assertEquals(threshold, swipeShortThreshold(fullAt, threshold, minSpan = 48f))
+        assertEquals(SwipeStage.Idle, swipeStage(-60f, threshold, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-96f, threshold, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-199f, threshold, fullAt))
+        assertEquals(SwipeStage.Remove, swipeStage(-200f, threshold, fullAt))
+        // Pulling back under the threshold cancels.
+        assertEquals(SwipeStage.Idle, swipeStage(-95f, threshold, fullAt))
+    }
+
+    @Test
+    fun narrowRow_switchesToRemovingAtHalfAndArmsTheShortActionSooner() {
+        val threshold = 96f
+        // 200 wide: removing takes over at 100, so the short action arms at 52, keeping 48.
+        val fullAt = swipeFullAt(rowWidth = 200f)
+        assertEquals(100f, fullAt)
+        val shortAt = swipeShortThreshold(fullAt, threshold, minSpan = 48f)
+        assertEquals(52f, shortAt)
+        assertEquals(SwipeStage.Idle, swipeStage(-51f, shortAt, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-52f, shortAt, fullAt))
+        assertEquals(SwipeStage.Short, swipeStage(-99f, shortAt, fullAt))
+        assertEquals(SwipeStage.Remove, swipeStage(-100f, shortAt, fullAt))
+    }
+
+    @Test
+    fun shortThreshold_neverDropsUnderHalfOfFullAt_andNeverArmsUnmeasured() {
+        // 120 wide: removing at 60; 60 - 48 would arm at 12, so the short action arms at 30.
+        assertEquals(30f, swipeShortThreshold(swipeFullAt(120f), 96f, 48f))
+        // A wide row keeps the usual threshold.
+        assertEquals(96f, swipeShortThreshold(swipeFullAt(1_000f), 96f, 48f))
+        // Before the row is measured nothing arms.
+        assertEquals(0f, swipeShortThreshold(swipeFullAt(0f), 96f, 48f))
+        assertEquals(SwipeStage.Idle, swipeStage(-50f, 0f, 0f))
+    }
+
+    @Test
     fun blockedReasonScale_shrinksOnlyALongWord_toAFloor() {
         assertEquals(1f, blockedReasonScale(widestWord = 120f, available = 180f), 0f)
         assertEquals(0.9f, blockedReasonScale(widestWord = 200f, available = 180f), 0.001f)

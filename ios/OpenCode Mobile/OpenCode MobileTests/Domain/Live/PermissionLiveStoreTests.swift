@@ -27,10 +27,11 @@ struct PermissionLiveStoreTests {
 
         _ = try await collector.awaitEmission { $0.isEmpty }
 
-        let started = ContinuousClock.now
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))
         _ = try await collector.awaitEmission { $0.map(\.id) == ["perm-1"] }
-        #expect(started.duration(to: ContinuousClock.now) < .milliseconds(LiveStoreRefreshPolicy.statusDebounceMs))
+        // Each event refetches at once: a debounce would merge the two events below into one
+        // fetch, which the fetch count catches. Wall-clock latency is not asserted: on a busy
+        // parallel run, scheduling alone took longer than the debounce window.
 
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))
         eventStream.emit(OpencodeEvent(type: "permission.asked", sessionID: "ses-1"))

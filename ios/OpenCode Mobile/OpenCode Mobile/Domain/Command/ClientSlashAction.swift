@@ -54,7 +54,37 @@ struct ClientSlashActionVisibilityInput: Sendable, Equatable {
     var supportsSideQuestion = false
 }
 
+/// A headed group of the Commands sheet, with its actions in the order the sheet shows them.
+nonisolated enum ClientSlashActionGroup: String, Sendable, Equatable, CaseIterable {
+    case session
+    case history
+    case project
+
+    var actions: [ClientSlashAction] {
+        switch self {
+        case .session: [.new, .fork, .btw]
+        case .history: [.undo, .redo, .compact]
+        case .project: [.files, .terminal, .mcp]
+        }
+    }
+}
+
+/// One non-empty group of the Commands sheet.
+nonisolated struct ClientSlashActionSection: Sendable, Equatable {
+    let group: ClientSlashActionGroup
+    let actions: [ClientSlashAction]
+}
+
 enum ClientSlashActionCatalog {
+    /// The Commands sheet's groups for `visible` actions: each group keeps only the visible ones,
+    /// and a group with none is left out. `visible` keeps its own order for typed `/` suggestions.
+    static func sections(_ visible: [ClientSlashAction]) -> [ClientSlashActionSection] {
+        ClientSlashActionGroup.allCases.compactMap { group in
+            let actions = group.actions.filter(visible.contains)
+            return actions.isEmpty ? nil : ClientSlashActionSection(group: group, actions: actions)
+        }
+    }
+
     static func visibleActions(_ input: ClientSlashActionVisibilityInput) -> [ClientSlashAction] {
         var actions: [ClientSlashAction] = input.supportsSideQuestion ? [.btw] : []
         actions += [.new, .terminal, .files]

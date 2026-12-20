@@ -304,7 +304,7 @@ private final class ProjectionMessageRepository: @unchecked Sendable {
 
 @MainActor
 private func waitUntil(
-    timeoutMs: Int = 5_000,
+    timeoutMs: Int = TestWait.backstopMs,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

@@ -72,7 +72,7 @@ struct SideQuestionStoreTests {
     }
 
     private func waitUntil(_ predicate: @MainActor () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(TimeInterval(TestWait.backstopMs) / 1_000)
         while Date() < deadline {
             if predicate() { return true }
             try? await Task.sleep(for: .milliseconds(10))

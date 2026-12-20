@@ -59,6 +59,9 @@ class DisplayMessagePipeline(
             var lastPublishedAt: kotlin.time.TimeMark? = null
             // True while coalescing a live streaming reply (including in-flight prepare).
             var isStreamingSession = false
+
+            // When a reasoning / tool-argument snapshot last started a settled publish.
+            var lastLiveDeltaPublishAt: kotlin.time.TimeMark? = null
             var sourceIsFromCache = false
 
             // The origin of the newest snapshot's rows; a cache confirm does not change it.
@@ -128,7 +131,7 @@ class DisplayMessagePipeline(
                 if (runs.isEmpty()) return emptyMap()
                 val documents = LinkedHashMap<String, TextRunMarkdown>(runs.size)
                 for (run in runs) {
-                    if (run.blockId == streamingBlockID || !MarkdownInputProbe.shouldRender(run.text)) continue
+                    if (run.blockId == streamingBlockID) continue
                     val reused = previous?.textRunMarkdown?.get(run.blockId)?.takeIf { it.matches(run.text) }
                     val document =
                         reused
@@ -151,9 +154,10 @@ class DisplayMessagePipeline(
                 return documents
             }
 
-            suspend fun buildStructureFirstStreamingFrame(messages: List<Message>): List<DisplayMessage> {
+            suspend fun buildStructureFirstStreamingFrame(messages: List<Message>): Pair<List<DisplayMessage>, List<HighlightTarget>> {
                 streamingDocs.retainStillStreaming(messages)
                 val out = ArrayList<DisplayMessage>(messages.size)
+                val targets = mutableListOf<HighlightTarget>()
                 for (message in messages) {
                     val previous = previousById[message.id]
                     if (!messageHasStreamingText(message)) {
@@ -184,7 +188,7 @@ class DisplayMessagePipeline(
                     }
                     val target = resolveStreamingDecorationTarget(message)
                     val parsed =
-                        if (target != null && MarkdownInputProbe.shouldRender(target.plain)) {
+                        if (target != null) {
                             contentPreparer.prepareStructureOnlyTextBlock(
                                 blockID = target.blockID,
                                 plain = target.plain,
@@ -193,6 +197,10 @@ class DisplayMessagePipeline(
                         } else {
                             null
                         }
+                    // Retry partial highlights against this frame's parse, without carried spans.
+                    if (target != null && parsed != null && parsed.hasCodeFence()) {
+                        targets += HighlightTarget(message.id, target, parsed)
+                    }
                     val structure = parsed?.carryingCodeSpans(streamingDocs[message.id])
                     if (structure != null) {
                         streamingDocs[message.id] = structure
@@ -216,7 +224,7 @@ class DisplayMessagePipeline(
                             textRunMarkdown = settledTextRunMarkdown(message, target?.blockID, previous),
                         )
                 }
-                return out
+                return out to targets
             }
 
             suspend fun applyStreamingColors(
@@ -256,23 +264,15 @@ class DisplayMessagePipeline(
 
             fun scheduleStreamingHighlight(
                 generation: Long,
-                messages: List<Message>,
+                targets: List<HighlightTarget>,
             ) {
                 highlightJob?.cancel()
                 highlightEpoch += 1
                 val epoch = highlightEpoch
-                val targets =
-                    messages.mapNotNull { message ->
-                        if (!messageHasStreamingText(message)) return@mapNotNull null
-                        val target = resolveStreamingDecorationTarget(message) ?: return@mapNotNull null
-                        if (!MarkdownInputProbe.shouldRender(target.plain)) return@mapNotNull null
-                        if (streamingDocs[message.id]?.hasCodeFence() != true) return@mapNotNull null
-                        message.id to target
-                    }
                 if (targets.isEmpty()) return
                 highlightJob =
                     launch {
-                        for ((messageId, target) in targets) {
+                        for ((messageId, target, structure) in targets) {
                             var partial = true
                             var stalled = false
                             while (partial) {
@@ -281,7 +281,7 @@ class DisplayMessagePipeline(
                                 val highlighted =
                                     contentPreparer.highlightStreamingTextBlock(
                                         blockID = target.blockID,
-                                        plain = target.plain,
+                                        structure = structure,
                                         sessionKey = sessionId,
                                     ) ?: break
                                 if (!isCurrent(generation) || highlightEpoch != epoch) return@launch
@@ -311,12 +311,12 @@ class DisplayMessagePipeline(
                 messages: List<Message>,
             ) {
                 if (!isCurrent(generation)) return
-                val frame = buildStructureFirstStreamingFrame(messages)
+                val (frame, targets) = buildStructureFirstStreamingFrame(messages)
                 previousById = frame.associateBy { it.id }
                 lastPublishedMessages = messages
                 lastPublishedAt = timeSource.markNow()
                 emitDisplayMessages(frame)
-                scheduleStreamingHighlight(generation, messages)
+                scheduleStreamingHighlight(generation, targets)
             }
 
             fun isDueForMaxBatch(): Boolean {
@@ -572,6 +572,83 @@ class DisplayMessagePipeline(
                     }
             }
 
+            /** A snapshot with no streaming reply text: finalize, plain-first, or a Final prepare. */
+            suspend fun publishSettledSnapshot(
+                messages: List<Message>,
+                previousSourceIsFromCache: Boolean,
+            ) {
+                if (!sourceIsFromCache &&
+                    !isStreamingSession &&
+                    lastPublishedMessages != null &&
+                    messages == lastPublishedMessages
+                ) {
+                    // A correction back to the displayed state supersedes a queued delta.
+                    debounceJob?.cancel()
+                    debounceJob = null
+                    pendingMessages = null
+                    // A network frame identical to the cache-seeded one confirms
+                    // the cache; skipping it silently would leave Syncing… up.
+                    if (previousSourceIsFromCache) {
+                        send(DisplayMessageListUpdate.CacheSyncConfirmed(hasOlder = sourceHasOlder))
+                    }
+                    return
+                }
+                val generation = nextGeneration()
+                invalidateInFlightWork()
+                pendingMessages = null
+                isStreamingSession = false
+                streamingDocs.retainStillStreaming(messages)
+                val hadStreamingPrevious = previousById.values.any { it.isStreaming }
+                if (hadStreamingPrevious) {
+                    scheduleFinalization(generation, messages)
+                } else if (sourceIsFromCache ||
+                    shouldPlainFirstHistoryPublish(messages, previousById)
+                ) {
+                    // Newest-first HistoryPlainFirst: format the open
+                    // viewport (last message) before older history.
+                    // Skip null-markdown flash. REST identity-unchanged
+                    // keeps highlighting enrichment from being cancelled.
+                    schedulePlainFirstNewestFirst(
+                        generation = generation,
+                        messages = messages,
+                        onCommitted = {
+                            if (isCurrent(generation)) {
+                                enrichHistoryInBackground(generation, messages)
+                            }
+                        },
+                    )
+                } else {
+                    schedulePrepare(generation, messages, MessagePreparationMode.Final)
+                }
+            }
+
+            fun isDueForLiveDeltaBatch(): Boolean =
+                lastLiveDeltaPublishAt
+                    ?.elapsedNow()
+                    ?.inWholeMilliseconds
+                    ?.let { it >= STREAMING_PREPARE_MAX_BATCH_MS }
+                    ?: true
+
+            /**
+             * Publishes the newest held reasoning / tool-argument snapshot when the window
+             * closes. Any snapshot that is not held cancels this and publishes itself, so a
+             * held one is never shown after a newer one.
+             */
+            fun scheduleLiveDeltaPublish(generation: Long) {
+                if (debounceJob?.isActive == true) return
+                debounceJob =
+                    launch {
+                        delayMillis(STREAMING_PREPARE_DEBOUNCE_MS)
+                        if (!isActive || !isCurrent(generation)) return@launch
+                        val latest = pendingMessages ?: return@launch
+                        pendingMessages = null
+                        // Publishing invalidates in-flight work; this job is the one doing it.
+                        debounceJob = null
+                        lastLiveDeltaPublishAt = timeSource.markNow()
+                        publishSettledSnapshot(latest, previousSourceIsFromCache = false)
+                    }
+            }
+
             try {
                 snapshotSource.observeMessages(sessionId, directory).collect { update ->
                     when (update) {
@@ -622,44 +699,24 @@ class DisplayMessagePipeline(
                                     scheduleStreamingPublish(currentGeneration)
                                 }
                             } else {
-                                if (!sourceIsFromCache &&
-                                    lastPublishedMessages != null &&
-                                    update.messages == lastPublishedMessages
-                                ) {
-                                    // A network frame identical to the cache-seeded one confirms
-                                    // the cache; skipping it silently would leave Syncing… up.
-                                    if (previousSourceIsFromCache) {
-                                        send(DisplayMessageListUpdate.CacheSyncConfirmed(hasOlder = update.hasOlder))
-                                    }
+                                // Reasoning and tool-argument deltas change no reply text, so
+                                // they share one settled publish per coalesce window. A frame
+                                // that ends a text stream, comes from the cache, or is the first
+                                // one is never held back.
+                                val coalescesLiveDelta =
+                                    hasLiveNonTextDelta(update.messages) &&
+                                        !update.isFromCache &&
+                                        !previousSourceIsFromCache &&
+                                        !isStreamingSession &&
+                                        lastPublishedMessages != null &&
+                                        previousById.values.none { it.isStreaming }
+                                if (coalescesLiveDelta && !isDueForLiveDeltaBatch()) {
+                                    pendingMessages = update.messages
+                                    scheduleLiveDeltaPublish(currentGeneration)
                                     return@collect
                                 }
-                                val generation = nextGeneration()
-                                invalidateInFlightWork()
-                                pendingMessages = null
-                                isStreamingSession = false
-                                streamingDocs.retainStillStreaming(update.messages)
-                                val hadStreamingPrevious = previousById.values.any { it.isStreaming }
-                                if (hadStreamingPrevious) {
-                                    scheduleFinalization(generation, update.messages)
-                                } else if (sourceIsFromCache ||
-                                    shouldPlainFirstHistoryPublish(update.messages, previousById)
-                                ) {
-                                    // Newest-first HistoryPlainFirst: format the open
-                                    // viewport (last message) before older history.
-                                    // Skip null-markdown flash. REST identity-unchanged
-                                    // keeps highlighting enrichment from being cancelled.
-                                    schedulePlainFirstNewestFirst(
-                                        generation = generation,
-                                        messages = update.messages,
-                                        onCommitted = {
-                                            if (isCurrent(generation)) {
-                                                enrichHistoryInBackground(generation, update.messages)
-                                            }
-                                        },
-                                    )
-                                } else {
-                                    schedulePrepare(generation, update.messages, MessagePreparationMode.Final)
-                                }
+                                if (coalescesLiveDelta) lastLiveDeltaPublishAt = timeSource.markNow()
+                                publishSettledSnapshot(update.messages, previousSourceIsFromCache)
                             }
                         }
                     }
@@ -712,6 +769,21 @@ class DisplayMessagePipeline(
     private fun hasStreamingDelta(messages: List<Message>): Boolean = messages.any(::messageHasStreamingText)
 }
 
+/**
+ * A reasoning part still streaming, or a tool still receiving its arguments: live deltas that
+ * change no reply text. Markdown preparation keeps its own text-only streaming checks.
+ */
+internal fun hasLiveNonTextDelta(messages: List<Message>): Boolean =
+    messages.any { message ->
+        message.parts.any { part ->
+            when (part) {
+                is MessagePart.Reasoning -> part.isStreaming
+                is MessagePart.Tool -> ToolArgumentsPreview.isReceiving(part)
+                else -> false
+            }
+        }
+    }
+
 private fun messageHasStreamingText(message: Message): Boolean = message.parts.any { part -> part is MessagePart.Text && part.isStreaming }
 
 /** Drops the live documents of messages in [messages] that stopped streaming or are gone. */
@@ -720,6 +792,12 @@ internal fun MutableMap<String, MarkdownDocument>.retainStillStreaming(messages:
     val streaming = messages.filter(::messageHasStreamingText).mapTo(HashSet()) { it.id }
     keys.retainAll(streaming)
 }
+
+private data class HighlightTarget(
+    val messageId: String,
+    val target: StreamingDecorationTarget,
+    val structure: MarkdownDocument,
+)
 
 internal data class StreamingDecorationTarget(
     val blockID: String,
