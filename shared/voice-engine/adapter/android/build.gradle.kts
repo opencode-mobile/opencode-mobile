@@ -19,6 +19,8 @@ android {
         minSdk = 26
         // Only arm64 phones run the native library; elsewhere the engine reports speech as not supported.
         ndk { abiFilters += "arm64-v8a" }
+        // NativeEngineTest runs the engines on a phone or arm64 emulator, with models pushed to /data/local/tmp/ve/.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild.cmake {
             arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
         }
@@ -50,4 +52,6 @@ dependencies {
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
