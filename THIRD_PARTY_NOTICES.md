@@ -158,14 +158,15 @@ SOFTWARE.
   SOFTWARE.
   ```
 
-- `shared/voice-engine/adapter/android/src/main/java/dev/opencode/voiceengine/LiteRtEngine.kt`
-  is adapted from `BucketedTdtRunner.kt` in
-  [google-ai-edge/litert-samples](https://github.com/google-ai-edge/litert-samples),
-  Copyright 2026 Google LLC, Apache License 2.0
-  (<https://www.apache.org/licenses/LICENSE-2.0>).
-- sherpa-onnx (Apache License 2.0, with ONNX Runtime, MIT License) is
-  downloaded at build time from its GitHub release and checked against a
-  pinned checksum. Speech models are downloaded by the app under their own
+- Parts of `shared/voice-engine/adapter/android/` (the native bridge, its build
+  and Hex's model download code) are copied from Hex's Android app under the
+  same MIT License above; `shared/voice-engine/adapter/android/HEX_NOTICE.md`
+  lists the files, the commit and the changes.
+- [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) (MIT License,
+  Copyright (c) 2026 The transcribe.cpp authors), with the ggml, Silero VAD and
+  miniz code it vendors (each MIT License), is downloaded at build time at a
+  pinned commit, checked against a pinned checksum, and linked into
+  `libvoiceengine.so`. Speech models are downloaded by the app under their own
   licenses, listed in `shared/voice-engine/adapter/android/src/main/assets/lab/models.json`.
 
 ## Libraries resolved by Gradle and Swift Package Manager

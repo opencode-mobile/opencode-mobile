@@ -182,13 +182,10 @@ fun LabScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (name in lab.clipSets()) Chip(name, set == name) { set = name }
                     }
-                    Label("ONNX Runtime provider (sherpa-onnx models)")
+                    Label("Whisper language")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (p in listOf("cpu", "xnnpack", "nnapi")) {
-                            Chip(p.uppercase(), options.provider == p) {
-                                options =
-                                    options.copy(provider = p)
-                            }
+                        for (code in listOf(null, "en", "de", "es", "fr")) {
+                            Chip(code ?: "Auto", options.language == code) { options = options.copy(language = code) }
                         }
                     }
                 }

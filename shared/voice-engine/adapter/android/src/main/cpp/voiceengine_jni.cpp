@@ -1,0 +1,137 @@
+// The voice engine's own JNI entry points next to Hex's hexenglish.cpp: turning a take into text with any family the
+// library keeps (Parakeet or Whisper, with an optional language for Whisper), and Silero VAD fed as a take records.
+// Sessions are opened with hexenglish.cpp's Parakeet.load, which works for every family transcribe.cpp knows.
+#include <jni.h>
+
+#include <algorithm>
+#include <new>
+#include <string>
+#include <vector>
+
+#include "transcribe.h"
+#include "transcribe/vad.h"
+
+namespace {
+
+void quiet_logs() {
+    // As in hexenglish.cpp: nothing transcribe.cpp logs reaches logcat, because some of it names words it heard.
+    static const bool quiet = [] {
+        transcribe_log_set([](transcribe_log_level, const char *, void *) {}, nullptr);
+        return true;
+    }();
+    (void) quiet;
+}
+
+struct Vad {
+    transcribe_model *model = nullptr;
+    transcribe_vad_session *session = nullptr;
+};
+
+}  // namespace
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_dev_opencode_voiceengine_Transcribe_decode(JNIEnv *env, jobject, jlong handle, jfloatArray samples, jint count,
+                                                jstring language) {
+    try {
+        auto session = reinterpret_cast<transcribe_session *>(handle);
+        if (!session || !samples || count < 1 || count > env->GetArrayLength(samples)) return nullptr;
+        std::vector<float> pcm(count);
+        env->GetFloatArrayRegion(samples, 0, count, pcm.data());
+        if (env->ExceptionCheck()) return nullptr;
+        std::string code;
+        if (language) {
+            const char *chars = env->GetStringUTFChars(language, nullptr);
+            if (!chars) return nullptr;
+            code = chars;
+            env->ReleaseStringUTFChars(language, chars);
+        }
+        transcribe_run_params params;
+        transcribe_run_params_init(&params);
+        params.language = code.empty() ? nullptr : code.c_str();
+        if (transcribe_run(session, pcm.data(), count, &params) != TRANSCRIBE_OK) return nullptr;
+        const char *text = transcribe_full_text(session);
+        if (!text) return nullptr;
+        std::string bytes(text);
+        for (char &ch : bytes) if (ch == '\n') ch = ' ';
+        // UTF-8 bytes rather than a jstring: JNI's modified UTF-8 is not standard UTF-8.
+        auto result = env->NewByteArray(static_cast<jsize>(bytes.size()));
+        if (result) {
+            env->SetByteArrayRegion(result, 0, static_cast<jsize>(bytes.size()),
+                                    reinterpret_cast<const jbyte *>(bytes.data()));
+        }
+        return result;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_dev_opencode_voiceengine_Transcribe_vadOpen(JNIEnv *env, jobject, jstring file) {
+    try {
+        quiet_logs();
+        const char *path = env->GetStringUTFChars(file, nullptr);
+        if (!path) return 0;
+        auto *vad = new Vad();
+        transcribe_status status = transcribe_model_load_file(path, nullptr, &vad->model);
+        env->ReleaseStringUTFChars(file, path);
+        if (status == TRANSCRIBE_OK) {
+            transcribe_vad_session_params params;
+            transcribe_vad_session_params_init(&params);
+            params.n_threads = 1;
+            status = transcribe_vad_session_init(vad->model, &params, &vad->session);
+        }
+        if (status != TRANSCRIBE_OK) {
+            transcribe_vad_session_free(vad->session);
+            if (vad->model) transcribe_model_free(vad->model);
+            delete vad;
+            return 0;
+        }
+        return reinterpret_cast<jlong>(vad);
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_dev_opencode_voiceengine_Transcribe_vadFrame(JNIEnv *, jobject, jlong handle) {
+    auto *vad = reinterpret_cast<Vad *>(handle);
+    if (!vad) return 0;
+    transcribe_vad_info info;
+    transcribe_vad_info_init(&info);
+    if (transcribe_vad_get_info(vad->model, &info) != TRANSCRIBE_OK) return 0;
+    return info.frame_samples;
+}
+
+// The speech probability of each frame the samples complete, in order; null when it failed.
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_dev_opencode_voiceengine_Transcribe_vadFeed(JNIEnv *env, jobject, jlong handle, jfloatArray samples, jint count) {
+    try {
+        auto *vad = reinterpret_cast<Vad *>(handle);
+        if (!vad || !samples || count < 0 || count > env->GetArrayLength(samples)) return nullptr;
+        std::vector<float> pcm(std::max(1, static_cast<int>(count)));
+        if (count > 0) env->GetFloatArrayRegion(samples, 0, count, pcm.data());
+        if (env->ExceptionCheck()) return nullptr;
+        if (transcribe_vad_stream_feed(vad->session, pcm.data(), count) != TRANSCRIBE_OK) return nullptr;
+        transcribe_vad_result result;
+        transcribe_vad_result_init(&result);
+        if (transcribe_vad_get_result(vad->session, &result) != TRANSCRIBE_OK) return nullptr;
+        const float *probs = transcribe_vad_probs(vad->session);
+        auto out = env->NewFloatArray(result.n_probs);
+        if (out && probs && result.n_probs > 0) env->SetFloatArrayRegion(out, 0, result.n_probs, probs);
+        return out;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_opencode_voiceengine_Transcribe_vadFree(JNIEnv *, jobject, jlong handle) {
+    auto *vad = reinterpret_cast<Vad *>(handle);
+    if (!vad) return;
+    try {
+        transcribe_vad_session_free(vad->session);
+        transcribe_model_free(vad->model);
+    } catch (...) {
+    }
+    delete vad;
+}

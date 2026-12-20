@@ -412,9 +412,13 @@ class SpeechGate(
             },
         )
 
-    /** Try again: clears a held-back failure, and loads the model again. */
+    /**
+     * Try again: clears a held-back failure, and loads the model again. While a Wi-Fi-first model waits on a network
+     * that charges for data, asking again is taken as choosing mobile data for it.
+     */
     fun reload() {
         failing.value = false
+        if (engine.waitingForWifi.value) engine.store.useMobileData(engine.activeModel.value)
         loadModel()
     }
 

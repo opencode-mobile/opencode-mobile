@@ -19,9 +19,9 @@ import java.io.File
 import kotlin.math.sqrt
 
 /**
- * The voice engine as Hex Code sees it: get the chosen speech model ready, record one take, turn it into text.
- * By default that is Hex's model, Parakeet V2, on sherpa-onnx ([SpeechModels.DICTATION_DEFAULT]); the speech model
- * lab can switch to others. Speech never leaves the phone.
+ * The voice engine as an app sees it: get the chosen speech model ready, record one take, turn it into text.
+ * By default that is Parakeet TDT 0.6B V2 on transcribe.cpp ([SpeechModels.DICTATION_DEFAULT]); the speech model lab
+ * can switch to others. Speech never leaves the phone.
  */
 class VoiceEngine(
     context: Context,
@@ -82,8 +82,7 @@ class VoiceEngine(
     var options: EngineOptions =
         EngineOptions(
             allCores = prefs.getBoolean("allCores", false),
-            provider =
-                prefs.getString("provider", null) ?: EngineOptions().provider,
+            language = prefs.getString("language", null),
         )
         private set
 
@@ -95,6 +94,20 @@ class VoiceEngine(
 
     /** A download waiting to retry after the connection dropped tries again now. */
     fun tryNow() = store.tryNow()
+
+    private val waiting = MutableStateFlow(false)
+
+    /**
+     * The chosen model is Wi-Fi-first and the phone is on a network that charges for data, so its download waits:
+     * [prepare] again on Wi-Fi, or [useMobileData] to download now.
+     */
+    val waitingForWifi: StateFlow<Boolean> = waiting.asStateFlow()
+
+    /** Downloads the chosen model on mobile data too (the person chose it), and gets it ready. */
+    suspend fun useMobileData() {
+        store.useMobileData(active.value)
+        prepare()
+    }
 
     private var engine: SpeechEngine? = null
     private val lock = Mutex()
@@ -155,6 +168,7 @@ class VoiceEngine(
             withContext(Dispatchers.IO) {
                 var done = model.bytes
                 var all = model.bytes
+                waiting.value = false
                 try {
                     if (!store.isInstalled(model)) {
                         val pauses = SpeechModels.PAUSES.takeUnless { store.isInstalled(it) }
@@ -218,6 +232,9 @@ class VoiceEngine(
                     engine = opened
                     Log.i(TAG, "${model.id} loaded in ${loaded - started} ms, warmed up in ${SystemClock.elapsedRealtime() - loaded} ms")
                     state.value = ModelState.Ready
+                } catch (e: WaitingForWifiException) {
+                    waiting.value = true
+                    state.value = ModelState.Failed(e.message ?: "Waiting for Wi-Fi", done, all)
                 } catch (e: Exception) {
                     state.value = ModelState.Failed(e.message ?: "Could not get speech ready", done, all)
                 } catch (e: Error) {
@@ -285,7 +302,7 @@ class VoiceEngine(
             .edit()
             .putString("model", model.id)
             .putBoolean("allCores", options.allCores)
-            .putString("provider", options.provider)
+            .putString("language", options.language)
             .apply()
         prepare()
     }
@@ -485,13 +502,13 @@ private class FloatBuffer {
     @Synchronized fun toArray(): FloatArray = data.copyOf(size)
 }
 
+/** Thread pinning, in libvoiceengine.so (cpu_affinity_jni.c). Does nothing where the library isn't supported. */
 internal object CpuAffinity {
-    init {
-        System.loadLibrary("cpuaffinity")
-    }
-
     /** Moves the calling thread to the CPUs in [mask] and returns its previous mask (0 if that failed). */
-    external fun set(mask: Long): Long
+    fun set(mask: Long): Long = if (NativeSpeech.isSupported) setNative(mask) else 0L
+
+    // NativeSpeech.isSupported has loaded the library by the time this runs.
+    private external fun setNative(mask: Long): Long
 }
 
 /** A take with no speech in it: not a failure of the engine. */

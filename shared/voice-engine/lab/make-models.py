@@ -1,59 +1,62 @@
 #!/usr/bin/env python3
-"""Writes the speech model lab's model list, adapter/android/src/main/assets/lab/models.json.
+"""Writes the voice engine's model list, adapter/android/src/main/assets/lab/models.json.
 
-Every file is pinned to the Hugging Face revision current when this runs, with its size and SHA-256. The published
-word error rates (LibriSpeech test-clean, FLEURS English, percent) are copied from transcribe.cpp's model catalog,
-which measured them for the same weights.
+Every model is one GGUF file for transcribe.cpp, published by transcribe.cpp's authors under huggingface.co/handy-computer,
+pinned to the revision below, with its size and SHA-256 from Hugging Face. The languages and the published word error
+rates (LibriSpeech test-clean, FLEURS English, percent, Q8_0) are copied from transcribe.cpp's model catalog. Bumping a
+revision is a deliberate change: edit REVISIONS, run this, and check the diff.
 
   python3 make-models.py
 """
-import hashlib
 import json
 import os
 import urllib.request
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../adapter/android/src/main/assets/lab/models.json")
 
+REVISIONS = {
+    "handy-computer/parakeet-tdt-0.6b-v2-gguf": "58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb",
+    "handy-computer/parakeet-tdt_ctc-110m-gguf": "1c3f0d5378fdd358905cc410a93ed9e64f52d170",
+    "handy-computer/whisper-base-gguf": "42fcd2077de47c36d779309e0e91b76ec620f56d",
+    "handy-computer/whisper-small-gguf": "4afdc7942ecf1997f359deae48a63506b062eac4",
+}
 
-def api(url):
-    return json.load(urllib.request.urlopen(url))
-
-
-def files(repo, names):
-    rev = api(f"https://huggingface.co/api/models/{repo}")["sha"]
-    tree = {f["path"]: f for f in api(f"https://huggingface.co/api/models/{repo}/tree/{rev}")}
-    out = []
-    for n in names:
-        f = tree[n]
-        url = f"https://huggingface.co/{repo}/resolve/{rev}/{n}"
-        sha = (f.get("lfs") or {}).get("oid")
-        if not sha:
-            sha = hashlib.sha256(urllib.request.urlopen(url).read()).hexdigest()
-        out.append({"name": n, "url": url, "bytes": f["size"], "sha256": sha})
-    return out
+# Whisper's 99 languages, as transcribe.cpp's catalog lists them.
+WHISPER_LANGUAGES = (
+    "af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu haw ha he hi hr ht hu hy id is "
+    "it ja jw ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn no oc pa pl ps pt ro ru sa sd si sk "
+    "sl sn so sq sr su sv sw ta te tg th tk tl tr tt uk ur uz vi yi yo zh"
+).split()
 
 
-PARAKEET_V2 = {"params": 617869958, "license": "CC-BY-4.0"}
-PARAKEET_ULTRA = {"params": 627265543, "license": "CC-BY-4.0", "librispeechWer": 1.8, "fleursWer": 4.26}
-V2_ONNX = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
-ULTRA = "litert-community/parakeet-ultra"
+def gguf(repo, name):
+    rev = REVISIONS[repo]
+    tree = {f["path"]: f for f in json.load(urllib.request.urlopen(f"https://huggingface.co/api/models/{repo}/tree/{rev}"))}
+    f = tree[name]
+    return [{"name": name, "url": f"https://huggingface.co/{repo}/resolve/{rev}/{name}", "bytes": f["size"],
+             "sha256": f["lfs"]["oid"]}]
+
+
+def model(id, title, repo, name, family, params, license, languages, note, librispeech=None, fleurs=None):
+    return {"id": id, "title": title, "engine": "transcribe.cpp", "kind": name.rsplit("-", 1)[1].split(".")[0],
+            "family": family, "params": params, "license": license, "source": "huggingface.co/" + repo,
+            "revision": REVISIONS[repo], "languages": languages, "wifiFirst": True, "note": note,
+            "librispeechWer": librispeech, "fleursWer": fleurs, "files": gguf(repo, name)}
+
 
 models = [
-    {"id": "parakeet-v2-onnx-int8", "title": "Parakeet V2 · ONNX int8", "engine": "sherpa-onnx", "kind": "nemo_transducer",
-     **PARAKEET_V2, "source": "huggingface.co/" + V2_ONNX,
-     "note": "The default. The model the iPhone runs, on ONNX Runtime with XNNPACK.",
-     "files": files(V2_ONNX, ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"])},
-    {"id": "parakeet-ultra-litert-cpu", "title": "Parakeet Ultra · LiteRT CPU", "engine": "litert", "kind": "tdt_cpu",
-     **PARAKEET_ULTRA, "source": "huggingface.co/" + ULTRA,
-     "note": "Google's LiteRT runtime, int8, on the CPU through XNNPACK. Separate graphs for 10, 20 and 30 s windows.",
-     "files": files(ULTRA, [f"parakeet_ultra_mel_{w}s.tflite" for w in (10, 20, 30)]
-                    + [f"parakeet_ultra_encoder_{w}s_i8.tflite" for w in (10, 20, 30)]
-                    + ["parakeet_ultra_decoder_i8.tflite", "tokenizer.json"])},
-    {"id": "parakeet-ultra-litert-gpu", "title": "Parakeet Ultra · LiteRT GPU", "engine": "litert", "kind": "tdt_gpu",
-     **PARAKEET_ULTRA, "source": "huggingface.co/" + ULTRA,
-     "note": "Google's LiteRT runtime, float16, on the graphics chip. One 20 s window graph; longer takes run in 20 s pieces.",
-     "files": files(ULTRA, ["parakeet_ultra_mel_20s.tflite", "parakeet_ultra_encoder_20s_f16.tflite",
-                            "parakeet_ultra_decoder_i8.tflite", "tokenizer.json"])},
+    model("parakeet-v2-q8", "Parakeet V2 · Q8", "handy-computer/parakeet-tdt-0.6b-v2-gguf", "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "parakeet", 617869958, "CC-BY-4.0", ["en"],
+          "The default. NVIDIA's Parakeet TDT 0.6B V2, the model the iPhone runs, on transcribe.cpp.", 1.69, 4.11),
+    model("parakeet-110m-q8", "Parakeet 110M · Q8", "handy-computer/parakeet-tdt_ctc-110m-gguf",
+          "parakeet-tdt_ctc-110m-Q8_0.gguf", "parakeet", 114113670, "CC-BY-4.0", ["en"],
+          "The light option: NVIDIA's Parakeet TDT-CTC 110M, Hex's faster English model.", 2.43, 6.11),
+    model("whisper-base-q8", "Whisper Base · Q8", "handy-computer/whisper-base-gguf", "whisper-base-Q8_0.gguf",
+          "whisper", 72610400, "Apache-2.0", WHISPER_LANGUAGES,
+          "OpenAI's Whisper Base for other languages. Small and quick, weak outside the big languages.", 5.12, 9.88),
+    model("whisper-small-q8", "Whisper Small · Q8", "handy-computer/whisper-small-gguf", "whisper-small-Q8_0.gguf",
+          "whisper", 241751392, "Apache-2.0", WHISPER_LANGUAGES,
+          "OpenAI's Whisper Small for other languages: better than Base, about three times the size.", 3.33, 6.51),
     {"id": "android-on-device", "title": "Android on-device speech", "engine": "android", "kind": "system", "params": 0,
      "license": "Part of the phone", "source": "android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer",
      "note": "The phone's own recognizer. Works while you talk, so only the end is left when you let go.", "files": []},

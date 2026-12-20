@@ -2,11 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- the model downloads once; speech itself never leaves the phone -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- big model downloads wait for a network that doesn't charge for data (ModelStore's Wi-Fi rule) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <application>
-        <!-- LiteRT's GPU engine uses the phone's OpenCL driver where there is one; apps must ask for it by name -->
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
-        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
-    </application>
 </manifest>
