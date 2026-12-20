@@ -1,0 +1,92 @@
+--- a/src/arch/parakeet/decoder.cpp
++++ b/src/arch/parakeet/decoder.cpp
+@@ -109,6 +109,36 @@
+     ggml_backend_tensor_get(t, raw.data(), 0, nbytes);
+     tt->to_float(raw.data(), out.data(), nelem);
+     return true;
++}
++
++// opencode voice engine: the type the decoder's resident weights (the
++// predictor LSTM and the joint's three projections) are stored in. Each
++// emitted token reads every LSTM weight, so on a CPU the per-token steps are
++// bound by memory bandwidth, and F16 halves the bytes (ggml's F16 dot
++// product). TRANSCRIBE_DECODER_WEIGHTS (f32 or f16) picks it; a build with
++// TRANSCRIBE_DECODER_F16 defaults to F16, others to F32 as before.
++ggml_type decoder_weight_type() {
++    static const ggml_type chosen = [] {
++        const char * v = std::getenv("TRANSCRIBE_DECODER_WEIGHTS");
++#if defined(TRANSCRIBE_DECODER_F16)
++        if (v == nullptr || *v == '\0') {
++            v = "f16";
++        }
++#endif
++        return v != nullptr && std::strcmp(v, "f16") == 0 ? GGML_TYPE_F16 : GGML_TYPE_F32;
++    }();
++    return chosen;
++}
++
++// Upload fp32 host data into a resident weight, converting to its type.
++void set_decoder_weight(ggml_tensor * t, const float * data) {
++    if (t->type == GGML_TYPE_F32) {
++        ggml_backend_tensor_set(t, data, 0, ggml_nbytes(t));
++        return;
++    }
++    std::vector<ggml_fp16_t> converted(static_cast<size_t>(ggml_nelements(t)));
++    ggml_fp32_to_fp16_row(data, converted.data(), ggml_nelements(t));
++    ggml_backend_tensor_set(t, converted.data(), 0, ggml_nbytes(t));
+ }
+ 
+ // Make the joint network's weights resident as fp32 ggml tensors on the
+@@ -160,11 +190,11 @@
+         return fail();
+     }
+ 
+-    j.g_enc_w  = ggml_new_tensor_2d(j.w_ctx, GGML_TYPE_F32, j.d_enc, joint_h);
++    j.g_enc_w  = ggml_new_tensor_2d(j.w_ctx, decoder_weight_type(), j.d_enc, joint_h);
+     j.g_enc_b  = ggml_new_tensor_1d(j.w_ctx, GGML_TYPE_F32, joint_h);
+-    j.g_pred_w = ggml_new_tensor_2d(j.w_ctx, GGML_TYPE_F32, j.pred_hidden, joint_h);
++    j.g_pred_w = ggml_new_tensor_2d(j.w_ctx, decoder_weight_type(), j.pred_hidden, joint_h);
+     j.g_pred_b = ggml_new_tensor_1d(j.w_ctx, GGML_TYPE_F32, joint_h);
+-    j.gw_w     = ggml_new_tensor_2d(j.w_ctx, GGML_TYPE_F32, joint_h, joint_n);
++    j.gw_w     = ggml_new_tensor_2d(j.w_ctx, decoder_weight_type(), joint_h, joint_n);
+     j.gw_b     = ggml_new_tensor_1d(j.w_ctx, GGML_TYPE_F32, joint_n);
+ 
+     j.w_buf = ggml_backend_alloc_ctx_tensors(j.w_ctx, j.w_backend);
+@@ -178,12 +208,12 @@
+         if (!read_tensor_to_f32(src_out_w, tmp)) {
+             return fail();
+         }
+-        ggml_backend_tensor_set(j.gw_w, tmp.data(), 0, tmp.size() * sizeof(float));
++        set_decoder_weight(j.gw_w, tmp.data());
+     }
+     // The rest come from the host mirrors.
+-    ggml_backend_tensor_set(j.g_enc_w, j.enc_w.data(), 0, j.enc_w.size() * sizeof(float));
++    set_decoder_weight(j.g_enc_w, j.enc_w.data());
+     ggml_backend_tensor_set(j.g_enc_b, j.enc_b.data(), 0, j.enc_b.size() * sizeof(float));
+-    ggml_backend_tensor_set(j.g_pred_w, j.pred_w.data(), 0, j.pred_w.size() * sizeof(float));
++    set_decoder_weight(j.g_pred_w, j.pred_w.data());
+     ggml_backend_tensor_set(j.g_pred_b, j.pred_b.data(), 0, j.pred_b.size() * sizeof(float));
+     ggml_backend_tensor_set(j.gw_b, j.out_b.data(), 0, j.out_b.size() * sizeof(float));
+ 
+@@ -251,8 +281,8 @@
+ 
+     for (int l = 0; l < L; ++l) {
+         auto & lh = p.lstm[l];
+-        lh.g_Wx   = ggml_new_tensor_2d(p.lstm_w_ctx, GGML_TYPE_F32, H, four_H);
+-        lh.g_Wh   = ggml_new_tensor_2d(p.lstm_w_ctx, GGML_TYPE_F32, H, four_H);
++        lh.g_Wx   = ggml_new_tensor_2d(p.lstm_w_ctx, decoder_weight_type(), H, four_H);
++        lh.g_Wh   = ggml_new_tensor_2d(p.lstm_w_ctx, decoder_weight_type(), H, four_H);
+         lh.g_b    = ggml_new_tensor_1d(p.lstm_w_ctx, GGML_TYPE_F32, four_H);
+     }
+ 
+@@ -263,8 +293,8 @@
+ 
+     for (int l = 0; l < L; ++l) {
+         auto & lh = p.lstm[l];
+-        ggml_backend_tensor_set(lh.g_Wx, lh.Wx.data(), 0, lh.Wx.size() * sizeof(float));
+-        ggml_backend_tensor_set(lh.g_Wh, lh.Wh.data(), 0, lh.Wh.size() * sizeof(float));
++        set_decoder_weight(lh.g_Wx, lh.Wx.data());
++        set_decoder_weight(lh.g_Wh, lh.Wh.data());
+         ggml_backend_tensor_set(lh.g_b, lh.b.data(), 0, lh.b.size() * sizeof(float));
+         // Host mirrors now resident in ggml — release them.
+         std::vector<float>().swap(lh.Wx);

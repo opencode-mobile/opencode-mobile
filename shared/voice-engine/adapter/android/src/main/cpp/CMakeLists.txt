@@ -32,18 +32,21 @@ find_program(PATCH_EXECUTABLE patch REQUIRED)
 #   dotprod: SDOT and half-precision arithmetic (Cortex-A55, A75 and later; most phones from 2018 on). ggml's Q8_0
 #            kernels, its own and tinyBLAS's (llamafile_sgemm), use SDOT. With half-precision arithmetic, Parakeet's
 #            pointwise conv weights stay F16 and mapped from the file instead of F32 copies in memory
-#            (VOICEENGINE_F16_POINTWISE, parakeet-f16-pointwise.patch): about 290 MB less for Parakeet V2.
+#            (VOICEENGINE_F16_POINTWISE, parakeet-f16-pointwise.patch): about 290 MB less for Parakeet V2. The
+#            decoder's LSTM and joint weights stay F16 too (TRANSCRIBE_DECODER_F16, parakeet-decoder-weights.patch), so
+#            each token reads half the bytes: 5 to 10% less wait for Parakeet 110M.
 # No i8mm (SMMLA) variant: ggml drops tinyBLAS from a build with i8mm for its i8mm vec_dot kernels, which ran slower
 # than the dotprod build on an arm64 emulator, and keeping tinyBLAS (VOICEENGINE_KEEP_TINYBLAS,
 # ggml-keep-tinyblas.patch) ran as fast as dotprod. lab/bench builds those to measure on phones.
-set(VOICEENGINE_VARIANTS "armv8=armv8-a;dotprod=armv8.2-a+dotprod+fp16=VOICEENGINE_F16_POINTWISE")
+set(VOICEENGINE_VARIANTS armv8=armv8-a
+    dotprod=armv8.2-a+dotprod+fp16=VOICEENGINE_F16_POINTWISE,TRANSCRIBE_DECODER_F16)
 # More variants of transcribe.cpp and ggml alone (no library), the same way, for lab/bench.
 set(VOICEENGINE_EXTRA_VARIANTS "" CACHE STRING "Variants built for lab/bench only, as VOICEENGINE_VARIANTS")
 
 include(ExternalProject)
 set(TRANSCRIBE_FLAGS "-fvisibility=hidden -ffunction-sections -fdata-sections")
 set(TRANSCRIBE_PATCHES ggml-no-debugger.patch transcribe-families.patch ggml-keep-tinyblas.patch
-    parakeet-f16-pointwise.patch)
+    parakeet-f16-pointwise.patch parakeet-decoder-weights.patch)
 # The source and builds live in a folder named after the patches, so changing one starts from a fresh source instead
 # of patching an already patched one.
 set(patches_text "")
