@@ -10,8 +10,8 @@
 # technical clips: about 2 minutes on a phone.
 #
 # A phone heats as it runs and slows down, so the configurations take turns: pass 1 of each, then pass 2 of each,
-# and so on (A B A B ...). The table gives each one's best and median pass, and the thermal status and load average
-# before each pass.
+# and so on (A B A B ...). The table gives each one's best and median pass, and the thermal status and CPU
+# contention before each pass.
 # Variants the device's CPU can't run are listed as skipped.
 #
 # Settings, all optional:
@@ -166,9 +166,11 @@ prop() { adb shell getprop "$1" | tr -d '\r'; }
 runner="$out/run-device.sh"
 {
   echo "cd $device_dir"
-  # Thermal status, battery temperature and the 1-minute load average: other work on the phone (an app update's
-  # dexopt, say) slows a run as much as heat does.
-  echo 'thermal() { echo "$(dumpsys thermalservice 2>/dev/null | grep -m1 "Thermal Status" | tr -d " ") battery$(dumpsys battery 2>/dev/null | grep -m1 temperature | tr -d " ") load:$(cut -d" " -f1 /proc/loadavg)"; }'
+  # Thermal status, battery temperature, the 1-minute load average and, where the phone lets the shell read it, the
+  # share of the last 10 s some task waited for a CPU (PSI): other work on the phone (an app update's dexopt, say)
+  # slows a run as much as heat does. Some kernels count tasks stuck in I/O sleep in the load, so PSI is the better
+  # of the two.
+  echo 'thermal() { echo "$(dumpsys thermalservice 2>/dev/null | grep -m1 "Thermal Status" | tr -d " ") battery$(dumpsys battery 2>/dev/null | grep -m1 temperature | tr -d " ") load:$(cut -d" " -f1 /proc/loadavg) $(sed -n "s/^some avg10=\([0-9.]*\).*/cpu-wait:\1%/p" /proc/pressure/cpu 2>/dev/null)"; }'
   echo "rm -f done progress.txt"
   for pass in $(seq 1 "$passes"); do
     for f in "${files[@]}"; do
