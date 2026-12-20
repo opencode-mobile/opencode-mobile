@@ -166,8 +166,8 @@ struct AllSessionsScreen<ListContent: View>: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        // Its own row under the project chips, spaced like the chip rows.
-        .padding(.top, AllSessionsFilter.showsChips(tabs: filterTabs) ? 8 : 0)
+        // Its own row under the project chips, as far below them as they sit below the field.
+        .padding(.top, AllSessionsFilter.showsChips(tabs: filterTabs) ? 10 : 0)
         .padding(.bottom, 8)
     }
 

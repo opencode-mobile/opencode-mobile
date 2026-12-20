@@ -297,11 +297,15 @@ private fun AllSessionsLoadedContent(
         }
         val archive = state.search.archive
         if (archive != null && state.search.open && state.search.query.isNotBlank()) {
-            AllSessionsIncludeArchivedChip(
-                archive = archive,
-                onClick = callbacks.onToggleIncludeArchived,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            )
+            // One chip row, laid out like the project chips (bounds as drawn), as far below them
+            // as they sit below the field.
+            OpenCodeChipRows(
+                selectedIndex = null,
+                rows = 1,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+            ) {
+                AllSessionsIncludeArchivedChip(archive = archive, onClick = callbacks.onToggleIncludeArchived)
+            }
         }
         if (searching) {
             SessionSearchContentPane(
