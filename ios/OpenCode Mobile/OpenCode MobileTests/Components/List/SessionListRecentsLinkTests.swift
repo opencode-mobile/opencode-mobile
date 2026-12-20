@@ -21,6 +21,24 @@ struct SessionListRecentsLinkTests {
         #expect(!SessionListRecentsLink.showsHeaderLink(endRowMaxY: nil, viewportHeight: 0, dockHeight: 200))
     }
 
+    @Test func theOldRowLeavingAfterACrossfadeKeepsTheNewRowsMeasure() {
+        let old = UUID()
+        let new = UUID()
+        var measure = SessionListRecentsEndRowMeasure()
+        measure.report(240, from: old)
+        measure.report(240, from: new)
+        measure.clear(from: old)
+        #expect(measure.maxY == 240)
+    }
+
+    @Test func theMeasuringRowLeavingClearsTheMeasure() {
+        let row = UUID()
+        var measure = SessionListRecentsEndRowMeasure()
+        measure.report(240, from: row)
+        measure.clear(from: row)
+        #expect(measure.maxY == nil)
+    }
+
     @Test func recentWindowShortLabel() {
         let en = Locale(identifier: "en_US")
         #expect(RecentWindowLabel.short(4, locale: en) == "4h")
