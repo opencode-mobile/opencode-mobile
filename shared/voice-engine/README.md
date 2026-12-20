@@ -1,7 +1,8 @@
 # Hex Code voice engine
 
-On-device dictation: record a take and turn it into text on the phone. Speech never leaves the device. Both platforms
-run NVIDIA's Parakeet TDT 0.6B v2 by default.
+On-device dictation: record a take and turn it into text on the phone. Speech never leaves the device. iOS runs
+NVIDIA's Parakeet TDT 0.6B v2 by default, Android the smaller Parakeet TDT-CTC 110M, with 0.6B v2 as the more accurate
+option.
 
 The Android side is a standalone Gradle module, `:voice-engine`, with no dependency on Hex Code's code, resources or
 package name, so OpenCode Mobile can use the same module later.
@@ -11,7 +12,7 @@ package name, so OpenCode Mobile can use the same module later.
 | Platform | Default model | Runtime | Where it's set |
 |---|---|---|---|
 | iOS | Parakeet TDT 0.6B v2 | FluidAudio 0.15.5 (CoreML, Apple Neural Engine) | `adapter/ios/` (Swift package `VoiceEngineKit`) |
-| Android | Parakeet TDT 0.6B v2, Q8_0 GGUF | [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) (ggml) on the CPU, on the cores `Cores` picks (the big ones, or all of them with only two big ones) | `SpeechModels.DICTATION_DEFAULT` and `EngineOptions` in `adapter/android/` |
+| Android | Parakeet TDT-CTC 110M, Q8_0 GGUF (135 MB); 0.6B v2 (730 MB) is more accurate and about four times slower | [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) (ggml) on the CPU, one thread on each core `Cores` picks: of those the app's cpuset allows, the strongest k (at most 8) with the most k × the slowest one's capacity | `SpeechModels.DICTATION_DEFAULT` and `EngineOptions` in `adapter/android/` |
 
 ## The Android engine
 
@@ -19,12 +20,13 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
 
 - **transcribe.cpp** at a pinned commit (checked by SHA-256), with its own ggml. A patch keeps three model families and
   drops the rest at link time:
-  - **Parakeet** for English: TDT 0.6B v2 (the default) and TDT-CTC 110M (the light option);
+  - **Parakeet** for English: TDT-CTC 110M (the default) and TDT 0.6B v2 (more accurate, larger);
   - **Whisper** for other languages (`EngineOptions.language`, or detected);
   - **Silero VAD** for the pause detector that cuts a locked take into parts (`PauseDetector`).
 - ggml runs on the CPU with its NEON kernels, its threads through the NDK's OpenMP runtime (linked in) instead of
-  ggml's own pool, whose waiting threads give up their cores on phones with cores of different speeds. There is no
-  GPU, NPU or XNNPACK path.
+  ggml's own pool, whose waiting threads give up their cores on phones with cores of different speeds. Its threads
+  spin 20 ms after each step (`KMP_BLOCKTIME`, set in `openmp_runtime.c`), and each run pins them to its cores.
+  There is no GPU, NPU or XNNPACK path.
 - It's built twice, and `NativeLibrary.kt` loads the faster one the CPU can run (the kernel's `AT_HWCAP` bits, read by
   the tiny `libvoiceengine_cpu.so`):
   - `libvoiceengine.so` for any arm64 CPU (ARMv8.0);
@@ -100,7 +102,7 @@ adb -s <serial> shell "chmod a+r /data/local/tmp/<file>.gguf && run-as dev.openc
 
 Hex Code's Settings › Developer has the lab, where you can:
 - download, delete and switch models;
-- choose fast or all cores, and Whisper's language;
+- choose the picked cores or all of them, and Whisper's language;
 - run every downloaded model through a clip set;
 - read a sentence aloud with your own voice, which is scored too;
 - share the results as CSV.
@@ -138,7 +140,8 @@ ANDROID_SERIAL=<serial> shared/voice-engine/lab/bench/run.sh
 ```
 
 By default it runs Parakeet 110M on the technical set, three passes per build taking turns (A B A B), and gives each
-build's best and median pass and the thermal status of each pass; it takes about 2 minutes. Model ids as arguments
+build's best and median pass and the thermal status of each pass, on the cores and thread count the app picks; it
+takes about 80 seconds once built. Model ids as arguments
 pick others. `VE_BENCH_CONFIGS` compares thread counts, CPU masks or bench arguments instead of builds,
 `VE_BENCH_EXTRA=lab` adds the i8mm builds and the ARMv8.0 build with F16 weights, `VE_BENCH_SETS="edacc=<folder>"`
 adds a clip set, and the comment at the top of `run.sh` lists the other settings. Results stay in the work folder it
@@ -189,7 +192,7 @@ It prints one table per phone and clip set from the latest run of each model and
 - **Longest clip:** the wait on the longest clip.
 - **Word errors:** words wrong against the reference. Case, punctuation, camelCase, digits against words and
   "uh"/"um" don't count.
-- **Differs from default:** words that differ from Android's default, Parakeet V2 on transcribe.cpp.
+- **Differs from default:** words that differ from Android's default, Parakeet 110M on transcribe.cpp.
 - **Load time** and **memory**.
 
 The app uses the same word rules (`Wer` in `SpeechLab.kt`).
