@@ -1,3 +1,5 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -207,6 +209,9 @@ android {
                 // Function names for Play / Android Vitals native stacks without FULL size cost.
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
+            // Play reads the R8 mapping embedded in the AAB; Crashlytics needs its own copy,
+            // uploaded by uploadCrashlyticsMappingFileRelease after R8 runs.
+            extensions.findByType<CrashlyticsExtension>()?.mappingFileUploadEnabled = true
         }
         // Release-like build for on-device Highlighting Lab numbers (#872): R8 on, not
         // debuggable, Firebase-free like debug, and signed with the debug key unless CI
@@ -220,6 +225,8 @@ android {
             ndk {
                 debugSymbolLevel = "NONE"
             }
+            // No Crashlytics SDK in this build, so its mapping would never be used.
+            extensions.findByType<CrashlyticsExtension>()?.mappingFileUploadEnabled = false
         }
     }
     compileOptions {
