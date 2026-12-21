@@ -149,11 +149,7 @@
     </plurals>
     <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
-    <string name="server_health_ms_ping">ms ping</string>
-    <string name="server_health_last_30_min">Last 30 min</string>
-    <string name="server_health_30_min_ago">30 min ago</string>
     <string name="server_health_now">now</string>
-    <string name="server_health_p95">p95 %1$s</string>
     <string name="server_health_range_hour">1 h</string>
     <string name="server_health_range_day">24 h</string>
     <string name="server_health_range_week">7 d</string>
@@ -183,13 +179,8 @@
         <item quantity="other">%1$d reconnects</item>
     </plurals>
     <string name="server_health_errors">Errors</string>
-    <string name="server_health_errors_empty">No errors in this range.</string>
-    <string name="server_health_error_log">Error log</string>
     <string name="server_health_error_log_check">Health check</string>
     <string name="server_health_error_log_stream">Live connection</string>
-    <string name="server_health_error_log_repeated">%1$d in a row over %2$s</string>
-    <string name="server_health_error_log_show_all">Show all %1$d</string>
-    <string name="server_health_error_log_show_less">Show less</string>
     <string name="server_health_error_log_capped">Latest %1$d of %2$d</string>
     <string name="server_health_category_network">Network</string>
     <string name="server_health_category_timeout">Timeout</string>
@@ -227,7 +218,6 @@
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
-    <string name="server_health_hero_streams">%1$d of %2$d event streams live</string>
     <!-- Section title above the list of connection events. -->
     <string name="server_health_activity">Activity</string>
     <!-- Button: copies the server health report as text. -->
