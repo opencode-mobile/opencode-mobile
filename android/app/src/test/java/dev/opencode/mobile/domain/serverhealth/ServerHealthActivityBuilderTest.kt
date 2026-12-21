@@ -133,6 +133,23 @@ class ServerHealthActivityBuilderTest {
     }
 
     @Test
+    fun aFailureTakesTheDropNotALaterStateChange() {
+        val entries =
+            build(
+                events =
+                    listOf(
+                        state(ServerHealthConnectionState.Live, 0),
+                        state(ServerHealthConnectionState.Reconnecting, 100),
+                        ServerHealthEvent.state("p1", start + 100_500, ServerHealthConnectionState.Offline),
+                        ServerHealthEvent.failure("p1", start + 100_600, ServerHealthFailureCategory.Network),
+                    ),
+            ).filter { it.kind == ServerHealthActivityKind.Stream }
+        assertEquals(1, entries.size)
+        assertEquals(ServerHealthConnectionState.Live, entries.single().fromState)
+        assertEquals(ServerHealthConnectionState.Reconnecting, entries.single().toState)
+    }
+
+    @Test
     fun aDropWithoutAFailedAttemptStillGetsALine() {
         val entries = build(events = listOf(state(ServerHealthConnectionState.Live, 0), state(ServerHealthConnectionState.Offline, 50)))
         assertEquals(listOf(ServerHealthActivityKind.Stream, ServerHealthActivityKind.Live), entries.map { it.kind })

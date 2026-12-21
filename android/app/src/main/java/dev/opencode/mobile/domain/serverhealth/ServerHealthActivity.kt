@@ -213,7 +213,11 @@ object ServerHealthActivityBuilder {
                     .withIndex()
                     .filter { (offset, transition) ->
                         offset !in explained && !transition.endsStretch && abs(transition.atMs - entry.firstAtMs) <= STATE_MATCH_WINDOW_MS
-                    }.minByOrNull { abs(it.value.atMs - entry.firstAtMs) } ?: continue
+                        // A drop from live wins over a later change such as reconnecting to offline,
+                        // so one incident stays one line.
+                    }.minWithOrNull(
+                        compareBy<IndexedValue<Transition>> { !it.value.isDrop }.thenBy { abs(it.value.atMs - entry.firstAtMs) },
+                    ) ?: continue
             explained += match.index
             entries[index] = entry.copy(fromState = match.value.from, toState = match.value.to)
         }

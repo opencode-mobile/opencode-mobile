@@ -96,6 +96,18 @@ import Testing
         #expect(entries.map(\.result) == [.http(401), .heartbeatStall])
     }
 
+    @Test func aFailureTakesTheDropNotALaterStateChange() {
+        let entries = build(events: [
+            state(.live, at: 0),
+            state(.reconnecting, at: 100),
+            .state(.offline, profileID: "p1", atMs: start + 100_500),
+            .failure(.network, detail: nil, profileID: "p1", atMs: start + 100_600)
+        ]).filter { $0.kind == .stream }
+        #expect(entries.count == 1)
+        #expect(entries.first?.fromState == .live)
+        #expect(entries.first?.toState == .reconnecting)
+    }
+
     @Test func aDropWithoutAFailedAttemptStillGetsALine() {
         let entries = build(events: [state(.live, at: 0), state(.offline, at: 50)])
         #expect(entries.map(\.kind) == [.stream, .live])

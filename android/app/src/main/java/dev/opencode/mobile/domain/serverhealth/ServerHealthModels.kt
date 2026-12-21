@@ -110,7 +110,9 @@ data class ServerHealthFailureDetail(
 
         private fun cleaned(text: String): String? {
             val oneLine = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-            return DiagnosticLogRedactor.redact(oneLine).take(MAX_ERROR_LENGTH).ifEmpty { null }
+            val cut = DiagnosticLogRedactor.redact(oneLine).take(MAX_ERROR_LENGTH)
+            // Never end on half of a surrogate pair.
+            return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut).ifEmpty { null }
         }
     }
 }

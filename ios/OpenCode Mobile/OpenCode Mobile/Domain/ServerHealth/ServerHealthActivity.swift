@@ -228,7 +228,13 @@ nonisolated enum ServerHealthActivityBuilder {
                     !explained.contains(offset) && transition.to != .live && transition.to != .stopped
                         && abs(transition.atMs - entry.firstAtMs) <= stateMatchWindowMs
                 }
-                .min { abs($0.element.atMs - entry.firstAtMs) < abs($1.element.atMs - entry.firstAtMs) }
+                // A drop from live wins over a later change such as reconnecting to offline,
+                // so one incident stays one line.
+                .min { lhs, rhs in
+                    let lhsDrop = isDrop(lhs.element), rhsDrop = isDrop(rhs.element)
+                    if lhsDrop != rhsDrop { return lhsDrop }
+                    return abs(lhs.element.atMs - entry.firstAtMs) < abs(rhs.element.atMs - entry.firstAtMs)
+                }
             if let match {
                 explained.insert(match.offset)
                 entries[index] = entry.with(from: match.element.from, to: match.element.to)
