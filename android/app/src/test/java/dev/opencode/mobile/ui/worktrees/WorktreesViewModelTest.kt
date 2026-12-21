@@ -372,6 +372,22 @@ class WorktreesViewModelTest {
         }
 
     @Test
+    fun anotherServerClosesTheOpenCreateForm() =
+        runTest(dispatcher) {
+            val feed = feed()
+            val model = model(feed, FakeRemoveRepository())
+            advanceUntilIdle()
+            model.openCreate("acme")
+            advanceUntilIdle()
+            assertEquals("/repo", model.state.value.createForm?.sourceDirectory)
+
+            feed.publish(HomeWorktreesSnapshot())
+            advanceUntilIdle()
+
+            assertNull(model.state.value.createForm)
+        }
+
+    @Test
     fun newWorktreeCreatesInPlaceAndAsksHomeToListTheProjectAgain() =
         runTest(dispatcher) {
             val feed = feed()

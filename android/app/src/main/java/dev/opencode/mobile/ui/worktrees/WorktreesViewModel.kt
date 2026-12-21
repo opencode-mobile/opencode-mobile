@@ -219,9 +219,10 @@ class WorktreesViewModel
             viewModelScope.launch {
                 feed.snapshot.collect { next ->
                     if (next.projects.isEmpty()) {
-                        // Another server or a disconnect: its counts do not apply.
+                        // Another server or a disconnect: its counts and an open form do not apply.
                         changeCounts.clear()
                         changesRequested.clear()
+                        createForm.dismiss()
                     }
                     snapshot = next
                     loadChangeCounts()

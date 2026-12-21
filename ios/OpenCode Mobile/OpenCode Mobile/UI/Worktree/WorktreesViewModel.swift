@@ -128,9 +128,10 @@ final class WorktreesViewModel {
     /// view calls it on appear and whenever the feed changes.
     func sync() {
         if feed.snapshot.projects.isEmpty {
-            // Another server or a disconnect: its counts do not apply.
+            // Another server or a disconnect: its counts and an open form do not apply.
             changeCounts.removeAll()
             changesRequested.removeAll()
+            createForm.dismiss()
         }
         snapshot = feed.snapshot
         loadChangeCounts()
@@ -187,20 +188,25 @@ final class WorktreesViewModel {
         }
         let project = form.projectID ?? ""
         DiagnosticLog.info(.session, "worktree create start project=\(project)")
-        guard await createForm.submit() != nil else {
-            if createForm.state?.errorMessage != nil {
-                DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
-                // A v1 server without the worktree route now disables every "New worktree…" row.
-                publish()
-            } else {
-                // The sheet closed first; the request still finishes on the server.
-                DiagnosticLog.info(.session, "worktree create skipped reason=form-closed project=\(project)")
-            }
-            return
+        switch await createForm.submitOutcome() {
+        case .notSubmitted:
+            break
+        case .created:
+            DiagnosticLog.info(.session, "worktree create success project=\(project)")
+            createForm.dismiss()
+            feed.send(.created(directory: form.sourceDirectory))
+        case .failed:
+            DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
+            // A v1 server without the worktree route now disables every "New worktree…" row.
+            publish()
+        case .closed(created: true):
+            // The sheet closed first, but the worktree exists: Home still lists the project again.
+            DiagnosticLog.info(.session, "worktree create success project=\(project)")
+            feed.send(.created(directory: form.sourceDirectory))
+        case .closed(created: false):
+            DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
+            publish()
         }
-        DiagnosticLog.info(.session, "worktree create success project=\(project)")
-        createForm.dismiss()
-        feed.send(.created(directory: form.sourceDirectory))
     }
 
     /// The sheet closed. A create in flight still finishes on the server.

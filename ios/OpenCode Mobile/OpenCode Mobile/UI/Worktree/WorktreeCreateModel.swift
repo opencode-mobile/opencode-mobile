@@ -223,10 +223,15 @@ final class WorktreeCreateModel {
     /// server refused (then `errorMessage` says why and the values stay). On success the form
     /// keeps showing Creating… until the owner dismisses it.
     func submit() async -> CreatedWorktree? {
-        guard let current = state, !current.submitting else { return nil }
+        if case let .created(created) = await submitOutcome() { created } else { nil }
+    }
+
+    /// `submit()` for an owner that also needs to know what the server did after the form closed.
+    func submitOutcome() async -> WorktreeCreateOutcome {
+        guard let current = state, !current.submitting else { return .notSubmitted }
         guard WorktreeNameRules.error(for: current.name) == nil else {
             state?.nameErrorVisible = true
-            return nil
+            return .notSubmitted
         }
         state?.submitting = true
         state?.errorMessage = nil
@@ -234,13 +239,13 @@ final class WorktreeCreateModel {
         let token = generation
         do {
             let created = try await repository.create(current.request)
-            guard token == generation, state != nil else { return nil }
-            return created
+            guard token == generation, state != nil else { return .closed(created: true) }
+            return .created(created)
         } catch {
-            guard token == generation, state != nil else { return nil }
+            guard token == generation, state != nil else { return .closed(created: false) }
             state?.submitting = false
             state?.errorMessage = OpenCodeText(WorktreeCreateCopy.failed(Self.message(error)))
-            return nil
+            return .failed
         }
     }
 
@@ -269,4 +274,15 @@ final class WorktreeCreateModel {
         if let error = error as? WorktreeCreateError { return error.message }
         return error.localizedDescription
     }
+}
+
+/// How a submitted create ended.
+enum WorktreeCreateOutcome {
+    /// Nothing was sent: an invalid name, no form, or a create already in flight.
+    case notSubmitted
+    case created(CreatedWorktree)
+    /// The server refused; the form shows why.
+    case failed
+    /// The form closed while the request was in flight; `created` is what the server did.
+    case closed(created: Bool)
 }

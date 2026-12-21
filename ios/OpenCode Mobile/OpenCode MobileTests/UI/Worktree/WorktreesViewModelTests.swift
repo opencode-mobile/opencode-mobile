@@ -368,6 +368,50 @@ struct WorktreesViewModelTests {
         #expect(!model.createForm.isPresented)
     }
 
+    @Test func anotherServerClosesTheOpenCreateForm() {
+        let feed = makeFeed()
+        let model = makeModel(feed)
+        model.openCreate(projectKey: "acme")
+        #expect(model.createForm.isPresented)
+
+        feed.publish(HomeWorktreesSnapshot())
+        model.sync()
+
+        #expect(!model.createForm.isPresented)
+    }
+
+    @Test func closingTheFormMidCreateStillAsksHomeToListTheProjectAgain() async {
+        let feed = makeFeed()
+        var requests: [HomeWorktreeRequest] = []
+        feed.onRequest = { requests.append($0) }
+        let repository = RemoveRepository()
+        let model = makeModel(feed, repository: repository)
+
+        model.openCreate(projectKey: "acme")
+        model.createForm.updateName("tax-fix")
+        repository.beforeCreateReturns = { await MainActor.run { model.dismissCreate() } }
+        await model.submitCreate()
+
+        #expect(!model.createForm.isPresented)
+        #expect(requests == [.created(directory: "/repo")])
+    }
+
+    @Test func closingTheFormBeforeAFailedCreateListsNothing() async {
+        let feed = makeFeed()
+        var requests: [HomeWorktreeRequest] = []
+        feed.onRequest = { requests.append($0) }
+        let repository = RemoveRepository(createError: WorktreeCreateError(message: "fatal: already exists"))
+        let model = makeModel(feed, repository: repository)
+
+        model.openCreate(projectKey: "acme")
+        model.createForm.updateName("tax-fix")
+        repository.beforeCreateReturns = { await MainActor.run { model.dismissCreate() } }
+        await model.submitCreate()
+
+        #expect(!model.createForm.isPresented)
+        #expect(requests.isEmpty)
+    }
+
     @Test func aServerThatCannotCreateDisablesEveryNewWorktreeRow() {
         let repository = RemoveRepository()
         repository.canCreateWorktrees = false
@@ -473,6 +517,8 @@ private final class RemoveRepository: WorktreeRepository, @unchecked Sendable {
     private(set) var requests: [RemoveWorktreeRequest] = []
     private(set) var createRequests: [CreateWorktreeRequest] = []
     var canCreateWorktrees = true
+    /// Runs while a create is in flight, before the server's answer comes back.
+    var beforeCreateReturns: (@Sendable () async -> Void)?
 
     init(errors: [WorktreeRemoveError] = [], createError: WorktreeCreateError? = nil, branches: [String] = []) {
         self.errors = errors
@@ -482,6 +528,7 @@ private final class RemoveRepository: WorktreeRepository, @unchecked Sendable {
 
     func create(_ request: CreateWorktreeRequest) async throws -> CreatedWorktree {
         createRequests.append(request)
+        await beforeCreateReturns?()
         if let createError { throw createError }
         return CreatedWorktree(directory: "/wt/\(request.name ?? "new")", name: request.name ?? "new", branch: nil)
     }
