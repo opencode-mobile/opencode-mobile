@@ -78,6 +78,9 @@ struct OverflowMenuPanelGeometryTests {
         // A panel that just fits stays below.
         let fits = CGRect(x: 346, y: safeBottom - 8 - panel.height - 40, width: 40, height: 40)
         #expect(top(fits) == fits.maxY + 8)
+        // A panel capped to the room below can measure a fraction over it; it still stays below.
+        let capped = CGRect(x: 346, y: safeBottom - 8 - panel.height - 40 + 0.3, width: 40, height: 40)
+        #expect(top(capped) == capped.maxY + 8)
         // With no room above either, it stays below and scrolls within its height cap.
         let cramped = CGRect(x: 346, y: 60, width: 40, height: 40)
         let shortBottom: CGFloat = 150

@@ -20,6 +20,8 @@ private let overflowMenuAnchorEndInset: CGFloat = 4
 private let overflowMenuAnchorTopOffset: CGFloat = 8
 /// Space kept between a constrained menu and the window's safe edge.
 private let overflowMenuWindowMargin: CGFloat = 8
+/// Slack for pixel rounding when asking whether a measured panel fits.
+private let overflowMenuFitTolerance: CGFloat = 0.5
 /// Gap between an iPhone Duo rail item and the menu that opens beside it.
 private let overflowMenuRailItemSpacing: CGFloat = 8
 
@@ -449,7 +451,10 @@ enum OverflowMenuPanelGeometry {
             minX = rightToLeft ? anchor.minX : anchor.maxX - panelSize.width
             let below = anchor.maxY + overflowMenuAnchorTopOffset
             let above = anchor.minY - overflowMenuAnchorTopOffset - panelSize.height
-            top = below + panelSize.height > safeBottom && above >= 0 ? above : below
+            // A panel capped to the room below measures that room give or take pixel rounding,
+            // and must stay there: only a panel that clearly does not fit below opens above.
+            let passesBottom = below + panelSize.height > safeBottom + overflowMenuFitTolerance
+            top = passesBottom && above >= 0 ? above : below
         case .besideRailItem:
             minX = rightToLeft
                 ? anchor.maxX + overflowMenuRailItemSpacing
