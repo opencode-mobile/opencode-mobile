@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Δημιουργία και έναρξη</string>
     <string name="worktree_submit_move">Δημιουργία και μετακίνηση</string>
+    <string name="worktree_submit_create">Δημιουργία</string>
     <string name="worktree_submitting">Δημιουργία…</string>
     <string name="worktree_create_failed">Αδυναμία δημιουργίας του worktree: %1$s</string>
     <string name="worktree_unknown_error">Άγνωστο σφάλμα</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d αλλαγμένο</item>
         <item quantity="other">%1$d αλλαγμένα</item>
     </plurals>
-    <string name="worktrees_none_in_project">Δεν υπάρχουν worktrees. Επιλέξτε Νέα συνεδρία → Επιλογή έργου ή worktree για να δημιουργήσετε ένα.</string>
-    <string name="worktrees_footer">Η αφαίρεση ενός worktree διαγράφει τον φάκελό του στον διακομιστή. Οι συνεδρίες του παραμένουν, αλλά δεν μπορούν να εκτελεστούν ξανά σε αυτό.</string>
+    <string name="worktrees_no_changes">Καμία αλλαγή</string>
+    <string name="worktrees_about_title">Σχετικά με τα worktrees</string>
+    <string name="worktrees_about_copy_title">Ένα ξεχωριστό αντίγραφο του έργου</string>
+    <string name="worktrees_about_copy_body">Μια συνεδρία σε worktree δεν αγγίζει το κύριο checkout σας.</string>
+    <string name="worktrees_about_remove_title">Η αφαίρεση διαγράφει τον φάκελό του στον διακομιστή</string>
+    <string name="worktrees_about_remove_body">Οι συνεδρίες του παραμένουν, αλλά δεν μπορούν να εκτελεστούν ξανά σε αυτό.</string>
     <string name="worktrees_more">Περισσότερες ενέργειες για το %1$s</string>
     <string name="worktrees_removing">Αφαίρεση…</string>
     <string name="worktrees_actions_show_on_home">Εμφάνιση συνεδριών στην Αρχική</string>

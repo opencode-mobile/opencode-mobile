@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Tạo và bắt đầu</string>
     <string name="worktree_submit_move">Tạo và chuyển</string>
+    <string name="worktree_submit_create">Tạo</string>
     <string name="worktree_submitting">Đang tạo…</string>
     <string name="worktree_create_failed">Không thể tạo worktree: %1$s</string>
     <string name="worktree_unknown_error">Lỗi không xác định</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d thay đổi</item>
     </plurals>
-    <string name="worktrees_none_in_project">Chưa có worktree nào. Phiên mới → Chọn dự án hoặc worktree sẽ tạo một cái.</string>
-    <string name="worktrees_footer">Xóa một worktree sẽ xóa thư mục của nó trên máy chủ. Các phiên của nó vẫn còn nhưng không thể chạy trong đó nữa.</string>
+    <string name="worktrees_no_changes">Không có thay đổi</string>
+    <string name="worktrees_about_title">Giới thiệu về worktree</string>
+    <string name="worktrees_about_copy_title">Một bản sao riêng của dự án</string>
+    <string name="worktrees_about_copy_body">Phiên trong worktree không đụng đến bản checkout chính của bạn.</string>
+    <string name="worktrees_about_remove_title">Xóa worktree sẽ xóa thư mục của nó trên máy chủ</string>
+    <string name="worktrees_about_remove_body">Các phiên của nó vẫn còn nhưng không thể chạy trong đó nữa.</string>
     <string name="worktrees_more">Thao tác khác cho %1$s</string>
     <string name="worktrees_removing">Đang xóa…</string>
     <string name="worktrees_actions_show_on_home">Hiện các phiên ở Trang chủ</string>

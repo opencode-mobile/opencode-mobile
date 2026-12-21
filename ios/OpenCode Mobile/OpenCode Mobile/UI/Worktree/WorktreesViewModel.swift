@@ -14,7 +14,7 @@ struct WorktreeRowItem: Identifiable, Equatable {
     let isRemoving: Bool
 }
 
-/// A project and its worktrees, under its main checkout.
+/// A project group: the project (its main checkout), its worktrees, then "New worktree…".
 struct WorktreesGroupItem: Identifiable, Equatable {
     var id: String { projectKey }
     let projectKey: String
@@ -23,6 +23,8 @@ struct WorktreesGroupItem: Identifiable, Equatable {
     let primaryPath: String
     let mainCheckout: String
     let worktrees: [WorktreeRowItem]
+    /// The group's "New worktree…" row; a disabled one says why.
+    let newWorktree: NewWorktreeAvailability
 }
 
 /// Bottom sheet of a worktree's actions.
@@ -72,8 +74,8 @@ enum WorktreesSnackbar: Equatable {
 }
 
 /// Worktrees screen: every worktree of Home's projects, its sessions and uncommitted changes, and
-/// removing one. Projects and sessions come from Home through `HomeWorktreesFeed`; Show sessions,
-/// New session and a finished remove go back to Home the same way.
+/// creating and removing one. Projects and sessions come from Home through `HomeWorktreesFeed`;
+/// Show sessions, New session, a finished create and a finished remove go back to Home the same way.
 @MainActor
 @Observable
 final class WorktreesViewModel {
@@ -81,6 +83,11 @@ final class WorktreesViewModel {
     private(set) var actions: WorktreeActionsItem?
     private(set) var dialog: WorktreeRemoveDialog?
     private(set) var snackbar: WorktreesSnackbar?
+    /// The About worktrees sheet.
+    private(set) var aboutVisible = false
+    /// The New worktree form in its bottom sheet. It creates in place and stays on this screen;
+    /// Home lists the project again once the server has the checkout, which adds the row here.
+    let createForm: WorktreeCreateModel
     /// One-shot: back to Home, which already has the request.
     private(set) var closeToken = 0
     /// One-shot: the running session that blocks a remove.
@@ -94,6 +101,8 @@ final class WorktreesViewModel {
     @ObservationIgnored private let feed: HomeWorktreesFeed
     @ObservationIgnored private let repository: any WorktreeRepository
     @ObservationIgnored private let changeCount: @Sendable (String) async -> Int?
+    /// The connected server's protocol, which decides the form's branch and base rows.
+    @ObservationIgnored private let serverProtocol: () -> ServerProtocol
     @ObservationIgnored private var changeCounts: [String: Int?] = [:]
     @ObservationIgnored private var changesRequested: Set<String> = []
     @ObservationIgnored private var removing: Set<String> = []
@@ -104,11 +113,15 @@ final class WorktreesViewModel {
     init(
         feed: HomeWorktreesFeed,
         repository: any WorktreeRepository,
-        changeCount: @escaping @Sendable (String) async -> Int?
+        changeCount: @escaping @Sendable (String) async -> Int?,
+        serverProtocol: @escaping () -> ServerProtocol = { .v1 },
+        createForm: WorktreeCreateModel? = nil
     ) {
         self.feed = feed
         self.repository = repository
         self.changeCount = changeCount
+        self.serverProtocol = serverProtocol
+        self.createForm = createForm ?? WorktreeCreateModel(repository: repository)
     }
 
     /// Reads Home's latest projects and sessions and loads change counts not asked for yet. The
@@ -137,6 +150,62 @@ final class WorktreesViewModel {
 
     func dismissActions() {
         actions = nil
+    }
+
+    func openAbout() {
+        aboutVisible = true
+    }
+
+    func dismissAbout() {
+        aboutVisible = false
+    }
+
+    /// "New worktree…" of project `projectKey`: the form, made from the project's main checkout.
+    func openCreate(projectKey: String) {
+        guard let project = snapshot.projects.first(where: { $0.key == projectKey }),
+              newWorktreeAvailability(project).enabled
+        else {
+            DiagnosticLog.info(.session, "worktree create skipped reason=unavailable")
+            return
+        }
+        let source = project.mainCheckoutDirectory
+        createForm.open(
+            origin: .worktrees(projectKey: project.key),
+            serverProtocol: serverProtocol(),
+            projectID: project.projectID,
+            sourceDirectory: source,
+            sourceBranch: project.worktree(at: source)?.branch
+        )
+    }
+
+    /// Creates the worktree and closes the form; a failed create keeps it open with the reason.
+    func submitCreate() async {
+        guard let form = createForm.state, form.canSubmit else {
+            // An invalid name: the form shows why.
+            _ = await createForm.submit()
+            return
+        }
+        let project = form.projectID ?? ""
+        DiagnosticLog.info(.session, "worktree create start project=\(project)")
+        guard await createForm.submit() != nil else {
+            if createForm.state?.errorMessage != nil {
+                DiagnosticLog.warning(.session, "worktree create failed project=\(project)")
+                // A v1 server without the worktree route now disables every "New worktree…" row.
+                publish()
+            } else {
+                // The sheet closed first; the request still finishes on the server.
+                DiagnosticLog.info(.session, "worktree create skipped reason=form-closed project=\(project)")
+            }
+            return
+        }
+        DiagnosticLog.info(.session, "worktree create success project=\(project)")
+        createForm.dismiss()
+        feed.send(.created(directory: form.sourceDirectory))
+    }
+
+    /// The sheet closed. A create in flight still finishes on the server.
+    func dismissCreate() {
+        createForm.dismiss()
     }
 
     func showOnHome(directory: String) {
@@ -264,6 +333,14 @@ final class WorktreesViewModel {
         }
     }
 
+    private func newWorktreeAvailability(_ project: HomeProject) -> NewWorktreeAvailability {
+        .worktrees(
+            isRepository: project.isRepository,
+            projectID: project.projectID,
+            serverCanCreate: repository.canCreateWorktrees
+        )
+    }
+
     private func find(_ directory: String) -> (HomeProject, HomeWorktree)? {
         let key = worktreePathKey(directory)
         for project in snapshot.projects {
@@ -295,7 +372,8 @@ final class WorktreesViewModel {
                             changeCount: changeCounts[worktree.directory] ?? nil,
                             isRemoving: removing.contains(worktree.directory)
                         )
-                    }
+                    },
+                newWorktree: newWorktreeAvailability(project)
             )
         }
         if next != groups { groups = next }

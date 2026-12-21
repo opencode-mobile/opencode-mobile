@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Búa til og byrja</string>
     <string name="worktree_submit_move">Búa til og færa</string>
+    <string name="worktree_submit_create">Búa til</string>
     <string name="worktree_submitting">Bý til…</string>
     <string name="worktree_create_failed">Gat ekki búið til worktree: %1$s</string>
     <string name="worktree_unknown_error">Óþekkt villa</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d breytt</item>
         <item quantity="other">%1$d breytt</item>
     </plurals>
-    <string name="worktrees_none_in_project">Engin worktree. „Ný lota“ → „Velja verkefni eða worktree“ býr til eitt.</string>
-    <string name="worktrees_footer">Þegar worktree er fjarlægt er mappan þess eydd á netþjóninum. Lotur þess haldast en geta ekki keyrt í því aftur.</string>
+    <string name="worktrees_no_changes">Engar breytingar</string>
+    <string name="worktrees_about_title">Um worktree</string>
+    <string name="worktrees_about_copy_title">Sérstakt afrit af verkefninu</string>
+    <string name="worktrees_about_copy_body">Lota í worktree hreyfir ekki við aðalmöppunni þinni.</string>
+    <string name="worktrees_about_remove_title">Þegar það er fjarlægt er möppu þess eytt á netþjóninum</string>
+    <string name="worktrees_about_remove_body">Lotur þess haldast en geta ekki keyrt í því aftur.</string>
     <string name="worktrees_more">Fleiri aðgerðir fyrir %1$s</string>
     <string name="worktrees_removing">Fjarlægi…</string>
     <string name="worktrees_actions_show_on_home">Sýna lotur á heimaskjá</string>

@@ -393,6 +393,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Ustvari in začni</string>
     <string name="worktree_submit_move">Ustvari in premakni</string>
+    <string name="worktree_submit_create">Ustvari</string>
     <string name="worktree_submitting">Ustvarjanje …</string>
     <string name="worktree_create_failed">Worktree-a ni bilo mogoče ustvariti: %1$s</string>
     <string name="worktree_unknown_error">Neznana napaka</string>
@@ -2109,8 +2110,12 @@
         <item quantity="few">Sprememb: %1$d</item>
         <item quantity="other">Sprememb: %1$d</item>
     </plurals>
-    <string name="worktrees_none_in_project">Ni worktreejev. Ustvarite ga z možnostjo Nova seja → Izberi projekt ali worktree.</string>
-    <string name="worktrees_footer">Z odstranitvijo worktree-a se izbriše njegova mapa na strežniku. Seje ostanejo, a se v njem ne morejo več izvajati.</string>
+    <string name="worktrees_no_changes">Ni sprememb</string>
+    <string name="worktrees_about_title">O worktree-ih</string>
+    <string name="worktrees_about_copy_title">Ločena kopija projekta</string>
+    <string name="worktrees_about_copy_body">Seja v worktree-ju pusti vaš glavni checkout pri miru.</string>
+    <string name="worktrees_about_remove_title">Odstranitev izbriše njegovo mapo na strežniku</string>
+    <string name="worktrees_about_remove_body">Njegove seje ostanejo, a se v njem ne morejo več izvajati.</string>
     <string name="worktrees_more">Več dejanj za %1$s</string>
     <string name="worktrees_removing">Odstranjevanje …</string>
     <string name="worktrees_actions_show_on_home">Pokaži seje na začetnem zaslonu</string>

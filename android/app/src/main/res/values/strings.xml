@@ -401,6 +401,8 @@
     </plurals>
     <string name="worktree_submit_run_in">Create and start</string>
     <string name="worktree_submit_move">Create and move</string>
+    <!-- Button of the New worktree form on the Worktrees screen: creates the worktree and stays there. -->
+    <string name="worktree_submit_create">Create</string>
     <string name="worktree_submitting">Creating…</string>
     <string name="worktree_create_failed">Couldn\'t create the worktree: %1$s</string>
     <string name="worktree_unknown_error">Unknown error</string>
@@ -2178,13 +2180,22 @@
         <item quantity="other">%1$d worktrees</item>
     </plurals>
     <string name="worktrees_main_checkout">Main checkout</string>
+    <!-- Accessibility label of the lock mark on a project's main checkout row. -->
     <string name="worktrees_cannot_remove">Can’t be removed</string>
     <plurals name="worktrees_changed">
         <item quantity="one">%1$d changed</item>
         <item quantity="other">%1$d changed</item>
     </plurals>
-    <string name="worktrees_none_in_project">No worktrees. New session → Choose project or worktree creates one.</string>
-    <string name="worktrees_footer">Removing a worktree deletes its folder on the server. Its sessions stay, but can’t run in it again.</string>
+    <!-- Subtitle of a worktree row that has no uncommitted changes. -->
+    <string name="worktrees_no_changes">No changes</string>
+    <!-- Title of the sheet that explains worktrees. -->
+    <string name="worktrees_about_title">About worktrees</string>
+    <!-- About worktrees sheet: what a worktree is. -->
+    <string name="worktrees_about_copy_title">A separate copy of the project</string>
+    <string name="worktrees_about_copy_body">A session in a worktree leaves your main checkout alone.</string>
+    <!-- About worktrees sheet: what removing a worktree does. -->
+    <string name="worktrees_about_remove_title">Removing deletes its folder on the server</string>
+    <string name="worktrees_about_remove_body">Its sessions stay, but can’t run in it again.</string>
     <string name="worktrees_more">More actions for %1$s</string>
     <string name="worktrees_removing">Removing…</string>
     <string name="worktrees_actions_show_on_home">Show sessions on Home</string>

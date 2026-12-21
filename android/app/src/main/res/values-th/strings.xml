@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">สร้างและเริ่ม</string>
     <string name="worktree_submit_move">สร้างและย้าย</string>
+    <string name="worktree_submit_create">สร้าง</string>
     <string name="worktree_submitting">กำลังสร้าง…</string>
     <string name="worktree_create_failed">สร้าง worktree ไม่สำเร็จ: %1$s</string>
     <string name="worktree_unknown_error">ข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d รายการที่เปลี่ยนแปลง</item>
     </plurals>
-    <string name="worktrees_none_in_project">ไม่มี worktree เซสชันใหม่ → เลือกโปรเจกต์หรือ worktree เพื่อสร้าง</string>
-    <string name="worktrees_footer">การลบ worktree จะลบโฟลเดอร์ของ worktree นั้นบนเซิร์ฟเวอร์ เซสชันที่เกี่ยวข้องจะยังอยู่ แต่จะรันใน worktree นั้นอีกไม่ได้</string>
+    <string name="worktrees_no_changes">ไม่มีการเปลี่ยนแปลง</string>
+    <string name="worktrees_about_title">เกี่ยวกับ worktree</string>
+    <string name="worktrees_about_copy_title">สำเนาแยกของโปรเจกต์</string>
+    <string name="worktrees_about_copy_body">เซสชันใน worktree จะไม่แตะ checkout หลักของคุณ</string>
+    <string name="worktrees_about_remove_title">การลบจะลบโฟลเดอร์ของ worktree บนเซิร์ฟเวอร์</string>
+    <string name="worktrees_about_remove_body">เซสชันของ worktree จะยังอยู่ แต่รันในนั้นอีกไม่ได้</string>
     <string name="worktrees_more">การดำเนินการเพิ่มเติมสำหรับ %1$s</string>
     <string name="worktrees_removing">กำลังลบ…</string>
     <string name="worktrees_actions_show_on_home">แสดงเซสชันในหน้าหลัก</string>

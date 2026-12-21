@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Létrehozás és indítás</string>
     <string name="worktree_submit_move">Létrehozás és átlépés</string>
+    <string name="worktree_submit_create">Létrehozás</string>
     <string name="worktree_submitting">Létrehozás…</string>
     <string name="worktree_create_failed">Nem sikerült létrehozni a worktree-t: %1$s</string>
     <string name="worktree_unknown_error">Ismeretlen hiba</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d módosult</item>
         <item quantity="other">%1$d módosult</item>
     </plurals>
-    <string name="worktrees_none_in_project">Nincs worktree. Hozz létre egyet: Új munkamenet → Projekt vagy worktree kiválasztása.</string>
-    <string name="worktrees_footer">A worktree eltávolítása törli a mappáját a kiszolgálón. A munkamenetei megmaradnak, de már nem futtathatók benne.</string>
+    <string name="worktrees_no_changes">Nincs változás</string>
+    <string name="worktrees_about_title">A worktree-kről</string>
+    <string name="worktrees_about_copy_title">A projekt különálló másolata</string>
+    <string name="worktrees_about_copy_body">A worktree-ben futó munkamenet nem nyúl a fő checkouthoz.</string>
+    <string name="worktrees_about_remove_title">Az eltávolítás törli a mappáját a kiszolgálón</string>
+    <string name="worktrees_about_remove_body">A munkamenetei megmaradnak, de már nem futtathatók benne.</string>
     <string name="worktrees_more">További műveletek: %1$s</string>
     <string name="worktrees_removing">Eltávolítás…</string>
     <string name="worktrees_actions_show_on_home">Munkamenetek megjelenítése a Kezdőlapon</string>

@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">만들고 시작</string>
     <string name="worktree_submit_move">만들고 이동</string>
+    <string name="worktree_submit_create">만들기</string>
     <string name="worktree_submitting">만드는 중…</string>
     <string name="worktree_create_failed">worktree를 만들지 못했습니다: %1$s</string>
     <string name="worktree_unknown_error">알 수 없는 오류</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d개 변경됨</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktree가 없어요. 새 세션 → 프로젝트 또는 worktree 선택에서 만들 수 있어요.</string>
-    <string name="worktrees_footer">worktree를 제거하면 서버의 해당 폴더가 삭제돼요. 세션은 남지만 다시 실행할 수 없어요.</string>
+    <string name="worktrees_no_changes">변경 없음</string>
+    <string name="worktrees_about_title">Worktree 정보</string>
+    <string name="worktrees_about_copy_title">프로젝트의 별도 사본</string>
+    <string name="worktrees_about_copy_body">worktree의 세션은 메인 체크아웃을 건드리지 않아요.</string>
+    <string name="worktrees_about_remove_title">제거하면 서버에서 해당 폴더가 삭제돼요</string>
+    <string name="worktrees_about_remove_body">세션은 남지만 그 안에서 다시 실행할 수 없어요.</string>
     <string name="worktrees_more">%1$s의 추가 동작</string>
     <string name="worktrees_removing">제거하는 중…</string>
     <string name="worktrees_actions_show_on_home">홈에서 세션 보기</string>

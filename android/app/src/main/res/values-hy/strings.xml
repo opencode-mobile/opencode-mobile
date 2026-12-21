@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Ստեղծել և սկսել</string>
     <string name="worktree_submit_move">Ստեղծել և տեղափոխվել</string>
+    <string name="worktree_submit_create">Ստեղծել</string>
     <string name="worktree_submitting">Ստեղծվում է…</string>
     <string name="worktree_create_failed">Չհաջողվեց ստեղծել worktree-ը՝ %1$s</string>
     <string name="worktree_unknown_error">Անհայտ սխալ</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d փոփոխված</item>
         <item quantity="other">%1$d փոփոխված</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree-եր չկան։ «Նոր նիստ → Ընտրել նախագիծ կամ worktree»-ը ստեղծում է մեկը։</string>
-    <string name="worktrees_footer">Worktree-ի հեռացումը ջնջում է դրա պանակը սերվերում։ Նիստերը մնում են, բայց այլևս չեն կարող աշխատել դրանում։</string>
+    <string name="worktrees_no_changes">Փոփոխություններ չկան</string>
+    <string name="worktrees_about_title">Worktree-ների մասին</string>
+    <string name="worktrees_about_copy_title">Նախագծի առանձին պատճեն</string>
+    <string name="worktrees_about_copy_body">Worktree-ում աշխատող նիստը չի դիպչում ձեր հիմնական checkout-ին։</string>
+    <string name="worktrees_about_remove_title">Հեռացնելիս դրա պանակը ջնջվում է սերվերում</string>
+    <string name="worktrees_about_remove_body">Դրա նիստերը մնում են, բայց այլևս չեն կարող աշխատել դրանում։</string>
     <string name="worktrees_more">Այլ գործողություններ՝ %1$s</string>
     <string name="worktrees_removing">Հեռացվում է…</string>
     <string name="worktrees_actions_show_on_home">Ցույց տալ նիստերը գլխավոր էջում</string>

@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">作成して開始</string>
     <string name="worktree_submit_move">作成して移動</string>
+    <string name="worktree_submit_create">作成</string>
     <string name="worktree_submitting">作成中…</string>
     <string name="worktree_create_failed">worktreeを作成できませんでした: %1$s</string>
     <string name="worktree_unknown_error">不明なエラー</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d件変更</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktreeはありません。「新しいセッション」→「プロジェクトまたはworktreeを選択」で作成できます。</string>
-    <string name="worktrees_footer">worktreeを削除すると、サーバー上のそのフォルダも削除されます。セッションは残りますが、そこでは再び実行できません。</string>
+    <string name="worktrees_no_changes">変更なし</string>
+    <string name="worktrees_about_title">Worktreeについて</string>
+    <string name="worktrees_about_copy_title">プロジェクトの独立したコピー</string>
+    <string name="worktrees_about_copy_body">worktreeのセッションはメインチェックアウトに影響しません。</string>
+    <string name="worktrees_about_remove_title">削除するとサーバー上のフォルダーが削除されます</string>
+    <string name="worktrees_about_remove_body">セッションは残りますが、そこでは再び実行できません。</string>
     <string name="worktrees_more">%1$sのその他の操作</string>
     <string name="worktrees_removing">削除中…</string>
     <string name="worktrees_actions_show_on_home">ホームにセッションを表示</string>

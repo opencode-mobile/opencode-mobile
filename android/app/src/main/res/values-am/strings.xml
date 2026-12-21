@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">ፍጠርና ጀምር</string>
     <string name="worktree_submit_move">ፍጠርና ሂድ</string>
+    <string name="worktree_submit_create">ፍጠር</string>
     <string name="worktree_submitting">በመፍጠር ላይ…</string>
     <string name="worktree_create_failed">worktree መፍጠር አልተቻለም፦ %1$s</string>
     <string name="worktree_unknown_error">ያልታወቀ ስህተት</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d ተቀይሯል</item>
         <item quantity="other">%1$d ተቀይረዋል</item>
     </plurals>
-    <string name="worktrees_none_in_project">ምንም worktree የለም። አዲስ ክፍለ ጊዜ → ፕሮጀክት ወይም worktree ምረጥ አንድ ይፈጥራል።</string>
-    <string name="worktrees_footer">worktree ማስወገድ አቃፊውን በአገልጋዩ ላይ ይሰርዛል። ክፍለ ጊዜዎቹ ይቆያሉ፣ ግን በውስጡ እንደገና መሥራት አይችሉም።</string>
+    <string name="worktrees_no_changes">ለውጥ የለም</string>
+    <string name="worktrees_about_title">ስለ worktrees</string>
+    <string name="worktrees_about_copy_title">የፕሮጀክቱ የተለየ ቅጂ</string>
+    <string name="worktrees_about_copy_body">በworktree ውስጥ ያለ ክፍለ ጊዜ ዋና checkoutዎን አይነካም።</string>
+    <string name="worktrees_about_remove_title">ማስወገድ በአገልጋዩ ላይ ያለውን አቃፊ ይሰርዛል</string>
+    <string name="worktrees_about_remove_body">ክፍለ ጊዜዎቹ ይቆያሉ፣ ግን በእሱ ውስጥ እንደገና መሥራት አይችሉም።</string>
     <string name="worktrees_more">ለ%1$s ተጨማሪ እርምጃዎች</string>
     <string name="worktrees_removing">በማስወገድ ላይ…</string>
     <string name="worktrees_actions_show_on_home">ክፍለ ጊዜዎችን በመነሻ ያሳዩ</string>

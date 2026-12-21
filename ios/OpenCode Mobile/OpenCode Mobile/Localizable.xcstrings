@@ -729304,6 +729304,390 @@
         }
       }
     },
+    "worktree.submit_create" : {
+      "comment" : "Button of the New worktree form on the Worktrees screen: creates the worktree and stays there.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ፍጠር"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إنشاء"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarat"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Създай"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "তৈরি করুন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreiraj"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvořit"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ހަދާ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "བཟོ།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loo"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ساختن"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luo"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "צור"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बनाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stvori"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Létrehozás"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ստեղծել"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búa til"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "შექმნა"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បង្កើត"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만들기"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ສ້າງ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sukurti"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izveidot"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создај"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Үүсгэх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cipta"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ဖန်တီးရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opprett"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बनाउनुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maken"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بناؤ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creează"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සාදන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytvoriť"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustvari"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krijo"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Направи"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эҷод кардан"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้าง"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Döret"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oluştur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بنائیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yaratish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立"
+          }
+        }
+      }
+    },
     "worktree.submit_move" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -733134,6 +733518,1924 @@
         }
       }
     },
+    "worktrees.about.copy_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "በworktree ውስጥ ያለ ክፍለ ጊዜ ዋና checkoutዎን አይነካም።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الجلسة في شجرة عمل لا تمسّ نسختك الرئيسية."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-dəki sessiya əsas checkout-unuza toxunmur."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сесия в worktree не засяга основния ви checkout."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree-তে চলা সেশন আপনার মূল চেকআউটে হাত দেয় না।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija u worktree-u ne dira tvoj glavni checkout."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessió en un worktree no toca el teu checkout principal."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relace ve worktree nezasahuje do vašeho hlavního checkoutu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En session i en worktree rører ikke din hovedcheckout."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sitzung in einem Worktree lässt deinen Haupt-Checkout unberührt."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ވޯކްޓްރީއެއްގައި ހުންނަ ސެޝަނަކުން ތިބާގެ މައިގަނޑު ޗެކްއައުޓަށް އަސަރެއް ނުކުރާނެ."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree ནང་གི་ལཱ་ཡུན་གྱིས་ ཁྱོད་ཀྱི་ checkout གཙོ་བོ་ལུ་མི་རེག"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μια συνεδρία σε worktree δεν αγγίζει το κύριο checkout σας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session in a worktree leaves your main checkout alone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión en un worktree no toca tu checkout principal."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seanss worktree’s ei puutu sinu põhikausta."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جلسه‌ای که در worktree اجرا می‌شود به checkout اصلی شما دست نمی‌زند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktreessä toimiva istunto ei koske päätyökopioosi."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein seta í einum worktree nertir ikki við høvuðs-checkout hjá tær."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une session dans un worktree ne touche pas à votre checkout principal."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הפעלה ב-worktree לא נוגעת בעותק הראשי שלך."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree में चलने वाला सेशन आपके मुख्य चेकआउट को नहीं छूता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija u worktreeu ne dira tvoj glavni checkout."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A worktree-ben futó munkamenet nem nyúl a fő checkouthoz."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ում աշխատող նիստը չի դիպչում ձեր հիմնական checkout-ին։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi di worktree tidak menyentuh checkout utama Anda."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lota í worktree hreyfir ekki við aðalmöppunni þinni."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sessione in un worktree non tocca il tuo checkout principale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktreeのセッションはメインチェックアウトに影響しません。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ში გაშვებული სესია თქვენს ძირითად checkout-ს არ ეხება."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សម័យក្នុង worktree មិនប៉ះពាល់ checkout ចម្បងរបស់អ្នកទេ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree의 세션은 메인 체크아웃을 건드리지 않아요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເຊດຊັນໃນ worktree ບໍ່ແຕະຕ້ອງ checkout ຫຼັກຂອງທ່ານ."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija worktree neliečia jūsų pagrindinio checkout."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija worktree neaiztiek tavu galveno darba kopiju."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сесија во worktree не го допира вашиот главен checkout."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree дэх сесс таны үндсэн checkout-д нөлөөлөхгүй."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi dalam worktree tidak mengusik checkout utama anda."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree ရှိ ဆက်ရှင်သည် သင့်ပင်မ checkout ကို မထိပါ။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En sesjon i en worktree lar hovedkopien din være i fred."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्कट्रीमा चल्ने सत्रले तपाईंको मुख्य चेकआउटलाई छुँदैन।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een sessie in een worktree laat je hoofdcheckout met rust."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree وچ سیشن تہاڈے مین چیک آؤٹ نوں نہیں چھیڑدا۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesja w worktree nie rusza Twojego głównego checkoutu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma sessão em um worktree não mexe no seu checkout principal."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O sesiune într-un worktree nu atinge checkout-ul principal."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессия в worktree не трогает основную рабочую копию."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree එකක ඇති සැසියක් ඔබේ ප්‍රධාන checkout එකට බලපාන්නේ නැත."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relácia vo worktree nezasahuje do vášho hlavného checkoutu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seja v worktree-ju pusti vaš glavni checkout pri miru."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Një sesion në një worktree nuk e prek checkout-in tënd kryesor."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сесија у worktree-у не дира ваш главни checkout."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En session i en worktree rör inte din huvudcheckout."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессия дар worktree ба checkout-и асосии шумо даст намерасонад."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันใน worktree จะไม่แตะ checkout หลักของคุณ"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-däki sessiýa esasy checkout-yňyza degmeýär."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree'deki bir oturum ana checkout'una dokunmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сесія у worktree не зачіпає ваш основний checkout."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورک ٹری میں سیشن آپ کے مرکزی چیک آؤٹ کو نہیں چھیڑتا۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree’dagi seans asosiy checkout’ingizga tegmaydi."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên trong worktree không đụng đến bản checkout chính của bạn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 worktree 中运行的会话不会影响你的主 worktree。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 worktree 中執行的工作階段不會動到你的主要 checkout。"
+          }
+        }
+      }
+    },
+    "worktrees.about.copy_title" : {
+      "comment" : "About worktrees sheet: what a worktree is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "የፕሮጀክቱ የተለየ ቅጂ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخة منفصلة من المشروع"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layihənin ayrıca surəti"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отделно копие на проекта"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রকল্পের একটি আলাদা কপি"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zasebna kopija projekta"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una còpia separada del projecte"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samostatná kopie projektu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En separat kopi af projektet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine separate Kopie des Projekts"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ޕްރޮޖެކްޓްގެ ވަކި ކޮޕީއެއް"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ལས་གཞི་གི་འདྲ་བཤུས་སོ་སོ་ཅིག"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένα ξεχωριστό αντίγραφο του έργου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A separate copy of the project"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una copia independiente del proyecto"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekti eraldi koopia"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخه‌ای جداگانه از پروژه"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erillinen kopio projektista"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eitt serstakt avrit av verkætlanini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une copie séparée du projet"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עותק נפרד של הפרויקט"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रोजेक्ट की एक अलग कॉपी"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zasebna kopija projekta"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A projekt különálló másolata"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Նախագծի առանձին պատճեն"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salinan proyek yang terpisah"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sérstakt afrit af verkefninu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una copia separata del progetto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトの独立したコピー"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "პროექტის ცალკე ასლი"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ច្បាប់ចម្លងដាច់ដោយឡែកនៃគម្រោង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 별도 사본"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ສຳເນົາແຍກຕ່າງຫາກຂອງໂຄງການ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atskira projekto kopija"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atsevišķa projekta kopija"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Засебна копија на проектот"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Төслийн тусдаа хуулбар"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salinan projek yang berasingan"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ပရောဂျက်၏ သီးခြားမိတ္တူ"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En egen kopi av prosjektet"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "परियोजनाको छुट्टै प्रति"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een aparte kopie van het project"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پروجیکٹ دی وکھری کاپی"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osobna kopia projektu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma cópia separada do projeto"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O copie separată a proiectului"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отдельная копия проекта"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ව්‍යාපෘතියේ වෙනම පිටපතක්"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samostatná kópia projektu"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ločena kopija projekta"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Një kopje e veçantë e projektit"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Засебна копија пројекта"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En separat kopia av projektet"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нусхаи ҷудои лоиҳа"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สำเนาแยกของโปรเจกต์"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taslamanyň aýratyn nusgasy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projenin ayrı bir kopyası"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окрема копія проєкту"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پروجیکٹ کی الگ کاپی"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loyihaning alohida nusxasi"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một bản sao riêng của dự án"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目的独立副本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案的獨立副本"
+          }
+        }
+      }
+    },
+    "worktrees.about.remove_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ክፍለ ጊዜዎቹ ይቆያሉ፣ ግን በእሱ ውስጥ እንደገና መሥራት አይችሉም።"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى جلساتها، لكن لا يمكن تشغيلها فيها مجددًا."
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiyaları qalır, amma onun içində bir daha işləyə bilməz."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сесиите му остават, но вече не могат да се стартират в него."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এর সেশনগুলো থাকে, কিন্তু এতে আর চালানো যায় না।"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Njegove sesije ostaju, ali se u njemu više ne mogu pokretati."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les seves sessions es queden, però no s’hi podran tornar a executar."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeho relace zůstanou, ale už v něm nepoběží."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dens sessioner bliver, men kan ikke køre i den igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Sitzungen bleiben, können darin aber nicht mehr ausgeführt werden."
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "އޭގެ ސެޝަންތައް ހުންނާނެ، ނަމަވެސް އޭގައި އަލުން ރަން ނުކުރެވޭނެ."
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "དེ་གི་ལཱ་ཡུན་ཚུ་སྡོད་འོང་ འོན་ཀྱང་ དེ་ནང་ལོག་གཡོག་བཀོལ་མི་ཚུགས།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι συνεδρίες του παραμένουν, αλλά δεν μπορούν να εκτελεστούν ξανά σε αυτό."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its sessions stay, but can’t run in it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus sesiones se quedan, pero no podrán ejecutarse en él de nuevo."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selle seansid jäävad alles, kuid neid ei saa seal enam käitada."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جلساتش می‌مانند، ولی دیگر نمی‌توانند در آن اجرا شوند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sen istunnot säilyvät, mutta niitä ei voi enää ajaa siinä."
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seturnar verða verandi, men kunnu ikki koyra har aftur."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses sessions restent, mais ne peuvent plus s’y exécuter."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההפעלות שלו נשארות, אבל לא יוכלו לפעול בו שוב."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके सेशन बने रहते हैं, लेकिन इसमें दोबारा नहीं चल सकते।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Njegove sesije ostaju, ali se u njemu više ne mogu pokretati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenetei megmaradnak, de már nem futtathatók benne."
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Դրա նիստերը մնում են, բայց այլևս չեն կարող աշխատել դրանում։"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesinya tetap ada, tetapi tidak dapat berjalan di sana lagi."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lotur þess haldast en geta ekki keyrt í því aftur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sue sessioni restano, ma non possono più essere eseguite lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションは残りますが、そこでは再び実行できません。"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "მისი სესიები რჩება, მაგრამ მასში ხელახლა ვეღარ იმუშავებს."
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សម័យរបស់វានៅតែមាន ប៉ុន្តែមិនអាចដំណើរការក្នុងវាម្តងទៀតបានទេ។"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션은 남지만 그 안에서 다시 실행할 수 없어요."
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ເຊດຊັນຂອງມັນຍັງຢູ່ ແຕ່ຈະແລ່ນໃນນັ້ນອີກບໍ່ໄດ້."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jo sesijos lieka, bet jame daugiau nebegali veikti."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tā sesijas paliek, bet tajā vairs nevar darboties."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неговите сесии остануваат, но повеќе не можат да работат во него."
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессүүд нь үлдэх боловч түүн дотор дахин ажиллах боломжгүй."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesinya kekal, tetapi tidak boleh dijalankan di dalamnya lagi."
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "၎င်း၏ ဆက်ရှင်များ ကျန်ရစ်သော်လည်း ၎င်းတွင် ထပ်မလုပ်ဆောင်နိုင်တော့ပါ။"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesjonene beholdes, men kan ikke kjøre i den igjen."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यसका सत्रहरू रहन्छन्, तर यसमा फेरि चल्न सक्दैनन्।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De sessies blijven, maar kunnen er niet meer in draaien."
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایہدے سیشن رہندے نیں پر ایہدے وچ فیر نہیں چل سکدے۔"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jego sesje zostają, ale nie mogą już w nim działać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As sessões dele permanecem, mas não podem mais ser executadas nele."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiunile lui rămân, dar nu mai pot rula în el."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его сессии останутся, но запускаться в нём больше не смогут."
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "එහි සැසි පවතී, නමුත් නැවත එහි ක්‍රියාත්මක කළ නොහැක."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeho relácie zostanú, ale už v ňom nebudú môcť bežať."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Njegove seje ostanejo, a se v njem ne morejo več izvajati."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesionet e tij mbeten, por nuk mund të ekzekutohen më në të."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Његове сесије остају, али се у њему више не могу покретати."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dess sessioner finns kvar men kan inte köras i den igen."
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессияҳои он мемонанд, вале дигар дар он иҷро намешаванд."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันของ worktree จะยังอยู่ แต่รันในนั้นอีกไม่ได้"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiýalary galýar, ýöne onuň içinde ýene işläp bilmeýär."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumları kalır ama içinde bir daha çalışamaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його сесії залишаться, але більше не зможуть у ньому працювати."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس کے سیشنز رہتے ہیں لیکن اس میں دوبارہ نہیں چل سکتے۔"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seanslari qoladi, lekin unda qayta ishlay olmaydi."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các phiên của nó vẫn còn nhưng không thể chạy trong đó nữa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的会话会保留，但无法再在其中运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的工作階段會保留，但無法再在其中執行。"
+          }
+        }
+      }
+    },
+    "worktrees.about.remove_title" : {
+      "comment" : "About worktrees sheet: what removing a worktree does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ማስወገድ በአገልጋዩ ላይ ያለውን አቃፊ ይሰርዛል"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإزالة تحذف مجلدها على الخادم"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silinəndə serverdəki qovluğu da silinir"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Премахването изтрива папката му на сървъра"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সরালে সার্ভারে এর ফোল্ডার মুছে যায়"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uklanjanje briše njegov folder na serveru"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En eliminar-lo, se’n suprimeix la carpeta al servidor"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebráním se smaže jeho složka na serveru"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjernelse sletter dens mappe på serveren"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen löscht seinen Ordner auf dem Server"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ނައްތާލުމުން ސަރވަރުގައި ހުރި އޭގެ ފޯލްޑަރު ފުހެލެވޭނެ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "བཏོན་གཏང་པ་ཅིན་ སར་བར་གུ་ཡོད་པའི་སྣོད་འཛིན་འདི་བཏོན་གཏང་འོང་།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η αφαίρεση διαγράφει τον φάκελό του στον διακομιστή"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removing deletes its folder on the server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al eliminarlo se borra su carpeta en el servidor"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eemaldamine kustutab selle kausta serveris"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "با حذف، پوشه‌اش روی سرور پاک می‌شود"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poistaminen poistaa sen kansion palvelimelta"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At taka burtur strikar mappuna á ambætaranum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression efface son dossier sur le serveur"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסרה מוחקת את התיקייה שלו בשרת"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हटाने पर सर्वर से इसका फ़ोल्डर हट जाता है"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uklanjanje briše njegovu mapu na poslužitelju"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az eltávolítás törli a mappáját a kiszolgálón"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Հեռացնելիս դրա պանակը ջնջվում է սերվերում"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghapus worktree menghapus foldernya di server"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Þegar það er fjarlægt er möppu þess eytt á netþjóninum"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La rimozione elimina la sua cartella sul server"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除するとサーバー上のフォルダーが削除されます"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "წაშლისას მისი საქაღალდე სერვერზე იშლება"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការដកចេញលុបថតរបស់វាលើម៉ាស៊ីនមេ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제거하면 서버에서 해당 폴더가 삭제돼요"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ການລຶບອອກຈະລຶບໂຟນເດີຂອງມັນຢູ່ເທິງເຊີບເວີ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pašalinus ištrinamas jo aplankas serveryje"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noņemot tiek izdzēsta tā mape serverī"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отстранувањето ја брише неговата папка на серверот"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хасахад сервер дээрх хавтас нь устна"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengalih keluar akan memadamkan foldernya pada pelayan"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ဖယ်ရှားပါက ဆာဗာပေါ်ရှိ ၎င်း၏ဖိုင်တွဲကို ဖျက်မည်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjerning sletter mappen på serveren"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हटाउँदा सर्भरमा यसको फोल्डर मेटिन्छ"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijderen wist de map op de server"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ہٹان نال سرور تے ایہدا فولڈر مک جاندا اے"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po usunięciu jego folder znika z serwera"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover exclui a pasta dele no servidor"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminarea îi șterge dosarul de pe server"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При удалении стирается его папка на сервере"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඉවත් කිරීමෙන් සේවාදායකයේ එහි ෆෝල්ඩරය මැකේ"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstránením sa zmaže jeho priečinok na serveri"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranitev izbriše njegovo mapo na strežniku"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heqja fshin dosjen e tij në server"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уклањање брише његов фолдер на серверу"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borttagning raderar dess mapp på servern"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ҳангоми хориҷ кардан ҷузвадони он дар сервер нобуд мешавад"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การลบจะลบโฟลเดอร์ของ worktree บนเซิร์ฟเวอร์"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aýrylanda serwerdäki bukjasy pozulýar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldırınca sunucudaki klasörü silinir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Під час видалення стирається його тека на сервері"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ہٹانے سے سرور پر اس کا فولڈر حذف ہو جاتا ہے"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olib tashlanganda serverdagi jildi o‘chiriladi"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa worktree sẽ xóa thư mục của nó trên máy chủ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除会删除它在服务器上的文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除會刪除它在伺服器上的資料夾"
+          }
+        }
+      }
+    },
+    "worktrees.about.title" : {
+      "comment" : "Title of the sheet that explains worktrees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ስለ worktrees"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حول أشجار العمل"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-lər haqqında"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За worktree"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree সম্পর্কে"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktree-ovima"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre els worktrees"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktree"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om worktrees"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über Worktrees"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ވޯކްޓްރީތަކާ ބެހޭ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktrees གི་སྐོར།"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σχετικά με τα worktrees"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About worktrees"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de los worktrees"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree’dest"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درباره‌ی worktreeها"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tietoja worktreeistä"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um worktrees"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos des worktrees"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מידע על worktrees"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree के बारे में"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktreeovima"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A worktree-kről"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ների մասին"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentang worktree"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um worktree"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni sui worktree"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktreeについて"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ების შესახებ"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អំពី worktree"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree 정보"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ກ່ຽວກັບ worktree"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apie worktree"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par worktree"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За worktree-овите"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ийн тухай"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perihal worktree"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree များအကြောင်း"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om worktrees"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्कट्रीबारे"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over worktrees"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree بارے"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktree"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre worktrees"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despre worktree-uri"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О worktree"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktrees ගැන"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktree"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O worktree-ih"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rreth worktree-ve"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О worktree-овима"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om worktrees"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дар бораи worktree-ҳо"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกี่ยวกับ worktree"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree-ler barada"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree'ler hakkında"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Про worktree"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورک ٹریز کے بارے میں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree’lar haqida"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giới thiệu về worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 worktree"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關於 worktree"
+          }
+        }
+      }
+    },
     "worktrees.actions.new_session" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -736196,7 +738498,8 @@
             "value" : "無法移除"
           }
         }
-      }
+      },
+      "comment" : "Accessibility label of the lock mark on a project's main checkout row."
     },
     "worktrees.changed" : {
       "extractionState" : "manual",
@@ -738680,389 +740983,6 @@
         }
       }
     },
-    "worktrees.footer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "am" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree ማስወገድ አቃፊውን በአገልጋዩ ላይ ይሰርዛል። ክፍለ ጊዜዎቹ ይቆያሉ፣ ግን በውስጡ እንደገና መሥራት አይችሉም።"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تؤدي إزالة شجرة العمل إلى حذف مجلدها على الخادم. تبقى جلساتها، لكن لا يمكن تشغيلها فيها مجددًا."
-          }
-        },
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree-ni silmək serverdəki qovluğunu silir. Sessiyalar qalır, amma bir daha orada işləyə bilməz."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Премахването на worktree изтрива папката му на сървъра. Сесиите му остават, но не могат да се стартират отново в него."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree সরালে সার্ভার থেকে এর ফোল্ডার মুছে যায়। এর সেশনগুলো থেকে যায়, কিন্তু আর এতে চালানো যায় না।"
-          }
-        },
-        "bs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uklanjanjem worktree-a briše se njegov folder na serveru. Sesije ostaju, ali se u njemu više ne mogu pokretati."
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si elimines un worktree, se suprimeix la seva carpeta al servidor. Les sessions es conserven, però no s'hi podran tornar a executar."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odebráním worktree se smaže jeho složka na serveru. Relace zůstanou, ale už v něm nepoběží."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når du fjerner en worktree, slettes mappen på serveren. Sessionerne bevares, men kan ikke køre i den igen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Entfernen eines Worktrees wird sein Ordner auf dem Server gelöscht. Die zugehörigen Sitzungen bleiben erhalten, können aber nicht mehr darin ausgeführt werden."
-          }
-        },
-        "dv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ވޯކްޓްރީއެއް ނައްތާލުމުން ސަރވަރުގައި އޭގެ ފޯލްޑަރު ފުހެލެވޭނެ. އޭގެ ސެޝަންތައް ހުންނާނެ، ނަމަވެސް އެތަނުގައި އަލުން ރަން ނުކުރެވޭނެ."
-          }
-        },
-        "dz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree བཏོན་པ་ཅིན་ སར་བར་གུ་ཡོད་པའི་སྣོད་འཛིན་བཏོན་གཏང་ནི་ཨིན། ལཱ་ཡུན་ཚུ་སྡོད་འོང་ འོན་ཀྱང་ འདི་ནང་ལོག་གཡོག་བཀོལ་མི་ཚུགས།"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Η αφαίρεση ενός worktree διαγράφει τον φάκελό του στον διακομιστή. Οι συνεδρίες του παραμένουν, αλλά δεν μπορούν να εκτελεστούν ξανά σε αυτό."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removing a worktree deletes its folder on the server. Its sessions stay, but can’t run in it again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al eliminar un worktree se borra su carpeta en el servidor. Sus sesiones se conservan, pero no podrán ejecutarse de nuevo en él."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree’i eemaldamine kustutab selle kausta serveris. Selle seansid jäävad alles, kuid neid ei saa seal enam käitada."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حذف یک worktree پوشه‌ی آن را روی سرور حذف می‌کند. جلسات آن می‌مانند، ولی دیگر نمی‌توانند در آن اجرا شوند."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktreen poistaminen poistaa sen kansion palvelimelta. Sen istunnot säilyvät, mutta niitä ei voi ajaa siinä enää."
-          }
-        },
-        "fo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tá ið eitt worktree verður strikað, verður mappan á ambætaranum strikað. Setur tess verða verandi, men kunnu ikki koyra í tí aftur."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer un worktree efface son dossier sur le serveur. Ses sessions restent, mais ne peuvent plus s’y exécuter."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הסרת worktree מוחקת את התיקייה שלו בשרת. ההפעלות שלו נשארות, אבל לא יוכלו לפעול בו שוב."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree हटाने पर सर्वर पर उसका फ़ोल्डर हट जाता है। उसके सेशन बने रहते हैं, लेकिन उसमें दोबारा नहीं चल सकते।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uklanjanjem worktreea briše se njegova mapa na poslužitelju. Njegove sesije ostaju, ali se u njemu više ne mogu pokretati."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A worktree eltávolítása törli a mappáját a kiszolgálón. A munkamenetei megmaradnak, de már nem futtathatók benne."
-          }
-        },
-        "hy" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree-ի հեռացումը ջնջում է դրա պանակը սերվերում։ Նիստերը մնում են, բայց այլևս չեն կարող աշխատել դրանում։"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menghapus worktree akan menghapus foldernya di server. Sesinya tetap ada, tetapi tidak dapat berjalan di dalamnya lagi."
-          }
-        },
-        "is" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Þegar worktree er fjarlægt er mappan þess eydd á netþjóninum. Lotur þess haldast en geta ekki keyrt í því aftur."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovere un worktree elimina la sua cartella sul server. Le sue sessioni restano, ma non possono più essere eseguite al suo interno."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktreeを削除すると、サーバー上のそのフォルダも削除されます。セッションは残りますが、そこでは再び実行できません。"
-          }
-        },
-        "ka" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree-ის წაშლა სერვერზე მის საქაღალდეს წაშლის. მისი სესიები დარჩება, მაგრამ მასში ხელახლა ვეღარ იმუშავებს."
-          }
-        },
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ការដក worktree ចេញនឹងលុបថតរបស់វាលើម៉ាស៊ីនមេ។ សម័យរបស់វានៅតែមាន ប៉ុន្តែមិនអាចដំណើរការក្នុងវាម្តងទៀតបានទេ។"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree를 제거하면 서버의 해당 폴더가 삭제돼요. 세션은 남지만 다시 실행할 수 없어요."
-          }
-        },
-        "lo" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ການລຶບ worktree ຈະລຶບໂຟນເດີຂອງມັນຢູ່ເທິງເຊີບເວີ. ເຊດຊັນຂອງມັນຍັງຢູ່ ແຕ່ຈະແລ່ນໃນນັ້ນອີກບໍ່ໄດ້."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pašalinus worktree, jo aplankas serveryje ištrinamas. Jo sesijos lieka, bet jame daugiau nebegali veikti."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree noņemšana izdzēš tā mapi serverī. Tā sesijas paliek, bet vairs nevar tajā darboties."
-          }
-        },
-        "mk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отстранувањето на worktree ја брише неговата папка на серверот. Сесиите остануваат, но повеќе не можат да работат во него."
-          }
-        },
-        "mn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree-г хасвал серверийн хавтас нь устна. Сессүүд нь үлдэх боловч түүнд дахин ажиллах боломжгүй."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mengalih keluar worktree memadamkan foldernya pada pelayan. Sesinya kekal, tetapi tidak boleh dijalankan di dalamnya lagi."
-          }
-        },
-        "my" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree ကို ဖယ်ရှားခြင်းသည် ဆာဗာပေါ်ရှိ ၎င်း၏ ဖိုလ်ဒါကို ဖျက်သည်။ ၎င်း၏ ဆက်ရှင်များ ကျန်ရစ်သော်လည်း ၎င်းထဲတွင် ထပ်မလုပ်ဆောင်နိုင်တော့ပါ။"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når du fjerner en worktree, slettes mappen på serveren. Sesjonene beholdes, men kan ikke kjøre i den igjen."
-          }
-        },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वर्कट्री हटाउँदा सर्भरमा यसको फोल्डर मेटिन्छ। यसका सत्रहरू रहन्छन्, तर त्यसमा फेरि चल्न सक्दैनन्।"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als je een worktree verwijdert, wordt de bijbehorende map op de server verwijderd. De sessies blijven bestaan, maar kunnen er niet meer in draaien."
-          }
-        },
-        "pa-Arab" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree ہٹان نال سرور تے اوہدا فولڈر مک جاندا اے۔ اوہدے سیشن رہندے نیں، پر اوہدے وچ فیر نہیں چل سکدے۔"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usunięcie worktree usuwa jego folder na serwerze. Jego sesje zostają, ale nie mogą w nim znów działać."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remover um worktree exclui a pasta dele no servidor. As sessões permanecem, mas não podem mais ser executadas nele."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminarea unui worktree șterge folderul acestuia de pe server. Sesiunile lui rămân, dar nu mai pot rula în el."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "При удалении worktree его папка на сервере удаляется. Его сессии остаются, но снова запускаться в нём не смогут."
-          }
-        },
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "worktree එකක් ඉවත් කිරීමෙන් සේවාදායකයේ එහි ෆෝල්ඩරය මැකේ. එහි සැසි රැඳී පවතී, නමුත් නැවත එහි ධාවනය කළ නොහැක."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odstránením worktree sa na serveri odstráni aj jeho priečinok. Relácie zostanú, ale už v ňom nebudú môcť bežať."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z odstranitvijo worktree-a se izbriše njegova mapa na strežniku. Seje ostanejo, a se v njem ne morejo več izvajati."
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heqja e një worktree fshin dosjen e saj në server. Sesionet e saj mbeten, por nuk mund të ekzekutohen më aty."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уклањањем worktree-а брише се његова фасцикла на серверу. Сесије остају, али се у њему више не могу покретати."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Att ta bort en worktree raderar dess mapp på servern. Dess sessioner finns kvar men kan inte köras i den igen."
-          }
-        },
-        "tg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хориҷ кардани worktree ҷузвадони онро дар сервер нобуд мекунад. Сессияҳои он мемонанд, вале дигар дар он иҷро намешаванд."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "การลบ worktree จะลบโฟลเดอร์ของ worktree นั้นบนเซิร์ฟเวอร์ เซสชันที่เกี่ยวข้องจะยังอยู่ แต่จะรันใน worktree นั้นอีกไม่ได้"
-          }
-        },
-        "tk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree aýyrmak onuň serwerdäki bukjasyny pozýar. Sessiýalary galýar, ýöne ol ýerde ýene işläp bilmeýär."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir worktree'yi kaldırmak sunucudaki klasörünü siler. Oturumları kalır ama içinde bir daha çalışamaz."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видалення worktree видаляє його теку на сервері. Його сесії залишаться, але більше не зможуть у ньому працювати."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ورک ٹری ہٹانے سے سرور پر اس کا فولڈر حذف ہو جاتا ہے۔ اس کے سیشنز باقی رہتے ہیں، لیکن دوبارہ اس میں نہیں چل سکتے۔"
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktree’ni olib tashlash serverdagi papkasini o‘chiradi. Seanslari qoladi, lekin unda qayta ishlay olmaydi."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa một worktree sẽ xóa thư mục của nó trên máy chủ. Các phiên của nó vẫn còn nhưng không thể chạy trong đó nữa."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除 worktree 会删除其在服务器上的文件夹。其会话会保留，但无法再在其中运行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除 worktree 會刪除伺服器上的對應資料夾。其工作階段仍會保留，但無法再在其中執行。"
-          }
-        }
-      }
-    },
     "worktrees.main_checkout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -740595,385 +742515,386 @@
         }
       }
     },
-    "worktrees.none_in_project" : {
+    "worktrees.no_changes" : {
+      "comment" : "Subtitle of a worktree row that has no uncommitted changes.",
       "extractionState" : "manual",
       "localizations" : {
         "am" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ምንም worktree የለም። አዲስ ክፍለ ጊዜ → ፕሮጀክት ወይም worktree ምረጥ አንድ ይፈጥራል።"
+            "value" : "ለውጥ የለም"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا توجد أشجار عمل. لإنشاء واحدة: جلسة جديدة ← اختر مشروعًا أو شجرة عمل."
+            "value" : "لا تغييرات"
           }
         },
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree yoxdur. Yeni sessiya → Layihə və ya worktree seçin əmri onu yaradır."
+            "value" : "Dəyişiklik yoxdur"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Няма worktree. „Нова сесия → Избор на проект или worktree“ създава такъв."
+            "value" : "Няма промени"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কোনো worktree নেই। নতুন সেশন → “প্রকল্প বা worktree বেছে নিন” থেকে একটি তৈরি করা যায়।"
+            "value" : "কোনো পরিবর্তন নেই"
           }
         },
         "bs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nema worktree-ova. Nova sesija → Odaberi projekat ili worktree kreira jedan."
+            "value" : "Nema promjena"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cap worktree. Nova sessió → Tria un projecte o worktree en crea un."
+            "value" : "Cap canvi"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zatím žádný worktree. Vytvoříte ho přes Nová relace → Vybrat projekt nebo worktree."
+            "value" : "Beze změn"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen worktrees. Ny session → Vælg projekt eller worktree opretter en."
+            "value" : "Ingen ændringer"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Worktrees. Mit „Neue Sitzung“ → „Projekt oder Worktree auswählen“ legst du einen an."
+            "value" : "Keine Änderungen"
           }
         },
         "dv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ވޯކްޓްރީއެއް ނެތް. އެއް ހަދަން: އައު ސެޝަން ← ޕްރޮޖެކްޓެއް ނުވަތަ ވޯކްޓްރީއެއް ހޮވާ."
+            "value" : "ބަދަލެއް ނެތް"
           }
         },
         "dz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktree མིན་འདུག ལཱ་ཡུན་གསརཔ། → ལས་གཞི་ཡང་ན་ worktree འདེམས་པའི་ཐོག་ལས་ གསར་བསྐྲུན་འབད།"
+            "value" : "བསྒྱུར་བཅོས་མེདཔ།"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν υπάρχουν worktrees. Επιλέξτε Νέα συνεδρία → Επιλογή έργου ή worktree για να δημιουργήσετε ένα."
+            "value" : "Καμία αλλαγή"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No worktrees. New session → Choose project or worktree creates one."
+            "value" : "No changes"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay worktrees. Nueva sesión → Elegir proyecto o worktree permite crear uno."
+            "value" : "Sin cambios"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree’sid pole. Uus seanss → Vali projekt või worktree loob selle."
+            "value" : "Muudatusi pole"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktreeای نیست. جلسه جدید ← انتخاب پروژه یا worktree یکی می‌سازد."
+            "value" : "بدون تغییر"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ei worktreejä. Uusi istunto → Valitse projekti tai worktree luo sellaisen."
+            "value" : "Ei muutoksia"
           }
         },
         "fo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einki worktree. Nýggj setan → Vel verkætlan ella worktree ger eitt."
+            "value" : "Eingar broytingar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun worktree. Nouvelle session → Choisir un projet ou un worktree en crée un."
+            "value" : "Aucune modification"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אין worktrees. הפעלה חדשה ← בחר פרויקט או worktree יוצר אחד."
+            "value" : "אין שינויים"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कोई worktree नहीं है। नया सेशन → \"प्रोजेक्ट या worktree चुनें\" से एक बनाया जा सकता है।"
+            "value" : "कोई बदलाव नहीं"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nema worktreeova. Stvori ga preko Nova sesija → Odaberi projekt ili worktree."
+            "value" : "Nema promjena"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincs worktree. Hozz létre egyet: Új munkamenet → Projekt vagy worktree kiválasztása."
+            "value" : "Nincs változás"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree-եր չկան։ «Նոր նիստ → Ընտրել նախագիծ կամ worktree»-ը ստեղծում է մեկը։"
+            "value" : "Փոփոխություններ չկան"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak ada worktree. Sesi baru → Pilih proyek atau worktree akan membuatnya."
+            "value" : "Tidak ada perubahan"
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engin worktree. „Ný lota“ → „Velja verkefni eða worktree“ býr til eitt."
+            "value" : "Engar breytingar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun worktree. Nuova sessione → Scegli progetto o worktree ne crea uno."
+            "value" : "Nessuna modifica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktreeはありません。「新しいセッション」→「プロジェクトまたはworktreeを選択」で作成できます。"
+            "value" : "変更なし"
           }
         },
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree-ები არ არის. ახალი სესია → „აირჩიეთ პროექტი ან worktree“ ქმნის ერთს."
+            "value" : "ცვლილებები არ არის"
           }
         },
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "គ្មាន worktree ទេ។ សម័យថ្មី → ជ្រើសរើសគម្រោង ឬ worktree នឹងបង្កើតមួយ។"
+            "value" : "គ្មានការផ្លាស់ប្តូរ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktree가 없어요. 새 세션 → 프로젝트 또는 worktree 선택에서 만들 수 있어요."
+            "value" : "변경 없음"
           }
         },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ບໍ່ມີ worktree. ເຊດຊັນໃໝ່ → ເລືອກໂຄງການ ຫຼື worktree ຈະສ້າງໃຫ້."
+            "value" : "ບໍ່ມີການປ່ຽນແປງ"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree nėra. Nauja sesija → Pasirinkti projektą arba worktree sukuria naują."
+            "value" : "Pakeitimų nėra"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nav worktree. Jauna sesija → „Izvēlēties projektu vai worktree“ izveido vienu."
+            "value" : "Nav izmaiņu"
           }
         },
         "mk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нема worktree-ови. „Нова сесија → Избери проект или worktree“ создава еден."
+            "value" : "Нема промени"
           }
         },
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree алга. Шинэ сесс → Төсөл эсвэл worktree сонгох нь шинээр үүсгэнэ."
+            "value" : "Өөрчлөлт алга"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiada worktree. Sesi baharu → Pilih projek atau worktree akan mencipta satu."
+            "value" : "Tiada perubahan"
           }
         },
         "my" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktree မရှိပါ။ ဆက်ရှင်အသစ် → ပရောဂျက် သို့မဟုတ် worktree ရွေးပါ ဖြင့် တစ်ခု ဖန်တီးနိုင်သည်။"
+            "value" : "အပြောင်းအလဲ မရှိပါ"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen worktrees. Ny sesjon → Velg prosjekt eller worktree oppretter en."
+            "value" : "Ingen endringer"
           }
         },
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कुनै वर्कट्री छैन। नयाँ सत्र → परियोजना वा वर्कट्री छान्नुहोस् बाट एउटा बनाउन सकिन्छ।"
+            "value" : "कुनै परिवर्तन छैन"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen worktrees. Kies bij Nieuwe sessie → Kies project of worktree om er een te maken."
+            "value" : "Geen wijzigingen"
           }
         },
         "pa-Arab" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "کوئی worktree نہیں۔ نواں سیشن ← پروجیکٹ یا worktree چُنو نال اک بن جاندا اے۔"
+            "value" : "کوئی تبدیلی نہیں"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak worktree. Nowa sesja → Wybierz projekt lub worktree tworzy nowe."
+            "value" : "Brak zmian"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum worktree. Nova sessão → Escolher projeto ou worktree cria um."
+            "value" : "Sem alterações"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niciun worktree. Din Sesiune nouă → Alege proiectul sau worktree-ul poți crea unul."
+            "value" : "Nicio modificare"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет worktree. «Новая сессия» → «Выбрать проект или worktree» создаёт новый."
+            "value" : "Нет изменений"
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "worktree නැත. නව සැසිය → ව්‍යාපෘතිය හෝ worktree තෝරන්න මගින් එකක් සාදයි."
+            "value" : "වෙනස්කම් නැත"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Žiadne worktrees. Nová relácia → Vybrať projekt alebo worktree ho vytvorí."
+            "value" : "Bez zmien"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ni worktreejev. Ustvarite ga z možnostjo Nova seja → Izberi projekt ali worktree."
+            "value" : "Ni sprememb"
           }
         },
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Asnjë worktree. Sesion i ri → Zgjidh projektin ose worktree krijon një."
+            "value" : "Pa ndryshime"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нема worktree-ова. Нова сесија → Изабери пројекат или worktree прави један."
+            "value" : "Нема измена"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inga worktrees. Ny session → Välj projekt eller worktree skapar en."
+            "value" : "Inga ändringar"
           }
         },
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree нест. «Сессияи нав → Интихоби лоиҳа ё worktree» яктоашро месозад."
+            "value" : "Тағйирот нест"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่มี worktree เซสชันใหม่ → เลือกโปรเจกต์หรือ worktree เพื่อสร้าง"
+            "value" : "ไม่มีการเปลี่ยนแปลง"
           }
         },
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree ýok. Täze sessiýa → Taslama ýa-da worktree saýla arkaly ýasap bolýar."
+            "value" : "Üýtgeşme ýok"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree yok. Yeni oturum → “Proje veya worktree seç” ile bir tane oluşturulur."
+            "value" : "Değişiklik yok"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Немає worktree. «Нова сесія» → «Вибрати проєкт або worktree» створює його."
+            "value" : "Немає змін"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "کوئی ورک ٹری نہیں۔ ”نیا سیشن ← پروجیکٹ یا ورک ٹری منتخب کریں“ سے نیا بنائیں۔"
+            "value" : "کوئی تبدیلی نہیں"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worktree yo‘q. Yangi seans → Loyiha yoki worktree tanlash orqali yaratiladi."
+            "value" : "O‘zgarish yo‘q"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa có worktree nào. Phiên mới → Chọn dự án hoặc worktree sẽ tạo một cái."
+            "value" : "Không có thay đổi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有 worktree。选择“新建会话 → 选择项目或 worktree”即可创建。"
+            "value" : "无更改"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有 worktree。「新增工作階段 → 選擇專案或 worktree」可建立一個。"
+            "value" : "沒有變更"
           }
         }
       }

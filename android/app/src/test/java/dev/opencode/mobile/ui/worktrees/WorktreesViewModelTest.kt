@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.worktrees
 
 import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.home.HomeProject
 import dev.opencode.mobile.domain.home.HomeWorktree
 import dev.opencode.mobile.domain.home.HomeWorktreeRequest
@@ -11,15 +12,22 @@ import dev.opencode.mobile.domain.session.FileDiffStatus
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.VcsFileStatus
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.domain.worktree.CreateWorktreeRequest
+import dev.opencode.mobile.domain.worktree.CreatedWorktree
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
+import dev.opencode.mobile.domain.worktree.WorktreeCreateError
 import dev.opencode.mobile.domain.worktree.WorktreeLoad
 import dev.opencode.mobile.domain.worktree.WorktreeRemoveError
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
 import dev.opencode.mobile.ui.text.EnglishStrings
+import dev.opencode.mobile.ui.text.english
+import dev.opencode.mobile.ui.worktree.WorktreeCreateOrigin
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -182,7 +190,7 @@ class WorktreesViewModelTest {
         runTest(dispatcher) {
             val feed = feed()
             val status = FakeStatusRepository(mapOf("/wt/search" to 1, "/wt/typo" to 0))
-            WorktreesViewModel(feed, FakeRemoveRepository(), status)
+            WorktreesViewModel(feed, FakeRemoveRepository(), status) { ServerProtocol.V1 }
             advanceUntilIdle()
             assertEquals(2, status.calls)
 
@@ -348,11 +356,147 @@ class WorktreesViewModelTest {
             assertNull(model.state.value.actions)
         }
 
+    @Test
+    fun aProjectWithoutWorktreesIsAGroupOfItsProjectAndTheNewWorktreeRow() =
+        runTest(dispatcher) {
+            val model = model(feed())
+            advanceUntilIdle()
+
+            val web = model.state.value.groups[1]
+            assertEquals("Web", web.displayName)
+            assertTrue(web.worktrees.isEmpty())
+            assertTrue(web.newWorktree.enabled)
+            // An enabled row is the bare "New worktree…"; only a disabled one explains itself.
+            assertNull(web.newWorktree.subtitle)
+            assertTrue(model.state.value.groups.all { it.newWorktree.enabled })
+        }
+
+    @Test
+    fun newWorktreeCreatesInPlaceAndAsksHomeToListTheProjectAgain() =
+        runTest(dispatcher) {
+            val feed = feed()
+            val repository = FakeRemoveRepository()
+            val model = model(feed, repository)
+            advanceUntilIdle()
+
+            model.openCreate("acme")
+            advanceUntilIdle()
+            val form = model.state.value.createForm!!
+            assertEquals(WorktreeCreateOrigin.Worktrees("acme"), form.origin)
+            assertEquals("/repo", form.sourceDirectory)
+            assertEquals("main", form.sourceBranch)
+            assertEquals("Create", form.submitLabel.english())
+            model.updateCreateName("tax-fix")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            assertEquals(listOf(CreateWorktreeRequest("acme", "/repo", "tax-fix", baseRef = null)), repository.createRequests)
+            assertNull(model.state.value.createForm)
+            // It stays on the screen: Home lists the project again, which adds the row here.
+            assertEquals(HomeWorktreeRequest.Created("/repo"), feed.requests.first())
+            assertTrue(model.events.isEmptyNow())
+        }
+
+    @Test
+    fun aV2ServerPicksTheBaseInTheForm() =
+        runTest(dispatcher) {
+            val repository = FakeRemoveRepository(branches = listOf("main", "dev"))
+            val model = model(feed(), repository, protocol = ServerProtocol.V2)
+            advanceUntilIdle()
+
+            model.openCreate("acme")
+            advanceUntilIdle()
+            assertTrue(model.state.value.createForm!!.baseSelectable)
+            model.showCreateBasePicker()
+            advanceUntilIdle()
+            assertTrue(model.state.value.createForm!!.basePickerVisible)
+            model.selectCreateBase("dev")
+            model.updateCreateName("tax-fix")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            assertEquals(listOf(CreateWorktreeRequest("acme", "/repo", "tax-fix", baseRef = "dev")), repository.createRequests)
+        }
+
+    @Test
+    fun aFailedCreateKeepsTheFormAndListsNothing() =
+        runTest(dispatcher) {
+            val feed = feed()
+            val repository = FakeRemoveRepository(createError = WorktreeCreateError("fatal: already exists"))
+            val model = model(feed, repository)
+            advanceUntilIdle()
+
+            model.openCreate("web")
+            model.updateCreateName("tax-fix")
+            model.submitCreate()
+            advanceUntilIdle()
+
+            val form = model.state.value.createForm!!
+            assertEquals("Couldn't create the worktree: fatal: already exists", form.errorMessage?.english())
+            assertEquals("tax-fix", form.name)
+            model.dismissCreate()
+            advanceUntilIdle()
+            assertNull(model.state.value.createForm)
+        }
+
+    @Test
+    fun aServerThatCannotCreateDisablesEveryNewWorktreeRow() =
+        runTest(dispatcher) {
+            val repository = FakeRemoveRepository()
+            val model = model(feed(), repository)
+            advanceUntilIdle()
+
+            repository.canCreate.value = false
+            advanceUntilIdle()
+
+            val row = model.state.value.groups.first().newWorktree
+            assertFalse(row.enabled)
+            assertEquals("This server can't create worktrees", row.subtitle?.english())
+            model.openCreate("acme")
+            advanceUntilIdle()
+            assertNull(model.state.value.createForm)
+        }
+
+    @Test
+    fun aboutOpensAndCloses() =
+        runTest(dispatcher) {
+            val model = model(feed())
+            advanceUntilIdle()
+
+            assertFalse(model.state.value.aboutVisible)
+            model.openAbout()
+            assertTrue(model.state.value.aboutVisible)
+            model.dismissAbout()
+            assertFalse(model.state.value.aboutVisible)
+        }
+
+    @Test
+    fun theActionsSheetCarriesTheWorktreePath() =
+        runTest(dispatcher) {
+            val model = model(feed())
+            advanceUntilIdle()
+
+            model.openActions("/wt/search")
+
+            assertEquals("/wt/search", model.state.value.actions?.directory)
+            assertEquals("search", model.state.value.actions?.name)
+        }
+
     private fun TestScope.model(
         feed: HomeWorktreesFeed,
         repository: WorktreeRepository = FakeRemoveRepository(),
         changes: Map<String, Int> = emptyMap(),
-    ) = WorktreesViewModel(feed, repository, FakeStatusRepository(changes))
+        protocol: ServerProtocol = ServerProtocol.V1,
+    ) = WorktreesViewModel(feed, repository, FakeStatusRepository(changes)) { protocol }
+
+    /** Nothing is waiting in the one-shot events. */
+    private fun kotlinx.coroutines.flow.Flow<WorktreesEvent>.isEmptyNow(): Boolean {
+        var seen = false
+        val job = kotlinx.coroutines.CoroutineScope(dispatcher).launch { collect { seen = true } }
+        dispatcher.scheduler.runCurrent()
+        job.cancel()
+        return !seen
+    }
 
     private fun feed(sessions: List<HomeWorktreeSession> = emptyList()) =
         HomeWorktreesFeed().apply {
@@ -406,8 +550,20 @@ class WorktreesViewModelTest {
     private class FakeRemoveRepository(
         private val errors: MutableList<WorktreeRemoveError> = mutableListOf(),
         private val gate: CompletableDeferred<Unit>? = null,
+        private val createError: WorktreeCreateError? = null,
+        private val branches: List<String> = emptyList(),
     ) : WorktreeRepository {
         val requests = mutableListOf<RemoveWorktreeRequest>()
+        val createRequests = mutableListOf<CreateWorktreeRequest>()
+        override val canCreate = MutableStateFlow(true)
+
+        override suspend fun create(request: CreateWorktreeRequest): CreatedWorktree {
+            createRequests += request
+            createError?.let { throw it }
+            return CreatedWorktree("/wt/${request.name}", request.name, branch = null)
+        }
+
+        override suspend fun baseBranches(directory: String): List<String> = branches
 
         override suspend fun remove(request: RemoveWorktreeRequest) {
             requests += request

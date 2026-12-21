@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Эҷод кардан ва оғоз кардан</string>
     <string name="worktree_submit_move">Эҷод кардан ва гузаштан</string>
+    <string name="worktree_submit_create">Эҷод кардан</string>
     <string name="worktree_submitting">Эҷод мешавад…</string>
     <string name="worktree_create_failed">Worktree эҷод нашуд: %1$s</string>
     <string name="worktree_unknown_error">Хатои номаълум</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d тағйир ёфт</item>
         <item quantity="other">%1$d тағйир ёфт</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree нест. «Сессияи нав → Интихоби лоиҳа ё worktree» яктоашро месозад.</string>
-    <string name="worktrees_footer">Хориҷ кардани worktree ҷузвадони онро дар сервер нобуд мекунад. Сессияҳои он мемонанд, вале дигар дар он иҷро намешаванд.</string>
+    <string name="worktrees_no_changes">Тағйирот нест</string>
+    <string name="worktrees_about_title">Дар бораи worktree-ҳо</string>
+    <string name="worktrees_about_copy_title">Нусхаи ҷудои лоиҳа</string>
+    <string name="worktrees_about_copy_body">Сессия дар worktree ба checkout-и асосии шумо даст намерасонад.</string>
+    <string name="worktrees_about_remove_title">Ҳангоми хориҷ кардан ҷузвадони он дар сервер нобуд мешавад</string>
+    <string name="worktrees_about_remove_body">Сессияҳои он мемонанд, вале дигар дар он иҷро намешаванд.</string>
     <string name="worktrees_more">Амалҳои бештар барои %1$s</string>
     <string name="worktrees_removing">Тоза карда истодааст…</string>
     <string name="worktrees_actions_show_on_home">Намоиши сессияҳо дар саҳифаи асосӣ</string>

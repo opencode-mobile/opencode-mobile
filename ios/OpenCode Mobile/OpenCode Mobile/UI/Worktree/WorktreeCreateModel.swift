@@ -6,6 +6,8 @@ import Observation
 enum WorktreeCreateOrigin: Equatable, Sendable {
     /// Session Chat Move sheet: move the session into the new checkout.
     case move(sessionID: String)
+    /// The Worktrees screen's row of a project: create in place; the screen lists it.
+    case worktrees(projectKey: String)
 }
 
 enum WorktreeCreateBaseOptionsState: Equatable, Sendable {
@@ -93,6 +95,7 @@ struct WorktreeCreateFormState: Equatable, Sendable {
         if submitting { return OpenCodeText(WorktreeCreateCopy.submitting) }
         switch origin {
         case .move: return OpenCodeText(WorktreeCreateCopy.submitMove)
+        case .worktrees: return OpenCodeText(WorktreeCreateCopy.submitCreate)
         }
     }
 
@@ -123,8 +126,8 @@ struct WorktreeCreateFormState: Equatable, Sendable {
     }
 }
 
-/// Screen Model of the New worktree form of Session Chat's Move sheet. The owner decides what a
-/// created worktree leads to.
+/// Screen Model of the New worktree form of Session Chat's Move sheet and the Worktrees screen.
+/// The owner decides what a created worktree leads to.
 @MainActor
 @Observable
 final class WorktreeCreateModel {

@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Krijo dhe nise</string>
     <string name="worktree_submit_move">Krijo dhe kalo</string>
+    <string name="worktree_submit_create">Krijo</string>
     <string name="worktree_submitting">Po krijohet…</string>
     <string name="worktree_create_failed">Worktree-i nuk u krijua: %1$s</string>
     <string name="worktree_unknown_error">Gabim i panjohur</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d i ndryshuar</item>
         <item quantity="other">%1$d të ndryshuar</item>
     </plurals>
-    <string name="worktrees_none_in_project">Asnjë worktree. Sesion i ri → Zgjidh projektin ose worktree krijon një.</string>
-    <string name="worktrees_footer">Heqja e një worktree fshin dosjen e saj në server. Sesionet e saj mbeten, por nuk mund të ekzekutohen më aty.</string>
+    <string name="worktrees_no_changes">Pa ndryshime</string>
+    <string name="worktrees_about_title">Rreth worktree-ve</string>
+    <string name="worktrees_about_copy_title">Një kopje e veçantë e projektit</string>
+    <string name="worktrees_about_copy_body">Një sesion në një worktree nuk e prek checkout-in tënd kryesor.</string>
+    <string name="worktrees_about_remove_title">Heqja fshin dosjen e tij në server</string>
+    <string name="worktrees_about_remove_body">Sesionet e tij mbeten, por nuk mund të ekzekutohen më në të.</string>
     <string name="worktrees_more">Më shumë veprime për %1$s</string>
     <string name="worktrees_removing">Po hiqet…</string>
     <string name="worktrees_actions_show_on_home">Shfaq sesionet në ballinë</string>

@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Izveidot un sākt</string>
     <string name="worktree_submit_move">Izveidot un pāriet</string>
+    <string name="worktree_submit_create">Izveidot</string>
     <string name="worktree_submitting">Izveido…</string>
     <string name="worktree_create_failed">Neizdevās izveidot worktree: %1$s</string>
     <string name="worktree_unknown_error">Nezināma kļūda</string>
@@ -2004,8 +2005,12 @@
         <item quantity="one">%1$d mainīts</item>
         <item quantity="other">%1$d mainīti</item>
     </plurals>
-    <string name="worktrees_none_in_project">Nav worktree. Jauna sesija → „Izvēlēties projektu vai worktree“ izveido vienu.</string>
-    <string name="worktrees_footer">Worktree noņemšana izdzēš tā mapi serverī. Tā sesijas paliek, bet vairs nevar tajā darboties.</string>
+    <string name="worktrees_no_changes">Nav izmaiņu</string>
+    <string name="worktrees_about_title">Par worktree</string>
+    <string name="worktrees_about_copy_title">Atsevišķa projekta kopija</string>
+    <string name="worktrees_about_copy_body">Sesija worktree neaiztiek tavu galveno darba kopiju.</string>
+    <string name="worktrees_about_remove_title">Noņemot tiek izdzēsta tā mape serverī</string>
+    <string name="worktrees_about_remove_body">Tā sesijas paliek, bet tajā vairs nevar darboties.</string>
     <string name="worktrees_more">Citas darbības: %1$s</string>
     <string name="worktrees_removing">Tiek noņemts…</string>
     <string name="worktrees_actions_show_on_home">Rādīt sesijas sākuma ekrānā</string>

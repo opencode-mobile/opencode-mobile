@@ -415,6 +415,7 @@
     </plurals>
     <string name="worktree_submit_run_in">إنشاء وبدء</string>
     <string name="worktree_submit_move">إنشاء وانتقال</string>
+    <string name="worktree_submit_create">إنشاء</string>
     <string name="worktree_submitting">جارٍ الإنشاء…</string>
     <string name="worktree_create_failed">تعذر إنشاء شجرة العمل: %1$s</string>
     <string name="worktree_unknown_error">خطأ غير معروف</string>
@@ -2319,8 +2320,12 @@
         <item quantity="many">%1$d تغييرًا</item>
         <item quantity="other">%1$d تغيير</item>
     </plurals>
-    <string name="worktrees_none_in_project">لا توجد أشجار عمل. لإنشاء واحدة: جلسة جديدة ← اختر مشروعًا أو شجرة عمل.</string>
-    <string name="worktrees_footer">تؤدي إزالة شجرة العمل إلى حذف مجلدها على الخادم. تبقى جلساتها، لكن لا يمكن تشغيلها فيها مجددًا.</string>
+    <string name="worktrees_no_changes">لا تغييرات</string>
+    <string name="worktrees_about_title">حول أشجار العمل</string>
+    <string name="worktrees_about_copy_title">نسخة منفصلة من المشروع</string>
+    <string name="worktrees_about_copy_body">الجلسة في شجرة عمل لا تمسّ نسختك الرئيسية.</string>
+    <string name="worktrees_about_remove_title">الإزالة تحذف مجلدها على الخادم</string>
+    <string name="worktrees_about_remove_body">تبقى جلساتها، لكن لا يمكن تشغيلها فيها مجددًا.</string>
     <string name="worktrees_more">مزيد من الإجراءات لـ %1$s</string>
     <string name="worktrees_removing">جارٍ الإزالة…</string>
     <string name="worktrees_actions_show_on_home">إظهار الجلسات في الرئيسية</string>

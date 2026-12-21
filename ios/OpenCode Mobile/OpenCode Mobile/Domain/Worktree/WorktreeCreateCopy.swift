@@ -46,6 +46,7 @@ nonisolated enum WorktreeCreateCopy {
         LocalizedStringResource("worktree.name_chars", defaultValue: "Use letters, numbers, dots, dashes or underscores")
     }
     static var submitMove: LocalizedStringResource { LocalizedStringResource("worktree.submit_move", defaultValue: "Create and move") }
+    static var submitCreate: LocalizedStringResource { LocalizedStringResource("worktree.submit_create", defaultValue: "Create") }
     static var submitting: LocalizedStringResource { LocalizedStringResource("worktree.submitting", defaultValue: "Creating\u{2026}") }
 
     static func nameLong(_ maxLength: Int) -> LocalizedStringResource {
@@ -155,11 +156,20 @@ nonisolated struct NewWorktreeAvailability: Equatable, Sendable {
         )
     }
 
+    /// The row that ends a project group of the Worktrees screen; an enabled row needs no subtitle.
+    static func worktrees(
+        isRepository: Bool,
+        projectID: String?,
+        serverCanCreate: Bool
+    ) -> NewWorktreeAvailability {
+        common(isRepository: isRepository, projectID: projectID, serverCanCreate: serverCanCreate, enabledSubtitle: nil)
+    }
+
     private static func common(
         isRepository: Bool,
         projectID: String?,
         serverCanCreate: Bool,
-        enabledSubtitle: LocalizedStringResource
+        enabledSubtitle: LocalizedStringResource?
     ) -> NewWorktreeAvailability {
         if !isRepository { return disabled(WorktreeCreateCopy.notGit) }
         let id = projectID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

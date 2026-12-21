@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">创建并开始</string>
     <string name="worktree_submit_move">创建并移动</string>
+    <string name="worktree_submit_create">创建</string>
     <string name="worktree_submitting">正在创建…</string>
     <string name="worktree_create_failed">无法创建 worktree：%1$s</string>
     <string name="worktree_unknown_error">未知错误</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d 处更改</item>
     </plurals>
-    <string name="worktrees_none_in_project">没有 worktree。选择“新建会话 → 选择项目或 worktree”即可创建。</string>
-    <string name="worktrees_footer">移除 worktree 会删除其在服务器上的文件夹。其会话会保留，但无法再在其中运行。</string>
+    <string name="worktrees_no_changes">无更改</string>
+    <string name="worktrees_about_title">关于 worktree</string>
+    <string name="worktrees_about_copy_title">项目的独立副本</string>
+    <string name="worktrees_about_copy_body">在 worktree 中运行的会话不会影响你的主 worktree。</string>
+    <string name="worktrees_about_remove_title">移除会删除它在服务器上的文件夹</string>
+    <string name="worktrees_about_remove_body">它的会话会保留，但无法再在其中运行。</string>
     <string name="worktrees_more">%1$s的更多操作</string>
     <string name="worktrees_removing">正在移除…</string>
     <string name="worktrees_actions_show_on_home">在主页显示会话</string>

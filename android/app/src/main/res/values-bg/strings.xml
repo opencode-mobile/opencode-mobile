@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Създай и започни</string>
     <string name="worktree_submit_move">Създай и премести</string>
+    <string name="worktree_submit_create">Създай</string>
     <string name="worktree_submitting">Създаване…</string>
     <string name="worktree_create_failed">Worktree не можа да се създаде: %1$s</string>
     <string name="worktree_unknown_error">Неизвестна грешка</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d променен</item>
         <item quantity="other">%1$d променени</item>
     </plurals>
-    <string name="worktrees_none_in_project">Няма worktree. „Нова сесия → Избор на проект или worktree“ създава такъв.</string>
-    <string name="worktrees_footer">Премахването на worktree изтрива папката му на сървъра. Сесиите му остават, но не могат да се стартират отново в него.</string>
+    <string name="worktrees_no_changes">Няма промени</string>
+    <string name="worktrees_about_title">За worktree</string>
+    <string name="worktrees_about_copy_title">Отделно копие на проекта</string>
+    <string name="worktrees_about_copy_body">Сесия в worktree не засяга основния ви checkout.</string>
+    <string name="worktrees_about_remove_title">Премахването изтрива папката му на сървъра</string>
+    <string name="worktrees_about_remove_body">Сесиите му остават, но вече не могат да се стартират в него.</string>
     <string name="worktrees_more">Още действия за %1$s</string>
     <string name="worktrees_removing">Премахване…</string>
     <string name="worktrees_actions_show_on_home">Показване на сесиите на началния екран</string>

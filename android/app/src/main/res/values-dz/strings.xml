@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">བཟོ་སྟེ་འགོ་བཙུགས།</string>
     <string name="worktree_submit_move">བཟོ་སྟེ་སྤོ།</string>
+    <string name="worktree_submit_create">བཟོ།</string>
     <string name="worktree_submitting">བཟོ་དོ…</string>
     <string name="worktree_create_failed">worktree བཟོ་མ་ཚུགས། %1$s</string>
     <string name="worktree_unknown_error">ཤེས་མ་ཚུགས་པའི་འཛོལ་བ།</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d བསྒྱུར་ཡོད།</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktree མིན་འདུག ལཱ་ཡུན་གསརཔ། → ལས་གཞི་ཡང་ན་ worktree འདེམས་པའི་ཐོག་ལས་ གསར་བསྐྲུན་འབད།</string>
-    <string name="worktrees_footer">worktree བཏོན་པ་ཅིན་ སར་བར་གུ་ཡོད་པའི་སྣོད་འཛིན་བཏོན་གཏང་ནི་ཨིན། ལཱ་ཡུན་ཚུ་སྡོད་འོང་ འོན་ཀྱང་ འདི་ནང་ལོག་གཡོག་བཀོལ་མི་ཚུགས།</string>
+    <string name="worktrees_no_changes">བསྒྱུར་བཅོས་མེདཔ།</string>
+    <string name="worktrees_about_title">Worktrees གི་སྐོར།</string>
+    <string name="worktrees_about_copy_title">ལས་གཞི་གི་འདྲ་བཤུས་སོ་སོ་ཅིག</string>
+    <string name="worktrees_about_copy_body">worktree ནང་གི་ལཱ་ཡུན་གྱིས་ ཁྱོད་ཀྱི་ checkout གཙོ་བོ་ལུ་མི་རེག</string>
+    <string name="worktrees_about_remove_title">བཏོན་གཏང་པ་ཅིན་ སར་བར་གུ་ཡོད་པའི་སྣོད་འཛིན་འདི་བཏོན་གཏང་འོང་།</string>
+    <string name="worktrees_about_remove_body">དེ་གི་ལཱ་ཡུན་ཚུ་སྡོད་འོང་ འོན་ཀྱང་ དེ་ནང་ལོག་གཡོག་བཀོལ་མི་ཚུགས།</string>
     <string name="worktrees_more">%1$s གི་བྱ་བ་གཞན།</string>
     <string name="worktrees_removing">བཏོན་དོ…</string>
     <string name="worktrees_actions_show_on_home">གདོང་ཤོག་ལུ་ལཱ་ཡུན་ཚུ་སྟོན།</string>

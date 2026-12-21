@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">ހަދާ ފަށާ</string>
     <string name="worktree_submit_move">ހަދާ ބަދަލުވާ</string>
+    <string name="worktree_submit_create">ހަދާ</string>
     <string name="worktree_submitting">ހަދަނީ…</string>
     <string name="worktree_create_failed">ވޯކްޓްރީ ނުހެދުނު: %1$s</string>
     <string name="worktree_unknown_error">ނޭނގޭ އެރަރެއް</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d ބަދަލުވެފައި</item>
         <item quantity="other">%1$d ބަދަލުވެފައި</item>
     </plurals>
-    <string name="worktrees_none_in_project">ވޯކްޓްރީއެއް ނެތް. އެއް ހަދަން: އައު ސެޝަން ← ޕްރޮޖެކްޓެއް ނުވަތަ ވޯކްޓްރީއެއް ހޮވާ.</string>
-    <string name="worktrees_footer">ވޯކްޓްރީއެއް ނައްތާލުމުން ސަރވަރުގައި އޭގެ ފޯލްޑަރު ފުހެލެވޭނެ. އޭގެ ސެޝަންތައް ހުންނާނެ، ނަމަވެސް އެތަނުގައި އަލުން ރަން ނުކުރެވޭނެ.</string>
+    <string name="worktrees_no_changes">ބަދަލެއް ނެތް</string>
+    <string name="worktrees_about_title">ވޯކްޓްރީތަކާ ބެހޭ</string>
+    <string name="worktrees_about_copy_title">ޕްރޮޖެކްޓްގެ ވަކި ކޮޕީއެއް</string>
+    <string name="worktrees_about_copy_body">ވޯކްޓްރީއެއްގައި ހުންނަ ސެޝަނަކުން ތިބާގެ މައިގަނޑު ޗެކްއައުޓަށް އަސަރެއް ނުކުރާނެ.</string>
+    <string name="worktrees_about_remove_title">ނައްތާލުމުން ސަރވަރުގައި ހުރި އޭގެ ފޯލްޑަރު ފުހެލެވޭނެ</string>
+    <string name="worktrees_about_remove_body">އޭގެ ސެޝަންތައް ހުންނާނެ، ނަމަވެސް އޭގައި އަލުން ރަން ނުކުރެވޭނެ.</string>
     <string name="worktrees_more">%1$s އަށް އިތުރު އެކްޝަންތައް</string>
     <string name="worktrees_removing">ނައްތާލަނީ…</string>
     <string name="worktrees_actions_show_on_home">ސެޝަންތައް ހޯމުގައި ދައްކާ</string>

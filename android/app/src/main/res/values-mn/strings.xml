@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Үүсгээд эхлэх</string>
     <string name="worktree_submit_move">Үүсгээд шилжих</string>
+    <string name="worktree_submit_create">Үүсгэх</string>
     <string name="worktree_submitting">Үүсгэж байна…</string>
     <string name="worktree_create_failed">Worktree үүсгэж чадсангүй: %1$s</string>
     <string name="worktree_unknown_error">Үл мэдэгдэх алдаа</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d өөрчлөгдсөн</item>
         <item quantity="other">%1$d өөрчлөгдсөн</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree алга. Шинэ сесс → Төсөл эсвэл worktree сонгох нь шинээр үүсгэнэ.</string>
-    <string name="worktrees_footer">Worktree-г хасвал серверийн хавтас нь устна. Сессүүд нь үлдэх боловч түүнд дахин ажиллах боломжгүй.</string>
+    <string name="worktrees_no_changes">Өөрчлөлт алга</string>
+    <string name="worktrees_about_title">Worktree-ийн тухай</string>
+    <string name="worktrees_about_copy_title">Төслийн тусдаа хуулбар</string>
+    <string name="worktrees_about_copy_body">Worktree дэх сесс таны үндсэн checkout-д нөлөөлөхгүй.</string>
+    <string name="worktrees_about_remove_title">Хасахад сервер дээрх хавтас нь устна</string>
+    <string name="worktrees_about_remove_body">Сессүүд нь үлдэх боловч түүн дотор дахин ажиллах боломжгүй.</string>
     <string name="worktrees_more">Нэмэлт үйлдлүүд: %1$s</string>
     <string name="worktrees_removing">Хасаж байна…</string>
     <string name="worktrees_actions_show_on_home">Нүүрэнд сессүүдийг харуулах</string>

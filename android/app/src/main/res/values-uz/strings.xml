@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Yaratish va boshlash</string>
     <string name="worktree_submit_move">Yaratish va o‘tish</string>
+    <string name="worktree_submit_create">Yaratish</string>
     <string name="worktree_submitting">Yaratilmoqda…</string>
     <string name="worktree_create_failed">Worktree yaratib bo‘lmadi: %1$s</string>
     <string name="worktree_unknown_error">Noma’lum xato</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d ta o‘zgargan</item>
         <item quantity="other">%1$d ta o‘zgargan</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree yo‘q. Yangi seans → Loyiha yoki worktree tanlash orqali yaratiladi.</string>
-    <string name="worktrees_footer">Worktree’ni olib tashlash serverdagi papkasini o‘chiradi. Seanslari qoladi, lekin unda qayta ishlay olmaydi.</string>
+    <string name="worktrees_no_changes">O‘zgarish yo‘q</string>
+    <string name="worktrees_about_title">Worktree’lar haqida</string>
+    <string name="worktrees_about_copy_title">Loyihaning alohida nusxasi</string>
+    <string name="worktrees_about_copy_body">Worktree’dagi seans asosiy checkout’ingizga tegmaydi.</string>
+    <string name="worktrees_about_remove_title">Olib tashlanganda serverdagi jildi o‘chiriladi</string>
+    <string name="worktrees_about_remove_body">Seanslari qoladi, lekin unda qayta ishlay olmaydi.</string>
     <string name="worktrees_more">%1$s uchun boshqa amallar</string>
     <string name="worktrees_removing">Olib tashlanmoqda…</string>
     <string name="worktrees_actions_show_on_home">Seanslarni Bosh ekranda ko‘rsatish</string>

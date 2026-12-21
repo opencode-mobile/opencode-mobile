@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Crea i comença</string>
     <string name="worktree_submit_move">Crea i mou</string>
+    <string name="worktree_submit_create">Crea</string>
     <string name="worktree_submitting">Creant…</string>
     <string name="worktree_create_failed">No s\'ha pogut crear el worktree: %1$s</string>
     <string name="worktree_unknown_error">Error desconegut</string>
@@ -2004,8 +2005,12 @@
         <item quantity="many">%1$d de modificats</item>
         <item quantity="other">%1$d modificats</item>
     </plurals>
-    <string name="worktrees_none_in_project">Cap worktree. Nova sessió → Tria un projecte o worktree en crea un.</string>
-    <string name="worktrees_footer">Si elimines un worktree, se suprimeix la seva carpeta al servidor. Les sessions es conserven, però no s\'hi podran tornar a executar.</string>
+    <string name="worktrees_no_changes">Cap canvi</string>
+    <string name="worktrees_about_title">Sobre els worktrees</string>
+    <string name="worktrees_about_copy_title">Una còpia separada del projecte</string>
+    <string name="worktrees_about_copy_body">Una sessió en un worktree no toca el teu checkout principal.</string>
+    <string name="worktrees_about_remove_title">En eliminar-lo, se’n suprimeix la carpeta al servidor</string>
+    <string name="worktrees_about_remove_body">Les seves sessions es queden, però no s’hi podran tornar a executar.</string>
     <string name="worktrees_more">Més accions per a %1$s</string>
     <string name="worktrees_removing">Eliminant…</string>
     <string name="worktrees_actions_show_on_home">Mostra les sessions a l\'inici</string>

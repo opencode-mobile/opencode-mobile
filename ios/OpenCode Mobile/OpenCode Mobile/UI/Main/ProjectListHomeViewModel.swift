@@ -1123,7 +1123,7 @@ final class ProjectListHomeViewModel {
         logCreateSession(outcome: "started")
     }
 
-    /// Show sessions, New session here, and a finished remove from the Worktrees screen.
+    /// Show sessions, New session here, and a finished create or remove from the Worktrees screen.
     func handleWorktreeRequest(_ request: HomeWorktreeRequest) async {
         switch request {
         case let .showSessions(projectKey, directory):
@@ -1136,6 +1136,8 @@ final class ProjectListHomeViewModel {
                 NewSessionDraftStart.fromDirectory(directory, projects: homeProjects, worktreesEnabled: true),
                 forcePlace: true
             )
+        case let .created(directory):
+            await worktrees.refreshInventory(containing: directory)
         case let .removed(_, directory):
             await worktrees.handleRemoved(directory: directory)
         }

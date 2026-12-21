@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">बनाएर सुरु गर्नुहोस्</string>
     <string name="worktree_submit_move">बनाएर सर्नुहोस्</string>
+    <string name="worktree_submit_create">बनाउनुहोस्</string>
     <string name="worktree_submitting">बनाइँदैछ…</string>
     <string name="worktree_create_failed">वर्कट्री बनाउन सकिएन: %1$s</string>
     <string name="worktree_unknown_error">अज्ञात त्रुटि</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d परिवर्तित</item>
         <item quantity="other">%1$d परिवर्तित</item>
     </plurals>
-    <string name="worktrees_none_in_project">कुनै वर्कट्री छैन। नयाँ सत्र → परियोजना वा वर्कट्री छान्नुहोस् बाट एउटा बनाउन सकिन्छ।</string>
-    <string name="worktrees_footer">वर्कट्री हटाउँदा सर्भरमा यसको फोल्डर मेटिन्छ। यसका सत्रहरू रहन्छन्, तर त्यसमा फेरि चल्न सक्दैनन्।</string>
+    <string name="worktrees_no_changes">कुनै परिवर्तन छैन</string>
+    <string name="worktrees_about_title">वर्कट्रीबारे</string>
+    <string name="worktrees_about_copy_title">परियोजनाको छुट्टै प्रति</string>
+    <string name="worktrees_about_copy_body">वर्कट्रीमा चल्ने सत्रले तपाईंको मुख्य चेकआउटलाई छुँदैन।</string>
+    <string name="worktrees_about_remove_title">हटाउँदा सर्भरमा यसको फोल्डर मेटिन्छ</string>
+    <string name="worktrees_about_remove_body">यसका सत्रहरू रहन्छन्, तर यसमा फेरि चल्न सक्दैनन्।</string>
     <string name="worktrees_more">%1$s का थप कार्यहरू</string>
     <string name="worktrees_removing">हटाउँदैछ…</string>
     <string name="worktrees_actions_show_on_home">होममा सत्रहरू देखाउनुहोस्</string>

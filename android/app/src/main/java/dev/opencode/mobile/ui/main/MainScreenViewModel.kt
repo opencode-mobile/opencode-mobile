@@ -1206,6 +1206,7 @@ class MainScreenViewModel
                         HomeScopeRequest(HomeScope.worktreeId(request.projectKey, request.directory), evenFromAll = true),
                     )
                 is HomeWorktreeRequest.NewSession -> openNewSessionHere(request.directory)
+                is HomeWorktreeRequest.Created -> worktreesRegion.refreshProjectWorktrees(request.directory)
                 is HomeWorktreeRequest.Removed -> worktreesRegion.onWorktreeRemoved(request.directory)
             }
         }

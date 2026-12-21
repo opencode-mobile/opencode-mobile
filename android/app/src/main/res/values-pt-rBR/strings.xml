@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Criar e iniciar</string>
     <string name="worktree_submit_move">Criar e mudar</string>
+    <string name="worktree_submit_create">Criar</string>
     <string name="worktree_submitting">Criando…</string>
     <string name="worktree_create_failed">Não foi possível criar o worktree: %1$s</string>
     <string name="worktree_unknown_error">Erro desconhecido</string>
@@ -2004,8 +2005,12 @@
         <item quantity="many">%1$d de alterados</item>
         <item quantity="other">%1$d alterados</item>
     </plurals>
-    <string name="worktrees_none_in_project">Nenhum worktree. Nova sessão → Escolher projeto ou worktree cria um.</string>
-    <string name="worktrees_footer">Remover um worktree exclui a pasta dele no servidor. As sessões permanecem, mas não podem mais ser executadas nele.</string>
+    <string name="worktrees_no_changes">Sem alterações</string>
+    <string name="worktrees_about_title">Sobre worktrees</string>
+    <string name="worktrees_about_copy_title">Uma cópia separada do projeto</string>
+    <string name="worktrees_about_copy_body">Uma sessão em um worktree não mexe no seu checkout principal.</string>
+    <string name="worktrees_about_remove_title">Remover exclui a pasta dele no servidor</string>
+    <string name="worktrees_about_remove_body">As sessões dele permanecem, mas não podem mais ser executadas nele.</string>
     <string name="worktrees_more">Mais ações para %1$s</string>
     <string name="worktrees_removing">Removendo…</string>
     <string name="worktrees_actions_show_on_home">Mostrar sessões na tela inicial</string>

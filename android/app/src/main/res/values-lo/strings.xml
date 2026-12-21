@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">ສ້າງ ແລະ ເລີ່ມ</string>
     <string name="worktree_submit_move">ສ້າງ ແລະ ຍ້າຍ</string>
+    <string name="worktree_submit_create">ສ້າງ</string>
     <string name="worktree_submitting">ກຳລັງສ້າງ…</string>
     <string name="worktree_create_failed">ສ້າງ worktree ບໍ່ໄດ້: %1$s</string>
     <string name="worktree_unknown_error">ຂໍ້ຜິດພາດທີ່ບໍ່ຮູ້ສາເຫດ</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">ປ່ຽນແປງ %1$d</item>
     </plurals>
-    <string name="worktrees_none_in_project">ບໍ່ມີ worktree. ເຊດຊັນໃໝ່ → ເລືອກໂຄງການ ຫຼື worktree ຈະສ້າງໃຫ້.</string>
-    <string name="worktrees_footer">ການລຶບ worktree ຈະລຶບໂຟນເດີຂອງມັນຢູ່ເທິງເຊີບເວີ. ເຊດຊັນຂອງມັນຍັງຢູ່ ແຕ່ຈະແລ່ນໃນນັ້ນອີກບໍ່ໄດ້.</string>
+    <string name="worktrees_no_changes">ບໍ່ມີການປ່ຽນແປງ</string>
+    <string name="worktrees_about_title">ກ່ຽວກັບ worktree</string>
+    <string name="worktrees_about_copy_title">ສຳເນົາແຍກຕ່າງຫາກຂອງໂຄງການ</string>
+    <string name="worktrees_about_copy_body">ເຊດຊັນໃນ worktree ບໍ່ແຕະຕ້ອງ checkout ຫຼັກຂອງທ່ານ.</string>
+    <string name="worktrees_about_remove_title">ການລຶບອອກຈະລຶບໂຟນເດີຂອງມັນຢູ່ເທິງເຊີບເວີ</string>
+    <string name="worktrees_about_remove_body">ເຊດຊັນຂອງມັນຍັງຢູ່ ແຕ່ຈະແລ່ນໃນນັ້ນອີກບໍ່ໄດ້.</string>
     <string name="worktrees_more">ການດຳເນີນການເພີ່ມເຕີມສຳລັບ %1$s</string>
     <string name="worktrees_removing">ກຳລັງລຶບ…</string>
     <string name="worktrees_actions_show_on_home">ສະແດງເຊດຊັນຢູ່ໜ້າຫຼັກ</string>

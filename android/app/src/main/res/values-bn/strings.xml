@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">তৈরি করে শুরু করুন</string>
     <string name="worktree_submit_move">তৈরি করে যান</string>
+    <string name="worktree_submit_create">তৈরি করুন</string>
     <string name="worktree_submitting">তৈরি হচ্ছে…</string>
     <string name="worktree_create_failed">worktree তৈরি করা যায়নি: %1$s</string>
     <string name="worktree_unknown_error">অজানা ত্রুটি</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$dটি পরিবর্তিত</item>
         <item quantity="other">%1$dটি পরিবর্তিত</item>
     </plurals>
-    <string name="worktrees_none_in_project">কোনো worktree নেই। নতুন সেশন → “প্রকল্প বা worktree বেছে নিন” থেকে একটি তৈরি করা যায়।</string>
-    <string name="worktrees_footer">worktree সরালে সার্ভার থেকে এর ফোল্ডার মুছে যায়। এর সেশনগুলো থেকে যায়, কিন্তু আর এতে চালানো যায় না।</string>
+    <string name="worktrees_no_changes">কোনো পরিবর্তন নেই</string>
+    <string name="worktrees_about_title">Worktree সম্পর্কে</string>
+    <string name="worktrees_about_copy_title">প্রকল্পের একটি আলাদা কপি</string>
+    <string name="worktrees_about_copy_body">worktree-তে চলা সেশন আপনার মূল চেকআউটে হাত দেয় না।</string>
+    <string name="worktrees_about_remove_title">সরালে সার্ভারে এর ফোল্ডার মুছে যায়</string>
+    <string name="worktrees_about_remove_body">এর সেশনগুলো থাকে, কিন্তু এতে আর চালানো যায় না।</string>
     <string name="worktrees_more">%1$s-এর জন্য আরও অ্যাকশন</string>
     <string name="worktrees_removing">সরানো হচ্ছে…</string>
     <string name="worktrees_actions_show_on_home">হোমে সেশন দেখান</string>
