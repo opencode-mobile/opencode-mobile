@@ -283,26 +283,14 @@ import Testing
         #expect(build(events: [state(.stopped, at: 1)]).openBuckets.isEmpty)
     }
 
-    @Test func errorLogMergesConsecutiveFailedChecksNewestFirst() {
-        let pings: [ServerHealthPing] = [
-            .failed(profileID: "p1", atMs: hourStart + 10 * minute, failure: .network),
-            .failed(profileID: "p1", atMs: hourStart + 10 * minute + 30_000, failure: .network),
-            .success(profileID: "p1", atMs: hourStart + 11 * minute, latencyMs: 20),
-            .failed(profileID: "p1", atMs: hourStart + 11 * minute + 30_000, failure: .network)
-        ]
-        let report = build(pings: pings, events: [.failure(.heartbeat, profileID: "p1", atMs: hourStart + 20 * minute)])
-        #expect(report.errorLog.map(\.source) == [.stream, .check, .check])
-        #expect(report.errorLog.map(\.count) == [1, 1, 2])
-        #expect(report.errorLog.last?.firstAtMs == hourStart + 10 * minute)
-        #expect(report.errorLog.last?.lastAtMs == hourStart + 10 * minute + 30_000)
-        #expect(report.errorLogTotal == 3)
-    }
-
-    @Test func errorLogSplitsFailuresAcrossAClosedAppGap() {
-        let pings: [ServerHealthPing] = [
-            .failed(profileID: "p1", atMs: hourStart + 10 * minute, failure: .timeout),
-            .failed(profileID: "p1", atMs: hourStart + 30 * minute, failure: .timeout)
-        ]
-        #expect(build(pings: pings, events: []).errorLog.map(\.count) == [1, 1])
+    @Test func activityIsCappedNewestFirstAndKeepsTheTotal() {
+        // Checks two minutes apart are separate lines.
+        let pings = (0 ..< 120).map { index in
+            ServerHealthPing.failed(profileID: "p1", atMs: now - ServerHealthRange.day.durationMs + Int64(index) * 2 * minute, failure: .timeout)
+        }
+        let report = build(pings: pings, events: [], range: .day)
+        #expect(report.activityTotal == 120)
+        #expect(report.activity.count == ServerHealthReportBuilder.activityLimit)
+        #expect(report.activity.first?.firstAtMs == pings.last?.atMs)
     }
 }

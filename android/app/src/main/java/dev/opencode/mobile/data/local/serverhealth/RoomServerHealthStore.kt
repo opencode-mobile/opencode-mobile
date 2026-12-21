@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.opencode.mobile.domain.serverhealth.ServerHealthEvent
 import dev.opencode.mobile.domain.serverhealth.ServerHealthEventKind
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
+import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureDetail
 import dev.opencode.mobile.domain.serverhealth.ServerHealthPing
 import dev.opencode.mobile.domain.serverhealth.ServerHealthProcessIdentity
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
@@ -26,6 +27,7 @@ class RoomServerHealthStore
                     failure = ping.failure?.raw,
                     pid = ping.pid,
                     version = ping.version,
+                    detail = ping.detail?.encoded,
                 ),
             )
         }
@@ -84,6 +86,7 @@ private fun ServerHealthPingEntity.toDomain(): ServerHealthPing {
         failure = category,
         pid = pid,
         version = version,
+        detail = ServerHealthFailureDetail.decode(detail),
     )
 }
 
@@ -131,3 +134,14 @@ val MIGRATION_1_2: Migration =
             )
         }
     }
+
+/** Adds `server_health_ping.detail`: the request, HTTP status and error text of a failed check. */
+val MIGRATION_2_3: Migration =
+    object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `server_health_ping` ADD COLUMN `detail` TEXT")
+        }
+    }
+
+/** Every step from the first released database to the current one, in order. */
+val OPEN_CODE_MOBILE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

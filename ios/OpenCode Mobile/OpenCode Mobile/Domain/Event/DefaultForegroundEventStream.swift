@@ -616,7 +616,7 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                         if remaining <= .zero {
                             DiagnosticLog.warning(.sse, "foreground SSE idle timeout target=\(target.key); reconnecting")
                             if healthReport.claim() {
-                                self.healthObserver.onStreamFailure(.heartbeat)
+                                self.healthObserver.onStreamFailure(.heartbeat(path: target.path))
                             }
                             streamTask.cancel()
                             return
@@ -669,8 +669,8 @@ nonisolated final class DefaultForegroundEventStream: LiveConnection, @unchecked
                 }
                 guard generation == self.currentGeneration(), self.isRequired(target.key) else { return }
                 self.logAttemptOutcome(target.key, outcome)
-                if let category = ServerHealthFailureCategory.streamOutcome(outcome), healthReport.claim() {
-                    self.healthObserver.onStreamFailure(category)
+                if let failure = ServerHealthStreamFailure.outcome(outcome, path: target.path), healthReport.claim() {
+                    self.healthObserver.onStreamFailure(failure)
                 }
                 if ProtocolRecheckPolicy.suggestsProtocolChange(
                     outcome: outcome,

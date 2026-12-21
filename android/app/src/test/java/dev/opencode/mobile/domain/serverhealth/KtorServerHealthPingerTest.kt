@@ -70,26 +70,79 @@ class KtorServerHealthPingerTest {
 
     @Test
     fun statusCodes_areClassified() {
-        assertEquals(failure(ServerHealthFailureCategory.Auth), ping { jsonBody("{}", HttpStatusCode.Unauthorized) })
-        assertEquals(failure(ServerHealthFailureCategory.Auth), ping { jsonBody("{}", HttpStatusCode.Forbidden) })
-        assertEquals(failure(ServerHealthFailureCategory.Server), ping { jsonBody("{}", HttpStatusCode.ServiceUnavailable) })
-        assertEquals(failure(ServerHealthFailureCategory.Other), ping { jsonBody("{}", HttpStatusCode.NotFound) })
+        assertEquals(ServerHealthFailureCategory.Auth, category(ping { jsonBody("{}", HttpStatusCode.Unauthorized) }))
+        assertEquals(ServerHealthFailureCategory.Auth, category(ping { jsonBody("{}", HttpStatusCode.Forbidden) }))
+        assertEquals(ServerHealthFailureCategory.Server, category(ping { jsonBody("{}", HttpStatusCode.ServiceUnavailable) }))
+        assertEquals(ServerHealthFailureCategory.Other, category(ping { jsonBody("{}", HttpStatusCode.NotFound) }))
     }
 
     @Test
     fun unhealthyBody_isAServerFailure() {
-        assertEquals(failure(ServerHealthFailureCategory.Server), ping { jsonBody("""{"healthy":false}""") })
+        assertEquals(ServerHealthFailureCategory.Server, category(ping { jsonBody("""{"healthy":false}""") }))
     }
 
     @Test
     fun undecodableBody_isOther() {
-        assertEquals(failure(ServerHealthFailureCategory.Other), ping { jsonBody("not json") })
+        assertEquals(ServerHealthFailureCategory.Other, category(ping { jsonBody("not json") }))
     }
 
     @Test
     fun transportErrors_areNetworkOrTimeout() {
-        assertEquals(failure(ServerHealthFailureCategory.Network), ping { throw IOException("connection refused") })
-        assertEquals(failure(ServerHealthFailureCategory.Timeout), ping { throw SocketTimeoutException("read timed out") })
+        assertEquals(ServerHealthFailureCategory.Network, category(ping { throw IOException("connection refused") }))
+        assertEquals(ServerHealthFailureCategory.Timeout, category(ping { throw SocketTimeoutException("read timed out") }))
+    }
+
+    @Test
+    fun failedChecks_keepTheRequestStatusAndErrorText() {
+        assertEquals(
+            ServerHealthFailureDetail(request = "GET /api/info", httpStatus = 503),
+            detail(ping(ServerProtocol.V2) { jsonBody("{}", HttpStatusCode.ServiceUnavailable) }),
+        )
+        assertEquals(
+            ServerHealthFailureDetail(request = "GET /global/health", httpStatus = 200, error = "healthy: false"),
+            detail(ping { jsonBody("""{"healthy":false}""") }),
+        )
+        assertEquals(
+            ServerHealthFailureDetail(request = "GET /global/health", error = "IOException: connection refused"),
+            detail(ping { throw IOException("connection refused") }),
+        )
+    }
+
+    @Test
+    fun streamFailures_keepTheRequestStatusAndErrorText() {
+        assertEquals(
+            ServerHealthStreamFailure(
+                ServerHealthFailureCategory.Auth,
+                ServerHealthFailureDetail(request = "GET /api/event", httpStatus = 401),
+            ),
+            ServerHealthStreamFailure.outcome(SseAttemptOutcome.Http(401), "api/event"),
+        )
+        assertEquals(
+            ServerHealthStreamFailure(ServerHealthFailureCategory.Server, ServerHealthFailureDetail(request = "GET /global/event")),
+            ServerHealthStreamFailure.outcome(SseAttemptOutcome.Ended, "global/event"),
+        )
+        assertEquals(
+            ServerHealthStreamFailure(
+                ServerHealthFailureCategory.Network,
+                ServerHealthFailureDetail(request = "GET /event", error = "IOException: reset"),
+            ),
+            ServerHealthStreamFailure.outcome(SseAttemptOutcome.Transport(IOException("reset")), "/event"),
+        )
+        assertNull(ServerHealthStreamFailure.outcome(SseAttemptOutcome.Cancelled, "event"))
+        assertEquals("GET /api/event", ServerHealthStreamFailure.heartbeat("api/event").detail?.request)
+    }
+
+    @Test
+    fun failureDetail_roundTripsAsJsonAndDropsSecrets() {
+        val detail = ServerHealthFailureDetail.of(request = "GET /api/info", httpStatus = 503, error = "line one\n  Authorization: Basic abc123==")
+        assertEquals("line one Authorization: [REDACTED]", detail.error)
+        assertEquals("""{"error":"line one Authorization: [REDACTED]","request":"GET /api/info","status":503}""", detail.encoded)
+        assertEquals(detail, ServerHealthFailureDetail.decode(detail.encoded))
+        assertNull(ServerHealthFailureDetail().encoded)
+        assertNull(ServerHealthFailureDetail.decode(null))
+        // A restart event keeps the previous version in the same column.
+        assertNull(ServerHealthFailureDetail.decode("2.2.4"))
+        assertEquals(ServerHealthFailureDetail.MAX_ERROR_LENGTH, ServerHealthFailureDetail.of(error = "x".repeat(900)).error?.length)
     }
 
     @Test
@@ -106,5 +159,7 @@ class KtorServerHealthPingerTest {
         assertEquals(ServerHealthFailureCategory.Network, ServerHealthFailureClassifier.classify(SseAttemptOutcome.Transport(null)))
     }
 
-    private fun failure(category: ServerHealthFailureCategory) = ServerHealthPingResult.Failure(category)
+    private fun category(result: ServerHealthPingResult): ServerHealthFailureCategory? = (result as? ServerHealthPingResult.Failure)?.category
+
+    private fun detail(result: ServerHealthPingResult): ServerHealthFailureDetail? = (result as? ServerHealthPingResult.Failure)?.detail
 }

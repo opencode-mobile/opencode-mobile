@@ -44,6 +44,77 @@ nonisolated enum ServerHealthFailureCategory: String, CaseIterable, Equatable, S
     case other
 }
 
+/// What a failed check or live-updates attempt asked for and what came back. Identifiers and
+/// error text only: never a body, a header, or a credential. Persisted as JSON with the keys
+/// `request`, `status` and `error`, the same on Android.
+nonisolated struct ServerHealthFailureDetail: Equatable, Sendable, Codable {
+    static let maxErrorLength = 300
+
+    /// Method and path, such as "GET /api/info".
+    let request: String?
+    let httpStatus: Int?
+    /// One line of transport error text, with credentials stripped.
+    let error: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case request
+        case httpStatus = "status"
+        case error
+    }
+
+    init(request: String? = nil, httpStatus: Int? = nil, error: String? = nil) {
+        self.request = request
+        self.httpStatus = httpStatus
+        self.error = error.flatMap(Self.cleaned)
+    }
+
+    static func request(path: String) -> String {
+        "GET /" + path.drop { $0 == "/" }
+    }
+
+    /// "NSURLErrorDomain:-1001: The request timed out."
+    static func errorText(_ error: Error) -> String {
+        if let handshake = error as? SseHandshakeError {
+            return "SseHandshakeError: \(handshake.reason.rawValue)"
+        }
+        let nsError = error as NSError
+        return "\(nsError.domain):\(nsError.code): \(error.localizedDescription)"
+    }
+
+    var isEmpty: Bool {
+        request == nil && httpStatus == nil && error == nil
+    }
+
+    /// The stored form; nil when there is nothing to store.
+    var encoded: String? {
+        guard !isEmpty else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? encoder.encode(self) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// Nil for nil, for text that is not a stored detail, and for an empty one.
+    static func decode(_ raw: String?) -> ServerHealthFailureDetail? {
+        guard let raw, let data = raw.data(using: .utf8),
+              let detail = try? JSONDecoder().decode(ServerHealthFailureDetail.self, from: data),
+              !detail.isEmpty
+        else { return nil }
+        return detail
+    }
+
+    private static func cleaned(_ text: String) -> String? {
+        let oneLine = text
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let redacted = DiagnosticLogRedactor.redact(oneLine)
+        guard !redacted.isEmpty else { return nil }
+        return String(redacted.prefix(maxErrorLength))
+    }
+}
+
 /// One health check against the server. Exactly one of `latencyMs` and `failure` is set.
 nonisolated struct ServerHealthPing: Equatable, Sendable {
     let profileID: String
@@ -52,20 +123,46 @@ nonisolated struct ServerHealthPing: Equatable, Sendable {
     let failure: ServerHealthFailureCategory?
     let pid: Int?
     let version: String?
+    /// Failed checks only, and nil on checks recorded before details were kept.
+    let detail: ServerHealthFailureDetail?
+
+    init(
+        profileID: String,
+        atMs: Int64,
+        latencyMs: Int?,
+        failure: ServerHealthFailureCategory?,
+        pid: Int?,
+        version: String?,
+        detail: ServerHealthFailureDetail? = nil
+    ) {
+        self.profileID = profileID
+        self.atMs = atMs
+        self.latencyMs = latencyMs
+        self.failure = failure
+        self.pid = pid
+        self.version = version
+        self.detail = detail
+    }
 
     static func success(profileID: String, atMs: Int64, latencyMs: Int, pid: Int? = nil, version: String? = nil) -> ServerHealthPing {
         ServerHealthPing(profileID: profileID, atMs: atMs, latencyMs: latencyMs, failure: nil, pid: pid, version: version)
     }
 
-    static func failed(profileID: String, atMs: Int64, failure: ServerHealthFailureCategory) -> ServerHealthPing {
-        ServerHealthPing(profileID: profileID, atMs: atMs, latencyMs: nil, failure: failure, pid: nil, version: nil)
+    static func failed(
+        profileID: String,
+        atMs: Int64,
+        failure: ServerHealthFailureCategory,
+        detail: ServerHealthFailureDetail? = nil
+    ) -> ServerHealthPing {
+        ServerHealthPing(profileID: profileID, atMs: atMs, latencyMs: nil, failure: failure, pid: nil, version: nil, detail: detail)
     }
 }
 
 nonisolated enum ServerHealthEventKind: String, CaseIterable, Equatable, Sendable {
     /// `value` is a `ServerHealthConnectionState` raw value.
     case state
-    /// `value` is a `ServerHealthFailureCategory` raw value; stream failures only.
+    /// `value` is a `ServerHealthFailureCategory` raw value; live-updates failures only.
+    /// `detail` is an encoded `ServerHealthFailureDetail`.
     case failure
     /// `value` is the new version or ""; `detail` is the previous version.
     case restart
@@ -90,8 +187,13 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
         ServerHealthEvent(profileID: profileID, atMs: atMs, kind: .state, value: state.rawValue)
     }
 
-    static func failure(_ category: ServerHealthFailureCategory, profileID: String, atMs: Int64) -> ServerHealthEvent {
-        ServerHealthEvent(profileID: profileID, atMs: atMs, kind: .failure, value: category.rawValue)
+    static func failure(
+        _ category: ServerHealthFailureCategory,
+        detail: ServerHealthFailureDetail? = nil,
+        profileID: String,
+        atMs: Int64
+    ) -> ServerHealthEvent {
+        ServerHealthEvent(profileID: profileID, atMs: atMs, kind: .failure, value: category.rawValue, detail: detail?.encoded)
     }
 
     static func restart(version: String?, previousVersion: String?, profileID: String, atMs: Int64) -> ServerHealthEvent {
@@ -104,6 +206,10 @@ nonisolated struct ServerHealthEvent: Equatable, Sendable {
 
     var failureCategory: ServerHealthFailureCategory? {
         kind == .failure ? ServerHealthFailureCategory(rawValue: value) : nil
+    }
+
+    var failureDetail: ServerHealthFailureDetail? {
+        kind == .failure ? ServerHealthFailureDetail.decode(detail) : nil
     }
 }
 
@@ -184,21 +290,6 @@ nonisolated struct ServerHealthRestart: Equatable, Sendable {
     let previousVersion: String?
 }
 
-/// Where a logged failure was seen.
-nonisolated enum ServerHealthErrorSource: String, Equatable, Sendable {
-    case check
-    case stream
-}
-
-/// One line of the error log. Consecutive failed checks of one category share a line, with their `count`.
-nonisolated struct ServerHealthErrorLogEntry: Equatable, Sendable {
-    let firstAtMs: Int64
-    let lastAtMs: Int64
-    let category: ServerHealthFailureCategory
-    let source: ServerHealthErrorSource
-    let count: Int
-}
-
 nonisolated struct ServerHealthReport: Equatable, Sendable {
     let range: ServerHealthRange
     let rangeStartMs: Int64
@@ -220,10 +311,10 @@ nonisolated struct ServerHealthReport: Equatable, Sendable {
     let buckets: [ServerHealthBucket]
     /// `buckets` without closed-app time: none at the ends, and one unobserved bucket per gap between.
     let openBuckets: [ServerHealthBucket]
-    /// Newest first, at most `ServerHealthReportBuilder.errorLogLimit` lines.
-    let errorLog: [ServerHealthErrorLogEntry]
+    /// Newest first, at most `ServerHealthReportBuilder.activityLimit` lines.
+    let activity: [ServerHealthActivityEntry]
     /// Lines in the range before the limit.
-    let errorLogTotal: Int
+    let activityTotal: Int
     /// No checks and no events in the whole loaded window.
     let isEmpty: Bool
 }

@@ -406,7 +406,7 @@ class DefaultForegroundEventStreamTest {
                     activeConnectionManager = manager,
                     connectionProfileStore = store,
                     idleTimeoutMs = 300L,
-                    serverHealthObserver = { reported += it },
+                    serverHealthObserver = { reported += it.category },
                     streamContext = streamDispatcher(),
                     clock = streamClock(),
                 )

@@ -1,31 +1,64 @@
 import Foundation
 
+/// One failed live-updates attempt: why, and what was asked for and came back.
+nonisolated struct ServerHealthStreamFailure: Equatable, Sendable {
+    let category: ServerHealthFailureCategory
+    let detail: ServerHealthFailureDetail?
+
+    init(_ category: ServerHealthFailureCategory, detail: ServerHealthFailureDetail? = nil) {
+        self.category = category
+        self.detail = detail
+    }
+
+    /// The idle watchdog fired on the stream at `path`.
+    static func heartbeat(path: String) -> ServerHealthStreamFailure {
+        ServerHealthStreamFailure(.heartbeat, detail: ServerHealthFailureDetail(request: ServerHealthFailureDetail.request(path: path)))
+    }
+
+    /// How a finished SSE attempt on `path` counts. Nil for a cancelled attempt, which is not a failure.
+    static func outcome(_ outcome: SseAttemptOutcome, path: String) -> ServerHealthStreamFailure? {
+        guard let category = ServerHealthFailureCategory.streamOutcome(outcome) else { return nil }
+        let request = ServerHealthFailureDetail.request(path: path)
+        switch outcome {
+        case .ended:
+            return ServerHealthStreamFailure(category, detail: ServerHealthFailureDetail(request: request))
+        case let .http(status):
+            return ServerHealthStreamFailure(category, detail: ServerHealthFailureDetail(request: request, httpStatus: status))
+        case let .transport(error):
+            return ServerHealthStreamFailure(category, detail: ServerHealthFailureDetail(
+                request: request,
+                error: error.map(ServerHealthFailureDetail.errorText)
+            ))
+        }
+    }
+}
+
 /// Narrow seam the foreground event stream reports failed attempts through.
 nonisolated protocol ServerHealthStreamObserver: Sendable {
-    func onStreamFailure(_ category: ServerHealthFailureCategory)
+    func onStreamFailure(_ failure: ServerHealthStreamFailure)
 }
 
 nonisolated struct NoOpServerHealthStreamObserver: ServerHealthStreamObserver {
-    func onStreamFailure(_: ServerHealthFailureCategory) {}
+    func onStreamFailure(_: ServerHealthStreamFailure) {}
 }
 
 /// Hands stream failures to whoever listens, so the stream does not depend on the monitor.
 nonisolated final class ServerHealthStreamFailureRelay: ServerHealthStreamObserver, @unchecked Sendable {
     private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<ServerHealthFailureCategory>.Continuation] = [:]
+    private var continuations: [UUID: AsyncStream<ServerHealthStreamFailure>.Continuation] = [:]
 
-    func onStreamFailure(_ category: ServerHealthFailureCategory) {
+    func onStreamFailure(_ failure: ServerHealthStreamFailure) {
         lock.lock()
         let subscribers = Array(continuations.values)
         lock.unlock()
         for continuation in subscribers {
-            continuation.yield(category)
+            continuation.yield(failure)
         }
     }
 
-    func failures() -> AsyncStream<ServerHealthFailureCategory> {
+    func failures() -> AsyncStream<ServerHealthStreamFailure> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: ServerHealthFailureCategory.self)
+        let (stream, continuation) = AsyncStream.makeStream(of: ServerHealthStreamFailure.self)
         lock.lock()
         continuations[id] = continuation
         lock.unlock()

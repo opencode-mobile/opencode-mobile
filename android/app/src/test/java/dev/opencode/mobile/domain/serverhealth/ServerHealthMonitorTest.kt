@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -152,27 +153,41 @@ class ServerHealthMonitorTest {
         }
 
     @Test
-    fun streamFailures_recordOncePerDropEpisode() =
+    fun streamFailures_areAllRecordedWithTheirDetail() =
         runTest {
             val h = Harness(this, backgroundScope, initialOccupancy = StreamOccupancy.Grace)
             h.monitor.start()
             h.emit("a", EventStreamConnectionState.Connected)
             runCurrent()
+            h.relay.onStreamFailure(ServerHealthStreamFailure.heartbeat("api/event"))
+            runCurrent()
             h.emit("a", EventStreamConnectionState.Reconnecting)
             runCurrent()
-            h.relay.onStreamFailure(ServerHealthFailureCategory.Heartbeat)
-            runCurrent()
-            h.relay.onStreamFailure(ServerHealthFailureCategory.Network)
-            h.relay.onStreamFailure(ServerHealthFailureCategory.Timeout)
-            runCurrent()
-            h.emit("a", EventStreamConnectionState.Connected)
-            runCurrent()
-            h.relay.onStreamFailure(ServerHealthFailureCategory.Server)
-            runCurrent()
-            h.relay.onStreamFailure(ServerHealthFailureCategory.Network)
+            h.relay.onStreamFailure(ServerHealthStreamFailure(ServerHealthFailureCategory.Network))
+            val rejected = ServerHealthFailureDetail(request = "GET /api/event", httpStatus = 401)
+            h.relay.onStreamFailure(ServerHealthStreamFailure(ServerHealthFailureCategory.Auth, rejected))
             runCurrent()
 
-            assertEquals(listOf("heartbeat", "server"), h.failures("a"))
+            assertEquals(listOf("heartbeat", "network", "auth"), h.failures("a"))
+            assertEquals(
+                listOf(ServerHealthFailureDetail(request = "GET /api/event"), null, rejected),
+                h.store.allEvents.filter { it.kind == ServerHealthEventKind.Failure }.map { it.failureDetail },
+            )
+        }
+
+    @Test
+    fun streamFailures_whileStoppedAreIgnored() =
+        runTest {
+            val h = Harness(this, backgroundScope, initialOccupancy = StreamOccupancy.Grace)
+            h.monitor.start()
+            h.emit("a", EventStreamConnectionState.Connected)
+            runCurrent()
+            h.occupancy.value = StreamOccupancy.Stopped
+            runCurrent()
+            h.relay.onStreamFailure(ServerHealthStreamFailure(ServerHealthFailureCategory.Network))
+            runCurrent()
+
+            assertTrue(h.failures("a").isEmpty())
         }
 
     @Test
@@ -242,7 +257,10 @@ class ServerHealthMonitorTest {
             h.pinger.results +=
                 listOf(
                     ServerHealthPingResult.Success(20, pid = null, version = null),
-                    ServerHealthPingResult.Failure(ServerHealthFailureCategory.Auth),
+                    ServerHealthPingResult.Failure(
+                        ServerHealthFailureCategory.Auth,
+                        ServerHealthFailureDetail(request = "GET /global/health", httpStatus = 401),
+                    ),
                 )
             h.monitor.start()
             h.emit("a", EventStreamConnectionState.Connected)
@@ -253,6 +271,7 @@ class ServerHealthMonitorTest {
 
             val last = h.store.allPings.last()
             assertEquals(ServerHealthFailureCategory.Auth, last.failure)
+            assertEquals(ServerHealthFailureDetail(request = "GET /global/health", httpStatus = 401), last.detail)
             assertNull(last.latencyMs)
             assertNull(h.monitor.liveStatus.value.lastPingMs)
         }

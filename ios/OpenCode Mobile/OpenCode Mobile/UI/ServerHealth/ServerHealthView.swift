@@ -1,11 +1,15 @@
 import FactoryKit
 import SwiftUI
 
-/// Server Health for one Connection Profile: live status, then uptime, latency, reconnects,
-/// errors, and server details over 1 h, 24 h, or 7 d.
+/// Server Health for one Connection Profile: how the connection stands, the numbers for 1 h,
+/// 24 h, or 7 d, and a feed of what happened that can be opened and copied.
 struct ServerHealthView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ServerHealthViewModel
+    /// The line the event sheet shows; kept while the sheet slides away.
+    @State private var openEntry: ServerHealthActivityEntry?
+    @State private var showsEntry = false
+    @State private var snackbar: OpenCodeSnackbarMessage?
 
     init(route: ServerHealthRoute) {
         _viewModel = State(initialValue: Container.makeServerHealthViewModel(route: route))
@@ -22,12 +26,27 @@ struct ServerHealthView: View {
                 title: .verbatim(state.profileName),
                 subtitle: OpenCodeText(LocalizedStringResource("server_health.title", defaultValue: "Server health")),
                 leading: .back(action: { dismiss() }),
+                actions: [
+                    .icon(
+                        .contentCopy,
+                        accessibilityLabel: OpenCodeText(LocalizedStringResource("server_health.copy_report", defaultValue: "Copy report")),
+                        enabled: state.report?.isEmpty == false,
+                        action: copyReport
+                    )
+                ],
                 showDivider: true
             )
             ScrollView {
-                ServerHealthContent(state: state, onSelectRange: { range in
-                    Task { await viewModel.selectRange(range) }
-                })
+                ServerHealthContent(
+                    state: state,
+                    onSelectRange: { range in Task { await viewModel.selectRange(range) } },
+                    onSelectFilter: { viewModel.selectFilter($0) },
+                    onOpenEntry: { entry in
+                        openEntry = entry
+                        showsEntry = true
+                    },
+                    onCopyAll: copyReport
+                )
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
                 .padding(.bottom, 32)
@@ -36,11 +55,37 @@ struct ServerHealthView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OpenCodeColors.backgroundBase)
+        .overlay {
+            OpenCodeSnackbarHost(message: snackbar, onDismissed: { snackbar = nil })
+        }
         .toolbar(.hidden, for: .navigationBar)
+        .openCodeBottomSheet(
+            isPresented: $showsEntry,
+            title: .verbatim(openEntry.map(ServerHealthActivityText.title) ?? ""),
+            content: {
+                if let openEntry {
+                    ServerHealthEventDetails(entry: openEntry, address: state.address)
+                }
+            },
+            pinnedBottom: {
+                OpenCodeButton(variant: .fullWidthText(title: "session_chat_sheet.copy")) {
+                    guard let openEntry else { return }
+                    UIPasteboard.general.string = viewModel.eventText(openEntry)
+                    showsEntry = false
+                    snackbar = OpenCodeSnackbarMessage(text: String(localized: "push_settings.copied", defaultValue: "Copied"))
+                }
+            }
+        )
         .task {
             await viewModel.reload()
             await viewModel.observe()
         }
+    }
+
+    private func copyReport() {
+        guard let text = viewModel.reportText() else { return }
+        UIPasteboard.general.string = text
+        snackbar = OpenCodeSnackbarMessage(text: String(localized: "server_health.report_copied", defaultValue: "Report copied"))
     }
 }
 
@@ -48,10 +93,15 @@ struct ServerHealthView: View {
 struct ServerHealthContent: View {
     let state: ServerHealthUiState
     let onSelectRange: (ServerHealthRange) -> Void
+    var onSelectFilter: (ServerHealthActivityFilter) -> Void = { _ in }
+    var onOpenEntry: (ServerHealthActivityEntry) -> Void = { _ in }
+    var onCopyAll: () -> Void = {}
+    /// Charts sit behind a link so the activity feed comes first.
+    @State private var showsCharts = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ServerHealthHeroCard(state: state)
+            ServerHealthSummaryCard(state: state)
             if let report = state.report, !report.isEmpty {
                 OpenCodeSegmentedControl(
                     options: ServerHealthRange.allCases.map { OpenCodeSegmentedControlOption(id: $0, title: Self.rangeTitle($0)) },
@@ -59,11 +109,21 @@ struct ServerHealthContent: View {
                     onSelect: onSelectRange
                 )
                 ServerHealthTiles(report: report)
-                ServerHealthCharts(report: report)
-                ServerHealthErrorsCard(report: report)
-                // A new identity per range collapses the log, also after a range with no errors.
-                ServerHealthErrorLogCard(report: report)
-                    .id(report.range)
+                ServerHealthActivitySection(
+                    state: state,
+                    report: report,
+                    onSelectFilter: onSelectFilter,
+                    onOpenEntry: onOpenEntry,
+                    onCopyAll: onCopyAll
+                )
+                OpenCodeButton(variant: .link(title: showsCharts
+                    ? OpenCodeText(LocalizedStringResource("server_health.hide_charts", defaultValue: "Hide charts"))
+                    : OpenCodeText(LocalizedStringResource("server_health.show_charts", defaultValue: "Show charts")))) {
+                    showsCharts.toggle()
+                }
+                if showsCharts {
+                    ServerHealthCharts(report: report)
+                }
                 ServerHealthServerCard(state: state, report: report)
                 footnote
             } else if state.report != nil {
@@ -99,60 +159,36 @@ struct ServerHealthContent: View {
     }
 }
 
-private struct ServerHealthHeroCard: View {
+/// Status, since when, one or two sentences on what is going on, and the connection strip.
+private struct ServerHealthSummaryCard: View {
     let state: ServerHealthUiState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 ServerHealthStatusChip(state: state.status)
                 Spacer(minLength: 8)
-                Text("server_health.last_30_min")
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textWeak)
+                if let since = ServerHealthActivityText.since(state.summary) {
+                    Text(verbatim: since)
+                        .font(OpenCodeTypography.caption.monospacedDigit())
+                        .foregroundStyle(OpenCodeColors.textWeak)
+                }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: state.currentPingMs.map(String.init) ?? ServerHealthText.placeholder)
-                    .font(.system(size: 40, weight: .medium).monospacedDigit())
+            // An empty record already says the same in the empty state below.
+            if state.report?.isEmpty != true || state.status != .stopped {
+                Text(verbatim: ServerHealthActivityText.summary(state))
+                    .font(OpenCodeTypography.bodySecondary)
                     .foregroundStyle(OpenCodeColors.textStrong)
-                Text("server_health.ms_ping")
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
-            if let caption {
-                Text(openCode: caption)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                    .lineLimit(1)
+            if let report = state.report, !report.openBuckets.isEmpty {
+                OpenCodeStatusStrip(segments: report.openBuckets.map { ServerHealthCharts.segment($0.condition) })
+                OpenCodeChartAxis(labels: ServerHealthCharts.axisLabels(report))
             }
-            OpenCodeSparkline(
-                values: state.recentPings.map { $0.map(Double.init) },
-                tone: state.status == .live ? .success : .warning,
-                showsGaps: true
-            )
-            .frame(height: 54)
-            OpenCodeChartAxis(labels: OpenCodeChartAxisLabels(
-                start: OpenCodeText(LocalizedStringResource("server_health.30_min_ago", defaultValue: "30 min ago")),
-                middle: OpenCodeText(LocalizedStringResource(
-                    "server_health.p95",
-                    defaultValue: "p95 \(ServerHealthText.milliseconds(state.recentP95Ms))"
-                )),
-                end: OpenCodeText(LocalizedStringResource("server_health.now", defaultValue: "now"))
-            ))
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .openCodeChartCardSurface()
-    }
-
-    /// Event streams for the active profile, so the live state has its evidence beside it.
-    private var caption: OpenCodeText? {
-        guard state.isActiveProfile, state.requiredTargets > 0 else { return nil }
-        return OpenCodeText(LocalizedStringResource(
-            "server_health.hero_streams",
-            defaultValue: "\(state.liveTargets) of \(state.requiredTargets) event streams live"
-        ))
     }
 }
 
@@ -218,7 +254,7 @@ private struct ServerHealthTiles: View {
     }
 }
 
-private struct ServerHealthCharts: View {
+struct ServerHealthCharts: View {
     let report: ServerHealthReport
 
     var body: some View {
@@ -235,7 +271,7 @@ private struct ServerHealthCharts: View {
 
     @ViewBuilder
     private var charts: some View {
-        let axis = axisLabels
+        let axis = Self.axisLabels(report)
         let closed = closedLegend
         OpenCodeChartCard(
             title: OpenCodeText(LocalizedStringResource("server_health.latency", defaultValue: "Latency")),
@@ -311,7 +347,7 @@ private struct ServerHealthCharts: View {
     }
 
     /// When the first and last shown stretch of open-app time happened.
-    private var axisLabels: OpenCodeChartAxisLabels {
+    static func axisLabels(_ report: ServerHealthReport) -> OpenCodeChartAxisLabels {
         let first = report.openBuckets.first?.startMs ?? report.rangeStartMs
         let last = report.openBuckets.last?.endMs ?? report.nowMs
         return OpenCodeChartAxisLabels(
@@ -343,112 +379,6 @@ private struct ServerHealthCharts: View {
         case .down: .error
         case .unobserved: .unobserved
         }
-    }
-}
-
-private struct ServerHealthErrorsCard: View {
-    let report: ServerHealthReport
-
-    var body: some View {
-        let total = report.failuresByCategory.reduce(0) { $0 + $1.count }
-        OpenCodeChartCard(title: OpenCodeText(LocalizedStringResource("server_health.errors", defaultValue: "Errors"))) {
-            if report.failuresByCategory.isEmpty {
-                Text("server_health.errors_empty")
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textBase)
-            } else {
-                VStack(spacing: 10) {
-                    ForEach(report.failuresByCategory, id: \.category) { item in
-                        OpenCodeProportionRow(
-                            label: ServerHealthText.category(item.category),
-                            count: "\(item.count)",
-                            fraction: total > 0 ? Double(item.count) / Double(total) : 0,
-                            tone: ServerHealthText.categoryTone(item.category)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct ServerHealthErrorLogCard: View {
-    private static let previewCount = 8
-
-    let report: ServerHealthReport
-    @State private var showsAll = false
-
-    var body: some View {
-        if !report.errorLog.isEmpty {
-            let visible = showsAll ? report.errorLog : Array(report.errorLog.prefix(Self.previewCount))
-            OpenCodeChartCard(
-                title: OpenCodeText(LocalizedStringResource("server_health.error_log", defaultValue: "Error log")),
-                summary: cappedSummary
-            ) {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(visible.enumerated()), id: \.offset) { _, entry in
-                        ServerHealthErrorLogRow(entry: entry)
-                    }
-                    if report.errorLog.count > Self.previewCount {
-                        OpenCodeButton(variant: .link(title: toggleTitle)) { showsAll.toggle() }
-                    }
-                }
-            }
-        }
-    }
-
-    private var cappedSummary: OpenCodeText? {
-        guard report.errorLogTotal > ServerHealthReportBuilder.errorLogLimit else { return nil }
-        return OpenCodeText(LocalizedStringResource(
-            "server_health.error_log_capped",
-            defaultValue: "Latest \(report.errorLog.count) of \(report.errorLogTotal)"
-        ))
-    }
-
-    private var toggleTitle: OpenCodeText {
-        showsAll
-            ? OpenCodeText(LocalizedStringResource("server_health.error_log_show_less", defaultValue: "Show less"))
-            : OpenCodeText(LocalizedStringResource("server_health.error_log_show_all", defaultValue: "Show all \(report.errorLog.count)"))
-    }
-}
-
-private struct ServerHealthErrorLogRow: View {
-    let entry: ServerHealthErrorLogEntry
-
-    var body: some View {
-        // The time shares the title's line so the detail can use the full width.
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(openCode: ServerHealthText.category(entry.category))
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textStrong)
-                Spacer(minLength: 0)
-                Text(verbatim: time)
-                    .font(OpenCodeTypography.caption.monospacedDigit())
-                    .foregroundStyle(OpenCodeColors.textBase)
-                    .fixedSize()
-            }
-            Text(verbatim: detail)
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textWeak)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var detail: String {
-        let source = switch entry.source {
-        case .check: String(localized: "server_health.error_log_check", defaultValue: "Health check")
-        case .stream: String(localized: "server_health.error_log_stream", defaultValue: "Live connection")
-        }
-        guard entry.count > 1 else { return source }
-        let span = ServerHealthFormat.duration(entry.lastAtMs - entry.firstAtMs)
-        let count = entry.count
-        let repeated = String(localized: "server_health.error_log_repeated", defaultValue: "\(count) in a row over \(span)")
-        return "\(source) · \(repeated)"
-    }
-
-    private var time: String {
-        ServerHealthFormat.errorLogTime(Date(timeIntervalSince1970: TimeInterval(entry.lastAtMs) / 1000))
     }
 }
 

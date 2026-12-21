@@ -124,25 +124,41 @@ import Testing
         #expect(monitor.liveStatus.profileID == "p9")
     }
 
-    @Test func recordsOneFailurePerDropEpisode() async {
+    @Test func recordsEveryStreamFailureWithItsDetail() async {
         let store = InMemoryServerHealthStore()
         let monitor = makeMonitor(store: store)
         await monitor.handle(.occupancy(.active))
         await monitor.handle(snapshot("p1", .connected))
-        await monitor.handle(.streamFailure(.heartbeat))
+        await monitor.handle(.streamFailure(.heartbeat(path: "api/event")))
         await monitor.handle(snapshot("p1", .reconnecting))
-        await monitor.handle(.streamFailure(.network))
-        await monitor.handle(.streamFailure(.timeout))
-        #expect(store.allEvents.filter { $0.kind == .failure }.map(\.value) == ["heartbeat"])
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(
+            .auth,
+            detail: ServerHealthFailureDetail(request: "GET /api/event", httpStatus: 401)
+        )))
+        let failures = store.allEvents.filter { $0.kind == .failure }
+        #expect(failures.map(\.value) == ["heartbeat", "network", "auth"])
+        #expect(failures.map(\.failureDetail) == [
+            ServerHealthFailureDetail(request: "GET /api/event"),
+            nil,
+            ServerHealthFailureDetail(request: "GET /api/event", httpStatus: 401)
+        ])
+    }
+
+    @Test func streamFailureWhileStoppedIsIgnored() async {
+        let store = InMemoryServerHealthStore()
+        let monitor = makeMonitor(store: store)
+        await monitor.handle(.occupancy(.active))
         await monitor.handle(snapshot("p1", .connected))
-        await monitor.handle(.streamFailure(.server))
-        #expect(store.allEvents.filter { $0.kind == .failure }.map(\.value) == ["heartbeat", "server"])
+        await monitor.handle(.occupancy(.stopped))
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
+        #expect(store.allEvents.filter { $0.kind == .failure }.isEmpty)
     }
 
     @Test func failureWithoutAProfileIsIgnored() async {
         let store = InMemoryServerHealthStore()
         let monitor = makeMonitor(store: store)
-        await monitor.handle(.streamFailure(.network))
+        await monitor.handle(.streamFailure(ServerHealthStreamFailure(.network)))
         #expect(store.allEvents.isEmpty)
     }
 
@@ -202,12 +218,13 @@ import Testing
             liveTargets: 1,
             requiredTargets: 2
         ))
-        await monitor.handle(.ping(profileID: "p1", atMs: 6, outcome: .failure(.timeout)))
+        let detail = ServerHealthFailureDetail(request: "GET /api/info", error: "NSURLErrorDomain:-1001: timed out")
+        await monitor.handle(.ping(profileID: "p1", atMs: 6, outcome: .failure(.timeout, detail: detail)))
         #expect(monitor.liveStatus.lastPingMs == nil)
         #expect(monitor.revision == before + 2)
         #expect(store.allPings == [
             .success(profileID: "p1", atMs: 5, latencyMs: 23, pid: 1, version: "1.4.0"),
-            .failed(profileID: "p1", atMs: 6, failure: .timeout)
+            .failed(profileID: "p1", atMs: 6, failure: .timeout, detail: detail)
         ])
     }
 
@@ -302,7 +319,7 @@ import Testing
         let monitor = makeMonitor(store: store, live: live, failures: relay)
         monitor.start()
         #expect(await ServerHealthTestSupport.eventually { states(store) == ["live"] })
-        relay.onStreamFailure(.heartbeat)
+        relay.onStreamFailure(ServerHealthStreamFailure(.heartbeat))
         #expect(await ServerHealthTestSupport.eventually {
             store.allEvents.contains { $0.kind == .failure && $0.value == "heartbeat" }
         })
