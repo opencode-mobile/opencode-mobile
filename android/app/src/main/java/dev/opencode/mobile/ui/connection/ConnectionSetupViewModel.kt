@@ -404,6 +404,12 @@ class ConnectionSetupViewModel
         fun onBaseUrlChanged(value: String) {
             reportFieldEdit(ProductAnalytics.Action.CONNECTION_EDIT_BASE_URL)
             clearFieldErrors(host = true)
+            if (value != _uiState.value.baseUrl && _uiState.value.state == ConnectionSetupState.Connecting) {
+                // The check in flight is for the old address: drop it, so its late answer cannot
+                // land on the new one.
+                addressProbeGeneration += 1
+                _uiState.value = _uiState.value.copy(state = ConnectionSetupState.Idle)
+            }
             if (_uiState.value.serverUrls.isNotEmpty()) {
                 addressProbeGeneration += 1
                 pendingPairingCode = null

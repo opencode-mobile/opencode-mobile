@@ -1512,6 +1512,125 @@ class ConnectionSetupViewModelTest {
         }
 
     @Test
+    fun add_unreachableThenANewAddress_signsInAndConnects() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            if (connection.baseUrl.contains("10.0.0.1")) {
+                                throw ServerProbeError.Transport(IllegalStateException("down"))
+                            }
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.Address, viewModel.uiState.value.addStep)
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+
+            // Editing the address clears the old answer.
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            assertNull(viewModel.uiState.value.hostError)
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertNull(viewModel.uiState.value.hostError)
+
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            val state = viewModel.uiState.value
+            assertTrue(state.showsAddDetails)
+            assertNull(state.hostError)
+            assertNull(state.passwordError)
+            assertEquals("http://10.0.0.2:4096/", store.saved.single().baseUrl)
+        }
+
+    @Test
+    fun add_newCheckClearsTheEarlierAddressError() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            var attempts = 0
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            attempts += 1
+                            if (attempts > 1) gate.await()
+                            throw ServerProbeError.Transport(IllegalStateException("down"))
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+
+            // Same address again: the error goes as soon as the new check starts.
+            val before = attempts
+            viewModel.submit { }
+            runCurrent()
+            assertTrue(attempts > before)
+            assertTrue(viewModel.uiState.value.isBusy)
+            assertNull(viewModel.uiState.value.hostError)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+        }
+
+    @Test
+    fun add_lateAnswerForTheOldAddress_doesNotOverwriteTheNewOne() =
+        runTest(dispatcher) {
+            val oldAddress = CompletableDeferred<Unit>()
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing { connection ->
+                            if (connection.baseUrl.contains("10.0.0.1")) {
+                                oldAddress.await()
+                                throw ServerProbeError.Transport(IllegalStateException("down"))
+                            }
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isBusy)
+
+            // A new address drops the check in flight.
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            assertFalse(viewModel.uiState.value.isBusy)
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+
+            // The old address answers late, as unreachable.
+            oldAddress.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertNull(viewModel.uiState.value.hostError)
+            assertFalse(viewModel.uiState.value.isBusy)
+
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertNull(viewModel.uiState.value.hostError)
+        }
+
+    @Test
     fun add_addressStep_readsCheckingWhileTheProbeRuns() =
         runTest(dispatcher) {
             val gate = CompletableDeferred<Unit>()
