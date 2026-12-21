@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Salvată</string>
     <string name="connection_setup_pair_again_unreachable">Adresa salvată nu poate fi accesată. Asociază din nou.</string>
     <string name="connection_setup_pair_again_unauthorized">Serverul a respins autentificarea salvată. Asociază din nou. O parolă nouă deconectează toate dispozitivele.</string>
+    <string name="connection_setup_step_address">Adresă</string>
+    <string name="connection_setup_step_sign_in">Autentificare</string>
+    <string name="connection_setup_step_details">Nume și pictogramă</string>
+    <string name="connection_setup_action_continue">Continuă</string>
+    <string name="connection_setup_action_checking">Se verifică…</string>
+    <string name="connection_setup_sign_in_next_help">Te autentifici în pasul următor, dacă serverul o cere.</string>
+    <string name="connection_setup_needs_sign_in">%1$s necesită autentificare.</string>
+    <string name="connection_setup_connected_title">Conectat</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detalii</string>
+    <string name="connection_setup_tab_connection">Conexiune</string>
     <string name="connection_cleartext_title">Conexiunea nu este criptată</string>
     <string name="connection_cleartext_message_one_host">%1$s folosește http simplu în afara rețelei tale locale sau a Tailscale. Parola serverului și tot conținutul sesiunilor ar circula necriptate. Preferă https, un VPN sau un tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s folosesc http simplu în afara rețelei tale locale sau a Tailscale. Parola serverului și tot conținutul sesiunilor ar circula necriptate. Preferă https, un VPN sau un tunel.</string>

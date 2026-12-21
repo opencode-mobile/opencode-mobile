@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Mentve</string>
     <string name="connection_setup_pair_again_unreachable">A mentett cím nem érhető el. Párosítsd újra.</string>
     <string name="connection_setup_pair_again_unauthorized">A kiszolgáló elutasította a mentett bejelentkezést. Párosítsd újra. Az új jelszó minden eszközt kijelentkeztet.</string>
+    <string name="connection_setup_step_address">Cím</string>
+    <string name="connection_setup_step_sign_in">Bejelentkezés</string>
+    <string name="connection_setup_step_details">Név és ikon</string>
+    <string name="connection_setup_action_continue">Folytatás</string>
+    <string name="connection_setup_action_checking">Ellenőrzés…</string>
+    <string name="connection_setup_sign_in_next_help">Ha a kiszolgáló kéri, a következő lépésben jelentkezel be.</string>
+    <string name="connection_setup_needs_sign_in">%1$s: bejelentkezés szükséges.</string>
+    <string name="connection_setup_connected_title">Csatlakoztatva</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Részletek</string>
+    <string name="connection_setup_tab_connection">Kapcsolat</string>
     <string name="connection_cleartext_title">A kapcsolat nincs titkosítva</string>
     <string name="connection_cleartext_message_one_host">%1$s sima http-t használ a helyi hálózaton vagy a Tailscale-en kívül. A kiszolgáló jelszava és a munkamenetek teljes tartalma titkosítatlanul menne át. Használj inkább https-t, VPN-t vagy tunnelt.</string>
     <string name="connection_cleartext_message_hosts">Ezek sima http-t használnak a helyi hálózaton vagy a Tailscale-en kívül: %1$s. A kiszolgáló jelszava és a munkamenetek teljes tartalma titkosítatlanul menne át. Használj inkább https-t, VPN-t vagy tunnelt.</string>

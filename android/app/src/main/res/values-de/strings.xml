@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Gespeichert</string>
     <string name="connection_setup_pair_again_unreachable">Die gespeicherte Adresse ist nicht erreichbar. Koppele erneut.</string>
     <string name="connection_setup_pair_again_unauthorized">Dieser Server hat die gespeicherte Anmeldung abgelehnt. Koppele erneut. Ein neues Passwort meldet alle Geräte ab.</string>
+    <string name="connection_setup_step_address">Adresse</string>
+    <string name="connection_setup_step_sign_in">Anmeldung</string>
+    <string name="connection_setup_step_details">Name und Symbol</string>
+    <string name="connection_setup_action_continue">Weiter</string>
+    <string name="connection_setup_action_checking">Wird geprüft …</string>
+    <string name="connection_setup_sign_in_next_help">Falls der Server es verlangt, meldest du dich im nächsten Schritt an.</string>
+    <string name="connection_setup_needs_sign_in">%1$s erfordert eine Anmeldung.</string>
+    <string name="connection_setup_connected_title">Verbunden</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Details</string>
+    <string name="connection_setup_tab_connection">Verbindung</string>
     <string name="connection_cleartext_title">Verbindung ist nicht verschlüsselt</string>
     <string name="connection_cleartext_message_one_host">%1$s verwendet unverschlüsseltes http außerhalb deines lokalen Netzwerks oder Tailscale. Dein Serverpasswort und alles in deinen Sitzungen würden unverschlüsselt übertragen. Verwende besser https, ein VPN oder einen Tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s verwenden unverschlüsseltes http außerhalb deines lokalen Netzwerks oder Tailscale. Dein Serverpasswort und alles in deinen Sitzungen würden unverschlüsselt übertragen. Verwende besser https, ein VPN oder einen Tunnel.</string>

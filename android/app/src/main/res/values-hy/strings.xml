@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Պահված է</string>
     <string name="connection_setup_pair_again_unreachable">Չհաջողվեց կապ հաստատել պահված հասցեի հետ։ Կրկին զուգակցեք։</string>
     <string name="connection_setup_pair_again_unauthorized">Այս սերվերը մերժեց պահված մուտքի տվյալները։ Կրկին զուգակցեք։ Նոր գաղտնաբառի դեպքում բոլոր սարքերը դուրս կգան համակարգից։</string>
+    <string name="connection_setup_step_address">Հասցե</string>
+    <string name="connection_setup_step_sign_in">Մուտք</string>
+    <string name="connection_setup_step_details">Անուն և պատկերակ</string>
+    <string name="connection_setup_action_continue">Շարունակել</string>
+    <string name="connection_setup_action_checking">Ստուգվում է…</string>
+    <string name="connection_setup_sign_in_next_help">Հաջորդ քայլում մուտք կգործեք, եթե սերվերը դա պահանջի։</string>
+    <string name="connection_setup_needs_sign_in">%1$s սերվերը մուտք է պահանջում։</string>
+    <string name="connection_setup_connected_title">Միացած է</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Մանրամասներ</string>
+    <string name="connection_setup_tab_connection">Կապ</string>
     <string name="connection_cleartext_title">Կապը գաղտնագրված չէ</string>
     <string name="connection_cleartext_message_one_host">%1$s-ը օգտագործում է սովորական http ձեր տեղային ցանցից կամ Tailscale-ից դուրս։ Ձեր սերվերի գաղտնաբառը և նիստերի ողջ բովանդակությունը կփոխանցվեն առանց գաղտնագրման։ Նախընտրեք https, VPN կամ թունել։</string>
     <string name="connection_cleartext_message_hosts">%1$s հասցեները օգտագործում են սովորական http ձեր տեղային ցանցից կամ Tailscale-ից դուրս։ Ձեր սերվերի գաղտնաբառը և նիստերի ողջ բովանդակությունը կփոխանցվեն առանց գաղտնագրման։ Նախընտրեք https, VPN կամ թունել։</string>

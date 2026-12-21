@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Tersimpan</string>
     <string name="connection_setup_pair_again_unreachable">Alamat tersimpan tidak terjangkau. Pasangkan ulang.</string>
     <string name="connection_setup_pair_again_unauthorized">Server ini menolak login yang tersimpan. Pasangkan ulang. Kata sandi baru akan membuat semua perangkat keluar.</string>
+    <string name="connection_setup_step_address">Alamat</string>
+    <string name="connection_setup_step_sign_in">Login</string>
+    <string name="connection_setup_step_details">Nama dan ikon</string>
+    <string name="connection_setup_action_continue">Lanjutkan</string>
+    <string name="connection_setup_action_checking">Memeriksa…</string>
+    <string name="connection_setup_sign_in_next_help">Anda login di langkah berikutnya jika server memintanya.</string>
+    <string name="connection_setup_needs_sign_in">%1$s memerlukan login.</string>
+    <string name="connection_setup_connected_title">Terhubung</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detail</string>
+    <string name="connection_setup_tab_connection">Koneksi</string>
     <string name="connection_cleartext_title">Koneksi tidak terenkripsi</string>
     <string name="connection_cleartext_message_one_host">%1$s memakai http biasa di luar jaringan lokal atau Tailscale. Kata sandi server dan semua isi sesi Anda akan dikirim tanpa enkripsi. Sebaiknya gunakan https, VPN, atau tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s memakai http biasa di luar jaringan lokal atau Tailscale. Kata sandi server dan semua isi sesi Anda akan dikirim tanpa enkripsi. Sebaiknya gunakan https, VPN, atau tunnel.</string>

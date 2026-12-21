@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Хадгалсан</string>
     <string name="connection_setup_pair_again_unreachable">Хадгалсан хаягт хүрэх боломжгүй. Дахин хослуулна уу.</string>
     <string name="connection_setup_pair_again_unauthorized">Энэ сервер хадгалсан нэвтрэлтээс татгалзлаа. Дахин хослуулна уу. Шинэ нууц үг бүх төхөөрөмжийн нэвтрэлтийг цуцална.</string>
+    <string name="connection_setup_step_address">Хаяг</string>
+    <string name="connection_setup_step_sign_in">Нэвтрэлт</string>
+    <string name="connection_setup_step_details">Нэр ба дүрс</string>
+    <string name="connection_setup_action_continue">Үргэлжлүүлэх</string>
+    <string name="connection_setup_action_checking">Шалгаж байна…</string>
+    <string name="connection_setup_sign_in_next_help">Сервер шаардвал та дараагийн алхамд нэвтэрнэ.</string>
+    <string name="connection_setup_needs_sign_in">%1$s нэвтрэхийг шаардаж байна.</string>
+    <string name="connection_setup_connected_title">Холбогдсон</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Дэлгэрэнгүй</string>
+    <string name="connection_setup_tab_connection">Холболт</string>
     <string name="connection_cleartext_title">Холболт шифрлэгдээгүй байна</string>
     <string name="connection_cleartext_message_one_host">%1$s нь локал сүлжээ эсвэл Tailscale-ээс гадна энгийн http ашиглаж байна. Таны серверийн нууц үг болон сессүүдийн бүх агуулга шифрлэгдээгүй дамжина. https, VPN эсвэл туннель ашиглахыг зөвлөж байна.</string>
     <string name="connection_cleartext_message_hosts">%1$s нь локал сүлжээ эсвэл Tailscale-ээс гадна энгийн http ашиглаж байна. Таны серверийн нууц үг болон сессүүдийн бүх агуулга шифрлэгдээгүй дамжина. https, VPN эсвэл туннель ашиглахыг зөвлөж байна.</string>

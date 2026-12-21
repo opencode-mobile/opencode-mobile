@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">已儲存</string>
     <string name="connection_setup_pair_again_unreachable">無法連線到已儲存的位址。請重新配對。</string>
     <string name="connection_setup_pair_again_unauthorized">此伺服器拒絕了已儲存的登入資訊。請重新配對。新密碼會讓所有裝置登出。</string>
+    <string name="connection_setup_step_address">位址</string>
+    <string name="connection_setup_step_sign_in">登入</string>
+    <string name="connection_setup_step_details">名稱和圖示</string>
+    <string name="connection_setup_action_continue">繼續</string>
+    <string name="connection_setup_action_checking">正在檢查…</string>
+    <string name="connection_setup_sign_in_next_help">如果伺服器要求，下一步再登入。</string>
+    <string name="connection_setup_needs_sign_in">%1$s 需要登入。</string>
+    <string name="connection_setup_connected_title">已連線</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">詳細資料</string>
+    <string name="connection_setup_tab_connection">連線</string>
     <string name="connection_cleartext_title">連線未加密</string>
     <string name="connection_cleartext_message_one_host">%1$s 在區域網路或 Tailscale 之外使用純 http。你的伺服器密碼和工作階段中的所有內容都會以未加密方式傳輸。建議改用 https、VPN 或通道。</string>
     <string name="connection_cleartext_message_hosts">%1$s 在區域網路或 Tailscale 之外使用純 http。你的伺服器密碼和工作階段中的所有內容都會以未加密方式傳輸。建議改用 https、VPN 或通道。</string>

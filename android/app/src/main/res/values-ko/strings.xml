@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">저장됨</string>
     <string name="connection_setup_pair_again_unreachable">저장된 주소에 연결할 수 없어요. 다시 페어링하세요.</string>
     <string name="connection_setup_pair_again_unauthorized">서버가 저장된 로그인 정보를 거부했어요. 다시 페어링하세요. 비밀번호를 새로 만들면 모든 기기가 로그아웃돼요.</string>
+    <string name="connection_setup_step_address">주소</string>
+    <string name="connection_setup_step_sign_in">로그인</string>
+    <string name="connection_setup_step_details">이름 및 아이콘</string>
+    <string name="connection_setup_action_continue">계속</string>
+    <string name="connection_setup_action_checking">확인 중…</string>
+    <string name="connection_setup_sign_in_next_help">서버에서 요구하면 다음 단계에서 로그인해요.</string>
+    <string name="connection_setup_needs_sign_in">%1$s에 로그인이 필요해요.</string>
+    <string name="connection_setup_connected_title">연결됨</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">세부 정보</string>
+    <string name="connection_setup_tab_connection">연결</string>
     <string name="connection_cleartext_title">암호화되지 않은 연결</string>
     <string name="connection_cleartext_message_one_host">%1$s 연결은 로컬 네트워크나 Tailscale 밖에서 암호화되지 않은 http를 사용해요. 서버 비밀번호와 세션의 모든 내용이 암호화 없이 전송돼요. https, VPN 또는 터널을 사용하세요.</string>
     <string name="connection_cleartext_message_hosts">%1$s 연결은 로컬 네트워크나 Tailscale 밖에서 암호화되지 않은 http를 사용해요. 서버 비밀번호와 세션의 모든 내용이 암호화 없이 전송돼요. https, VPN 또는 터널을 사용하세요.</string>

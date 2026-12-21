@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Salvestatud</string>
     <string name="connection_setup_pair_again_unreachable">Salvestatud aadressini ei pääse. Seo uuesti.</string>
     <string name="connection_setup_pair_again_unauthorized">Server lükkas salvestatud sisselogimise tagasi. Seo uuesti. Uus parool logib kõik seadmed välja.</string>
+    <string name="connection_setup_step_address">Aadress</string>
+    <string name="connection_setup_step_sign_in">Sisselogimine</string>
+    <string name="connection_setup_step_details">Nimi ja ikoon</string>
+    <string name="connection_setup_action_continue">Jätka</string>
+    <string name="connection_setup_action_checking">Kontrollimine…</string>
+    <string name="connection_setup_sign_in_next_help">Kui server seda nõuab, logid sisse järgmises etapis.</string>
+    <string name="connection_setup_needs_sign_in">%1$s nõuab sisselogimist.</string>
+    <string name="connection_setup_connected_title">Ühendatud</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Üksikasjad</string>
+    <string name="connection_setup_tab_connection">Ühendus</string>
     <string name="connection_cleartext_title">Ühendus pole krüptitud</string>
     <string name="connection_cleartext_message_one_host">%1$s kasutab väljaspool sinu kohalikku võrku või Tailscale\'i krüptimata http-ühendust. Sinu serveri parool ja kogu seansside sisu liiguksid krüptimata. Eelista https-i, VPN-i või tunnelit.</string>
     <string name="connection_cleartext_message_hosts">%1$s kasutavad väljaspool sinu kohalikku võrku või Tailscale\'i krüptimata http-ühendust. Sinu serveri parool ja kogu seansside sisu liiguksid krüptimata. Eelista https-i, VPN-i või tunnelit.</string>

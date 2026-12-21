@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Enregistrée</string>
     <string name="connection_setup_pair_again_unreachable">Adresse enregistrée injoignable. Associez à nouveau.</string>
     <string name="connection_setup_pair_again_unauthorized">Ce serveur a rejeté les identifiants enregistrés. Associez à nouveau. Un nouveau mot de passe déconnecte tous les appareils.</string>
+    <string name="connection_setup_step_address">Adresse</string>
+    <string name="connection_setup_step_sign_in">Identification</string>
+    <string name="connection_setup_step_details">Nom et icône</string>
+    <string name="connection_setup_action_continue">Continuer</string>
+    <string name="connection_setup_action_checking">Vérification…</string>
+    <string name="connection_setup_sign_in_next_help">Vous vous identifierez à l’étape suivante si le serveur le demande.</string>
+    <string name="connection_setup_needs_sign_in">%1$s demande une identification.</string>
+    <string name="connection_setup_connected_title">Connecté</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Détails</string>
+    <string name="connection_setup_tab_connection">Connexion</string>
     <string name="connection_cleartext_title">La connexion n\'est pas chiffrée</string>
     <string name="connection_cleartext_message_one_host">%1$s utilise du http simple en dehors de votre réseau local ou de Tailscale. Le mot de passe de votre serveur et tout le contenu de vos sessions circuleraient sans chiffrement. Privilégiez https, un VPN ou un tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s utilisent du http simple en dehors de votre réseau local ou de Tailscale. Le mot de passe de votre serveur et tout le contenu de vos sessions circuleraient sans chiffrement. Privilégiez https, un VPN ou un tunnel.</string>

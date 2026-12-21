@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">सहेजा गया</string>
     <string name="connection_setup_pair_again_unreachable">सहेजे गए पते तक नहीं पहुँच सकते। फिर से पेयर करें।</string>
     <string name="connection_setup_pair_again_unauthorized">इस सर्वर ने सहेजा गया साइन-इन अस्वीकार कर दिया। फिर से पेयर करें। नया पासवर्ड बनने पर सभी डिवाइस लॉग आउट हो जाते हैं।</string>
+    <string name="connection_setup_step_address">पता</string>
+    <string name="connection_setup_step_sign_in">साइन-इन</string>
+    <string name="connection_setup_step_details">नाम और आइकन</string>
+    <string name="connection_setup_action_continue">जारी रखें</string>
+    <string name="connection_setup_action_checking">जाँच हो रही है…</string>
+    <string name="connection_setup_sign_in_next_help">अगर सर्वर माँगे, तो आप अगले चरण में साइन इन करेंगे।</string>
+    <string name="connection_setup_needs_sign_in">%1$s के लिए साइन-इन ज़रूरी है।</string>
+    <string name="connection_setup_connected_title">कनेक्टेड</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">विवरण</string>
+    <string name="connection_setup_tab_connection">कनेक्शन</string>
     <string name="connection_cleartext_title">कनेक्शन एन्क्रिप्टेड नहीं है</string>
     <string name="connection_cleartext_message_one_host">%1$s आपके लोकल नेटवर्क या Tailscale के बाहर सादा http इस्तेमाल करता है। आपका सर्वर पासवर्ड और सेशन की सारी सामग्री बिना एन्क्रिप्शन के जाएगी। https, VPN या टनल को प्राथमिकता दें।</string>
     <string name="connection_cleartext_message_hosts">%1$s आपके लोकल नेटवर्क या Tailscale के बाहर सादा http इस्तेमाल करते हैं। आपका सर्वर पासवर्ड और सेशन की सारी सामग्री बिना एन्क्रिप्शन के जाएगी। https, VPN या टनल को प्राथमिकता दें।</string>

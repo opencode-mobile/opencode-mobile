@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Tallennettu</string>
     <string name="connection_setup_pair_again_unreachable">Tallennettua osoitetta ei tavoiteta. Muodosta laitepari uudelleen.</string>
     <string name="connection_setup_pair_again_unauthorized">Palvelin hylkäsi tallennetun kirjautumisen. Muodosta laitepari uudelleen. Uusi salasana kirjaa kaikki laitteet ulos.</string>
+    <string name="connection_setup_step_address">Osoite</string>
+    <string name="connection_setup_step_sign_in">Kirjautuminen</string>
+    <string name="connection_setup_step_details">Nimi ja kuvake</string>
+    <string name="connection_setup_action_continue">Jatka</string>
+    <string name="connection_setup_action_checking">Tarkistetaan…</string>
+    <string name="connection_setup_sign_in_next_help">Kirjaudut seuraavaksi, jos palvelin sitä pyytää.</string>
+    <string name="connection_setup_needs_sign_in">%1$s vaatii kirjautumisen.</string>
+    <string name="connection_setup_connected_title">Yhdistetty</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Tiedot</string>
+    <string name="connection_setup_tab_connection">Yhteys</string>
     <string name="connection_cleartext_title">Yhteys ei ole salattu</string>
     <string name="connection_cleartext_message_one_host">%1$s käyttää salaamatonta http-yhteyttä paikallisverkon tai Tailscalen ulkopuolella. Palvelimen salasana ja koko istuntojesi sisältö kulkisivat salaamattomina. Suosi https-yhteyttä, VPN:ää tai tunnelia.</string>
     <string name="connection_cleartext_message_hosts">%1$s käyttävät salaamatonta http-yhteyttä paikallisverkon tai Tailscalen ulkopuolella. Palvelimen salasana ja koko istuntojesi sisältö kulkisivat salaamattomina. Suosi https-yhteyttä, VPN:ää tai tunnelia.</string>

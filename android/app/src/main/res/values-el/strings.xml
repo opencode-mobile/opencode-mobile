@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Αποθηκευμένο</string>
     <string name="connection_setup_pair_again_unreachable">Δεν είναι δυνατή η πρόσβαση στην αποθηκευμένη διεύθυνση. Κάντε ξανά σύζευξη.</string>
     <string name="connection_setup_pair_again_unauthorized">Αυτός ο διακομιστής απέρριψε τα αποθηκευμένα στοιχεία σύνδεσης. Κάντε ξανά σύζευξη. Ένας νέος κωδικός πρόσβασης αποσυνδέει όλες τις συσκευές.</string>
+    <string name="connection_setup_step_address">Διεύθυνση</string>
+    <string name="connection_setup_step_sign_in">Είσοδος</string>
+    <string name="connection_setup_step_details">Όνομα και εικονίδιο</string>
+    <string name="connection_setup_action_continue">Συνέχεια</string>
+    <string name="connection_setup_action_checking">Έλεγχος…</string>
+    <string name="connection_setup_sign_in_next_help">Αν το ζητήσει ο διακομιστής, θα κάνετε είσοδο στο επόμενο βήμα.</string>
+    <string name="connection_setup_needs_sign_in">Ο %1$s απαιτεί είσοδο.</string>
+    <string name="connection_setup_connected_title">Συνδέθηκε</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Λεπτομέρειες</string>
+    <string name="connection_setup_tab_connection">Σύνδεση</string>
     <string name="connection_cleartext_title">Η σύνδεση δεν είναι κρυπτογραφημένη</string>
     <string name="connection_cleartext_message_one_host">Ο κεντρικός υπολογιστής %1$s χρησιμοποιεί απλό http εκτός του τοπικού σας δικτύου ή του Tailscale. Ο κωδικός πρόσβασης του διακομιστή και όλα όσα περιέχουν οι συνεδρίες σας θα μεταδίδονταν χωρίς κρυπτογράφηση. Προτιμήστε https, VPN ή τούνελ.</string>
     <string name="connection_cleartext_message_hosts">Οι κεντρικοί υπολογιστές %1$s χρησιμοποιούν απλό http εκτός του τοπικού σας δικτύου ή του Tailscale. Ο κωδικός πρόσβασης του διακομιστή και όλα όσα περιέχουν οι συνεδρίες σας θα μεταδίδονταν χωρίς κρυπτογράφηση. Προτιμήστε https, VPN ή τούνελ.</string>

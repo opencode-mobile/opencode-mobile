@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Збережено</string>
     <string name="connection_setup_pair_again_unreachable">Збережена адреса недоступна. Повторіть сполучення.</string>
     <string name="connection_setup_pair_again_unauthorized">Сервер відхилив збережені дані входу. Повторіть сполучення. Новий пароль виводить з системи всі пристрої.</string>
+    <string name="connection_setup_step_address">Адреса</string>
+    <string name="connection_setup_step_sign_in">Вхід</string>
+    <string name="connection_setup_step_details">Назва та значок</string>
+    <string name="connection_setup_action_continue">Продовжити</string>
+    <string name="connection_setup_action_checking">Перевірка…</string>
+    <string name="connection_setup_sign_in_next_help">Якщо сервер попросить, ви ввійдете на наступному кроці.</string>
+    <string name="connection_setup_needs_sign_in">%1$s вимагає входу.</string>
+    <string name="connection_setup_connected_title">Підключено</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Відомості</string>
+    <string name="connection_setup_tab_connection">Підключення</string>
     <string name="connection_cleartext_title">З\'єднання не зашифроване</string>
     <string name="connection_cleartext_message_one_host">%1$s використовує звичайний http поза локальною мережею чи Tailscale. Пароль сервера та все у ваших сесіях передаватиметься незашифрованим. Краще використати https, VPN або тунель.</string>
     <string name="connection_cleartext_message_hosts">%1$s використовують звичайний http поза локальною мережею чи Tailscale. Пароль сервера та все у ваших сесіях передаватиметься незашифрованим. Краще використати https, VPN або тунель.</string>

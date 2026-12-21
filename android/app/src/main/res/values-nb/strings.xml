@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Lagret</string>
     <string name="connection_setup_pair_again_unreachable">Får ikke kontakt med den lagrede adressen. Par på nytt.</string>
     <string name="connection_setup_pair_again_unauthorized">Serveren avviste den lagrede påloggingen. Par på nytt. Et nytt passord logger ut alle enheter.</string>
+    <string name="connection_setup_step_address">Adresse</string>
+    <string name="connection_setup_step_sign_in">Pålogging</string>
+    <string name="connection_setup_step_details">Navn og ikon</string>
+    <string name="connection_setup_action_continue">Fortsett</string>
+    <string name="connection_setup_action_checking">Sjekker …</string>
+    <string name="connection_setup_sign_in_next_help">Du logger på i neste trinn hvis serveren ber om det.</string>
+    <string name="connection_setup_needs_sign_in">%1$s krever pålogging.</string>
+    <string name="connection_setup_connected_title">Tilkoblet</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detaljer</string>
+    <string name="connection_setup_tab_connection">Tilkobling</string>
     <string name="connection_cleartext_title">Tilkoblingen er ikke kryptert</string>
     <string name="connection_cleartext_message_one_host">%1$s bruker vanlig http utenfor det lokale nettverket eller Tailscale. Serverpassordet ditt og alt i sesjonene dine sendes ukryptert. Bruk helst https, VPN eller en tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s bruker vanlig http utenfor det lokale nettverket eller Tailscale. Serverpassordet ditt og alt i sesjonene dine sendes ukryptert. Bruk helst https, VPN eller en tunnel.</string>
