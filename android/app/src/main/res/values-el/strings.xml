@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Εμφάνιση όλων</string>
     <string name="session_chat_manage_models_hide_all">Απόκρυψη όλων</string>
     <string name="session_chat_manage_models_reset">Επαναφορά προεπιλογών</string>
-    <string name="session_chat_manage_models_auto_shown">Εμφανίζεται αυτόματα</string>
     <string name="session_chat_manage_models_auto_hidden">Κρύβεται αυτόματα</string>
     <string name="session_chat_manage_models_shown_by_you">Εμφανίστηκε από εσάς</string>
     <string name="session_chat_manage_models_hidden_by_you">Κρύφτηκε από εσάς</string>
+    <string name="session_chat_manage_models_shown_count">%1$d από %2$d</string>
     <string name="session_chat_manage_models_intro">Τα κρυφά μοντέλα φεύγουν από την επιλογή και τα Αγαπημένα. Οι συνεδρίες που τα χρησιμοποιούν συνεχίζουν να εκτελούνται.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Απάντηση παρόχου</string>
     <string name="session_chat_sheet_tool_detail_tool">Εργαλείο</string>

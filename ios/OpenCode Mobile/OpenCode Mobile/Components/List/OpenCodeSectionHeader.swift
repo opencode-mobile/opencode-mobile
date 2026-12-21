@@ -18,6 +18,8 @@ enum OpenCodeSectionHeaderVariant {
 enum OpenCodeSectionHeaderTrailing {
     /// Quiet item count for the group below.
     case count(Int)
+    /// Quiet trailing detail, such as how much of the group below is on.
+    case detail(OpenCodeText)
     /// Compact text action scoped to the group below.
     case action(OpenCodeText, () -> Void)
 }
@@ -131,6 +133,12 @@ struct OpenCodeSectionHeader: View {
                 .openCodeFont(.caption)
                 .foregroundStyle(OpenCodeColors.textWeak)
                 .monospacedDigit()
+        case let .detail(text):
+            Text(openCode: text)
+                .openCodeFont(.caption)
+                .foregroundStyle(OpenCodeColors.textWeak)
+                .monospacedDigit()
+                .lineLimit(1)
         case let .action(label, action):
             Button(action: action) {
                 Text(openCode: label)
@@ -166,6 +174,9 @@ struct OpenCodeSectionHeader: View {
             ))
             return "\(title.resolved), \(items)"
         }
+        if case let .detail(text) = trailing {
+            return "\(title.resolved), \(text.resolved)"
+        }
         return title.resolved
     }
 }
@@ -176,6 +187,7 @@ struct OpenCodeSectionHeader: View {
         OpenCodeSectionHeader(title: "Sources/App/Features", variant: .plain, trailing: .count(3))
         OpenCodeSectionHeader(title: "3 waiting", variant: .plain, trailing: .action("Clear all", {}))
         OpenCodeSectionHeader(title: "Context breakdown", inset: .flush)
+        OpenCodeSectionHeader(title: "Anthropic", trailing: .detail("5 of 7"))
     }
     .padding()
     .openCodeTheme()

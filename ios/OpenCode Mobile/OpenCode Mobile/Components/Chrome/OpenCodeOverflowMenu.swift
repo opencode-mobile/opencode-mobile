@@ -162,6 +162,8 @@ enum OpenCodeAnchoredOverflowPlacement {
     case above
     /// Below the anchor, such as a chip under a search field.
     case below
+    /// Below the anchor with the trailing edges aligned, for a More button at the end of a header.
+    case belowTrailing
 }
 
 /// The overflow menu opened from a control inside the content, such as a +
@@ -175,6 +177,14 @@ struct OpenCodeAnchoredOverflowHost<Anchor: View>: View {
 
     @State private var anchorFrame: CGRect = .zero
     @Environment(\.layoutDirection) private var layoutDirection
+
+    private var panelPlacement: OverflowMenuPlacement {
+        switch placement {
+        case .above: .aboveLeading
+        case .below: .belowLeading
+        case .belowTrailing: .belowAnchorTrailing
+        }
+    }
 
     var body: some View {
         anchor()
@@ -193,7 +203,7 @@ struct OpenCodeAnchoredOverflowHost<Anchor: View>: View {
                 OpenCodeOverflowMenuWindowOverlay(
                     isPresented: isPresented,
                     anchorFrame: anchorFrame,
-                    placement: placement == .above ? .aboveLeading : .belowLeading,
+                    placement: panelPlacement,
                     layoutDirection: layoutDirection,
                     entries: entries,
                     onDismiss: { isPresented = false }
@@ -210,6 +220,8 @@ enum OverflowMenuPlacement {
     case aboveLeading
     /// Under a control, leading-aligned.
     case belowLeading
+    /// Under a control, with the trailing edges aligned.
+    case belowAnchorTrailing
     /// Beside an item in the iPhone Duo vertical bar, top-aligned with it.
     case besideRailItem
 }
@@ -427,6 +439,9 @@ enum OverflowMenuPanelGeometry {
         case .belowLeading:
             minX = rightToLeft ? anchor.maxX - panelSize.width : anchor.minX
             top = anchor.maxY + overflowMenuAnchorTopOffset
+        case .belowAnchorTrailing:
+            minX = rightToLeft ? anchor.minX : anchor.maxX - panelSize.width
+            top = anchor.maxY + overflowMenuAnchorTopOffset
         case .besideRailItem:
             minX = rightToLeft
                 ? anchor.maxX + overflowMenuRailItemSpacing
@@ -453,7 +468,7 @@ enum OverflowMenuPanelGeometry {
         let below = bottomEdge - (anchor.maxY + overflowMenuAnchorTopOffset)
         let room: CGFloat
         switch placement {
-        case .belowTrailing, .belowLeading:
+        case .belowTrailing, .belowLeading, .belowAnchorTrailing:
             room = below
         case .aboveLeading:
             let above = anchor.minY - overflowMenuAnchorTopOffset - topInset - overflowMenuWindowMargin

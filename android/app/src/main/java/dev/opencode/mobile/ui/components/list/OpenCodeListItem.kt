@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -34,6 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -84,6 +87,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
 private val ListItemLetterBadgeSize = 32.dp
 private const val LIST_ITEM_TITLE_HIGHLIGHT_ALPHA = 0.24f
+private const val LIST_ITEM_SWITCH_DISABLED_ALPHA = 0.38f
 private val ListItemLetterStatusDotSize = 10.dp
 private val BadgeEditTouchTarget = 48.dp
 private val ListItemIconDecoratorSize = 24.dp
@@ -194,7 +198,10 @@ sealed class OpenCodeListItemAccessory {
     /** Navigation chevron. The row click owns the tap. */
     data object Disclosure : OpenCodeListItemAccessory()
 
-    /** Switch. The row should not also take a click. */
+    /**
+     * Switch. A row without its own click is the switch: a tap anywhere on it toggles. With an
+     * `onClick` or `onLongPress` the row keeps those and only the switch toggles.
+     */
     data class Toggle(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
@@ -312,6 +319,9 @@ fun OpenCodeListItem(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         popTick += 1
     }
+    // A switch row with no click of its own toggles as a whole, so the switch needs no touch
+    // target of its own and the row stays as short as its text.
+    val rowToggle = (accessory as? OpenCodeListItemAccessory.Toggle)?.takeIf { onClick == null && onLongPress == null }
     val interactionModifier =
         when {
             onClick != null && onLongPress != null ->
@@ -344,6 +354,15 @@ fun OpenCodeListItem(
                         onLongPress()
                     },
                     onLongClickLabel = stringResource(R.string.component_list_item_show_actions),
+                )
+            rowToggle != null ->
+                Modifier.toggleable(
+                    value = rowToggle.checked,
+                    interactionSource = interactionSource,
+                    indication = rowIndication,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = rowToggle.onCheckedChange,
                 )
             else -> Modifier
         }
@@ -428,7 +447,18 @@ fun OpenCodeListItem(
                         val textMaxLines = if (style == OpenCodeListItemStyle.Card) Int.MAX_VALUE else textFlow.maxLines
 
                         Column(
-                            modifier = Modifier.weight(1f),
+                            // Wrapped rows align to the top for the start decorator; next to a
+                            // switch a single line of text centers on it instead.
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (accessory is OpenCodeListItemAccessory.Toggle) {
+                                            Modifier.align(Alignment.CenterVertically)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                             verticalArrangement = Arrangement.spacedBy(ListItemTitleSubtitleSpacing),
                         ) {
                             val titleText = @Composable { titleModifier: Modifier ->
@@ -506,8 +536,10 @@ fun OpenCodeListItem(
                             is OpenCodeListItemAccessory.Toggle -> {
                                 Switch(
                                     checked = itemAccessory.checked,
-                                    onCheckedChange = itemAccessory.onCheckedChange,
+                                    onCheckedChange = itemAccessory.onCheckedChange.takeIf { rowToggle == null },
                                     enabled = enabled,
+                                    colors = listItemSwitchColors(),
+                                    modifier = Modifier.align(Alignment.CenterVertically),
                                 )
                             }
                         }
@@ -520,6 +552,33 @@ fun OpenCodeListItem(
             }
         }
     }
+}
+
+/**
+ * The switch in the theme's ink instead of Material's primary tint: an ink track with an inverted
+ * thumb when on, a raised track with a muted thumb when off.
+ */
+@Composable
+private fun listItemSwitchColors(): SwitchColors {
+    val ink = openCodeColor("button-primary-base")
+    val inverted = openCodeColor("icon-invert-base")
+    val offTrack = openCodeColor("surface-raised-base")
+    val offThumb = openCodeColor("icon-base")
+    val offBorder = openCodeColor("text-weaker")
+    return SwitchDefaults.colors(
+        checkedThumbColor = inverted,
+        checkedTrackColor = ink,
+        checkedBorderColor = Color.Transparent,
+        uncheckedThumbColor = offThumb,
+        uncheckedTrackColor = offTrack,
+        uncheckedBorderColor = offBorder,
+        disabledCheckedThumbColor = inverted.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledCheckedTrackColor = ink.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledCheckedBorderColor = Color.Transparent,
+        disabledUncheckedThumbColor = offThumb.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledUncheckedTrackColor = offTrack.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+        disabledUncheckedBorderColor = offBorder.copy(alpha = LIST_ITEM_SWITCH_DISABLED_ALPHA),
+    )
 }
 
 /** [title] with [highlight] marked on the interactive tint; plain when there is nothing to mark. */

@@ -1973,8 +1973,13 @@ struct SessionChatViewModelTests {
         #expect(viewModel.modelPreferences.favorites == ["openai:gpt-5.5"])
         #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-sonnet": .hide, "anthropic:claude-haiku": .hide])
 
+        // Showing a model that is shown by default drops its override instead of storing one.
         viewModel.setModelVisible(Self.sonnet, visible: true)
-        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-sonnet": .show, "anthropic:claude-haiku": .hide])
+        #expect(viewModel.modelPreferences.visibility == ["anthropic:claude-haiku": .hide])
+
+        viewModel.setProviderVisibility("anthropic", action: .showAll)
+        #expect(viewModel.modelPreferences.visibility.isEmpty)
+        viewModel.setModelVisible(Self.haiku, visible: false)
 
         viewModel.setProviderVisibility("anthropic", action: .reset)
         #expect(viewModel.modelPreferences.visibility.isEmpty)

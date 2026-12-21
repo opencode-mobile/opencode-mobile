@@ -51,6 +51,18 @@ fun SectionHeaderGalleryScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        GalleryHeading("Label with detail", "A quiet detail, such as how much of the group below is on.")
+        Column {
+            val models = listOf("Globex Large 2", "Globex Medium 2", "Globex Small 2")
+            OpenCodeSectionHeader(
+                title = "Globex",
+                trailing = OpenCodeSectionHeaderTrailing.Detail("3 of 5"),
+            )
+            OpenCodeListGroup(itemCount = models.size, modifier = Modifier.padding(horizontal = 16.dp)) { index ->
+                OpenCodeListItem(title = models[index])
+            }
+        }
+
         GalleryHeading("Plain with action", "Compact text action scoped to the group below.")
         Column {
             OpenCodeSectionHeader(

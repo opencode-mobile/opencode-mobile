@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.componentgallery.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowHost
+import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowPlacement
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
@@ -31,6 +33,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 fun OverflowMenuGalleryScreen(modifier: Modifier = Modifier) {
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var anchoredExpanded by rememberSaveable { mutableStateOf(false) }
+    var endAnchoredExpanded by rememberSaveable { mutableStateOf(false) }
     var entriesEnabled by rememberSaveable { mutableStateOf(true) }
     var selectionRowsEnabled by rememberSaveable { mutableStateOf(false) }
     var showDestructive by rememberSaveable { mutableStateOf(false) }
@@ -195,17 +198,34 @@ fun OverflowMenuGalleryScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        OpenCodeAnchoredOverflowHost(
-            expanded = anchoredExpanded,
-            onDismissRequest = { anchoredExpanded = false },
-            entries = entries.map { it.copy(onClick = { anchoredExpanded = false }) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            OpenCodeButton(
-                variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Add, "Add attachment"),
-                contrast = OpenCodeButtonContrast.Low,
-                onClick = { anchoredExpanded = true },
-            )
+            OpenCodeAnchoredOverflowHost(
+                expanded = anchoredExpanded,
+                onDismissRequest = { anchoredExpanded = false },
+                entries = entries.map { it.copy(onClick = { anchoredExpanded = false }) },
+            ) {
+                OpenCodeButton(
+                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Add, "Add attachment"),
+                    contrast = OpenCodeButtonContrast.Low,
+                    onClick = { anchoredExpanded = true },
+                )
+            }
+            // A More button at the end of a row: the menu hangs below it from the end edge.
+            OpenCodeAnchoredOverflowHost(
+                expanded = endAnchoredExpanded,
+                onDismissRequest = { endAnchoredExpanded = false },
+                entries = entries.map { it.copy(onClick = { endAnchoredExpanded = false }) },
+                placement = OpenCodeAnchoredOverflowPlacement.BelowEnd,
+            ) {
+                OpenCodeButton(
+                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.MoreVert, "More options"),
+                    contrast = OpenCodeButtonContrast.Text,
+                    onClick = { endAnchoredExpanded = true },
+                )
+            }
         }
     }
 }

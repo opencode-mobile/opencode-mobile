@@ -2,10 +2,11 @@ package dev.opencode.mobile.ui.sessionchat.view
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,8 +33,11 @@ import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.ModelSelectionProvider
 import dev.opencode.mobile.domain.model.ModelVisibilitySource
 import dev.opencode.mobile.domain.model.ProviderVisibilityAction
+import dev.opencode.mobile.domain.model.ProviderVisibilitySummary
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
+import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowHost
+import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowPlacement
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntry
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetEntryAction
@@ -45,10 +50,14 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
+import dev.opencode.mobile.ui.components.OpenCodeListGroup
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
 import dev.opencode.mobile.ui.components.OpenCodeListItemTextFlow
+import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderInset
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderTrailing
 import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
 import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeSwipeToReveal
@@ -120,6 +129,15 @@ internal object ModelPickerTags {
     const val EDIT_FAVORITES = "modelPickerEditFavorites"
     const val FAST_SWITCH = "modelOptionsFast"
     const val DONE = "modelOptionsDone"
+
+    /** The More button in a provider's header in Manage models. */
+    fun providerMenu(providerId: String): String = "manageModelsMenu:$providerId"
+
+    /** One bulk action in that provider's menu. */
+    fun providerAction(
+        providerId: String,
+        action: ProviderVisibilityAction,
+    ): String = "manageModels:${action.logValue}:$providerId"
 }
 
 @Composable
@@ -618,7 +636,11 @@ private fun modelDetail(
         .ifEmpty { null }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Manage models: one grouped card per provider with a switch per model. A row says where its
+ * visibility comes from only when that is not the default "shown automatically". Show all, Hide
+ * all and Reset to default sit in the provider header's menu, beside how many models are shown.
+ */
 @Composable
 private fun ManageModelsContent(
     providers: List<ModelSelectionProvider>,
@@ -627,46 +649,38 @@ private fun ManageModelsContent(
     onSetModelVisible: (ModelSelectionOption, Boolean) -> Unit,
     onSetProviderVisibility: (String, ProviderVisibilityAction) -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.session_chat_manage_models_intro),
-        style = MaterialTheme.typography.bodySmall,
-        color = openCodeColor("text-weak"),
-        modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 4.dp),
-    )
+    var menuProviderId by remember { mutableStateOf<String?>(null) }
     var anyMatch = false
     providers.forEach { provider ->
         val models = provider.models.filter { it.matchesFilter(filterText) }
         if (models.isEmpty()) return@forEach
         anyMatch = true
-        OpenCodeSectionHeader(title = provider.label)
-        if (filterText.isBlank()) {
-            // Wraps rather than clipping a label at large text sizes on narrow phones.
-            FlowRow(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .openCodeBottomSheetContentInset()
-                        .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ProviderVisibilityAction.entries.forEach { action ->
-                    OpenCodeButton(
-                        variant = OpenCodeButtonVariant.CompactText(stringResource(action.labelRes)),
-                        contrast = OpenCodeButtonContrast.Low,
-                        onClick = { onSetProviderVisibility(provider.id, action) },
-                    )
-                }
-            }
-        }
-        models.forEach { model ->
-            val visible = preferences.isVisible(model)
+        ManageModelsProviderHeader(
+            provider = provider,
+            preferences = preferences,
+            // A filtered list shows part of the provider, so its count and bulk actions step aside.
+            showsSummary = filterText.isBlank(),
+            menuOpen = menuProviderId == provider.id,
+            onMenuOpenChange = { open -> menuProviderId = provider.id.takeIf { open } },
+            onAction = { onSetProviderVisibility(provider.id, it) },
+        )
+        OpenCodeListGroup(
+            itemCount = models.size,
+            modifier = Modifier.fillMaxWidth().openCodeBottomSheetContentInset(),
+        ) { index ->
+            val model = models[index]
+            val source = ModelVisibilitySource.of(model, preferences)
             OpenCodeListItem(
                 title = model.modelLabel,
-                subtitle = stringResource(ModelVisibilitySource.of(model, preferences).labelRes),
+                subtitle = source.labelRes?.let { stringResource(it) },
+                titleTag = modelTags(model).joinToString(" · ").ifEmpty { null },
                 // Long model names stay whole on narrow phones.
                 textFlow = OpenCodeListItemTextFlow.Wrapped,
-                accessory = OpenCodeListItemAccessory.Toggle(checked = visible, onCheckedChange = { onSetModelVisible(model, it) }),
+                accessory =
+                    OpenCodeListItemAccessory.Toggle(
+                        checked = preferences.isVisible(model),
+                        onCheckedChange = { onSetModelVisible(model, it) },
+                    ),
             )
         }
     }
@@ -676,8 +690,76 @@ private fun ManageModelsContent(
             enabled = false,
             onClick = {},
         )
+        return
+    }
+    Text(
+        text = stringResource(R.string.session_chat_manage_models_intro),
+        style = MaterialTheme.typography.bodySmall,
+        color = openCodeColor("text-weak"),
+        modifier = Modifier.openCodeBottomSheetContentInset().padding(top = 16.dp, bottom = 8.dp),
+    )
+}
+
+/** The provider's name, how many of its models are shown, and the menu of bulk actions. */
+@Composable
+private fun ManageModelsProviderHeader(
+    provider: ModelSelectionProvider,
+    preferences: ModelPreferences,
+    showsSummary: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onAction: (ProviderVisibilityAction) -> Unit,
+) {
+    val summary = ProviderVisibilitySummary.of(provider.models, preferences)
+    Row(
+        modifier = Modifier.fillMaxWidth().openCodeBottomSheetContentInset().padding(bottom = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        OpenCodeSectionHeader(
+            title = provider.label,
+            trailing =
+                OpenCodeSectionHeaderTrailing
+                    .Detail(stringResource(R.string.session_chat_manage_models_shown_count, summary.shown, summary.total))
+                    .takeIf { showsSummary },
+            inset = OpenCodeSectionHeaderInset.Flush,
+            modifier = Modifier.weight(1f),
+        )
+        if (!showsSummary) return@Row
+        OpenCodeAnchoredOverflowHost(
+            expanded = menuOpen,
+            onDismissRequest = { onMenuOpenChange(false) },
+            entries =
+                ProviderVisibilityAction.entries.map { action ->
+                    OpenCodeOverflowMenuEntry(
+                        title = stringResource(action.labelRes),
+                        icon = null,
+                        enabled = summary.allows(action),
+                        onClick = { onAction(action) },
+                        testTag = ModelPickerTags.providerAction(provider.id, action),
+                    )
+                },
+            // The header's line of text is shorter than the button: the button hangs past it
+            // evenly, so its glyph sits on the line.
+            modifier = Modifier.height(ManageModelsHeaderLineHeight).wrapContentHeight(unbounded = true),
+            placement = OpenCodeAnchoredOverflowPlacement.BelowEnd,
+        ) {
+            OpenCodeButton(
+                variant =
+                    OpenCodeButtonVariant.IconCircle(
+                        imageVector = OpenCodeIcons.MoreVert,
+                        contentDescription = stringResource(R.string.component_overflow_menu_more_options),
+                    ),
+                contrast = OpenCodeButtonContrast.Text,
+                onClick = { onMenuOpenChange(true) },
+                modifier = Modifier.testTag(ModelPickerTags.providerMenu(provider.id)),
+            )
+        }
     }
 }
+
+/** The section header's text line with its bottom padding, which the menu button centers on. */
+private val ManageModelsHeaderLineHeight = 24.dp
 
 private val ProviderVisibilityAction.labelRes: Int
     get() =
@@ -687,10 +769,11 @@ private val ProviderVisibilityAction.labelRes: Int
             ProviderVisibilityAction.Reset -> R.string.session_chat_manage_models_reset
         }
 
-private val ModelVisibilitySource.labelRes: Int
-    get() =
+/** Where the visibility comes from; null for the default "shown automatically", which needs no note. */
+private val ModelVisibilitySource.labelRes: Int?
+    @StringRes get() =
         when (this) {
-            ModelVisibilitySource.AutomaticShown -> R.string.session_chat_manage_models_auto_shown
+            ModelVisibilitySource.AutomaticShown -> null
             ModelVisibilitySource.AutomaticHidden -> R.string.session_chat_manage_models_auto_hidden
             ModelVisibilitySource.ShownByUser -> R.string.session_chat_manage_models_shown_by_you
             ModelVisibilitySource.HiddenByUser -> R.string.session_chat_manage_models_hidden_by_you

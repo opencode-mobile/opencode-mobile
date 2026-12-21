@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">ყველას ჩვენება</string>
     <string name="session_chat_manage_models_hide_all">ყველას დამალვა</string>
     <string name="session_chat_manage_models_reset">ნაგულისხმევზე დაბრუნება</string>
-    <string name="session_chat_manage_models_auto_shown">ავტომატურად ნაჩვენები</string>
     <string name="session_chat_manage_models_auto_hidden">ავტომატურად დამალული</string>
     <string name="session_chat_manage_models_shown_by_you">თქვენ მიერ ნაჩვენები</string>
     <string name="session_chat_manage_models_hidden_by_you">თქვენ მიერ დამალული</string>
+    <string name="session_chat_manage_models_shown_count">%2$d-დან %1$d</string>
     <string name="session_chat_manage_models_intro">დამალული მოდელები ქრება ამომრჩევიდან და რჩეულებიდან. სესიები, რომლებიც მათ იყენებს, აგრძელებს მუშაობას.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">პროვაიდერის პასუხი</string>
     <string name="session_chat_sheet_tool_detail_tool">ხელსაწყო</string>

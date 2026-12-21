@@ -1164,10 +1164,10 @@
     <string name="session_chat_manage_models_show_all">Tout afficher</string>
     <string name="session_chat_manage_models_hide_all">Tout masquer</string>
     <string name="session_chat_manage_models_reset">Rétablir les valeurs par défaut</string>
-    <string name="session_chat_manage_models_auto_shown">Affiché automatiquement</string>
     <string name="session_chat_manage_models_auto_hidden">Masqué automatiquement</string>
     <string name="session_chat_manage_models_shown_by_you">Affiché par vous</string>
     <string name="session_chat_manage_models_hidden_by_you">Masqué par vous</string>
+    <string name="session_chat_manage_models_shown_count">%1$d sur %2$d</string>
     <string name="session_chat_manage_models_intro">Les modèles masqués disparaissent du sélecteur et des favoris. Les sessions qui les utilisent continuent de fonctionner.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Réponse du fournisseur</string>
     <string name="session_chat_sheet_tool_detail_tool">Outil</string>

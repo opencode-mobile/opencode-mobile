@@ -1128,20 +1128,24 @@ final class SessionChatComposer {
         let detail = "provider=\(standard.providerID) model=\(standard.modelID) visible=\(visible ? 1 : 0) "
             + "default=\(standard.hiddenByDefault ? "hidden" : "shown")"
         editVisibility(detail: detail) { store, identity in
-            store.setVisibility(visible ? .show : .hide, keys: [standard.preferenceKey], identity: identity)
+            store.setVisible(visible, options: [standard], identity: identity)
         }
     }
 
     /// Manage models: Show all, Hide all or Reset to default for one provider.
     func setProviderVisibility(_ providerID: String, action: ProviderVisibilityAction) {
-        let keys = currentCatalog.standardOptions.filter { $0.providerID == providerID }.map(\.preferenceKey)
-        guard !keys.isEmpty else {
+        let options = currentCatalog.standardOptions.filter { $0.providerID == providerID }
+        guard !options.isEmpty else {
             DiagnosticLog.info(.chat, "model.visibility skipped provider=\(providerID) action=\(action.rawValue) reason=no-models")
             return
         }
-        let detail = "provider=\(providerID) action=\(action.rawValue) models=\(keys.count)"
+        let detail = "provider=\(providerID) action=\(action.rawValue) models=\(options.count)"
         editVisibility(detail: detail) { store, identity in
-            store.setVisibility(action.override, keys: keys, identity: identity)
+            if let visible = action.visible {
+                store.setVisible(visible, options: options, identity: identity)
+            } else {
+                store.setVisibility(nil, keys: options.map(\.preferenceKey), identity: identity)
+            }
         }
     }
 

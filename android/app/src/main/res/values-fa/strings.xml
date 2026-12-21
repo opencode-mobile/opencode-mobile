@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">نمایش همه</string>
     <string name="session_chat_manage_models_hide_all">پنهان کردن همه</string>
     <string name="session_chat_manage_models_reset">بازنشانی به پیش‌فرض</string>
-    <string name="session_chat_manage_models_auto_shown">به‌طور خودکار نمایش داده شده</string>
     <string name="session_chat_manage_models_auto_hidden">به‌طور خودکار پنهان شده</string>
     <string name="session_chat_manage_models_shown_by_you">نمایش داده شده توسط شما</string>
     <string name="session_chat_manage_models_hidden_by_you">پنهان شده توسط شما</string>
+    <string name="session_chat_manage_models_shown_count">%1$d از %2$d</string>
     <string name="session_chat_manage_models_intro">مدل‌های پنهان از انتخابگر و علاقه‌مندی‌ها خارج می‌شوند. جلسه‌هایی که از آن‌ها استفاده می‌کنند به کار ادامه می‌دهند.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">پاسخ ارائه‌دهنده</string>
     <string name="session_chat_sheet_tool_detail_tool">ابزار</string>

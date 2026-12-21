@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">سارے وکھاؤ</string>
     <string name="session_chat_manage_models_hide_all">سارے لُکاؤ</string>
     <string name="session_chat_manage_models_reset">ڈیفالٹ تے واپس کرو</string>
-    <string name="session_chat_manage_models_auto_shown">آپے وکھایا گیا</string>
     <string name="session_chat_manage_models_auto_hidden">آپے لُکایا گیا</string>
     <string name="session_chat_manage_models_shown_by_you">تُسیں وکھایا</string>
     <string name="session_chat_manage_models_hidden_by_you">تُسیں لُکایا</string>
+    <string name="session_chat_manage_models_shown_count">%2$d وچوں %1$d</string>
     <string name="session_chat_manage_models_intro">لُکے ہوئے ماڈل چوݨ والے تے پسندیدہ وچوں نکل جاندے نیں۔ اوہناں نوں ورتن والے سیشن چلدے رہندے نیں۔</string>
     <string name="session_chat_sheet_tool_detail_provider_response">پرووائیڈر دا جواب</string>
     <string name="session_chat_sheet_tool_detail_tool">ٹول</string>

@@ -1040,10 +1040,10 @@
     <string name="session_chat_manage_models_show_all">အားလုံး ပြရန်</string>
     <string name="session_chat_manage_models_hide_all">အားလုံး ဝှက်ရန်</string>
     <string name="session_chat_manage_models_reset">မူရင်းသို့ ပြန်သတ်မှတ်ရန်</string>
-    <string name="session_chat_manage_models_auto_shown">အလိုအလျောက် ပြထားသည်</string>
     <string name="session_chat_manage_models_auto_hidden">အလိုအလျောက် ဝှက်ထားသည်</string>
     <string name="session_chat_manage_models_shown_by_you">သင် ပြထားသည်</string>
     <string name="session_chat_manage_models_hidden_by_you">သင် ဝှက်ထားသည်</string>
+    <string name="session_chat_manage_models_shown_count">%2$d ခုအနက် %1$d ခု</string>
     <string name="session_chat_manage_models_intro">ဝှက်ထားသော မော်ဒယ်များသည် ရွေးချယ်စနစ်နှင့် အကြိုက်များမှ ထွက်သွားမည်။ ၎င်းတို့ကို သုံးနေသော ဆက်ရှင်များ ဆက်လက် လည်ပတ်နေမည်။</string>
     <string name="session_chat_sheet_tool_detail_provider_response">ဝန်ဆောင်မှုပေးသူ၏ တုံ့ပြန်ချက်</string>
     <string name="session_chat_sheet_tool_detail_tool">ကိရိယာ</string>

@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Прикажи ги сите</string>
     <string name="session_chat_manage_models_hide_all">Скриј ги сите</string>
     <string name="session_chat_manage_models_reset">Врати на стандардно</string>
-    <string name="session_chat_manage_models_auto_shown">Прикажан автоматски</string>
     <string name="session_chat_manage_models_auto_hidden">Скриен автоматски</string>
     <string name="session_chat_manage_models_shown_by_you">Прикажан од вас</string>
     <string name="session_chat_manage_models_hidden_by_you">Скриен од вас</string>
+    <string name="session_chat_manage_models_shown_count">%1$d од %2$d</string>
     <string name="session_chat_manage_models_intro">Скриените модели исчезнуваат од изборникот и Омилени. Сесиите што ги користат продолжуваат да работат.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Одговор од давателот</string>
     <string name="session_chat_sheet_tool_detail_tool">Алатка</string>

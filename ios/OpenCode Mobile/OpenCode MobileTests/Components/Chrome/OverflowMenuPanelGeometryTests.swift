@@ -50,6 +50,16 @@ struct OverflowMenuPanelGeometryTests {
         #expect(panelFrame(anchor: chip, placement: .belowLeading, layoutDirection: .leftToRight).minX == screenWidth - panel.width)
     }
 
+    @Test func belowTrailingAlignsTheTrailingEdges() {
+        let more = CGRect(x: 346, y: 100, width: 40, height: 24)
+
+        let leftToRight = panelFrame(anchor: more, placement: .belowAnchorTrailing, layoutDirection: .leftToRight)
+        #expect(leftToRight.maxX == more.maxX)
+        #expect(leftToRight.minY == more.maxY + 8)
+        let leading = CGRect(x: 16, y: 100, width: 40, height: 24)
+        #expect(panelFrame(anchor: leading, placement: .belowAnchorTrailing, layoutDirection: .rightToLeft).minX == leading.minX)
+    }
+
     @Test func topBarMenuOpensUnderTheTrailingEnd() {
         let bar = CGRect(x: 0, y: 50, width: screenWidth, height: 56)
 

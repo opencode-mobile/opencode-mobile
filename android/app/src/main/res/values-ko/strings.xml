@@ -1040,10 +1040,10 @@
     <string name="session_chat_manage_models_show_all">모두 표시</string>
     <string name="session_chat_manage_models_hide_all">모두 숨기기</string>
     <string name="session_chat_manage_models_reset">기본값으로 재설정</string>
-    <string name="session_chat_manage_models_auto_shown">자동으로 표시됨</string>
     <string name="session_chat_manage_models_auto_hidden">자동으로 숨겨짐</string>
     <string name="session_chat_manage_models_shown_by_you">직접 표시함</string>
     <string name="session_chat_manage_models_hidden_by_you">직접 숨김</string>
+    <string name="session_chat_manage_models_shown_count">%2$d개 중 %1$d개</string>
     <string name="session_chat_manage_models_intro">숨긴 모델은 선택 목록과 즐겨찾기에서 빠져요. 해당 모델을 쓰는 세션은 계속 실행돼요.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">제공업체 응답</string>
     <string name="session_chat_sheet_tool_detail_tool">도구</string>

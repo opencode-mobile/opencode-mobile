@@ -1221,15 +1221,15 @@
     <string name="session_chat_manage_models_hide_all">Hide all</string>
     <!-- Manage models: drops the user's choices for one provider so its models follow the automatic rule again. -->
     <string name="session_chat_manage_models_reset">Reset to default</string>
-    <!-- Manage models: a model shown because it is recent, free, or undated. -->
-    <string name="session_chat_manage_models_auto_shown">Shown automatically</string>
     <!-- Manage models: a model hidden because a newer one of its family exists or it is older than six months. -->
     <string name="session_chat_manage_models_auto_hidden">Hidden automatically</string>
     <!-- Manage models: a model the user turned on. -->
     <string name="session_chat_manage_models_shown_by_you">Shown by you</string>
     <!-- Manage models: a model the user turned off. -->
     <string name="session_chat_manage_models_hidden_by_you">Hidden by you</string>
-    <!-- Manage models intro line above the list. -->
+    <!-- Manage models: how many of one provider's models are shown, beside the provider's name, such as "5 of 7". -->
+    <string name="session_chat_manage_models_shown_count">%1$d of %2$d</string>
+    <!-- Manage models note under the list. -->
     <string name="session_chat_manage_models_intro">Hidden models leave the picker and Favorites. Sessions using them keep running.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provider response</string>
     <string name="session_chat_sheet_tool_detail_tool">Tool</string>

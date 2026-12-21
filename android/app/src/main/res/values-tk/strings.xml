@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Hemmesini görkez</string>
     <string name="session_chat_manage_models_hide_all">Hemmesini gizle</string>
     <string name="session_chat_manage_models_reset">Deslapkysyna gaýtar</string>
-    <string name="session_chat_manage_models_auto_shown">Awtomatik görkezilýär</string>
     <string name="session_chat_manage_models_auto_hidden">Awtomatik gizlenýär</string>
     <string name="session_chat_manage_models_shown_by_you">Siz görkezdiňiz</string>
     <string name="session_chat_manage_models_hidden_by_you">Siz gizlediňiz</string>
+    <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
     <string name="session_chat_manage_models_intro">Gizlenen modeller saýlaýjydan we Halanlarymdan aýrylýar. Olary ulanýan sessiýalar işlemegini dowam etdirýär.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Üpjün edijiniň jogaby</string>
     <string name="session_chat_sheet_tool_detail_tool">Gural</string>

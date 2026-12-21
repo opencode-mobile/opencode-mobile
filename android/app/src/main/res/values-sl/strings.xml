@@ -1226,10 +1226,10 @@
     <string name="session_chat_manage_models_show_all">Pokaži vse</string>
     <string name="session_chat_manage_models_hide_all">Skrij vse</string>
     <string name="session_chat_manage_models_reset">Ponastavi na privzeto</string>
-    <string name="session_chat_manage_models_auto_shown">Prikazan samodejno</string>
     <string name="session_chat_manage_models_auto_hidden">Skrit samodejno</string>
     <string name="session_chat_manage_models_shown_by_you">Prikazali ste vi</string>
     <string name="session_chat_manage_models_hidden_by_you">Skrili ste vi</string>
+    <string name="session_chat_manage_models_shown_count">%1$d od %2$d</string>
     <string name="session_chat_manage_models_intro">Skriti modeli izginejo iz izbirnika in Priljubljenih. Seje, ki jih uporabljajo, še naprej tečejo.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Odgovor ponudnika</string>
     <string name="session_chat_sheet_tool_detail_tool">Orodje</string>

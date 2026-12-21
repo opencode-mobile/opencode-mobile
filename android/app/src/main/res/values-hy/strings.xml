@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Ցույց տալ բոլորը</string>
     <string name="session_chat_manage_models_hide_all">Թաքցնել բոլորը</string>
     <string name="session_chat_manage_models_reset">Վերականգնել լռելյայնը</string>
-    <string name="session_chat_manage_models_auto_shown">Ցուցադրված է ավտոմատ</string>
     <string name="session_chat_manage_models_auto_hidden">Թաքցված է ավտոմատ</string>
     <string name="session_chat_manage_models_shown_by_you">Ցուցադրված է ձեր կողմից</string>
     <string name="session_chat_manage_models_hidden_by_you">Թաքցված է ձեր կողմից</string>
+    <string name="session_chat_manage_models_shown_count">%2$d-ից %1$d</string>
     <string name="session_chat_manage_models_intro">Թաքցված մոդելները դուրս են գալիս ընտրիչից և Ընտրյալներից։ Դրանք օգտագործող նիստերը շարունակում են աշխատել։</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Մատակարարի պատասխանը</string>
     <string name="session_chat_sheet_tool_detail_tool">Գործիք</string>

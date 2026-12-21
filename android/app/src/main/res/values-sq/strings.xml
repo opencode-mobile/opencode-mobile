@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Shfaqi të gjitha</string>
     <string name="session_chat_manage_models_hide_all">Fshihi të gjitha</string>
     <string name="session_chat_manage_models_reset">Rivendos parazgjedhjet</string>
-    <string name="session_chat_manage_models_auto_shown">Shfaqur automatikisht</string>
     <string name="session_chat_manage_models_auto_hidden">Fshehur automatikisht</string>
     <string name="session_chat_manage_models_shown_by_you">Shfaqur nga ti</string>
     <string name="session_chat_manage_models_hidden_by_you">Fshehur nga ti</string>
+    <string name="session_chat_manage_models_shown_count">%1$d nga %2$d</string>
     <string name="session_chat_manage_models_intro">Modelet e fshehura largohen nga zgjedhësi dhe Të preferuarat. Sesionet që i përdorin vazhdojnë të punojnë.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Përgjigjja e ofruesit</string>
     <string name="session_chat_sheet_tool_detail_tool">Mjeti</string>
