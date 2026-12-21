@@ -62,3 +62,35 @@ internal fun topBarOverflowMenuMaxHeight(
     margin: Int,
     minHeight: Int,
 ): Int = (windowHeight - safeBottomInset - margin - (barBottom + topOffset)).coerceAtLeast(minHeight)
+
+/**
+ * The anchored menu's top-left corner in the window: on [placement]'s side of the anchor when the
+ * panel fits there, otherwise on the other side, and kept inside the window's width.
+ */
+internal fun anchoredOverflowMenuPosition(
+    anchorBounds: IntRect,
+    popupContentSize: IntSize,
+    windowSize: IntSize,
+    layoutDirection: LayoutDirection,
+    gapPx: Int,
+    placement: OpenCodeAnchoredOverflowPlacement,
+): IntOffset {
+    val leftToRight = layoutDirection == LayoutDirection.Ltr
+    val alignsStart = placement != OpenCodeAnchoredOverflowPlacement.BelowEnd
+    // Start edges meet on the left in a left-to-right layout; end edges meet on the right.
+    val alignsLeft = alignsStart == leftToRight
+    val left = if (alignsLeft) anchorBounds.left else anchorBounds.right - popupContentSize.width
+    val x = left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+    val above = anchorBounds.top - gapPx - popupContentSize.height
+    val below = anchorBounds.bottom + gapPx
+    val fitsAbove = above >= 0
+    val fitsBelow = below + popupContentSize.height <= windowSize.height
+    val y =
+        when (placement) {
+            OpenCodeAnchoredOverflowPlacement.Above -> if (fitsAbove) above else below
+            OpenCodeAnchoredOverflowPlacement.Below,
+            OpenCodeAnchoredOverflowPlacement.BelowEnd,
+            -> if (fitsBelow || !fitsAbove) below else above
+        }
+    return IntOffset(x, y)
+}

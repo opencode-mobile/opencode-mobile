@@ -1350,10 +1350,10 @@
     <string name="session_chat_manage_models_show_all">إظهار الكل</string>
     <string name="session_chat_manage_models_hide_all">إخفاء الكل</string>
     <string name="session_chat_manage_models_reset">إعادة التعيين إلى الافتراضي</string>
-    <string name="session_chat_manage_models_auto_shown">ظاهر تلقائيًا</string>
     <string name="session_chat_manage_models_auto_hidden">مخفي تلقائيًا</string>
     <string name="session_chat_manage_models_shown_by_you">أظهرته أنت</string>
     <string name="session_chat_manage_models_hidden_by_you">أخفيته أنت</string>
+    <string name="session_chat_manage_models_shown_count">%1$d من %2$d</string>
     <string name="session_chat_manage_models_intro">تختفي النماذج المخفية من أداة الاختيار ومن المفضلة. وتواصل الجلسات التي تستخدمها العمل.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">استجابة الموفر</string>
     <string name="session_chat_sheet_tool_detail_tool">أداة</string>

@@ -1164,10 +1164,10 @@
     <string name="session_chat_manage_models_show_all">Mostrar todos</string>
     <string name="session_chat_manage_models_hide_all">Ocultar todos</string>
     <string name="session_chat_manage_models_reset">Restablecer valores predeterminados</string>
-    <string name="session_chat_manage_models_auto_shown">Mostrado automáticamente</string>
     <string name="session_chat_manage_models_auto_hidden">Oculto automáticamente</string>
     <string name="session_chat_manage_models_shown_by_you">Mostrado por ti</string>
     <string name="session_chat_manage_models_hidden_by_you">Oculto por ti</string>
+    <string name="session_chat_manage_models_shown_count">%1$d de %2$d</string>
     <string name="session_chat_manage_models_intro">Los modelos ocultos salen del selector y de Favoritos. Las sesiones que los usan siguen funcionando.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Respuesta del proveedor</string>
     <string name="session_chat_sheet_tool_detail_tool">Herramienta</string>

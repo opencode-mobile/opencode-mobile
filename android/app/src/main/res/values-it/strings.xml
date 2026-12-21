@@ -1164,10 +1164,10 @@
     <string name="session_chat_manage_models_show_all">Mostra tutti</string>
     <string name="session_chat_manage_models_hide_all">Nascondi tutti</string>
     <string name="session_chat_manage_models_reset">Ripristina predefiniti</string>
-    <string name="session_chat_manage_models_auto_shown">Mostrato automaticamente</string>
     <string name="session_chat_manage_models_auto_hidden">Nascosto automaticamente</string>
     <string name="session_chat_manage_models_shown_by_you">Mostrato da te</string>
     <string name="session_chat_manage_models_hidden_by_you">Nascosto da te</string>
+    <string name="session_chat_manage_models_shown_count">%1$d di %2$d</string>
     <string name="session_chat_manage_models_intro">I modelli nascosti escono dal selettore e dai Preferiti. Le sessioni che li usano continuano a funzionare.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Risposta del provider</string>
     <string name="session_chat_sheet_tool_detail_tool">Strumento</string>

@@ -90,6 +90,35 @@ class ModelPickerContentTest {
     }
 
     @Test
+    fun providerSummaryCountsShownModelsAndGatesBulkActions() {
+        val anthropic = listOf(sonnet, haiku)
+
+        // Defaults: sonnet shown, haiku hidden automatically, nothing set by the user.
+        val defaults = ProviderVisibilitySummary.of(anthropic, ModelPreferences())
+        assertEquals(ProviderVisibilitySummary(shown = 1, total = 2, hasOverrides = false), defaults)
+        assertTrue(defaults.allows(ProviderVisibilityAction.ShowAll))
+        assertTrue(defaults.allows(ProviderVisibilityAction.HideAll))
+        assertFalse(defaults.allows(ProviderVisibilityAction.Reset))
+
+        val allShown =
+            ProviderVisibilitySummary.of(
+                anthropic,
+                ModelPreferenceEdits.setProvider(ModelPreferences(), anthropic, ProviderVisibilityAction.ShowAll),
+            )
+        assertEquals(2, allShown.shown)
+        assertFalse(allShown.allows(ProviderVisibilityAction.ShowAll))
+        assertTrue(allShown.allows(ProviderVisibilityAction.Reset))
+
+        val allHidden =
+            ProviderVisibilitySummary.of(
+                anthropic,
+                ModelPreferenceEdits.setProvider(ModelPreferences(), anthropic, ProviderVisibilityAction.HideAll),
+            )
+        assertEquals(0, allHidden.shown)
+        assertFalse(allHidden.allows(ProviderVisibilityAction.HideAll))
+    }
+
+    @Test
     fun toggleFavoriteAddsAndRemoves() {
         val once = ModelPreferenceEdits.toggleFavorite(ModelPreferences(), gpt)
         assertTrue(once.isFavorite(gpt))

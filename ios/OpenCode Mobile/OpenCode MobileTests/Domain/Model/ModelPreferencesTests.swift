@@ -73,6 +73,25 @@ struct ModelPreferencesTests {
         #expect(!preferences.isVisible(new))
     }
 
+    @Test func setVisible_storesAnOverrideOnlyAgainstTheDefault() {
+        var preferences = ModelPreferences()
+        let old = option("anthropic", "opus-3", hidden: true)
+        let new = option("anthropic", "opus-5")
+
+        preferences.setVisible(true, for: new)
+        preferences.setVisible(false, for: old)
+        #expect(preferences.visibility.isEmpty)
+
+        preferences.setVisible(false, for: new)
+        preferences.setVisible(true, for: old)
+        #expect(preferences.visibility == [new.preferenceKey: .hide, old.preferenceKey: .show])
+
+        // Back at the default, the override goes and the automatic rule decides again.
+        preferences.setVisible(true, for: new)
+        preferences.setVisible(false, for: old)
+        #expect(preferences.visibility.isEmpty)
+    }
+
     @Test func pickerContent_listsVisibleFavoritesAndTheCurrentModelApart() {
         let sonnet = option("anthropic", "sonnet")
         let opus = option("anthropic", "opus")
@@ -171,5 +190,47 @@ struct ModelPreferencesTests {
         #expect(providers[0].hasOverrides)
         #expect(providers[0].noneVisible)
         #expect(ManagedModels.providers(options: [shown, hidden], preferences: preferences, filter: "old")[0].models.count == 1)
+    }
+
+    @Test func manageModels_providerCountsShownModelsAndGatesBulkActions() {
+        let shown = option("anthropic", "sonnet")
+        let hidden = option("anthropic", "old", hidden: true)
+
+        // Defaults: one shown, one hidden automatically, nothing set by the user.
+        let defaults = ManagedModels.providers(options: [shown, hidden], preferences: ModelPreferences())[0]
+        #expect(defaults.shownCount == 1)
+        #expect(defaults.allows(.showAll))
+        #expect(defaults.allows(.hideAll))
+        #expect(!defaults.allows(.reset))
+
+        var preferences = ModelPreferences()
+        preferences.visibility = ["anthropic:old": .show]
+        let allShown = ManagedModels.providers(options: [shown, hidden], preferences: preferences)[0]
+        #expect(allShown.shownCount == 2)
+        #expect(!allShown.allows(.showAll))
+        #expect(allShown.allows(.reset))
+
+        preferences.visibility = ["anthropic:sonnet": .hide]
+        let noneShown = ManagedModels.providers(options: [shown, hidden], preferences: preferences)[0]
+        #expect(noneShown.shownCount == 0)
+        #expect(!noneShown.allows(.hideAll))
+    }
+
+    @Test func manageModels_rowNamesItsSourceOnlyWhenNotTheDefault() {
+        let option = option("anthropic", "sonnet")
+
+        #expect(ManageModelsView.visibilitySource(ManagedModel(option: option, isVisible: true, isOverridden: false)) == nil)
+        #expect(
+            ManageModelsView.visibilitySource(ManagedModel(option: option, isVisible: false, isOverridden: false))
+                == "session_chat.manage_models.auto_hidden"
+        )
+        #expect(
+            ManageModelsView.visibilitySource(ManagedModel(option: option, isVisible: true, isOverridden: true))
+                == "session_chat.manage_models.shown_by_you"
+        )
+        #expect(
+            ManageModelsView.visibilitySource(ManagedModel(option: option, isVisible: false, isOverridden: true))
+                == "session_chat.manage_models.hidden_by_you"
+        )
     }
 }

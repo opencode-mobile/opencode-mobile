@@ -13,11 +13,11 @@ enum ProviderVisibilityAction: String, CaseIterable, Sendable {
     case hideAll = "hide-all"
     case reset
 
-    /// The override the action sets on each model; nil drops it.
-    var override: ModelVisibilityOverride? {
+    /// Whether the action shows or hides every model; nil drops their overrides.
+    var visible: Bool? {
         switch self {
-        case .showAll: .show
-        case .hideAll: .hide
+        case .showAll: true
+        case .hideAll: false
         case .reset: nil
         }
     }
@@ -44,6 +44,13 @@ struct ModelPreferences: Codable, Equatable, Sendable {
     }
 
     func hasOverride(_ key: String) -> Bool { visibility[key] != nil }
+
+    /// Sets a model's visibility. Matching its default clears the override, so a model the user
+    /// shows again follows the automatic rule once more.
+    mutating func setVisible(_ visible: Bool, for option: ModelSelectionOption) {
+        let matchesDefault = visible != option.hiddenByDefault
+        visibility[option.preferenceKey] = matchesDefault ? nil : (visible ? .show : .hide)
+    }
 }
 
 /// Favorites, visibility overrides and remembered speeds, kept on the device per Connection
@@ -87,6 +94,15 @@ final class ModelPreferencesStore {
         }
         save(preferences, identity: identity)
         return starred
+    }
+
+    /// Shows or hides every model in `options`; see `ModelPreferences.setVisible`.
+    func setVisible(_ visible: Bool, options: [ModelSelectionOption], identity: ModelSelectionConnectionIdentity) {
+        var preferences = preferences(for: identity)
+        for option in options {
+            preferences.setVisible(visible, for: option)
+        }
+        save(preferences, identity: identity)
     }
 
     /// Sets (or with nil removes) the override of every key in `keys`.

@@ -70,6 +70,37 @@ enum class ModelVisibilitySource {
     }
 }
 
+/**
+ * What a provider's header in Manage models says: how many of its models are shown, and which
+ * bulk actions would change anything.
+ */
+data class ProviderVisibilitySummary(
+    val shown: Int,
+    val total: Int,
+    /** The user set the visibility of at least one of the provider's models. */
+    val hasOverrides: Boolean,
+) {
+    /** False for an action that would leave every model as it is. */
+    fun allows(action: ProviderVisibilityAction): Boolean =
+        when (action) {
+            ProviderVisibilityAction.ShowAll -> shown < total
+            ProviderVisibilityAction.HideAll -> shown > 0
+            ProviderVisibilityAction.Reset -> hasOverrides
+        }
+
+    companion object {
+        fun of(
+            models: List<ModelSelectionOption>,
+            preferences: ModelPreferences,
+        ): ProviderVisibilitySummary =
+            ProviderVisibilitySummary(
+                shown = models.count(preferences::isVisible),
+                total = models.size,
+                hasOverrides = models.any { preferences.override(it) != null },
+            )
+    }
+}
+
 /** Badge values for a model row; each is null when the server gives no data for it. */
 object ModelBadges {
     /** Context window as "200K" or "1M"; null when unknown. */

@@ -182,9 +182,22 @@ fun OpenCodeTopBarOverflowHost(
     }
 }
 
+/** Where an anchored overflow menu opens relative to its anchor. */
+enum class OpenCodeAnchoredOverflowPlacement {
+    /** Above the anchor, start-aligned, or below it when there is no room above (a + button low on screen). */
+    Above,
+
+    /** Below the anchor, start-aligned, or above it when there is no room below (a chip under a search field). */
+    Below,
+
+    /** Below the anchor with the end edges aligned, for a More button at the end of a header; flips like [Below]. */
+    BelowEnd,
+}
+
 /**
  * The overflow menu opened from a control inside the content, such as a + button: the panel
- * sits above [anchor], start-aligned, or below it when there is no room above.
+ * sits above [anchor], start-aligned, or below it when there is no room above. [placement]
+ * opens it on another side.
  */
 @Composable
 fun OpenCodeAnchoredOverflowHost(
@@ -192,6 +205,7 @@ fun OpenCodeAnchoredOverflowHost(
     onDismissRequest: () -> Unit,
     entries: List<OpenCodeOverflowMenuEntry>,
     modifier: Modifier = Modifier,
+    placement: OpenCodeAnchoredOverflowPlacement = OpenCodeAnchoredOverflowPlacement.Above,
     anchor: @Composable () -> Unit,
 ) {
     val gapPx = with(LocalDensity.current) { OverflowMenuAnchorTopOffset.roundToPx() }
@@ -199,7 +213,7 @@ fun OpenCodeAnchoredOverflowHost(
         anchor()
         if (expanded) {
             Popup(
-                popupPositionProvider = remember(gapPx) { AnchoredOverflowMenuPositionProvider(gapPx) },
+                popupPositionProvider = remember(gapPx, placement) { AnchoredOverflowMenuPositionProvider(gapPx, placement) },
                 onDismissRequest = onDismissRequest,
                 properties =
                     PopupProperties(
@@ -250,24 +264,14 @@ fun OpenCodeContextMenu(
 
 private class AnchoredOverflowMenuPositionProvider(
     private val gapPx: Int,
+    private val placement: OpenCodeAnchoredOverflowPlacement,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): androidx.compose.ui.unit.IntOffset {
-        val start =
-            if (layoutDirection == LayoutDirection.Ltr) {
-                anchorBounds.left
-            } else {
-                anchorBounds.right - popupContentSize.width
-            }
-        val x = start.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-        val above = anchorBounds.top - gapPx - popupContentSize.height
-        val y = if (above >= 0) above else anchorBounds.bottom + gapPx
-        return androidx.compose.ui.unit.IntOffset(x, y)
-    }
+    ): IntOffset = anchoredOverflowMenuPosition(anchorBounds, popupContentSize, windowSize, layoutDirection, gapPx, placement)
 }
 
 /**

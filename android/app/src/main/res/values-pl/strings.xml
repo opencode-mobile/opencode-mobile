@@ -1226,10 +1226,10 @@
     <string name="session_chat_manage_models_show_all">Pokaż wszystkie</string>
     <string name="session_chat_manage_models_hide_all">Ukryj wszystkie</string>
     <string name="session_chat_manage_models_reset">Przywróć domyślne</string>
-    <string name="session_chat_manage_models_auto_shown">Pokazany automatycznie</string>
     <string name="session_chat_manage_models_auto_hidden">Ukryty automatycznie</string>
     <string name="session_chat_manage_models_shown_by_you">Pokazany przez ciebie</string>
     <string name="session_chat_manage_models_hidden_by_you">Ukryty przez ciebie</string>
+    <string name="session_chat_manage_models_shown_count">%1$d z %2$d</string>
     <string name="session_chat_manage_models_intro">Ukryte modele znikają z wyboru i z Ulubionych. Sesje, które ich używają, działają dalej.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Odpowiedź dostawcy</string>
     <string name="session_chat_sheet_tool_detail_tool">Narzędzie</string>

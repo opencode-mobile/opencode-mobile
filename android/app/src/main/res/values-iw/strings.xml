@@ -1164,10 +1164,10 @@
     <string name="session_chat_manage_models_show_all">הצג הכול</string>
     <string name="session_chat_manage_models_hide_all">הסתר הכול</string>
     <string name="session_chat_manage_models_reset">איפוס לברירת המחדל</string>
-    <string name="session_chat_manage_models_auto_shown">מוצג אוטומטית</string>
     <string name="session_chat_manage_models_auto_hidden">מוסתר אוטומטית</string>
     <string name="session_chat_manage_models_shown_by_you">הוצג על ידך</string>
     <string name="session_chat_manage_models_hidden_by_you">הוסתר על ידך</string>
+    <string name="session_chat_manage_models_shown_count">%1$d מתוך %2$d</string>
     <string name="session_chat_manage_models_intro">מודלים מוסתרים יוצאים מהבורר ומהמועדפים. הפעלות שמשתמשות בהם ממשיכות לרוץ.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">תגובת הספק</string>
     <string name="session_chat_sheet_tool_detail_tool">כלי</string>

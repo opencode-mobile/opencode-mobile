@@ -64,6 +64,17 @@ struct ManagedModelProvider: Equatable, Identifiable {
     var hasOverrides: Bool { models.contains(where: \.isOverridden) }
     var allVisible: Bool { models.allSatisfy(\.isVisible) }
     var noneVisible: Bool { !models.contains(where: \.isVisible) }
+    /// How many of the provider's models are shown, for the "5 of 7" beside its name.
+    var shownCount: Int { models.filter(\.isVisible).count }
+
+    /// False for a bulk action that would leave every model as it is.
+    func allows(_ action: ProviderVisibilityAction) -> Bool {
+        switch action {
+        case .showAll: !allVisible
+        case .hideAll: !noneVisible
+        case .reset: hasOverrides
+        }
+    }
 }
 
 /// Every standard model, hidden ones included, grouped by provider in picker order.

@@ -1040,10 +1040,10 @@
     <string name="session_chat_manage_models_show_all">ཆ་མཉམ་སྟོན།</string>
     <string name="session_chat_manage_models_hide_all">ཆ་མཉམ་སྦ།</string>
     <string name="session_chat_manage_models_reset">སྔོན་སྒྲིག་ལུ་སླར་སྒྲིག</string>
-    <string name="session_chat_manage_models_auto_shown">རང་བཞིན་གྱིས་སྟོན་ཡོད།</string>
     <string name="session_chat_manage_models_auto_hidden">རང་བཞིན་གྱིས་སྦ་ཡོད།</string>
     <string name="session_chat_manage_models_shown_by_you">ཁྱོད་ཀྱིས་སྟོན་ཡོད།</string>
     <string name="session_chat_manage_models_hidden_by_you">ཁྱོད་ཀྱིས་སྦ་ཡོད།</string>
+    <string name="session_chat_manage_models_shown_count">%2$d ལས་ %1$d</string>
     <string name="session_chat_manage_models_intro">སྦ་བཞག་མི་དཔེ་ཚད་ཚུ་ གདམ་བྱེད་དང་ དགའ་ཤོས་ནང་ལས་ཐོན་འགྱོཝ་ཨིན། དེ་ཚུ་ལག་ལེན་འཐབ་མི་ལཱ་ཡུན་ཚུ་ མུ་མཐུད་དེ་ལཱ་འབད་འོང་།</string>
     <string name="session_chat_sheet_tool_detail_provider_response">བྱིན་མིའི་ལན།</string>
     <string name="session_chat_sheet_tool_detail_tool">ལག་ཆ།</string>

@@ -87,4 +87,36 @@ class OverflowMenuPlacementTest {
 
         assertEquals(120, maxHeight)
     }
+
+    private val moreButton = IntRect(left = 960, top = 500, right = 1040, bottom = 560)
+
+    private fun anchored(
+        placement: OpenCodeAnchoredOverflowPlacement,
+        anchor: IntRect = moreButton,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) = anchoredOverflowMenuPosition(anchor, menu, window, layoutDirection, gapPx = 8, placement = placement)
+
+    @Test
+    fun `anchored menu opens above its anchor from the start edge`() {
+        val plus = IntRect(left = 40, top = 2000, right = 120, bottom = 2080)
+        assertEquals(IntOffset(40, 2000 - 8 - 300), anchored(OpenCodeAnchoredOverflowPlacement.Above, plus))
+        assertEquals(IntOffset(0, 2000 - 8 - 300), anchored(OpenCodeAnchoredOverflowPlacement.Above, plus, LayoutDirection.Rtl))
+        // No room above: it opens below instead.
+        val high = IntRect(left = 40, top = 100, right = 120, bottom = 180)
+        assertEquals(IntOffset(40, 188), anchored(OpenCodeAnchoredOverflowPlacement.Above, high))
+    }
+
+    @Test
+    fun `below end menu hangs from the anchor's end edge`() {
+        assertEquals(IntOffset(1040 - 500, 568), anchored(OpenCodeAnchoredOverflowPlacement.BelowEnd))
+        // Right to left the end edge is the left one; the panel is then moved back on screen.
+        assertEquals(IntOffset(580, 568), anchored(OpenCodeAnchoredOverflowPlacement.BelowEnd, layoutDirection = LayoutDirection.Rtl))
+        assertEquals(IntOffset(580, 568), anchored(OpenCodeAnchoredOverflowPlacement.Below))
+    }
+
+    @Test
+    fun `below menu flips above when it would run off the bottom`() {
+        val low = IntRect(left = 960, top = 2200, right = 1040, bottom = 2260)
+        assertEquals(IntOffset(540, 2200 - 8 - 300), anchored(OpenCodeAnchoredOverflowPlacement.BelowEnd, low))
+    }
 }

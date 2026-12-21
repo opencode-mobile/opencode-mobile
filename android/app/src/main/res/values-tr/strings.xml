@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Tümünü göster</string>
     <string name="session_chat_manage_models_hide_all">Tümünü gizle</string>
     <string name="session_chat_manage_models_reset">Varsayılana sıfırla</string>
-    <string name="session_chat_manage_models_auto_shown">Otomatik olarak gösterildi</string>
     <string name="session_chat_manage_models_auto_hidden">Otomatik olarak gizlendi</string>
     <string name="session_chat_manage_models_shown_by_you">Sen gösterdin</string>
     <string name="session_chat_manage_models_hidden_by_you">Sen gizledin</string>
+    <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
     <string name="session_chat_manage_models_intro">Gizli modeller seçiciden ve Favorilerden çıkar. Onları kullanan oturumlar çalışmaya devam eder.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Sağlayıcı yanıtı</string>
     <string name="session_chat_sheet_tool_detail_tool">Araç</string>

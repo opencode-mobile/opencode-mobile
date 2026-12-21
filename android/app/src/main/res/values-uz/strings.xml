@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Hammasini ko‘rsatish</string>
     <string name="session_chat_manage_models_hide_all">Hammasini yashirish</string>
     <string name="session_chat_manage_models_reset">Standartga qaytarish</string>
-    <string name="session_chat_manage_models_auto_shown">Avtomatik ko‘rsatilgan</string>
     <string name="session_chat_manage_models_auto_hidden">Avtomatik yashirilgan</string>
     <string name="session_chat_manage_models_shown_by_you">Siz ko‘rsatgansiz</string>
     <string name="session_chat_manage_models_hidden_by_you">Siz yashirgansiz</string>
+    <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
     <string name="session_chat_manage_models_intro">Yashirilgan modellar tanlagichdan va Saralanganlardan chiqadi. Ulardan foydalanayotgan seanslar ishlashda davom etadi.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provayder javobi</string>
     <string name="session_chat_sheet_tool_detail_tool">Vosita</string>

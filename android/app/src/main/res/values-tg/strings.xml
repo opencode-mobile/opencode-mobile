@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Ҳамаро нишон додан</string>
     <string name="session_chat_manage_models_hide_all">Ҳамаро пинҳон кардан</string>
     <string name="session_chat_manage_models_reset">Ба пешфарз баргардондан</string>
-    <string name="session_chat_manage_models_auto_shown">Худкор нишон дода шуд</string>
     <string name="session_chat_manage_models_auto_hidden">Худкор пинҳон шуд</string>
     <string name="session_chat_manage_models_shown_by_you">Аз ҷониби шумо нишон дода шуд</string>
     <string name="session_chat_manage_models_hidden_by_you">Аз ҷониби шумо пинҳон шуд</string>
+    <string name="session_chat_manage_models_shown_count">%1$d аз %2$d</string>
     <string name="session_chat_manage_models_intro">Моделҳои пинҳоншуда аз интихобкунанда ва Дӯстдоштаҳо хориҷ мешаванд. Сессияҳое, ки онҳоро истифода мебаранд, кор карданро идома медиҳанд.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Ҷавоби таъминкунанда</string>
     <string name="session_chat_sheet_tool_detail_tool">Абзор</string>

@@ -542,8 +542,15 @@ struct OpenCodeListItem<Trailing: View>: View {
         style == .card ? nil : textFlow.lineLimit
     }
 
+    /// Wrapped rows align to the top for the start decorator; next to a switch a single line of
+    /// text centers on it instead.
+    private var standardRowAlignment: VerticalAlignment {
+        if case .toggle = accessory { return .center }
+        return textFlow.rowAlignment
+    }
+
     private var standardContent: some View {
-        HStack(alignment: textFlow.rowAlignment, spacing: 12) {
+        HStack(alignment: standardRowAlignment, spacing: 12) {
             startDecoratorSlot
 
             VStack(alignment: .leading, spacing: listItemTitleSubtitleSpacing * textScale) {

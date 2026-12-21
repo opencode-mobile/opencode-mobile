@@ -27,6 +27,15 @@ struct SectionHeaderGalleryView: View {
                 .padding(.horizontal, 16)
             }
 
+            galleryHeading("Label with detail", detail: "A quiet detail, such as how much of the group below is on.")
+            VStack(spacing: 0) {
+                OpenCodeSectionHeader(title: "Globex", trailing: .detail("3 of 5"))
+                OpenCodeListGroup(["Globex Large 2", "Globex Medium 2", "Globex Small 2"], id: \.self) { model in
+                    OpenCodeListItem(title: .verbatim(model))
+                }
+                .padding(.horizontal, 16)
+            }
+
             galleryHeading("Plain with action", detail: "Compact text action scoped to the group below.")
             VStack(spacing: 0) {
                 OpenCodeSectionHeader(

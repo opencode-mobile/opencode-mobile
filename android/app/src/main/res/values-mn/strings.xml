@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">Бүгдийг харуулах</string>
     <string name="session_chat_manage_models_hide_all">Бүгдийг нуух</string>
     <string name="session_chat_manage_models_reset">Үндсэн тохиргоонд буцаах</string>
-    <string name="session_chat_manage_models_auto_shown">Автоматаар харуулсан</string>
     <string name="session_chat_manage_models_auto_hidden">Автоматаар нуусан</string>
     <string name="session_chat_manage_models_shown_by_you">Таны харуулсан</string>
     <string name="session_chat_manage_models_hidden_by_you">Таны нуусан</string>
+    <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
     <string name="session_chat_manage_models_intro">Нуусан загварууд сонгогч болон Дуртай хэсгээс гарна. Тэдгээрийг ашиглаж буй сессүүд ажилласаар байна.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Үйлчилгээ үзүүлэгчийн хариу</string>
     <string name="session_chat_sheet_tool_detail_tool">Хэрэгсэл</string>

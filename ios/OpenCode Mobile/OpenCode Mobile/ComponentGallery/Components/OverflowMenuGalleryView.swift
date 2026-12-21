@@ -3,6 +3,7 @@ import SwiftUI
 struct OverflowMenuGalleryView: View {
     @State private var menuExpanded = false
     @State private var anchoredExpanded = false
+    @State private var trailingAnchoredExpanded = false
     @State private var entriesEnabled = true
     @State private var selectionRowsEnabled = false
     @State private var showDestructive = false
@@ -151,15 +152,30 @@ struct OverflowMenuGalleryView: View {
                 )
             }
 
-            OpenCodeAnchoredOverflowHost(
-                isPresented: $anchoredExpanded,
-                entries: entries
-            ) {
-                OpenCodeButton(
-                    variant: .iconCircle(.add, accessibilityLabel: "Add attachment"),
-                    contrast: .low,
-                    action: { anchoredExpanded = true }
-                )
+            HStack {
+                OpenCodeAnchoredOverflowHost(
+                    isPresented: $anchoredExpanded,
+                    entries: entries
+                ) {
+                    OpenCodeButton(
+                        variant: .iconCircle(.add, accessibilityLabel: "Add attachment"),
+                        contrast: .low,
+                        action: { anchoredExpanded = true }
+                    )
+                }
+                Spacer()
+                // A More button at the end of a row: the menu hangs below it from the trailing edge.
+                OpenCodeAnchoredOverflowHost(
+                    isPresented: $trailingAnchoredExpanded,
+                    entries: entries,
+                    placement: .belowTrailing
+                ) {
+                    OpenCodeButton(
+                        variant: .iconCircle(.moreVert, accessibilityLabel: "More options"),
+                        contrast: .text,
+                        action: { trailingAnchoredExpanded = true }
+                    )
+                }
             }
             .padding(.horizontal, 16)
         }

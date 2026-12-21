@@ -1102,10 +1102,10 @@
     <string name="session_chat_manage_models_show_all">सभी दिखाएँ</string>
     <string name="session_chat_manage_models_hide_all">सभी छिपाएँ</string>
     <string name="session_chat_manage_models_reset">डिफ़ॉल्ट पर रीसेट करें</string>
-    <string name="session_chat_manage_models_auto_shown">अपने-आप दिखाया गया</string>
     <string name="session_chat_manage_models_auto_hidden">अपने-आप छिपाया गया</string>
     <string name="session_chat_manage_models_shown_by_you">आपने दिखाया</string>
     <string name="session_chat_manage_models_hidden_by_you">आपने छिपाया</string>
+    <string name="session_chat_manage_models_shown_count">%2$d में से %1$d</string>
     <string name="session_chat_manage_models_intro">छिपे हुए मॉडल पिकर और पसंदीदा से हट जाते हैं। उन्हें इस्तेमाल करने वाले सेशन चलते रहते हैं।</string>
     <string name="session_chat_sheet_tool_detail_provider_response">प्रोवाइडर का जवाब</string>
     <string name="session_chat_sheet_tool_detail_tool">टूल</string>
