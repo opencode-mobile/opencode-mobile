@@ -335,11 +335,29 @@ nonisolated enum OpenCodePromptFocus {
         hardwareKeyboardConnected && !focusInsidePrompt && !otherTextFieldFocused
     }
 
+    /// Picking "Type your own answer" focuses its field. Only a pick made on the question
+    /// on screen counts: paging to a question or request whose answer was already typed
+    /// must not open the keyboard.
+    static func focusesCustomAnswer(previous: OpenCodeCustomAnswerPick?, current: OpenCodeCustomAnswerPick?) -> Bool {
+        guard let previous, let current else { return false }
+        return previous.requestID == current.requestID
+            && previous.questionIndex == current.questionIndex
+            && !previous.selected
+            && current.selected
+    }
+
     /// Return in "Type your own answer" moves focus to Next / Submit; when that is
     /// disabled (nothing typed yet) focus stays in the field.
     static func targetAfterCustomAnswerReturn(primaryActionEnabled: Bool) -> OpenCodePromptFocusTarget? {
         primaryActionEnabled ? .primaryAction : nil
     }
+}
+
+/// One question of a question request and whether "Type your own answer" is picked on it.
+nonisolated struct OpenCodeCustomAnswerPick: Equatable, Sendable {
+    let requestID: String
+    let questionIndex: Int
+    let selected: Bool
 }
 
 // MARK: - Tier 2: prompt chords, digit picks, prompt history

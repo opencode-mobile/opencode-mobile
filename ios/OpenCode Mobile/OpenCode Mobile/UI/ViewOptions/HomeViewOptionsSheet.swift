@@ -166,6 +166,7 @@ private struct HomeViewOptionsSheet: ViewModifier {
                 title: style.settingsTitle,
                 subtitle: style.settingsSubtitle,
                 selected: style == preferences.homeStyle,
+                tag: style.settingsTag,
                 action: {
                     preferences.setHomeStyle(style)
                     page = .options

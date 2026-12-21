@@ -72,14 +72,28 @@ enum OpenCodeIconEditorEmoji {
     ]
 }
 
-/// Edits a server's or project's icon: a live example row, a Letter / Emoji switch, the emoji
-/// grid and field, the colour swatches with usage counts, and Reset to automatic. Shown in a
-/// bottom sheet whose Done saves (see `itemIconEditorSheet`).
+/// Edits a server's or project's icon: a live example row, a Letter / Emoji switch, the colour
+/// swatches with usage counts, the emoji grid and field, and Reset to automatic. Shown in a
+/// bottom sheet whose Done saves (see `itemIconEditorSheet`); the sheet pins
+/// `OpenCodeIconEditorPreview` under its header and scrolls `OpenCodeIconEditorOptions`, so
+/// the icon being edited stays in view. This view stacks both for hosts that scroll as a whole.
 struct OpenCodeIconEditor: View {
     let state: OpenCodeIconEditorState
     let onAction: (OpenCodeIconEditorAction) -> Void
 
-    @State private var typedEmoji = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            OpenCodeIconEditorPreview(state: state, onAction: onAction)
+            OpenCodeIconEditorOptions(state: state, onAction: onAction)
+        }
+    }
+}
+
+/// The icon editor's fixed part: the example row showing the draft icon, and the Letter / Emoji
+/// switch.
+struct OpenCodeIconEditorPreview: View {
+    let state: OpenCodeIconEditorState
+    let onAction: (OpenCodeIconEditorAction) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -98,12 +112,25 @@ struct OpenCodeIconEditor: View {
                 selection: state.mode,
                 onSelect: { onAction(.selectMode($0)) }
             )
+        }
+    }
+}
+
+/// The icon editor's scrolling part: the colour swatches first, so they keep their place when
+/// the switch changes, then the emoji grid and field (Emoji only), Reset and the footnote.
+struct OpenCodeIconEditorOptions: View {
+    let state: OpenCodeIconEditorState
+    let onAction: (OpenCodeIconEditorAction) -> Void
+
+    @State private var typedEmoji = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            colorSection
 
             if state.mode == .emoji {
                 emojiPicker
             }
-
-            colorSection
 
             if state.canReset {
                 OpenCodeButton(variant: .fullWidthText(title: "item_icon.reset"), contrast: .low) {

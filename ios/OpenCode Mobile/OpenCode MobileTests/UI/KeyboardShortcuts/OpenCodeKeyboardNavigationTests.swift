@@ -286,6 +286,24 @@ import Testing
         #expect(OpenCodePromptFocus.targetAfterCustomAnswerReturn(primaryActionEnabled: true) == .primaryAction)
         #expect(OpenCodePromptFocus.targetAfterCustomAnswerReturn(primaryActionEnabled: false) == nil)
     }
+
+    @Test func pickingCustomAnswer_focusesItsField() {
+        let unpicked = OpenCodeCustomAnswerPick(requestID: "que_1", questionIndex: 0, selected: false)
+        let picked = OpenCodeCustomAnswerPick(requestID: "que_1", questionIndex: 0, selected: true)
+        #expect(OpenCodePromptFocus.focusesCustomAnswer(previous: unpicked, current: picked))
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: picked, current: unpicked))
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: picked, current: picked))
+    }
+
+    @Test func pagingToAPickedCustomAnswer_doesNotFocusItsField() {
+        let unpicked = OpenCodeCustomAnswerPick(requestID: "que_1", questionIndex: 0, selected: false)
+        let nextQuestion = OpenCodeCustomAnswerPick(requestID: "que_1", questionIndex: 1, selected: true)
+        let nextRequest = OpenCodeCustomAnswerPick(requestID: "que_2", questionIndex: 0, selected: true)
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: unpicked, current: nextQuestion))
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: unpicked, current: nextRequest))
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: nil, current: nextRequest))
+        #expect(!OpenCodePromptFocus.focusesCustomAnswer(previous: unpicked, current: nil))
+    }
 }
 
 @Suite struct OpenCodePromptRequestFocusTests {

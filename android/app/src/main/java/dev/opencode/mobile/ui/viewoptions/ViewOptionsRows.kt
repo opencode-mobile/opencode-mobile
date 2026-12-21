@@ -75,6 +75,16 @@ internal fun HomeStyle.settingsSubtitleRes(): Int =
         HomeStyle.Recents -> R.string.settings_home_style_recents_subtitle
     }
 
+/**
+ * "Recommended" on Recents, the style Home offers to switch to; the same label the Timeline
+ * Style picker puts on its recommended style. Null when the style carries no tag.
+ */
+internal fun HomeStyle.settingsTagRes(): Int? =
+    when (this) {
+        HomeStyle.TimeLadder -> null
+        HomeStyle.Recents -> R.string.session_chat_sheet_timeline_style_picker_recommended
+    }
+
 internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
     when (this) {
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_title

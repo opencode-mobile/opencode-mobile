@@ -88,6 +88,15 @@ extension HomeStyle {
         case .recents: "settings.home_style.recents.subtitle"
         }
     }
+
+    /// "Recommended" on Recents, the style Home offers to switch to; the same label the
+    /// Timeline Style picker puts on its recommended style.
+    var settingsTag: OpenCodeText? {
+        switch self {
+        case .timeLadder: nil
+        case .recents: "session_chat_sheet.timeline_style_picker.recommended"
+        }
+    }
 }
 
 extension HomeSessionRowStyle {
