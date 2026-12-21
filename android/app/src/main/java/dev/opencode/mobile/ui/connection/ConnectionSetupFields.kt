@@ -28,8 +28,11 @@ import dev.opencode.mobile.domain.connection.ConnectionProfileIdentity
 import dev.opencode.mobile.domain.connection.PairingQRPayload
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
+import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
+import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.components.OpenCodeListItemStyle
 import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
 import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
@@ -105,7 +108,8 @@ fun ConnectionSetupFields(
     showManualForm: Boolean,
     onScanInstead: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Edit server's Icon section, right under Name; null hides it. */
+    onEditTabChanged: (ConnectionEditTab) -> Unit = {},
+    /** The saved server's Icon section, right under Name; null hides it. */
     iconSection: (@Composable () -> Unit)? = null,
 ) {
     val passwordFocusRequester = remember { FocusRequester() }
@@ -128,6 +132,40 @@ fun ConnectionSetupFields(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
     ) {
+        if (uiState.showsAddDetails) {
+            // Add server, last step: the server is saved; name and icon are optional.
+            OpenCodeListItem(
+                title = stringResource(R.string.connection_setup_connected_title),
+                subtitle = uiState.connectedDetail.resolve(),
+                style = OpenCodeListItemStyle.Card,
+                startDecorator =
+                    StartDecorator.IconCircle(
+                        imageVector = OpenCodeIcons.Check,
+                        contentDescription = null,
+                        tone = OpenCodeListItemStatusTone.Success,
+                    ),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            NameAndIcon(uiState, onNameChanged, iconSection)
+            return@Column
+        }
+        if (uiState.isEdit) {
+            OpenCodeSegmentedControl(
+                options =
+                    listOf(
+                        OpenCodeSegmentedControlOption(ConnectionEditTab.Details, stringResource(R.string.connection_setup_tab_details)),
+                        OpenCodeSegmentedControlOption(ConnectionEditTab.Connection, stringResource(R.string.connection_setup_tab_connection)),
+                    ),
+                selection = uiState.editTab,
+                onSelect = onEditTabChanged,
+                enabled = !uiState.isBusy,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            if (uiState.editTab == ConnectionEditTab.Details) {
+                NameAndIcon(uiState, onNameChanged, iconSection)
+                return@Column
+            }
+        }
         val pairAgainMessage = uiState.pairAgainMessage
         if (pairAgainMessage != null && uiState.usesQrLayout) {
             Text(
@@ -148,22 +186,33 @@ fun ConnectionSetupFields(
             )
             Spacer(modifier = Modifier.height(12.dp))
             QrAddressGroup(qrAddressRows(uiState))
-            Spacer(modifier = Modifier.height(12.dp))
-            OpenCodeTextInput(
-                value = uiState.name,
-                onValueChange = onNameChanged,
-                hint = stringResource(R.string.connection_setup_name_hint),
-                submitAction = OpenCodeTextInputSubmitAction.Next,
-                enabled = !uiState.isBusy,
-            )
-            iconSection?.let { section ->
-                Spacer(modifier = Modifier.height(16.dp))
-                section()
+            // Edit server keeps the name on its Details tab; a scanned QR names the server here.
+            if (!uiState.isEdit) {
+                Spacer(modifier = Modifier.height(12.dp))
+                NameAndIcon(uiState, onNameChanged, iconSection = null)
             }
             return@Column
         }
         if (!showManualForm) {
             PairingInstructions()
+            return@Column
+        }
+        val signInStep = !uiState.isEdit && uiState.addStep == ConnectionAddStep.SignIn
+        if (signInStep) {
+            OpenCodeInlineNotice(
+                message = uiState.signInNotice.resolve(),
+                variant = OpenCodeInlineNoticeVariant.Banner,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Credentials(
+                uiState = uiState,
+                onUsernameChanged = onUsernameChanged,
+                onPasswordChanged = onPasswordChanged,
+                onCredentialSegmentChanged = onCredentialSegmentChanged,
+                onPairingCodeChanged = onPairingCodeChanged,
+                passwordFocusRequester = passwordFocusRequester,
+            )
             return@Column
         }
         // Always shown on the manual form, keyboard up or not, so the IME never adds or
@@ -183,76 +232,105 @@ fun ConnectionSetupFields(
             onValueChange = onBaseUrlChanged,
             hint = stringResource(R.string.connection_setup_host_hint),
             accessibilityLabel = stringResource(R.string.connection_setup_host_label),
-            submitAction = OpenCodeTextInputSubmitAction.Next,
+            // Add server's address step ends here; Edit server goes on to the sign-in fields.
+            submitAction = if (uiState.isEdit) OpenCodeTextInputSubmitAction.Next else OpenCodeTextInputSubmitAction.Done,
             enabled = !uiState.isBusy,
+            errorMessage = uiState.hostError?.resolve(),
         )
-        Text(
-            text = stringResource(R.string.connection_setup_host_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp),
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OpenCodeTextInput(
-            value = uiState.name,
-            onValueChange = onNameChanged,
-            hint = stringResource(R.string.connection_setup_name_hint),
-            submitAction = OpenCodeTextInputSubmitAction.Next,
-            enabled = !uiState.isBusy,
-        )
-        iconSection?.let { section ->
-            Spacer(modifier = Modifier.height(16.dp))
-            section()
-            Spacer(modifier = Modifier.height(4.dp))
+        HelpText(stringResource(R.string.connection_setup_host_help))
+        if (!uiState.isEdit) {
+            HelpText(stringResource(R.string.connection_setup_sign_in_next_help))
+            return@Column
         }
         Spacer(modifier = Modifier.height(12.dp))
-        CredentialSegmentControl(
-            selected = uiState.credentialSegment,
-            enabled = !uiState.isBusy,
-            onSelected = onCredentialSegmentChanged,
+        Credentials(
+            uiState = uiState,
+            onUsernameChanged = onUsernameChanged,
+            onPasswordChanged = onPasswordChanged,
+            onCredentialSegmentChanged = onCredentialSegmentChanged,
+            onPairingCodeChanged = onPairingCodeChanged,
+            passwordFocusRequester = passwordFocusRequester,
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        when (uiState.credentialSegment) {
-            ConnectionCredentialSegment.Password -> {
-                OpenCodeTextInput(
-                    value = uiState.username,
-                    onValueChange = onUsernameChanged,
-                    hint = stringResource(R.string.connection_setup_username_hint),
-                    kind = OpenCodeTextInputKind.Username,
-                    submitAction = OpenCodeTextInputSubmitAction.Next,
-                    enabled = !uiState.isBusy,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OpenCodeTextInput(
-                    value = uiState.password,
-                    onValueChange = onPasswordChanged,
-                    hint = stringResource(R.string.connection_setup_password_hint),
-                    kind = OpenCodeTextInputKind.Password,
-                    enabled = !uiState.isBusy,
-                    modifier = Modifier.focusRequester(passwordFocusRequester),
-                )
-                Text(
-                    text = stringResource(R.string.connection_setup_password_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, start = 2.dp),
-                )
-            }
-            ConnectionCredentialSegment.PairingCode -> {
-                OpenCodeTextInput(
-                    value = uiState.pairingCode,
-                    onValueChange = onPairingCodeChanged,
-                    hint = stringResource(R.string.connection_setup_pairing_code_hint),
-                    kind = OpenCodeTextInputKind.Url,
-                    enabled = !uiState.isBusy,
-                )
-                Text(
-                    text = stringResource(R.string.connection_setup_pairing_code_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, start = 2.dp),
-                )
-            }
+    }
+}
+
+@Composable
+private fun HelpText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp, start = 2.dp),
+    )
+}
+
+/** The optional name, and the Icon section once the server is saved. */
+@Composable
+private fun NameAndIcon(
+    uiState: ConnectionSetupUiState,
+    onNameChanged: (String) -> Unit,
+    iconSection: (@Composable () -> Unit)?,
+) {
+    OpenCodeTextInput(
+        value = uiState.name,
+        onValueChange = onNameChanged,
+        hint = stringResource(R.string.connection_setup_name_hint),
+        submitAction = OpenCodeTextInputSubmitAction.Done,
+        enabled = !uiState.isBusy,
+    )
+    iconSection?.let { section ->
+        Spacer(modifier = Modifier.height(16.dp))
+        section()
+    }
+}
+
+/** Password / Pairing code and the fields of the chosen one. */
+@Composable
+private fun Credentials(
+    uiState: ConnectionSetupUiState,
+    onUsernameChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onCredentialSegmentChanged: (ConnectionCredentialSegment) -> Unit,
+    onPairingCodeChanged: (String) -> Unit,
+    passwordFocusRequester: FocusRequester,
+) {
+    CredentialSegmentControl(
+        selected = uiState.credentialSegment,
+        enabled = !uiState.isBusy,
+        onSelected = onCredentialSegmentChanged,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    when (uiState.credentialSegment) {
+        ConnectionCredentialSegment.Password -> {
+            OpenCodeTextInput(
+                value = uiState.username,
+                onValueChange = onUsernameChanged,
+                hint = stringResource(R.string.connection_setup_username_hint),
+                kind = OpenCodeTextInputKind.Username,
+                submitAction = OpenCodeTextInputSubmitAction.Next,
+                enabled = !uiState.isBusy,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OpenCodeTextInput(
+                value = uiState.password,
+                onValueChange = onPasswordChanged,
+                hint = stringResource(R.string.connection_setup_password_hint),
+                kind = OpenCodeTextInputKind.Password,
+                enabled = !uiState.isBusy,
+                errorMessage = uiState.passwordError?.resolve(),
+                modifier = Modifier.focusRequester(passwordFocusRequester),
+            )
+            HelpText(stringResource(R.string.connection_setup_password_help))
+        }
+        ConnectionCredentialSegment.PairingCode -> {
+            OpenCodeTextInput(
+                value = uiState.pairingCode,
+                onValueChange = onPairingCodeChanged,
+                hint = stringResource(R.string.connection_setup_pairing_code_hint),
+                kind = OpenCodeTextInputKind.Url,
+                enabled = !uiState.isBusy,
+            )
+            HelpText(stringResource(R.string.connection_setup_pairing_code_help))
         }
     }
 }

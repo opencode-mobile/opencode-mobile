@@ -912,7 +912,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             )
                                             ConnectionSetupScreen(
                                                 uiState = setupUiState,
-                                                onNavigateBack = { backStack.popRouteUnlessRoot() },
+                                                onNavigateBack = {
+                                                    // Add server steps back inside the form first. Closing
+                                                    // refreshes: the name step leaves a saved server behind.
+                                                    if (!setupViewModel.navigateBack()) {
+                                                        serversViewModel.refresh()
+                                                        settingsViewModel.refreshServersSummary()
+                                                        backStack.popRouteUnlessRoot()
+                                                    }
+                                                },
+                                                onEditTabChanged = setupViewModel::onEditTabChanged,
                                                 onNameChanged = setupViewModel::onNameChanged,
                                                 onBaseUrlChanged = setupViewModel::onBaseUrlChanged,
                                                 onUsernameChanged = setupViewModel::onUsernameChanged,
