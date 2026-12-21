@@ -168149,6 +168149,18 @@
         }
       }
     },
+    "connection.setup.action.checking" : {
+      "comment" : "The Continue button while the server is being checked. Disabled.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        }
+      }
+    },
     "connection.setup.action.connect" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -168911,6 +168923,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連線中…"
+          }
+        }
+      }
+    },
+    "connection.setup.action.continue" : {
+      "comment" : "Button on the address step: checks the server, then goes on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
           }
         }
       }
@@ -175043,6 +175067,30 @@
         }
       }
     },
+    "connection.setup.connected_detail" : {
+      "comment" : "Under \"Connected\". %1$@ is the server host, %2$@ the server API version: v1 or v2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · API %2$@"
+          }
+        }
+      }
+    },
+    "connection.setup.connected_title" : {
+      "comment" : "Row title on the last Add server step: the app reached the server and saved it. Status, not a button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
     "connection.setup.host_help" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -178103,6 +178151,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名稱（選填）"
+          }
+        }
+      }
+    },
+    "connection.setup.needs_sign_in" : {
+      "comment" : "Notice on the sign-in step. %@ is the server host, such as studio.example.com:4096.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs a sign-in."
           }
         }
       }
@@ -182316,6 +182376,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密碼"
+          }
+        }
+      }
+    },
+    "connection.setup.sign_in_next_help" : {
+      "comment" : "Help under the address field. \"Sign in\" is a verb here.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You sign in next if the server asks for it."
+          }
+        }
+      }
+    },
+    "connection.setup.step.address" : {
+      "comment" : "Step name under the \"Add server\" title: the step that asks for the server's address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        }
+      }
+    },
+    "connection.setup.step.details" : {
+      "comment" : "Step name under the \"Add server\" title: the step that offers an optional name and icon for the server.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and icon"
+          }
+        }
+      }
+    },
+    "connection.setup.step.sign_in" : {
+      "comment" : "Step name under the \"Add server\" title: the step that asks for a password or pairing code. Noun.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in"
+          }
+        }
+      }
+    },
+    "connection.setup.tab.connection" : {
+      "comment" : "Edit server tab: the server's address and sign-in. Noun.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
+    "connection.setup.tab.details" : {
+      "comment" : "Edit server tab: the server's name, icon and notifications.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
           }
         }
       }

@@ -26,6 +26,9 @@ final class ConnectionSetupUITests: XCTestCase {
         XCTAssertEqual(host.value as? String, "203.0.113.5:4096")
 
         // Servers' Back is still in the tree under the cover; the cover's is last.
+        // The address step goes back to the entry screen first (#1350), then Add server closes.
+        app.buttons.matching(identifier: "Back").allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(app.buttons["Use a host and password"].waitForExistence(timeout: 5))
         app.buttons.matching(identifier: "Back").allElementsBoundByIndex.last?.tap()
         XCTAssertTrue(app.buttons["Add server"].waitForExistence(timeout: 5))
         let keyboardGone = XCTNSPredicateExpectation(
