@@ -310,6 +310,7 @@ class ConnectionSetupViewModel
         private val acknowledgedCleartextHosts = mutableSetOf<String>()
         private var pendingCleartextResume: (() -> Unit)? = null
         private var pendingConflictSaved: (() -> Unit)? = null
+
         /** The name the profile was last saved with, so Done on the name step saves only a change. */
         private var savedName = ""
 

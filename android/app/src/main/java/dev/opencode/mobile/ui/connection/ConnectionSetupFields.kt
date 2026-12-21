@@ -154,7 +154,10 @@ fun ConnectionSetupFields(
                 options =
                     listOf(
                         OpenCodeSegmentedControlOption(ConnectionEditTab.Details, stringResource(R.string.connection_setup_tab_details)),
-                        OpenCodeSegmentedControlOption(ConnectionEditTab.Connection, stringResource(R.string.connection_setup_tab_connection)),
+                        OpenCodeSegmentedControlOption(
+                            ConnectionEditTab.Connection,
+                            stringResource(R.string.connection_setup_tab_connection),
+                        ),
                     ),
                 selection = uiState.editTab,
                 onSelect = onEditTabChanged,
