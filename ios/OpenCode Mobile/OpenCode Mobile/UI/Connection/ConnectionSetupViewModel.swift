@@ -171,6 +171,12 @@ final class ConnectionSetupViewModel {
         didSet {
             guard baseURL != oldValue, !suppressServerURLClear else { return }
             hostError = nil
+            if state == .connecting {
+                // The check in flight is for the old address: drop it, so its late answer cannot
+                // land on the new one.
+                probeAttempt += 1
+                state = .idle
+            }
             systemBaseURL = nil
             leaveQRMode()
         }
@@ -240,6 +246,8 @@ final class ConnectionSetupViewModel {
     private var addressProbeFinished = false
     private var unreachableAddresses = Set<String>()
     private var suppressServerURLClear = false
+    /// Counts server checks, so an answer for a superseded check is ignored.
+    private var probeAttempt = 0
     /// Base URL written by QR apply, profile load, or address choice. The view
     /// change handler must not treat that write as the user editing the host.
     private var systemBaseURL: String?
@@ -730,8 +738,11 @@ final class ConnectionSetupViewModel {
     private func probeAddressStep() async -> Bool {
         state = .connecting
         snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
         DiagnosticLog.info(.connection, "server setup address probe start")
         let resolution = await resolveAddresses(urlsToProbe(), password: "")
+        guard attempt == probeAttempt else { return false }
         noteAddressProbe(resolution)
         if let winner = resolution.chosen, let detected = resolution.reachableProtocol {
             DiagnosticLog.info(
@@ -778,8 +789,11 @@ final class ConnectionSetupViewModel {
     ) async -> Bool {
         state = .connecting
         snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
         // Unauthenticated sweep first; the password then goes to the one chosen host.
         let resolution = await resolveAddresses(urlsToProbe(), password: password)
+        guard attempt == probeAttempt else { return false }
         noteAddressProbe(resolution)
         if let winner = resolution.chosen, let detected = resolution.reachableProtocol {
             addressRecovery = nil
@@ -820,8 +834,11 @@ final class ConnectionSetupViewModel {
     ) async -> Bool {
         state = .connecting
         snackbar = nil
+        probeAttempt += 1
+        let attempt = probeAttempt
         // No password yet: the sweep is unauthenticated and the code is redeemed on one host only.
         let resolution = await resolveAddresses(urlsToProbe(), password: "")
+        guard attempt == probeAttempt else { return false }
         noteAddressProbe(resolution)
         guard let winner = resolution.chosen else {
             detectedProtocol = nil

@@ -1257,6 +1257,70 @@ private final class ScriptedHostProbe: ConnectionProbing, @unchecked Sendable {
     }
 }
 
+/// Holds every check of one host until `open()`, then fails it as unreachable. Other hosts ask
+/// for a sign-in and accept any password.
+private final class GatedHostProbe: ConnectionProbing, @unchecked Sendable {
+    private let gatedHost: String
+    private let lock = NSLock()
+    private var isOpen = false
+    private var hasEntered = false
+    private var enteredWaiters: [CheckedContinuation<Void, Never>] = []
+    private var openWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(gatedHost: String) {
+        self.gatedHost = gatedHost
+    }
+
+    func open() {
+        let waiters = lock.withLock {
+            isOpen = true
+            defer { openWaiters = [] }
+            return openWaiters
+        }
+        waiters.forEach { $0.resume() }
+    }
+
+    func close() {
+        lock.withLock {
+            isOpen = false
+            hasEntered = false
+        }
+    }
+
+    func waitUntilEntered() async {
+        await withCheckedContinuation { continuation in
+            let entered = lock.withLock {
+                if !hasEntered { enteredWaiters.append(continuation) }
+                return hasEntered
+            }
+            if entered { continuation.resume() }
+        }
+    }
+
+    func probe(connection: ServerConnection) async throws -> ServerProtocol {
+        guard connection.baseURL.absoluteString.contains(gatedHost) else {
+            if (connection.password ?? "").isEmpty {
+                throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+            }
+            return .v2
+        }
+        let waiters = lock.withLock {
+            hasEntered = true
+            defer { enteredWaiters = [] }
+            return enteredWaiters
+        }
+        waiters.forEach { $0.resume() }
+        await withCheckedContinuation { continuation in
+            let open = lock.withLock {
+                if !isOpen { openWaiters.append(continuation) }
+                return isOpen
+            }
+            if open { continuation.resume() }
+        }
+        throw ServerProbeError.transport("down")
+    }
+}
+
 private final class ScriptedPairingRedeemer: PairingCodeRedeeming, @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [(baseURL: String, code: String)] = []
@@ -1582,6 +1646,78 @@ struct ConnectionSetupStepsTests {
         #expect(viewModel.hostError?.resolved == "Unable to reach the server")
         #expect(viewModel.snackbar == nil)
         viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.hostError == nil)
+    }
+
+    @Test func add_unreachableThenANewAddress_signsInAndConnects() async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makeViewModel(probe: ScriptedHostProbe(transportHosts: ["10.0.0.1"]), store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .address)
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+
+        // Editing the address clears the old answer.
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.hostError == nil)
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.hostError == nil)
+
+        viewModel.password = "secret"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
+        #expect(viewModel.hostError == nil)
+        #expect(viewModel.passwordError == nil)
+        #expect(store.saved.last?.baseURL == "http://10.0.0.2:4096/")
+    }
+
+    @Test func add_newCheckClearsTheEarlierAddressError() async {
+        let probe = GatedHostProbe(gatedHost: "10.0.0.1")
+        probe.open()
+        let viewModel = makeViewModel(probe: probe)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+
+        // Same address again: the error goes as soon as the new check starts.
+        probe.close()
+        let second = Task { await viewModel.submit() }
+        await probe.waitUntilEntered()
+        #expect(viewModel.isBusy)
+        #expect(viewModel.hostError == nil)
+        probe.open()
+        _ = await second.value
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+    }
+
+    @Test func add_lateAnswerForTheOldAddress_doesNotOverwriteTheNewOne() async {
+        let probe = GatedHostProbe(gatedHost: "10.0.0.1")
+        let viewModel = makeViewModel(probe: probe)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        let first = Task { await viewModel.submit() }
+        await probe.waitUntilEntered()
+        #expect(viewModel.isBusy)
+
+        // A new address drops the check in flight.
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.isBusy == false)
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+
+        // The old address answers late, as unreachable.
+        probe.open()
+        #expect(await first.value == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.hostError == nil)
+        #expect(viewModel.isBusy == false)
+
+        viewModel.password = "secret"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
         #expect(viewModel.hostError == nil)
     }
 
