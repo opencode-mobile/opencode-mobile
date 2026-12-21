@@ -60,6 +60,52 @@ struct OverflowMenuPanelGeometryTests {
         #expect(panelFrame(anchor: leading, placement: .belowAnchorTrailing, layoutDirection: .rightToLeft).minX == leading.minX)
     }
 
+    @Test func belowTrailingOpensAboveWhenItWouldPassTheSafeBottom() {
+        let safeBottom = OverflowMenuPanelGeometry.safeBottom(containerHeight: 874, bottomInset: 34)
+        func top(_ more: CGRect) -> CGFloat {
+            OverflowMenuPanelGeometry.center(
+                anchor: more,
+                panelSize: panel,
+                placement: .belowAnchorTrailing,
+                layoutDirection: .leftToRight,
+                containerWidth: screenWidth,
+                safeBottom: safeBottom
+            ).y - panel.height / 2
+        }
+
+        let low = CGRect(x: 346, y: 780, width: 40, height: 40)
+        #expect(top(low) + panel.height == low.minY - 8)
+        // A panel that just fits stays below.
+        let fits = CGRect(x: 346, y: safeBottom - 8 - panel.height - 40, width: 40, height: 40)
+        #expect(top(fits) == fits.maxY + 8)
+        // With no room above either, it stays below and scrolls within its height cap.
+        let cramped = CGRect(x: 346, y: 60, width: 40, height: 40)
+        let shortBottom: CGFloat = 150
+        let crampedCenter = OverflowMenuPanelGeometry.center(
+            anchor: cramped,
+            panelSize: panel,
+            placement: .belowAnchorTrailing,
+            layoutDirection: .leftToRight,
+            containerWidth: screenWidth,
+            safeBottom: shortBottom
+        )
+        #expect(crampedCenter.y - panel.height / 2 == cramped.maxY + 8)
+    }
+
+    @Test func belowTrailingMenuTakesTheRoomierSideOfItsAnchor() {
+        let low = CGRect(x: 346, y: 780, width: 40, height: 40)
+        let maxHeight = OverflowMenuPanelGeometry.maxHeight(
+            anchor: low,
+            placement: .belowAnchorTrailing,
+            containerHeight: 874,
+            topInset: 62,
+            bottomInset: 34
+        )
+
+        let safeTop: CGFloat = 62
+        #expect(low.minY - 8 - maxHeight == safeTop + 8)
+    }
+
     @Test func topBarMenuOpensUnderTheTrailingEnd() {
         let bar = CGRect(x: 0, y: 50, width: screenWidth, height: 56)
 

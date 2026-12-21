@@ -401,7 +401,11 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
                     panelSize: panelSize,
                     placement: placement,
                     layoutDirection: layoutDirection,
-                    containerWidth: containerWidth
+                    containerWidth: containerWidth,
+                    safeBottom: OverflowMenuPanelGeometry.safeBottom(
+                        containerHeight: containerHeight,
+                        bottomInset: safeAreaInsets.bottom
+                    )
                 )
             )
         }
@@ -415,13 +419,15 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
 enum OverflowMenuPanelGeometry {
     /// The panel's centre for `.position`. Leading and trailing resolve to physical edges
     /// for `layoutDirection`, and the panel is moved back inside `containerWidth` when it
-    /// would hang off a side and fits.
+    /// would hang off a side and fits. `safeBottom` is the lowest the panel may reach: a
+    /// `.belowAnchorTrailing` panel that would pass it opens above its anchor when it fits there.
     static func center(
         anchor: CGRect,
         panelSize: CGSize,
         placement: OverflowMenuPlacement,
         layoutDirection: LayoutDirection,
-        containerWidth: CGFloat
+        containerWidth: CGFloat,
+        safeBottom: CGFloat = .infinity
     ) -> CGPoint {
         let rightToLeft = layoutDirection == .rightToLeft
         let minX: CGFloat
@@ -441,7 +447,9 @@ enum OverflowMenuPanelGeometry {
             top = anchor.maxY + overflowMenuAnchorTopOffset
         case .belowAnchorTrailing:
             minX = rightToLeft ? anchor.minX : anchor.maxX - panelSize.width
-            top = anchor.maxY + overflowMenuAnchorTopOffset
+            let below = anchor.maxY + overflowMenuAnchorTopOffset
+            let above = anchor.minY - overflowMenuAnchorTopOffset - panelSize.height
+            top = below + panelSize.height > safeBottom && above >= 0 ? above : below
         case .besideRailItem:
             minX = rightToLeft
                 ? anchor.maxX + overflowMenuRailItemSpacing
@@ -455,8 +463,8 @@ enum OverflowMenuPanelGeometry {
     }
 
     /// The tallest the panel may be where `placement` puts it: down to the safe bottom edge,
-    /// or for `.aboveLeading` the roomier side of the anchor. A taller panel scrolls; it keeps
-    /// at least one row on a very short window.
+    /// or the roomier side of the anchor for the placements that may open on either side. A
+    /// taller panel scrolls; it keeps at least one row on a very short window.
     static func maxHeight(
         anchor: CGRect,
         placement: OverflowMenuPlacement,
@@ -464,19 +472,24 @@ enum OverflowMenuPanelGeometry {
         topInset: CGFloat,
         bottomInset: CGFloat
     ) -> CGFloat {
-        let bottomEdge = containerHeight - bottomInset - overflowMenuWindowMargin
+        let bottomEdge = safeBottom(containerHeight: containerHeight, bottomInset: bottomInset)
         let below = bottomEdge - (anchor.maxY + overflowMenuAnchorTopOffset)
         let room: CGFloat
         switch placement {
-        case .belowTrailing, .belowLeading, .belowAnchorTrailing:
+        case .belowTrailing, .belowLeading:
             room = below
-        case .aboveLeading:
+        case .aboveLeading, .belowAnchorTrailing:
             let above = anchor.minY - overflowMenuAnchorTopOffset - topInset - overflowMenuWindowMargin
             room = max(above, below)
         case .besideRailItem:
             room = bottomEdge - anchor.minY
         }
         return max(room, overflowMenuEntryMinHeight)
+    }
+
+    /// The lowest a panel may reach: the window's safe bottom edge less the menu's margin.
+    static func safeBottom(containerHeight: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        containerHeight - bottomInset - overflowMenuWindowMargin
     }
 
     private static func clampedMinX(_ minX: CGFloat, width: CGFloat, containerWidth: CGFloat) -> CGFloat {
