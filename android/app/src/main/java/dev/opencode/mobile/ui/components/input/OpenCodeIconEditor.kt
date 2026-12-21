@@ -116,10 +116,14 @@ fun LetterAccent.displayName(): String =
     )
 
 /**
- * Body of the server or project icon editor sheet: a live example row, a Letter / Emoji switch,
- * the emoji grid and field (Emoji only), the color swatches with how many others use each,
- * Reset to automatic (only when something is customised), and where the icon is kept. Stateless:
- * the caller owns the draft and saves it on Done.
+ * The server or project icon editor: a live example row, a Letter / Emoji switch, the color
+ * swatches with how many others use each, the emoji grid and field (Emoji only), Reset to
+ * automatic (only when something is customised), and where the icon is kept. Stateless: the
+ * caller owns the draft and saves it on Done.
+ *
+ * The editor sheet pins [OpenCodeIconEditorPreview] under its header and scrolls
+ * [OpenCodeIconEditorOptions], so the icon being edited stays in view. This composable stacks
+ * both for hosts that scroll as a whole.
  */
 @Composable
 fun OpenCodeIconEditor(
@@ -127,6 +131,24 @@ fun OpenCodeIconEditor(
     onEmojiChange: (String?) -> Unit,
     onColorChange: (LetterAccent?) -> Unit,
     onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OpenCodeIconEditorPreview(state = state, onEmojiChange = onEmojiChange)
+        OpenCodeIconEditorOptions(
+            state = state,
+            onEmojiChange = onEmojiChange,
+            onColorChange = onColorChange,
+            onReset = onReset,
+        )
+    }
+}
+
+/** The icon editor's fixed part: the example row showing the draft icon, and the Letter / Emoji switch. */
+@Composable
+fun OpenCodeIconEditorPreview(
+    state: OpenCodeIconEditorState,
+    onEmojiChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -149,10 +171,26 @@ fun OpenCodeIconEditor(
                 if (toEmoji != emojiMode) onEmojiChange(if (toEmoji) OpenCodeIconEditorEmoji.DEFAULT else null)
             },
         )
-        if (emojiMode) {
+    }
+}
+
+/**
+ * The icon editor's scrolling part: the color swatches first, so they keep their place when the
+ * switch changes, then the emoji grid and field (Emoji only), Reset and the footnote.
+ */
+@Composable
+fun OpenCodeIconEditorOptions(
+    state: OpenCodeIconEditorState,
+    onEmojiChange: (String?) -> Unit,
+    onColorChange: (LetterAccent?) -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ColorSection(state = state, onColorChange = onColorChange)
+        if (state.emoji != null) {
             EmojiPicker(selected = state.emoji, onEmojiChange = { onEmojiChange(it) })
         }
-        ColorSection(state = state, onColorChange = onColorChange)
         if (!state.isAutomatic) {
             OpenCodeButton(
                 variant = OpenCodeButtonVariant.FullWidthText(stringResource(R.string.item_icon_reset)),

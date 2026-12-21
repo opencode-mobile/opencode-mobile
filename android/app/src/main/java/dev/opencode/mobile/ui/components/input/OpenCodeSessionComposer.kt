@@ -1841,6 +1841,11 @@ private fun ColumnScope.QuestionRequestContent(
     // Every option row shares one enabled state; the first row (or "Type your own answer") leads.
     val keyboard = rememberPromptKeyboardFocus(KeyboardPromptKind.Question, listOf(!state.submitting))
     val customRow = remember { FocusRequester() }
+    val customField = remember { FocusRequester() }
+    // Picking "Type your own answer" moves into its field, so the keyboard opens and the field
+    // scrolls into view above it. Only a pick on this question counts: paging to a question whose
+    // answer was already typed leaves the keyboard closed.
+    var customAnswerPicked by remember(state.requestId, state.questionIndex) { mutableStateOf(false) }
     val advance = remember { FocusRequester() }
     // Ctrl+Enter: Next or Submit when that button is enabled; Ctrl+Backspace: Dismiss.
     val advanceEnabled = !state.submitting && if (showNext) state.nextEnabled else state.submitEnabled
@@ -1992,6 +1997,7 @@ private fun ColumnScope.QuestionRequestContent(
                         style = OpenCodeListItemStyle.Card,
                         startDecorator = questionSelectionDecorator(selected = state.customSelected),
                         onClick = {
+                            customAnswerPicked = !state.customSelected
                             onAction(
                                 OpenCodeSessionComposerAction.ToggleQuestionCustom(
                                     requestId = state.requestId,
@@ -2001,6 +2007,12 @@ private fun ColumnScope.QuestionRequestContent(
                         },
                     )
                     if (state.customSelected) {
+                        LaunchedEffect(customAnswerPicked) {
+                            if (customAnswerPicked) {
+                                customAnswerPicked = false
+                                customField.tryRequestFocus()
+                            }
+                        }
                         OpenCodeTextInput(
                             value = state.customText,
                             onValueChange = { text ->
@@ -2016,6 +2028,7 @@ private fun ColumnScope.QuestionRequestContent(
                             enabled = !state.submitting,
                             modifier =
                                 Modifier
+                                    .focusRequester(customField)
                                     .onFocusChanged { reportCustomAnswerFocus(it.hasFocus) }
                                     .onInterceptKeyBeforeSoftKeyboard { event ->
                                         customAnswerKey(

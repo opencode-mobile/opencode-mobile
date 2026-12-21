@@ -563,12 +563,10 @@ struct OpenCodeSessionComposer: View {
             OpenCodeKeyboardFocusState.shared.clearNextTabTarget()
             clearFocusForArrivingPrompt()
         }
-        .onChange(of: customAnswerSelected) { _, selected in
-            // Picking "Type your own answer" with the keyboard moves into its field,
-            // which iPadOS cannot reach with Tab.
-            if selected,
-               OpenCodeKeyboardFocusState.shared.hardwareKeyboardConnected,
-               focusRequester.focusedKey == AnyHashable(OpenCodePromptFocusTarget.customOption) {
+        .onChange(of: customAnswerPick) { previous, current in
+            // Picking "Type your own answer" (tap or keyboard) moves into its field, so the
+            // keyboard opens and the field scrolls into view above it.
+            if OpenCodePromptFocus.focusesCustomAnswer(previous: previous, current: current) {
                 customAnswerFocused = true
             }
         }
@@ -630,9 +628,14 @@ struct OpenCodeSessionComposer: View {
         }
     }
 
-    private var customAnswerSelected: Bool {
-        if case let .question(question) = state { return question.customSelected }
-        return false
+    /// The question on screen and whether its "Type your own answer" option is picked.
+    private var customAnswerPick: OpenCodeCustomAnswerPick? {
+        guard case let .question(question) = state else { return nil }
+        return OpenCodeCustomAnswerPick(
+            requestID: question.requestID,
+            questionIndex: question.questionIndex,
+            selected: question.customSelected
+        )
     }
 
     /// While a prompt waits and nothing has keyboard focus, the first Tab moves

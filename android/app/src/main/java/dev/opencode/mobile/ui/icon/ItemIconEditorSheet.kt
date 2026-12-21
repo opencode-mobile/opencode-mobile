@@ -12,7 +12,8 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
-import dev.opencode.mobile.ui.components.OpenCodeIconEditor
+import dev.opencode.mobile.ui.components.OpenCodeIconEditorOptions
+import dev.opencode.mobile.ui.components.OpenCodeIconEditorPreview
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 
 /**
@@ -37,11 +38,22 @@ fun ItemIconEditorSheet(viewModel: ItemIconEditorViewModel) {
                 onClick = viewModel::done,
                 testTag = ItemIconEditorTags.DONE,
             ),
-        height = OpenCodeBottomSheetHeight.Half,
+        // Letter wraps its few rows; Emoji grows to show the grid without scrolling.
+        height = OpenCodeBottomSheetHeight.FitAllContent,
         keyboard = OpenCodeBottomSheetKeyboard.Expand,
+        pinnedTop = {
+            // Stays under the header so the icon is in view while its color or emoji is picked.
+            if (current != null) {
+                OpenCodeIconEditorPreview(
+                    state = current.editor,
+                    onEmojiChange = viewModel::setEmoji,
+                    modifier = Modifier.openCodeBottomSheetContentInset().padding(bottom = 16.dp),
+                )
+            }
+        },
     ) {
         if (current != null) {
-            OpenCodeIconEditor(
+            OpenCodeIconEditorOptions(
                 state = current.editor,
                 onEmojiChange = viewModel::setEmoji,
                 onColorChange = viewModel::setColor,

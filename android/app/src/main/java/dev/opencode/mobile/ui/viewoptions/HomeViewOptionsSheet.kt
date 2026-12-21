@@ -144,6 +144,7 @@ fun HomeViewOptionsSheet(
                     OpenCodeBottomSheetEntry(
                         title = stringResource(style.settingsTitleRes()),
                         subtitle = stringResource(style.settingsSubtitleRes()),
+                        tag = style.settingsTagRes()?.let { stringResource(it) },
                         selected = style == state.homeStyle,
                         modifier = Modifier.testTag(ViewOptionsTags.homeStyleOption(style)),
                         onClick = {

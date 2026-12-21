@@ -168,16 +168,35 @@ private struct ItemIconEditorSheet: ViewModifier {
                         if model === current { model = nil }
                     }
                 },
-                height: .half,
-                keyboard: .expand
-            ) {
-                if let editor = model ?? shown {
-                    ItemIconEditorContent(model: editor)
+                // Letter wraps its few rows; Emoji grows to show the grid without scrolling.
+                height: .fitAllContent,
+                keyboard: .expand,
+                pinnedTop: {
+                    // Stays under the header so the icon is in view while its colour or emoji is picked.
+                    if let editor = model ?? shown {
+                        ItemIconEditorPreview(model: editor)
+                    }
+                },
+                content: {
+                    if let editor = model ?? shown {
+                        ItemIconEditorContent(model: editor)
+                    }
                 }
-            }
+            )
             .onChange(of: model?.id) { _, _ in
                 if let model { shown = model }
             }
+    }
+}
+
+/// Reads the model in its own body so draft changes redraw the preview inside the sheet.
+private struct ItemIconEditorPreview: View {
+    let model: ItemIconEditorModel
+
+    var body: some View {
+        OpenCodeIconEditorPreview(state: model.state, onAction: model.send)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
     }
 }
 
@@ -186,7 +205,7 @@ private struct ItemIconEditorContent: View {
     let model: ItemIconEditorModel
 
     var body: some View {
-        OpenCodeIconEditor(state: model.state, onAction: model.send)
+        OpenCodeIconEditorOptions(state: model.state, onAction: model.send)
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
     }
