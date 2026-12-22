@@ -263,64 +263,26 @@ areas, status column, fold, system bars, simulator pose control) lives in
 
 ## Pull Request Evidence
 
-- Show a change working when the diff and tests alone do not let a reviewer
-  judge it. Skip evidence for refactors, test-only, CI, and tooling changes,
-  and say so under Checks.
-- Match the evidence to the change:
-  - How a screen or component looks: throwaway snapshot tests through
-    `publish-ui-snapshots`. No server needed.
-  - Behavior, flows, or anything that touches the server API or live events:
-    the real app against a real server through `scenario-harness`, shown as
-    screenshots, a short GIF, or a request/event trace.
-- Cover both platforms. Name what was not checked under Risks / Follow-ups.
-- Save each verification screenshot as `ios-NN-<step>.png` /
-  `android-NN-<step>.png` as you go. Resize them to at most 1000 px with
-  `sips -Z 1000` first.
-- Push evidence as a pull request comment with the latest `gh` CLI, never a
-  branch:
-  - Use `gh` 2.102 or newer. The `gh` first on `PATH` can be older; call
-    `$(brew --prefix)/bin/gh` and check that `gh pr comment --help` lists
-    `--attach`.
-  - Write a Markdown table in a scratch `--body-file` that references the
-    files as `![alt](./ios-NN-<step>.png)`.
-  - Pass every file with its own `--attach` flag. A reference in the body
-    alone posts the literal `./` path as a broken image:
-
-    ```bash
-    "$(brew --prefix)/bin/gh" pr comment <pr> --body-file evidence.md \
-      --attach ./ios-01-<step>.png --attach ./android-01-<step>.png
-    ```
-
-  - `gh` uploads each file and rewrites its reference to a GitHub
-    `user-attachments` URL. Check that the posted comment shows those URLs;
-    fix a broken one with `gh pr comment <pr> --edit-last --body-file
-    evidence.md --attach …`.
-  - Use `gh issue comment` when there is no pull request yet.
-  - Never push an `evidence/` branch, commit evidence to a feature branch, or
-    link images from a branch (`blob/<branch>/…?raw=true`). If the upload
-    fails, say so in the pull request instead.
+- Before opening or updating a pull request that changes what users see or
+  how the app talks to a server, load the `feature` skill and follow its
+  **Evidence** section. It covers what to capture and how to attach it.
+- Never push an `evidence/` branch, commit evidence to a feature branch, or
+  link images from a branch (`blob/<branch>/…?raw=true`). If the upload
+  fails, say so in the pull request instead.
 - Capture only harness or mock data: no real passwords or personal
   transcripts.
 
 ## Skills
 
 Shared skills live under `.agents/skills/<name>/SKILL.md` and are the only
-place to add or edit one. `.cursor/skills`, `.claude/skills`, and `CLAUDE.md`
-are symlinks; restore them with `./scripts/sync-agent-links.sh` if missing.
+place to add or edit one. `.claude/skills` and `CLAUDE.md` are symlinks;
+restore them with `./scripts/sync-agent-links.sh` if missing.
 
-## Cursor Cloud (Linux VM)
+## Android Checks
 
-- `.cursor/Dockerfile` is the source of truth for the dev image (JDK 17, Node
-  22, Android SDK at `/opt/android-sdk`). Change the toolchain by editing it,
-  not a snapshot. The install step runs `npm install` and regenerates
-  `android/local.properties`.
-- Only the Android app and `scripts/` Node tooling run on Linux. iOS needs
-  macOS + Xcode; use the macOS GitHub Actions workflows.
-- No KVM, so no emulator, `./run-android.sh`, or `connectedDebugAndroidTest`.
-  Validate with `./gradlew :app:assembleDebug` plus the JVM unit-test suites.
 - `ktlintCheck` currently reports violations; Android Checks soft-fails that
   step. Android Lint (`lintDebug`) and unit tests hard-fail: a lint error
-  fails the check, warnings do not. That is not an environment problem. A few coroutine-timing tests (`SessionChatViewModelTest`,
-  `ConnectionProfileStoreTest`) are flaky; re-run or run the class alone.
-- `shared/markdown-core` is a separate Gradle module rooted at
-  `/workspace/shared/markdown-core`, not under `android/`.
+  fails the check, warnings do not. A few coroutine-timing tests
+  (`SessionChatViewModelTest`, `ConnectionProfileStoreTest`) are flaky; re-run
+  or run the class alone.
+- `shared/markdown-core` is a separate Gradle module, not under `android/`.

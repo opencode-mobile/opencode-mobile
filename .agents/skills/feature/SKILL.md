@@ -54,8 +54,8 @@ Check what applies and report pass, fail, or not applicable for each:
 - new user actions, gates, and failures log per the `diagnostic-logging`
   review checklist, on both platforms
 - evidence posted or explicitly not needed: user-visible or live-server
-  changes have an evidence comment on the pull request per `AGENTS.md`
-  **Pull Request Evidence**, or Checks says "No UI change" or why none applies
+  changes have an evidence comment on the pull request per **Evidence**
+  below, or Checks says "No UI change" or why none applies
 
 Repair issue state only when asked; otherwise report the mismatch.
 
@@ -75,7 +75,7 @@ Repair issue state only when asked; otherwise report the mismatch.
 - ...
 
 ## Evidence
-<!-- Per AGENTS.md "Pull Request Evidence": "Screenshots in the evidence
+<!-- Per the Evidence section of this skill: "Screenshots in the evidence
      comment", or one line saying why none applies. -->
 
 ## Issue
@@ -87,31 +87,8 @@ Fixes #<number>
 - ...
 ```
 
-5. **Evidence**, when the change is user-visible. Use the screenshots already
-   saved during verification (`ios-NN-<step>.png` / `android-NN-<step>.png`
-   in the session scratchpad's `evidence/`); do not re-record. Capture only
-   the steps that are missing. Then publish and comment:
-
-   Resize each PNG with `sips -Z 1000`, write a Markdown table in
-   `<scratchpad>/evidence/comment.md` that references the files as
-   `![alt](./ios-NN-<step>.png)` / `![alt](./android-NN-<step>.png)`, then
-   attach with a recent gh (2.102+, e.g. `$(brew --prefix)/bin/gh`; the
-   `gh` first on PATH may be older):
-
-   ```bash
-   cd <scratchpad>/evidence
-   "$(brew --prefix)/bin/gh" pr comment <pr> --body-file comment.md \
-     --attach ./ios-01-<step>.png --attach ./android-01-<step>.png
-   ```
-
-   Pass every file with its own `--attach`; a reference in the body alone
-   posts a broken `./` path. gh uploads the images and rewrites the paths to
-   `user-attachments` URLs; check the posted comment, and fix it with
-   `--edit-last` plus the same flags. Never push an `evidence/` branch. Start the comment with one line naming the platforms,
-   protocol, and data source (harness or mocks) above the table. Keep captions
-   short; an empty platform cell is a gap to name under Risks / Follow-ups.
-   With nothing
-   visible, skip this step and keep "No UI change" under Checks.
+5. Post the evidence comment when the change needs one (see **Evidence**).
+   With nothing visible, skip it and keep "No UI change" under Checks.
 
 Name the issue as `#<number>`. Write `Fixes #<number>` whenever the pull
 request completes the issue's work, so merging closes it. Decide from the work
@@ -125,3 +102,48 @@ finishes the issue. A bare number in a list, under a heading, or in the title
 does not close anything. Add an issue comment only when asked, via
 `github-issue-tracking`. Report the commit, remote branch, pull-request URL,
 and evidence comment URL.
+
+## Evidence
+
+Show a change working when the diff and tests alone do not let a reviewer
+judge it. Skip evidence for refactors, test-only, CI, and tooling changes, and
+say so under Checks.
+
+Match the evidence to the change:
+
+- How a screen or component looks: throwaway snapshot tests through
+  `publish-ui-snapshots`. No server needed.
+- Behavior, flows, or anything that touches the server API or live events: the
+  real app against a real server through `scenario-harness`, shown as
+  screenshots, a short GIF, or a request/event trace.
+
+Cover both platforms. Name what was not checked under Risks / Follow-ups.
+Capture only harness or mock data.
+
+1. Save each verification screenshot as `ios-NN-<step>.png` /
+   `android-NN-<step>.png` in the session scratchpad's `evidence/` as you go.
+   When publishing, reuse those and capture only the steps that are missing.
+2. Resize each PNG to at most 1000 px with `sips -Z 1000`.
+3. Write `<scratchpad>/evidence/comment.md`: one line naming the platforms,
+   protocol, and data source (harness or mocks), then a Markdown table that
+   references the files as `![alt](./ios-NN-<step>.png)`. Keep captions short;
+   an empty platform cell is a gap to name under Risks / Follow-ups.
+4. Attach with `gh` 2.102 or newer. The `gh` first on `PATH` can be older;
+   call `$(brew --prefix)/bin/gh` and check that `gh pr comment --help` lists
+   `--attach`. Pass every file with its own `--attach`; a reference in the
+   body alone posts the literal `./` path as a broken image:
+
+   ```bash
+   cd <scratchpad>/evidence
+   "$(brew --prefix)/bin/gh" pr comment <pr> --body-file comment.md \
+     --attach ./ios-01-<step>.png --attach ./android-01-<step>.png
+   ```
+
+   Use `gh issue comment` when there is no pull request yet.
+5. `gh` uploads each file and rewrites its reference to a GitHub
+   `user-attachments` URL. Check that the posted comment shows those URLs; fix
+   a broken one with `gh pr comment <pr> --edit-last --body-file comment.md
+   --attach …`.
+
+Never push an `evidence/` branch, commit evidence to a feature branch, or link
+images from a branch. If the upload fails, say so in the pull request instead.
