@@ -13,6 +13,8 @@ enum SettingsRootRow: Hashable {
     case language
     case home
     case sessionChat
+    /// On-device dictation (#1347); only where this phone can dictate.
+    case speechModels
     case privacySecurity
     case storage
     case sendFeedback
@@ -31,7 +33,7 @@ struct SettingsRootSection: Hashable {
 /// The Settings root, top to bottom. It holds app-wide options only; how Home and Session Chat
 /// show content lives in their View options sheets, which the Home and Session Chat rows open.
 enum SettingsRootLayout {
-    static func sections(pinDeveloperTools: Bool) -> [SettingsRootSection] {
+    static func sections(pinDeveloperTools: Bool, speechModels: Bool = false) -> [SettingsRootSection] {
         var sections: [SettingsRootSection] = []
         if pinDeveloperTools {
             sections.append(SettingsRootSection(header: nil, rows: [.pinnedDeveloperTools]))
@@ -40,7 +42,7 @@ enum SettingsRootLayout {
             SettingsRootSection(header: "settings.section.server", rows: [.servers, .notifications, .agents]),
             SettingsRootSection(
                 header: "settings.section.app",
-                rows: [.appearance, .language, .home, .sessionChat, .privacySecurity]
+                rows: [.appearance, .language, .home, .sessionChat] + (speechModels ? [.speechModels] : []) + [.privacySecurity]
             ),
             SettingsRootSection(header: "settings.section.data", rows: [.storage]),
             SettingsRootSection(
@@ -51,8 +53,8 @@ enum SettingsRootLayout {
         return sections
     }
 
-    static func rows(pinDeveloperTools: Bool) -> [SettingsRootRow] {
-        sections(pinDeveloperTools: pinDeveloperTools).flatMap(\.rows)
+    static func rows(pinDeveloperTools: Bool, speechModels: Bool = false) -> [SettingsRootRow] {
+        sections(pinDeveloperTools: pinDeveloperTools, speechModels: speechModels).flatMap(\.rows)
     }
 }
 

@@ -1,6 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat.dictation
 
-import dev.opencode.mobile.ui.sessionchat.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -197,11 +197,11 @@ class DictationModelDownloaderTest {
     @Test
     fun cardPhase_mapsUpdates() {
         assertEquals(
-            ComposerDictationPhase.ModelDownloading to 0.5f,
+            OpenCodeDictationUnavailableReason.ModelDownloading to 0.5f,
             DictationModelDownloadUpdate.Downloading(0.5f).cardPhase(),
         )
-        assertEquals(ComposerDictationPhase.ModelDownloadQueued to null, DictationModelDownloadUpdate.Queued.cardPhase())
-        assertEquals(ComposerDictationPhase.ModelDownloadFailed to null, DictationModelDownloadUpdate.Failed.cardPhase())
+        assertEquals(OpenCodeDictationUnavailableReason.ModelDownloadQueued to null, DictationModelDownloadUpdate.Queued.cardPhase())
+        assertEquals(OpenCodeDictationUnavailableReason.ModelDownloadFailed to null, DictationModelDownloadUpdate.Failed.cardPhase())
         assertNull(DictationModelDownloadUpdate.Installed.cardPhase())
     }
 }

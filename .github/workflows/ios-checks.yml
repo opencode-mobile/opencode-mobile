@@ -49,7 +49,12 @@ jobs:
             !ios/OpenCode Mobile/Hex CodeTests/**
             !ios/OpenCode Mobile/Hex Code Info.plist
             shared/**
+            # The app links VoiceEngineKit, the voice engine's Swift package. Its
+            # Android side and lab scripts are not part of the iOS build.
             !shared/voice-engine/**
+            shared/voice-engine/Package.swift
+            shared/voice-engine/Package.resolved
+            shared/voice-engine/adapter/ios/**
             # The iOS build compiles shared/markdown-core (and the highlight modules
             # it exports) through the android/ Gradle build. Gradle configures every
             # module on every build, so the root files and every build script count;

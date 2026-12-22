@@ -1110,6 +1110,8 @@ extension Container {
             AppOnboardingPreferences.shared.clear()
             PerformanceOverlayPreferences.shared.clear()
             DeveloperToolsPreferences.shared.clear()
+            // Downloaded speech models and the "I speak" choice (#1347).
+            await SpeechModelsStore.shared.clearAll()
             await codeHighlighter.trim(.critical)
             SessionChatDisplayPreferences.shared.clear()
             // A wipe is a fresh install: settle the timeline and the Recents promo now, so the

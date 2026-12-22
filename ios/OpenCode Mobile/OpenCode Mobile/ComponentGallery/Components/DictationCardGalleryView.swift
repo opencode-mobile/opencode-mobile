@@ -2,8 +2,16 @@ import SwiftUI
 
 struct DictationCardGalleryView: View {
     private enum Sample: String, CaseIterable, Identifiable {
-        case listening = "Listening"
-        case finishing = "Finishing"
+        case interactive = "Interactive"
+        case recordingQuiet = "Recording, quiet"
+        case recordingLoud = "Recording, loud"
+        case recordingNoText = "Recording, no text yet"
+        case rerecording = "Re-recording"
+        case transcribing = "Transcribing"
+        case reviewOne = "Review, 1"
+        case reviewFour = "Review, 4"
+        case reviewMany = "Review, many"
+        case selected = "Selected"
         case permissionDenied = "Permission denied"
         case modelNotInstalled = "Model not installed"
         case modelDownloading = "Downloading"
@@ -13,43 +21,103 @@ struct DictationCardGalleryView: View {
 
         var id: String { rawValue }
 
-        func variant(level: Double) -> OpenCodeDictationCardVariant {
+        /// The level slider drives the recording field, or the download's progress.
+        var usesLevel: Bool {
             switch self {
-            case .listening:
-                .listening
-            case .finishing:
-                .finishing
-            case .permissionDenied:
-                .unavailable(.permissionDenied)
-            case .modelNotInstalled:
-                .unavailable(.modelNotInstalled)
-            case .modelDownloading:
-                .unavailable(.modelDownloading(progress: level))
-            case .modelDownloadStarting:
-                .unavailable(.modelDownloading(progress: nil))
-            case .modelDownloadFailed:
-                .unavailable(.modelDownloadFailed)
-            case .recognizerError:
-                .unavailable(.recognizerError("Dictation stopped"))
+            case .interactive, .recordingQuiet, .recordingLoud, .recordingNoText, .rerecording, .modelDownloading: true
+            default: false
             }
         }
 
-        var showsLevel: Bool {
-            self == .listening || self == .finishing
+        var defaultLevel: Double {
+            switch self {
+            case .recordingQuiet: 0.08
+            case .recordingLoud: 0.9
+            default: 0.45
+            }
         }
 
-        /// The level slider doubles as download progress.
-        var usesLevel: Bool {
-            showsLevel || self == .modelDownloading
+        func state(level: Double, startedAt: Date) -> OpenCodeDictationCardState {
+            let take = OpenCodeDictationCardTake(
+                committed: "Then open a pull request ",
+                volatile: "with a short summary",
+                level: level,
+                startedAt: startedAt
+            )
+            switch self {
+            case .interactive, .recordingQuiet, .recordingLoud:
+                return OpenCodeDictationCardState(phase: .recording, recordings: Array(Self.recordings.prefix(1)), take: take)
+            case .recordingNoText:
+                return OpenCodeDictationCardState(
+                    phase: .recording,
+                    take: OpenCodeDictationCardTake(level: level, startedAt: startedAt)
+                )
+            case .rerecording:
+                var replacing = take
+                replacing.replacesID = 2
+                return OpenCodeDictationCardState(phase: .recording, recordings: Array(Self.recordings.prefix(3)), take: replacing)
+            case .transcribing:
+                // Done was tapped six seconds in, a moment ago, so the field has folded.
+                var done = take
+                done.startedAt = startedAt.addingTimeInterval(-7)
+                done.level = 0
+                done.durationSeconds = 6
+                return OpenCodeDictationCardState(
+                    phase: .transcribing,
+                    recordings: Array(Self.recordings.prefix(1)),
+                    take: done
+                )
+            case .reviewOne:
+                return OpenCodeDictationCardState(phase: .review, recordings: Array(Self.recordings.prefix(1)))
+            case .reviewFour:
+                return OpenCodeDictationCardState(phase: .review, recordings: Array(Self.recordings.prefix(4)))
+            case .reviewMany:
+                return OpenCodeDictationCardState(phase: .review, recordings: Self.recordings)
+            case .selected:
+                return OpenCodeDictationCardState(phase: .review, recordings: Array(Self.recordings.prefix(4)), selectedID: 2)
+            case .permissionDenied:
+                return OpenCodeDictationCardState(phase: .unavailable(.permissionDenied))
+            case .modelNotInstalled:
+                return OpenCodeDictationCardState(phase: .unavailable(.modelNotInstalled), languageLabel: "English")
+            case .modelDownloading:
+                return OpenCodeDictationCardState(
+                    phase: .unavailable(.modelDownloading(progress: level)),
+                    languageLabel: "English"
+                )
+            case .modelDownloadStarting:
+                return OpenCodeDictationCardState(
+                    phase: .unavailable(.modelDownloading(progress: nil)),
+                    languageLabel: "English"
+                )
+            case .modelDownloadFailed:
+                return OpenCodeDictationCardState(phase: .unavailable(.modelDownloadFailed), languageLabel: "English")
+            case .recognizerError:
+                return OpenCodeDictationCardState(phase: .unavailable(.recognizerError("")))
+            }
+        }
+
+        static let recordings: [OpenCodeDictationCardRecording] = [
+            "Run the unit tests for the composer with a subagent.",
+            "If anything fails, fix it before you touch the gallery.",
+            "Then open a pull request with a short summary.",
+            "Keep the screenshots to the gallery only.",
+            "Check the largest text size too.",
+            "And the dark theme.",
+            "Mention what you could not verify on a device.",
+            "Last one: tag the design review.",
+        ].enumerated().map { index, text in
+            OpenCodeDictationCardRecording(id: index + 1, text: text, durationSeconds: Double(3 + index * 2))
         }
     }
 
-    @State private var sample = Sample.listening
-    @State private var level = 0.4
+    @State private var sample = Sample.interactive
+    @State private var level = 0.45
+    @State private var startedAt = Date()
+    @State private var demo = DictationCardGalleryDemo()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Variant")
+            Text(verbatim: "Variant")
                 .font(OpenCodeTypography.button)
                 .foregroundStyle(OpenCodeColors.textStrong)
 
@@ -58,33 +126,126 @@ struct DictationCardGalleryView: View {
                     OpenCodeChoiceBadge(
                         label: .verbatim(option.rawValue),
                         selected: sample == option,
-                        action: { sample = option }
+                        action: {
+                            sample = option
+                            level = option.defaultLevel
+                            startedAt = Date()
+                        }
                     )
                 }
             }
 
             if sample.usesLevel {
-                Text(sample == .modelDownloading ? "Progress" : "Level")
+                Text(verbatim: sample == .modelDownloading ? "Progress" : "Level")
                     .font(OpenCodeTypography.button)
                     .foregroundStyle(OpenCodeColors.textStrong)
-                Slider(value: $level, in: 0...1)
+                Slider(value: $level, in: 0 ... 1)
             }
 
-            OpenCodeDictationCard(
-                variant: sample.variant(level: level),
-                committed: sample.showsLevel ? "Hello" : "",
-                volatileText: sample == .listening ? " there" : "",
-                level: level,
-                status: "Listening · English · on-device",
-                elapsed: "0:12",
-                languageLabel: "English",
-                onCancel: {},
-                onInsert: {},
-                onUnavailableAction: {}
-            )
+            if sample == .interactive {
+                Text(verbatim: "Scripted text stands in for speech: each take adds the next line.")
+                    .font(OpenCodeTypography.caption)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                interactiveCard
+            } else {
+                OpenCodeDictationCard(state: sample.state(level: level, startedAt: startedAt), onAction: { _ in })
+                    // The card lives in the composer, so it follows Session Chat's text size.
+                    .openCodeTextScale(.sessionChat)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: level) { _, level in demo.level(level) }
     }
+
+    private var interactiveCard: some View {
+        VStack(spacing: 12) {
+            if let notice = demo.state.notice {
+                OpenCodeSnackbarHost(
+                    message: notice.snackbarMessage,
+                    onDismissed: { demo.region.dismissNotice(id: notice.id) },
+                    onAction: { _ in demo.region.undoNotice() }
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if let card = demo.state.dictation {
+                OpenCodeDictationCard(state: card.cardState, onAction: { demo.perform($0, level: level) })
+                    .openCodeTextScale(.sessionChat)
+            } else {
+                Text(verbatim: demo.inserted.isEmpty ? "No dictation." : "Inserted: \(demo.inserted)")
+                    .font(OpenCodeTypography.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                OpenCodeButton(
+                    variant: .iconCircle(.mic, accessibilityLabel: .verbatim("Dictate")),
+                    size: .large,
+                    action: { demo.begin(level: level) }
+                )
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: demo.state.notice?.id)
+    }
+}
+
+/// A real `ComposerDictation` behind the gallery card, with scripted text for each take.
+@MainActor
+@Observable
+private final class DictationCardGalleryDemo {
+    private(set) var state = ComposerDictationState()
+    private(set) var inserted = ""
+    @ObservationIgnored let region = ComposerDictation(host: "gallery")
+    @ObservationIgnored private var line = 0
+
+    init() {
+        region.onChange = { [weak self] in self?.sync() }
+        region.onLevelChange = { [weak self] _ in self?.sync() }
+        region.onInsert = { [weak self] text in self?.inserted = text }
+    }
+
+    func begin(level: Double) {
+        inserted = ""
+        region.begin(languageLabel: "English", onDevice: true)
+        speak(level: level)
+    }
+
+    func perform(_ action: OpenCodeDictationCardAction, level: Double) {
+        region.perform(action)
+        switch action {
+        case .done:
+            guard case let .finish(takeID) = state.dictation?.sessionDemand else { return }
+            let text = state.dictation?.take?.heard ?? ""
+            Task { @MainActor [weak self] in
+                // Long enough to see Transcribing.
+                try? await Task.sleep(for: .milliseconds(900))
+                self?.region.takeFinished(takeID: takeID, text: text)
+            }
+        case .recordMore, .rerecord, .clear:
+            speak(level: level)
+        default:
+            break
+        }
+    }
+
+    func level(_ level: Double) {
+        region.level(level)
+    }
+
+    private func speak(level: Double) {
+        let lines = Self.lines
+        region.partial(committed: lines[line % lines.count], volatile: "")
+        region.level(level)
+        line += 1
+    }
+
+    private func sync() {
+        state = region.state
+    }
+
+    private static let lines = [
+        "Run the unit tests for the composer with a subagent.",
+        "If anything fails, fix it first.",
+        "Then open a pull request with a short summary.",
+        "Keep the screenshots to the gallery only.",
+    ]
 }
 
 #Preview {

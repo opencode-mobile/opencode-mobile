@@ -231,6 +231,12 @@ struct SessionChatActivitySlotView: View {
             .label(String(localized: "session_chat.activity.queued", defaultValue: "\(count) queued"))
         case .thinking:
             .label(OpenCodeActivityText.thinking)
+        case let .dictation(pill):
+            switch pill {
+            case let .downloading(label, fraction): .progress(label: label, fraction: fraction)
+            case .failed: .label(pill.label)
+            case let .ready(label): .iconLabel(icon: .check, label: label)
+            }
         }
     }
 
@@ -260,7 +266,7 @@ struct SessionChatActivitySlotView: View {
     static func isTappable(_ item: SessionChatActivityItem) -> Bool {
         switch item {
         case .reviewPermission, .answerQuestion, .subagents, .requestFailed, .sideQuestionsFailed, .sideQuestionsReady, .queued,
-             .thinking:
+             .thinking, .dictation:
             true
         case .sideQuestionsRunning: false
         }
@@ -347,6 +353,8 @@ struct SessionChatActivitySlotView: View {
             String(localized: "session_chat.activity.queued_prompts", defaultValue: "\(count) queued prompts")
         case .thinking:
             OpenCodeActivityText.thinking
+        case let .dictation(pill):
+            pill.label
         }
     }
 
@@ -369,6 +377,8 @@ struct SessionChatActivitySlotView: View {
             LocalizedStringResource("session_chat.activity.action.open_up_next", defaultValue: "Open Up next")
         case .thinking:
             LocalizedStringResource("session_chat.activity.action.show_thought", defaultValue: "Show thought")
+        case .dictation:
+            LocalizedStringResource("session_chat.activity.action.open", defaultValue: "Open")
         }
     }
 }

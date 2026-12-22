@@ -1,7 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextLayoutResult
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -30,8 +28,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,9 +86,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -101,6 +100,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -116,12 +116,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
-import dev.opencode.mobile.platform.CutGuardedTextField
 import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
 import dev.opencode.mobile.domain.message.FollowUpDelivery
 import dev.opencode.mobile.domain.preferences.AppearanceTextRegion
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.bidiIsolated
+import dev.opencode.mobile.platform.CutGuardedTextField
 import dev.opencode.mobile.theme.CodeTextStyle
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTextRegion
@@ -142,6 +142,7 @@ import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.resolve
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** A line under the composer field; [isError] tints it, e.g. a draft over the server's limit. */
 data class OpenCodeSessionComposerNote(
@@ -168,6 +169,8 @@ sealed interface OpenCodeSessionComposerState {
         val stopEnabled: Boolean,
         val followUpDelivery: FollowUpDelivery? = null,
         val showDictationButton: Boolean = false,
+        /** A first speech model downloading, 0..1: the mic carries a ring and reads "Speech model N%". */
+        val dictationProgress: Float? = null,
         /**
          * The draft starts with `!` and Send runs it as a shell command. The `!` is highlighted
          * and a selected Shell badge replaces the model and agent chips; tapping it sends
@@ -411,9 +414,30 @@ sealed interface OpenCodeSessionComposerAction {
 
     data object BeginDictation : OpenCodeSessionComposerAction
 
-    data object DictationCancel : OpenCodeSessionComposerAction
+    data object DictationCancelRecording : OpenCodeSessionComposerAction
+
+    data object DictationDone : OpenCodeSessionComposerAction
+
+    data object DictationDiscard : OpenCodeSessionComposerAction
+
+    data object DictationClearSelection : OpenCodeSessionComposerAction
+
+    data object DictationRecordMore : OpenCodeSessionComposerAction
+
+    data object DictationRerecord : OpenCodeSessionComposerAction
 
     data object DictationInsert : OpenCodeSessionComposerAction
+
+    data class DictationSelect(
+        val recordingId: Long,
+    ) : OpenCodeSessionComposerAction
+
+    data object DictationDelete : OpenCodeSessionComposerAction
+
+    data object DictationClear : OpenCodeSessionComposerAction
+
+    /** Closes an unavailable card. */
+    data object DictationCancel : OpenCodeSessionComposerAction
 
     data object DictationOpenSettings : OpenCodeSessionComposerAction
 
@@ -475,6 +499,12 @@ fun rememberOpenCodeSessionComposerFocus(): OpenCodeSessionComposerFocus = remem
 /** ~5 body lines — enough for a long prompt without swallowing the chat (OPE-127). */
 private const val PromptMaxVisibleLines = 5
 
+/** What the dictation card shows in place of prompt entry. */
+data class ComposerDictationCardModel(
+    val state: ComposerDictationUiState,
+    val elapsedSeconds: Long,
+)
+
 /** Custom question answer grows from 3 lines up to 5, then scrolls. */
 private const val QuestionCustomMinLines = 3
 private const val QuestionCustomMaxLines = 5
@@ -488,13 +518,18 @@ fun OpenCodeSessionComposer(
     focus: OpenCodeSessionComposerFocus? = null,
     status: (@Composable () -> Unit)? = null,
     dictation: ComposerDictationCardModel? = null,
+    /**
+     * Other content in prompt entry's place, such as the dictation setup card on first use. The
+     * dictation card wins over it.
+     */
+    takeover: (@Composable () -> Unit)? = null,
     /** The first Esc armed the interrupt: shows "Esc again to interrupt" above the content. */
     interruptArmed: Boolean = false,
     /** [SessionComposerStyle.Docked] applies the keyboard and navigation bar insets itself. */
     style: SessionComposerStyle = SessionComposerStyle.OutlineFade,
 ) {
     OpenCodeTextRegion(AppearanceTextRegion.SessionChat) {
-        OpenCodeSessionComposerContent(state, onAction, modifier, focus, status, dictation, interruptArmed, style)
+        OpenCodeSessionComposerContent(state, onAction, modifier, focus, status, dictation, takeover, interruptArmed, style)
     }
 }
 
@@ -506,6 +541,7 @@ private fun OpenCodeSessionComposerContent(
     focus: OpenCodeSessionComposerFocus?,
     status: (@Composable () -> Unit)?,
     dictation: ComposerDictationCardModel?,
+    takeover: (@Composable () -> Unit)?,
     interruptArmed: Boolean,
     style: SessionComposerStyle,
 ) {
@@ -655,6 +691,8 @@ private fun OpenCodeSessionComposerContent(
                                             card = dictation,
                                             onAction = onAction,
                                         )
+                                    } else if (takeover != null) {
+                                        takeover()
                                     } else {
                                         PromptEntryContent(
                                             state = state,
@@ -689,6 +727,37 @@ private fun OpenCodeSessionComposerContent(
     }
 }
 
+/** The mic; while a first speech model downloads, a ring shows how far and the label says so. */
+@Composable
+private fun ComposerMicButton(
+    progress: Float?,
+    onClick: () -> Unit,
+) {
+    val label =
+        if (progress == null) {
+            stringResource(R.string.component_composer_dictate)
+        } else {
+            stringResource(R.string.dictation_speech_model_progress, (progress.coerceIn(0f, 1f) * 100).roundToInt())
+        }
+    Box(contentAlignment = Alignment.Center) {
+        OpenCodeButton(
+            variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Mic, label),
+            contrast = OpenCodeButtonContrast.Low,
+            onClick = onClick,
+        )
+        if (progress != null) {
+            CircularProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.matchParentSize().clearAndSetSemantics {},
+                color = openCodeColor("text-strong"),
+                trackColor = Color.Transparent,
+                strokeWidth = 2.dp,
+                gapSize = 0.dp,
+            )
+        }
+    }
+}
+
 @Composable
 private fun DictationTakeover(
     card: ComposerDictationCardModel,
@@ -701,22 +770,12 @@ private fun DictationTakeover(
         focusManager.clearFocus()
         enter.animateTo(1f, animationSpec = tween(durationMillis = 240))
     }
+    val currentOnAction by rememberUpdatedState(onAction)
+    val actions = remember { composerDictationActions { currentOnAction(it) } }
     OpenCodeDictationCard(
-        variant = card.variant,
-        committed = card.committed,
-        volatileTail = card.volatileTail,
-        level = card.level,
-        languageLabel = card.languageLabel,
-        onDevice = card.onDevice,
-        elapsedLabel = card.elapsedLabel,
-        unavailableReason = card.unavailableReason,
-        errorMessage = card.errorMessage,
-        downloadProgress = card.downloadProgress,
-        onCancel = { onAction(OpenCodeSessionComposerAction.DictationCancel) },
-        onInsert = { onAction(OpenCodeSessionComposerAction.DictationInsert) },
-        onOpenSettings = { onAction(OpenCodeSessionComposerAction.DictationOpenSettings) },
-        onDownload = { onAction(OpenCodeSessionComposerAction.DictationDownload) },
-        onRetry = { onAction(OpenCodeSessionComposerAction.DictationRetry) },
+        state = card.state,
+        elapsedSeconds = card.elapsedSeconds,
+        actions = actions,
         modifier =
             Modifier.graphicsLayer {
                 alpha = enter.value
@@ -724,6 +783,25 @@ private fun DictationTakeover(
             },
     )
 }
+
+/** Every card action as a composer action. */
+internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) -> Unit): OpenCodeDictationCardActions =
+    OpenCodeDictationCardActions(
+        onCancelRecording = { onAction(OpenCodeSessionComposerAction.DictationCancelRecording) },
+        onDone = { onAction(OpenCodeSessionComposerAction.DictationDone) },
+        onDiscard = { onAction(OpenCodeSessionComposerAction.DictationDiscard) },
+        onClearSelection = { onAction(OpenCodeSessionComposerAction.DictationClearSelection) },
+        onRecordMore = { onAction(OpenCodeSessionComposerAction.DictationRecordMore) },
+        onRerecord = { onAction(OpenCodeSessionComposerAction.DictationRerecord) },
+        onInsert = { onAction(OpenCodeSessionComposerAction.DictationInsert) },
+        onSelect = { onAction(OpenCodeSessionComposerAction.DictationSelect(it)) },
+        onDelete = { onAction(OpenCodeSessionComposerAction.DictationDelete) },
+        onClear = { onAction(OpenCodeSessionComposerAction.DictationClear) },
+        onCancel = { onAction(OpenCodeSessionComposerAction.DictationCancel) },
+        onOpenSettings = { onAction(OpenCodeSessionComposerAction.DictationOpenSettings) },
+        onDownload = { onAction(OpenCodeSessionComposerAction.DictationDownload) },
+        onRetry = { onAction(OpenCodeSessionComposerAction.DictationRetry) },
+    )
 
 @Composable
 private fun PromptEntryContent(
@@ -990,11 +1068,7 @@ private fun PromptEntryContent(
                 onClick = { onAction(OpenCodeSessionComposerAction.OpenCommands) },
             )
             if (state.showDictationButton) {
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Mic, stringResource(R.string.component_composer_dictate)),
-                    contrast = OpenCodeButtonContrast.Low,
-                    onClick = { onAction(OpenCodeSessionComposerAction.BeginDictation) },
-                )
+                ComposerMicButton(state.dictationProgress) { onAction(OpenCodeSessionComposerAction.BeginDictation) }
             }
         }
         Spacer(Modifier.weight(1f))

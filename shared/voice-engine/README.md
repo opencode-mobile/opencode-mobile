@@ -1,11 +1,11 @@
-# Hex Code voice engine
+# Voice engine
 
 On-device dictation: record a take and turn it into text on the phone. Speech never leaves the device. iOS runs
 NVIDIA's Parakeet TDT 0.6B v2 by default, Android the smaller Parakeet TDT-CTC 110M, with 0.6B v2 as the more accurate
 option.
 
-The Android side is a standalone Gradle module, `:voice-engine`, with no dependency on Hex Code's code, resources or
-package name, so OpenCode Mobile can use the same module later.
+The Android side is a standalone Gradle module, `:voice-engine`, with no dependency on an app's code, resources or
+package name. OpenCode Mobile and Hex Code both use it, and both iOS apps link `VoiceEngineKit`.
 
 ## What runs where
 
@@ -50,8 +50,9 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
 
 Android's own on-device recognizer (Android 13 and later) is also listed, for comparison in the lab.
 
-The module's minimum is Android 8.0 (API 26). Before OpenCode Mobile (API 24) can use it, Hex's `ModelStore` needs a
-replacement for `java.nio.file.Files.move` (API 26).
+The module's minimum is API 24 so OpenCode Mobile can link it without a manifest override, which makes Android Lint
+misread the app's minimum. The engine is supported from Android 8.0 (API 26) on arm64: OpenCode Mobile touches it
+only behind `OnDeviceSpeechGate`, and Hex Code's own minimum is API 26.
 
 ## Models
 
@@ -165,13 +166,13 @@ xcrun devicectl device process launch --device <device id> --terminate-existing 
 xcrun devicectl device copy from --device <device id> --domain-type appDataContainer --domain-identifier dev.opencode.hexcode --source Documents/lab/<set>.jsonl --destination results-iphone-<set>.jsonl
 ```
 
-For the bundled set, use `adapter/android/src/main/assets/lab/` as the clip set folder and `technical` as the name.
+For the bundled set, use `adapter/android/src/lab/assets/lab/` as the clip set folder and `technical` as the name.
 
 ## Clip sets
 
-- **technical:** bundled with the app. 12 clips, 81 s and 239 words of technical English, spoken by macOS
-  text-to-speech voices. It's clean audio, good for timing and for big quality gaps. `lab/make-technical-clips.py`
-  writes it.
+- **technical:** bundled with Hex Code, not OpenCode Mobile (`adapter/android/src/lab/assets/lab/`). 12 clips, 81 s
+  and 239 words of technical English, spoken by macOS text-to-speech voices. It's clean audio, good for timing and for
+  big quality gaps. `lab/make-technical-clips.py` writes it.
 - **edacc:** never committed, because the corpus may not be redistributed. 99 utterances, 13 minutes and 2,112
   words of real conversation from [EdAcc](https://huggingface.co/datasets/edinburghcstr/edacc)'s test split, with
   speakers of 21 first languages. Download a few `test-*.parquet` shards, then run

@@ -89,6 +89,8 @@ enum ComponentGalleryEntryID: String, Hashable {
     case sessionBranchPill
     case sessionComposer
     case dictationCard
+    case speechModels
+    case progressBar
     case dropOverlay
     case composerSuggestionOverlay
     case renderedMarkdown
@@ -524,9 +526,21 @@ let componentGalleryEntries = [
         category: .session
     ),
     ComponentGalleryEntry(
+        id: .speechModels,
+        title: "Speech Models",
+        description: "On-device dictation models: the download card in each phase, the composer's setup card, its pills, and the Settings screen over a fake engine.",
+        category: .session
+    ),
+    ComponentGalleryEntry(
+        id: .progressBar,
+        title: "Progress Bar",
+        description: "Thin download bar with its percent, an indeterminate bar with a caption, and the small progress ring for pills and buttons.",
+        category: .controls
+    ),
+    ComponentGalleryEntry(
         id: .dictationCard,
         title: "Dictation Card",
-        description: "Listening takeover for composer dictation.",
+        description: "Print dictation: recording, review of the recordings, and why dictation cannot start.",
         category: .session
     ),
     ComponentGalleryEntry(

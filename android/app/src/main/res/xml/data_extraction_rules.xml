@@ -16,6 +16,10 @@
         <exclude domain="database" path="opencode_mobile.db-shm" />
         <exclude domain="file" path="datastore/" />
         <exclude domain="file" path="debug/" />
+        <!-- Speech models: the engine's active model and mobile-data choices, and the chosen model; the files are in no_backup. -->
+        <exclude domain="sharedpref" path="voice.xml" />
+        <exclude domain="sharedpref" path="models.xml" />
+        <exclude domain="sharedpref" path="opencode_speech_models.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="secure_connection_credentials.xml" />
@@ -27,5 +31,9 @@
         <exclude domain="database" path="opencode_mobile.db-shm" />
         <exclude domain="file" path="datastore/" />
         <exclude domain="file" path="debug/" />
+        <!-- Speech models: the engine's active model and mobile-data choices, and the chosen model; the files are in no_backup. -->
+        <exclude domain="sharedpref" path="voice.xml" />
+        <exclude domain="sharedpref" path="models.xml" />
+        <exclude domain="sharedpref" path="opencode_speech_models.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -46,16 +46,6 @@ sealed interface DictationSupport {
         get() = this !is Hidden
 }
 
-internal fun formatDictationElapsed(
-    startedAtEpochMs: Long,
-    nowEpochMs: Long,
-): String {
-    val totalSeconds = ((nowEpochMs - startedAtEpochMs).coerceAtLeast(0L) / 1000L)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
-}
-
 internal fun hasRecordAudioPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
@@ -128,7 +118,11 @@ private fun likelyLanguageTag(language: String): String? =
  * Probe on-device dictation. API < 33 and a missing recognizer are [DictationSupport.Hidden].
  * Must be started on the main thread; the support callback also runs on the main executor.
  */
-suspend fun probeDictationSupport(context: Context): DictationSupport {
+suspend fun probeDictationSupport(
+    context: Context,
+    /** The language to dictate in: the "I speak" language, else the device's. */
+    locale: Locale = Locale.getDefault(),
+): DictationSupport {
     if (Build.VERSION.SDK_INT < 33) return DictationSupport.Hidden
     if (Looper.myLooper() != Looper.getMainLooper()) return DictationSupport.Hidden
     if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return DictationSupport.Hidden
@@ -138,7 +132,6 @@ suspend fun probeDictationSupport(context: Context): DictationSupport {
         } catch (_: RuntimeException) {
             return DictationSupport.Hidden
         }
-    val locale = Locale.getDefault()
     return try {
         suspendCancellableCoroutine { continuation ->
             var released = false

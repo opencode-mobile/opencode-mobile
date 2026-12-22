@@ -20,6 +20,8 @@ struct SessionChatTimelinePane: View {
         var holdingFinishedTodos: Bool
         /// A screen sheet (todos, background work) covers the floating pills.
         var sheetHidesFloatStack: Bool
+        /// A speech model downloading, failed or ready (#1347).
+        var dictationPill: SessionChatDictationPill? = nil
     }
 
     /// Taps that open screens or sheets the chat screen owns.
@@ -81,7 +83,8 @@ struct SessionChatTimelinePane: View {
             composerScrimHeight: layout.composerScrimHeight,
             activityItems: SessionChatPillSlots.screenActivityItems(
                 uiState: state,
-                composerKind: SessionChatComposerKind.resolve(isChildSession: isChildSession, uiState: state)
+                composerKind: SessionChatComposerKind.resolve(isChildSession: isChildSession, uiState: state),
+                dictation: layout.dictationPill
             ),
             keyboardVisible: layout.keyboardVisible,
             onActivityTap: actions.onActivityTap,

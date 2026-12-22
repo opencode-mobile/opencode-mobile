@@ -3,6 +3,10 @@ import SwiftUI
 enum OpenCodeButtonVariant {
     case fullWidthText(title: OpenCodeText)
     case compactText(title: OpenCodeText)
+    /// Fully rounded ends, hugging its label (at least 96 pt wide). The label stays on one
+    /// line at any text size: it shrinks first, then truncates. `fillsWidth` stretches it
+    /// across the room its row offers, as the trailing action of a row of round buttons.
+    case pillText(title: OpenCodeText, fillsWidth: Bool = false)
     case link(title: OpenCodeText)
     case iconSquare(OpenCodeIcon, accessibilityLabel: OpenCodeText?)
     case iconCircle(OpenCodeIcon, accessibilityLabel: OpenCodeText?)
@@ -164,6 +168,12 @@ struct OpenCodeButton: View {
             Text(openCode: title)
                 .font(OpenCodeTypography.button)
                 .lineLimit(1)
+        case let .pillText(title, _):
+            Text(openCode: title)
+                .openCodeFont(.button)
+                .lineLimit(1)
+                .minimumScaleFactor(OpenCodeButtonPill.minimumLabelScale)
+                .truncationMode(.tail)
         case let .iconSquare(icon, accessibilityLabel):
             OpenCodeIconImage(icon: icon, size: segment == .trailing ? 16 : 18)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
@@ -200,11 +210,27 @@ private struct OpenCodeButtonStyle: ButtonStyle {
         let maxWidth: CGFloat? = variant.isFullWidth ? .infinity : nil
         let iconSize: CGFloat = size == .large ? 48 : 40
         let iconWidth = segment == .trailing ? OpenCodeButtonSegment.trailingWidth : iconSize
-        let minWidth: CGFloat? = variant.isIconOnly ? iconWidth : nil
+        let minWidth: CGFloat? = variant.isIconOnly ? iconWidth : (variant.isPill ? OpenCodeButtonPill.minWidth : nil)
         let fixedWidth: CGFloat? = variant.isIconOnly ? iconWidth : nil
         let fixedHeight: CGFloat? = variant.isIconOnly ? iconSize : nil
         Group {
-            if variant.isIconCircle {
+            if variant.isPill {
+                baseLabel(
+                    configuration: configuration,
+                    minWidth: minWidth,
+                    maxWidth: maxWidth,
+                    fixedWidth: fixedWidth,
+                    fixedHeight: fixedHeight
+                )
+                .background { chromeFill(isPressed: isPressed, in: Capsule()) }
+                .overlay(Capsule().strokeBorder(borderColor(isPressed: isPressed), lineWidth: 1))
+                .overlay { lowContrastPressWash(isPressed: isPressed, in: Capsule()) }
+                .contentShape(Capsule())
+                .opacity(pressOpacity(isPressed: isPressed))
+                .scaleEffect(pressScale(isPressed: isPressed))
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+                .animation(accentEnableAnimation, value: enabled)
+            } else if variant.isIconCircle {
                 baseLabel(
                     configuration: configuration,
                     minWidth: minWidth,
@@ -303,6 +329,8 @@ private struct OpenCodeButtonStyle: ButtonStyle {
         switch variant {
         case .iconSquare, .iconCircle, .iconCircleText:
             return 0
+        case .pillText:
+            return OpenCodeButtonPill.horizontalPadding
         default:
             return 14
         }
@@ -418,6 +446,13 @@ private struct OpenCodeButtonStyle: ButtonStyle {
     }
 }
 
+private enum OpenCodeButtonPill {
+    static let minWidth: CGFloat = 96
+    static let horizontalPadding: CGFloat = 18
+    /// How far a long label may shrink before it truncates.
+    static let minimumLabelScale: CGFloat = 0.7
+}
+
 private extension OpenCodeButtonContrast {
     /// Low, subtle and text buttons press with an ink wash instead of a fade.
     var isQuiet: Bool { self == .low || self == .subtle || self == .text }
@@ -427,13 +462,21 @@ private extension OpenCodeButtonVariant {
     var focusRing: OpenCodeFocusRingShape {
         switch self {
         case .iconCircle, .iconCircleText: .circle
+        case .pillText: .capsule
         case .link: .roundedRectangle(cornerRadius: OpenCodeRadius.small)
         case .fullWidthText, .compactText, .iconSquare: .roundedRectangle(cornerRadius: OpenCodeRadius.small)
         }
     }
 
     var isFullWidth: Bool {
-        if case .fullWidthText = self { return true }
+        switch self {
+        case .fullWidthText, .pillText(_, fillsWidth: true): true
+        default: false
+        }
+    }
+
+    var isPill: Bool {
+        if case .pillText = self { return true }
         return false
     }
 
@@ -471,6 +514,22 @@ private extension OpenCodeButtonVariant {
     OpenCodeButton(variant: .compactText(title: "Build"), action: {})
         .padding()
         .openCodeTheme()
+}
+
+#Preview("Pill") {
+    VStack(spacing: 12) {
+        OpenCodeButton(variant: .pillText(title: "Done"), size: .large, action: {})
+        HStack(spacing: 8) {
+            OpenCodeButton(variant: .iconCircle(.close, accessibilityLabel: "Cancel"), size: .large, contrast: .low, action: {})
+            OpenCodeButton(
+                variant: .pillText(title: "Ein sehr langer Beschriftungstext zum Einfügen", fillsWidth: true),
+                size: .large,
+                action: {}
+            )
+        }
+    }
+    .padding()
+    .openCodeTheme()
 }
 
 #Preview("Icon") {

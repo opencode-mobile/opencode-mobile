@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -134,6 +135,12 @@ sealed interface OpenCodeFloatingPillLayout {
     data class Label(
         override val label: String,
     ) : OpenCodeFloatingPillLayout
+
+    /** A download in progress: a ring that fills with [fraction] (0..1) and a label such as "Speech model 42%". */
+    data class Progress(
+        override val label: String,
+        val fraction: Float,
+    ) : OpenCodeFloatingPillLayout
 }
 
 /** Where the thing a floating pill stands for is. */
@@ -171,6 +178,11 @@ internal sealed interface OpenCodeFloatingPillLeading {
 
     data object DoneCheck : OpenCodeFloatingPillLeading
 
+    /** Determinate ring, 0..1. */
+    data class Ring(
+        val fraction: Float,
+    ) : OpenCodeFloatingPillLeading
+
     /** Compact fallback for layouts without a mark: a small dot in the state's tone. */
     data object StateDot : OpenCodeFloatingPillLeading
 }
@@ -194,6 +206,7 @@ internal fun floatingPillLeading(
                 else -> OpenCodeFloatingPillLeading.None
             }
         is OpenCodeFloatingPillLayout.Closable, is OpenCodeFloatingPillLayout.Label -> OpenCodeFloatingPillLeading.None
+        is OpenCodeFloatingPillLayout.Progress -> OpenCodeFloatingPillLeading.Ring(layout.fraction.coerceIn(0f, 1f))
     }
 }
 
@@ -488,8 +501,17 @@ private fun FloatingPillLeadingMark(
         OpenCodeFloatingPillLeading.None -> Unit
         is OpenCodeFloatingPillLeading.Icon ->
             Icon(leading.icon, contentDescription = null, modifier = Modifier.size(FloatingPillIconSize))
-        OpenCodeFloatingPillLeading.Spinner -> OpenCodeArcSpinner(contentColor)
+        OpenCodeFloatingPillLeading.Spinner -> OpenCodeBinaryIndicator(contentColor)
         OpenCodeFloatingPillLeading.PulsingDot -> FloatingPillPulsingDot()
+        is OpenCodeFloatingPillLeading.Ring ->
+            CircularProgressIndicator(
+                progress = { leading.fraction },
+                modifier = Modifier.size(FloatingPillIconSize).padding(1.dp),
+                color = contentColor,
+                trackColor = contentColor.copy(alpha = FLOATING_PILL_RING_TRACK_ALPHA),
+                strokeWidth = 2.dp,
+                gapSize = 0.dp,
+            )
         OpenCodeFloatingPillLeading.DoneCheck ->
             Icon(OpenCodeIcons.Check, contentDescription = null, modifier = Modifier.size(FloatingPillIconSize))
         OpenCodeFloatingPillLeading.StateDot ->
@@ -498,6 +520,8 @@ private fun FloatingPillLeadingMark(
             }
     }
 }
+
+private const val FLOATING_PILL_RING_TRACK_ALPHA = 0.25f
 
 /** Amber dot that pulses while an item waits for the user; still when animations are off. */
 @Composable

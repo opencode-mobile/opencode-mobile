@@ -1,34 +1,63 @@
 package dev.opencode.mobile.ui.componentgallery.components
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.text.UiText
+import dev.opencode.mobile.ui.components.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.ComposerDictationUiState
+import dev.opencode.mobile.ui.components.DictationRecording
+import dev.opencode.mobile.ui.components.DictationTake
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeDictationCard
-import dev.opencode.mobile.ui.components.OpenCodeDictationCardVariant
+import dev.opencode.mobile.ui.components.OpenCodeDictationCardActions
+import dev.opencode.mobile.ui.components.OpenCodeDictationNoticeRow
 import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
+import dev.opencode.mobile.ui.components.OpenCodeFloatingChrome
+import dev.opencode.mobile.ui.components.openCodeComposerEdgeColor
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationRegion
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationSession
+import dev.opencode.mobile.ui.sessionchat.dictation.DictationSessionEffects
+import dev.opencode.mobile.ui.sessionchat.dictation.rememberDictationElapsedSeconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sin
 
-private enum class DictationCardGalleryVariant(
+private enum class DictationCardGallerySample(
     val label: String,
 ) {
-    Listening("Listening"),
-    Stopped("Stopped"),
-    Finishing("Finishing"),
+    Demo("Interactive"),
+    RecordingQuiet("Recording, quiet"),
+    RecordingLoud("Recording, loud"),
+    RecordingNoText("Recording, no text yet"),
+    Rerecording("Re-recording"),
+    Transcribing("Transcribing"),
+    ReviewOne("Review, 1"),
+    ReviewFour("Review, 4"),
+    ReviewMany("Review, many"),
+    Selected("Selected"),
     PermissionDenied("Permission denied"),
     ModelNotInstalled("Model not installed"),
     ModelDownloading("Downloading"),
@@ -38,84 +67,237 @@ private enum class DictationCardGalleryVariant(
     RecognizerError("Recognizer error"),
 }
 
+private val GalleryLines =
+    listOf(
+        "Run the tests with a subagent.",
+        "Push the branch when tests pass.",
+        "Then open a pull request.",
+        "Ask for a review before you merge.",
+        "Include the exact rounding examples in the pull request.",
+        "Run the same cases with negative numbers and check the currency symbols.",
+        "Leave the locale settings alone.",
+        "Add a short explanation of the integer conversion.",
+    )
+
+private fun galleryRecordings(count: Int): List<DictationRecording> =
+    (0 until count).map { DictationRecording(id = it + 1L, text = GalleryLines[it % GalleryLines.size], durationSeconds = 4.0 + it) }
+
 @Composable
 fun DictationCardGalleryScreen(modifier: Modifier = Modifier) {
-    var variantName by rememberSaveable { mutableStateOf(DictationCardGalleryVariant.Listening.name) }
-    var level by rememberSaveable { mutableFloatStateOf(0.4f) }
-    val variant =
-        DictationCardGalleryVariant.entries.firstOrNull { it.name == variantName }
-            ?: DictationCardGalleryVariant.Listening
-    val cardVariant =
-        when (variant) {
-            DictationCardGalleryVariant.Listening -> OpenCodeDictationCardVariant.Listening
-            DictationCardGalleryVariant.Stopped -> OpenCodeDictationCardVariant.Stopped
-            DictationCardGalleryVariant.Finishing -> OpenCodeDictationCardVariant.Finishing
-            DictationCardGalleryVariant.PermissionDenied,
-            DictationCardGalleryVariant.ModelNotInstalled,
-            DictationCardGalleryVariant.ModelDownloading,
-            DictationCardGalleryVariant.ModelDownloadStarting,
-            DictationCardGalleryVariant.ModelDownloadQueued,
-            DictationCardGalleryVariant.ModelDownloadFailed,
-            DictationCardGalleryVariant.RecognizerError,
-            -> OpenCodeDictationCardVariant.Unavailable
-        }
-    val unavailableReason =
-        when (variant) {
-            DictationCardGalleryVariant.PermissionDenied -> OpenCodeDictationUnavailableReason.PermissionDenied
-            DictationCardGalleryVariant.ModelNotInstalled -> OpenCodeDictationUnavailableReason.ModelNotInstalled
-            DictationCardGalleryVariant.ModelDownloading,
-            DictationCardGalleryVariant.ModelDownloadStarting,
-            -> OpenCodeDictationUnavailableReason.ModelDownloading
-            DictationCardGalleryVariant.ModelDownloadQueued -> OpenCodeDictationUnavailableReason.ModelDownloadQueued
-            DictationCardGalleryVariant.ModelDownloadFailed -> OpenCodeDictationUnavailableReason.ModelDownloadFailed
-            DictationCardGalleryVariant.RecognizerError -> OpenCodeDictationUnavailableReason.RecognizerError
-            DictationCardGalleryVariant.Listening,
-            DictationCardGalleryVariant.Stopped,
-            DictationCardGalleryVariant.Finishing,
-            -> null
-        }
+    var sampleName by rememberSaveable { mutableStateOf(DictationCardGallerySample.Demo.name) }
+    var level by rememberSaveable { mutableFloatStateOf(0.6f) }
+    val sample = DictationCardGallerySample.entries.firstOrNull { it.name == sampleName } ?: DictationCardGallerySample.Demo
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DictationCardGalleryVariant.entries.forEach { value ->
-                OpenCodeChoiceBadge(
-                    label = value.label,
-                    selected = variant == value,
-                    onClick = { variantName = value.name },
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DictationCardGallerySample.entries.forEach { value ->
+                OpenCodeChoiceBadge(label = value.label, selected = sample == value, onClick = { sampleName = value.name })
+            }
+        }
+        if (sample == DictationCardGallerySample.Demo) {
+            Text(
+                text = "Scripted speech: Done, Record more, select, Re-record, Clear, Discard and Undo all run the real dictation logic.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DictationGalleryDemo()
+        } else {
+            if (sample == DictationCardGallerySample.RecordingLoud || sample == DictationCardGallerySample.ModelDownloading) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0.3f, 0.6f, 1f).forEach { value ->
+                        OpenCodeChoiceBadge(label = "${(value * 100).toInt()}%", selected = level == value, onClick = { level = value })
+                    }
+                }
+            }
+            val state = sampleState(sample, level)
+            DictationGalleryChrome {
+                OpenCodeDictationCard(state = state, elapsedSeconds = 12, actions = OpenCodeDictationCardActions())
+            }
+        }
+    }
+}
+
+private fun sampleState(
+    sample: DictationCardGallerySample,
+    level: Float,
+): ComposerDictationUiState {
+    val take = DictationTake(id = 99, committed = "Run the tests with a subagent.", volatile = " Push the branch", startedAtEpochMs = 0)
+
+    fun unavailable(
+        reason: OpenCodeDictationUnavailableReason,
+        progress: Float? = null,
+    ) = ComposerDictationUiState(
+        phase = ComposerDictationPhase.Unavailable(reason),
+        languageLabel = "English",
+        errorMessage = UiText.verbatim("Dictation stopped"),
+        downloadProgress = progress,
+    )
+    return when (sample) {
+        DictationCardGallerySample.Demo, DictationCardGallerySample.RecordingQuiet ->
+            ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = 0f))
+        DictationCardGallerySample.RecordingLoud ->
+            ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = level))
+        DictationCardGallerySample.RecordingNoText ->
+            ComposerDictationUiState(ComposerDictationPhase.Recording, take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0))
+        DictationCardGallerySample.Rerecording ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Recording,
+                recordings = galleryRecordings(3),
+                take = DictationTake(id = 99, replacesId = 2, committed = "Push only after review.", level = 0.5f, startedAtEpochMs = 0),
+            )
+        DictationCardGallerySample.Transcribing ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Transcribing,
+                recordings = galleryRecordings(1),
+                take =
+                    DictationTake(
+                        id = 99,
+                        committed = "Push the branch",
+                        volatile = " when tests pass",
+                        startedAtEpochMs = 0,
+                        endedAtEpochMs = 12_000,
+                    ),
+            )
+        DictationCardGallerySample.ReviewOne -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(1))
+        DictationCardGallerySample.ReviewFour -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(4))
+        DictationCardGallerySample.ReviewMany -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(14))
+        DictationCardGallerySample.Selected -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(4), selectedId = 2)
+        DictationCardGallerySample.PermissionDenied -> unavailable(OpenCodeDictationUnavailableReason.PermissionDenied)
+        DictationCardGallerySample.ModelNotInstalled -> unavailable(OpenCodeDictationUnavailableReason.ModelNotInstalled)
+        DictationCardGallerySample.ModelDownloading -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloading, level)
+        DictationCardGallerySample.ModelDownloadStarting -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloading)
+        DictationCardGallerySample.ModelDownloadQueued -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadQueued)
+        DictationCardGallerySample.ModelDownloadFailed -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadFailed)
+        DictationCardGallerySample.RecognizerError -> unavailable(OpenCodeDictationUnavailableReason.RecognizerError)
+    }
+}
+
+/** The composer's floating surface, so the card is seen where it lives. */
+@Composable
+internal fun DictationGalleryChrome(content: @Composable () -> Unit) {
+    OpenCodeFloatingChrome(
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, openCodeComposerEdgeColor()),
+        opaque = true,
+    ) {
+        Column(Modifier.padding(12.dp)) { content() }
+    }
+}
+
+/** The real dictation region driven by [GalleryDictationSession] instead of the microphone. */
+@Composable
+private fun DictationGalleryDemo() {
+    val scope = rememberCoroutineScope()
+    var inserted by remember { mutableStateOf("") }
+    val region =
+        remember {
+            ComposerDictationRegion(
+                nowMs = { System.currentTimeMillis() },
+                logArea = DiagnosticLogArea.Chat,
+                onChange = {},
+                onCommit = { inserted = it },
+            )
+        }
+    val session = remember(scope) { GalleryDictationSession(scope) }
+    DisposableEffect(region) { onDispose { region.dispose() } }
+    val regionState by region.state.collectAsState()
+    val dictation = regionState.dictation
+    DictationSessionEffects(session = session, dictation = dictation, languageTag = null, sink = region)
+    val elapsed = rememberDictationElapsedSeconds(dictation)
+    val notice = regionState.notice
+    LaunchedEffect(notice?.id) {
+        if (notice == null) return@LaunchedEffect
+        delay(4_000)
+        region.dismissNotice()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        notice?.let { OpenCodeDictationNoticeRow(notice = it, onUndo = region::undo) }
+        DictationGalleryChrome {
+            if (dictation == null) {
+                OpenCodeChoiceBadge(label = "Dictate", selected = false, onClick = { region.startTake("English") })
+            } else {
+                OpenCodeDictationCard(
+                    state = dictation,
+                    elapsedSeconds = elapsed,
+                    actions =
+                        OpenCodeDictationCardActions(
+                            onCancelRecording = region::cancelRecording,
+                            onDone = region::done,
+                            onDiscard = region::discard,
+                            onClearSelection = region::clearSelection,
+                            onRecordMore = { region.startTake("English") },
+                            onRerecord = { region.startTake("English") },
+                            onInsert = region::insert,
+                            onSelect = region::select,
+                            onDelete = region::deleteSelected,
+                            onClear = region::clear,
+                            onCancel = region::cancel,
+                        ),
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (inserted.isNotEmpty()) {
             Text(
-                text = "Level",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Slider(
-                value = level,
-                onValueChange = { level = it },
+                text = "Inserted: $inserted",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        OpenCodeDictationCard(
-            variant = cardVariant,
-            committed = if (cardVariant == OpenCodeDictationCardVariant.Unavailable) "" else "Add a dictation card",
-            volatileTail = if (cardVariant == OpenCodeDictationCardVariant.Listening) " to the composer" else "",
-            level = level,
-            languageLabel = "English",
-            onDevice = true,
-            elapsedLabel = "0:12",
-            unavailableReason = unavailableReason,
-            errorMessage = UiText.verbatim("Dictation stopped"),
-            // The level slider doubles as download progress in the Downloading state.
-            downloadProgress = if (variant == DictationCardGalleryVariant.ModelDownloading) level else null,
-            onCancel = {},
-            onInsert = {},
-            onOpenSettings = {},
-            onDownload = {},
-            onRetry = {},
-        )
+    }
+}
+
+/**
+ * A fake recognizer for the gallery: each take speaks the next sample line word by word, with
+ * a level that rises while it speaks, and turns it into text a moment after Done.
+ */
+private class GalleryDictationSession(
+    private val scope: CoroutineScope,
+) : ComposerDictationSession {
+    private var job: Job? = null
+    private var listener: ComposerDictationSession.Listener? = null
+    private var heard = ""
+    private var line = 0
+
+    override fun start(
+        listener: ComposerDictationSession.Listener,
+        languageTag: String?,
+    ) {
+        stop()
+        this.listener = listener
+        heard = ""
+        val words = GalleryLines[line++ % GalleryLines.size].split(" ")
+        job =
+            scope.launch {
+                delay(500)
+                var tick = 0
+                for (word in words) {
+                    repeat(4) {
+                        listener.onLevel(0.35f + 0.6f * abs(sin(tick++ * 0.7f)))
+                        delay(70)
+                    }
+                    heard = if (heard.isEmpty()) word else "$heard $word"
+                    // Words land in a burst at the end, like a recognizer that waits for a pause.
+                }
+                listener.onLevel(0f)
+                delay(600)
+                listener.onPartial(heard, "")
+            }
+    }
+
+    override fun finish() {
+        val current = listener ?: return
+        job?.cancel()
+        job =
+            scope.launch {
+                delay(700)
+                listener = null
+                current.onFinished(heard)
+            }
+    }
+
+    override fun stop() {
+        job?.cancel()
+        job = null
+        listener = null
     }
 }

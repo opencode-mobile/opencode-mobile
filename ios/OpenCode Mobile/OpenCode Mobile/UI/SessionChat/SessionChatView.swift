@@ -1,4 +1,3 @@
-import AVFoundation
 import Combine
 import FactoryKit
 import PhotosUI
@@ -82,8 +81,11 @@ struct SessionChatView: View {
     @State private var isOnScreen = false
     /// This screen's lease on a view model it may share with the other Home layout.
     @State private var hostID = UUID()
-    @State private var dictationSession: any ComposerDictationSession = ComposerDictationSessions.make()
-    @State private var dictationSupport = DictationSupport.hidden
+    @State private var dictationDriver = ComposerDictationDriver()
+    /// First-time dictation setup and the speech model pills (#1347).
+    @State private var dictationSetup = DictationSetup()
+    /// Speech models over the chat, from the setup card, the dictation pill or the mic past a no-model card.
+    @State private var speechModelsRoute: DictationSetupRoute?
     /// Set once the server moved this session to another worktree; the chat rebinds there.
     @State private var movedWorktree: String?
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
@@ -190,7 +192,7 @@ struct SessionChatView: View {
                     await viewModel.loadMessages()
                 }
             case .rebuild:
-                dictationSession.stop()
+                dictationDriver.stop()
                 viewModelStorage?.detachHost(hostID)
                 // After a move every region binds to the new directory, so the handed-in
                 // view model (bound to the old one) is not reused.
@@ -490,6 +492,14 @@ struct SessionChatView: View {
             // covers the first frame before the composer reports its height.
             .padding(.bottom, (composerOverlayHeight > 0 ? composerOverlayHeight : 168) + composerHomeIndicatorLift)
 
+            // Its own host, so a dictation Undo never queues behind or replaces another message.
+            DictationNoticeHost(
+                notice: ui.dictationNotice,
+                onUndo: { viewModel.undoDictationNotice() },
+                onDismissed: { viewModel.dismissDictationNotice(id: $0) }
+            )
+            .padding(.bottom, (composerOverlayHeight > 0 ? composerOverlayHeight : 168) + composerHomeIndicatorLift)
+
             VStack(spacing: 0) {
                 if SessionChatComposerKind.resolve(isChildSession: session.parentID != nil, uiState: ui) == .prompt,
                    ui.dictation == nil {
@@ -599,7 +609,8 @@ struct SessionChatView: View {
                     : nil,
                 keyboardVisible: keyboardOverlap > 0,
                 holdingFinishedTodos: holdingFinishedTodos,
-                sheetHidesFloatStack: showSessionTodosSheet || showSubagentsSheet
+                sheetHidesFloatStack: showSessionTodosSheet || showSubagentsSheet,
+                dictationPill: dictationDriver.support.showsMic ? dictationSetup.state.pill : nil
             ),
             actions: sessionChatTimelineActions
         )
@@ -697,6 +708,8 @@ struct SessionChatView: View {
             showPendingPromptsSheet = true
         case .thinking:
             viewModel.openLiveThought()
+        case .dictation:
+            if let route = dictationSetup.tapPill() { speechModelsRoute = route }
         case .requestFailed, .sideQuestionsRunning:
             break
         }
@@ -1096,15 +1109,17 @@ struct SessionChatView: View {
             }
             .onDisappear {
                 isOnScreen = false
-                dictationSession.stop()
+                dictationDriver.stop()
                 viewModelStorage?.detachHost(hostID)
             }
             .onChange(of: scenePhase) { _, phase in
                 guard viewModelStorage != nil else { return }
                 if phase == .background {
+                    // Stop the microphone now; the card follows when the model publishes.
+                    dictationDriver.stop()
                     viewModel.cancelDictationForBackground()
                 } else if phase == .active {
-                    Task { await refreshDictationSupport() }
+                    Task { await dictationDriver.refreshSupport() }
                 }
             }
             .onChange(of: composerKind) { _, kind in
@@ -1115,15 +1130,21 @@ struct SessionChatView: View {
                     viewModel.cancelDictationForModeChange()
                 }
             }
-            .onChange(of: viewModel.uiState.dictation?.phase) { _, phase in
-                // Stop as soon as the card leaves listening, including the insert beat,
-                // so a late recognizer error cannot replace a confirmed transcript.
-                if phase != .listening {
-                    dictationSession.stop()
-                }
+            .onChange(of: DictationSessionDemand(viewModel.uiState.dictation)) { _, demand in
+                dictationDriver.apply(demand, to: viewModel.dictationRegion)
+            }
+            .onChange(of: dictationSetup.store.lastEvent) { _, event in
+                dictationSetup.follow(event)
+            }
+            .onChange(of: dictationSetup.store.activeModel?.id) { _, _ in
+                // A model turned ready, or the one in use went: the mic follows.
+                Task { await dictationDriver.refreshSupport() }
+            }
+            .sheet(isPresented: Binding(get: { speechModelsRoute != nil }, set: { if !$0 { speechModelsRoute = nil } })) {
+                NavigationStack { SpeechModelsView(opening: speechModelsRoute == .search ? .search : nil) }
             }
             .task {
-                await refreshDictationSupport()
+                await dictationDriver.refreshSupport()
             }
             .openCodeKeyboardShortcut(
                 .focusComposer,
@@ -2018,7 +2039,8 @@ struct SessionChatView: View {
                     stopEnabled: !ui.isAborting &&
                         ui.canMutate,
                     followUpDelivery: composer.supportsFollowUpDelivery && !sideQuestionMode ? composer.followUpDelivery : nil,
-                    showDictationButton: dictationSupport.showsMic,
+                    showDictationButton: dictationDriver.support.showsMic,
+                    dictationProgress: dictationDriver.support.showsMic ? dictationSetup.state.micProgress : nil,
                     shellMode: composer.isShellMode && !sideQuestionMode,
                     sideQuestionMode: sideQuestionMode,
                     history: OpenCodePromptHistory.entries(ui.messages.map { row in
@@ -2067,7 +2089,8 @@ struct SessionChatView: View {
         return OpenCodeSessionComposer(
             state: state,
             focusRequestToken: composerFocusRequest,
-            dictation: kind == .prompt ? ui.dictation.map(composerDictation) : nil,
+            dictation: kind == .prompt ? ui.dictation?.cardState : nil,
+            takeover: kind == .prompt ? dictationSetupCard : nil,
             attachmentDragActive: attachmentDropSummary != nil,
             interruptHintVisible: OpenCodeEscapeRouter.shared.interruptArmedAt != nil && keyboardInterruptAvailable,
             style: composerStyle,
@@ -2079,6 +2102,18 @@ struct SessionChatView: View {
             status: status
         )
         .openCodeTextScale(.sessionChat)
+    }
+
+    /// First-time dictation setup in the composer's place.
+    private var dictationSetupCard: AnyView? {
+        guard let card = dictationSetup.state.card else { return nil }
+        return AnyView(
+            SpeechModelCardView(card: card, docked: true) { action in
+                if let route = dictationSetup.perform(action) { speechModelsRoute = route }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("dictation.setup_title"))
+        )
     }
 
     /// Composer buttons and keyboard chords both answer through here.
@@ -2176,18 +2211,22 @@ struct SessionChatView: View {
         case .backToMainSession:
             logChatAction(ProductAnalytics.Action.chatBack)
             leaveSession()
-        case .beginDictation:
-            Task { await beginComposerDictation() }
+        case .beginDictation, .dictationRetry:
+            Task {
+                await dictationDriver.begin(viewModel.dictationRegion, beforeListening: resignComposerKeyboard)
+                if dictationDriver.support == .setupNeeded {
+                    resignComposerKeyboard()
+                    if let route = dictationSetup.show() { speechModelsRoute = route }
+                }
+            }
+        case let .dictation(action):
+            viewModel.dictation(action)
         case .dictationCancel:
-            viewModel.dictationCancel()
-        case .dictationInsert:
-            viewModel.dictationInsert()
+            viewModel.dictation(.close)
         case .dictationOpenSettings:
             externalOpener.request(.appSettings)
         case .dictationDownload:
-            Task { await downloadDictationModel() }
-        case .dictationRetry:
-            Task { await beginComposerDictation() }
+            Task { await dictationDriver.downloadModel(viewModel.dictationRegion, beforeListening: resignComposerKeyboard) }
         }
     }
 
@@ -2223,141 +2262,6 @@ struct SessionChatView: View {
         AttachmentPresentationMapper.presentation(from: attachment)
     }
 
-    private func composerDictation(_ state: ComposerDictationUiState) -> OpenCodeSessionComposerDictation {
-        OpenCodeSessionComposerDictation(
-            variant: dictationCardVariant(state),
-            committed: state.committed,
-            volatileText: state.volatile,
-            level: state.level,
-            status: dictationStatus(state),
-            startedAt: state.startedAt,
-            languageLabel: state.languageLabel
-        )
-    }
-
-    private func dictationCardVariant(_ state: ComposerDictationUiState) -> OpenCodeDictationCardVariant {
-        switch state.phase {
-        case .listening:
-            .listening
-        case .finishing:
-            .finishing
-        case .permissionDenied:
-            .unavailable(.permissionDenied)
-        case .modelNotInstalled:
-            .unavailable(.modelNotInstalled)
-        case .modelDownloading:
-            .unavailable(.modelDownloading(progress: state.downloadProgress))
-        case .modelDownloadFailed:
-            .unavailable(.modelDownloadFailed)
-        case .recognizerError:
-            .unavailable(.recognizerError(state.errorMessage ?? ""))
-        }
-    }
-
-    private func dictationStatus(_ state: ComposerDictationUiState) -> String {
-        let listening = String(localized: "dictation.status_listening", defaultValue: "Listening")
-        if state.onDevice {
-            return String(localized: "dictation.status_line_on_device", defaultValue: "\(listening) · \(state.languageLabel) · on-device")
-        }
-        return String(localized: "dictation.status_line", defaultValue: "\(listening) · \(state.languageLabel)")
-    }
-
-    private func refreshDictationSupport() async {
-        dictationSupport = await dictationSession.probe()
-    }
-
-    private func beginComposerDictation() async {
-        let support = await dictationSession.probe()
-        dictationSupport = support
-        switch support {
-        case .hidden:
-            return
-        case .permissionDenied:
-            viewModel.beginDictationUnavailable(
-                .permissionDenied,
-                message: String(localized: "feedback.dictation.microphone_off", defaultValue: "Microphone access is off")
-            )
-        case let .modelNotInstalled(languageLabel):
-            viewModel.beginDictationUnavailable(.modelNotInstalled, languageLabel: languageLabel)
-        case let .modelDownloading(languageLabel):
-            viewModel.beginDictationUnavailable(.modelNotInstalled, languageLabel: languageLabel)
-            await downloadDictationModel()
-        case let .ready(languageLabel, onDevice):
-            let granted = await requestMicrophoneAccess()
-            guard granted else {
-                dictationSupport = .permissionDenied
-                viewModel.beginDictationUnavailable(
-                    .permissionDenied,
-                    message: String(localized: "feedback.dictation.microphone_off", defaultValue: "Microphone access is off")
-                )
-                return
-            }
-            resignComposerKeyboard()
-            viewModel.beginDictation(languageLabel: languageLabel, onDevice: onDevice)
-            guard viewModel.uiState.dictation?.phase == .listening else { return }
-            startDictationSession()
-        }
-    }
-
-    private func downloadDictationModel() async {
-        viewModel.dictationModelDownload(.modelDownloading)
-        let installed = await dictationSession.downloadModel { progress in
-            viewModel.dictationModelDownload(.modelDownloading, progress: progress)
-        }
-        // Cancel closes the card; the system download carries on without it.
-        guard viewModel.uiState.dictation?.phase.isModelPhase == true else { return }
-        guard installed else {
-            viewModel.dictationModelDownload(.modelDownloadFailed)
-            return
-        }
-        let support = await dictationSession.probe()
-        dictationSupport = support
-        switch support {
-        case let .ready(languageLabel, onDevice):
-            resignComposerKeyboard()
-            viewModel.beginDictation(languageLabel: languageLabel, onDevice: onDevice)
-            guard viewModel.uiState.dictation?.phase == .listening else { return }
-            startDictationSession()
-        case .permissionDenied:
-            viewModel.beginDictationUnavailable(
-                .permissionDenied,
-                message: String(localized: "feedback.dictation.microphone_off", defaultValue: "Microphone access is off")
-            )
-        case .modelNotInstalled, .modelDownloading:
-            viewModel.dictationModelDownload(.modelDownloadFailed)
-        case .hidden:
-            viewModel.dictationCancel()
-        }
-    }
-
-    private func startDictationSession() {
-        dictationSession.start(
-            onPartial: { committed, volatileText in
-                viewModel.dictationPartial(committed: committed, volatile: volatileText)
-            },
-            onLevel: { level in
-                viewModel.dictationLevel(level)
-            },
-            onError: { message in
-                if AVAudioApplication.shared.recordPermission == .denied {
-                    viewModel.beginDictationUnavailable(
-                        .permissionDenied,
-                        message: String(localized: "feedback.dictation.microphone_off", defaultValue: "Microphone access is off")
-                    )
-                } else {
-                    viewModel.beginDictationUnavailable(.recognizerError, message: message)
-                }
-            }
-        )
-    }
-
-    private func requestMicrophoneAccess() async -> Bool {
-        await withCheckedContinuation { continuation in
-            AVAudioApplication.requestRecordPermission { granted in
-                continuation.resume(returning: granted)
-            }
-        }
-    }
 
     private func resignComposerKeyboard() {
         UIApplication.shared.sendAction(

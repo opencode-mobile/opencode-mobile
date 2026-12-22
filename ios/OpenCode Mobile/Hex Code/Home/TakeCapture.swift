@@ -142,9 +142,9 @@ final class TakeCapture: TakeRecording {
     #endif
 
     /// Parakeet's "no speech was detected" (an empty transcript), which isn't a failure: the take was
-    /// silent. VoiceEngineKit keeps the error type internal, so it is matched by its case name.
+    /// silent.
     nonisolated static func isNoSpeech(_ error: Error) -> Bool {
-        String(describing: error) == "emptyTranscript"
+        (error as? SpeechEngineError) == .noSpeech
     }
 }
 

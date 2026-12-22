@@ -16,13 +16,14 @@ CI, and private release distribution are active. Product vocabulary lives in
   to it.
 - **Hex Code**, an experimental voice-first app. "Hex Code", "hexcode", and
   "Hex" all mean this app. Start with `hexcode/README.md` and
-  `hexcode/AGENTS.md`. Its code is in `android/hexcode/`,
-  `ios/OpenCode Mobile/Hex Code/` (own `Hex Code.xcodeproj` next to it), and
-  `shared/voice-engine/`. It ships only to Firebase App Distribution tester
-  groups through `.github/workflows/hexcode-app-distribution.yml`, never to
-  the stores.
+  `hexcode/AGENTS.md`. Its code is in `android/hexcode/` and
+  `ios/OpenCode Mobile/Hex Code/` (own `Hex Code.xcodeproj` next to it). It
+  ships only to Firebase App Distribution tester groups through
+  `.github/workflows/hexcode-app-distribution.yml`, never to the stores.
 - Both apps share the network and data layer in `android/opencode-kit/` and
-  `ios/OpenCodeKit/`. A change there affects both apps; build and test both.
+  `ios/OpenCodeKit/`, and the on-device voice engine in `shared/voice-engine/`
+  (Gradle module `:voice-engine`, Swift package `VoiceEngineKit`). A change
+  there affects both apps; build and test both.
 - The rules in this file apply to both apps unless `hexcode/AGENTS.md` says
   otherwise.
 

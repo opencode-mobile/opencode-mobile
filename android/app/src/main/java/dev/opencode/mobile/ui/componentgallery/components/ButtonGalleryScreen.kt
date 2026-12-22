@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 private enum class GalleryButtonVariant {
     FullWidthText,
     CompactText,
+    PillText,
     IconSquare,
     IconCircle,
     Link,
@@ -54,6 +56,7 @@ fun ButtonGalleryScreen(modifier: Modifier = Modifier) {
         when (variantSelection) {
             GalleryButtonVariant.FullWidthText -> OpenCodeButtonVariant.FullWidthText("Run")
             GalleryButtonVariant.CompactText -> OpenCodeButtonVariant.CompactText("Build")
+            GalleryButtonVariant.PillText -> OpenCodeButtonVariant.PillText("Insert")
             GalleryButtonVariant.IconSquare -> OpenCodeButtonVariant.IconSquare(OpenCodeIcons.ArrowUpward, "Send")
             GalleryButtonVariant.IconCircle -> OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ArrowUpward, "Send")
             GalleryButtonVariant.Link -> OpenCodeButtonVariant.Link("Need the server first?")
@@ -75,13 +78,14 @@ fun ButtonGalleryScreen(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = "Button", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GalleryButtonVariant.entries.forEach { option ->
                     OpenCodeChoiceBadge(
                         label =
                             when (option) {
                                 GalleryButtonVariant.FullWidthText -> "Full width"
                                 GalleryButtonVariant.CompactText -> "Compact"
+                                GalleryButtonVariant.PillText -> "Pill"
                                 GalleryButtonVariant.IconSquare -> "Icon"
                                 GalleryButtonVariant.IconCircle -> "Circle"
                                 GalleryButtonVariant.Link -> "Link"
@@ -145,5 +149,16 @@ fun ButtonGalleryScreen(modifier: Modifier = Modifier) {
             onClick = {},
             modifier = Modifier.focusRequester(sampleFocus),
         )
+        if (variantSelection == GalleryButtonVariant.PillText) {
+            // Too narrow for its label: shrinks, then truncates, and never wraps.
+            OpenCodeButton(
+                variant = OpenCodeButtonVariant.PillText("Insert every recording into the message"),
+                enabled = enabled,
+                contrast = contrastSelection,
+                size = sizeSelection,
+                onClick = {},
+                modifier = Modifier.width(200.dp),
+            )
+        }
     }
 }

@@ -1,0 +1,641 @@
+{
+ "id": "FluidInference/parakeet-tdt-0.6b-v3-coreml",
+ "sha": "7dd20fe6b1797d35f5e3307e8b1732d9a178edfe",
+ "gated": false,
+ "private": false,
+ "disabled": false,
+ "tags": [
+  "nemo",
+  "coreml",
+  "automatic-speech-recognition",
+  "speech",
+  "audio",
+  "Transducer",
+  "TDT",
+  "FastConformer",
+  "Conformer",
+  "pytorch",
+  "NeMo",
+  "hf-asr-leaderboard",
+  "en",
+  "es",
+  "fr",
+  "de",
+  "bg",
+  "hr",
+  "cs",
+  "da",
+  "nl",
+  "et",
+  "fi",
+  "el",
+  "hu",
+  "it",
+  "lv",
+  "lt",
+  "mt",
+  "pl",
+  "pt",
+  "ro",
+  "sk",
+  "sl",
+  "sv",
+  "ru",
+  "uk",
+  "dataset:nvidia/Granary",
+  "dataset:nemo/asr-set-3.0",
+  "base_model:nvidia/parakeet-tdt-0.6b-v3",
+  "base_model:quantized:nvidia/parakeet-tdt-0.6b-v3",
+  "license:cc-by-4.0",
+  "region:us"
+ ],
+ "library_name": "nemo",
+ "cardData": {
+  "license": "cc-by-4.0",
+  "language": [
+   "en",
+   "es",
+   "fr",
+   "de",
+   "bg",
+   "hr",
+   "cs",
+   "da",
+   "nl",
+   "et",
+   "fi",
+   "el",
+   "hu",
+   "it",
+   "lv",
+   "lt",
+   "mt",
+   "pl",
+   "pt",
+   "ro",
+   "sk",
+   "sl",
+   "sv",
+   "ru",
+   "uk"
+  ]
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1519
+  },
+  {
+   "rfilename": "Decoder.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "4238c4e81ecd0dc94bd7dfbb60f7e2cc824107c1ffe0387b8607b72833dba350",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "Decoder.mlmodelc/coremldata.bin",
+   "size": 554,
+   "lfs": {
+    "sha256": "18647af085d87bd8f3121c8a9b4d4564c1ede038dab63d295b4e745cf2d7fb99",
+    "size": 554
+   }
+  },
+  {
+   "rfilename": "Decoder.mlmodelc/metadata.json",
+   "size": 3427
+  },
+  {
+   "rfilename": "Decoder.mlmodelc/model.mil",
+   "size": 13110
+  },
+  {
+   "rfilename": "Decoder.mlmodelc/weights/weight.bin",
+   "size": 23604992,
+   "lfs": {
+    "sha256": "48adf0f0d47c406c8253d4f7fef967436a39da14f5a65e66d5a4b407be355d41",
+    "size": 23604992
+   }
+  },
+  {
+   "rfilename": "Encoder.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "42e638870d73f26b332918a3496ce36793fbb413a81cbd3d16ba01328637a105",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "Encoder.mlmodelc/coremldata.bin",
+   "size": 485,
+   "lfs": {
+    "sha256": "d48034a167a82e88fc3df64f60af963ab3983538271175b8319e7d5720a0fb86",
+    "size": 485
+   }
+  },
+  {
+   "rfilename": "Encoder.mlmodelc/metadata.json",
+   "size": 2921
+  },
+  {
+   "rfilename": "Encoder.mlmodelc/model.mil",
+   "size": 959769
+  },
+  {
+   "rfilename": "Encoder.mlmodelc/weights/weight.bin",
+   "size": 445187200,
+   "lfs": {
+    "sha256": "e2020f323703477a5b21d7c2d282c403e371afb5962e79877e3033e73ba6f421",
+    "size": 445187200
+   }
+  },
+  {
+   "rfilename": "EncoderInt4.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "c296e0229ab5e32412fda92f8dcf47f0e63f0c34e343c0e2654f6c37649d2d79",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "EncoderInt4.mlmodelc/coremldata.bin",
+   "size": 512,
+   "lfs": {
+    "sha256": "3e6539cd5d5f1c3bd5a01921cd94af85eab609d49d47e1436a16faac958754d6",
+    "size": 512
+   }
+  },
+  {
+   "rfilename": "EncoderInt4.mlmodelc/metadata.json",
+   "size": 2954
+  },
+  {
+   "rfilename": "EncoderInt4.mlmodelc/model.mil",
+   "size": 874445
+  },
+  {
+   "rfilename": "EncoderInt4.mlmodelc/weights/weight.bin",
+   "size": 297912320,
+   "lfs": {
+    "sha256": "6fcf5596562948c7482e116bdb3f364279bed970893b86737b67fe89f36367d9",
+    "size": 297912320
+   }
+  },
+  {
+   "rfilename": "Encoder_v2.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "af98d71151609799efbbffc00112fcba4bd91adf0b01135a982c574e91822f9c",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "Encoder_v2.mlmodelc/coremldata.bin",
+   "size": 478,
+   "lfs": {
+    "sha256": "70628bd4fd25fb554cc0cebc31356723930c885480132bf3ecd1b5dbe71dd0a2",
+    "size": 478
+   }
+  },
+  {
+   "rfilename": "Encoder_v2.mlmodelc/model.mil",
+   "size": 1002653
+  },
+  {
+   "rfilename": "Encoder_v2.mlmodelc/weights/weight.bin",
+   "size": 594211328,
+   "lfs": {
+    "sha256": "8d2c79e15a4545e08fe3a21fe741e42b8bf24329db81de8fdfacd92388ea5a66",
+    "size": 594211328
+   }
+  },
+  {
+   "rfilename": "JointDecision.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "bc69ef031ed427e888b1f3889d13eb373655edd5ac9927de20b5dae281b636b7",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "JointDecision.mlmodelc/coremldata.bin",
+   "size": 534,
+   "lfs": {
+    "sha256": "f56ded0404498e666ffcd84dda0c393924fc3581345ad03e41429ff560cb97b6",
+    "size": 534
+   }
+  },
+  {
+   "rfilename": "JointDecision.mlmodelc/metadata.json",
+   "size": 2936
+  },
+  {
+   "rfilename": "JointDecision.mlmodelc/model.mil",
+   "size": 9723
+  },
+  {
+   "rfilename": "JointDecision.mlmodelc/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "JointDecisionv2.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "1cb3cc9e583d3a9690e5d87611621b489c79eca8ae49a47b915f268f616e76b2",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "JointDecisionv2.mlmodelc/coremldata.bin",
+   "size": 591,
+   "lfs": {
+    "sha256": "331a558e8131f72f91c49d632f8f8276a01135b936aad2bd82473956dfafe33d",
+    "size": 591
+   }
+  },
+  {
+   "rfilename": "JointDecisionv2.mlmodelc/metadata.json",
+   "size": 3587
+  },
+  {
+   "rfilename": "JointDecisionv2.mlmodelc/model.mil",
+   "size": 11777
+  },
+  {
+   "rfilename": "JointDecisionv2.mlmodelc/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "26def4bf73dd56d29dee21c8ef97cb8969e62f6120ed1adc91e46828e2737b6c",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlmodelc/coremldata.bin",
+   "size": 521,
+   "lfs": {
+    "sha256": "f5fc08b741400f0088492c9e839418b1e18522f19cba28d361dd030c5f398342",
+    "size": 521
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlmodelc/metadata.json",
+   "size": 3453
+  },
+  {
+   "rfilename": "JointDecisionv3.mlmodelc/model.mil",
+   "size": 11775
+  },
+  {
+   "rfilename": "JointDecisionv3.mlmodelc/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 10608,
+   "lfs": {
+    "sha256": "c31044bcbcc2959ced2a59e8a0177b617aa359fa1ad613b57de5b63a430f9e31",
+    "size": 10608
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "JointDecisionv3.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "MelEncoder.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "811601924d9f2206d3c712cd37668ee728c865c9aadbbbc63742e424e02664a7",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "MelEncoder.mlmodelc/coremldata.bin",
+   "size": 493,
+   "lfs": {
+    "sha256": "10da3c056f8381d7447527718dc36e137439fffa4ce154f12b3656e8856bf96a",
+    "size": 493
+   }
+  },
+  {
+   "rfilename": "MelEncoder.mlmodelc/metadata.json",
+   "size": 3178
+  },
+  {
+   "rfilename": "MelEncoder.mlmodelc/model.mil",
+   "size": 1044136
+  },
+  {
+   "rfilename": "MelEncoder.mlmodelc/weights/weight.bin",
+   "size": 595166912,
+   "lfs": {
+    "sha256": "351c7a3bee2bf563472a5b09a2dde37b940d59aa23ef39a201c9885c7f010c61",
+    "size": 595166912
+   }
+  },
+  {
+   "rfilename": "Melspectrogram_15s.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "69c14cb1c88f889264d81aaf34d927afd46a1fab42b762e2ca506e496f2b0f6b",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "Melspectrogram_15s.mlmodelc/coremldata.bin",
+   "size": 400,
+   "lfs": {
+    "sha256": "7bf5c6d29eefd6aca3a2775848fc13d169db0d2a399fc42f0d41505403de0c98",
+    "size": 400
+   }
+  },
+  {
+   "rfilename": "Melspectrogram_15s.mlmodelc/metadata.json",
+   "size": 2804
+  },
+  {
+   "rfilename": "Melspectrogram_15s.mlmodelc/model.mil",
+   "size": 26279
+  },
+  {
+   "rfilename": "Melspectrogram_15s.mlmodelc/weights/weight.bin",
+   "size": 592384,
+   "lfs": {
+    "sha256": "023c2303b7c3a1fafed92fc6ec46c1d43a48c0bbcdf33d6441d383a61747734c",
+    "size": 592384
+   }
+  },
+  {
+   "rfilename": "ParakeetDecoder.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "c88c077549fa8f428d30a75e3abeb031f3069fb4970e2ba34f451880c6526848",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "ParakeetDecoder.mlmodelc/coremldata.bin",
+   "size": 438,
+   "lfs": {
+    "sha256": "7b3f7039bd77de949917b8d1fe53d892a925e0cae1ad1b3cca2c5d57b922392c",
+    "size": 438
+   }
+  },
+  {
+   "rfilename": "ParakeetDecoder.mlmodelc/model.mil",
+   "size": 13739
+  },
+  {
+   "rfilename": "ParakeetDecoder.mlmodelc/weights/weight.bin",
+   "size": 36722432,
+   "lfs": {
+    "sha256": "cae05619deee8995ff4532cb34a5ab63fbc14accf38f26479735933170159c9c",
+    "size": 36722432
+   }
+  },
+  {
+   "rfilename": "ParakeetEncoder_15s.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "d9bc0e8a2ff995d47f651409dfe813571e2772292f22900a0c1c89cb62225ec3",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "ParakeetEncoder_15s.mlmodelc/coremldata.bin",
+   "size": 387,
+   "lfs": {
+    "sha256": "97d19e4d07164239ad1e566d4a6067c05d794996d6152f18b2dd75ac86bfc221",
+    "size": 387
+   }
+  },
+  {
+   "rfilename": "ParakeetEncoder_15s.mlmodelc/metadata.json",
+   "size": 2765
+  },
+  {
+   "rfilename": "ParakeetEncoder_15s.mlmodelc/model.mil",
+   "size": 957827
+  },
+  {
+   "rfilename": "ParakeetEncoder_15s.mlmodelc/weights/weight.bin",
+   "size": 445187200,
+   "lfs": {
+    "sha256": "fcf39b6d2ff41c623e5ec8c21fdca06100fc390adbbc926fa767d9fbaf35866d",
+    "size": 445187200
+   }
+  },
+  {
+   "rfilename": "Preprocessor.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "Preprocessor.mlmodelc/coremldata.bin",
+   "size": 486,
+   "lfs": {
+    "sha256": "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d",
+    "size": 486
+   }
+  },
+  {
+   "rfilename": "Preprocessor.mlmodelc/metadata.json",
+   "size": 2841
+  },
+  {
+   "rfilename": "Preprocessor.mlmodelc/model.mil",
+   "size": 28181
+  },
+  {
+   "rfilename": "Preprocessor.mlmodelc/weights/weight.bin",
+   "size": 491072,
+   "lfs": {
+    "sha256": "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea",
+    "size": 491072
+   }
+  },
+  {
+   "rfilename": "README.md",
+   "size": 4285
+  },
+  {
+   "rfilename": "RNNTJoint.mlmodelc/analytics/coremldata.bin",
+   "size": 243,
+   "lfs": {
+    "sha256": "6123e6464c990b52c62d86bd580a11c746cfcb5a01ae51b9ecbe92cfcef68852",
+    "size": 243
+   }
+  },
+  {
+   "rfilename": "RNNTJoint.mlmodelc/coremldata.bin",
+   "size": 394,
+   "lfs": {
+    "sha256": "8f1dc6e96c2f63c8636f5a09968abd2bff0ded029e5a205886c10228421a029b",
+    "size": 394
+   }
+  },
+  {
+   "rfilename": "RNNTJoint.mlmodelc/metadata.json",
+   "size": 2703
+  },
+  {
+   "rfilename": "RNNTJoint.mlmodelc/model.mil",
+   "size": 5508
+  },
+  {
+   "rfilename": "RNNTJoint.mlmodelc/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "config.json",
+   "size": 475
+  },
+  {
+   "rfilename": "mlpackages/.DS_Store",
+   "size": 6148
+  },
+  {
+   "rfilename": "mlpackages/Decoder.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 11672,
+   "lfs": {
+    "sha256": "8bfdcef9fb1b46a1ec2f3c1895c74ed90644a69105efda370e412a522bd5b353",
+    "size": 11672
+   }
+  },
+  {
+   "rfilename": "mlpackages/Decoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 23604992,
+   "lfs": {
+    "sha256": "48adf0f0d47c406c8253d4f7fef967436a39da14f5a65e66d5a4b407be355d41",
+    "size": 23604992
+   }
+  },
+  {
+   "rfilename": "mlpackages/Decoder.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "mlpackages/Encoder.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 661900,
+   "lfs": {
+    "sha256": "cfec08b0fb04d25f7f61203e02571091e53d22fc85c47c5cc9699019d2ab0d2a",
+    "size": 661900
+   }
+  },
+  {
+   "rfilename": "mlpackages/Encoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 445187200,
+   "lfs": {
+    "sha256": "e2020f323703477a5b21d7c2d282c403e371afb5962e79877e3033e73ba6f421",
+    "size": 445187200
+   }
+  },
+  {
+   "rfilename": "mlpackages/Encoder.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "mlpackages/JointDecision.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 8820,
+   "lfs": {
+    "sha256": "130d2712b827b8356667c02494efd117ac8aec2d1c563f169e9d4d350c346301",
+    "size": 8820
+   }
+  },
+  {
+   "rfilename": "mlpackages/JointDecision.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 12642764,
+   "lfs": {
+    "sha256": "4e0e63d840032f7f07ddb1d64446051166281e5491bf22da8a945c41f6eedb3e",
+    "size": 12642764
+   }
+  },
+  {
+   "rfilename": "mlpackages/JointDecision.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "mlpackages/MelEncoder.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 716613,
+   "lfs": {
+    "sha256": "0e7ee9681979808688ac650b08349059f0526ebc3bb5ba73cc76e2b414046d72",
+    "size": 716613
+   }
+  },
+  {
+   "rfilename": "mlpackages/MelEncoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 595166912,
+   "lfs": {
+    "sha256": "351c7a3bee2bf563472a5b09a2dde37b940d59aa23ef39a201c9885c7f010c61",
+    "size": 595166912
+   }
+  },
+  {
+   "rfilename": "mlpackages/MelEncoder.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "mlpackages/Preprocessor.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+   "size": 20454,
+   "lfs": {
+    "sha256": "abc41e3d6c4f2d401ca445c85aa4884244eabed9bdec7b4ec7e60d691140cdfb",
+    "size": 20454
+   }
+  },
+  {
+   "rfilename": "mlpackages/Preprocessor.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+   "size": 491072,
+   "lfs": {
+    "sha256": "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea",
+    "size": 491072
+   }
+  },
+  {
+   "rfilename": "mlpackages/Preprocessor.mlpackage/Manifest.json",
+   "size": 617
+  },
+  {
+   "rfilename": "mlpackages/metadata.json",
+   "size": 9358
+  },
+  {
+   "rfilename": "parakeet_v3_vocab.json",
+   "size": 151122
+  },
+  {
+   "rfilename": "parakeet_vocab.json",
+   "size": 151122
+  }
+ ]
+}

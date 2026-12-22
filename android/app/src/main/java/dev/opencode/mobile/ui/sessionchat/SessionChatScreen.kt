@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.sessionchat
 
-import dev.opencode.mobile.ui.components.resolvedBadge
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -93,6 +92,7 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.BottomSheetEntryDecorator
 import dev.opencode.mobile.ui.components.ComposerDictationCardModel
+import dev.opencode.mobile.ui.components.DictationNotice
 import dev.opencode.mobile.ui.components.LocalOpenCodeAttachmentImageLoader
 import dev.opencode.mobile.ui.components.OpenCodeActionTile
 import dev.opencode.mobile.ui.components.OpenCodeActionTileBadge
@@ -111,7 +111,6 @@ import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionOverlay
 import dev.opencode.mobile.ui.components.OpenCodeDialog
 import dev.opencode.mobile.ui.components.OpenCodeDialogOption
 import dev.opencode.mobile.ui.components.OpenCodeDialogTextField
-import dev.opencode.mobile.ui.components.OpenCodeDictationCardVariant
 import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import dev.opencode.mobile.ui.components.OpenCodeDropOverlay
 import dev.opencode.mobile.ui.components.OpenCodeDropOverlayVariant
@@ -121,8 +120,8 @@ import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeOverflowMenuEntry
-import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeReadableColumn
+import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposer
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposerAction
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposerNote
@@ -140,8 +139,10 @@ import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleAccessory
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleLeading
 import dev.opencode.mobile.ui.components.StartDecorator
 import dev.opencode.mobile.ui.components.copySessionIdToClipboard
+import dev.opencode.mobile.ui.components.dictationNoticeTitle
 import dev.opencode.mobile.ui.components.openCodeDetailLeading
 import dev.opencode.mobile.ui.components.rememberOpenCodeSessionComposerFocus
+import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.feedback.FeedbackSheet
 import dev.opencode.mobile.ui.feedback.rememberFeedbackSheetState
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -152,19 +153,25 @@ import dev.opencode.mobile.ui.keyboard.rememberKeyboardInterruptArmed
 import dev.opencode.mobile.ui.main.AddProjectSheet
 import dev.opencode.mobile.ui.main.AddProjectSheetCallbacks
 import dev.opencode.mobile.ui.main.AddProjectSheetUi
-import dev.opencode.mobile.ui.sessionchat.dictation.ComposerDictationSession
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerMicRoute
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerSpeechModelsViewModel
+import dev.opencode.mobile.ui.sessionchat.dictation.ComposerSpeechPill
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationModelDownloader
+import dev.opencode.mobile.ui.sessionchat.dictation.DictationSessionEffects
 import dev.opencode.mobile.ui.sessionchat.dictation.DictationSupport
+import dev.opencode.mobile.ui.sessionchat.dictation.EngineComposerDictationSession
 import dev.opencode.mobile.ui.sessionchat.dictation.SystemComposerDictationSession
 import dev.opencode.mobile.ui.sessionchat.dictation.cardPhase
+import dev.opencode.mobile.ui.sessionchat.dictation.composerSpeechModelsCardActions
 import dev.opencode.mobile.ui.sessionchat.dictation.dictationLanguageLabel
-import dev.opencode.mobile.ui.sessionchat.dictation.formatDictationElapsed
+import dev.opencode.mobile.ui.sessionchat.dictation.hasRecordAudioPermission
 import dev.opencode.mobile.ui.sessionchat.dictation.probeDictationSupport
+import dev.opencode.mobile.ui.sessionchat.dictation.rememberDictationElapsedSeconds
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatOverflowMenuState
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveTags
+import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
 import dev.opencode.mobile.ui.sessionchat.region.SessionOverflowItem
 import dev.opencode.mobile.ui.sessionchat.region.sessionChatOverflowMenuEntries
-import dev.opencode.mobile.ui.sessionchat.region.SessionChatWorktreeMoveUiState
 import dev.opencode.mobile.ui.sessionchat.view.ComposerPickerKind
 import dev.opencode.mobile.ui.sessionchat.view.LocalSessionChatToolDetailResolver
 import dev.opencode.mobile.ui.sessionchat.view.ModelPickerLocation
@@ -194,6 +201,7 @@ import dev.opencode.mobile.ui.sessionchat.view.sessionChatPanelPulse
 import dev.opencode.mobile.ui.sessionchat.view.sessionFailureDetailTarget
 import dev.opencode.mobile.ui.sessionchat.view.toActionTileBadge
 import dev.opencode.mobile.ui.sessionchat.view.toRoute
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsCardView
 import dev.opencode.mobile.ui.text.currentLocale
 import dev.opencode.mobile.ui.text.rememberUiTextLookup
 import dev.opencode.mobile.ui.text.resolve
@@ -209,6 +217,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
  * A title that replaces the session title and opens a menu when tapped. The Session Chat
@@ -240,6 +249,8 @@ fun SessionChatScreen(
     onSessionReplaceRequested: (ChildSessionNavigationTarget) -> Unit = {},
     onTerminalRequested: (worktree: String, projectTitle: String) -> Unit = { _, _ -> },
     onFilesRequested: (worktree: String) -> Unit = {},
+    /** Settings › Speech models, from the dictation setup card. */
+    onOpenSpeechModels: (search: Boolean) -> Unit = {},
     detailControl: OpenCodeSplitPaneDetailControl? = null,
     /** Replaces the "Report a problem" sheet; the Session Chat Playground sends no reports. Null opens the sheet. */
     onReportProblem: (() -> Unit)? = null,
@@ -287,6 +298,7 @@ fun SessionChatScreen(
             onSessionReplaceRequested = onSessionReplaceRequested,
             onTerminalRequested = onTerminalRequested,
             onFilesRequested = onFilesRequested,
+            onOpenSpeechModels = onOpenSpeechModels,
             detailControl = detailControl,
             onReportProblem = onReportProblem,
             titleMenu = titleMenu,
@@ -313,6 +325,7 @@ private fun SessionChatScreenBody(
     onSessionReplaceRequested: (ChildSessionNavigationTarget) -> Unit,
     onTerminalRequested: (worktree: String, projectTitle: String) -> Unit,
     onFilesRequested: (worktree: String) -> Unit,
+    onOpenSpeechModels: (search: Boolean) -> Unit,
     detailControl: OpenCodeSplitPaneDetailControl?,
     onReportProblem: (() -> Unit)?,
     titleMenu: SessionChatTitleMenu?,
@@ -371,8 +384,9 @@ private fun SessionChatScreenBody(
     // A shown snackbar floats above the composer; lift the end-pinned last row
     // over it so the row keeps the same end gap instead of sitting under the card.
     var snackbarOverlayHeight by remember { mutableStateOf(0.dp) }
+    var dictationSnackbarHeight by remember { mutableStateOf(0.dp) }
     val animatedSnackbarOverlayHeight by animateDpAsState(
-        targetValue = snackbarOverlayHeight,
+        targetValue = snackbarOverlayHeight + dictationSnackbarHeight,
         animationSpec = tween(durationMillis = 200),
         label = SNACKBAR_INSET_ANIMATION_LABEL,
     )
@@ -528,49 +542,39 @@ private fun SessionChatScreenBody(
         rememberGuardedLauncher(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             ingestAttachments(uris)
         }
-    val dictationSession = remember(context) { SystemComposerDictationSession(context) }
+    val speechModels: ComposerSpeechModelsViewModel = hiltViewModel()
+    val speechState by speechModels.state.collectAsStateWithLifecycle()
+    // The "I speak" language once Speech models knows it; the system recogniser uses it too.
+    val dictationLocale =
+        remember(speechState.loaded, speechState.spoken) {
+            if (speechState.loaded) Locale.forLanguageTag(speechState.spoken) else Locale.getDefault()
+        }
+    val dictationSession =
+        remember(context, speechState.usesEngine) {
+            if (speechState.usesEngine) {
+                EngineComposerDictationSession(coroutineScope, speechModels::engine, speechModels::prepare)
+            } else {
+                SystemComposerDictationSession(context)
+            }
+        }
     val dictationModelDownloader =
         remember(context, coroutineScope) { DictationModelDownloader.system(context, coroutineScope) }
     var dictationSupport by remember { mutableStateOf<DictationSupport>(DictationSupport.Hidden) }
-    var dictationNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val dictationPhase = uiState.dictation?.phase
-    val dictationTicking =
-        dictationPhase == ComposerDictationPhase.Listening || dictationPhase == ComposerDictationPhase.Finishing
+    val dictationElapsedSeconds = rememberDictationElapsedSeconds(uiState.dictation)
+    DictationSessionEffects(
+        session = dictationSession,
+        dictation = uiState.dictation,
+        languageTag = (dictationSupport as? DictationSupport.Ready)?.languageTag,
+        sink = viewModel.dictation,
+    )
 
     fun startReadyDictation(support: DictationSupport.Ready) {
-        viewModel.beginDictation(support.languageLabel, support.onDevice)
-        if (viewModel.uiState.value.dictation?.phase != ComposerDictationPhase.Listening) return
-        dictationSession.start(
-            object : ComposerDictationSession.Listener {
-                override fun onPartial(
-                    committed: String,
-                    volatile: String,
-                ) {
-                    viewModel.dictationPartial(committed, volatile)
-                }
-
-                override fun onLevel(level: Float) {
-                    viewModel.dictationLevel(level)
-                }
-
-                override fun onStopped() {
-                    viewModel.dictationStopped()
-                }
-
-                override fun onUnavailable(
-                    phase: ComposerDictationPhase,
-                    message: UiText?,
-                ) {
-                    viewModel.beginDictationUnavailable(phase, message)
-                }
-            },
-            languageTag = support.languageTag,
-        )
+        viewModel.dictation.startTake(support.languageLabel)
     }
 
     fun showDictationModelCard(downloading: Boolean) {
-        viewModel.beginDictationUnavailable(
-            if (downloading) ComposerDictationPhase.ModelDownloading else ComposerDictationPhase.ModelNotInstalled,
+        viewModel.dictation.showUnavailable(
+            if (downloading) OpenCodeDictationUnavailableReason.ModelDownloading else OpenCodeDictationUnavailableReason.ModelNotInstalled,
             languageLabel = dictationLanguageLabel(),
         )
     }
@@ -592,8 +596,8 @@ private fun SessionChatScreenBody(
                 startDictationModelDownload(true)
             }
             DictationSupport.PermissionDenied ->
-                viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied)
-            DictationSupport.Hidden -> viewModel.dictationCancel()
+                viewModel.dictation.showUnavailable(OpenCodeDictationUnavailableReason.PermissionDenied)
+            DictationSupport.Hidden -> viewModel.dictation.cancel()
         }
     }
 
@@ -601,30 +605,52 @@ private fun SessionChatScreenBody(
         dictationModelDownloader.start(dictationSupport.languageTag, alreadyPending) { update ->
             val card = update.cardPhase()
             if (card != null) {
-                viewModel.dictationModelDownload(card.first, card.second)
+                viewModel.dictation.modelDownload(card.first, card.second)
             } else if (viewModel.uiState.value.dictation
-                    ?.phase
-                    ?.isModelPhase == true
+                    ?.unavailableReason
+                    ?.isModelReason == true
             ) {
                 coroutineScope.launch {
-                    applyProbedDictation(probeDictationSupport(context), startIfReady = true)
+                    applyProbedDictation(probeDictationSupport(context, dictationLocale), startIfReady = true)
                 }
             }
         }
     }
 
+    fun startEngineDictation() {
+        viewModel.dictation.startTake(dictationLanguageLabel(dictationLocale))
+    }
+
     val recordAudioPermissionLauncher =
         rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
+            if (granted && speechModels.state.value.usesEngine) {
+                startEngineDictation()
+            } else if (granted) {
                 coroutineScope.launch {
-                    applyProbedDictation(probeDictationSupport(context), startIfReady = true)
+                    applyProbedDictation(probeDictationSupport(context, dictationLocale), startIfReady = true)
                 }
             } else {
-                viewModel.beginDictationUnavailable(ComposerDictationPhase.PermissionDenied)
+                viewModel.dictation.showUnavailable(OpenCodeDictationUnavailableReason.PermissionDenied)
             }
         }
 
     fun requestDictationOrStart() {
+        when (speechModels.micTapped()) {
+            ComposerMicRoute.Setup -> return
+            ComposerMicRoute.SpeechModels -> {
+                onOpenSpeechModels(false)
+                return
+            }
+            ComposerMicRoute.Engine -> {
+                if (hasRecordAudioPermission(context)) {
+                    startEngineDictation()
+                } else {
+                    recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+                return
+            }
+            ComposerMicRoute.System -> Unit
+        }
         when (val support = dictationSupport) {
             DictationSupport.Hidden -> Unit
             is DictationSupport.ModelNotInstalled -> showDictationModelCard(downloading = false)
@@ -643,7 +669,7 @@ private fun SessionChatScreenBody(
                     support is DictationSupport.Ready -> startReadyDictation(support)
                     else ->
                         coroutineScope.launch {
-                            applyProbedDictation(probeDictationSupport(context), startIfReady = true)
+                            applyProbedDictation(probeDictationSupport(context, dictationLocale), startIfReady = true)
                         }
                 }
             }
@@ -655,21 +681,8 @@ private fun SessionChatScreenBody(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { dictationModelDownloader.setHostPaused(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { dictationModelDownloader.setHostPaused(false) }
-    LaunchedEffect(Unit) {
-        dictationSupport = probeDictationSupport(context)
-    }
-    LaunchedEffect(uiState.dictation == null, dictationPhase) {
-        if (uiState.dictation == null || dictationPhase != ComposerDictationPhase.Listening) {
-            dictationSession.stop()
-        }
-    }
-    LaunchedEffect(uiState.dictation?.startedAtEpochMs, dictationTicking) {
-        if (!dictationTicking) return@LaunchedEffect
-        dictationNowMs = System.currentTimeMillis()
-        while (true) {
-            delay(1000)
-            dictationNowMs = System.currentTimeMillis()
-        }
+    LaunchedEffect(dictationLocale) {
+        dictationSupport = probeDictationSupport(context, dictationLocale)
     }
     val isChildSession = parentId != null || uiState.sessionParentId != null
     val composerKindForDictation =
@@ -1088,6 +1101,7 @@ private fun SessionChatScreenBody(
                                 activityItems =
                                     sessionChatActivityItems(
                                         uiState = uiState,
+                                        speechPill = speechState.pill,
                                         composerKind =
                                             SessionChatComposerKind.resolve(
                                                 isChildSession = isChildSession,
@@ -1111,6 +1125,13 @@ private fun SessionChatScreenBody(
                                         is SessionChatActivityItem.SideQuestionsReady -> viewModel.openSideQuestionAnswer()
                                         is SessionChatActivityItem.Queued -> showPendingPromptsSheet = true
                                         SessionChatActivityItem.Thinking -> viewModel.openLiveThought()
+                                        is SessionChatActivityItem.SpeechModelDownloading,
+                                        SessionChatActivityItem.SpeechModelFailed,
+                                        -> speechModels.openCard()
+                                        SessionChatActivityItem.DictationReady -> {
+                                            speechModels.readyShown()
+                                            requestDictationOrStart()
+                                        }
                                         else -> Unit
                                     }
                                 },
@@ -1233,6 +1254,18 @@ private fun SessionChatScreenBody(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight),
                     onHeightChange = { snackbarOverlayHeight = it },
+                )
+                // Dictation notices have their own snackbar, stacked above the other one, so Undo never
+                // waits behind another message and no other message replaces it.
+                OpenCodeSnackbarHost(
+                    message = uiState.dictationNotice?.toOpenCodeSnackbarMessage(),
+                    onDismissed = viewModel.dictation::dismissNotice,
+                    onAction = { viewModel.dictation.undo() },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = composerOverlayHeight + snackbarOverlayHeight),
+                    onHeightChange = { dictationSnackbarHeight = it },
                 )
 
                 Column(
@@ -1497,7 +1530,8 @@ private fun SessionChatScreenBody(
                                             uiState.composer.followUpDelivery.takeIf {
                                                 uiState.composer.supportsFollowUpDelivery && !sideQuestionMode
                                             },
-                                        showDictationButton = dictationSupport.showsMic,
+                                        showDictationButton = dictationSupport.showsMic || speechState.downloadable,
+                                        dictationProgress = speechState.micProgress,
                                         shellMode = uiState.composer.isShellMode && !sideQuestionMode,
                                         sideQuestionMode = sideQuestionMode,
                                         suggestionsOpen = uiState.atSuggestionsVisible || uiState.slashSuggestionsVisible,
@@ -1563,18 +1597,23 @@ private fun SessionChatScreenBody(
                             openModelPicker()
                         }
                         val dictationCard =
-                            uiState.dictation?.toCardModel(
-                                elapsedLabel =
-                                    formatDictationElapsed(
-                                        startedAtEpochMs = uiState.dictation?.startedAtEpochMs ?: 0L,
-                                        nowEpochMs = dictationNowMs,
-                                    ),
-                            )
+                            uiState.dictation?.let { ComposerDictationCardModel(it, dictationElapsedSeconds) }
                         OpenCodeSessionComposer(
                             state = composerState,
                             modifier = Modifier.sessionChatPanelPulse(uiState.inboxPanelPulse),
                             focus = composerFocus,
                             dictation = dictationCard,
+                            takeover =
+                                speechState.setup?.let { card ->
+                                    {
+                                        SpeechModelsCardView(
+                                            card = card,
+                                            spoken = speechState.spoken,
+                                            actions = composerSpeechModelsCardActions(speechModels, onOpenSpeechModels),
+                                            docked = true,
+                                        )
+                                    }
+                                },
                             interruptArmed = interruptArmed,
                             style = composerStyle,
                             onAction = { action ->
@@ -1665,8 +1704,18 @@ private fun SessionChatScreenBody(
                                         onNavigateBack()
                                     }
                                     OpenCodeSessionComposerAction.BeginDictation -> requestDictationOrStart()
-                                    OpenCodeSessionComposerAction.DictationCancel -> viewModel.dictationCancel()
-                                    OpenCodeSessionComposerAction.DictationInsert -> viewModel.dictationInsert()
+                                    OpenCodeSessionComposerAction.DictationCancelRecording -> viewModel.dictation.cancelRecording()
+                                    OpenCodeSessionComposerAction.DictationDone -> viewModel.dictation.done()
+                                    OpenCodeSessionComposerAction.DictationDiscard -> viewModel.dictation.discard()
+                                    OpenCodeSessionComposerAction.DictationClearSelection -> viewModel.dictation.clearSelection()
+                                    OpenCodeSessionComposerAction.DictationRecordMore,
+                                    OpenCodeSessionComposerAction.DictationRerecord,
+                                    -> requestDictationOrStart()
+                                    OpenCodeSessionComposerAction.DictationInsert -> viewModel.dictation.insert()
+                                    is OpenCodeSessionComposerAction.DictationSelect -> viewModel.dictation.select(action.recordingId)
+                                    OpenCodeSessionComposerAction.DictationDelete -> viewModel.dictation.deleteSelected()
+                                    OpenCodeSessionComposerAction.DictationClear -> viewModel.dictation.clear()
+                                    OpenCodeSessionComposerAction.DictationCancel -> viewModel.dictation.cancel()
                                     OpenCodeSessionComposerAction.DictationOpenSettings -> {
                                         externalOpener.open(ExternalTarget.AppSettings)
                                     }
@@ -1674,7 +1723,7 @@ private fun SessionChatScreenBody(
                                         startDictationModelDownload(false)
                                     OpenCodeSessionComposerAction.DictationRetry -> {
                                         coroutineScope.launch {
-                                            val support = probeDictationSupport(context)
+                                            val support = probeDictationSupport(context, dictationLocale)
                                             dictationSupport = support
                                             when (support) {
                                                 is DictationSupport.Ready -> requestDictationOrStart()
@@ -1685,7 +1734,7 @@ private fun SessionChatScreenBody(
                                                     startDictationModelDownload(true)
                                                 }
                                                 DictationSupport.PermissionDenied -> requestDictationOrStart()
-                                                DictationSupport.Hidden -> viewModel.dictationCancel()
+                                                DictationSupport.Hidden -> viewModel.dictation.cancel()
                                             }
                                         }
                                     }
@@ -2124,39 +2173,6 @@ private fun SessionConnectionStatus.toOpenCodeSessionConnectionStatus(): OpenCod
         SessionConnectionStatus.AuthFailed -> OpenCodeSessionConnectionStatus.AuthFailed
     }
 
-private fun ComposerDictationUiState.toCardModel(elapsedLabel: String): ComposerDictationCardModel {
-    val (variant, reason) =
-        when (phase) {
-            ComposerDictationPhase.Listening -> OpenCodeDictationCardVariant.Listening to null
-            ComposerDictationPhase.Stopped -> OpenCodeDictationCardVariant.Stopped to null
-            ComposerDictationPhase.Finishing -> OpenCodeDictationCardVariant.Finishing to null
-            ComposerDictationPhase.PermissionDenied ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.PermissionDenied
-            ComposerDictationPhase.ModelNotInstalled ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelNotInstalled
-            ComposerDictationPhase.ModelDownloading ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloading
-            ComposerDictationPhase.ModelDownloadQueued ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloadQueued
-            ComposerDictationPhase.ModelDownloadFailed ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.ModelDownloadFailed
-            ComposerDictationPhase.RecognizerError ->
-                OpenCodeDictationCardVariant.Unavailable to OpenCodeDictationUnavailableReason.RecognizerError
-        }
-    return ComposerDictationCardModel(
-        variant = variant,
-        committed = committed,
-        volatileTail = volatile,
-        level = level,
-        languageLabel = languageLabel,
-        onDevice = onDevice,
-        elapsedLabel = elapsedLabel,
-        unavailableReason = reason,
-        errorMessage = errorMessage,
-        downloadProgress = downloadProgress,
-    )
-}
-
 @Composable
 private fun SessionChatSnackbar.toOpenCodeSnackbarMessage(): OpenCodeSnackbarMessage =
     OpenCodeSnackbarMessage(
@@ -2169,6 +2185,24 @@ private fun SessionChatSnackbar.toOpenCodeSnackbarMessage(): OpenCodeSnackbarMes
         actionLabel = action?.label,
         id = id,
     )
+
+/** A dictation notice: its title, a one-line detail, and Undo while it can be undone. */
+@Composable
+private fun DictationNotice.toOpenCodeSnackbarMessage(): OpenCodeSnackbarMessage =
+    OpenCodeSnackbarMessage(
+        text = listOfNotNull(dictationNoticeTitle(kind).resolve(), detail?.resolve()?.let(::snackbarDetailLine)).joinToString("\n"),
+        actionLabel = if (canUndo) stringResource(R.string.dictation_undo) else null,
+        id = id,
+    )
+
+/** The detail on one short line, so a long recording does not fill the snackbar. */
+private fun snackbarDetailLine(detail: String): String {
+    val line = detail.lines().first().trim()
+    if (line.length <= SNACKBAR_DETAIL_MAX_CHARS) return line
+    return line.take(SNACKBAR_DETAIL_MAX_CHARS).trimEnd() + "…"
+}
+
+private const val SNACKBAR_DETAIL_MAX_CHARS = 80
 
 /** The Commands sheet: the visible actions as tiles in headed groups (Session, History, Project). */
 @Composable
@@ -2352,6 +2386,7 @@ private fun InboxRequestAttribution.toComposerAttribution(summary: String) =
 internal fun sessionChatActivityItems(
     uiState: SessionChatUiState,
     composerKind: SessionChatComposerKind,
+    speechPill: ComposerSpeechPill? = null,
 ): List<SessionChatActivityItem> =
     buildList {
         if (uiState.permissionDockHidden) add(SessionChatActivityItem.ReviewPermission)
@@ -2363,6 +2398,12 @@ internal fun sessionChatActivityItems(
             if (sideQuestions.readyCount > 0) add(SessionChatActivityItem.SideQuestionsReady(sideQuestions.readyCount))
             if (sideQuestions.pendingCount > 0) add(SessionChatActivityItem.SideQuestionsRunning(sideQuestions.pendingCount))
             if (uiState.pendingPrompts.isNotEmpty()) add(SessionChatActivityItem.Queued(uiState.pendingPrompts.size))
+            when (speechPill) {
+                is ComposerSpeechPill.Downloading -> add(SessionChatActivityItem.SpeechModelDownloading(speechPill.fraction))
+                ComposerSpeechPill.Failed -> add(SessionChatActivityItem.SpeechModelFailed)
+                ComposerSpeechPill.Ready -> add(SessionChatActivityItem.DictationReady)
+                null -> Unit
+            }
         }
     }
 

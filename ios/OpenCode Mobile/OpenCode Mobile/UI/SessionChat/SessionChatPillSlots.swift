@@ -36,6 +36,9 @@ enum SessionChatActivityItem: Equatable, Identifiable {
     /// The turn pill while a thought streams; tapping opens the live thought sheet (#1118).
     /// Only the turn pill carries it, never the secondary pills.
     case thinking
+    /// A speech model downloading, failed or just ready (#1347). Tapping brings back the setup card or opens
+    /// Speech models.
+    case dictation(SessionChatDictationPill)
 
     var id: String {
         switch self {
@@ -48,6 +51,7 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsRunning: "btw-running"
         case .queued: "queued"
         case .thinking: "thinking"
+        case .dictation: "dictation"
         }
     }
 
@@ -60,6 +64,12 @@ enum SessionChatActivityItem: Equatable, Identifiable {
         case .sideQuestionsRunning: .running
         case .queued: .queued
         case .thinking: .running
+        case let .dictation(pill):
+            switch pill {
+            case .downloading: .running
+            case .failed: .error
+            case .ready: .answerReady
+            }
         }
     }
 }
@@ -168,9 +178,14 @@ enum SessionChatPillSlots {
     /// pills. Queued prompts show only beside the prompt composer.
     static func screenActivityItems(
         uiState: SessionChatUiState,
-        composerKind: SessionChatComposerKind
+        composerKind: SessionChatComposerKind,
+        dictation: SessionChatDictationPill? = nil
     ) -> [SessionChatActivityItem] {
         var items: [SessionChatActivityItem] = []
+        // Beside the prompt only, and not over a dictation card.
+        if let dictation, composerKind == .prompt, uiState.dictation == nil {
+            items.append(.dictation(dictation))
+        }
         if uiState.permissionDockHidden {
             items.append(.reviewPermission)
         }

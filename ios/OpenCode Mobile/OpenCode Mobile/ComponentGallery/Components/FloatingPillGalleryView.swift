@@ -12,11 +12,13 @@ struct FloatingPillGalleryView: View {
         ("Label + close", .closable(label: "Request failed")),
         ("Label only", .label("+3")),
         ("Summary (round, count badge)", .summary(count: 3)),
+        ("Progress ring", .progress(label: "Speech model 26%", fraction: 0.26)),
+        ("Progress ring, no known end", .progress(label: "Setting up…", fraction: nil)),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Every layout in every state, then compact. Needs attention adds an amber ring; a waiting counter swaps its spinner for a pulsing dot; done shows a check.")
+            Text("Every layout in every state, then compact. Needs attention adds an amber ring; a waiting counter swaps its working indicator for a pulsing dot; done shows a check.")
                 .font(OpenCodeTypography.bodySecondary)
                 .foregroundStyle(OpenCodeColors.textBase)
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,9 +77,20 @@ struct FloatingPillGalleryView: View {
                 Text("Turn status")
                     .font(OpenCodeTypography.heading)
                     .foregroundStyle(OpenCodeColors.textStrong)
-                Text("One pill for the whole turn. The spinner bends into the check; attention and failed never fold.")
+                Text("One pill for the whole turn. The working indicator's dots fade into the check; attention and failed never fold.")
                     .font(OpenCodeTypography.caption)
                     .foregroundStyle(OpenCodeColors.textWeak)
+                // The indicator drawn large, so its dots can be checked by eye.
+                HStack(spacing: 40) {
+                    OpenCodeBinaryIndicator(
+                        color: OpenCodeColors.textBase,
+                        checkColor: OpenCodeColors.textStrong,
+                        done: turnDone,
+                        size: 48
+                    )
+                    OpenCodeBinaryIndicator(color: OpenCodeColors.textBase, size: 48)
+                }
+                .accessibilityIdentifier("galleryBinaryIndicator")
                 HStack(spacing: 8) {
                     OpenCodeTurnStatusPill(phase: turnDone ? .done : .working(label: "Working"))
                     OpenCodeTurnStatusPill(phase: turnDone ? .done : .working(label: "Working"), compact: true)

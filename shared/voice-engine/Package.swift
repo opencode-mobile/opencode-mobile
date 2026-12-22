@@ -6,7 +6,7 @@ import PackageDescription
 // download progress (bytes, speed, retry countdown).
 let package = Package(
     name: "VoiceEngineKit",
-    platforms: [.iOS(.v18)],
+    platforms: [.iOS(.v17)],
     products: [
         .library(name: "VoiceEngineKit", targets: ["VoiceEngineKit"]),
     ],

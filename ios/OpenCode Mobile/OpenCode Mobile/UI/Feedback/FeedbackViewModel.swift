@@ -137,6 +137,7 @@ struct FeedbackUiState {
     /// Set once the report is sent.
     var issue: FeedbackIssueState?
     var dictation: ComposerDictationUiState?
+    var dictationNotice: DictationNotice?
     var isHidingParts = false
     /// Lines of the Diagnostic log preview while it is open.
     var logPreview: [FeedbackLogLine]?
@@ -170,7 +171,7 @@ struct FeedbackUiState {
         return String(localized: "feedback.attachment.logs_minutes", defaultValue: "Logs · \(minutes) min")
     }
 
-    /// Sheet title. Listening replaces the report title while the orb is up.
+    /// Sheet title. Listening replaces the report title while a take is recording.
     var sheetTitle: OpenCodeText {
         switch page {
         case .hideParts: "feedback.title.hide_parts"
@@ -186,14 +187,10 @@ struct FeedbackUiState {
         return true
     }
 
-    /// Orb states use the Listening title. An unavailable card still takes over, but it is not listening.
+    /// Recording and transcribing use the Listening title; a review or an unavailable card
+    /// still takes over, but it is not listening.
     private var showsListeningTitle: Bool {
-        guard dictationTakesOverCompose, let phase = dictation?.phase else { return false }
-        switch phase {
-        case .listening, .finishing: return true
-        case .permissionDenied, .modelNotInstalled, .modelDownloading, .modelDownloadFailed, .recognizerError:
-            return false
-        }
+        dictationTakesOverCompose && dictation?.isCapturing == true
     }
 }
 
@@ -202,8 +199,8 @@ struct FeedbackUiState {
 final class FeedbackViewModel {
     private(set) var uiState: FeedbackUiState
 
-    /// Delay between Insert and the transcript landing, matching Session Chat.
-    var dictationFinishDelayNs: UInt64 = 350_000_000
+    /// The same recording and review rules as Session Chat; the sheet's driver reports into it.
+    @ObservationIgnored let dictationRegion: ComposerDictation
 
     @ObservationIgnored private let submitter: any FeedbackSubmitter
     @ObservationIgnored private let metadataProvider: any FeedbackMetadataProviding
@@ -216,8 +213,6 @@ final class FeedbackViewModel {
     /// The screen captured before the sheet opened; "+ Screenshot" attaches it. Off by default.
     @ObservationIgnored private let capturedScreenshot: Data?
     @ObservationIgnored private var screenshotImage: UIImage?
-    @ObservationIgnored private var dictationInsertGeneration: UInt64 = 0
-    @ObservationIgnored private var dictationFinishTask: Task<Void, Never>?
     /// Report ID kept across retries of the same draft so Storage paths stay put.
     @ObservationIgnored private var pendingReportID: String?
     @ObservationIgnored private let issuePollInterval: Duration
@@ -253,6 +248,14 @@ final class FeedbackViewModel {
         self.makeReportID = makeReportID
         self.capturedScreenshot = capturedScreenshot
         uiState = FeedbackUiState(screen: screen)
+        dictationRegion = ComposerDictation(host: "feedback", now: now)
+        dictationRegion.onChange = { [weak self] in
+            guard let self else { return }
+            uiState.dictation = dictationRegion.state.dictation
+            uiState.dictationNotice = dictationRegion.state.notice
+        }
+        dictationRegion.onLevelChange = { [weak self] current in self?.uiState.dictation = current }
+        dictationRegion.onInsert = { [weak self] text in self?.insertDictation(text) }
         // The captured screen is kept for "+ Screenshot" but never attached on its own: a
         // transcript or terminal screenshot leaves the phone only when the user adds it (#755).
     }
@@ -412,7 +415,7 @@ final class FeedbackViewModel {
             uiState.phase = .failed(.rateLimited(seconds: remaining))
             return
         }
-        cancelDictationCard()
+        dictationRegion.discardAll(reason: "send")
         uiState.phase = .sending
         let submission = await assembleSubmission()
         let result = await submitter.submit(submission)
@@ -541,99 +544,36 @@ final class FeedbackViewModel {
         return search
     }
 
-    // MARK: - Dictation (mirrors Session Chat)
+    // MARK: - Dictation (shared with Session Chat)
 
-    func beginDictation(languageLabel: String, onDevice: Bool) {
-        discardDictationInsert()
-        uiState.dictation = ComposerDictationUiState(
-            phase: .listening,
-            languageLabel: languageLabel,
-            onDevice: onDevice,
-            startedAt: now()
-        )
+    /// A tap on the dictation card.
+    func dictation(_ action: OpenCodeDictationCardAction) {
+        dictationRegion.perform(action)
     }
 
-    func beginDictationUnavailable(
-        _ phase: ComposerDictationPhase,
-        message: String? = nil,
-        languageLabel: String = ""
-    ) {
-        // A recognizer error can arrive after Insert has been confirmed.
-        guard uiState.dictation?.phase != .finishing else { return }
-        discardDictationInsert()
-        uiState.dictation = ComposerDictationUiState(phase: phase, languageLabel: languageLabel, errorMessage: message)
+    func undoDictationNotice() {
+        dictationRegion.undoNotice()
     }
 
-    /// Applies a model download update only while the card still shows the model.
-    func dictationModelDownload(_ phase: ComposerDictationPhase, progress: Double? = nil) {
-        guard phase.isModelPhase, var current = uiState.dictation, current.phase.isModelPhase else { return }
-        current.phase = phase
-        current.downloadProgress = progress
-        uiState.dictation = current
+    func dismissDictationNotice(id: Int) {
+        dictationRegion.dismissNotice(id: id)
     }
 
-    func dictationPartial(committed: String, volatile: String) {
-        guard var current = uiState.dictation, current.phase == .listening else { return }
-        current.committed = committed
-        current.volatile = volatile
-        uiState.dictation = current
+    /// Backgrounding cancels an active take; a review stays for the user's return.
+    func cancelDictationForBackground() {
+        dictationRegion.cancelForBackground()
     }
 
-    func dictationLevel(_ level: Double) {
-        guard var current = uiState.dictation else { return }
-        let clamped = min(1, max(0, level.isFinite ? level : 0))
-        guard clamped != current.level else { return }
-        current.level = clamped
-        uiState.dictation = current
+    /// The sheet closed: nothing is kept.
+    func discardDictation() {
+        dictationRegion.discardAll(reason: "dismiss")
     }
 
-    func dictationInsert() {
-        guard let current = uiState.dictation else { return }
-        let transcript = current.committed + current.volatile
-        guard !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        dictationInsertGeneration &+= 1
-        let generation = dictationInsertGeneration
-        var finishing = current
-        finishing.phase = .finishing
-        uiState.dictation = finishing
-        if dictationFinishDelayNs == 0 {
-            commitDictationInsert(generation: generation)
-            return
-        }
-        let delay = dictationFinishDelayNs
-        dictationFinishTask?.cancel()
-        dictationFinishTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: delay)
-            guard !Task.isCancelled, let self else { return }
-            self.commitDictationInsert(generation: generation)
-        }
-    }
-
-    func dictationCancel() {
-        cancelDictationCard()
-    }
-
-    private func cancelDictationCard() {
-        discardDictationInsert()
-        uiState.dictation = nil
-    }
-
-    private func discardDictationInsert() {
-        dictationInsertGeneration &+= 1
-        dictationFinishTask?.cancel()
-        dictationFinishTask = nil
-    }
-
-    private func commitDictationInsert(generation: UInt64) {
-        guard generation == dictationInsertGeneration, let current = uiState.dictation else { return }
-        let transcript = current.committed + current.volatile
-        let text = uiState.message
-        let cursor = min(max(0, uiState.cursor), text.count)
-        let updated = String(text.prefix(cursor)) + transcript + String(text.dropFirst(cursor))
-        let limited = String(updated.prefix(FeedbackDraft.messageLimit))
+    private func insertDictation(_ transcript: String) {
+        let spliced = DictationInsertion.splice(transcript, into: uiState.message, at: uiState.cursor)
+        let limited = String(spliced.text.prefix(FeedbackDraft.messageLimit))
         uiState.message = limited
-        uiState.cursor = min(cursor + transcript.count, limited.count)
+        uiState.cursor = min(spliced.cursor, limited.count)
         uiState.selectionRevision += 1
-        uiState.dictation = nil
     }
 }

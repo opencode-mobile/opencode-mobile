@@ -1,0 +1,145 @@
+{
+ "id": "handy-computer/parakeet-ultra-gguf",
+ "sha": "a1539be1b849ea7463b88343e5277b373d0c4ea9",
+ "gated": false,
+ "private": false,
+ "disabled": false,
+ "tags": [
+  "transcribe.cpp",
+  "gguf",
+  "asr",
+  "speech-to-text",
+  "parakeet",
+  "conformer",
+  "tdt",
+  "multilingual",
+  "long-form",
+  "automatic-speech-recognition",
+  "en",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt",
+  "ru",
+  "uk",
+  "hr",
+  "sl",
+  "lv",
+  "lt",
+  "et",
+  "fi",
+  "sv",
+  "da",
+  "nl",
+  "pl",
+  "cs",
+  "sk",
+  "hu",
+  "ro",
+  "bg",
+  "el",
+  "mt",
+  "base_model:moondream/parakeet-ultra",
+  "base_model:quantized:moondream/parakeet-ultra",
+  "license:cc-by-4.0",
+  "region:us"
+ ],
+ "library_name": "transcribe.cpp",
+ "cardData": {
+  "license": "cc-by-4.0",
+  "language": [
+   "en",
+   "de",
+   "fr",
+   "es",
+   "it",
+   "pt",
+   "ru",
+   "uk",
+   "hr",
+   "sl",
+   "lv",
+   "lt",
+   "et",
+   "fi",
+   "sv",
+   "da",
+   "nl",
+   "pl",
+   "cs",
+   "sk",
+   "hu",
+   "ro",
+   "bg",
+   "el",
+   "mt"
+  ]
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1887
+  },
+  {
+   "rfilename": "LICENSE",
+   "size": 18657
+  },
+  {
+   "rfilename": "NOTICE",
+   "size": 397
+  },
+  {
+   "rfilename": "README.md",
+   "size": 11934
+  },
+  {
+   "rfilename": "parakeet-ultra-F16.gguf",
+   "size": 1256724448,
+   "lfs": {
+    "sha256": "cd97f94fa50a034a9019a47e2ed7a2de3963eed8316d1df4de9efdccca6fe78d",
+    "size": 1256724448
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-F32.gguf",
+   "size": 2509290240,
+   "lfs": {
+    "sha256": "ae1df0bc1abd85407718b9be718634aad81cbba44ae18da078cc0dfa2d6eb5de",
+    "size": 2509290240
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-Q4_K_M.gguf",
+   "size": 486280096,
+   "lfs": {
+    "sha256": "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9",
+    "size": 486280096
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-Q5_K_M.gguf",
+   "size": 549800864,
+   "lfs": {
+    "sha256": "f6e3d8172547a3bb468e92ff395696e6d2e0371a9e52690a27741b4e8561c997",
+    "size": 549800864
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-Q6_K.gguf",
+   "size": 611196832,
+   "lfs": {
+    "sha256": "ba146253d9b5eb7c729dfa897174cb5bad0a7d05129863805e0caf7d571c7493",
+    "size": 611196832
+   }
+  },
+  {
+   "rfilename": "parakeet-ultra-Q8_0.gguf",
+   "size": 740363168,
+   "lfs": {
+    "sha256": "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59",
+    "size": 740363168
+   }
+  }
+ ]
+}

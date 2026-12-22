@@ -96,33 +96,8 @@ jobs:
         run: ./scripts/ensure-android-platform.sh 37.1
 
       - name: Ensure Android NDK and CMake for voice-engine
-        # :voice-engine builds a small native library (shared/voice-engine/adapter/android).
-        shell: bash
-        run: |
-          set -euo pipefail
-          ndk_version="27.2.12479018"
-          cmake_version="3.31.6"
-          packages=()
-          if [[ ! -d "${ANDROID_HOME:-}/ndk/${ndk_version}" ]]; then
-            packages+=("ndk;${ndk_version}")
-          fi
-          if [[ ! -d "${ANDROID_HOME:-}/cmake/${cmake_version}" ]]; then
-            packages+=("cmake;${cmake_version}")
-          fi
-          if [[ ${#packages[@]} -eq 0 ]]; then
-            echo "NDK ${ndk_version} and CMake ${cmake_version} already installed."
-            exit 0
-          fi
-          sdkmanager_bin=""
-          if [[ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-            sdkmanager_bin="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-          elif command -v sdkmanager >/dev/null 2>&1; then
-            sdkmanager_bin="$(command -v sdkmanager)"
-          else
-            echo "sdkmanager not found; cannot install ${packages[*]}." >&2
-            exit 1
-          fi
-          yes | "$sdkmanager_bin" "${packages[@]}"
+        working-directory: .
+        run: ./scripts/ensure-android-native-toolchain.sh
 
       - name: Prepare upload keystore
         shell: bash

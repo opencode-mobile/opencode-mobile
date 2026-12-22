@@ -1,5 +1,5 @@
 {
-  "originHash" : "51032ad5f00aeb40f477d573b961b49adfaa3921229258357619146d9de968e5",
+  "originHash" : "a8943fe700211a01026a877669e323d303be32a4b8b961b64f0e016063ac3c54",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -35,6 +35,15 @@
       "state" : {
         "revision" : "5ecd830ad336a187db05d245ac33297ba863942a",
         "version" : "13.3.0"
+      }
+    },
+    {
+      "identity" : "fluidaudio",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/FluidInference/FluidAudio.git",
+      "state" : {
+        "revision" : "84f3724aa6fd7b53cb90360270acdf0276665fb4",
+        "version" : "0.18.5"
       }
     },
     {

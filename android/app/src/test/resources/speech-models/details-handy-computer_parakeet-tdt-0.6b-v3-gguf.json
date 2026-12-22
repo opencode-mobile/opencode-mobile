@@ -1,0 +1,155 @@
+{
+ "id": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+ "sha": "d8d8c32cb2017c57e5307767343e97870f8a7f53",
+ "gated": false,
+ "private": false,
+ "disabled": false,
+ "tags": [
+  "transcribe.cpp",
+  "gguf",
+  "asr",
+  "speech-to-text",
+  "parakeet",
+  "conformer",
+  "rnnt",
+  "tdt",
+  "multilingual",
+  "automatic-speech-recognition",
+  "bg",
+  "hr",
+  "cs",
+  "da",
+  "nl",
+  "en",
+  "et",
+  "fi",
+  "fr",
+  "de",
+  "el",
+  "hu",
+  "it",
+  "lv",
+  "lt",
+  "mt",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sk",
+  "sl",
+  "es",
+  "sv",
+  "uk",
+  "arxiv:2509.14128",
+  "arxiv:2505.13404",
+  "arxiv:2305.05084",
+  "arxiv:2304.06795",
+  "arxiv:2410.01036",
+  "arxiv:2406.00899",
+  "arxiv:2205.12446",
+  "arxiv:2012.03411",
+  "arxiv:2007.10310",
+  "arxiv:1510.08484",
+  "base_model:nvidia/parakeet-tdt-0.6b-v3",
+  "base_model:quantized:nvidia/parakeet-tdt-0.6b-v3",
+  "license:cc-by-4.0",
+  "region:us"
+ ],
+ "library_name": "transcribe.cpp",
+ "cardData": {
+  "license": "cc-by-4.0",
+  "language": [
+   "bg",
+   "hr",
+   "cs",
+   "da",
+   "nl",
+   "en",
+   "et",
+   "fi",
+   "fr",
+   "de",
+   "el",
+   "hu",
+   "it",
+   "lv",
+   "lt",
+   "mt",
+   "pl",
+   "pt",
+   "ro",
+   "ru",
+   "sk",
+   "sl",
+   "es",
+   "sv",
+   "uk"
+  ]
+ },
+ "siblings": [
+  {
+   "rfilename": ".gitattributes",
+   "size": 1923
+  },
+  {
+   "rfilename": "LICENSE",
+   "size": 18657
+  },
+  {
+   "rfilename": "NOTICE",
+   "size": 400
+  },
+  {
+   "rfilename": "README.md",
+   "size": 27455
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-F16.gguf",
+   "size": 1255869856,
+   "lfs": {
+    "sha256": "d9ec7e2c39da7b4fec3e01e71e82c7f7bbe97741e08c0c054091bf3d520a41d3",
+    "size": 1255869856
+   }
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-F32.gguf",
+   "size": 2508435616,
+   "lfs": {
+    "sha256": "bbd36acd8c6fbb817e658e3acc9f75002cb6a74932c687e74fefccfcc7b9f47e",
+    "size": 2508435616
+   }
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
+   "size": 485425504,
+   "lfs": {
+    "sha256": "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181",
+    "size": 485425504
+   }
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-Q5_K_M.gguf",
+   "size": 548946272,
+   "lfs": {
+    "sha256": "cc722e76adc1a629fc0b2535de879d99b8160d07ad4c0215e2ca7d7ea0ae4b8f",
+    "size": 548946272
+   }
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-Q6_K.gguf",
+   "size": 610342240,
+   "lfs": {
+    "sha256": "ab1bbcbe3e1c4c2ec12ca1df1aeafd22e9043ce7262e4b5f5c5d7d76418a9ae8",
+    "size": 610342240
+   }
+  },
+  {
+   "rfilename": "parakeet-tdt-0.6b-v3-Q8_0.gguf",
+   "size": 739508576,
+   "lfs": {
+    "sha256": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
+    "size": 739508576
+   }
+  }
+ ]
+}

@@ -33,6 +33,7 @@ private val floatingPillGalleryLayouts =
         "Live counter, waiting item" to OpenCodeFloatingPillLayout.Counter("general needs input · 2 running", waiting = true),
         "Label + close" to OpenCodeFloatingPillLayout.Closable("Request failed"),
         "Label only" to OpenCodeFloatingPillLayout.Label("+3"),
+        "Progress ring" to OpenCodeFloatingPillLayout.Progress("Speech model 42%", 0.42f),
     )
 
 @Composable
@@ -42,7 +43,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
         Text(
             text =
                 "Every layout in every state, then compact. Needs attention adds an amber ring; a waiting counter swaps its " +
-                    "spinner for a pulsing dot; done shows a check.",
+                    "working dots for a pulsing dot; done shows a check.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -71,7 +72,7 @@ fun FloatingPillGalleryScreen(modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(text = "Turn status", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "One pill: the spinner bends into the check, full and round.",
+                text = "One pill: the working dots fade into the check, full and round.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

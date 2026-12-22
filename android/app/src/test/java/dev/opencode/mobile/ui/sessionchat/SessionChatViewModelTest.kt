@@ -107,6 +107,8 @@ import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.network.ServerConnection
 import dev.opencode.mobile.ui.components.BadgeSubject
+import dev.opencode.mobile.ui.components.ComposerDictationPhase
+import dev.opencode.mobile.ui.components.DictationNoticeKind
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatComposer
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatReviewChanges
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatSideQuestionsCopy
@@ -8684,209 +8686,132 @@ class SessionChatViewModelTest {
             )
         }
 
+    /** Records one take of [text] through the view model's dictation controls. */
+    private fun SessionChatViewModel.recordDictation(text: String) {
+        dictation.startTake("English")
+        val take = requireNotNull(uiState.value.dictation?.take).id
+        dictation.done()
+        dictation.takeFinished(take, text)
+    }
+
     @Test
-    fun dictationInsert_splicesTranscriptAtCaret() =
+    fun dictationInsert_splicesAllRecordingsAtCaretWithASpace() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
+            viewModel.recordDictation("big")
+            viewModel.recordDictation("wide")
+            assertEquals("Hello there", viewModel.uiState.value.composer.text)
+            viewModel.dictation.insert()
             advanceUntilIdle()
 
             val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
+            assertEquals("Hello big wide there", composer.text)
+            assertEquals(14, composer.cursor)
             assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationCancel_afterPartial_leavesComposerUnchanged() =
+    fun dictationPartial_showsOnTheCardWithoutChangingTheDraft() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationCancel()
+            viewModel.dictation.startTake("English")
+            val dictation = viewModel.uiState.value.dictation
+            val take = requireNotNull(dictation?.take).id
+            viewModel.dictation.takePartial(take, "big", "ger")
+
+            val state = viewModel.uiState.value
+            assertEquals("Hello there", state.composer.text)
+            assertEquals("big", state.dictation?.take?.committed)
+            assertEquals("ger", state.dictation?.take?.volatile)
+        }
+
+    @Test
+    fun dictationCancelRecording_leavesTheDraftUnchanged() =
+        runTest(testDispatcher) {
+            val viewModel = dictationViewModel()
+            viewModel.updateComposerText("Hello there", cursor = 5)
+            advanceUntilIdle()
+            viewModel.dictation.startTake("English")
+            viewModel.dictation.cancelRecording()
             advanceUntilIdle()
 
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello there", composer.text)
-            assertEquals(5, composer.cursor)
+            assertEquals("Hello there", viewModel.uiState.value.composer.text)
             assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationCancelForModeChangeAndBackground_doesNotInsert() =
+    fun dictationBackground_keepsTheReviewButStopsTheTake() =
+        runTest(testDispatcher) {
+            val viewModel = dictationViewModel()
+            viewModel.recordDictation("big")
+            viewModel.dictation.startTake("English")
+            viewModel.cancelDictationForBackground()
+
+            val review = viewModel.uiState.value.dictation
+            assertEquals(ComposerDictationPhase.Review, review?.phase)
+            assertEquals(listOf("big"), review?.recordings?.map { it.text })
+            assertNull(review?.take)
+        }
+
+    @Test
+    fun dictationLockoutAndDismiss_discardTheReview() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
             viewModel.updateComposerText("Hello there", cursor = 5)
             advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
+            viewModel.recordDictation("big")
             viewModel.cancelDictationForModeChange()
-            advanceUntilIdle()
-
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
             assertNull(viewModel.uiState.value.dictation)
+            assertNull(viewModel.uiState.value.dictationNotice)
 
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.cancelDictationForBackground()
-            advanceUntilIdle()
-
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
+            viewModel.recordDictation("big")
+            viewModel.cancelDictationForDismiss()
             assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.cancelDictationForBackground()
-            advanceUntilIdle()
-
             assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            assertEquals(5, viewModel.uiState.value.composer.cursor)
-            assertNull(viewModel.uiState.value.dictation)
         }
 
     @Test
-    fun dictationInsert_emptyTranscript_keepsCard() =
+    fun dictationNotice_hasItsOwnSnackbarWithUndo() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = "   ", volatile = "")
-            viewModel.dictationInsert()
-            advanceUntilIdle()
+            viewModel.recordDictation("big")
+            viewModel.dictation.discard()
 
-            val state = viewModel.uiState.value
-            assertEquals("Hello there", state.composer.text)
-            assertEquals(5, state.composer.cursor)
-            assertEquals(ComposerDictationPhase.Listening, state.dictation?.phase)
-        }
+            val notice = requireNotNull(viewModel.uiState.value.dictationNotice)
+            assertEquals(DictationNoticeKind.Discarded, notice.kind)
+            assertTrue(notice.canUndo)
+            // Not on the shared snackbar, so nothing else queues ahead of Undo or replaces it.
+            assertNull(viewModel.uiState.value.snackbar)
 
-    @Test
-    fun dictationModelDownload_updatesOnlyAModelCard() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            advanceUntilIdle()
-
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-            assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.beginDictationUnavailable(ComposerDictationPhase.ModelNotInstalled, languageLabel = "English")
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloading, 0.3f)
-            val downloading = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.ModelDownloading, downloading?.phase)
-            assertEquals(0.3f, downloading?.downloadProgress)
-            assertEquals("English", downloading?.languageLabel)
-
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloadQueued)
-            assertEquals(ComposerDictationPhase.ModelDownloadQueued, viewModel.uiState.value.dictation?.phase)
-
-            viewModel.dictationCancel()
-            viewModel.dictationModelDownload(ComposerDictationPhase.ModelDownloadFailed)
-            assertNull(viewModel.uiState.value.dictation)
-        }
-
-    @Test
-    fun dictationUnavailable_duringFinishing_stillInserts() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.beginDictationUnavailable(
-                ComposerDictationPhase.RecognizerError,
-                UiText.verbatim("late"),
+            viewModel.dictation.undo()
+            assertEquals(
+                listOf("big"),
+                viewModel.uiState.value.dictation
+                    ?.recordings
+                    ?.map { it.text },
             )
-
-            assertEquals(ComposerDictationPhase.Finishing, viewModel.uiState.value.dictation?.phase)
-            assertEquals("Hello there", viewModel.uiState.value.composer.text)
-            advanceUntilIdle()
-
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
-            assertNull(viewModel.uiState.value.dictation)
+            assertNull(viewModel.uiState.value.dictationNotice)
         }
 
     @Test
-    fun dictationPartial_doesNotChangeComposerText() =
+    fun dictationNotice_dismissedSnackbarForgetsTheUndo() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "ger")
+            viewModel.recordDictation("big")
+            viewModel.dictation.discard()
+            viewModel.dictation.dismissNotice()
 
-            val state = viewModel.uiState.value
-            assertEquals("Hello there", state.composer.text)
-            assertEquals(5, state.composer.cursor)
-            assertEquals(" big", state.dictation?.committed)
-            assertEquals("ger", state.dictation?.volatile)
-        }
-
-    @Test
-    fun dictationStopped_keepsTranscriptRestsOrbAndStillInserts() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.updateComposerText("Hello there", cursor = 5)
-            advanceUntilIdle()
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = " big", volatile = "")
-            viewModel.dictationLevel(0.8f)
-            viewModel.dictationStopped()
-
-            val stopped = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.Stopped, stopped?.phase)
-            assertEquals(" big", stopped?.committed)
-            assertEquals(0f, stopped?.level)
-
-            // Nothing more arrives from a stopped recognizer, but stray callbacks are ignored.
-            viewModel.dictationPartial(committed = " big extra", volatile = "")
-            viewModel.dictationLevel(0.5f)
-            val afterStray = viewModel.uiState.value.dictation
-            assertEquals(" big", afterStray?.committed)
-            assertEquals(0f, afterStray?.level)
-
-            viewModel.dictationInsert()
-            advanceUntilIdle()
-
-            val composer = viewModel.uiState.value.composer
-            assertEquals("Hello big there", composer.text)
-            assertEquals(9, composer.cursor)
+            assertNull(viewModel.uiState.value.dictationNotice)
+            viewModel.dictation.undo()
             assertNull(viewModel.uiState.value.dictation)
-        }
-
-    @Test
-    fun dictationStopped_outsideListening_isIgnored() =
-        runTest(testDispatcher) {
-            val viewModel = dictationViewModel()
-            viewModel.dictationStopped()
-            assertNull(viewModel.uiState.value.dictation)
-
-            viewModel.dictationFinishDelayMs = 1_000
-            viewModel.beginDictation("English", onDevice = true)
-            viewModel.dictationPartial(committed = "big", volatile = "")
-            viewModel.dictationInsert()
-            viewModel.dictationStopped()
-            val finishing = viewModel.uiState.value.dictation
-            assertEquals(ComposerDictationPhase.Finishing, finishing?.phase)
         }
 
     private fun TestScope.dictationViewModel(): SessionChatViewModel {
         val viewModel = createViewModel(FakeMessageRepository())
-        viewModel.dictationFinishDelayMs = 0
         advanceUntilIdle()
         return viewModel
     }

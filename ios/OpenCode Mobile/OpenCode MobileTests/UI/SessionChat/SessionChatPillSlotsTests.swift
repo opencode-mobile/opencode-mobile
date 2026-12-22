@@ -87,6 +87,18 @@ struct SessionChatPillSlotsTests {
         )
     }
 
+    @Test func screenActivityItemsShowTheDictationPillBesideThePromptButNotOverADictationCard() {
+        var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
+        let pill = SessionChatDictationPill.downloading(label: "Speech model 26%", fraction: 0.26)
+        #expect(SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt, dictation: pill) == [.dictation(pill)])
+        #expect(SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .question, dictation: pill).isEmpty)
+        state.dictation = ComposerDictationUiState(phase: .recording)
+        #expect(SessionChatPillSlots.screenActivityItems(uiState: state, composerKind: .prompt, dictation: pill).isEmpty)
+        #expect(SessionChatActivityItem.dictation(pill).priority == .running)
+        #expect(SessionChatActivityItem.dictation(.failed).priority == .error)
+        #expect(SessionChatActivityItem.dictation(.ready(label: "Dictation ready")).priority == .answerReady)
+    }
+
     @Test func screenActivityItemsShowQueuedPromptsOnlyBesideThePromptComposer() {
         var state = SessionChatUiState.initial(sessionID: "ses-1", sessionTitle: "Session")
         state.pendingPrompts = [PendingPrompt(id: "msg-1", text: "Next", delivery: .steer)]

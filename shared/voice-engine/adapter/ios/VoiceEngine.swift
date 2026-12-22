@@ -66,12 +66,14 @@ public final class VoiceEngine {
     /// The preparation under way: a second `prepare()` waits for it instead of returning early.
     @ObservationIgnored private var preparing: Task<Void, Never>?
     private let defaults: UserDefaults
-    private static let log = Logger(subsystem: "dev.opencode.hexcode", category: "dictation")
+    private let log: Logger
     /// The download's whole size, once seen, so a later process knows it before the first bytes come.
     private static let totalKey = "VoiceEngineModelDownloadBytes"
 
-    public init(defaults: UserDefaults = .standard) {
+    /// - Parameter logSubsystem: The app's logging subsystem; its bundle id by default.
+    public init(defaults: UserDefaults = .standard, logSubsystem: String = Bundle.main.bundleIdentifier ?? "VoiceEngineKit") {
         self.defaults = defaults
+        log = Logger(subsystem: logSubsystem, category: "dictation")
         let stored = (defaults.object(forKey: Self.totalKey) as? NSNumber)?.int64Value ?? 0
         knownDownloadTotal = stored > 0 ? stored : nil
         vadWasOnPhone = Self.hasDownloadedPauseDetector
@@ -122,7 +124,7 @@ public final class VoiceEngine {
                 vad = try await PauseFinder.load { _ in }
             } catch {
                 vadFailed = true
-                Self.log.error("speech: the VAD didn't load, so takes won't be split at pauses: \(String(describing: error), privacy: .public)")
+                log.error("speech: the VAD didn't load, so takes won't be split at pauses: \(String(describing: error), privacy: .public)")
             }
             vadLoading = false
         }
@@ -170,7 +172,7 @@ public final class VoiceEngine {
         do {
             try await fetch.run { event in sink.yield(.event(event, attempt: attempts.withLock { $0 })) }
         } catch {
-            Self.log.error("speech: the model download stopped: \(String(describing: error), privacy: .public)")
+            log.error("speech: the model download stopped: \(String(describing: error), privacy: .public)")
             failure = error
         }
         // Every update sent is applied before the download's outcome shows.

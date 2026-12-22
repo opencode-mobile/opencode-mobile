@@ -55,6 +55,17 @@ class SettingsRootLayoutTest {
     }
 
     @Test
+    fun speechModels_followsSessionChat_onlyWhereDictationRuns() {
+        val rows = SettingsRootLayout.rows(pinDeveloperTools = false, speechModels = true)
+
+        assertEquals(SettingsRootRow.SpeechModels, rows[rows.indexOf(SettingsRootRow.SessionChat) + 1])
+        assertEquals(
+            rows - SettingsRootRow.SpeechModels,
+            SettingsRootLayout.rows(pinDeveloperTools = false),
+        )
+    }
+
+    @Test
     fun versionLabel_joinsVersionAndBuild() {
         assertEquals("1.2.3 (45)", aboutVersionLabel("1.2.3", "45"))
     }
