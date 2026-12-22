@@ -6,9 +6,9 @@ extension ComponentCaptureRegistry {
         [
             tagEntry, menuChipEntry, actionPillEntry, actionTileEntry, floatingPillEntry,
             composerSuggestionOverlayEntry, buttonEntry, splitButtonEntry, choiceBadgeEntry,
-            filterTabsEntry, textInputEntry, serverAddressInputEntry, emptyStateEntry,
-            statusStackEntry, inlineNoticeEntry, keyboardHintEntry, codeSnippetEntry,
-            segmentedControlEntry, stepSliderEntry,
+            buttonGroupEntry, chipRowsEntry, iconEditorEntry, textInputEntry, serverAddressInputEntry,
+            emptyStateEntry, statusStackEntry, inlineNoticeEntry, keyboardHintEntry, codeSnippetEntry,
+            segmentedControlEntry, stepSliderEntry, progressBarEntry,
         ]
     }
 }
@@ -32,16 +32,11 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("default") {
                 OpenCodeMenuChip(title: "All projects", leading: .icon(.widgets), action: {})
             },
-            ComponentCaptureState(
-                "selected-choice",
-                note: "Letter tint comes from letterAccent(for:), as in the app, not the contract's teal"
-            ) {
-                OpenCodeMenuChip(
-                    title: "acme-invoices",
-                    leading: .letter("a", letterAccent(for: "acme-invoices")),
-                    selected: true,
-                    action: {}
-                )
+            ComponentCaptureState("selected-choice") {
+                OpenCodeMenuChip(title: "acme-invoices", leading: .letter("A", .cyan), selected: true, action: {})
+            },
+            ComponentCaptureState("emoji-badge") {
+                OpenCodeMenuChip(title: "acme-invoices", leading: .letter(.emoji("🚀"), .amber), action: {})
             },
             ComponentCaptureState("no-leading") { OpenCodeMenuChip(title: "No leading", action: {}) },
             ComponentCaptureState("disabled") {
@@ -54,6 +49,12 @@ private extension ComponentCaptureRegistry {
                 OpenCodeMenuChip(
                     variant: .toggle, title: "Include archived · 3", leading: .icon(.archive), selected: true, action: {}
                 )
+            },
+            ComponentCaptureState("choice") {
+                OpenCodeMenuChip(variant: .choice, title: "acme-invoices", leading: .letter("A", .cyan), action: {})
+            },
+            ComponentCaptureState("choice-chosen") {
+                OpenCodeMenuChip(variant: .choice, title: "All", leading: .icon(.widgets), selected: true, action: {})
             },
         ])
     }
@@ -124,6 +125,12 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("compact") { floatingPill(state: .live, compact: true) },
             ComponentCaptureState("closable") { floatingPill(.closable(label: "Request failed"), state: .error) },
             ComponentCaptureState("summary") { floatingPill(.summary(count: 3), state: .needsAttention) },
+            ComponentCaptureState("progress") {
+                floatingPill(.progress(label: "Speech model 26%", fraction: 0.26), state: .live)
+            },
+            ComponentCaptureState("progress-no-known-end") {
+                floatingPill(.progress(label: "Setting up…", fraction: nil), state: .live)
+            },
             ComponentCaptureState("turn-working") { OpenCodeTurnStatusPill(phase: .working(label: "Working")) },
             ComponentCaptureState("turn-done") { OpenCodeTurnStatusPill(phase: .done) },
         ])
@@ -144,7 +151,7 @@ private extension ComponentCaptureRegistry {
     }
 }
 
-// MARK: - Button, split button, choice badge, filter tabs
+// MARK: - Buttons, choice badge, chip rows, icon editor
 
 private extension ComponentCaptureRegistry {
     static func button(
@@ -161,6 +168,7 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("high") { button(.compactText(title: "Build")) },
             ComponentCaptureState("low") { button(.compactText(title: "Build"), contrast: .low) },
             ComponentCaptureState("subtle") { button(.compactText(title: "Build"), contrast: .subtle) },
+            ComponentCaptureState("text") { button(.compactText(title: "Close"), contrast: .text) },
             ComponentCaptureState("accent") { button(.compactText(title: "Build"), contrast: .accent) },
             ComponentCaptureState("destructive") { button(.compactText(title: "Delete"), contrast: .destructive) },
             ComponentCaptureState("pressed") {
@@ -171,7 +179,14 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("accent-disabled") {
                 button(.compactText(title: "Build"), contrast: .accent, enabled: false)
             },
+            ComponentCaptureState("text-disabled") {
+                button(.compactText(title: "Close"), contrast: .text, enabled: false)
+            },
             ComponentCaptureState("full-width") { button(.fullWidthText(title: "Run")) },
+            ComponentCaptureState("pill") { button(.pillText(title: "Insert")) },
+            ComponentCaptureState("pill-long-label") {
+                button(.pillText(title: "Insert every recording into the message")).frame(width: 200)
+            },
             ComponentCaptureState("large") { button(.compactText(title: "Build"), size: .large) },
             ComponentCaptureState("link") { button(.link(title: "Need the server first?")) },
             ComponentCaptureState("icon-circle") {
@@ -232,56 +247,68 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
-    /// The HTML gallery's scrolling sample; its unseen dot sits on News.
-    static func scrollingTabs(selected: String, counts: Bool, unseen: Bool) -> some View {
-        let samples: [(id: String, title: String, count: Int?)] = [
-            ("all", "All", 5),
-            ("friends", "Friends", nil),
-            ("unread", "Unread", 45),
-            ("news", "News", 10),
-            ("mobile", "opencode-mobile", 3),
-        ]
-        return OpenCodeFilterTabs(
-            tabs: samples.map { sample in
-                OpenCodeFilterTab(
-                    id: sample.id,
-                    title: .verbatim(sample.title),
-                    count: counts ? sample.count : nil,
-                    unseen: unseen && sample.id == "news"
+    static func buttonGroup(_ title: OpenCodeText, state: OpenCodeButtonGroupItem.State = .normal) -> some View {
+        OpenCodeButtonGroup(items: [
+            OpenCodeButtonGroupItem(id: "text", variant: .text(title), state: state, action: {}),
+            OpenCodeButtonGroupItem(id: "close", variant: .icon(.close), accessibilityLabel: "Close", action: {}),
+        ])
+    }
+
+    static var buttonGroupEntry: ComponentCaptureEntry {
+        ComponentCaptureEntry(componentID: "button-group", alignment: .center, states: [
+            ComponentCaptureState("normal") { buttonGroup("Edit") },
+            ComponentCaptureState("active") { buttonGroup("Done", state: .active) },
+            ComponentCaptureState("disabled") { buttonGroup("Edit", state: .disabled) },
+            ComponentCaptureState("icons") {
+                OpenCodeButtonGroup(items: [
+                    OpenCodeButtonGroupItem(id: "prev", variant: .icon(.chevronLeft), accessibilityLabel: "Previous", action: {}),
+                    OpenCodeButtonGroupItem(id: "next", variant: .icon(.chevronRight), accessibilityLabel: "Next", action: {}),
+                ])
+            },
+        ])
+    }
+
+    /// The rows bring their own 16 pt edge, so they reach the tile's edges.
+    static func chipRows(_ projects: [String], selected: String = "all") -> some View {
+        let accents = LetterAccent.allCases
+        return OpenCodeChipRows(selectedID: selected) {
+            OpenCodeMenuChip(
+                variant: .choice, title: "All", leading: .icon(.widgets), selected: selected == "all", action: {}
+            )
+            .id("all")
+            ForEach(Array(projects.enumerated()), id: \.element) { index, project in
+                OpenCodeMenuChip(
+                    variant: .choice,
+                    title: .verbatim(project),
+                    leading: .letter(.letter(for: project), accents[(index + 1) % accents.count]),
+                    selected: selected == project,
+                    action: {}
                 )
-            },
-            selectedTabId: selected,
-            onTabSelected: { _ in }
-        )
+                .id(project)
+            }
+        }
+        .padding(.horizontal, -16)
     }
 
-    /// The HTML gallery's segmented sample; Done carries the unseen dot.
-    static func segmentedTabs(selected: String, counts: Bool, unseen: Bool) -> some View {
-        OpenCodeFilterTabs(
-            tabs: [
-                OpenCodeFilterTab(id: "running", title: "Running", count: counts ? 2 : nil),
-                OpenCodeFilterTab(id: "done", title: "Done", count: counts ? 5 : nil, unseen: unseen),
-            ],
-            selectedTabId: selected,
-            style: .segmented,
-            onTabSelected: { _ in }
-        )
+    static var chipRowsEntry: ComponentCaptureEntry {
+        let projects = ChipRowsGalleryView.projects
+        return ComponentCaptureEntry(componentID: "chip-rows", states: [
+            ComponentCaptureState("two-rows") { chipRows(projects) },
+            ComponentCaptureState("selected-chip-centered") { chipRows(projects, selected: "billing") },
+            ComponentCaptureState("four-chips") { chipRows(Array(projects.prefix(3))) },
+            ComponentCaptureState("one-row") { chipRows(["cli", "website"]) },
+        ])
     }
 
-    static var filterTabsEntry: ComponentCaptureEntry {
-        ComponentCaptureEntry(componentID: "filter-tabs", states: [
-            ComponentCaptureState("scrolling") { scrollingTabs(selected: "all", counts: true, unseen: true) },
-            ComponentCaptureState("other-tab-selected") {
-                scrollingTabs(selected: "unread", counts: true, unseen: true)
-            },
-            ComponentCaptureState("no-counts") { scrollingTabs(selected: "all", counts: false, unseen: false) },
-            ComponentCaptureState("segmented") { segmentedTabs(selected: "running", counts: true, unseen: true) },
-            ComponentCaptureState("segmented-done") {
-                segmentedTabs(selected: "done", counts: true, unseen: true)
-            },
-            ComponentCaptureState("segmented-no-counts") {
-                segmentedTabs(selected: "running", counts: false, unseen: false)
-            },
+    static func iconEditor(_ draft: ItemIcon) -> some View {
+        OpenCodeIconEditor(state: IconEditorGalleryView.editorState(draft), onAction: { _ in })
+    }
+
+    static var iconEditorEntry: ComponentCaptureEntry {
+        ComponentCaptureEntry(componentID: "icon-editor", states: [
+            ComponentCaptureState("automatic") { iconEditor(ItemIcon()) },
+            ComponentCaptureState("picked-color") { iconEditor(ItemIcon(color: .green)) },
+            ComponentCaptureState("emoji") { iconEditor(ItemIcon(emoji: "🚀")) },
         ])
     }
 }
@@ -484,12 +511,70 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
+    static func appearanceModes(_ mode: AppearanceMode, enabled: Bool = true) -> some View {
+        OpenCodeSegmentedControl(
+            options: AppearanceMode.allCases.map { OpenCodeSegmentedControlOption(id: $0, title: $0.title) },
+            selection: mode,
+            isEnabled: enabled,
+            onSelect: { _ in }
+        )
+    }
+
+    /// The control with the note its settings card draws under it.
+    static func appearanceModesWithNote(_ mode: AppearanceMode) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            appearanceModes(mode)
+            Text(openCode: mode.note)
+                .font(OpenCodeTypography.caption)
+                .foregroundStyle(OpenCodeColors.textWeak)
+        }
+    }
+
+    static func countedSegments(done: Bool, unseen: Bool) -> some View {
+        OpenCodeSegmentedControl(
+            options: [
+                OpenCodeSegmentedControlOption(id: false, title: "Running", count: 2),
+                OpenCodeSegmentedControlOption(id: true, title: "Done", count: 12, unseen: unseen),
+            ],
+            selection: done,
+            onSelect: { _ in }
+        )
+    }
+
     static var segmentedControlEntry: ComponentCaptureEntry {
         ComponentCaptureEntry(componentID: "segmented-control", states: [
-            ComponentCaptureState("system") { SegmentedControlGalleryView(mode: .system) },
-            ComponentCaptureState("light") { SegmentedControlGalleryView(mode: .light) },
-            ComponentCaptureState("dark") { SegmentedControlGalleryView(mode: .dark) },
+            ComponentCaptureState("system") { appearanceModesWithNote(.system) },
+            ComponentCaptureState("light") { appearanceModesWithNote(.light) },
+            ComponentCaptureState("dark") { appearanceModesWithNote(.dark) },
+            ComponentCaptureState("with-counts") { countedSegments(done: false, unseen: true) },
+            ComponentCaptureState("counts-second-selected") { countedSegments(done: true, unseen: false) },
+            ComponentCaptureState("disabled") { appearanceModes(.system, enabled: false) },
         ])
+    }
+
+    static func progressRing(_ fraction: Double?, size: CGFloat = 20) -> some View {
+        OpenCodeProgressRing(fraction: fraction, color: OpenCodeColors.textStrong)
+            .frame(width: size, height: size)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static var progressBarEntry: ComponentCaptureEntry {
+        let downloads: [(String, Int)] = [("percent", 26), ("empty", 0), ("full", 100)]
+        return ComponentCaptureEntry(
+            componentID: "progress-bar",
+            states: downloads.map { id, percent in
+                ComponentCaptureState(id) {
+                    OpenCodeProgressBar(value: .percent(percent), accessibilityLabel: "Downloading")
+                }
+            } + [
+                ComponentCaptureState("no-known-end") {
+                    OpenCodeProgressBar(value: .indeterminate(caption: "Setting up…"), accessibilityLabel: "Setting up…")
+                },
+                ComponentCaptureState("ring") { progressRing(0.26) },
+                ComponentCaptureState("ring-no-known-end") { progressRing(nil) },
+                ComponentCaptureState("large-ring") { progressRing(0.26, size: 40) },
+            ]
+        )
     }
 
     static var stepSliderEntry: ComponentCaptureEntry {

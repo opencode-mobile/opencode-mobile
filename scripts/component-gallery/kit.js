@@ -5,12 +5,26 @@
   const sel = (key, options, def, label) => ({ key, label: label ?? key, type: "select", options, default: def ?? options[0] });
   const text = (key, def, label) => ({ key, label: label ?? key, type: "text", default: def });
   const bool = (key, def = false, label) => ({ key, label: label ?? key, type: "bool", default: def });
-  const ACCENTS = { violet: ["#4c3d5c", "#e2d5f5", "#3a2f47", "#d8c8ee"], teal: ["#2d4a42", "#b8f5e0", "#243832", "#a8edd8"], amber: ["#5c3d28", "#ffb86c", "#4a3224", "#ffaa55"], blue: ["#2a3a55", "#a8d4ff", "#1e2d42", "#9ec8ff"], rose: ["#5c2d3d", "#ffb8d4", "#4a2533", "#ffa8cc"], green: ["#2d4a3d", "#b8f5d8", "#243832", "#a8edc8"], red: ["#5c2d2d", "#ffc8c8", "#4a2424", "#ffb8b8"], indigo: ["#2d3d5c", "#b8c8ff", "#24304a", "#a8b8ff"] };
+  // Light fill, light tint, dark fill, dark tint, in the shared automatic-color order (docs/design-system/tokens.md).
+  const ACCENTS = { red: ["#fadbd5", "#a12a2a", "#4d2222", "#ff9b9b"], amber: ["#fbe5cc", "#9a5200", "#4d3218", "#ffb35c"], lime: ["#ebf3c4", "#5a6e00", "#3a4219", "#d8f07a"], green: ["#d3f0dc", "#1e7a3c", "#1d4029", "#8fe3a6"], cyan: ["#cdeef4", "#0e6e80", "#173c45", "#8adceb"], blue: ["#d6e2fb", "#2f55b0", "#1c2d52", "#9ec0ff"], violet: ["#e6dcf7", "#6b3fb5", "#36275a", "#d2bcf5"], rose: ["#f2d2ec", "#a3306a", "#4d2240", "#ffa8d0"] };
+  // Badge size, letter size, emoji size (tokens.md, "Badge sizes and glyph sizes").
+  const BADGES = { tile: [40, 17, 21], row: [32, 14, 17.5], chip: [18, 10, 12.5], topbar: [16, 9, 11] };
   const TONES = { none: "", interactive: "--interactive", success: "--success", warning: "--warning", error: "--error", info: "--info" };
+  // The working indicator, OpenCodeBinaryIndicator: two swells orbit a round field of 21 dots every 3.2 s.
+  const DOTS = [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].filter((y) => x * x + y * y <= 5).map((y) => [x, y]));
+  const dotRadius = ([x, y], seconds) => { const a = (2 * Math.PI * seconds) / 3.2, along = Math.abs(x * Math.cos(a) + y * Math.sin(a)) - 1.55, across = y * Math.cos(a) - x * Math.sin(a); return 0.48 + 1.3 * Math.exp(-0.65 * (along * along + across * across)); };
   const components = {};
   window.COMPONENTS = components;
   window.Kit = {
-    esc, I, sel, text, bool, ACCENTS, TONES, components,
+    esc, I, sel, text, bool, ACCENTS, TONES, DOTS, dotRadius, components,
+    /** Accent [fill, tint] for the theme mode; unknown names fall back to violet. */
+    accent: (name, ctx = window.Kit.ctx) => { const a = ACCENTS[name] ?? ACCENTS.violet; return ctx.dark ? [a[2], a[3]] : [a[0], a[1]]; },
+    /** Round server or project badge: one letter in the accent's tint, or one emoji in its own colors. `edit` adds the pencil mark. */
+    badge({ glyph = "O", accent = "violet", size = "row", edit = false, ring = "--background-base" } = {}, ctx = window.Kit.ctx) {
+      const [box, letter, emoji] = BADGES[size], [fill, tint] = window.Kit.accent(accent, ctx), isEmoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(glyph);
+      const font = isEmoji ? (size === "row" || ctx.platform === "ios" ? Math.round(emoji) : emoji) : letter;
+      return `<span class="gbadge${isEmoji ? " emoji" : ""}" aria-hidden="true" style="--b:${box}px;--g:${font}px;background:${fill};color:${tint}">${esc(glyph)}${edit ? `<span class="gbadge-edit" style="--ring:var(${ring})">${I("edit", ctx.platform === "ios" ? 9 : 8)}</span>` : ""}</span>`;
+    },
     /** Filled icon when the catalog has one, otherwise the outline icon. */
     IF: (n, s) => `<span class="i"${s ? ` style="--s:${s}px"` : ""}>${window.DS.icons[n]?.filled ?? window.DS.icons[n]?.svg ?? ""}</span>`, ctx: { dark: false, tokens: {}, platform: "ios" },
     /** Register components. Each needs id, params, render(props, ctx); optional states, sheet, tokens, doc. */

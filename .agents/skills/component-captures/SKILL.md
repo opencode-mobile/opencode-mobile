@@ -20,7 +20,7 @@ never delete the folder wholesale (partial runs merge into the manifests).
 | `ios/OpenCode Mobile/OpenCode MobileUITests/ComponentCaptureUITests.swift`, `android/app/src/androidTest/java/dev/opencode/mobile/ui/componentgallery/capture/ComponentCaptureTest.kt` | the capture tests the scripts drive |
 
 **Ids.** Component id = the native gallery entry's title slugged
-(`Filter Tabs` → `filter-tabs`, from `ComponentGalleryEntry.kt` /
+(`Chip Rows` → `chip-rows`, from `ComponentGalleryEntry.kt` /
 `ComponentGalleryEntry.swift`). State id = the HTML state name slugged
 (`Expand, open` → `expand-open`). Both registries key on these exact strings.
 

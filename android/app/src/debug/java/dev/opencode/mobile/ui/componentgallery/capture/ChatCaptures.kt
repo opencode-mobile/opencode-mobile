@@ -10,18 +10,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.markdown.OpenCodeMarkdownParser
 import dev.opencode.mobile.ui.componentgallery.components.AssistantMessageSample
+import dev.opencode.mobile.ui.componentgallery.components.LINK_CARDS_GALLERY_MANY
+import dev.opencode.mobile.ui.componentgallery.components.LINK_CARDS_GALLERY_PROMPT
+import dev.opencode.mobile.ui.componentgallery.components.LINK_CARDS_GALLERY_REPLY
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryMocks
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryPreview
 import dev.opencode.mobile.ui.componentgallery.components.OutgoingMessageSample
 import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGalleryMocks
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_LONG_COMMAND
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_SHORT_COMMAND
-import dev.opencode.mobile.ui.componentgallery.components.ToolChipGalleryVariant
+import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryLiveTurn
 import dev.opencode.mobile.ui.componentgallery.components.TruncationRowGallerySample
 import dev.opencode.mobile.ui.componentgallery.components.ratioImage
 import dev.opencode.mobile.ui.componentgallery.components.taskRowGallerySamples
-import dev.opencode.mobile.ui.componentgallery.components.toVariant
 import dev.opencode.mobile.ui.components.INLINE_DECODE_MAX_DIMENSION
 import dev.opencode.mobile.ui.components.LocalOpenCodeGalleryImageLoader
 import dev.opencode.mobile.ui.components.OpenCodeActivityCard
@@ -42,6 +45,7 @@ import dev.opencode.mobile.ui.components.OpenCodeGalleryImage
 import dev.opencode.mobile.ui.components.OpenCodeGalleryImageLoader
 import dev.opencode.mobile.ui.components.OpenCodeImageBitmapCache
 import dev.opencode.mobile.ui.components.OpenCodeImageGallery
+import dev.opencode.mobile.ui.components.OpenCodeLinkCards
 import dev.opencode.mobile.ui.components.OpenCodeMessageAttachment
 import dev.opencode.mobile.ui.components.OpenCodeMessageNote
 import dev.opencode.mobile.ui.components.OpenCodeMessageNoteVariant
@@ -64,8 +68,6 @@ import dev.opencode.mobile.ui.components.OpenCodeTimelineNoticeState
 import dev.opencode.mobile.ui.components.OpenCodeTimelineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeToolCallCard
 import dev.opencode.mobile.ui.components.OpenCodeToolCallCardStatus
-import dev.opencode.mobile.ui.components.OpenCodeToolChip
-import dev.opencode.mobile.ui.components.OpenCodeToolChipStatus
 import dev.opencode.mobile.ui.components.OpenCodeTruncationRow
 import dev.opencode.mobile.ui.components.OpenCodeTruncationRowVariant
 import dev.opencode.mobile.ui.components.OpenCodeTurnStatusAttentionMark
@@ -88,8 +90,8 @@ internal fun chatCaptures(): List<ComponentCaptureComponent> =
         assistantMessageCaptures(),
         renderedMarkdownCaptures(),
         toolCallCardCaptures(),
-        toolChipCaptures(),
         messageNoteCaptures(),
+        linkCardsCaptures(),
         timelineNoticeCaptures(),
         childSessionRowCaptures(),
         taskRowCaptures(),
@@ -296,7 +298,7 @@ private fun messageListCaptures(): ComponentCaptureComponent {
 
 // ---- Messages ----
 
-private const val OUTGOING_METADATA = "Build · DeepSeek V4 Flash · 9:05 PM"
+private const val OUTGOING_METADATA = "Build · DeepSeek V4 Flash"
 
 /** Yesterday at 9:05 PM, so the revealed time reads the same on every run of a day. */
 private fun yesterdayEvening(): Long =
@@ -523,40 +525,6 @@ private fun toolCallCardCaptures(): ComponentCaptureComponent {
     )
 }
 
-private fun toolChipCaptures(): ComponentCaptureComponent {
-    fun state(
-        id: String,
-        variant: ToolChipGalleryVariant = ToolChipGalleryVariant.Command,
-        status: OpenCodeToolChipStatus = OpenCodeToolChipStatus.Completed,
-        trailing: Boolean = false,
-        images: Int = 0,
-    ) = ComponentCaptureState(id, note = if (images > 0) TOOL_IMAGES_NOTE else null) {
-        val chip: @Composable () -> Unit = {
-            OpenCodeToolChip(variant = variant.toVariant(), status = status, trailingText = if (trailing) "42s" else null, onClick = {})
-        }
-        if (images > 0) WithToolImages(images, chip) else chip()
-    }
-    return ComponentCaptureComponent(
-        id = "tool-chip",
-        states =
-            listOf(
-                state("file", ToolChipGalleryVariant.File),
-                state("edit", ToolChipGalleryVariant.Change),
-                state("command"),
-                state("agent", ToolChipGalleryVariant.Agent),
-                state("skill", ToolChipGalleryVariant.Skill),
-                state("explore", ToolChipGalleryVariant.Explore),
-                state("more", ToolChipGalleryVariant.More),
-                state("running", status = OpenCodeToolChipStatus.Running),
-                state("pending", status = OpenCodeToolChipStatus.Pending),
-                state("error", status = OpenCodeToolChipStatus.Error),
-                state("interrupted", status = OpenCodeToolChipStatus.Interrupted),
-                state("trailing-text", trailing = true),
-                state("with-tool-images", images = 3),
-            ),
-    )
-}
-
 private fun messageNoteCaptures() =
     ComponentCaptureComponent(
         id = "message-note",
@@ -564,6 +532,30 @@ private fun messageNoteCaptures() =
             listOf(
                 ComponentCaptureState("truncated") { OpenCodeMessageNote(OpenCodeMessageNoteVariant.Truncated) },
                 ComponentCaptureState("interrupted") { OpenCodeMessageNote(OpenCodeMessageNoteVariant.Interrupted) },
+            ),
+    )
+
+private fun linkCardsCaptures() =
+    ComponentCaptureComponent(
+        id = "link-cards",
+        states =
+            listOf(
+                ComponentCaptureState("in-an-assistant-message") {
+                    val reply = remember { OpenCodeMarkdownParser.parse(LINK_CARDS_GALLERY_REPLY) }
+                    OpenCodeAssistantMessage(text = LINK_CARDS_GALLERY_REPLY, renderedMarkdown = reply, links = reply.links)
+                },
+                ComponentCaptureState("in-an-outgoing-message") {
+                    val prompt = remember { OpenCodeMarkdownParser.parse(LINK_CARDS_GALLERY_PROMPT) }
+                    OpenCodeOutgoingMessage(
+                        text = LINK_CARDS_GALLERY_PROMPT,
+                        metadataLabel = "",
+                        renderedMarkdown = prompt,
+                        links = prompt.links,
+                    )
+                },
+                ComponentCaptureState("more-than-three-links") {
+                    OpenCodeLinkCards(links = remember { OpenCodeMarkdownParser.parse(LINK_CARDS_GALLERY_MANY) }.links)
+                },
             ),
     )
 
@@ -702,6 +694,8 @@ private fun shellRowCaptures(): ComponentCaptureComponent {
 
 // ---- Activity ----
 
+private const val LIVE_TURN_TICK = 7
+
 private fun stepRailCaptures(): ComponentCaptureComponent {
     fun state(
         id: String,
@@ -730,6 +724,10 @@ private fun stepRailCaptures(): ComponentCaptureComponent {
         id = "step-rail",
         states =
             listOf(
+                state("live-turn", live = true, note = "An animated demo; this is one fixed step") {
+                    // Seven ticks in: two steps run in parallel, the second on a branch.
+                    StepRailGalleryLiveTurn.rows(LIVE_TURN_TICK, it - LIVE_TURN_TICK * StepRailGalleryLiveTurn.TICK_MS).first
+                },
                 state("one-running", live = true) { OpenCodeStepRailSamples.liveOneRunning(it) },
                 state("parallel-child", live = true) { OpenCodeStepRailSamples.liveParallelWithChild(it) },
                 state("folded-failed", live = true, thinking = true) { OpenCodeStepRailSamples.foldedWithFailure },
@@ -850,8 +848,11 @@ private fun workingIndicatorCaptures(): ComponentCaptureComponent {
         label: String,
         state: OpenCodeChatActivityState,
         fading: Boolean = false,
+        turnEnded: Boolean = false,
         note: String? = null,
-    ) = ComponentCaptureState(id, note = note) { OpenCodeWorkingIndicator(label = label, state = state, fading = fading) }
+    ) = ComponentCaptureState(id, note = note) {
+        OpenCodeWorkingIndicator(label = label, state = state, fading = fading, turnEnded = turnEnded)
+    }
 
     fun pill(
         id: String,
@@ -869,7 +870,7 @@ private fun workingIndicatorCaptures(): ComponentCaptureComponent {
                 row("idle", "Idle", OpenCodeChatActivityState.Idle),
                 row("expanded", "Retrying", OpenCodeChatActivityState.Expanded),
                 row("fading", "Idle", OpenCodeChatActivityState.Idle, fading = true),
-                row("collapsed", "Idle", OpenCodeChatActivityState.Collapsed),
+                row("collapsed", "Idle", OpenCodeChatActivityState.Collapsed, turnEnded = true),
                 row("working-to-idle", "Working", OpenCodeChatActivityState.Working, note = lifecycle),
                 pill("turn-pill-working-to-done", working, note = lifecycle),
                 pill("turn-pill-working", working),

@@ -277,7 +277,7 @@ let sessionListGalleryOneProjectFilterTabs: [SessionListFilterTab] = [
 }
 
 /// The samples idle at their own times: every recent one can be removed from Recents.
-private let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGallerySamples.map { sample in
+let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGallerySamples.map { sample in
     SessionListSession(
         id: sample.id,
         title: sample.title,
@@ -292,7 +292,7 @@ private let sessionListGalleryIdleSamples: [SessionListSession] = sessionListGal
 }
 
 /// The samples days old and idle: nothing is recent.
-private let sessionListGalleryQuietSamples: [SessionListSession] = {
+let sessionListGalleryQuietSamples: [SessionListSession] = {
     let now = Int64(Date().timeIntervalSince1970 * 1000)
     return sessionListGallerySamples.enumerated().map { index, sample in
         SessionListSession(

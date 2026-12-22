@@ -35,7 +35,7 @@
     return out + esc(code.slice(at));
   };
   const inline = (s) => {
-    const re = /`([^`]+)`|!\[([^\]]*)\]\([^)]*\)|\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*|(?<![\w])_(.+?)_(?![\w])|\*(.+?)\*|(https?:\/\/[^\s)]+)/gs;
+    const re = /`([^`]+)`|!\[([^\]]*)\]\([^)]*\)|\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*|(?<![\w])_(.+?)_(?![\w])|\*(.+?)\*|(https?:\/\/[^\s)]*[^\s).,?!:;])/gs;
     let out = "", at = 0, m;
     while ((m = re.exec(s))) {
       out += esc(s.slice(at, m.index)); at = re.lastIndex;
@@ -48,6 +48,36 @@
     }
     return out + esc(s.slice(at));
   };
+  /* Table columns: the shared MarkdownTableColumnLayout. Cells wrap to fit the message; only words that do not fit scroll. */
+  const tableWidths = (mins, maxs, avail) => {
+    const sum = (a) => a.reduce((x, y) => x + y, 0), cap = Math.max(64, avail * .45);
+    const maxes = maxs.map((w) => Math.max(64, w)), words = mins.map((w, i) => Math.min(Math.max(w, 64), Math.max(64, Math.min(cap, maxes[i]))));
+    if (sum(maxes) <= avail) return maxes.map((w, i) => i === maxes.length - 1 ? w + avail - sum(maxes) : w);
+    const roomy = words.map((w, i) => Math.max(w, Math.min(128, maxes[i]))), low = sum(roomy) <= avail ? roomy : words;
+    if (sum(low) >= avail) return low;
+    const grow = maxes.map((w, i) => w - low[i]), total = sum(grow);
+    return low.map((w, i) => w + (avail - sum(low)) * (total > 0 ? grow[i] / total : 1 / low.length));
+  };
+  // An element, not a mount step, so a table sizes itself wherever markdown is rendered. The contract export has no DOM.
+  if (typeof customElements !== "undefined" && !customElements.get("md-table")) {
+    customElements.define("md-table", class extends HTMLElement {
+      connectedCallback() { this.fit(); this.sizer = new ResizeObserver(() => this.fit()); this.sizer.observe(this); }
+      disconnectedCallback() { this.sizer?.disconnect(); }
+      fit() {
+        const rows = [...this.querySelectorAll(".md-tr")].map((r) => [...r.children]), avail = this.clientWidth;
+        if (!avail || !rows.length) return;
+        const measure = (cls) => {
+          this.className = cls;
+          const w = rows[0].map((_, x) => Math.max(...rows.map((r) => r[x].getBoundingClientRect().width)));
+          this.className = "";
+          return w.map(Math.ceil);
+        };
+        const w = tableWidths(measure("is-min"), measure("is-max"), avail - 12);
+        w[0] += 6; w[w.length - 1] += 6;
+        this.style.setProperty("--cols", w.map((x) => `${x}px`).join(" "));
+      }
+    });
+  }
   const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   const blocks = (src) => {
     const L = src.split("\n"), out = [];
@@ -67,7 +97,8 @@
       if ((m = l.match(/^(\d+)\.\s+/))) { let n = +m[1], h = ""; while (i < L.length && /^\d+\.\s+/.test(L[i])) h += `<span class="md-mark" aria-hidden="true">${n++}.</span><div class="md-li">${inline(L[i++].replace(/^\d+\.\s+/, ""))}</div>`; out.push(`<div class="md-list">${h}</div>`); continue; }
       if (l.includes("|") && /^\s*\|?[\s:|-]+\|?\s*$/.test(L[i + 1] ?? "") && (L[i + 1] ?? "").includes("-")) {
         const head = cells(l); i += 2; const rows = []; while (i < L.length && L[i].includes("|")) rows.push(cells(L[i++]));
-        out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${head.map((_, x) => `<td>${inline(r[x] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+        const row = (r, role) => `<div class="md-tr" role="row">${head.map((_, x) => `<div class="md-td" role="${role}">${inline(r[x] ?? "")}</div>`).join("")}</div>`;
+        out.push(`<md-table role="table"><div class="md-tscroll">${row(head, "columnheader")}${rows.map((r) => row(r, "cell")).join("")}</div></md-table>`);
         continue;
       }
       const p = []; while (i < L.length && L[i].trim() && !/^(```|#{1,6}\s|>|\s*[-*]\s+|\d+\.\s+|-{3,}\s*$)/.test(L[i])) p.push(L[i++]);
@@ -93,6 +124,24 @@
   };
   const ROLES = [["keyword", "syntax-keyword"], ["tag", "syntax-keyword", "keyword"], ["string", "syntax-string"], ["number", "syntax-number"], ["constant", "syntax-constant"], ["comment", "syntax-comment"], ["type", "syntax-type"], ["function", "syntax-function"], ["property", "syntax-property"], ["attribute", "syntax-attribute"], ["inserted", "diff-add"], ["deleted", "diff-delete"], ["warning", "syntax-diff-unknown"], ["critical", "syntax-critical"], ["variable", "plain code text", ""], ["operator", "plain code text", ""], ["punctuation", "plain code text", ""], ["plain", "plain code text", ""]];
   const rolesBlock = () => `<div class="md"><div class="md-code"><pre>${ROLES.map(([n, t, c]) => `<span class="${c === "" ? "" : `r-${c ?? n}`}">${n.padEnd(12)}${t}</span>`).join("\n")}</pre></div></div>`;
+
+  /* Link Cards */
+  const hostOf = (url) => url.replace(/^https?:\/\//i, "").split(/[/?#]/)[0].split(":")[0].toLowerCase().replace(/^www\./, "");
+  const linksIn = (src) => [...src.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)|(https?:\/\/[^\s)]*[^\s).,?!:;])/g)].map((m) => {
+    const url = m[2] ?? m[3], shown = url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+    const issue = shown.match(/^github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)$/);
+    return [m[1] ?? (issue ? `${issue[1]} #${issue[2]}` : hostOf(url)), shown];
+  });
+  const linkCards = (links, expanded = false) => {
+    const card = ([title, url]) => `<button class="cm-link press" role="link" aria-label="${esc(title)}, ${esc(url)}"><span class="cm-link-mark">${I("link", 16)}</span><span class="cm-link-lab"><b>${esc(title)}</b><span>${esc(url)}</span></span><span class="cm-link-out">${I("external_link", 16)}</span></button>`;
+    const over = links.length - 3;
+    return `<div class="cm-links${expanded ? " is-open" : ""}">${links.map(card).join("")}${over > 0 ? `<button class="cm-links-more" data-cm-links>+${over} more ${over === 1 ? "link" : "links"}</button>` : ""}</div>`;
+  };
+  const LINKS = {
+    assistant: "Found it: the [event stream](https://example.com/docs/events) closes in the background. Same as https://github.com/example/app/issues/12. Schema: http://localhost:4096/doc",
+    outgoing: "Can you check https://example.com/guide and https://example.org/changelog?",
+    many: "https://example.com/a https://example.com/b https://example.com/c https://example.com/d https://example.com/e",
+  };
 
   /* Attachment */
   const KIND = { image: "IMAGE", pdf: "PDF", text: "TEXT", file: "FILE" };
@@ -244,6 +293,7 @@
     const body = p.text || "";
     switch (p.content) {
       case "markdown": parts = [bubble(md(MD.request, "outgoingMessage"))]; fill = os === "ios"; break;
+      case "links": parts = [bubble(md(LINKS.outgoing, "outgoingMessage") + linkCards(linksIn(LINKS.outgoing)), " has-links")]; fill = true; break;
       case "attachments": parts = [atts()]; break;
       case "textAttachments": parts = os === "ios" ? [atts(), bubble(tokenText(body))] : [bubble(tokenText(body)), atts()]; break;
       case "images": parts = [`<div class="cm-g-host${dim}" style="width:100%">${gallery(items(2), ctx)}</div>`, bubble("Both phones clip the login button. Can you fix it?")]; fill = true; break;
@@ -339,7 +389,7 @@
 
   Kit.define([
     { id: "outgoing-message", doc: "outgoing-message", align: "stretch", pad: true,
-      params: [sel("content", ["text", "textAttachments", "attachments", "images", "markdown", "limited", "limitedEmpty"]), text("text", SHORT), sel("steering", ["none", "delivered", "pending"]), bool("showLabel", true, "steering label"), bool("goal", false, "goal header"), text("time", "9:05 PM", "sentAt (drag left)"), text("day", "", "day (not today)")],
+      params: [sel("content", ["text", "textAttachments", "attachments", "images", "markdown", "links", "limited", "limitedEmpty"]), text("text", SHORT), sel("steering", ["none", "delivered", "pending"]), bool("showLabel", true, "steering label"), bool("goal", false, "goal header"), text("time", "9:05 PM", "sentAt (drag left)"), text("day", "", "day (not today)")],
       states: [["Short", {}], ["Long", { text: LONG }], ["Command token", { text: "[/review] the current branch" }], ["Attachments only", { content: "attachments" }], ["Text and attachments", { content: "textAttachments", text: "Here are the requirements." }], ["Image gallery", { content: "images" }], ["Rendered markdown", { content: "markdown" }], ["Cut text", { content: "limited", text: "Paste of a long build log, cut where the timeline stops showing it." }], ["Cut, nothing shown", { content: "limitedEmpty" }], ["Steering delivered", { steering: "delivered", text: "Use the staging bucket instead." }], ["Steering pending", { steering: "pending", text: "And skip the migration step." }], ["Pending, no label", { steering: "pending", showLabel: false, text: "And skip the migration step." }], ["Goal kickoff", { goal: true, text: "Match the layout in the screenshot" }], ["Time from another day", { text: "Drag this message left", day: "Yesterday" }]],
       sheet: [
         { title: "Length and content", kind: "stack", inset: true, items: [["Short", {}], ["Long", { text: LONG }], ["Command token", { text: "[/review] the current branch" }], ["Rendered markdown", { content: "markdown" }]] },
@@ -358,7 +408,7 @@
       states: [["Short", {}], ["Long", { content: "long" }], ["Empty", { content: "empty" }], ["Markdown", { content: "markdown" }], ["Code", { content: "code" }], ["Plain short", { presentation: "plain" }], ["Plain long", { presentation: "plain", content: "long" }], ["Plain markdown", { presentation: "plain", content: "markdown" }]],
       sheet: [
         { title: "Bubble", kind: "stack", inset: true, items: [["Short", {}], ["Long (fills the row)", { content: "long" }], ["Empty", { content: "empty" }], ["Markdown", { content: "markdown" }], ["Code", { content: "code" }]] },
-        { title: "Plain (chip timeline)", kind: "stack", inset: true, base: { presentation: "plain" }, items: [["Short", {}], ["Long", { content: "long" }], ["Markdown", { content: "markdown" }]] },
+        { title: "Plain prose, no bubble", kind: "stack", inset: true, base: { presentation: "plain" }, items: [["Short", {}], ["Long", { content: "long" }], ["Markdown", { content: "markdown" }]] },
       ],
       tokens: [["assistantMessage.cornerRadius", 8], ["assistantMessage.maxWidth", 720], ["assistantMessage.paddingHorizontal", 12], ["assistantMessage.paddingVertical", 8], ["plain paddingHorizontal", 4], ["fillRowThreshold", 0.8], ["fill", "surface-raised-base"], ["type", "type.body"]],
       source: { ios: IOS + "OpenCodeAssistantMessage.swift", android: AND + "OpenCodeAssistantMessage.kt" },
@@ -380,10 +430,10 @@
       sheet: [
         { title: "Blocks and inline styles", kind: "stack", inset: true, items: [["Headings and inline", { sample: "headings" }], ["Rich: quote, list, image alt, rule", { sample: "rich" }], ["Assistant", {}], ["Request (outgoing)", { sample: "request" }]] },
         { title: "Code", kind: "stack", inset: true, items: [["Fenced code", { sample: "code" }], ["Syntax roles", { sample: "syntax" }], ["Role to token map", { sample: "roles" }], ["Diff", { sample: "diff" }]] },
-        { title: "Table", kind: "stack", inset: true, items: [["Scrolls when wider than the row", { sample: "table" }]] },
+        { title: "Table", kind: "stack", inset: true, items: [["Cells wrap to fit the message", { sample: "table" }]] },
         { title: "Language sweep", kind: "stack", inset: true, items: [["Standalone variant", { sample: "languages" }]] },
       ],
-      tokens: [["block spacing", "8 in messages, 12 standalone"], ["list row spacing", 4], ["list marker gap", 8], ["quote bar", "3 wide, radius 2"], ["quote text inset", 13], ["code radius", 6], ["code padding", "12 × 10"], ["diff line padding", "12 × 1, min width 320"], ["diff fills", "add .18, delete .16, header .14"], ["table cell", "min 112, padding 10 × 8, border .5"], ["links", "markdown-link-text, bold, underlined"], ["inline code", "markdown-code-text on markdown-code-bg"]],
+      tokens: [["block spacing", "8 in messages, 12 standalone"], ["list row spacing", 4], ["list marker gap", 8], ["quote bar", "3 wide, radius 2"], ["quote text inset", 13], ["code radius", 6], ["code padding", "12 × 10"], ["diff line padding", "12 × 1, min width 320"], ["diff fills", "add .18, delete .16, header .14"], ["table border", "1, radius 8, border-weak-base"], ["table row divider", "1, border-weaker-base"], ["table cell padding", "6 × 10, outer sides 12"], ["table column", "min 64, comfortable 128"], ["table header", "text-weak, 500"], ["links", "markdown-link-text, bold, underlined"], ["inline code", "markdown-code-text on markdown-code-bg"]],
       source: { ios: IOS + "OpenCodeRenderedMarkdown.swift", android: AND + "OpenCodeRenderedMarkdown.kt" },
       render: (p, ctx) => {
         const os = plat(ctx);
@@ -394,6 +444,21 @@
         const onlyAndroid = p.sample === "syntax" && os === "ios" ? '<div class="cm-na" style="margin-bottom:8px">The Syntax roles sample is in the Android gallery only. The renderer is the same on iOS.</div>' : "";
         return `${onlyAndroid}<div class="md-card">${md(src, v)}</div>`;
       } },
+
+    { id: "link-cards", align: "stretch", pad: true,
+      params: [sel("sample", ["assistant", "outgoing", "many"]), bool("expanded", false, "all links shown")],
+      states: [["In an assistant message", {}], ["In an outgoing message", { sample: "outgoing" }], ["More than three links", { sample: "many" }]],
+      sheet: [
+        { title: "At the end of a message", kind: "stack", inset: true, items: [["Assistant message", {}], ["Outgoing message", { sample: "outgoing" }]] },
+        { title: "More than three links", kind: "stack", inset: true, items: [["First three and a more row (tap it)", { sample: "many" }], ["All links shown", { sample: "many", expanded: true }]] },
+      ],
+      tokens: [["linkCards.spacing", 8], ["linkCards.visibleCount", 3], ["linkCards.topPadding", "10, under the message text"], ["linkCard.minHeight", 48], ["linkCard.cornerRadius", 10], ["linkCard.paddingHorizontal", 12], ["linkCard.paddingVertical", 8], ["linkCard.contentSpacing", 10], ["linkCard.mark", "30, radius 8, icon 16"], ["linkCard.trailingIcon", 16], ["fill", "background-base"], ["border", "border-weak-base"], ["mark fill", "surface-raised-base"]],
+      spec: "## Intent\nOne card per web link at the end of a message, so a link in prose is easy to find and tap.\n\n## Public API\n- `links`: title, address without its scheme, and the URL to open.\n- `onOpen`: optional. Without it a card opens the link in the browser.\n\n## Behavior\nEach http or https link in a message gets one card, in reading order. The title is the link text, or a name made from the address, such as example/app #12 for a GitHub issue. Title and address stay on one line each. The first three cards show, and a more row reveals the rest. Nothing is loaded from the linked page.",
+      source: { ios: IOS + "OpenCodeLinkCards.swift", android: AND + "OpenCodeLinkCards.kt" },
+      render: (p, ctx) => p.sample === "outgoing" ? Kit.use("outgoing-message", { content: "links", steering: "none", time: "" }, ctx)
+        : p.sample === "many" ? linkCards(linksIn(LINKS.many), p.expanded)
+        : `<div class="msg-in cm-in has-md has-links is-full">${md(LINKS.assistant)}${linkCards(linksIn(LINKS.assistant))}</div>`,
+      mount: (s) => s.querySelectorAll("[data-cm-links]").forEach((b) => { b.onclick = () => b.parentElement.classList.add("is-open"); }) },
 
     { id: "attachment", doc: "attachment", align: "stretch", pad: true,
       params: [sel("mode", ["chip", "sent"]), sel("variant", ["image", "pdf", "text", "file"]), text("filename", "session-screenshot.png"), text("detail", ""), sel("upload", ["none", "progress", "starting"]), bool("open", false, "onOpen"), bool("locked", false, "locked"), { key: "ratioW", label: "ratioW", type: "text", default: 640 }, { key: "ratioH", label: "ratioH", type: "text", default: 360 }],

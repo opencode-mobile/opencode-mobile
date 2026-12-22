@@ -67,6 +67,11 @@ html[data-platform=android] .float { background: color-mix(in srgb, var(--surfac
 .add { color: var(--diff-add); } .del { color: var(--diff-delete); }
 .status { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: calc(11px * var(--ts, 1)); font-weight: 600; line-height: calc(14px * var(--ts, 1)); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--success)); flex: none; }
+.gbadge { position: relative; flex: none; display: inline-grid; place-items: center; width: calc(var(--b) * var(--ts, 1)); height: calc(var(--b) * var(--ts, 1)); border-radius: 50%; font-family: ui-rounded, var(--font); font-size: calc(var(--g) * var(--ts, 1)); font-weight: 700; line-height: 1; }
+.gbadge.emoji { font-family: "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; }
+.gbadge-edit { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; background: var(--text-strong); color: var(--background-base); box-shadow: 0 0 0 2px var(--ring); }
+html[data-platform=ios] .gbadge-edit { right: -2px; bottom: -2px; width: 14px; height: 14px; }
+html[data-platform=android] .gbadge:not(.emoji) { font-family: var(--font); }
 .icbtn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--icon-strong-base); }
 .icbtn .i { --s: 20px; }
 

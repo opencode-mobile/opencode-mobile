@@ -1,14 +1,14 @@
 // Component group: navigation. Compose other groups with Kit.use(id, props).
 (() => {
-  const { esc, I, sel, text, bool, ACCENTS } = Kit;
+  const { esc, I, sel, text, bool } = Kit;
   const has = (name) => !!Kit.components[name];
   const button = (p) => Kit.use("button", p);
   const platformOf = (ctx) => ctx?.platform ?? Kit.ctx.platform;
 
   /* Sibling components, with a small local stand-in while another group's file is unfinished. */
-  const tag = (title, accent) => has("tag")
-    ? Kit.use("tag", { title, label: title, size: "small", tone: accent ? "accent" : "neutral" })
-    : `<span class="c-nv-tag${accent ? " accent" : ""}">${esc(title)}</span>`;
+  const tag = (title, tone = "neutral") => has("tag")
+    ? Kit.use("tag", { title, label: title, size: "small", tone })
+    : `<span class="c-nv-tag ${tone}">${esc(title)}</span>`;
   const field = (hint, value, kind = "text") => has("text-input")
     ? Kit.use("text-input", { hint, value, kind })
     : `<div class="c-nv-field"><input placeholder="${esc(hint)}" value="${esc(value)}"${kind === "password" ? ' type="password"' : ""}></div>`;
@@ -27,12 +27,15 @@
   const STATUS = { live: ["live", "--success"], connecting: ["connecting", "--warning"], offline: ["offline", "--error"], authFailed: ["Authentication failed", "--error"] };
   const statusLabel = (s) => `<span class="c-tb-status"><span class="dot" style="--c:var(${STATUS[s][1]})"></span><span>${esc(STATUS[s][0])}</span></span>`;
   const tbIcon = (icon, disabled, attrs = "") => `<button class="c-tb-ic press${disabled ? " off" : ""}"${disabled ? " disabled" : ""} ${attrs}>${I(icon, 18)}</button>`;
+  // iOS draws the system paste control for this action; Android draws its usual icon button.
+  const tbPaste = (disabled, ctx) => platformOf(ctx) === "ios" ? `<button class="c-tb-paste press" aria-label="Paste"${disabled ? " disabled" : ""}>${I("content_paste", 18)}</button>` : tbIcon("content_paste", disabled, 'aria-label="Paste"');
   const TB_LEADING = { back: "arrow_back", close: "close", customIcon: "edit", sidebar: "sidebar" };
-  const tbActions = (p) => {
+  const tbActions = (p, ctx) => {
     const off = !p.actionsEnabled;
     const label = () => button({ variant: "compactText", contrast: "low", title: p.actionLabel || "Done", disabled: off });
     if (p.actions === "menu") return [tbIcon("more_vert", off, "data-nv-menu")];
     if (p.actions === "icons") return [tbIcon("search", off), tbIcon("more_vert", off, "data-nv-menu")];
+    if (p.actions === "paste") return [tbPaste(off, ctx), tbIcon("text_select", off)];
     if (p.actions === "label") return [label()];
     if (p.actions === "three") return [tbIcon("search", off), tbIcon("edit", off), tbIcon("more_vert", off, "data-nv-menu")];
     if (p.actions === "labelIcons") return [label(), tbIcon("search", off), tbIcon("more_vert", off, "data-nv-menu")];
@@ -42,7 +45,7 @@
     const sub = (p.subtitle ?? "").trim(), status = p.status !== "none" ? p.status : null;
     if (!sub && !status) return "";
     if (!sub) return `<div class="c-tb-sub">${statusLabel(status)}</div>`;
-    const lead = p.subtitleLeading === "letter" ? `<span class="c-tb-letter" style="background:${ACCENTS.blue[Kit.ctx.dark ? 2 : 0]};color:${ACCENTS.blue[Kit.ctx.dark ? 3 : 1]}">O</span>` : p.subtitleLeading === "worktree" ? `<span class="c-tb-wt">${I("call_split", 12)}</span>` : "";
+    const lead = p.subtitleLeading === "letter" ? Kit.badge({ glyph: "O", accent: "blue", size: "topbar" }) : p.subtitleLeading === "worktree" ? `<span class="c-tb-wt">${I("call_split", 12)}</span>` : "";
     return `<div class="c-tb-sub">${lead}<span class="c-tb-subtext${status ? " capped" : ""}">${esc(sub)}</span>${status ? `<span class="c-tb-sep">·</span>${statusLabel(status)}` : ""}</div>`;
   };
   const tbTitle = (p) => {
@@ -55,7 +58,7 @@
     const ios = platformOf(ctx) === "ios", rail = ios && p.duo;
     const stays = p.leading === "sidebar";
     const showLead = p.leading !== "none" && (!rail || stays);
-    const all = tbActions(p);
+    const all = tbActions(p, ctx);
     const row = rail ? all.filter((x) => !x.includes("c-tb-ic")) : all;
     const bar = `<div class="c-topbar${p.divider ? " div" : ""}${showLead ? "" : " nolead"}${rail && showLead ? " duolead" : ""}"><div class="c-tb-row">${showLead ? tbIcon(TB_LEADING[p.leading]) : ""}${tbTitle(p)}${row.length ? `<div class="c-tb-actions">${row.join("")}</div>` : ""}</div></div>`;
     if (!rail) return bar;
@@ -71,7 +74,8 @@
 
   /* Overflow Menu */
   const overflowEntries = (p) => {
-    const e = [{ title: "Session context", icon: p.selection ? "check" : "architecture", enabled: p.enabled }];
+    const e = [{ title: "Session context", icon: p.selection ? "check" : "architecture", enabled: p.enabled, ...(p.headings ? { heading: "Inspect", count: 3 } : {}) }];
+    if (p.headings) e.unshift({ title: "Start a new session", icon: "add", enabled: p.enabled, heading: "Session", shortcut: "/new" });
     if (p.reason) e.push({ title: "Move to worktree…", icon: "call_split", enabled: false, subtitle: "Needs an opencode v2 server" });
     e.push({ title: "Copy session ID", icon: p.selection ? null : "content_copy", enabled: p.enabled, divider: p.divider });
     if (+p.count >= 3) e.push({ title: "Settings", icon: "settings", enabled: p.enabled });
@@ -82,19 +86,28 @@
   };
   const overflowPanel = (p) => {
     const entries = overflowEntries(p), reserve = entries.some((x) => x.icon);
-    return `<div class="c-om-panel">${entries.map((x) => `${x.divider ? '<div class="c-om-div"></div>' : ""}<button class="c-om-entry${x.destructive ? " danger" : ""}${x.subtitle ? " two" : ""}"${x.enabled ? "" : " disabled"}>${reserve ? `<span class="c-om-icon">${x.icon ? I(x.icon, 20) : ""}</span>` : ""}<span class="c-om-text"><span class="c-om-title">${esc(x.title)}</span>${x.subtitle ? `<span class="c-om-sub">${esc(x.subtitle)}</span>` : ""}</span></button>`).join("")}</div>`;
+    const heading = (x, i) => x.heading ? `<div class="c-om-head${i === 0 || x.divider ? " first" : ""}">${esc(x.heading)}</div>` : "";
+    const trailing = (x) => x.shortcut ? `<span class="c-om-trail mono">${esc(x.shortcut)}</span>` : x.count ? `<span class="c-om-trail">${x.count}</span>` : "";
+    return `<div class="c-om-panel${reserve ? "" : " noicon"}">${entries.map((x, i) => `${x.divider ? '<div class="c-om-div"></div>' : ""}${heading(x, i)}<button class="c-om-entry${x.destructive ? " danger" : ""}${x.subtitle ? " two" : ""}"${x.enabled ? "" : " disabled"}>${reserve ? `<span class="c-om-icon">${x.icon ? I(x.icon, 20) : ""}</span>` : ""}<span class="c-om-text"><span class="c-om-title">${esc(x.title)}</span>${x.subtitle ? `<span class="c-om-sub">${esc(x.subtitle)}</span>` : ""}</span>${trailing(x)}</button>`).join("")}</div>`;
   };
   const overflow = (p, ctx) => {
-    const anchored = p.host === "anchored";
-    const trigger = anchored
-      ? `<div class="c-om-anchor">${button({ variant: "iconCircle", contrast: "low", icon: "add" })}</div>`
-      : topBar({ ...Kit.components["top-bar"].defaults, title: "Session", subtitle: "", status: "none", leading: "back", actions: "menu", divider: true }, ctx);
-    return `<div class="c-om${anchored ? " anchored" : ""}${p.open ? " open" : ""}" data-nv-om>${trigger}${overflowPanel(p)}</div>`;
+    const end = p.host === "anchoredEnd", anchored = end || p.host === "anchored";
+    if (anchored) {
+      const control = end ? `<button class="c-om-more" aria-label="More options">${I("more_vert", 18)}</button>` : button({ variant: "iconCircle", contrast: "low", icon: "add" });
+      return `<div class="c-om anchored${end ? " end" : ""}${p.nearBottom ? " low" : ""}${p.open ? " open" : ""}" data-nv-om><div class="c-om-anchor">${control}${overflowPanel(p)}</div></div>`;
+    }
+    const trigger = topBar({ ...Kit.components["top-bar"].defaults, title: "Session", subtitle: "", status: "none", leading: "back", actions: "menu", divider: true }, ctx);
+    return `<div class="c-om${p.open ? " open" : ""}" data-nv-om>${trigger}${overflowPanel(p)}</div>`;
   };
 
   /* Bottom Sheet */
   const decorator = (kind, icon, topic) => kind === "icon" ? `<span class="c-bs-deco">${I(icon, 20)}</span>` : kind === "illustration" ? `<span class="c-bs-illo">${illustration(topic)}</span>` : "";
-  const entry = (o) => `<button class="c-bs-entry${o.destructive ? " danger" : ""}"${o.enabled === false ? " disabled" : ""}${o.selected ? ' aria-selected="true"' : ""}>${o.start ?? ""}<span class="c-bs-entry-text"><span class="c-bs-entry-head"><span class="c-bs-entry-title">${esc(o.title)}</span>${o.tag ? tag(o.tag) : ""}${o.isNew ? tag("New", true) : ""}</span>${o.subtitle ? `<span class="c-bs-entry-sub">${esc(o.subtitle)}</span>` : ""}</span>${o.selected ? `<span class="c-bs-deco">${I("check", 20)}</span>` : (o.end ?? "")}</button>`;
+  /* `action` is a control of its own beside the row; `tint` shows the selection as a tinted row instead of a check. */
+  const entry = (o) => {
+    const row = entryRow(o);
+    return o.action || o.tint ? `<div class="c-bs-row${o.tint ? " tint" : ""}">${row}${o.action ?? ""}</div>` : row;
+  };
+  const entryRow = (o) => `<button class="c-bs-entry${o.destructive ? " danger" : ""}"${o.stay ? " data-stay" : ""}${o.enabled === false ? " disabled" : ""}${o.selected ? ' aria-selected="true"' : ""}>${o.start ?? ""}<span class="c-bs-entry-text"><span class="c-bs-entry-head"><span class="c-bs-entry-title">${esc(o.title)}</span>${o.tag ? tag(o.tag) : ""}${(o.tags ?? []).map((t) => tag(...t)).join("")}${o.isNew ? tag("New", "accent") : ""}</span>${o.subtitle ? `<span class="c-bs-entry-sub">${esc(o.subtitle)}</span>` : ""}</span>${o.selected && !o.tint ? `<span class="c-bs-deco">${I("check", 20)}</span>` : (o.end ?? "")}</button>`;
   const ico = (name) => decorator("icon", name);
   const sheetEntries = (p) => {
     const n = +p.items, out = [entry({ title: "Open current project", enabled: p.entryEnabled, selected: p.entrySelected, tag: p.entryTag ? "Recommended" : "", subtitle: p.entrySubtitle ? "Tool cards and groups between the agent's messages" : "", start: decorator(p.start, "folder", "timelineActivityCard"), end: decorator(p.end, "chevron_right", "timelineStepRail") }), entry({ title: "Create new session", isNew: p.entryNew, start: ico("add") })];
@@ -103,18 +116,31 @@
     if (n >= 12) for (let i = 1; i <= 6; i++) out.push(entry({ title: `Extra action ${i}` }));
     return out.join("");
   };
+  const star = (on) => `<button class="c-bs-star${on ? " on" : ""}" aria-label="Favorite" aria-pressed="${!!on}">${I("star", 20)}</button>`;
+  const swipe = (p, row) => `<div class="c-bs-swipe${p.revealed ? " open" : ""}">${entryRow(row)}<button class="c-bs-remove"><span>Remove</span></button></div>`;
+  /* The model sheet's rows; each platform's gallery has its own samples. */
+  const modelEntries = (p, ctx) => platformOf(ctx) === "ios"
+    ? entry({ title: "Big Pickle", subtitle: "200K context", tags: [["Free", "success"], ["Latest", "accent"]], action: star(p.starred) })
+      + entry({ title: "Acme Coder 1", subtitle: "Acme · 200K context", selected: true, tint: true, stay: true })
+      + swipe(p, { title: "Acme Mini", subtitle: "Acme", stay: true })
+      + entry({ title: "Fast", subtitle: "Faster responses at 2× the price", stay: true, end: `<span class="c-bs-switch c-li-sw${p.fast ? " on" : ""}" role="switch" aria-checked="${!!p.fast}"><i></i></span>` })
+    : entry({ title: "Claude Sonnet", subtitle: "Anthropic · 200K context · $3 / $15 per 1M tokens", tags: [["Latest"]], action: star(p.starred) })
+      + entry({ title: "GPT-5.5", subtitle: "OpenAI · 400K context", selected: true, tint: true, action: '<button class="c-bs-text-action danger">Remove</button>' })
+      + swipe(p, { title: "Big Pickle", subtitle: "Swipe toward the start" });
   const sheetBody = (p, ctx) => {
+    if (p.content === "models") return modelEntries(p, ctx);
     if (p.content === "folders") return Array.from({ length: 20 }, (_, i) => entry({ title: `Folder ${i + 1}`, start: ico("folder"), end: ico("chevron_right") })).join("");
     if (p.content === "form") return `<div class="c-bs-inset">${field("Server URL", "http://127.0.0.1:4096/", "url")}</div><div class="c-bs-inset">${field("Password", "gallery password", "password")}</div>${platformOf(ctx) === "android" ? sheetEntries(p) : ""}`;
     return sheetEntries(p);
   };
   const bottomSheet = (p, ctx) => {
     const lead = p.headerBack ? button({ variant: "iconCircle", contrast: "low", icon: "arrow_back" }) : "";
-    const edit = p.headerEdit ? button({ variant: "compactText", contrast: "low", title: "Edit" }) : "";
+    const close = p.headerAction === "none" ? `<span class="c-bs-close">${button({ variant: "iconCircle", contrast: "low", icon: "close" })}</span>`
+      : `<span class="c-bs-group"><button class="c-bs-mode${p.headerAction === "done" ? " active" : ""}"${p.headerAction === "disabled" ? " disabled" : ""}>${p.headerAction === "done" ? "Done" : "Edit"}</button><i></i><span class="c-bs-close"><button aria-label="Close">${I("close", 18)}</button></span></span>`;
     const title = p.running ? `<span class="c-bs-title running"><span class="c-bs-shimmer">${esc(p.title)}</span><span class="c-bs-elapsed">0:42</span></span>` : `<span class="c-bs-title">${esc(p.headerBack ? "Anthropic" : p.title)}</span>`;
-    const pinTop = p.content === "folders" ? `<div class="c-bs-inset c-bs-filter">${field("Folder path", "", "filter")}</div>` : p.pinnedTop ? entry({ title: "Go up", start: ico("arrow_upward") }) + entry({ title: "/Users/example/project", start: ico("folder_check") }) : "";
-    const foot = p.pinnedBottom ? `<div class="c-bs-foot">${button({ variant: "fullWidthText", contrast: "high", title: "Done" })}</div>` : "";
-    const card = `<div class="c-bs-card" data-height="${p.height}" data-keyboard="${p.keyboard}"><header class="c-bs-header">${lead}${title}${edit}<span class="c-bs-close">${button({ variant: "iconCircle", contrast: "low", icon: "close" })}</span></header>${pinTop ? `<div class="c-bs-pin">${pinTop}</div>` : ""}<div class="c-bs-body">${sheetBody(p, ctx)}</div>${foot}</div>`;
+    const pinTop = p.content === "folders" ? `<div class="c-bs-inset c-bs-filter">${field("Folder path", "", "filter")}</div>` : p.pinnedTop ? entry({ title: "Go up", start: ico("arrow_upward") }) + entry({ title: "/Users/example/Projects", start: ico("folder_check") }) : "";
+    const foot = p.pinnedBottom ? `<div class="c-bs-foot">${button({ variant: "fullWidthText", contrast: "high", title: platformOf(ctx) === "ios" ? "Done" : "Add project" })}</div>` : "";
+    const card = `<div class="c-bs-card" data-height="${p.height}" data-keyboard="${p.keyboard}"><header class="c-bs-header">${lead}${title}${close}</header>${pinTop ? `<div class="c-bs-pin">${pinTop}</div>` : ""}<div class="c-bs-body">${sheetBody(p, ctx)}</div>${foot}</div>`;
     const kb = p.keyboard !== "dismiss" && p.keyboardUp ? '<div class="c-bs-kb"><span>Keyboard</span></div>' : "";
     return overlay("sheet", card, "Show bottom sheet", kb);
   };
@@ -127,18 +153,18 @@
   };
   const modal = (p, ctx) => {
     const ios = platformOf(ctx) === "ios";
-    const art = `<div class="c-md-art">${illustration("chipTimelineGlance")}</div>`;
+    const art = `<div class="c-md-art">${illustration("timelineActivityCard")}</div>`;
     const copy = p.body && ios ? `<p>${esc(p.body)}</p>` : "";
     const card = `<div class="c-md-card"><span class="c-md-close">${button({ variant: "iconCircle", contrast: "low", icon: "close" })}</span><div class="c-md-content">${art}<h4>${esc(p.title)}</h4>${copy}<div class="c-md-cta">${button({ variant: "fullWidthText", contrast: "high", title: p.cta })}</div></div></div>`;
     return overlay("modal", `<div class="c-dg-center">${card}</div>`, "Show modal");
   };
 
   /* Snackbar */
-  const snackCard = (p) => `<div class="c-snack ${p.variant === "error" ? "error" : ""}${p.actionLabel ? " has-action" : ""}"><span class="c-snack-text">${esc(p.message)}</span>${p.actionLabel ? `<button class="c-snack-action press">${esc(p.actionLabel)}</button>` : ""}</div>`;
+  const snackCard = (p, ctx) => `<div class="c-snack ${p.variant === "error" ? "error" : ""}${p.actionLabel ? " has-action" : ""}"><span class="c-snack-text">${esc(p.message)}${p.detail && platformOf(ctx) === "ios" ? `<span class="c-snack-detail">${esc(p.detail)}</span>` : ""}</span>${p.actionLabel ? `<button class="c-snack-action press">${esc(p.actionLabel)}</button>` : ""}</div>`;
   const SNACKS = { default: { message: "Session compacted.", variant: "default", actionLabel: "" }, error: { message: "Couldn't compact session context.", variant: "error", actionLabel: "" }, action: { message: "/btw failed: “What did we change so far?”", variant: "error", actionLabel: "Retry" } };
-  const snackbar = (p) => p.live
+  const snackbar = (p, ctx) => p.live
     ? `<div class="c-snack-demo" data-nv-snack><div class="c-snack-fire">${Object.keys(SNACKS).map((k) => `<span data-fire="${k}">${button({ variant: "compactText", contrast: "low", title: k[0].toUpperCase() + k.slice(1) })}</span>`).join("")}</div><div class="c-snack-host"></div></div>`
-    : `<div class="c-snack-wrap">${snackCard(p)}</div>`;
+    : `<div class="c-snack-wrap">${snackCard(p, ctx)}</div>`;
 
   /* File Tabs */
   const FILES = ["README.md", "FilesView.swift", "FilesViewModel.swift", "build.gradle.kts", "a-very-long-file-name-that-keeps-going.md"];
@@ -170,15 +196,15 @@
 
   Kit.define([
     { id: "top-bar", doc: "top-bar", align: "stretch",
-      params: [text("title", "Session"), text("subtitle", ""), sel("subtitleLeading", ["none", "letter", "worktree"]), sel("status", ["none", "live", "connecting", "offline", "authFailed"]), sel("leading", ["back", "close", "customIcon", "sidebar", "none"]), sel("actions", ["icons", "label", "three", "labelIcons", "none"]), text("actionLabel", "Done"), bool("actionsEnabled", true), bool("divider"), bool("switcher"), bool("duo", false, "duo vertical bar (iOS)")],
-      states: [["Back + actions", {}], ["Title only", { leading: "none", actions: "none", title: "Component Gallery" }], ["Status subtitle", { status: "live", title: "Importing icons explanation", actions: "icons", divider: true }], ["Project + status", { title: "Wire session project chrome", subtitle: "opencode-mobile", subtitleLeading: "letter", status: "live", divider: true }], ["Disabled actions", { actionsEnabled: false }], ["Title switcher", { leading: "none", title: "My workstation", status: "live", switcher: true, actions: "icons" }]],
+      params: [text("title", "Session"), text("subtitle", ""), sel("subtitleLeading", ["none", "letter", "worktree"]), sel("status", ["none", "live", "connecting", "offline", "authFailed"]), sel("leading", ["back", "close", "customIcon", "sidebar", "none"]), sel("actions", ["icons", "paste", "label", "three", "labelIcons", "none"]), text("actionLabel", "Done"), bool("actionsEnabled", true), bool("divider"), bool("switcher"), bool("duo", false, "duo vertical bar (iOS)")],
+      states: [["Back + actions", {}], ["Title only", { leading: "none", actions: "none", title: "Component Gallery" }], ["Status subtitle", { status: "live", title: "Importing icons explanation", actions: "icons", divider: true }], ["Project + status", { title: "Wire session project chrome", subtitle: "opencode-mobile", subtitleLeading: "letter", status: "live", divider: true }], ["Disabled actions", { actionsEnabled: false }], ["Title switcher", { leading: "none", title: "My workstation", status: "live", switcher: true, actions: "icons" }], ["Paste action", { title: "Terminal", actions: "paste" }]],
       sheet: [
         { title: "Leading", kind: "stack", base: { actions: "none" }, items: [["none", { leading: "none", title: "Component Gallery" }], ["back", { leading: "back" }], ["close", { leading: "close", title: "Session actions" }], ["customIcon", { leading: "customIcon", title: "Rename session" }], ["customIcon · sidebar", { leading: "sidebar", title: "Detail" }]] },
         { title: "Subtitle and accessory", kind: "stack", base: { leading: "back", actions: "icons" }, items: [["Two-line", { subtitle: "Importing icons explanation" }], ["Status · live", { title: "Importing icons explanation", status: "live" }], ["Status · connecting", { title: "Importing icons explanation", status: "connecting" }], ["Status · offline", { title: "Importing icons explanation", status: "offline" }], ["Status · auth failed", { title: "Importing icons explanation", status: "authFailed" }], ["Project letter + status", { title: "Wire session project chrome", subtitle: "opencode-mobile", subtitleLeading: "letter", status: "live" }], ["Worktree + status", { title: "Wire session project chrome", subtitle: "crisp-cactus", subtitleLeading: "worktree", status: "connecting" }]] },
-        { title: "Trailing actions", kind: "stack", base: { leading: "back" }, items: [["None", { actions: "none" }], ["Icons", { actions: "icons", title: "Session actions" }], ["Label", { actions: "label", title: "Project settings" }], ["Three icons (maximum)", { actions: "three" }], ["Label + two icons", { actions: "labelIcons" }], ["Icons disabled", { actions: "icons", actionsEnabled: false }], ["Label disabled", { actions: "label", actionLabel: "Save", actionsEnabled: false, title: "Rename session", leading: "customIcon" }]] },
+        { title: "Trailing actions", kind: "stack", base: { leading: "back" }, items: [["None", { actions: "none" }], ["Icons", { actions: "icons", title: "Session actions" }], ["Paste", { actions: "paste", title: "Terminal" }], ["Label", { actions: "label", title: "Project settings" }], ["Three icons (maximum)", { actions: "three" }], ["Label + two icons", { actions: "labelIcons" }], ["Icons disabled", { actions: "icons", actionsEnabled: false }], ["Label disabled", { actions: "label", actionLabel: "Save", actionsEnabled: false, title: "Rename session", leading: "customIcon" }]] },
         { title: "Chrome", kind: "stack", base: { leading: "back", actions: "icons" }, items: [["Divider", { divider: true }], ["Title switcher", { leading: "none", title: "My workstation", status: "live", switcher: true }], ["Long title truncates", { title: "A session title long enough to truncate on one line", subtitle: "A subtitle that is also long enough to truncate on one line" }], ["iPhone Duo vertical bar (iOS only)", { duo: true, title: "Wire session project chrome", subtitle: "opencode-mobile", subtitleLeading: "letter", status: "live", actions: "labelIcons", divider: true }]] },
       ],
-      tokens: [["topBar.minHeight", 56], ["topBar.paddingHorizontal", 12], ["topBar.paddingVertical", 12], ["topBar.itemSpacing", 8], ["topBar.titleSpacing", 12], ["topBar.titleEdgeInsetWhenNoLeading", 18], ["topBar.titleBlockHeight", 48], ["topBar.subtitleSpacing", 0], ["topBar.dividerThickness", 1], ["topBar.iconButton", 40], ["topBar.icon", 18], ["topBar.letterBadge", "16, radius 4, 9 bold"], ["connectionStatusLabel.dotSize", 6], ["connectionStatusLabel.dotSpacing", 4], ["verticalBar.item / pitch", "48 / 60 (iOS Duo)"], ["divider", "border-weaker-base"]],
+      tokens: [["topBar.minHeight", 56], ["topBar.paddingHorizontal", 12], ["topBar.paddingVertical", 12], ["topBar.itemSpacing", 8], ["topBar.titleSpacing", 12], ["topBar.titleEdgeInsetWhenNoLeading", 18], ["topBar.titleBlockHeight", 48], ["topBar.subtitleSpacing", 0], ["topBar.dividerThickness", 1], ["topBar.iconButton", 40], ["topBar.icon", 18], ["topBar.letterBadge", "16, radius 4, letter 9 bold, emoji 11"], ["topBar.paste", "system paste control (iOS)"], ["connectionStatusLabel.dotSize", 6], ["connectionStatusLabel.dotSpacing", 4], ["verticalBar.item / pitch", "48 / 60 (iOS Duo)"], ["divider", "border-weaker-base"]],
       source: { ios: "Components/Chrome/OpenCodeTopBar.swift", android: "ui/components/chrome/OpenCodeTopBar.kt" }, render: topBar },
 
     { id: "action-bar", align: "stretch", dock: true,
@@ -196,15 +222,15 @@
       source: { ios: "Components/Layout/OpenCodeSplitPane.swift", android: "ui/components/layout/OpenCodeSplitPane.kt" }, render: splitPane },
 
     { id: "overflow-menu", doc: "overflow-menu", align: "stretch", cellHeight: 420,
-      params: [sel("host", ["topBar", "anchored"]), sel("count", ["2", "3", "4"], "4"), bool("enabled", true), bool("selection"), bool("destructive", true), bool("divider"), bool("reason", false, "disabled with reason"), bool("textOnly", false, "text only"), bool("open", true)],
-      states: [["Default", {}], ["Disabled entries", { enabled: false }], ["Selection rows", { selection: true, destructive: false }], ["Subtitle and divider", { reason: true, divider: true, count: "3" }], ["Text only", { textOnly: true, destructive: false, count: "3" }], ["Anchored to a control", { host: "anchored", count: "3", destructive: false }], ["Closed", { open: false }]],
-      tokens: [["overflowMenu.cornerRadius", 8], ["overflowMenu.minWidth", 200], ["overflowMenu.paddingVertical", 4], ["overflowMenu.entry.minHeight", 48], ["overflowMenu.entry.paddingHorizontal", 12], ["overflowMenu.entry.iconSize", 20], ["overflowMenu.entry.iconSpacing", 12], ["overflowMenu.divider.paddingVertical", 4], ["overflowMenu.anchorEndInset (code)", 4], ["overflowMenu.anchorTopOffset", 8], ["disabled opacity", 0.7], ["border", "1, border-weak-base"]],
+      params: [sel("host", ["topBar", "anchored", "anchoredEnd"]), bool("nearBottom", false, "near the bottom"), sel("count", ["2", "3", "4"], "4"), bool("enabled", true), bool("selection"), bool("destructive", true), bool("divider"), bool("reason", false, "disabled with reason"), bool("textOnly", false, "text only"), bool("headings", false, "headings and trailing"), bool("open", true)],
+      states: [["Default", {}], ["Disabled entries", { enabled: false }], ["Selection rows", { selection: true, destructive: false }], ["Subtitle and divider", { reason: true, divider: true, count: "3" }], ["Text only", { textOnly: true, destructive: false, count: "3" }], ["Anchored to a control", { host: "anchored", count: "3", destructive: false }], ["Headings and trailing", { headings: true, count: "3", divider: true }], ["End-aligned", { host: "anchoredEnd", headings: true, count: "2", destructive: false }], ["End-aligned near the bottom", { host: "anchoredEnd", nearBottom: true, headings: true, count: "2", destructive: false }], ["Closed", { open: false }]],
+      tokens: [["overflowMenu.cornerRadius", 8], ["overflowMenu.minWidth", "200, iOS adds the row padding"], ["overflowMenu.paddingVertical", 4], ["overflowMenu.entry.minHeight", 48], ["overflowMenu.entry.paddingHorizontal", 12], ["overflowMenu.entry.iconSize", 20], ["overflowMenu.entry.iconSpacing", 12], ["overflowMenu.divider.paddingVertical", 4], ["overflowMenu.heading.padding", "8 first, 12 later / 4"], ["overflowMenu.heading.tracking", 0.5], ["overflowMenu.entry.trailingSpacing", 16], ["overflowMenu.anchorEndInset (code)", 4], ["overflowMenu.anchorTopOffset", 8], ["disabled opacity", 0.7], ["border", "1, border-weak-base"]],
       source: { ios: "Components/Chrome/OpenCodeOverflowMenu.swift", android: "ui/components/chrome/OpenCodeOverflowMenu.kt" }, render: overflow },
 
     { id: "bottom-sheet", doc: "bottom-sheet", overlay: true, cellHeight: 500,
-      params: [text("title", "Session actions"), sel("height", ["fitContent", "half", "fitAllContent"]), sel("keyboard", ["dismiss", "keep", "expand"]), sel("content", ["actions", "form", "folders"]), sel("items", ["2", "4", "6", "12"], "4"), sel("start", ["icon", "none", "illustration"]), sel("end", ["none", "icon", "illustration"]), bool("entryEnabled", true), bool("entrySelected"), bool("entryTag"), bool("entryNew"), bool("entrySubtitle"), bool("destructive"), bool("headerBack"), bool("headerEdit"), bool("running"), bool("pinnedTop"), bool("pinnedBottom"), bool("keyboardUp", true, "keyboard up")],
-      states: [["Fit content", {}], ["Fit content · over limit rests at half", { items: "12" }], ["Half", { height: "half", items: "12" }], ["Fit all content", { height: "fitAllContent", items: "12" }], ["Entry states", { entrySelected: true, entryTag: true, entryNew: true, items: "6", destructive: true }], ["Disabled entry", { entryEnabled: false, items: "2" }], ["Decorators · illustration", { start: "illustration", end: "icon", entrySubtitle: true, items: "2" }], ["Header back + Edit", { headerBack: true, headerEdit: true }], ["Running title", { running: true, title: "Background work", items: "2" }], ["Pinned top and bottom", { pinnedTop: true, pinnedBottom: true, items: "6" }], ["Keyboard · keep", { keyboard: "keep", content: "form", items: "2", title: "Add server" }], ["Keyboard · expand", { keyboard: "expand", content: "folders", height: "half", title: "Choose folder" }]],
-      tokens: [["bottomSheet.inset", 8], ["bottomSheet.cornerRadiusTop", 24], ["bottomSheet.cornerRadius", "display − 8 (47 fallback)"], ["bottomSheet.maxWidth (regular)", 560], ["bottomSheet.header.padding", "12 / 20 / 8"], ["bottomSheet.content.paddingBottom", 20], ["bottomSheet.footer.paddingTop", 8], ["bottomSheet.entry.minHeight", 48], ["bottomSheet.entry.padding", "12 / 20"], ["bottomSheet.entry.decorator", "24, icon 20"], ["bottomSheet.entry.illustration", "72 × 44, radius 8"], ["bottomSheet.entry.press", "scale 0.97, radius 10"], ["bottomSheet.compactMaxHeight", 420], ["bottomSheet.scrim.alpha", 0.32], ["motion.enter", "320 ms (0.4, 0, 0.2, 1)"], ["motion.exit", "280 ms (0.4, 0, 1, 1)"], ["drag.flickVelocity (code)", 900], ["drag.dismissFraction (code)", 0.6], ["drag.settle", "spring 0.31 s, damping 0.82"]],
+      params: [text("title", "Session actions"), sel("height", ["fitContent", "half", "fitAllContent"]), sel("keyboard", ["dismiss", "keep", "expand"]), sel("content", ["actions", "models", "form", "folders"]), sel("items", ["2", "4", "6", "12"], "4"), sel("start", ["icon", "none", "illustration"]), sel("end", ["none", "icon", "illustration"]), bool("entryEnabled", true), bool("entrySelected"), bool("entryTag"), bool("entryNew"), bool("entrySubtitle"), bool("destructive"), bool("headerBack"), sel("headerAction", ["none", "edit", "done", "disabled"]), bool("starred", true), bool("fast", false, "fast (iOS)"), bool("revealed"), bool("running"), bool("pinnedTop"), bool("pinnedBottom"), bool("keyboardUp", true, "keyboard up")],
+      states: [["Fit content", {}], ["Fit content · over limit rests at half", { items: "12" }], ["Half", { height: "half", items: "12" }], ["Fit all content", { height: "fitAllContent", items: "12" }], ["Entry states", { entrySelected: true, entryTag: true, entryNew: true, items: "6", destructive: true }], ["Disabled entry", { entryEnabled: false, items: "2" }], ["Decorators · illustration", { start: "illustration", end: "icon", entrySubtitle: true, items: "2" }], ["Header back + Edit", { headerBack: true, headerAction: "edit" }], ["Header editing", { headerAction: "done" }], ["Model rows", { content: "models", title: "Models" }], ["Model rows toggled", { content: "models", title: "Models", starred: false, fast: true }], ["Swipe to reveal", { content: "models", title: "Models", revealed: true }], ["Running title", { running: true, title: "Background work", items: "2" }], ["Pinned top and bottom", { pinnedTop: true, pinnedBottom: true, items: "6" }], ["Keyboard · keep", { keyboard: "keep", content: "form", items: "2", title: "Add server" }], ["Keyboard · expand", { keyboard: "expand", content: "folders", height: "half", title: "Choose folder" }]],
+      tokens: [["bottomSheet.inset", 8], ["bottomSheet.cornerRadiusTop", 24], ["bottomSheet.cornerRadius", "display − 8 (47 fallback)"], ["bottomSheet.maxWidth (regular)", 560], ["bottomSheet.header.padding", "12 / 20 / 8"], ["bottomSheet.content.paddingBottom", 20], ["bottomSheet.footer.paddingTop", 8], ["bottomSheet.entry.minHeight", 48], ["bottomSheet.entry.padding", "12 / 20"], ["bottomSheet.entry.decorator", "24, icon 20"], ["bottomSheet.entry.illustration", "72 × 44, radius 8"], ["bottomSheet.entry.selectionTint", "surface-interactive-weak, radius 10, Android inset 8"], ["bottomSheet.entry.star", "icon 20, target 48 iOS, 36 Android"], ["bottomSheet.entry.reveal", "min 88 wide, radius 10, gaps 8 / 4"], ["bottomSheet.header.group", "40 high, icon segment 40, text padding 14"], ["bottomSheet.entry.press", "scale 0.97, radius 10"], ["bottomSheet.compactMaxHeight", 420], ["bottomSheet.scrim.alpha", 0.32], ["motion.enter", "320 ms (0.4, 0, 0.2, 1)"], ["motion.exit", "280 ms (0.4, 0, 1, 1)"], ["drag.flickVelocity (code)", 900], ["drag.dismissFraction (code)", 0.6], ["drag.settle", "spring 0.31 s, damping 0.82"]],
       source: { ios: "Components/Chrome/OpenCodeBottomSheet.swift", android: "ui/components/chrome/OpenCodeBottomSheet.kt" }, render: bottomSheet },
 
     { id: "dialog", doc: "dialog", overlay: true, cellHeight: 390,
@@ -214,18 +240,18 @@
       source: { ios: "Components/Feedback/OpenCodeDialog.swift", android: "ui/components/feedback/OpenCodeDialog.kt" }, render: dialog },
 
     { id: "modal", overlay: true, cellHeight: 470,
-      params: [text("title", "See the work at a glance"), text("body", "Tool calls show as chips under the sentence that explains them."), text("cta", "Got it")],
+      params: [text("title", "See the work at a glance"), text("body", "Running steps gather on one live card that folds into a summary."), text("cta", "Got it")],
       states: [["Promo", {}]],
       tokens: [["modal.cornerRadius", 24], ["modal.maxWidth", 360], ["modal.screenPadding", 24], ["modal.padding", 20], ["modal.paddingTop", 48], ["modal.closeInset", 10], ["modal.art", "150 high, radius 20"], ["shadow.ios", "black 18%, radius 16, y 8"], ["shadowElevation.android", 8], ["surface", "surface-base"]],
       spec: "## Intent\nCentered card with a close button and custom content, for promos and short walkthroughs.\n\n## Public API\n- `isPresented` on iOS, `visible` and `onDismissRequest` on Android.\n- `content`: any caller content.\n\n## Behavior\nUses the same window presentation as Dialog. Scrim tap and Close dismiss on both platforms, and system Back also dismisses on Android. The card is `min(360, screen − 48)` wide on both platforms.",
       source: { ios: "Components/Feedback/OpenCodeModal.swift", android: "ui/components/feedback/OpenCodeModal.kt" }, render: modal },
 
     { id: "snackbar", doc: "snackbar", align: "stretch", dock: true,
-      params: [text("message", "Session compacted."), sel("variant", ["default", "error"]), text("actionLabel", ""), bool("live", false, "live demo")],
-      states: [["Default", {}], ["Error", { variant: "error", message: "Couldn't compact session context." }], ["Action", { variant: "error", message: "/btw failed: “What did we change so far?”", actionLabel: "Retry" }], ["Default with action", { message: "Session archived.", actionLabel: "Undo" }], ["Long message", { message: "The server closed the connection while this session was still syncing its latest messages." }]],
+      params: [text("message", "Session compacted."), text("detail", "", "detail (iOS)"), sel("variant", ["default", "error"]), text("actionLabel", ""), bool("live", false, "live demo")],
+      states: [["Default", {}], ["Error", { variant: "error", message: "Couldn't compact session context." }], ["Action", { variant: "error", message: "/btw failed: “What did we change so far?”", actionLabel: "Retry" }], ["Default with action", { message: "Session archived.", actionLabel: "Undo" }], ["Detail and action", { message: "Recording deleted", detail: "Then open a pull request with the fix and a short summary.", actionLabel: "Undo" }], ["Long message", { message: "The server closed the connection while this session was still syncing its latest messages." }]],
       sheet: [
-        { title: "Variants", kind: "stack", items: [["Default", {}], ["Error", { variant: "error", message: "Couldn't compact session context." }], ["Error + action", { variant: "error", message: "/btw failed: “What did we change so far?”", actionLabel: "Retry" }], ["Default + action", { message: "Session archived.", actionLabel: "Undo" }], ["Long message", { message: "The server closed the connection while this session was still syncing its latest messages." }]] },
-        { title: "Try it · 4 s, or 10 s with an action", kind: "stack", items: [["Live", { live: true }]] },
+        { title: "Variants", kind: "stack", items: [["Default", {}], ["Error", { variant: "error", message: "Couldn't compact session context." }], ["Error + action", { variant: "error", message: "/btw failed: “What did we change so far?”", actionLabel: "Retry" }], ["Default + action", { message: "Session archived.", actionLabel: "Undo" }], ["Detail + action (iOS only)", { message: "Recording deleted", detail: "Then open a pull request with the fix and a short summary.", actionLabel: "Undo" }], ["Long message", { message: "The server closed the connection while this session was still syncing its latest messages." }]] },
+        { title: "Try it · 4 s", kind: "stack", items: [["Live", { live: true }]] },
       ],
       tokens: [["snackbar.cornerRadius", 8], ["snackbar.paddingHorizontal", 16], ["snackbar.paddingVertical", 12], ["snackbar.screenMarginHorizontal", 16], ["snackbar.screenMarginBottom", 16], ["snackbar.autoDismissDuration", "4000 ms"], ["action auto-dismiss", "10000 ms"], ["snackbar.actionSpacing (iOS)", 12], ["motion (iOS)", "200 ms ease-in-out, move + fade"], ["type", "type.bodySecondary"]],
       source: { ios: "Components/Feedback/OpenCodeSnackbar.swift", android: "ui/components/feedback/OpenCodeSnackbar.kt" }, render: snackbar },
@@ -268,6 +294,24 @@
       if (b && !b.disabled) close();
     });
     root.querySelector(".c-ov-reopen button").addEventListener("click", () => root.classList.remove("closed"));
+  };
+
+  /* Swipe toward the start rests the row open; only a tap on the action acts. A tap on the open row closes it. */
+  const mountSwipe = (el) => {
+    const width = el.lastElementChild.offsetWidth, isOpen = () => el.classList.contains("open"), shift = (x, ms = 0) => [...el.children].forEach((c) => { c.style.transition = ms ? `translate ${ms}ms ease-out` : "none"; c.style.translate = `${x}px`; });
+    const settle = (at, open) => { el.classList.toggle("open", open); shift(at + (open ? width : 0)); void el.offsetWidth; shift(0, 300); };
+    let id = null, x = 0, y = 0, at = 0, moving = false;
+    el.addEventListener("pointerdown", (e) => { id = e.pointerId; x = e.clientX; y = e.clientY; moving = false; });
+    el.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - x;
+      if (!moving) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y)) return; moving = true; el.setPointerCapture(id); }
+      const base = isOpen() ? -width : 0;
+      at = Math.max(-width - 16, Math.min(0, base + dx)); shift(at - base); e.stopPropagation();
+    });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; if (moving) settle(at, at < -width / 2); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("click", (e) => { if (!moving && !isOpen()) return; e.stopPropagation(); if (!moving) settle(-width, false); moving = false; }, true);
   };
 
   const mountSheet = (root, ctx) => {
@@ -342,7 +386,11 @@
     drag(header, false); drag(body, true);
     scrim.addEventListener("click", hide);
     card.querySelector(".c-bs-close button").addEventListener("click", hide);
-    card.querySelectorAll(".c-bs-foot button, .c-bs-body .c-bs-entry:not([disabled])").forEach((b) => b.addEventListener("click", hide));
+    card.querySelectorAll(".c-bs-foot button, .c-bs-body .c-bs-entry:not([disabled]):not([data-stay])").forEach((b) => b.addEventListener("click", hide));
+    card.querySelector(".c-bs-mode")?.addEventListener("click", (e) => { e.currentTarget.textContent = e.currentTarget.classList.toggle("active") ? "Done" : "Edit"; });
+    card.querySelectorAll(".c-bs-star").forEach((b) => b.addEventListener("click", () => b.setAttribute("aria-pressed", b.classList.toggle("on"))));
+    card.querySelectorAll(".c-bs-switch").forEach((s) => s.parentElement.addEventListener("click", () => s.setAttribute("aria-checked", s.classList.toggle("on"))));
+    card.querySelectorAll(".c-bs-swipe").forEach(mountSwipe);
     root.querySelector(".c-ov-reopen button").addEventListener("click", show);
     measure();
   };
@@ -361,11 +409,11 @@
     root.querySelectorAll("[data-fire]").forEach((b) => b.addEventListener("click", () => {
       clearTimeout(timer); host.innerHTML = "";
       const m = SNACKS[b.dataset.fire];
-      host.innerHTML = snackCard(m);
+      host.innerHTML = snackCard(m, ctx);
       const c = host.firstElementChild; c.classList.add("in");
       c.querySelector(".c-snack-action")?.addEventListener("click", (e) => { e.stopPropagation(); drop(); });
       if (ios) c.addEventListener("click", drop);
-      timer = setTimeout(() => { if (root.isConnected) drop(); }, m.actionLabel ? 10000 : 4000);
+      timer = setTimeout(() => { if (root.isConnected) drop(); }, 4000);
     }));
   };
 

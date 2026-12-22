@@ -191,7 +191,7 @@
 
   /* ---------- Skeleton Illustration ---------- */
 
-  const SK_TOPICS = ["unofficial", "connectForm", "sessionsLive", "chipTimelineGlance", "chipTimelineLongRuns", "chipTimelineDetails", "timelineStandard", "timelineChips", "timelineStepRail", "timelineActivityCard"];
+  const SK_TOPICS = ["unofficial", "connectForm", "sessionsLive", "timelineStandard", "timelineStepRail", "timelineActivityCard", "recentsHome"];
   const v = (t) => `var(--${t})`;
   const rr = (x, y, w, h, r, style) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ry="${r}" style="${style}"/>`;
   const fillS = (t, a) => `fill:${v(t)}${a != null ? `;fill-opacity:${a}` : ""}`;
@@ -213,17 +213,9 @@
       : circle(dx, dy, 6, fillS("surface-raised-base")) + circle(dx, dy, 4, fillS("success"));
     return circle(cx, cy, 12, fillS("surface-interactive-weak")) + dot;
   };
-  const chip = (x, y, w, lit = false, diff = false) => (lit ? spot(x, y, w, 18, 6) : card(x, y, w, 18, false, 6))
-    + rr(x + 6, y + 6, 6, 6, 1.5, fillS("border-weak-base"))
-    + bar(x + 16, y + 6, w - 22 - (diff ? 20 : 0), 6)
-    + (diff ? bar(x + w - 24, y + 6, 8, 6, "diff-add") + bar(x + w - 14, y + 6, 8, 6, "diff-delete") : "");
   const userBubble = () => rr(160, 28, 112, 22, 11, fillS("surface-interactive-weak")) + bar(172, 36, 84, 6);
   const chevron = (pts) => `<polyline points="${pts}" style="fill:none;stroke:${v("text-weaker")};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/>`;
   const diffBars = (y) => bar(244, y, 8, 6, "diff-add") + bar(255, y, 8, 6, "diff-delete");
-
-  const chipGlance = () => frame() + userBubble() + bar(64, 62, 196, 7) + bar(64, 75, 138, 7) + glow(64, 90, 206, 18, 6)
-    + chip(64, 90, 62, true) + chip(132, 90, 78, true, true) + chip(216, 90, 54, true)
-    + bar(64, 124, 176, 7) + bar(64, 137, 110, 7) + chip(64, 152, 70) + chip(140, 152, 58);
 
   const SK_DRAW = {
     unofficial: () => frame() + bar(64, 32, 90, 10) + bar(64, 48, 60, 6) + spot(64, 64, 118, 26, 13, "surface-interactive-weak")
@@ -241,24 +233,11 @@
       + spot(60, 104, 216, 40) + avatar(80, 124, true, pf) + bar(100, 116, 110, 7, "text-base") + bar(100, 129, 80, 5)
       + rr(222, 115, 44, 18, 9, fillS("surface-interactive-weak")) + skText("Running", 244, 124, 10, "text-interactive-base")
       + avatar(80, 168, false, pf) + bar(100, 160, 90, 7) + bar(100, 173, 60, 5),
-    chipTimelineGlance: chipGlance,
-    chipTimelineLongRuns: () => frame()
-      + [62, 48, 70, 54, 66, 44, 58, 50].map((w, i) => { const y = 30 + i * 18; return rr(64, y, 8, 8, 2, fillS("border-weaker-base")) + bar(78, y + 1, w, 6, "border-weaker-base"); }).join("")
-      + `<path d="M156 92H172M166 86L172 92L166 98" style="fill:none;stroke:${v("text-weaker")};stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>`
-      + bar(184, 62, 86, 7) + bar(184, 75, 60, 7) + glow(184, 90, 86, 40, 6)
-      + chip(184, 90, 46, true) + chip(234, 90, 36, true) + chip(184, 112, 64, true, true),
-    chipTimelineDetails: () => frame() + bar(64, 30, 186, 7) + bar(64, 43, 124, 7) + chip(64, 58, 62) + chip(132, 58, 84, true, true)
-      + card(64, 92, 208, 86, false) + bar(76, 102, 96, 7)
-      + [[150], [128, "diff-delete"], [160, "diff-add"], [112, "diff-add"], [140]].map(([w, c], i) => {
-        const y = 118 + i * 11;
-        return (c ? rr(76, y, 3, 6, 1, fillS(c)) : "") + (c ? bar(84, y, w, 6, c, 0.45) : bar(84, y, w, 6));
-      }).join(""),
     timelineStandard: () => frame() + userBubble() + bar(64, 62, 196, 7) + bar(64, 75, 120, 7) + spot(64, 90, 208, 76)
       + bar(76, 99, 54, 6, "text-weak") + chevron("256,99 260,103 264,99")
       + `<rect x="64" y="113" width="208" height="1" style="${fillS("border-weaker-base")}"/>`
       + [[121, 92, false], [137, 70, true], [153, 104, false]].map(([y, w, d]) => rr(76, y, 8, 8, 2, fillS("border-weak-base")) + bar(90, y + 1, 30, 6, "text-weak") + bar(126, y + 1, w, 6) + (d ? diffBars(y + 1) : "")).join("")
       + bar(64, 180, 150, 7),
-    timelineChips: chipGlance,
     timelineStepRail: () => {
       const rail = 70.75;
       return frame() + userBubble() + bar(64, 62, 170, 7)
@@ -281,6 +260,13 @@
         + (pf === "ios" ? "" : divider)
         + circle(80, 158, 4, fillS("interactive")) + bar(90, 155, 30, 6, "text-base") + bar(126, 155, 84, 6) + chevron("256,154 260,158 256,162");
     },
+    recentsHome: (pf) => frame() + bar(64, 28, 70, 10) + circle(70, 47, 3, fillS("success")) + bar(78, 44.5, 22, 5)
+      + spot(60, 58, 216, 78) + avatar(80, 75, true, pf) + bar(100, 67, 104, 7, "text-base") + bar(100, 80, 70, 5)
+      + rr(222, 66, 44, 18, 9, fillS("surface-interactive-weak")) + skText("Running", 244, 75, 10, "text-interactive-base")
+      + [[100, 118, 64], [123, 92, 56]].map(([cy, title, detail]) => avatar(80, cy, false, pf) + bar(100, cy - 7, title, 7) + bar(100, cy + 5, detail, 5)).join("")
+      // Older sessions tucked behind the All sessions row.
+      + card(76, 148, 184, 26) + card(68, 153, 200, 26) + card(60, 158, 216, 26)
+      + rr(72, 167, 8, 8, 2, fillS("border-weak-base")) + bar(86, 168, 64, 6, "text-weak") + bar(214, 168, 24, 6, "text-weaker") + chevron("256,167 260,171 256,175"),
   };
 
   const skeleton = (topic, platform) => `<div class="c-sk-box"><svg class="c-sk-svg" viewBox="0 0 336 186" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${SK_DRAW[topic](platform)}</svg></div>`;
@@ -329,7 +315,7 @@
       id: "skeleton-illustration", layout: "scroll",
       params: [sel("topic", ["all", ...SK_TOPICS])],
       tokens: [["design", "336 × 186"], ["gallery.height", 176], ["gallery.cornerRadius", 20], ["gallery.border", "1 border-weaker-base"], ["frame", "48,14 240×210 r18"], ["card.cornerRadius", 10], ["glow", "interactive 12%, outset 6"], ["label", "11 bold, fixed size"]],
-      spec: "## Intent\nDecorative wireframes that explain a feature or Timeline Style in onboarding and pickers.\n\n## Public API\n`topic`, one of ten values.\n\n## Behavior\nEach drawing uses a 336 × 186 design space, scaled to fit and centered. The phone frame runs past the bottom edge and is clipped. Labels stay at a fixed design size and ignore text scaling. The illustration is hidden from accessibility. `timelineChips` reuses the `chipTimelineGlance` drawing.",
+      spec: "## Intent\nDecorative wireframes that explain a feature, Timeline Style or Home style in onboarding and pickers.\n\n## Public API\n`topic`, one of seven values.\n\n## Behavior\nEach drawing uses a 336 × 186 design space, scaled to fit and centered. The phone frame runs past the bottom edge and is clipped. Labels stay at a fixed design size and ignore text scaling. The illustration is hidden from accessibility.",
       source: { ios: "Components/Illustration/OpenCodeSkeletonIllustration.swift", android: "ui/components/illustration/OpenCodeSkeletonIllustration.kt" },
       render: renderSkeleton,
     },

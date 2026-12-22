@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import UIKit
 
 extension ComponentCaptureRegistry {
     static var navigationEntries: [ComponentCaptureEntry] {
@@ -136,6 +137,7 @@ private extension ComponentCaptureRegistry {
             keyboard: OpenCodeBottomSheetKeyboard = .dismiss,
             headerBack: Bool = false,
             headerEdit: Bool = false,
+            headerEditing: Bool = false,
             pinnedTop: Bool = false,
             pinnedBottom: Bool = false,
             @ViewBuilder content: @escaping () -> some View
@@ -148,14 +150,18 @@ private extension ComponentCaptureRegistry {
                     leadingAction: headerBack
                         ? OpenCodeBottomSheetHeaderAction(icon: .arrowBack, accessibilityLabel: "Back to providers", action: {})
                         : nil,
-                    trailingAction: headerEdit ? OpenCodeBottomSheetHeaderAction(text: "Edit", action: {}) : nil,
+                    trailingAction: headerEdit || headerEditing
+                        ? OpenCodeBottomSheetHeaderAction(
+                            text: headerEditing ? "Done" : "Edit", active: headerEditing, action: {}
+                        )
+                        : nil,
                     height: height,
                     keyboard: keyboard,
                     pinnedTop: {
                         if pinnedTop {
                             OpenCodeBottomSheetEntry(title: "Go up", startDecorator: .icon(.arrowUpward), action: {})
                             OpenCodeBottomSheetEntry(
-                                title: "/Users/example/project", startDecorator: .icon(.folderCheck), action: {}
+                                title: "/Users/example/Projects", startDecorator: .icon(.folderCheck), action: {}
                             )
                         }
                     },
@@ -169,6 +175,13 @@ private extension ComponentCaptureRegistry {
             }
         }
         let entries = BottomSheetGalleryView.actionEntries
+        func modelRows(starred: Bool = true, revealed: Bool = false, fast: Bool = false) -> some View {
+            sheet(title: "Models") {
+                BottomSheetGalleryView.modelEntries(
+                    starred: .constant(starred), revealed: .constant(revealed), fast: .constant(fast)
+                )
+            }
+        }
         let noKeyboard = "Overlay drawn inside the tile; no software keyboard is shown"
         return ComponentCaptureEntry(componentID: "bottom-sheet", states: [
             ComponentCaptureState("fit-content", height: 500, note: overlayNote) { sheet { entries(4, true, false, false, false, false, false, .icon, .none, {}) } },
@@ -196,6 +209,14 @@ private extension ComponentCaptureRegistry {
             },
             ComponentCaptureState("header-back-edit", height: 500, note: overlayNote) {
                 sheet(headerBack: true, headerEdit: true) { entries(4, true, false, false, false, false, false, .icon, .none, {}) }
+            },
+            ComponentCaptureState("header-editing", height: 500, note: overlayNote) {
+                sheet(headerEditing: true) { entries(4, true, false, false, false, false, false, .icon, .none, {}) }
+            },
+            ComponentCaptureState("model-rows", height: 500, note: overlayNote) { modelRows() },
+            ComponentCaptureState("model-rows-toggled", height: 500, note: overlayNote) { modelRows(starred: false, fast: true) },
+            ComponentCaptureState("swipe-to-reveal", height: 500, note: overlayNote, delay: .milliseconds(200)) {
+                modelRows(revealed: true)
             },
             ComponentCaptureState("running-title", height: 500, note: "\(overlayNote). Elapsed time starts 42 s before the capture") {
                 sheet(
@@ -294,9 +315,14 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
-    static func snackbar(_ text: String, variant: OpenCodeSnackbarVariant = .default, action: String? = nil) -> some View {
+    static func snackbar(
+        _ text: String,
+        detail: String? = nil,
+        variant: OpenCodeSnackbarVariant = .default,
+        action: String? = nil
+    ) -> some View {
         OpenCodeSnackbarHost(
-            message: OpenCodeSnackbarMessage(text: text, variant: variant, actionLabel: action),
+            message: OpenCodeSnackbarMessage(text: text, detail: detail, variant: variant, actionLabel: action),
             onDismissed: {}
         )
         .fixedSize(horizontal: false, vertical: true)
@@ -310,6 +336,13 @@ private extension ComponentCaptureRegistry {
                 snackbar("/btw failed: “What did we change so far?”", variant: .error, action: "Retry")
             },
             ComponentCaptureState("default-with-action") { snackbar("Session archived.", action: "Undo") },
+            ComponentCaptureState("detail-and-action") {
+                snackbar(
+                    "Recording deleted",
+                    detail: "Then open a pull request with the fix and a short summary.",
+                    action: "Undo"
+                )
+            },
             ComponentCaptureState("long-message") {
                 snackbar("The server closed the connection while this session was still syncing its latest messages.")
             },
@@ -336,28 +369,50 @@ private extension ComponentCaptureRegistry {
         let entries = OverflowMenuGalleryView.entries
         let note = "The menu is the real window overlay, anchored inside the tile"
         return ComponentCaptureEntry(componentID: "overflow-menu", states: [
-            ComponentCaptureState("default", height: 420, note: note) { topBarMenu(entries(true, false, true, false, 4, false, false)) },
+            ComponentCaptureState("default", height: 420, note: note) { topBarMenu(entries(true, false, true, false, 4, false, false, false)) },
             ComponentCaptureState("disabled-entries", height: 420, note: note) {
-                topBarMenu(entries(false, false, true, false, 4, false, false))
+                topBarMenu(entries(false, false, true, false, 4, false, false, false))
             },
             ComponentCaptureState("selection-rows", height: 420, note: note) {
-                topBarMenu(entries(true, true, false, false, 4, false, false))
+                topBarMenu(entries(true, true, false, false, 4, false, false, false))
             },
             ComponentCaptureState("subtitle-and-divider", height: 420, note: note) {
-                topBarMenu(entries(true, false, true, true, 3, true, false))
+                topBarMenu(entries(true, false, true, true, 3, true, false, false))
             },
             ComponentCaptureState("text-only", height: 420, note: note) {
-                topBarMenu(entries(true, false, false, false, 3, false, true))
+                topBarMenu(entries(true, false, false, false, 3, false, true, false))
             },
             ComponentCaptureState("anchored-to-a-control", height: 420, note: note) {
-                OpenCodeAnchoredOverflowHost(isPresented: .constant(true), entries: entries(true, false, false, false, 3, false, false)) {
+                OpenCodeAnchoredOverflowHost(isPresented: .constant(true), entries: entries(true, false, false, false, 3, false, false, false)) {
                     OpenCodeButton(
                         variant: .iconCircle(.add, accessibilityLabel: "Add attachment"), contrast: .low, action: {}
                     )
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             },
-            ComponentCaptureState("closed", height: 420) { topBarMenu(entries(true, false, true, false, 4, false, false), open: false) },
+            ComponentCaptureState("headings-and-trailing", height: 420, note: note) {
+                topBarMenu(entries(true, false, true, true, 3, false, false, true))
+            },
+            ComponentCaptureState("end-aligned", height: 420, note: note) {
+                OpenCodeAnchoredOverflowHost(
+                    isPresented: .constant(true),
+                    entries: entries(true, false, false, false, 2, false, false, true),
+                    placement: .belowTrailing
+                ) {
+                    OpenCodeButton(
+                        variant: .iconCircle(.moreVert, accessibilityLabel: "More options"), contrast: .text, action: {}
+                    )
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            },
+            ComponentCaptureState("closed", height: 420) {
+                topBarMenu(entries(true, false, true, false, 4, false, false, false), open: false)
+            },
+        ], skipped: [
+            ComponentCaptureSkip(
+                id: "end-aligned-near-the-bottom",
+                reason: "The menu flips against the window's bottom edge, and capture tiles sit at the top of the window"
+            ),
         ])
     }
 
@@ -404,6 +459,21 @@ private extension ComponentCaptureRegistry {
                     actions: topBarSearchActions(),
                     onTitleClick: {}
                 )
+            },
+            ComponentCaptureState(
+                "paste-action",
+                note: "The system paste control, which disables itself while the clipboard holds no text",
+                delay: .milliseconds(300)
+            ) {
+                OpenCodeTopBar(
+                    title: "Terminal",
+                    leading: .back(action: {}),
+                    actions: [
+                        .paste(accessibilityLabel: "Paste", onPaste: { _ in }),
+                        .icon(.textSelect, accessibilityLabel: "Select text", action: {}),
+                    ]
+                )
+                .onAppear { UIPasteboard.general.string = "npm test" }
             },
         ])
     }

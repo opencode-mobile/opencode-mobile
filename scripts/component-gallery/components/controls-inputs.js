@@ -1,6 +1,6 @@
 // Component group: controls-inputs. Compose other groups with Kit.use(id, props).
 (() => {
-  const { esc, I, sel, text, bool } = Kit;
+  const { esc, I, sel, text, bool, ACCENTS } = Kit;
 
   /* Shared pieces */
   const spinner = (ctx, size, stroke = 2) => {
@@ -105,7 +105,7 @@
   const serverAddress = (p) => {
     const { scheme, host } = parseAddress(p.value);
     const cls = ["c-sa", p.focused && "focus", p.errorMessage && "err", p.disabled && "off"].filter(Boolean).join(" ");
-    return `<div class="${cls}"><div class="c-sa-box"><button class="c-sa-scheme press" type="button" aria-label="Scheme ${scheme}" aria-haspopup="dialog"${p.disabled ? " disabled" : ""}><b>${scheme}</b>${I("chevron_right", 16)}</button><input class="c-sa-host" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(p.hint)}" aria-label="${esc(p.hint)}" value="${esc(host)}"${p.disabled ? " disabled" : ""}></div>${p.errorMessage ? `<div class="c-sa-msg">${esc(p.errorMessage)}</div>` : ""}</div>`;
+    return `<div class="${cls}"><div class="c-sa-box"><button class="c-sa-scheme press" type="button" aria-label="Scheme ${scheme}" aria-haspopup="dialog"${p.disabled ? " disabled" : ""}><b>${scheme}</b>${I("keyboard_arrow_down", 16)}</button><input class="c-sa-host" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(p.hint)}" aria-label="${esc(p.hint)}" value="${esc(host)}"${p.disabled ? " disabled" : ""}></div>${p.errorMessage ? `<div class="c-sa-msg">${esc(p.errorMessage)}</div>` : ""}</div>`;
   };
   const mountServerAddress = (stage) => {
     stage.querySelectorAll(".c-sa").forEach((root) => {
@@ -245,6 +245,45 @@
   const inlineNotice = (p) => `<div class="c-note ${p.variant} ${p.tone}"><div class="c-note-msg">${esc(p.message)}</div>${p.action ? Kit.use("button", { variant: "compactText", contrast: "low", title: p.actionTitle }) : ""}</div>`;
   const keyboardHint = (p, ctx) => `<div class="c-kbd ${p.tone}"${p.tone === "warning" && ctx.platform === "android" ? ' aria-live="polite"' : ""}>${esc(p.text)}</div>`;
 
+  /* Progress bar and ring, iOS */
+  const naIos = () => `<span class="c-na">iOS only</span>`;
+  const progress = (p, ctx) => {
+    const open = p.percent === "", share = Math.min(100, Math.max(0, +p.percent || 0));
+    if (p.kind === "ring") {
+      const size = +p.ringSize, c = size / 2, r = (size - 4) / 2, length = 2 * Math.PI * r, arc = open ? 0.28 : share / 100;
+      return `<svg class="c-ring${open ? " open" : ""}${p.inherit ? " inherit" : ""}" viewBox="0 0 ${size} ${size}" style="width:${size}px;height:${size}px" aria-hidden="true"><circle class="track" cx="${c}" cy="${c}" r="${r}"/>${arc ? `<circle class="arc" cx="${c}" cy="${c}" r="${r}" stroke-dasharray="${(length * arc).toFixed(2)} ${(length + 1).toFixed(2)}"/>` : ""}</svg>`;
+    }
+    if (ctx.platform === "android") return naIos();
+    return `<div class="c-pb" role="progressbar"><span class="c-pb-track${open ? " open" : ""}"><span class="c-pb-fill"${open ? "" : ` style="width:${share}%"`}></span></span><span class="c-pb-cap">${open ? esc(p.caption) : `${share}%`}</span></div>`;
+  };
+
+  /* Icon editor */
+  const EMOJI = [
+    ["Places & machines", "💻 🖥️ 🏠 🏢 ☁️ 🧪 🛠️ 📱 🍎 🐧 🤖 ⚙️ 🗄️ 🌐 🔒 🛰️"],
+    ["Things", "🚀 🔥 ⚡️ 🎯 📦 🧠 🎨 📚 ✏️ 🧩 🔭 🎮 🎧 📈 🧾 💡"],
+    ["Nature", "🌙 ☀️ 🌲 🌊 🍀 🌵 🍄 🌸 🐙 🦊 🐳 🐝 🦉 🐢 🦀 🐞"],
+  ];
+  const USED = { cyan: 1, blue: 2, violet: 1 };
+  const capital = (s) => s[0].toUpperCase() + s.slice(1);
+  const iconEditor = (p, ctx) => {
+    const accent = p.color === "auto" ? "rose" : p.color, header = (title, extra = {}) => Kit.use("section-header", { title, inset: "flush", ...extra }, ctx);
+    const swatch = (id) => {
+      const [fill, tint] = Kit.accent(id, ctx), selected = p.color === id;
+      const inner = id === "auto" ? `<span class="c-ie-fill auto">Auto</span>` : `<span class="c-ie-fill" style="background:${fill}"><i style="background:${tint}"></i></span>`;
+      return `<span><button class="c-ie-sw${selected ? " sel" : ""}" data-color="${id}" aria-label="${capital(id)}">${inner}${USED[id] ? `<b class="c-ie-count">${USED[id]}</b>` : ""}</button></span>`;
+    };
+    const picker = p.emoji ? `<div class="c-ie-pick">${EMOJI.map(([title, list]) => `${header(title)}<div class="c-ie-grid">${list.split(" ").map((e) => `<button class="c-ie-em${e === p.emoji ? " sel" : ""}" data-emoji="${e}">${e}</button>`).join("")}</div>`).join("")}${Kit.use("text-input", { kind: "text", hint: "Or type any emoji" }, ctx)}</div>` : "";
+    return `<div class="c-ie" data-ie data-color="${p.color}" data-emoji="${p.emoji}">
+      ${Kit.use("list-item", { title: "web-app", subtitle: "~/Projects/web-app", caption: "", status: "none", style: "card", decorator: "letter", accent, letter: p.emoji || "W" }, ctx)}
+      ${Kit.use("segmented-control", { options: [["letter", "Letter"], ["emoji", "Emoji"]], selection: p.emoji ? "emoji" : "letter", note: false }, ctx)}
+      <div class="c-ie-sec">${header("Color", { trailing: "detail", detail: p.color === "auto" ? "Auto · Rose" : capital(p.color) })}<div class="c-ie-swatches">${["auto", ...Object.keys(ACCENTS)].map(swatch).join("")}</div><div class="c-ie-note">Auto picks the color fewest other projects on Studio use. A number shows how many already use a color.</div></div>
+      ${picker}${p.emoji || p.color !== "auto" ? Kit.use("button", { variant: "fullWidthText", contrast: "low", title: "Reset to automatic" }, ctx) : ""}
+      <div class="c-ie-note">Saved on this device for Studio. Not sent to the opencode server.</div>
+    </div>`;
+  };
+  const GLYPHS = [["W", "red"], ["🚀", "amber"], ["👩🏽‍💻", "lime"], ["🏳️‍🌈", "green"], ["🇺🇦", "cyan"], ["1️⃣", "blue"], ["П", "violet"], ["?", "rose"]];
+  const badgeSizes = (size, ctx) => `<div class="c-ie-sizes ${size === "tile" ? "square" : size === "topbar" ? "tiny" : ""}">${GLYPHS.map(([glyph, accent]) => Kit.badge({ glyph, accent, size }, ctx)).join("")}</div>`;
+
   const inputParams = [sel("kind", ["text", "url", "username", "password", "filter", "search"], "url"), text("hint", ""), text("value", ""), text("errorMessage", ""), bool("focused"), bool("disabled"), bool("busy"), bool("multiline"), sel("maxLength", ["none", "40"], "none")];
   const kinds = ["text", "url", "username", "password", "filter", "search"];
   const LONG = "Summarize the release notes for this week";
@@ -344,9 +383,42 @@
     { id: "keyboard-hint", align: "stretch", pad: true,
       params: [text("text", "Press Tab to answer with the keyboard"), sel("tone", ["neutral", "warning"])],
       states: [["Neutral", {}], ["Warning", { text: "Esc again to interrupt", tone: "warning" }], ["Long text", { text: "Press Tab to answer with the keyboard, or Esc to leave this question open" }]],
-      tokens: [["paddingHorizontal", 4], ["neutral", "text-weak"], ["warning", "warning"], ["type", "type.caption"], ["lines (iOS)", 1], ["lines (Android)", "unlimited"]],
-      spec: "## Intent\nOne line of caption text about a hardware-keyboard key, shown only while it applies.\n\n## Public API\n- `text` (required)\n- `tone`: `neutral` for guidance, `warning` for a pending key action\n\n## Behavior\n- A 4pt inset aligns it with prompt and composer content.\n- iOS truncates to one line; Android wraps.\n- Android announces warning hints politely; iOS does not announce them.",
+      tokens: [["paddingHorizontal", 4], ["neutral", "text-weak"], ["warning", "warning"], ["type", "type.caption"], ["lines", "unlimited, wraps"]],
+      spec: "## Intent\nA short caption about a hardware-keyboard key, shown only while it applies.\n\n## Public API\n- `text` (required)\n- `tone`: `neutral` for guidance, `warning` for a pending key action\n\n## Behavior\n- A 4pt inset aligns it with prompt and composer content.\n- Long text wraps.\n- Android announces warning hints politely; iOS does not announce them.",
       source: { ios: "Components/Feedback/OpenCodeKeyboardHint.swift", android: "ui/components/feedback/OpenCodeKeyboardHint.kt" },
       render: keyboardHint },
+
+    { id: "progress-bar", align: "stretch", pad: true,
+      params: [sel("kind", ["bar", "ring"]), text("percent", "26", "percent (empty: no known end)"), text("caption", "Setting up…"), sel("ringSize", ["20", "40"], "20", "ring size")],
+      states: [["Percent", {}], ["Empty", { percent: "0" }], ["Full", { percent: "100" }], ["No known end", { percent: "" }], ["Ring", { kind: "ring" }], ["Ring, no known end", { kind: "ring", percent: "" }], ["Large ring", { kind: "ring", ringSize: "40" }]],
+      sheet: [
+        { title: "Bar", kind: "stack", inset: true, items: [["26%", {}], ["Empty", { percent: "0" }], ["Full", { percent: "100" }], ["No known end: a segment sweeps every 1.4 s", { percent: "" }]] },
+        { title: "Ring", kind: "rows", base: { kind: "ring" }, items: [["20", {}], ["No known end", { percent: "" }], ["40", { ringSize: "40" }]] },
+      ],
+      tokens: [["progressBar.height", 4], ["progressBar.track", "border-weak-base"], ["progressBar.fill", "text-strong"], ["progressBar.gap", 12], ["progressBar.caption", "type.caption, text-weak"], ["progressBar.segment", "30% of the width, min 24"], ["progressBar.sweep", "1.4 s"], ["progressRing.lineWidth", 2], ["progressRing.track", "ring color at 0.25"], ["progressRing.openArc", "28%, 1.1 s a turn"]],
+      spec: "## Intent\niOS only. A thin monochrome bar for a download or setup with its amount beside it, and a small ring for tight places such as a Floating Pill.\n\n## Public API\n- Bar: `value` is a percent, or indeterminate with a caption; `accessibilityLabel`.\n- Ring: `fraction` (none when the end is unknown), `color`, `lineWidth`.\n\n## Behavior\n- The bar reads as one progress element, named by its label, with the caption as its value.\n- Changes ease over 250 ms.\n- Reduce Motion stills the sweep and the ring.",
+      source: { ios: "Components/Feedback/OpenCodeProgressBar.swift" }, render: (p, ctx) => (ctx.platform === "android" && !p.inherit ? naIos() : progress(p, ctx)) },
+
+    { id: "icon-editor", align: "stretch", pad: true,
+      params: [sel("color", ["auto", ...Object.keys(ACCENTS)]), sel("emoji", ["", ...EMOJI.flatMap(([, list]) => list.split(" "))], "")],
+      states: [["Automatic", {}], ["Picked color", { color: "green" }], ["Emoji", { emoji: "🚀" }]],
+      sheet: [
+        { title: "Badge sizes", kind: "stack", inset: true, items: [["Tile, 40", { size: "tile" }], ["Row, 32", { size: "row" }], ["Chip, 18", { size: "chip" }], ["Top bar, 16", { size: "topbar" }]] },
+        { title: "Editor, tap to change", kind: "stack", inset: true, items: [["Automatic", {}], ["Emoji and a picked color", { emoji: "🚀", color: "blue" }]] },
+      ],
+      tokens: [["iconEditor.spacing", 16], ["iconEditor.swatch", "iOS 28 plus a 3 gap, Android 28 to 40"], ["iconEditor.swatchSpacing", "iOS 2, Android 6"], ["iconEditor.swatchDot", 8], ["iconEditor.countBadge", "iOS 15, Android 16; text-strong"], ["iconEditor.emoji", "22, 8 columns, gap 4"], ["iconEditor.emojiCell", "iOS 36, radius 8; Android 1/8 of the width, radius 10"], ["iconEditor.selected", "2 interactive"], ["iconEditor.notes", "type.caption, text-weak"]],
+      spec: "## Intent\nEdits the icon of a server or project: a letter or one emoji, on one of eight colors.\n\n## Public API\n- A state with the name, subtitle, emoji, picked and resolved color, and how many others use each color; actions report every change.\n\n## Behavior\n- The example row shows the draft as it changes. A sheet pins it with the switch and scrolls the rest.\n- Emoji starts at a rocket and shows the grid and a field; typing replaces the emoji with the last one typed.\n- Auto takes the color fewest others use. Numbers show how many others already use a color.\n- Reset to automatic shows only when something is customized.",
+      source: { ios: "Components/Input/OpenCodeIconEditor.swift", android: "ui/components/input/OpenCodeIconEditor.kt" }, render: (p, ctx) => (p.size ? badgeSizes(p.size, ctx) : iconEditor(p, ctx)),
+      mount: (stage) => { if (stage.dataset.caIe) return; stage.dataset.caIe = "1"; stage.addEventListener("click", (e) => {
+        const el = e.target.closest("[data-ie]"), hit = e.target.closest(".c-ie button");
+        if (!el || !hit) return;
+        const p = { color: el.dataset.color, emoji: el.dataset.emoji };
+        if (hit.matches(".c-ie-sw")) p.color = hit.dataset.color;
+        else if (hit.matches(".c-ie-em")) p.emoji = hit.dataset.emoji;
+        else if (hit.matches("[data-mode]")) p.emoji = hit.dataset.mode === "emoji" ? p.emoji || "🚀" : "";
+        else if (hit.matches(".btn")) Object.assign(p, { color: "auto", emoji: "" });
+        else return;
+        el.outerHTML = iconEditor(p, Kit.ctx);
+      }); } },
   ]);
 })();

@@ -1,6 +1,5 @@
 /* Styles for component group: chat-tools. Every selector is prefixed .ct-. */
 @property --ct-c { syntax: "<percentage>"; inherits: true; initial-value: -30%; }
-@property --ct-r { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 .ct-btn { display: flex; width: 100%; text-align: left; color: inherit; }
 html[data-platform=ios] .ct-btn.press { transition: opacity .12s; }
@@ -43,39 +42,8 @@ html[data-platform=android] .ct-pulse { animation-timing-function: cubic-bezier(
 .ct-tc-diff { flex: none; white-space: nowrap; }
 .ct-tc-err { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; }
 
-/* Tool Chip */
-.ct-chip { position: relative; display: inline-flex; width: auto; max-width: 100%; min-width: 0; min-height: 36px; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ct-bd); text-align: left; --ct-r: 0; }
-html[data-platform=android] .ct-btn.ct-chip.press { overflow: hidden; }
-.ct-chip-noicon { padding-left: 10px; }
-.ct-chip-pending { box-shadow: none; }
-.ct-chip-dash { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 1; }
-.ct-chip-dash rect { width: calc(100% - 1px); height: calc(100% - 1px); }
-.ct-chip-ic, .ct-chip-g { display: inline-flex; flex: none; }
-.ct-chip-tile { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; background: color-mix(in srgb, var(--info) 14%, transparent); }
-.ct-chip-lb { flex: 0 1 auto; min-width: 0; font-size: calc(13px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); white-space: nowrap; }
-.ct-chip-file .ct-chip-lb, .ct-chip-command .ct-chip-lb, .ct-chip-skill .ct-chip-lb { font-family: var(--mono); }
-.ct-chip-agent .ct-chip-lb { flex-shrink: 0; font-weight: 600; }
-.ct-chip-text { display: block; overflow: hidden; text-overflow: ellipsis; }
-.ct-mid { display: flex; min-width: 0; }
-.ct-mid .h { flex: 0 1 auto; min-width: 1ch; overflow: hidden; text-overflow: ellipsis; }
-.ct-mid .t { flex: none; }
-.ct-chip-brief { flex: 0 1000 auto; min-width: 0; color: var(--text-base); font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-platform=android] .ct-chip-brief { max-width: 160px; }
-.ct-chip-diff { flex: none; font-size: calc(12px * var(--ts, 1)); font-weight: 600; line-height: calc(16px * var(--ts, 1)); white-space: nowrap; }
-.ct-chip-trail { flex: none; font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); white-space: nowrap; font-variant-numeric: tabular-nums; }
-html[data-platform=ios] .ct-chip-trail { color: var(--text-weak); }
-html[data-platform=android] .ct-chip-trail { color: var(--text-base); font-variant-numeric: normal; }
-
-/* Running chip: a warning band two 0.3 label-widths wide sweeps every 1.3 s after a 250 ms reveal. */
+/* Activity Card. The Working band sweeps two 0.3 label-widths wide. */
 @keyframes ct-sweep { from { --ct-c: -30%; } to { --ct-c: 130%; } }
-@keyframes ct-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-.ct-chip-run { transition: --ct-r 0s; }
-html[data-platform=ios] .ct-chip-run { transition: --ct-r .25s ease-out; }
-.ct-chip-run.revealed { --ct-r: 1; }
-.ct-chip-run.revealed .ct-chip-ic { color: var(--warning) !important; animation: ct-breathe 1.3s cubic-bezier(.37, 0, .63, 1) infinite; }
-.ct-chip-run.revealed .ct-chip-lb { --ct-low: color-mix(in srgb, var(--text-base) calc(var(--ct-r) * 100%), var(--ct-rest)); --ct-high: color-mix(in srgb, var(--warning) calc(var(--ct-r) * 100%), var(--ct-rest)); color: transparent; background: linear-gradient(90deg, var(--ct-low) calc(var(--ct-c) - 30%), var(--ct-high) var(--ct-c), var(--ct-low) calc(var(--ct-c) + 30%)); -webkit-background-clip: text; background-clip: text; animation: ct-sweep 1.3s linear infinite; }
-
-/* Activity Card */
 .ct-ac { width: 100%; overflow: hidden; border-radius: 8px; background: var(--surface-raised-base); box-shadow: inset 0 0 0 1px var(--icon-weak-base); text-align: left; }
 .ct-ac-head { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px 8px; }
 html[data-platform=android] .ct-ac-head { gap: 0; padding-bottom: 8px; }
@@ -149,8 +117,8 @@ html[data-platform=android] .ct-rail { padding-inline: 4px; }
 .ct-rail-line { position: absolute; left: 3.25px; top: 0; bottom: 0; width: 1.5px; background: var(--border-weak-base); }
 .ct-rail-row.first > .ct-rail-line { top: 50%; }
 .ct-rail-row.last > .ct-rail-line { bottom: 50%; }
-.ct-rail-row.first.last > .ct-rail-line { display: none; }
-.ct-rail-conn { position: absolute; left: 4px; top: calc(50% - .75px); width: 14px; height: 1.5px; background: var(--border-weak-base); }
+.ct-rail-conn { position: absolute; left: 4px; top: calc(50% - .75px); width: 0; height: 1.5px; background: var(--border-weak-base); }
+.ct-rail-row.branch > .ct-rail-conn { width: 14px; }
 .ct-rail-dot, .ct-rail-pend { position: absolute; left: 0; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; }
 .ct-rail-row.branch > .ct-rail-dot, .ct-rail-row.branch > .ct-rail-pend { left: 14px; }
 html[data-platform=android] .ct-rail-row.branch > .ct-rail-dot, html[data-platform=android] .ct-rail-row.branch > .ct-rail-pend { left: 18px; }
@@ -160,9 +128,15 @@ html[data-platform=android] .ct-rail-pend { fill: none; }
 .ct-rail-tap > .ct-rail-c::before { content: ""; position: absolute; z-index: -1; inset: -4px -8px; border-radius: 8px; background: color-mix(in srgb, var(--surface-raised-base) 92%, transparent); opacity: 0; transition: opacity .15s ease-out; }
 .ct-rail-tap:active > .ct-rail-c::before { opacity: 1; transition: none; }
 html[data-platform=android] .ct-rail-tap:active > .ct-rail-c::before { background: color-mix(in srgb, var(--text-strong) 10%, transparent); }
-@keyframes ct-enter { from { opacity: 0; } to { opacity: 1; } }
-html[data-platform=ios] .ct-rail-enter { animation: ct-enter .2s ease-in-out; }
-html[data-platform=android] .ct-rail-enter > .ct-rail-c, html[data-platform=android] .ct-rail-enter > .ct-rail-dot { animation: ct-enter .2s cubic-bezier(.4, 0, .2, 1); }
+/* Live turn: rows keep their place while lines, dots and the branch connector move over 260 ms. */
+.ct-rail-turn { --ct-ease: .26s ease-in-out; }
+html[data-platform=android] .ct-rail-turn { --ct-ease: .26s cubic-bezier(.4, 0, .2, 1); }
+.ct-rail-turn .ct-rail-row { flex: none; transition: padding-left var(--ct-ease); }
+.ct-rail-turn .ct-rail-line { transition: top var(--ct-ease), bottom var(--ct-ease); }
+.ct-rail-turn .ct-rail-conn { transition: width var(--ct-ease); }
+.ct-rail-turn .ct-rail-dot { transition: left var(--ct-ease), background-color var(--ct-ease); }
+.ct-rail-out { pointer-events: none; }
+.ct-rail-n { display: inline-block; }
 .ct-rail-stack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ct-rail-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ct-rail-lead { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
@@ -210,8 +184,12 @@ html[data-platform=android] .ct-rail-chead { gap: 8px; }
 .ct-tp-l { position: relative; display: inline-block; white-space: nowrap; }
 .ct-tp-l.rolling { transition: width .42s cubic-bezier(.3, 1.18, .5, 1); }
 .ct-tp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
-.ct-arc { width: 16px; height: 16px; overflow: visible; }
-.ct-arc path { fill: none; stroke: var(--text-base); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.ct-bin { width: 16px; height: 16px; overflow: visible; }
+.ct-bin g, .ct-bin polyline { transition: opacity .38s cubic-bezier(.333, 0, .667, 1); }
+.ct-bin g { fill: var(--text-base); }
+.ct-bin polyline { opacity: 0; fill: none; stroke: var(--text-strong); stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+.ct-bin.is-done g { opacity: 0; }
+.ct-bin.is-done polyline { opacity: 1; }
 .ct-tp-live { display: inline-flex; transition: opacity .24s ease-in-out, transform .24s ease-in-out; }
 .ct-roll { position: absolute; left: 0; top: 0; }
 .ct-roll.out { color: var(--text-base); }
@@ -221,15 +199,14 @@ html[data-platform=android] .ct-rail-chead { gap: 8px; }
 .ct-tp-l:has(.ct-roll) { min-height: calc(20px * var(--ts, 1)); }
 
 /* Reduced motion. iOS honors it everywhere these components animate. Android honors it for the
-   rail, activity card and turn pill, but not for the chip, task row or working dot. */
+   rail, activity card and turn pill, but not for the task row or working dot. */
 @media (prefers-reduced-motion: reduce) {
-  html[data-platform=ios] .ct-chip-run.revealed .ct-chip-ic { animation: none; }
-  html[data-platform=ios] .ct-chip-run.revealed .ct-chip-lb { animation: none; color: var(--ct-rest); background: none; }
   .ct-ac-work { animation: none; background: none; }
   html[data-platform=ios] .ct-ac-work { color: var(--text-strong); }
   html[data-platform=android] .ct-ac-work { color: var(--text-base); }
   .ct-rail-dot.ct-pulse, .ct-tp-dot.ct-pulse, html[data-platform=ios] .ct-task-dot.ct-pulse { animation: none; }
-  .ct-rail-enter, .ct-rail-enter > * { animation: none !important; }
+  .ct-rail-turn .ct-rail-row, .ct-rail-turn .ct-rail-row > * { transition: none; }
+  .ct-bin g, .ct-bin polyline { transition-duration: .16s; }
   .ct-ac-fbody, .ct-tp-live { transition: none; }
   html[data-platform=ios] .ct-spin-ios { animation: none; }
 }

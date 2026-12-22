@@ -20,8 +20,7 @@ html[data-platform=android] { --cm-cap: calc(12px * var(--ts, 1)); --cm-cap-lh: 
 .cm-out-col > * { max-width: 100%; }
 .cm-out-col > .msg-out { align-self: flex-end; position: relative; }
 .cm-out-col.is-fill > .cm-g, .cm-out-col.is-fill > .cm-att-host { width: 100%; }
-html[data-platform=ios] .cm-out .msg-out { text-align: right; }
-html[data-platform=ios] .cm-out .msg-out .md, html[data-platform=ios] .cm-out .msg-out .c-trunc { text-align: left; }
+.cm-out-col.is-fill > .msg-out.has-links { width: 100%; }
 .cm-out .msg-out.is-tappable { cursor: pointer; }
 .cm-out .msg-out.is-pending { background: color-mix(in srgb, var(--surface-interactive-weak) 60%, transparent); color: color-mix(in srgb, var(--text-strong) 60%, transparent); }
 .cm-out .msg-out.is-pending::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(90deg, var(--text-weaker) 4px, transparent 0) top / 7px 1px repeat-x, linear-gradient(90deg, var(--text-weaker) 4px, transparent 0) bottom / 7px 1px repeat-x, linear-gradient(0deg, var(--text-weaker) 4px, transparent 0) left / 1px 7px repeat-y, linear-gradient(0deg, var(--text-weaker) 4px, transparent 0) right / 1px 7px repeat-y; }
@@ -31,7 +30,7 @@ html[data-platform=ios] .cm-out .msg-out .md, html[data-platform=ios] .cm-out .m
 html[data-platform=ios] .cm-out-head { font-weight: 600; }
 html[data-platform=ios] .cm-out-head .i { --s: 12px; } html[data-platform=android] .cm-out-head .i { --s: 14px; }
 .cm-token { color: var(--syntax-type); }
-.cm-limited { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; width: fit-content; max-width: 100%; }
+.cm-limited { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: fit-content; max-width: 100%; }
 .cm-limited > .c-trunc { width: 100%; }
 .cm-time { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; opacity: 0; pointer-events: none; white-space: nowrap; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-base); font-variant-numeric: tabular-nums; }
 .cm-time small { font-size: inherit; color: var(--text-weak); }
@@ -69,21 +68,43 @@ html[data-platform=ios] .md-a { text-decoration-color: var(--markdown-link-under
 .md-img { color: var(--markdown-image); font-style: italic; }
 .md-hr { height: 1px; flex: none; background: var(--markdown-hr); }
 .md-code, .md-diff { position: relative; width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--border-weaker-base); background: var(--syntax-background, var(--surface-raised-base)); color: var(--syntax-foreground, var(--text-strong)); font: calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--mono); }
-.md-code::-webkit-scrollbar, .md-diff::-webkit-scrollbar, .md-table::-webkit-scrollbar { display: none; }
+.md-code::-webkit-scrollbar, .md-diff::-webkit-scrollbar, .md-tscroll::-webkit-scrollbar { display: none; }
 .md-code pre { margin: 0; padding: 10px 12px; width: max-content; font: inherit; tab-size: 4; }
 .md-diff { padding: 8px 0; }
 .md-dl { display: block; width: max-content; min-width: 320px; padding: 1px 12px; white-space: pre; }
 .md-dl.add { color: var(--diff-add); background: color-mix(in srgb, var(--diff-add) 18%, transparent); }
 .md-dl.del { color: var(--diff-delete); background: color-mix(in srgb, var(--diff-delete) 16%, transparent); }
 .md-dl.hdr { color: var(--syntax-diff-unknown); background: color-mix(in srgb, var(--syntax-diff-unknown) 14%, transparent); }
-.md-table { width: 100%; overflow-x: auto; scrollbar-width: none; }
-.md-table table { min-width: 100%; border-spacing: 0; border: 1px solid var(--border-weaker-base); border-radius: 6px; font-size: calc(14px * var(--ts, 1)); line-height: calc(20px * var(--ts, 1)); }
-.md-table th, .md-table td { min-width: 112px; padding: 8px 10px; border: .5px solid var(--border-weaker-base); text-align: left; vertical-align: top; white-space: nowrap; color: var(--text-strong); }
-.md-table th { background: var(--surface-raised-base); font-weight: 500; }
-.md-table td { background: var(--surface-base); }
+md-table { position: relative; display: block; width: 100%; overflow: hidden; border-radius: 8px; font-size: calc(14px * var(--ts, 1)); line-height: calc(20px * var(--ts, 1)); overflow-wrap: break-word; }
+md-table::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--border-weak-base); pointer-events: none; }
+.md-tscroll { overflow-x: auto; scrollbar-width: none; }
+.md-tr { display: grid; grid-template-columns: var(--cols); width: max-content; min-width: 100%; }
+.md-tr + .md-tr { border-top: 1px solid var(--border-weaker-base); }
+.md-td { min-width: 0; padding: 10px 6px; color: var(--text-strong); }
+.md-tr:first-child > .md-td { color: var(--text-weak); font-weight: 500; }
+/* SF's own 17 line plus 3 between lines, split over the padding. */
+html[data-platform=ios] .md-td { padding-block: 8.5px; line-height: calc(17px * var(--ts, 1) + 3px); }
+.md-td:first-child { padding-left: 12px; } .md-td:last-child { padding-right: 12px; }
+md-table:is(.is-min, .is-max) .md-tr { display: block; }
+md-table:is(.is-min, .is-max) .md-td { padding-inline: 6px; }
+md-table.is-min .md-td { width: min-content; } md-table.is-max .md-td { width: max-content; }
 .md-card { padding: 8px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--border-weaker-base); }
 html[data-platform=ios] .md-card { background: var(--surface-base); }
 .r-keyword { color: var(--syntax-keyword); } .r-string { color: var(--syntax-string); } .r-number { color: var(--syntax-number); } .r-constant { color: var(--syntax-constant); } .r-comment { color: var(--syntax-comment); } .r-type { color: var(--syntax-type); } .r-function { color: var(--syntax-function); } .r-property { color: var(--syntax-property); } .r-attribute { color: var(--syntax-attribute); } .r-inserted { color: var(--diff-add); } .r-deleted { color: var(--diff-delete); } .r-warning { color: var(--syntax-diff-unknown); } .r-critical { color: var(--syntax-critical); }
+
+/* Link Cards */
+.cm-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; }
+.has-links > .cm-links { margin-top: 10px; }
+.cm-link { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--background-base); box-shadow: inset 0 0 0 1px var(--border-weak-base); text-align: left; cursor: pointer; }
+.cm-links:not(.is-open) > .cm-link:nth-child(n+4), .cm-links.is-open > .cm-links-more { display: none; }
+.cm-link-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-raised-base); color: var(--icon-base); }
+.cm-link-lab { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cm-link-lab > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cm-link-lab b { color: var(--text-strong); font-size: calc(14px * var(--ts, 1)); font-weight: 600; line-height: calc(20px * var(--ts, 1)); }
+.cm-link-lab span { color: var(--text-weak); font-size: calc(13px * var(--ts, 1)); font-weight: 400; line-height: calc(18px * var(--ts, 1)); }
+html[data-platform=ios] .cm-link-lab > * { line-height: normal; }
+.cm-link-out { flex: none; display: inline-flex; color: var(--icon-weak-base); }
+.cm-links-more { padding: 4px 2px; color: var(--text-weak); font-size: var(--cm-cap); font-weight: var(--cm-cap-w); line-height: var(--cm-cap-lh); text-align: left; cursor: pointer; }
 
 /* Attachment */
 .cm-chip { position: relative; width: 100%; display: flex; align-items: center; overflow: hidden; border-radius: 8px; background: var(--surface-raised-base); box-shadow: inset 0 0 0 1px var(--border-weaker-base); }
@@ -112,6 +133,7 @@ html[data-platform=ios] .cm-sent .cm-prev.is-img { width: 52px; height: 52px; bo
 html[data-platform=android] .cm-sent .cm-prev { width: 40px; height: 40px; border-radius: 8px; --s: 24px; }
 .cm-inline-img { display: block; overflow: hidden; border-radius: 8px; max-width: 100%; }
 .cm-att-host { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+html[data-platform=ios] .cm-att-host { align-items: flex-end; gap: 4px; }
 
 /* Image Gallery */
 .cm-g { width: 100%; min-width: 0; }

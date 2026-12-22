@@ -91,6 +91,8 @@ struct SessionComposerGalleryFixture {
     var permissionNote: String?
     /// Prompt states show the dictation (mic) button.
     var showsDictationButton = false
+    /// Speech model download shown around the mic, 0 to 1.
+    var dictationProgress: Double?
 
     init() {}
 
@@ -306,6 +308,7 @@ struct SessionComposerGalleryFixture {
                 showStop: showStop,
                 stopEnabled: showStop,
                 showDictationButton: showsDictationButton,
+                dictationProgress: dictationProgress,
                 shellMode: shellMode,
                 sideQuestionMode: sideQuestionMode,
                 footnote: footnote

@@ -53,7 +53,7 @@ enum ComponentCaptureAlignment {
 }
 
 struct ComponentCaptureEntry {
-    /// The contract's component id, such as `filter-tabs`.
+    /// The contract's component id, such as `chip-rows`.
     let componentID: String
     var alignment: ComponentCaptureAlignment = .stretch
     var states: [ComponentCaptureState]

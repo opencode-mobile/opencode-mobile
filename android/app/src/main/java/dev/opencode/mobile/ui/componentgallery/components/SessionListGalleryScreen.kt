@@ -320,7 +320,7 @@ internal val sessionListGallerySamples: List<SessionListSession>
     }
 
 /** [session] as a quiet scope has it: idle and four days older, so nothing is recent. */
-private fun idleGallerySample(session: SessionListSession): SessionListSession =
+internal fun idleGallerySample(session: SessionListSession): SessionListSession =
     session.copy(
         status = SessionListStatus.Idle,
         isBusy = false,
@@ -329,7 +329,7 @@ private fun idleGallerySample(session: SessionListSession): SessionListSession =
         retryAttempt = null,
     )
 
-private fun quietGallerySample(session: SessionListSession): SessionListSession =
+internal fun quietGallerySample(session: SessionListSession): SessionListSession =
     session.copy(
         status = SessionListStatus.Idle,
         isBusy = false,

@@ -20,6 +20,7 @@ import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryForm
 import dev.opencode.mobile.ui.componentgallery.components.BottomSheetGalleryPinnedTop
 import dev.opencode.mobile.ui.componentgallery.components.KeyboardExpandBottomSheet
 import dev.opencode.mobile.ui.componentgallery.components.ModalGalleryContent
+import dev.opencode.mobile.ui.componentgallery.components.ModelSheetEntries
 import dev.opencode.mobile.ui.componentgallery.components.SplitPaneGalleryLeading
 import dev.opencode.mobile.ui.componentgallery.components.SplitPaneGalleryTrailing
 import dev.opencode.mobile.ui.componentgallery.components.dialogGalleryNotes
@@ -30,6 +31,7 @@ import dev.opencode.mobile.ui.components.OpenCodeActionBar
 import dev.opencode.mobile.ui.components.OpenCodeActionBarTarget
 import dev.opencode.mobile.ui.components.OpenCodeActivityWorkingLabel
 import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowHost
+import dev.opencode.mobile.ui.components.OpenCodeAnchoredOverflowPlacement
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderAction
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeaderTextAction
@@ -156,6 +158,7 @@ private fun bottomSheetCaptures(): ComponentCaptureComponent {
         illustration: Boolean = false,
         headerBack: Boolean = false,
         headerEdit: Boolean = false,
+        headerEditing: Boolean = false,
         running: Boolean = false,
         pinned: Boolean = false,
         note: String? = null,
@@ -166,7 +169,16 @@ private fun bottomSheetCaptures(): ComponentCaptureComponent {
             onDismissRequest = {},
             headerLeadingAction =
                 if (headerBack) OpenCodeBottomSheetHeaderAction(OpenCodeIcons.ArrowBack, "Back to providers", onClick = {}) else null,
-            headerTrailingAction = if (headerEdit) OpenCodeBottomSheetHeaderTextAction(title = "Edit", onClick = {}) else null,
+            headerTrailingAction =
+                if (headerEdit || headerEditing) {
+                    OpenCodeBottomSheetHeaderTextAction(
+                        title = if (headerEditing) "Done" else "Edit",
+                        active = headerEditing,
+                        onClick = {},
+                    )
+                } else {
+                    null
+                },
             height = height,
             keyboard = keyboard,
             pinnedTop = { if (pinned) BottomSheetGalleryPinnedTop() },
@@ -202,8 +214,25 @@ private fun bottomSheetCaptures(): ComponentCaptureComponent {
                     },
                 itemCount = items,
                 onDismiss = {},
-                subtitle = if (subtitle) "Opens the project the session runs in" else null,
+                subtitle = if (subtitle) "Tool cards and groups between the agent's messages" else null,
                 destructive = destructive,
+                modelRows = false,
+            )
+        }
+    }
+
+    fun modelRows(
+        id: String,
+        starred: Boolean = true,
+        revealed: Boolean = false,
+    ) = ComponentCaptureState(id) {
+        OpenCodeBottomSheet(visible = true, title = "Models", onDismissRequest = {}) {
+            ModelSheetEntries(
+                starred = starred,
+                onStarredChange = {},
+                revealed = revealed,
+                onRevealedChange = {},
+                onDismiss = {},
             )
         }
     }
@@ -221,6 +250,10 @@ private fun bottomSheetCaptures(): ComponentCaptureComponent {
                 state("disabled-entry", items = 2, enabled = false),
                 state("decorators-illustration", items = 2, subtitle = true, illustration = true),
                 state("header-back-edit", headerBack = true, headerEdit = true),
+                state("header-editing", headerEditing = true),
+                modelRows("model-rows"),
+                modelRows("model-rows-toggled", starred = false),
+                modelRows("swipe-to-reveal", revealed = true),
                 state("running-title", title = "Background work", items = 2, running = true),
                 state("pinned-top-and-bottom", items = 6, pinned = true),
                 state(
@@ -313,6 +346,7 @@ private fun snackbarCaptures(): ComponentCaptureComponent {
     return ComponentCaptureComponent(
         id = "snackbar",
         height = OverlayDefaultHeight,
+        skipped = listOf(ComponentCaptureSkip("detail-and-action", "iOS only: the Android snackbar has no detail line")),
         states =
             listOf(
                 state("default", "Session compacted."),
@@ -334,9 +368,12 @@ private fun overflowMenuCaptures(): ComponentCaptureComponent {
         divider: Boolean = false,
         reason: Boolean = false,
         textOnly: Boolean = false,
+        headings: Boolean = false,
         anchored: Boolean = false,
+        endAlignment: Alignment? = null,
         open: Boolean = true,
-    ) = ComponentCaptureState(id) {
+        overlay: CaptureOverlay? = null,
+    ) = ComponentCaptureState(id, overlay = overlay) {
         val entries =
             overflowMenuGalleryEntries(
                 enabled = enabled,
@@ -347,8 +384,25 @@ private fun overflowMenuCaptures(): ComponentCaptureComponent {
                 onClick = {},
                 reason = reason,
                 textOnly = textOnly,
+                headings = headings,
             )
-        if (anchored) {
+        if (endAlignment != null) {
+            // A More button at the end of a row; low on screen its menu opens above it.
+            Box(Modifier.fillMaxSize(), contentAlignment = endAlignment) {
+                OpenCodeAnchoredOverflowHost(
+                    expanded = open,
+                    onDismissRequest = {},
+                    entries = entries,
+                    placement = OpenCodeAnchoredOverflowPlacement.BelowEnd,
+                ) {
+                    OpenCodeButton(
+                        variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.MoreVert, "More options"),
+                        contrast = OpenCodeButtonContrast.Text,
+                        onClick = {},
+                    )
+                }
+            }
+        } else if (anchored) {
             OpenCodeAnchoredOverflowHost(expanded = open, onDismissRequest = {}, entries = entries) {
                 OpenCodeButton(
                     variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.Add, "Add attachment"),
@@ -379,6 +433,15 @@ private fun overflowMenuCaptures(): ComponentCaptureComponent {
                 state("subtitle-and-divider", 3, destructive = true, divider = true, reason = true),
                 state("text-only", 3, textOnly = true),
                 state("anchored-to-a-control", 3, anchored = true),
+                state("headings-and-trailing", 3, destructive = true, divider = true, headings = true),
+                state("end-aligned", 2, headings = true, endAlignment = Alignment.TopEnd),
+                state(
+                    "end-aligned-near-the-bottom",
+                    2,
+                    headings = true,
+                    endAlignment = Alignment.BottomEnd,
+                    overlay = CaptureOverlay.Bottom,
+                ),
                 state("closed", 4, destructive = true, open = false),
             ),
     )
@@ -396,6 +459,7 @@ private fun topBarCaptures(): ComponentCaptureComponent {
         actionsEnabled: Boolean = true,
         divider: Boolean = false,
         switcher: Boolean = false,
+        paste: Boolean = false,
         note: String? = null,
     ) = ComponentCaptureState(id, note = note) {
         OpenCodeTopBar(
@@ -405,7 +469,12 @@ private fun topBarCaptures(): ComponentCaptureComponent {
             subtitleAccessory = if (live) OpenCodeTopBarSubtitleAccessory.StatusDot(OpenCodeSessionConnectionStatus.Live) else null,
             leading = if (back) OpenCodeTopBarLeading.Back(onClick = {}) else OpenCodeTopBarLeading.None,
             actions =
-                if (actions) {
+                if (paste) {
+                    listOf(
+                        OpenCodeTopBarAction.Paste("Paste", enabled = actionsEnabled, onPaste = {}),
+                        OpenCodeTopBarAction.Icon(OpenCodeIcons.TextSelect, "Select text", enabled = actionsEnabled, onClick = {}),
+                    )
+                } else if (actions) {
                     listOf(
                         OpenCodeTopBarAction.Icon(OpenCodeIcons.Search, "Search", enabled = actionsEnabled, onClick = {}),
                         OpenCodeTopBarAction.Icon(OpenCodeIcons.MoreVert, "More actions", enabled = actionsEnabled, onClick = {}),
@@ -427,6 +496,7 @@ private fun topBarCaptures(): ComponentCaptureComponent {
                 state("project-status", "Wire session project chrome", "opencode-mobile", letter = true, live = true, divider = true),
                 state("disabled-actions", "Session", actionsEnabled = false),
                 state("title-switcher", "My workstation", live = true, back = false, switcher = true),
+                state("paste-action", "Terminal", paste = true),
             ),
     )
 }

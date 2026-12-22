@@ -2,9 +2,14 @@ package dev.opencode.mobile.ui.componentgallery.capture
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,15 +21,21 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.R
+import dev.opencode.mobile.domain.preferences.AppearanceMode
 import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.ThemeManager
+import dev.opencode.mobile.theme.openCodeColor
+import dev.opencode.mobile.ui.componentgallery.components.chipRowsGalleryProjects
 import dev.opencode.mobile.ui.componentgallery.components.composerSuggestionGalleryCommands
 import dev.opencode.mobile.ui.componentgallery.components.composerSuggestionGalleryMentions
 import dev.opencode.mobile.ui.componentgallery.components.fieldHint
 import dev.opencode.mobile.ui.componentgallery.components.floatingPillGalleryLayouts
 import dev.opencode.mobile.ui.componentgallery.components.sampleValue
+import dev.opencode.mobile.ui.components.BadgeGlyph
 import dev.opencode.mobile.ui.components.CodeColors
 import dev.opencode.mobile.ui.components.OpenCodeActionPill
 import dev.opencode.mobile.ui.components.OpenCodeActionPillVariant
@@ -33,8 +44,12 @@ import dev.opencode.mobile.ui.components.OpenCodeActionTileBadge
 import dev.opencode.mobile.ui.components.OpenCodeActionTileBadgeTone
 import dev.opencode.mobile.ui.components.OpenCodeButton
 import dev.opencode.mobile.ui.components.OpenCodeButtonContrast
+import dev.opencode.mobile.ui.components.OpenCodeButtonGroup
+import dev.opencode.mobile.ui.components.OpenCodeButtonGroupItem
+import dev.opencode.mobile.ui.components.OpenCodeButtonGroupItemState
 import dev.opencode.mobile.ui.components.OpenCodeButtonSize
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
+import dev.opencode.mobile.ui.components.OpenCodeChipRows
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadgeVariant
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
@@ -42,12 +57,12 @@ import dev.opencode.mobile.ui.components.OpenCodeCodeSnippetSurface
 import dev.opencode.mobile.ui.components.OpenCodeComposerSuggestionOverlay
 import dev.opencode.mobile.ui.components.OpenCodeEmptyState
 import dev.opencode.mobile.ui.components.OpenCodeEmptyStateAction
-import dev.opencode.mobile.ui.components.OpenCodeFilterTab
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabs
-import dev.opencode.mobile.ui.components.OpenCodeFilterTabsStyle
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPill
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPillLayout
 import dev.opencode.mobile.ui.components.OpenCodeFloatingPillState
+import dev.opencode.mobile.ui.components.OpenCodeIconEditor
+import dev.opencode.mobile.ui.components.OpenCodeIconEditorKind
+import dev.opencode.mobile.ui.components.OpenCodeIconEditorState
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeAction
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
@@ -57,6 +72,8 @@ import dev.opencode.mobile.ui.components.OpenCodeKeyboardHintTone
 import dev.opencode.mobile.ui.components.OpenCodeMenuChip
 import dev.opencode.mobile.ui.components.OpenCodeMenuChipLeading
 import dev.opencode.mobile.ui.components.OpenCodeMenuChipVariant
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControl
+import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.components.OpenCodeServerAddressInput
 import dev.opencode.mobile.ui.components.OpenCodeSplitButton
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
@@ -70,6 +87,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.OpenCodeTextSizeSlider
 import dev.opencode.mobile.ui.components.OpenCodeTurnStatusPill
 import dev.opencode.mobile.ui.components.OpenCodeTurnStatusPillPhase
+import dev.opencode.mobile.ui.components.bleedHorizontally
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.settings.syntaxSnippet
 
@@ -84,7 +102,10 @@ internal fun controlsCaptures(): List<ComponentCaptureComponent> =
         buttonCaptures(),
         splitButtonCaptures(),
         choiceBadgeCaptures(),
-        filterTabsCaptures(),
+        buttonGroupCaptures(),
+        segmentedControlCaptures(),
+        chipRowsCaptures(),
+        iconEditorCaptures(),
         textSizeSliderCaptures(),
         textInputCaptures(),
         serverAddressInputCaptures(),
@@ -130,11 +151,19 @@ private fun menuChipCaptures(): ComponentCaptureComponent {
         states =
             listOf(
                 state("default", "All projects", widgets),
-                state("selected-choice", "acme-invoices", OpenCodeMenuChipLeading.Letter('A', LetterAccent.Teal), selected = true),
+                state("selected-choice", "acme-invoices", OpenCodeMenuChipLeading.Letter('A', LetterAccent.Cyan), selected = true),
+                state("emoji-badge", "acme-invoices", OpenCodeMenuChipLeading.Letter(BadgeGlyph.Emoji("🚀"), LetterAccent.Amber)),
                 state("no-leading", "No leading", null),
                 state("disabled", "Disabled", widgets, enabled = false),
                 state("toggle-off", "Include archived · 3", archive, variant = OpenCodeMenuChipVariant.Toggle),
                 state("toggle-on", "Include archived · 3", archive, selected = true, variant = OpenCodeMenuChipVariant.Toggle),
+                state(
+                    "choice",
+                    "acme-invoices",
+                    OpenCodeMenuChipLeading.Letter('A', LetterAccent.Cyan),
+                    variant = OpenCodeMenuChipVariant.Choice,
+                ),
+                state("choice-chosen", "All", widgets, selected = true, variant = OpenCodeMenuChipVariant.Choice),
             ),
     )
 }
@@ -197,6 +226,7 @@ private fun actionTileCaptures(): ComponentCaptureComponent {
 
 private fun floatingPillCaptures(): ComponentCaptureComponent {
     val iconLabel = floatingPillGalleryLayouts.first { it.second is OpenCodeFloatingPillLayout.IconLabel }.second
+    val progress = floatingPillGalleryLayouts.first { it.second is OpenCodeFloatingPillLayout.Progress }.second
     val closable = floatingPillGalleryLayouts.first { it.second is OpenCodeFloatingPillLayout.Closable }.second
 
     fun state(
@@ -225,10 +255,15 @@ private fun floatingPillCaptures(): ComponentCaptureComponent {
                 state("done", OpenCodeFloatingPillState.Done),
                 state("compact", OpenCodeFloatingPillState.Live, compact = true),
                 state("closable", OpenCodeFloatingPillState.Error, layout = closable),
+                state("progress", OpenCodeFloatingPillState.Live, layout = progress),
                 ComponentCaptureState("turn-working") { OpenCodeTurnStatusPill(phase = OpenCodeTurnStatusPillPhase.Working("Working")) },
                 ComponentCaptureState("turn-done") { OpenCodeTurnStatusPill(phase = OpenCodeTurnStatusPillPhase.Done) },
             ),
-        skipped = listOf(ComponentCaptureSkip("summary", "The summary layout exists only on iOS")),
+        skipped =
+            listOf(
+                ComponentCaptureSkip("summary", "The summary layout exists only on iOS"),
+                ComponentCaptureSkip("progress-no-known-end", "Android's progress ring always has a fraction"),
+            ),
     )
 }
 
@@ -261,6 +296,7 @@ private fun buttonCaptures(): ComponentCaptureComponent {
         enabled: Boolean = true,
         pressed: Boolean = false,
         focused: Boolean = false,
+        modifier: Modifier = Modifier,
     ) = ComponentCaptureState(id = id, press = if (pressed) CapturePress() else null) {
         OpenCodeButton(
             variant = variant,
@@ -268,7 +304,7 @@ private fun buttonCaptures(): ComponentCaptureComponent {
             enabled = enabled,
             contrast = contrast,
             size = size,
-            modifier = if (focused) rememberKeyboardFocus() else Modifier,
+            modifier = if (focused) rememberKeyboardFocus() else modifier,
         )
     }
     return ComponentCaptureComponent(
@@ -278,13 +314,26 @@ private fun buttonCaptures(): ComponentCaptureComponent {
             listOf(
                 state("high"),
                 state("low", contrast = OpenCodeButtonContrast.Low),
+                state("text", variant = OpenCodeButtonVariant.CompactText("Close"), contrast = OpenCodeButtonContrast.Text),
                 state("accent", contrast = OpenCodeButtonContrast.Accent),
                 state("destructive", variant = OpenCodeButtonVariant.CompactText("Delete"), contrast = OpenCodeButtonContrast.Destructive),
                 state("pressed", pressed = true),
                 state("focused", focused = true),
                 state("disabled", enabled = false),
                 state("accent-disabled", contrast = OpenCodeButtonContrast.Accent, enabled = false),
+                state(
+                    "text-disabled",
+                    variant = OpenCodeButtonVariant.CompactText("Close"),
+                    contrast = OpenCodeButtonContrast.Text,
+                    enabled = false,
+                ),
                 state("full-width", variant = OpenCodeButtonVariant.FullWidthText("Run")),
+                state("pill", variant = OpenCodeButtonVariant.PillText("Insert")),
+                state(
+                    "pill-long-label",
+                    variant = OpenCodeButtonVariant.PillText("Insert every recording into the message"),
+                    modifier = Modifier.width(200.dp),
+                ),
                 state("large", size = OpenCodeButtonSize.Large),
                 state("link", variant = OpenCodeButtonVariant.Link("Need the server first?")),
                 state(
@@ -369,55 +418,149 @@ private fun choiceBadgeCaptures(): ComponentCaptureComponent {
     )
 }
 
-private fun filterTabsCaptures(): ComponentCaptureComponent {
-    fun scrolling(
+private fun buttonGroupCaptures(): ComponentCaptureComponent {
+    fun state(
         id: String,
-        selected: String = "all",
-        counts: Boolean = true,
-        unseen: Boolean = true,
-    ) = ComponentCaptureState(id) {
-        OpenCodeFilterTabs(
-            tabs =
-                listOf(
-                    OpenCodeFilterTab(id = "all", title = "All", count = 5.takeIf { counts }),
-                    OpenCodeFilterTab(id = "friends", title = "Friends"),
-                    OpenCodeFilterTab(id = "unread", title = "Unread", count = 45.takeIf { counts }),
-                    OpenCodeFilterTab(id = "news", title = "News", count = 10.takeIf { counts }, unseen = unseen),
-                    OpenCodeFilterTab(id = "mobile", title = "opencode-mobile", count = 3.takeIf { counts }),
+        vararg items: OpenCodeButtonGroupItem,
+    ) = ComponentCaptureState(id) { OpenCodeButtonGroup(items = items.toList()) }
+    val close = OpenCodeButtonGroupItem.Icon(OpenCodeIcons.Close, "Close", onClick = {})
+    return ComponentCaptureComponent(
+        id = "button-group",
+        alignment = Alignment.Center,
+        states =
+            listOf(
+                state("normal", OpenCodeButtonGroupItem.Text("Edit", onClick = {}), close),
+                state("active", OpenCodeButtonGroupItem.Text("Done", onClick = {}, state = OpenCodeButtonGroupItemState.Active), close),
+                state("disabled", OpenCodeButtonGroupItem.Text("Edit", onClick = {}, state = OpenCodeButtonGroupItemState.Disabled), close),
+                state(
+                    "icons",
+                    OpenCodeButtonGroupItem.Icon(OpenCodeIcons.ChevronLeft, "Previous", onClick = {}),
+                    OpenCodeButtonGroupItem.Icon(OpenCodeIcons.ChevronRight, "Next", onClick = {}),
                 ),
-            selectedTabId = selected,
-            onTabSelected = {},
-        )
-    }
+            ),
+    )
+}
 
-    fun segmented(
-        id: String,
-        selected: String = "running",
-        counts: Boolean = true,
-        unseen: Boolean = true,
-    ) = ComponentCaptureState(id) {
-        OpenCodeFilterTabs(
-            tabs =
+/** The Appearance control; [note] adds the caption its settings card draws under it. */
+@Composable
+private fun AppearanceModeSample(
+    selected: AppearanceMode,
+    note: Int? = null,
+    enabled: Boolean = true,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OpenCodeSegmentedControl(
+            options =
                 listOf(
-                    OpenCodeFilterTab(id = "running", title = "Running", count = 2.takeIf { counts }),
-                    OpenCodeFilterTab(id = "done", title = "Done", count = 5.takeIf { counts }, unseen = unseen),
+                    OpenCodeSegmentedControlOption(AppearanceMode.System, stringResource(R.string.appearance_mode_system)),
+                    OpenCodeSegmentedControlOption(AppearanceMode.Light, stringResource(R.string.appearance_mode_light)),
+                    OpenCodeSegmentedControlOption(AppearanceMode.Dark, stringResource(R.string.appearance_mode_dark)),
                 ),
-            selectedTabId = selected,
-            onTabSelected = {},
-            style = OpenCodeFilterTabsStyle.Segmented,
+            selection = selected,
+            onSelect = {},
+            enabled = enabled,
+        )
+        if (note != null) {
+            Text(text = stringResource(note), style = MaterialTheme.typography.bodySmall, color = openCodeColor("text-weak"))
+        }
+    }
+}
+
+private fun segmentedControlCaptures(): ComponentCaptureComponent {
+    fun counted(
+        id: String,
+        done: Boolean,
+        unseen: Boolean,
+    ) = ComponentCaptureState(id) {
+        OpenCodeSegmentedControl(
+            options =
+                listOf(
+                    OpenCodeSegmentedControlOption(false, "Running", count = 2),
+                    OpenCodeSegmentedControlOption(true, "Done", count = 12, unseen = unseen),
+                ),
+            selection = done,
+            onSelect = {},
         )
     }
     return ComponentCaptureComponent(
-        id = "filter-tabs",
+        id = "segmented-control",
         states =
             listOf(
-                scrolling("scrolling"),
-                scrolling("other-tab-selected", selected = "unread"),
-                scrolling("no-counts", counts = false, unseen = false),
-                segmented("segmented"),
-                segmented("segmented-done", selected = "done"),
-                segmented("segmented-no-counts", counts = false, unseen = false),
+                ComponentCaptureState("system") { AppearanceModeSample(AppearanceMode.System, R.string.appearance_mode_note_system) },
+                ComponentCaptureState("light") { AppearanceModeSample(AppearanceMode.Light, R.string.appearance_mode_note_light) },
+                ComponentCaptureState("dark") { AppearanceModeSample(AppearanceMode.Dark, R.string.appearance_mode_note_dark) },
+                counted("with-counts", done = false, unseen = true),
+                counted("counts-second-selected", done = true, unseen = false),
+                ComponentCaptureState("disabled") { AppearanceModeSample(AppearanceMode.System, enabled = false) },
             ),
+    )
+}
+
+private fun chipRowsCaptures(): ComponentCaptureComponent {
+    fun state(
+        id: String,
+        projects: List<Pair<String, LetterAccent>>,
+        selected: Int = 0,
+    ) = ComponentCaptureState(id) {
+        // The rows bring their own 16 dp edge, so they reach the tile's edges.
+        OpenCodeChipRows(selectedIndex = selected, modifier = Modifier.fillMaxWidth().bleedHorizontally(16.dp)) {
+            OpenCodeMenuChip(
+                title = "All",
+                onClick = {},
+                leading = OpenCodeMenuChipLeading.Icon(OpenCodeIcons.Widgets),
+                selected = selected == 0,
+                variant = OpenCodeMenuChipVariant.Choice,
+            )
+            projects.forEachIndexed { index, (title, accent) ->
+                OpenCodeMenuChip(
+                    title = title,
+                    onClick = {},
+                    leading = OpenCodeMenuChipLeading.Letter(title.first(), accent),
+                    selected = selected == index + 1,
+                    variant = OpenCodeMenuChipVariant.Choice,
+                )
+            }
+        }
+    }
+    val projects = chipRowsGalleryProjects
+    return ComponentCaptureComponent(
+        id = "chip-rows",
+        states =
+            listOf(
+                state("two-rows", projects),
+                state("selected-chip-centered", projects, selected = 8),
+                state("four-chips", projects.take(3)),
+                state("one-row", projects.filter { it.first == "docs" || it.first == "infra" }),
+            ),
+    )
+}
+
+private fun iconEditorCaptures(): ComponentCaptureComponent {
+    fun state(
+        id: String,
+        emoji: String? = null,
+        color: LetterAccent? = null,
+    ) = ComponentCaptureState(id) {
+        OpenCodeIconEditor(
+            state =
+                OpenCodeIconEditorState(
+                    kind = OpenCodeIconEditorKind.Project,
+                    name = "web-app",
+                    subtitle = "~/Projects/web-app",
+                    emoji = emoji,
+                    pickedColor = color,
+                    resolvedColor = color ?: LetterAccent.Rose,
+                    othersUsing = mapOf(LetterAccent.Cyan to 1, LetterAccent.Blue to 2, LetterAccent.Violet to 1),
+                    serverName = "Studio",
+                ),
+            onEmojiChange = {},
+            onColorChange = {},
+            onReset = {},
+        )
+    }
+    return ComponentCaptureComponent(
+        id = "icon-editor",
+        states = listOf(state("automatic"), state("picked-color", color = LetterAccent.Green), state("emoji", emoji = "🚀")),
     )
 }
 

@@ -269,6 +269,7 @@ internal fun ActionSheetEntries(
     onDismiss: () -> Unit,
     subtitle: String? = null,
     destructive: Boolean = false,
+    modelRows: Boolean = true,
 ) {
     OpenCodeBottomSheetEntry(
         title = "Open current project",
@@ -286,46 +287,16 @@ internal fun ActionSheetEntries(
         isNew = isNew,
         onClick = onDismiss,
     )
-    // A model row: tags, a detail line, and a favorite star with its own tap (#1278).
-    var starred by remember { mutableStateOf(true) }
-    OpenCodeBottomSheetEntry(
-        title = "Claude Sonnet",
-        subtitle = "Anthropic · 200K context · $3 / $15 per 1M tokens",
-        tags = listOf("Latest"),
-        trailingAction =
-            OpenCodeBottomSheetEntryAction.Favorite(
-                starred = starred,
-                contentDescription = if (starred) "Remove Claude Sonnet from favorites" else "Add Claude Sonnet to favorites",
-                onClick = { starred = !starred },
-            ),
-        onClick = onDismiss,
-    )
-    // The current choice tinted rather than checked (#1278), with a Remove action in edit modes.
-    OpenCodeBottomSheetEntry(
-        title = "GPT-5.5",
-        subtitle = "OpenAI · 400K context",
-        selected = true,
-        selection = OpenCodeBottomSheetEntrySelection.Highlight,
-        trailingAction =
-            OpenCodeBottomSheetEntryAction.Text(
-                title = "Remove",
-                tone = OpenCodeBottomSheetEntryActionTone.Destructive,
-                contentDescription = "Remove GPT-5.5 from favorites",
-                onClick = {},
-            ),
-        onClick = onDismiss,
-    )
-    // Swipe toward the start reveals Remove; only a tap on it acts.
-    var revealed by remember { mutableStateOf(false) }
-    OpenCodeSwipeToReveal(
-        actionLabel = "Remove",
-        actionDescription = "Remove Big Pickle from favorites",
-        revealed = revealed,
-        onRevealedChange = { revealed = it },
-        onAction = {},
-        container = OpenCodeSwipeToRevealContainer.Sheet,
-    ) {
-        OpenCodeBottomSheetEntry(title = "Big Pickle", subtitle = "Swipe toward the start", onClick = onDismiss)
+    if (modelRows) {
+        var starred by remember { mutableStateOf(true) }
+        var revealed by remember { mutableStateOf(false) }
+        ModelSheetEntries(
+            starred = starred,
+            onStarredChange = { starred = it },
+            revealed = revealed,
+            onRevealedChange = { revealed = it },
+            onDismiss = onDismiss,
+        )
     }
     if (itemCount >= 4) {
         OpenCodeBottomSheetEntry(
@@ -357,6 +328,56 @@ internal fun ActionSheetEntries(
         repeat(6) { index ->
             OpenCodeBottomSheetEntry(title = "Extra action ${index + 1}", onClick = onDismiss)
         }
+    }
+}
+
+/** The model sheet's rows: tags with a star, the tinted current choice, and swipe to remove. */
+@Composable
+internal fun ModelSheetEntries(
+    starred: Boolean,
+    onStarredChange: (Boolean) -> Unit,
+    revealed: Boolean,
+    onRevealedChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // A model row: tags, a detail line, and a favorite star with its own tap (#1278).
+    OpenCodeBottomSheetEntry(
+        title = "Claude Sonnet",
+        subtitle = "Anthropic · 200K context · $3 / $15 per 1M tokens",
+        tags = listOf("Latest"),
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Favorite(
+                starred = starred,
+                contentDescription = if (starred) "Remove Claude Sonnet from favorites" else "Add Claude Sonnet to favorites",
+                onClick = { onStarredChange(!starred) },
+            ),
+        onClick = onDismiss,
+    )
+    // The current choice tinted rather than checked (#1278), with a Remove action in edit modes.
+    OpenCodeBottomSheetEntry(
+        title = "GPT-5.5",
+        subtitle = "OpenAI · 400K context",
+        selected = true,
+        selection = OpenCodeBottomSheetEntrySelection.Highlight,
+        trailingAction =
+            OpenCodeBottomSheetEntryAction.Text(
+                title = "Remove",
+                tone = OpenCodeBottomSheetEntryActionTone.Destructive,
+                contentDescription = "Remove GPT-5.5 from favorites",
+                onClick = {},
+            ),
+        onClick = onDismiss,
+    )
+    // Swipe toward the start reveals Remove; only a tap on it acts.
+    OpenCodeSwipeToReveal(
+        actionLabel = "Remove",
+        actionDescription = "Remove Big Pickle from favorites",
+        revealed = revealed,
+        onRevealedChange = onRevealedChange,
+        onAction = {},
+        container = OpenCodeSwipeToRevealContainer.Sheet,
+    ) {
+        OpenCodeBottomSheetEntry(title = "Big Pickle", subtitle = "Swipe toward the start", onClick = onDismiss)
     }
 }
 

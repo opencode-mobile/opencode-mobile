@@ -5,7 +5,7 @@ extension ComponentCaptureRegistry {
     static var chatEntries: [ComponentCaptureEntry] {
         [
             attachmentEntry, imageGalleryEntry, messageListEntry, outgoingMessageEntry, truncationRowEntry,
-            assistantMessageEntry, renderedMarkdownEntry, toolCallCardEntry, toolChipEntry, messageNoteEntry,
+            assistantMessageEntry, renderedMarkdownEntry, toolCallCardEntry, messageNoteEntry, linkCardsEntry,
             timelineNoticeEntry, childSessionRowEntry, taskRowEntry, shellRowEntry, stepRailEntry, activityCardEntry,
             workingIndicatorEntry, reasoningRowEntry, imageViewerEntry,
         ]
@@ -164,7 +164,7 @@ private struct CaptureMessageList: View {
 // MARK: - Messages
 
 private extension ComponentCaptureRegistry {
-    static let outgoingMetadata = "Build · DeepSeek V4 Flash · 9:05 PM"
+    static let outgoingMetadata = "Build · DeepSeek V4 Flash"
 
     static func outgoing(
         _ text: String,
@@ -375,38 +375,30 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
-    static func chip(
-        _ choice: ToolChipGalleryView.VariantChoice,
-        status: OpenCodeToolChipStatus = .completed,
-        trailing: String? = nil
-    ) -> some View {
-        OpenCodeToolChip(variant: choice.variant, status: status, trailingText: trailing, action: {})
-    }
-
-    static var toolChipEntry: ComponentCaptureEntry {
-        ComponentCaptureEntry(componentID: "tool-chip", alignment: .stretch, states: [
-            ComponentCaptureState("file") { chip(.file) },
-            ComponentCaptureState("edit") { chip(.edit) },
-            ComponentCaptureState("command") { chip(.command) },
-            ComponentCaptureState("agent") { chip(.agent) },
-            ComponentCaptureState("skill") { chip(.skill) },
-            ComponentCaptureState("explore") { chip(.explore) },
-            ComponentCaptureState("more") { chip(.more) },
-            ComponentCaptureState("running") { chip(.command, status: .running) },
-            ComponentCaptureState("pending") { chip(.command, status: .pending) },
-            ComponentCaptureState("error") { chip(.command, status: .error) },
-            ComponentCaptureState("interrupted") { chip(.command, status: .interrupted) },
-            ComponentCaptureState("trailing-text") { chip(.command, trailing: "1m 4s") },
-            ComponentCaptureState("with-tool-images", note: toolImagesNote) {
-                CaptureWithToolImages(count: 3) { chip(.command) }
-            },
-        ])
-    }
-
     static var messageNoteEntry: ComponentCaptureEntry {
         ComponentCaptureEntry(componentID: "message-note", states: [
             ComponentCaptureState("truncated") { OpenCodeMessageNote(variant: .truncated) },
             ComponentCaptureState("interrupted") { OpenCodeMessageNote(variant: .interrupted) },
+        ])
+    }
+
+    static var linkCardsEntry: ComponentCaptureEntry {
+        let reply = OpenCodeRenderedMarkdownParser.parse(LinkCardsGalleryView.reply, variant: .assistantMessage)
+        let prompt = OpenCodeRenderedMarkdownParser.parse(LinkCardsGalleryView.prompt, variant: .outgoingMessage)
+        let many = OpenCodeRenderedMarkdownParser.parse(LinkCardsGalleryView.many)
+        return ComponentCaptureEntry(componentID: "link-cards", states: [
+            ComponentCaptureState("in-an-assistant-message") {
+                OpenCodeAssistantMessage(text: LinkCardsGalleryView.reply, renderedMarkdown: reply, links: reply.links)
+            },
+            ComponentCaptureState("in-an-outgoing-message") {
+                OpenCodeOutgoingMessage(
+                    text: LinkCardsGalleryView.prompt,
+                    renderedMarkdown: prompt,
+                    metadataLabel: "",
+                    links: prompt.links
+                )
+            },
+            ComponentCaptureState("more-than-three-links") { OpenCodeLinkCards(links: many.links) },
         ])
     }
 
@@ -540,7 +532,12 @@ private extension ComponentCaptureRegistry {
     }
 
     static var stepRailEntry: ComponentCaptureEntry {
-        ComponentCaptureEntry(componentID: "step-rail", states: [
+        // The scripted turn seven ticks in: two steps run in parallel, the second on a branch.
+        let liveTick = 7
+        return ComponentCaptureEntry(componentID: "step-rail", states: [
+            ComponentCaptureState("live-turn", note: "Animated demo; captured at a fixed step") {
+                StepRailGalleryView.rail(for: .liveTurn, startMs: captureNowMs - Int64(liveTick) * 1_000, tick: liveTick)
+            },
             ComponentCaptureState("one-running") { rail(.oneRunning) },
             ComponentCaptureState("parallel-child") { rail(.parallel) },
             ComponentCaptureState("folded-failed") { rail(.folded) },

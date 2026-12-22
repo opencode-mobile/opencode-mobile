@@ -141,7 +141,7 @@
       const marker = r.kind === "addition" ? "+" : r.kind === "deletion" ? "−" : "";
       return `<div class="c-ud-row c-ud-${r.kind} ${r.id === selectedId ? "is-sel" : ""}" style="--c-ud-fg:${fg}" aria-label="${esc(label)}"><span class="c-ud-ln">${r.o ?? ""}</span><span class="c-ud-ln">${r.n ?? ""}</span><span class="c-ud-m">${marker}</span><span class="c-ud-tx">${esc(r.text)}</span></div>`;
     }).join("");
-    const summary = `${file.status} file ${file.path}, ${file.additions} additions, ${file.deletions} deletions`;
+    const summary = `${file.status} file ${file.path}, ${file.additions} ${file.additions === 1 ? "addition" : "additions"}, ${file.deletions} ${file.deletions === 1 ? "deletion" : "deletions"}`;
     return `<div class="c-ud" role="group" aria-label="${esc(summary)}" style="--c-ud-g:${gutter}"><div class="c-ud-scroll"><div class="c-ud-rows">${html}</div></div></div>`;
   };
 

@@ -11,34 +11,42 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ComposerShellCommand
 import dev.opencode.mobile.domain.featureflags.SessionComposerStyle
+import dev.opencode.mobile.domain.home.RecentWindow
 import dev.opencode.mobile.domain.preferences.HomeSessionRowStyle
 import dev.opencode.mobile.domain.shell.AgentShell
 import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.componentgallery.components.DictationCardGallerySample
-import dev.opencode.mobile.ui.componentgallery.components.DictationCardGalleryVariant
+import dev.opencode.mobile.ui.componentgallery.components.DictationGalleryChrome
 import dev.opencode.mobile.ui.componentgallery.components.DropOverlayGalleryImages
 import dev.opencode.mobile.ui.componentgallery.components.DropOverlayGalleryMixed
 import dev.opencode.mobile.ui.componentgallery.components.DropOverlayGalleryReject
-import dev.opencode.mobile.ui.componentgallery.components.GALLERY_NEW_PROJECT_WORKTREE
-import dev.opencode.mobile.ui.componentgallery.components.GalleryScopeLoadStep
 import dev.opencode.mobile.ui.componentgallery.components.MENTION_GALLERY_TEXT
 import dev.opencode.mobile.ui.componentgallery.components.MentionGalleryRanges
+import dev.opencode.mobile.ui.componentgallery.components.SpeechModelsGalleryPills
+import dev.opencode.mobile.ui.componentgallery.components.SpeechModelsGallerySample
+import dev.opencode.mobile.ui.componentgallery.components.SpeechModelsGalleryTryOut
+import dev.opencode.mobile.ui.componentgallery.components.dictationCardGalleryState
 import dev.opencode.mobile.ui.componentgallery.components.galleryContent
 import dev.opencode.mobile.ui.componentgallery.components.galleryShells
 import dev.opencode.mobile.ui.componentgallery.components.gallerySubagents
-import dev.opencode.mobile.ui.componentgallery.components.galleryTabsWithNewProject
+import dev.opencode.mobile.ui.componentgallery.components.idleGallerySample
 import dev.opencode.mobile.ui.componentgallery.components.permissionState
 import dev.opencode.mobile.ui.componentgallery.components.promptState
 import dev.opencode.mobile.ui.componentgallery.components.questionState
+import dev.opencode.mobile.ui.componentgallery.components.quietGallerySample
 import dev.opencode.mobile.ui.componentgallery.components.sessionListDockGalleryFilterTabs
 import dev.opencode.mobile.ui.componentgallery.components.sessionListDockGalleryOneProjectFilterTabs
 import dev.opencode.mobile.ui.componentgallery.components.sessionListGalleryFilterTabs
 import dev.opencode.mobile.ui.componentgallery.components.sessionListGallerySamples
+import dev.opencode.mobile.ui.componentgallery.components.speechModelsGalleryState
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentPresentation
 import dev.opencode.mobile.ui.components.OpenCodeAttachmentVariant
+import dev.opencode.mobile.ui.components.OpenCodeDictationCard
+import dev.opencode.mobile.ui.components.OpenCodeDictationCardActions
 import dev.opencode.mobile.ui.components.OpenCodeSessionBranchPill
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposer
 import dev.opencode.mobile.ui.components.OpenCodeSessionComposerNote
@@ -49,14 +57,27 @@ import dev.opencode.mobile.ui.components.OpenCodeSessionListSkeletonRow
 import dev.opencode.mobile.ui.components.OpenCodeSessionStatusBar
 import dev.opencode.mobile.ui.components.OpenCodeSessionTodoItem
 import dev.opencode.mobile.ui.components.OpenCodeSessionTodoItemStatus
+import dev.opencode.mobile.ui.components.OpenCodeSwipeShortAction
+import dev.opencode.mobile.ui.components.OpenCodeSwipeToRemove
 import dev.opencode.mobile.ui.components.SessionBranchPillPreviewCase
 import dev.opencode.mobile.ui.components.SessionList
 import dev.opencode.mobile.ui.components.SessionListFilterTab
+import dev.opencode.mobile.ui.components.SessionListGrouping
+import dev.opencode.mobile.ui.components.SessionListProjectPickerRow
+import dev.opencode.mobile.ui.components.SessionListProjectPickerRows
+import dev.opencode.mobile.ui.components.SessionListRow
 import dev.opencode.mobile.ui.components.SessionListScopeLoad
+import dev.opencode.mobile.ui.components.SessionListSession
+import dev.opencode.mobile.ui.components.canMarkAsRead
+import dev.opencode.mobile.ui.components.recentsFacts
+import dev.opencode.mobile.ui.components.swipeLabel
+import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.sessionchat.SessionChatBackgroundWork
 import dev.opencode.mobile.ui.sessionchat.SessionChatSubagent
 import dev.opencode.mobile.ui.sessionchat.SessionChatSubagentStatus
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkPill
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsCardActions
+import dev.opencode.mobile.ui.settings.speechmodels.SpeechModelsCardView
 
 internal fun sessionCaptures(): List<ComponentCaptureComponent> =
     listOf(
@@ -65,6 +86,7 @@ internal fun sessionCaptures(): List<ComponentCaptureComponent> =
         sessionListDockCaptures(),
         sessionComposerCaptures(),
         dictationCardCaptures(),
+        speechModelsCaptures(),
         dropOverlayCaptures(),
         sessionBranchPillCaptures(),
         sessionStatusBarCaptures(),
@@ -73,19 +95,23 @@ internal fun sessionCaptures(): List<ComponentCaptureComponent> =
     )
 
 private const val MOBILE_WORKTREE = "/Users/example/opencode-mobile"
+private const val API_WORKTREE = "/Users/example/api-client"
 
 private fun sessionListCaptures(): ComponentCaptureComponent {
     fun state(
         id: String,
         classic: Boolean = false,
         selected: String = SessionListFilterTab.ALL_ID,
-        load: GalleryScopeLoadStep = GalleryScopeLoadStep.None,
-        empty: Boolean = false,
-        note: String? = null,
-    ) = ComponentCaptureState(id, note = note) {
+        load: SessionListScopeLoad? = null,
+        grouping: () -> SessionListGrouping = { SessionListGrouping.TimeLadder },
+        sessions: () -> List<SessionListSession> = { sessionListGallerySamples },
+    ) = ComponentCaptureState(id) {
         SessionList(
-            sessions = if (empty) emptyList() else sessionListGallerySamples,
-            filterTabs = galleryTabsWithNewProject(base = sessionListGalleryFilterTabs, oneProject = false, load = load.load),
+            sessions = remember { if (load == null) sessions() else emptyList() },
+            filterTabs =
+                sessionListGalleryFilterTabs.map { tab ->
+                    if (load != null && tab.id == selected) tab.copy(hasSessions = false, load = load) else tab
+                },
             selectedFilterId = selected,
             onOpenProjectPicker = {},
             onFilterSelected = {},
@@ -94,9 +120,19 @@ private fun sessionListCaptures(): ComponentCaptureComponent {
             onNewSession = {},
             onRetryScopeLoad = {},
             rowStyle = if (classic) HomeSessionRowStyle.Classic else HomeSessionRowStyle.Compact,
+            grouping = remember { grouping() },
             modifier = Modifier.fillMaxSize(),
         )
     }
+
+    fun recents(removedIds: Set<String> = emptySet()) =
+        SessionListGrouping.Recents(
+            removedIds = removedIds,
+            clockEpochMs = System.currentTimeMillis(),
+            onShowAllSessions = {},
+            onRemoveFromRecents = {},
+            onMarkAsRead = {},
+        )
     return ComponentCaptureComponent(
         id = "session-list",
         height = 560.dp,
@@ -105,14 +141,108 @@ private fun sessionListCaptures(): ComponentCaptureComponent {
                 state("compact"),
                 state("classic", classic = true),
                 state("project-filter", selected = MOBILE_WORKTREE),
+                state("loading", selected = MOBILE_WORKTREE, load = SessionListScopeLoad.Loading()),
+                state("load-failed", selected = MOBILE_WORKTREE, load = SessionListScopeLoad.Failed),
+                state("empty", selected = MOBILE_WORKTREE, sessions = { emptyList() }),
+                state("recents", grouping = { recents() }),
+                state("recents-one-project", selected = "/Users/example/playground", grouping = { recents() }),
                 state(
-                    "loading",
-                    selected = GALLERY_NEW_PROJECT_WORKTREE,
-                    load = GalleryScopeLoadStep.Loading,
-                    note = "The gallery's just-added project on its first load",
+                    "recents-all-clear",
+                    grouping = { recents(removedIds = recentGallerySampleIds()) },
+                    sessions = { sessionListGallerySamples.map(::idleGallerySample) },
                 ),
-                state("empty", selected = MOBILE_WORKTREE, empty = true),
+                state(
+                    "recents-quiet",
+                    grouping = { recents() },
+                    sessions = { sessionListGallerySamples.map(::quietGallerySample) },
+                ),
+                state(
+                    "all-sessions",
+                    grouping = { SessionListGrouping.AllSessions },
+                    sessions = { sessionListGallerySamples.map { it.copy(removedFromRecents = it.id == "session-2") } },
+                ),
+                swipeCapture("swipe-mark-as-read", sessionId = "session-done"),
+                swipeCapture("swipe-hide", sessionId = "session-2"),
+                swipeCapture("swipe-blocked", sessionId = "session-1"),
+                projectPickerCapture("project-picker", editing = false),
+                projectPickerCapture("project-picker-edit", editing = true),
             ),
+    )
+}
+
+/** Samples inside the Recent window: all of them hidden is the All clear state. */
+private fun recentGallerySampleIds(): Set<String> {
+    val cutoff = RecentWindow.cutoffEpochMs(RecentWindow.DEFAULT_HOURS, System.currentTimeMillis())
+    return sessionListGallerySamples.filter { (it.updatedAtEpochMs ?: Long.MIN_VALUE) >= cutoff }.map { it.id }.toSet()
+}
+
+/** One Recent row mid-swipe, wired as [SessionList] wires it. */
+private fun swipeCapture(
+    id: String,
+    sessionId: String,
+) = ComponentCaptureState(
+    id,
+    press = CapturePress(gesture = CaptureGesture.DragStartHold),
+    height = 98.dp,
+    note = "Held before the action arms, so the label is not at full strength",
+) {
+    val session = remember { sessionListGallerySamples.first { it.id == sessionId } }
+    Box(Modifier.testTag(CAPTURE_PRESS_TAG)) {
+        OpenCodeSwipeToRemove(
+            label = stringResource(R.string.recents_hide_swipe),
+            onRemove = {},
+            blockedReason = session.recentsFacts().activeReason?.let { stringResource(it.swipeLabel()) },
+            shortAction =
+                if (session.canMarkAsRead()) {
+                    OpenCodeSwipeShortAction(stringResource(R.string.recents_mark_as_read), OpenCodeIcons.Check, onAction = {})
+                } else {
+                    null
+                },
+        ) {
+            SessionListRow(
+                session = session,
+                showStatusDot = true,
+                selected = false,
+                onSessionSelected = {},
+                onSessionLongPress = null,
+                rowStyle = HomeSessionRowStyle.Compact,
+            )
+        }
+    }
+}
+
+/** The project picker's rows, with opencode-mobile's worktrees open, or in Edit. */
+private fun projectPickerCapture(
+    id: String,
+    editing: Boolean,
+) = ComponentCaptureState(id, height = if (editing) 380.dp else 440.dp) {
+    fun worktree(
+        title: String,
+        path: String,
+    ) = SessionListProjectPickerRow.Worktree(
+        SessionListFilterTab(id = path, title = title, subtitle = path, parentId = MOBILE_WORKTREE),
+    )
+    val note = stringResource(R.string.home_reorder_note)
+    SessionListProjectPickerRows(
+        rows =
+            buildList {
+                if (editing) add(SessionListProjectPickerRow.Note(note))
+                sessionListGalleryFilterTabs.forEach { tab ->
+                    if (tab.id == MOBILE_WORKTREE) {
+                        add(SessionListProjectPickerRow.Scope(tab, worktreeCount = 2, expanded = !editing))
+                        if (!editing) {
+                            add(worktree("main", "~/opencode-mobile"))
+                            add(worktree("feature/compact-rows", "~/opencode-mobile-803"))
+                        }
+                    } else {
+                        add(SessionListProjectPickerRow.Scope(tab))
+                    }
+                }
+            },
+        onSelect = {},
+        isEditing = editing,
+        onReorderProjects = {},
+        onEditProjectIcon = {},
     )
 }
 
@@ -120,7 +250,7 @@ private fun sessionListSkeletonCaptures(): ComponentCaptureComponent {
     fun list(
         id: String,
         rows: Int = 6,
-        accent: LetterAccent? = LetterAccent.Teal,
+        accent: LetterAccent? = LetterAccent.Cyan,
         slow: Boolean = false,
     ) = ComponentCaptureState(id) {
         OpenCodeSessionListSkeleton(
@@ -148,14 +278,13 @@ private fun sessionListDockCaptures(): ComponentCaptureComponent {
         id: String,
         tabs: List<SessionListFilterTab> = sessionListDockGalleryFilterTabs,
         selected: String = SessionListFilterTab.ALL_ID,
-        load: GalleryScopeLoadStep = GalleryScopeLoadStep.None,
+        load: SessionListScopeLoad? = null,
         oneProject: Boolean = false,
         error: Boolean = false,
     ) = ComponentCaptureState(id) {
-        val filterTabs = galleryTabsWithNewProject(base = tabs, oneProject = oneProject, load = load.load)
         OpenCodeSessionListDock(
-            filterTabs = filterTabs,
-            selectedFilterId = if (load != GalleryScopeLoadStep.None) GALLERY_NEW_PROJECT_WORKTREE else selected,
+            filterTabs = tabs.map { tab -> if (load != null && tab.id == selected) tab.copy(load = load) else tab },
+            selectedFilterId = selected,
             createError = if (error) "Could not create session. Try again." else null,
             onOpenProjectPicker = {},
             onFilterSelected = {},
@@ -174,9 +303,9 @@ private fun sessionListDockCaptures(): ComponentCaptureComponent {
                 state("project", selected = MOBILE_WORKTREE),
                 state("one-project", tabs = one, selected = one.first().id, oneProject = true),
                 state("no-projects", tabs = listOf(SessionListFilterTab.all(projectCount = 0, hasSessions = false))),
-                state("loading", load = GalleryScopeLoadStep.Loading),
-                state("slow", load = GalleryScopeLoadStep.Slow),
-                state("load-failed", load = GalleryScopeLoadStep.Failed),
+                state("loading", selected = API_WORKTREE, load = SessionListScopeLoad.Loading()),
+                state("slow", selected = API_WORKTREE, load = SessionListScopeLoad.Loading(isSlow = true)),
+                state("load-failed", selected = API_WORKTREE, load = SessionListScopeLoad.Failed),
                 state("create-error", error = true),
             ),
     )
@@ -185,23 +314,78 @@ private fun sessionListDockCaptures(): ComponentCaptureComponent {
 private fun dictationCardCaptures(): ComponentCaptureComponent {
     fun state(
         id: String,
-        variant: DictationCardGalleryVariant,
-    ) = ComponentCaptureState(id) { DictationCardGallerySample(variant = variant, level = 0.4f) }
+        sample: DictationCardGallerySample,
+        level: Float = 0.6f,
+    ) = ComponentCaptureState(id) {
+        DictationGalleryChrome {
+            OpenCodeDictationCard(
+                state = dictationCardGalleryState(sample, level),
+                elapsedSeconds = 12,
+                actions = OpenCodeDictationCardActions(),
+            )
+        }
+    }
     return ComponentCaptureComponent(
         id = "dictation-card",
         states =
             listOf(
-                state("listening", DictationCardGalleryVariant.Listening),
-                state("finishing", DictationCardGalleryVariant.Finishing),
-                state("stopped-android", DictationCardGalleryVariant.Stopped),
-                state("permission-denied", DictationCardGalleryVariant.PermissionDenied),
-                state("model-not-installed", DictationCardGalleryVariant.ModelNotInstalled),
-                state("downloading", DictationCardGalleryVariant.ModelDownloading),
-                state("download-starting", DictationCardGalleryVariant.ModelDownloadStarting),
-                state("queued-android", DictationCardGalleryVariant.ModelDownloadQueued),
-                state("download-failed", DictationCardGalleryVariant.ModelDownloadFailed),
-                state("recognizer-error", DictationCardGalleryVariant.RecognizerError),
+                state("recording-quiet", DictationCardGallerySample.RecordingQuiet),
+                state("recording-loud", DictationCardGallerySample.RecordingLoud, level = 1f),
+                state("recording-no-text-yet", DictationCardGallerySample.RecordingNoText),
+                state("re-recording", DictationCardGallerySample.Rerecording),
+                state("transcribing", DictationCardGallerySample.Transcribing),
+                state("review-1", DictationCardGallerySample.ReviewOne),
+                state("review-4", DictationCardGallerySample.ReviewFour),
+                state("review-many", DictationCardGallerySample.ReviewMany),
+                state("selected", DictationCardGallerySample.Selected),
+                state("permission-denied", DictationCardGallerySample.PermissionDenied),
+                state("model-not-installed", DictationCardGallerySample.ModelNotInstalled),
+                state("downloading", DictationCardGallerySample.ModelDownloading),
+                state("download-starting", DictationCardGallerySample.ModelDownloadStarting),
+                state("queued-android", DictationCardGallerySample.ModelDownloadQueued),
+                state("download-failed", DictationCardGallerySample.ModelDownloadFailed),
+                state("recognizer-error", DictationCardGallerySample.RecognizerError),
             ),
+    )
+}
+
+private fun speechModelsCaptures(): ComponentCaptureComponent {
+    fun card(
+        id: String,
+        sample: SpeechModelsGallerySample,
+        docked: Boolean = false,
+    ) = ComponentCaptureState(id) {
+        val state = remember { speechModelsGalleryState(sample) }
+        state.card?.let { card ->
+            if (docked) {
+                DictationGalleryChrome {
+                    SpeechModelsCardView(card, state.spoken, SpeechModelsCardActions(), docked = true)
+                }
+            } else {
+                SpeechModelsCardView(card, state.spoken, SpeechModelsCardActions())
+            }
+        }
+    }
+    return ComponentCaptureComponent(
+        id = "speech-models",
+        states =
+            listOf(
+                card("offer", SpeechModelsGallerySample.Offer),
+                card("downloading", SpeechModelsGallerySample.Downloading),
+                card("waiting-for-wi-fi", SpeechModelsGallerySample.WaitingForWifi),
+                card("failed", SpeechModelsGallerySample.Failed),
+                card("ready", SpeechModelsGallerySample.Ready),
+                card("using-until-ready-android", SpeechModelsGallerySample.UntilReady),
+                card("no-model", SpeechModelsGallerySample.Gap),
+                card("setup-card", SpeechModelsGallerySample.SetupOffer, docked = true),
+                card("setup-downloading", SpeechModelsGallerySample.SetupDownloading, docked = true),
+                card("setup-failed", SpeechModelsGallerySample.SetupFailed, docked = true),
+                ComponentCaptureState("pills") { SpeechModelsGalleryPills() },
+                ComponentCaptureState("try-it") {
+                    SpeechModelsGalleryTryOut(speechModelsGalleryState(SpeechModelsGallerySample.TryOut))
+                },
+            ),
+        skipped = listOf(ComponentCaptureSkip("setting-up-ios", "iOS only")),
     )
 }
 
@@ -498,6 +682,7 @@ private fun sessionComposerCaptures(): ComponentCaptureComponent {
                 },
                 state("docked", style = SessionComposerStyle.Docked) { promptState(text = COMPOSER_DRAFT) },
                 state("dictation-button") { promptState(text = "").copy(showDictationButton = true) },
+                state("mic-model-42") { promptState(text = "").copy(showDictationButton = true, dictationProgress = 0.42f) },
                 state("interrupt-hint", interruptArmed = true) { promptState(text = COMPOSER_DRAFT, showStop = true) },
                 state("docked-permission", style = SessionComposerStyle.Docked) { permissionState() },
                 state("docked-child-lockout", style = SessionComposerStyle.Docked) {

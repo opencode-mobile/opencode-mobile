@@ -107,7 +107,7 @@ fun StepRailGalleryScreen(modifier: Modifier = Modifier) {
  * run in parallel (the second branches, then rejoins the rail when the first
  * settles), and settled steps fold once there are more than four.
  */
-private object StepRailGalleryLiveTurn {
+internal object StepRailGalleryLiveTurn {
     const val TICK_MS = 1_000L
 
     private class ScriptStep(

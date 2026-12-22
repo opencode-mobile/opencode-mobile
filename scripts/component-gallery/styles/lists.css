@@ -1,17 +1,5 @@
 /* Styles for component group: lists. Every selector is scoped to a c-* component prefix. */
 
-/* Legacy draft classes, kept in case another group's draft still uses them. */
-.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border-radius: 0; }
-.row.card { background: var(--surface-base); box-shadow: inset 0 0 0 1px var(--border-weaker-base); border-radius: 8px; }
-.row.sel { background: var(--surface-raised-base); border-radius: 8px; }
-.row.off { opacity: .5; cursor: not-allowed; }
-.row .tx { flex: 1; min-width: 0; }
-.row .ti { font-size: calc(16px * var(--ts, 1)); font-weight: 600; line-height: calc(22px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .su { font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .me { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-base); }
-.letter { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 calc(14px * var(--ts, 1)) ui-rounded, var(--font); }
-.letter i { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--background-base); }
-
 /* List Item */
 .c-li { position: relative; width: 100%; min-width: 0; display: flex; align-items: center; gap: 12px; padding: calc(12px * min(var(--ts, 1), 1)) 16px; text-align: left; cursor: pointer; outline: none; isolation: isolate; }
 .c-li[aria-disabled] { cursor: default; }
@@ -19,6 +7,8 @@
 .c-li.compact { padding-block: 0; height: calc(66px * var(--ts, 1)); }
 html[data-platform=android] .c-li.compact { height: auto; min-height: 66px; padding-block: 8px; }
 .c-li.wrapped { align-items: flex-start; }
+html[data-platform=ios] .c-li.wrapped.tgl { align-items: center; }
+.c-li.wrapped.tgl > .c-li-tx, .c-li.wrapped.tgl > .c-li-sw { align-self: center; }
 .c-li > * { position: relative; z-index: 1; }
 .c-li > .c-li-hl { position: absolute; z-index: 0; inset: 2px 8px; border-radius: 12px; background: transparent; pointer-events: none; }
 .c-li.card { border-radius: 8px; background: var(--surface-base); box-shadow: inset 0 0 0 1px var(--border-weaker-base); }
@@ -40,16 +30,20 @@ html[data-platform=android] .c-li.press.is-pressed::after { display: none; }
 .c-li-l { gap: 8px; }
 .c-li-ti, .c-li-su, .c-li-line { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-li-l > .c-li-ti, .c-li-l > .c-li-line, .c-li-l > .c-li-path { flex: 1; }
-.c-li.wrapped .c-li-ti, .c-li.wrapped .c-li-su { white-space: normal; overflow: visible; }
+.c-li.multi .c-li-ti, .c-li.multi .c-li-su { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .c-li-ti mark { border-radius: 2px; }
-.c-li-cap { flex: none; white-space: nowrap; }
+.c-li-cap { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.c-li-mark { flex: none; display: inline-flex; }
 .c-li-segic { display: inline-flex; vertical-align: -1px; margin-right: 2px; }
 .c-li-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 52%; margin-left: 0; }
 .c-li-meta > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-li-pill { border-radius: 999px; }
 .c-li-tag { flex: none; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
 .c-li-deco, .c-li-acc { flex: none; display: inline-flex; }
-.c-li-badge { position: relative; flex: none; width: calc(32px * var(--ts, 1)); height: calc(32px * var(--ts, 1)); border-radius: 50%; display: grid; place-items: center; font-family: ui-rounded, var(--font); font-weight: 700; line-height: 1; }
+.c-li-badge { position: relative; flex: none; width: calc(32px * var(--ts, 1)); height: calc(32px * var(--ts, 1)); }
+.c-li-badge.small > .gbadge { font-size: calc(13px * var(--ts, 1)); }
+.c-li-badge.small > .gbadge.emoji { font-size: calc(16px * var(--ts, 1)); }
+html[data-platform=android] .c-li-badge.small > .gbadge.emoji { font-size: calc(18px * var(--ts, 1)); }
 .c-li-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--background-base); }
 .c-li-wt { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--background-base); }
 .c-li-cdot { position: absolute; top: -2px; right: -2px; width: 13px; height: 13px; padding: 2.5px; border-radius: 50%; background: var(--background-base); }
@@ -63,15 +57,17 @@ html[data-platform=android] .c-li.press.is-pressed::after { display: none; }
 .c-li-path > .s { flex: none; }
 .c-li-path > .b { flex: 1; min-width: 0; overflow: hidden; }
 .c-li-sw { position: relative; flex: none; display: block; border-radius: 999px; cursor: pointer; transition: background .2s; }
-html[data-platform=ios] .c-li-sw { width: 51px; height: 31px; background: color-mix(in srgb, var(--text-strong) 16%, transparent); }
+html[data-platform=ios] .c-li-sw { width: 63px; height: 28px; background: color-mix(in srgb, var(--text-strong) 16%, transparent); }
 html[data-platform=ios] .c-li-sw.on { background: var(--interactive); }
-html[data-platform=ios] .c-li-sw i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .25); transition: transform .2s; }
+html[data-platform=ios] .c-li-sw i { position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 999px; background: #fff; transition: transform .2s; }
 html[data-platform=ios] .c-li-sw.on i { transform: translateX(20px); }
-html[data-platform=android] .c-li-sw { width: 52px; height: 32px; background: var(--surface-raised-base); box-shadow: inset 0 0 0 2px var(--border-weak-base); }
-html[data-platform=android] .c-li-sw.on { background: var(--interactive); box-shadow: none; }
-html[data-platform=android] .c-li-sw i { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--icon-base); transition: all .2s; }
-html[data-platform=android] .c-li-sw.on i { top: 4px; left: 24px; width: 24px; height: 24px; background: var(--background-base); }
-.c-li-sw.off { opacity: .5; cursor: default; }
+html[data-platform=android] .c-li-sw { --a: 100%; width: 52px; height: 32px; background: color-mix(in srgb, var(--surface-raised-base) var(--a), transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text-weaker) var(--a), transparent); }
+html[data-platform=android] .c-li-sw.on { background: color-mix(in srgb, var(--button-primary-base) var(--a), transparent); box-shadow: none; }
+html[data-platform=android] .c-li-sw.off { --a: 38%; }
+html[data-platform=android] .c-li-sw i { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--icon-base) var(--a), transparent); transition: all .2s; }
+html[data-platform=android] .c-li-sw.on i { top: 4px; left: 24px; width: 24px; height: 24px; background: color-mix(in srgb, var(--icon-invert-base) var(--a), transparent); }
+.c-li-sw.off { cursor: default; }
+html[data-platform=ios] .c-li-sw.off { opacity: .5; }
 .c-li-foot { width: 100%; border-radius: 8px; overflow: hidden; }
 .c-li-foot.card { background: var(--surface-base); box-shadow: inset 0 0 0 1px var(--border-weaker-base); }
 .c-li-foot > .c-li.card { background: transparent; box-shadow: none; border-radius: 0; }
@@ -87,6 +83,9 @@ html[data-platform=android] .c-li-sw.on i { top: 4px; left: 24px; width: 24px; h
 /* Section Header */
 .c-sh { width: 100%; display: flex; gap: 8px; min-width: 0; }
 .c-sh-ti { flex: 1; min-width: 0; color: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-sh-det { flex: none; color: var(--text-weak); white-space: nowrap; }
+.c-sh-val { max-width: 100%; vertical-align: top; color: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-sh-val span { color: var(--interactive); }
 .c-sh-act { flex: none; color: var(--interactive); cursor: pointer; }
 
 /* Key Value Row */
@@ -200,7 +199,12 @@ html[data-platform=android] .c-opt.press { overflow: hidden; }
 .c-ro-row { position: relative; width: 100%; overflow: hidden; border-radius: 8px; cursor: pointer; }
 .c-ro-fg { position: relative; z-index: 1; display: flex; align-items: center; border-radius: 8px; background: var(--background-base); }
 .c-ro-item { flex: 1; min-width: 0; pointer-events: none; }
-.c-ro-strip { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 88px; display: grid; place-items: center; border-radius: 8px; font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(18px * var(--ts, 1)); transform: translateX(88px); }
+.c-ro-strip { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: var(--strip); display: flex; border-radius: 8px; overflow: hidden; font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(18px * var(--ts, 1)); transform: translateX(var(--strip)); }
+.c-ro-act { flex: 1; min-width: 0; display: grid; place-items: center; white-space: nowrap; }
+html[data-platform=ios] .c-ro-strip { gap: 4px; }
+html[data-platform=ios] .c-ro-act { border-radius: 8px; }
+.c-ro-row.is-swiped .c-ro-strip { transform: none; }
+.c-ro-row.is-swiped .c-ro-fg { transform: translateX(calc(-1 * var(--strip))); }
 .c-ro-row.is-pressed { transform: scale(.965); transition: transform .12s ease-out; }
 .c-ro-row.is-pressed .c-ro-fg { background: color-mix(in srgb, var(--surface-raised-base) 92%, var(--background-base)); }
 .c-ro-row.is-lifted { z-index: 5; overflow: visible; transform: scale(1.03); }
@@ -210,7 +214,7 @@ html[data-platform=ios] .c-ro-row.is-lifted .c-ro-fg { box-shadow: 0 6px 14px rg
 html[data-platform=android] .c-ro-row.is-lifted .c-ro-fg { box-shadow: 0 4px 8px rgb(0 0 0 / .18), 0 1px 3px rgb(0 0 0 / .18); }
 .c-ro-handle { flex: none; display: grid; place-items: center; cursor: grab; touch-action: none; }
 .c-ro-handle.plat-i { width: 28px; height: 40px; margin-left: 8px; }
-.c-ro-handle.plat-a { width: 40px; height: 40px; }
+.c-ro-handle.plat-a { width: 40px; height: 40px; margin-left: 4px; }
 .c-ro-handle.plat-a svg { width: 20px; height: 20px; }
 
 /* Picker Card and Run Session In Card */

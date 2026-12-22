@@ -1,6 +1,6 @@
 // Component group: session. Compose other groups with Kit.use(id, props).
 (() => {
-  const { esc, I, IF, sel, text, bool, ACCENTS } = Kit;
+  const { esc, I, sel, text, bool } = Kit;
   // Nested components need the platform of the frame being rendered.
   let C = Kit.ctx;
   const live = (render) => (p, ctx) => { C = ctx; return render(p, ctx); };
@@ -10,6 +10,7 @@
   // iOS uses the `subtle` contrast for quiet composer actions; Android has no subtle and uses Low.
   const quiet = (icon, extra = {}) => round(icon, { contrast: C.platform === "ios" ? "subtle" : "low", ...extra });
   const compact = (title, contrast = "high", disabled = false) => button({ variant: "compactText", contrast, title, disabled });
+  const wide = (title, contrast = "high", disabled = false) => button({ variant: "fullWidthText", contrast, title, disabled });
   const spinner = () => `<span class="sc-spin" aria-hidden="true"></span>`;
 
   /* ---------- Session Composer ---------- */
@@ -48,6 +49,13 @@
   const pager = (position, count, off) => count > 1 ? `<span class="sc-pager">${round("arrow_back", { disabled: off || position <= 1 })}<span class="t-caption">${position} of ${count}</span>${round("arrow_forward", { disabled: off || position >= count })}</span>` : "";
   const dots = (position, count) => count > 1 ? `<div class="sc-dots">${Kit.use("page-indicator", { pages: String(count), current: String(position - 1) }, C)}</div>` : "";
 
+  // Speech model download around the mic: iOS insets the ring and draws a track, Android fills the button.
+  const micRing = (fraction) => {
+    const ios = C.platform === "ios", r = ios ? 17 : 19, c = 2 * Math.PI * r;
+    return `<svg class="sc-ring" viewBox="0 0 40 40" aria-hidden="true">${ios ? `<circle cx="20" cy="20" r="${r}" opacity=".25"/>` : ""}<circle cx="20" cy="20" r="${r}" stroke-linecap="round" stroke-dasharray="${(c * fraction).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 20 20)"/></svg>`;
+  };
+  const mic = (p) => (!p.dictation ? "" : +p.modelProgress > 0 ? `<span class="sc-mic">${quiet("mic")}${micRing(+p.modelProgress)}</span>` : quiet("mic"));
+
   const promptBody = (s, p) => {
     const hasText = !!(s.text || s.html);
     const sendOn = !s.noSend && (hasText || !!s.files);
@@ -63,7 +71,7 @@
       <div class="sc-field">${field}</div>
       ${s.note ? `<div class="sc-note ${s.noteError ? "err" : ""}">${esc(s.note)}</div>` : ""}
       <div class="sc-pickers">${chips}</div>
-      <div class="sc-actions"><span class="sc-group">${quiet("add", { disabled: !!(s.shell || s.btw) })}${quiet("slash")}${p.dictation ? quiet("mic") : ""}</span><span class="sc-group">${s.stop ? round("stop") : ""}${send}</span></div>`;
+      <div class="sc-actions"><span class="sc-group">${quiet("add", { disabled: !!(s.shell || s.btw) })}${quiet("slash")}${mic(p)}</span><span class="sc-group">${s.stop ? round("stop") : ""}${send}</span></div>`;
   };
 
   const permissionBody = (s) => {
@@ -190,29 +198,142 @@
       recognizerError: { title: "Dictation stopped", action: "Retry" },
     })[v];
   };
-  const orb = (level, tint) => {
-    const c = 74, bars = Array.from({ length: 24 }, (_, i) => {
-      const a = (i / 24) * 2 * Math.PI - Math.PI / 2, ext = level * (0.62 + 0.38 * Math.sin(i * 1.7));
-      const len = 4 + 24 * ext;
-      return `<line data-i="${i}" x1="${(c + 40 * Math.cos(a)).toFixed(2)}" y1="${(c + 40 * Math.sin(a)).toFixed(2)}" x2="${(c + (40 + len) * Math.cos(a)).toFixed(2)}" y2="${(c + (40 + len) * Math.sin(a)).toFixed(2)}"/>`;
-    }).join("");
-    const halo = 32 * (1 + 0.6 * level);
-    return `<span class="sd-orb" data-level="${level}" style="--tint:var(--${tint})"><svg viewBox="0 0 148 148" width="148" height="148"><circle class="sd-halo" cx="74" cy="74" r="${halo}" style="opacity:${(0.22 * level).toFixed(3)}"/><g class="sd-bars">${bars}</g><circle cx="74" cy="74" r="32" fill="var(--${tint})"/></svg><span class="sd-glyph">${I("mic", 28)}</span></span>`;
-  };
-  const dictation = (p, ctx) => {
-    const v = p.variant;
-    if ((v === "stopped" || v === "modelDownloadQueued") && ctx.platform === "ios") return `<div class="sc-only">Android only. iOS has no ${v === "stopped" ? "Stopped" : "download queued"} state.</div>`;
-    const actions = (label, on) => `<div class="sd-actions">${button({ variant: "fullWidthText", contrast: "low", title: "Cancel" })}${button({ variant: "fullWidthText", contrast: "high", title: label, disabled: !on })}</div>`;
-    if (!["listening", "finishing", "stopped"].includes(v)) {
-      const u = unavailable(v, ctx);
-      const pct = Math.round(p.level * 100);
-      const prog = u.progress ? `<div class="sd-prog"><div class="sd-track ${u.progress === "start" ? "ind" : ""}"><i style="width:${u.progress === "start" ? 35 : pct}%"></i></div><span class="t-secondary">${u.progress === "start" ? "Starting…" : `${pct}%`}</span></div>` : "";
-      return `<div class="sd-card"><div class="sd-un"><div class="sd-title">${esc(u.title)}</div>${prog}${u.detail ? `<div class="t-secondary sd-detail">${esc(u.detail)}</div>` : ""}</div>${actions(u.action, !u.off)}</div>`;
+  const dotPath = (dots) => dots.map(([x, y, r]) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`).join("");
+  // The print field, held on the frame both apps show under Reduce Motion (t = 1.7): halftone dots
+  // on a 5.25 pitch, 19 rows, whose size grows with the voice level in coarse steps.
+  const FIELD_PITCH = 5.25, FIELD_ROWS = 19, FIELD_H = 100;
+  const dotField = (level, ctx) => {
+    const ios = ctx.platform === "ios", steps = ios ? 4 : 3, p = Math.round(level * steps) / steps, t = 1.7;
+    const w = ios ? 362 : 346, cols = Math.floor(w / FIELD_PITCH), ox = (w - cols * FIELD_PITCH) / 2, oy = (FIELD_H - FIELD_ROWS * FIELD_PITCH) / 2, dots = [];
+    for (let c = 0; c < cols; c++) for (let r = 0; r < FIELD_ROWS; r++) {
+      const u = c / cols, z = (r + 0.5) / FIELD_ROWS, theta = u * 10.6 - t * 2;
+      const field = 0.5 + 0.3 * Math.cos(theta + Math.sin(z * 6.28 - t)) + 0.29 * Math.sin(z * 9 + 2.6 * t - u * 6) + 0.15 * Math.sin(18 * u + 11 * z + t);
+      const weight = (0.07 + Math.min(1, Math.max(0, field)) * (0.45 + 0.53 * p)) * (0.28 + 0.78 * Math.sin(Math.PI * z));
+      const radius = Math.min(0.63, weight * 0.68) * FIELD_PITCH;
+      if (radius > 0.05) dots.push([ox + (c + 0.5) * FIELD_PITCH, oy + (r + 0.5) * FIELD_PITCH, radius]);
     }
-    const level = v === "listening" ? p.level : 0;
-    const transcript = v === "listening" ? `Hello<span class="sd-vol"> there</span>` : "Hello";
-    return `<div class="sd-card"><div class="sd-listen">${orb(level, v === "finishing" ? "success" : "interactive")}<div class="sd-trans">${transcript}</div>
-      <div class="sd-status">${v === "stopped" ? "" : `<i></i>`}<span>${v === "stopped" ? "Ready to insert · English · on-device" : "Listening · English · on-device"}</span><b>0:12</b></div></div>${actions("Insert", v !== "finishing")}</div>`;
+    return `<svg class="sd-field" viewBox="0 0 ${w} ${FIELD_H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${dotPath(dots)}"/></svg>`;
+  };
+  // The field folds into this small print once the recordings are in review.
+  const MARK_ROWS = [1, 3, 5, 7, 5, 3, 5, 5, 3, 3, 1], MARK_R = [0.76, 1.08, 1.26, 1.38, 1.31, 1.05, 1.16, 1.31, 1.15, 0.88, 0.65];
+  const reviewMark = () => `<svg class="sd-mark" viewBox="0 0 32 19" aria-hidden="true"><path d="${dotPath(MARK_ROWS.flatMap((n, col) => Array.from({ length: n }, (_, i) => { const off = i - (n - 1) / 2; return [1.5 + 2.9 * col, 9.5 + 2.76 * off, Math.max(0.2, MARK_R[col] - 0.18 * Math.abs(off))]; })))}"/></svg>`;
+
+  // What each app's own gallery dictates.
+  const LINES = {
+    ios: ["Run the unit tests for the composer with a subagent.", "If anything fails, fix it before you touch the gallery.", "Then open a pull request with a short summary.", "Keep the screenshots to the gallery only.", "Check the largest text size too.", "And the dark theme.", "Mention what you could not verify on a device.", "Last one: tag the design review."],
+    android: ["Run the tests with a subagent.", "Push the branch when tests pass.", "Then open a pull request.", "Ask for a review before you merge.", "Include the exact rounding examples in the pull request.", "Run the same cases with negative numbers and check the currency symbols.", "Leave the locale settings alone.", "Add a short explanation of the integer conversion."],
+  };
+  const recordings = (n, ctx) => Array.from({ length: n }, (_, i) => ({ id: i + 1, text: LINES[ctx.platform][i % 8], seconds: ctx.platform === "ios" ? 3 + i * 2 : 4 + i }));
+  const takes = (sample, ctx) => {
+    const ios = ctx.platform === "ios", take = ios ? { committed: "Then open a pull request ", volatile: "with a short summary" } : { committed: "Run the tests with a subagent.", volatile: " Push the branch" };
+    const earlier = recordings(ios ? 1 : 0, ctx);
+    return ({
+      recordingQuiet: { recordings: earlier, take: { ...take, level: ios ? 0.08 : 0 } },
+      recordingLoud: { recordings: earlier, take: { ...take, level: 1 } },
+      recordingNoText: { recordings: [], take: { committed: "", volatile: "", level: ios ? 0.45 : 0.3 } },
+      rerecording: { recordings: recordings(3, ctx), take: { ...(ios ? take : { committed: "Push only after review.", volatile: "" }), replaces: 2, level: ios ? 0.45 : 0.5 } },
+      transcribing: { recordings: recordings(1, ctx), transcribing: true, take: { ...(ios ? take : { committed: "Push the branch", volatile: " when tests pass" }), level: 0 } },
+      reviewOne: { recordings: recordings(1, ctx) },
+      reviewFour: { recordings: recordings(4, ctx) },
+      reviewMany: { recordings: recordings(ios ? 8 : 14, ctx) },
+      selected: { recordings: recordings(4, ctx), selected: 2 },
+      tryOut: { recordings: [{ id: 1, text: ios ? LINES.ios[0] : LINES.android[0], seconds: 3 }], tag: ios ? "Trying Parakeet V2 · English" : "Trying Parakeet 110M · English" },
+    })[sample];
+  };
+  const clock = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const pillBtn = (title, disabled = false) => button({ variant: "pillText", size: "large", contrast: "high", title, fillsWidth: true, disabled });
+  const bigRound = (icon, disabled = false) => round(icon, { size: "large", disabled });
+  const print = (st, ctx) => {
+    const ios = ctx.platform === "ios", { take, recordings: list, selected } = st, review = !take;
+    const at = selected ? list.findIndex((r) => r.id === selected) + 1 : 0;
+    const status = st.transcribing ? "Transcribing" : take?.replaces ? `Re-recording ${take.replaces}` : "Recording";
+    const head = review
+      ? `<div class="sd-hint">${I("edit", 15)}<span>${selected ? "Re-record replaces only the selected text" : "Tap text to select a recording"}</span></div>
+         <div class="sd-rev">${reviewMark()}<span>${selected ? `${at} of ${list.length}` : `${list.length} ${list.length === 1 ? "recording" : "recordings"}`}</span>${selected ? button({ variant: "iconCircle", icon: "delete", contrast: "text" }) : compact("Clear", "text")}<b>${clock(list.reduce((t, r) => t + r.seconds, 0))}</b></div>`
+      : `<div class="sd-rec"><i></i><span>${esc(status)}</span><b>${clock(ios && st.transcribing ? 6 : 12)}</b></div><div class="sd-rule"></div>${dotField(take.level, ctx)}`;
+    const live = take && [take.committed.trim() && `<span>${esc(take.committed)}</span>`, take.volatile && `<span class="vol">${esc(take.volatile)}</span>`, !st.transcribing && `<span class="wait">${take.committed ? " " : ""}Listening…</span>`].filter(Boolean).join("");
+    const parts = review ? list.map((r) => `<mark class="${!selected ? "" : r.id === selected ? "on" : "off"}">${esc(r.text)}</mark>`)
+      : take.replaces ? list.map((r) => r.id === take.replaces ? live : `<span class="old">${esc(r.text)}</span>`)
+      : [...list.map((r) => `<span class="old">${esc(r.text)}</span>`), live];
+    const tip = take && !take.committed ? `<div class="sd-tip">Text appears when you pause</div>` : "";
+    const primary = !review ? "Done" : st.tag ? "Back to models" : selected && list.length > 1 ? "Insert all" : "Insert";
+    return `${st.tag ? `<div class="sd-tag">${esc(st.tag)}</div>` : ""}${head}<div class="sd-body ${review ? "review" : ""}"><div class="sd-text ${review ? "review" : ""}">${parts.join(" ")}</div>${tip}</div>
+      <div class="sd-actions">${bigRound(selected ? "arrow_back" : "close", !!st.transcribing)}${review ? bigRound("mic") : ""}${pillBtn(primary, !!st.transcribing)}</div>`;
+  };
+  // Android's gallery shows the card on the composer surface it lives in; the iOS card brings its own small inset.
+  const sdCard = (html, ctx) => ctx.platform === "ios" ? `<div class="sd-card">${html}</div>` : `<div class="sd-card sd-shell float">${html}</div>`;
+  const dictation = (p, ctx) => {
+    const v = p.sample;
+    if (v === "modelDownloadQueued" && ctx.platform === "ios") return `<div class="sc-only">Android only. iOS has no download queued state.</div>`;
+    const st = takes(v, ctx);
+    if (st) return sdCard(print(st.take && +p.level >= 0 && p.level !== "sample" ? { ...st, take: { ...st.take, level: +p.level } } : st, ctx), ctx);
+    const u = unavailable(v, ctx), pct = ctx.platform === "ios" ? 45 : 60, start = u.progress === "start";
+    const prog = u.progress ? `<div class="sd-prog"><div class="sd-track ${start ? "ind" : ""}"><i style="width:${start ? 35 : pct}%"></i></div><span>${start ? "Starting…" : `${pct}%`}</span></div>` : "";
+    const body = `<div class="sd-un"><div class="sd-title">${esc(u.title)}</div>${prog}${u.detail ? `<div class="t-secondary sd-detail">${esc(u.detail)}</div>` : ""}</div>`;
+    const actions = ctx.platform === "ios" ? `<div class="sd-stack">${wide("Cancel", "low")}${wide(u.action, "high", !!u.off)}</div>` : `<div class="sd-actions">${bigRound("close")}${pillBtn(u.action, !!u.off)}</div>`;
+    return ctx.platform === "ios" ? `<div class="sd-card sd-off">${body}${actions}</div>` : sdCard(body + actions, ctx);
+  };
+  // iOS keeps the newest text in view while recording; Android does in review too.
+  const scrollDictation = (root) => root.querySelectorAll(".sd-text").forEach((el) => {
+    const review = el.classList.contains("review"), over = el.scrollHeight > el.clientHeight + 1;
+    el.classList.toggle("over", over);
+    if (over && (!review || Kit.ctx.platform === "android")) el.scrollTop = el.scrollHeight;
+  });
+
+  /* ---------- Speech Models ---------- */
+  // Each app suggests its own model, so names, sizes and progress differ.
+  const MODEL = {
+    ios: { name: "Parakeet V2", size: "464 MB", down: 26, wait: 40 },
+    android: { name: "Parakeet 110M", size: "135 MB", down: 42, wait: 15 },
+  };
+  const modelCards = (ctx) => {
+    const ios = ctx.platform === "ios", m = MODEL[ctx.platform], sized = `${m.name} · ${m.size}`;
+    return {
+      offer: { subtitle: `${m.name} · Works offline`, body: "offer" },
+      downloading: { subtitle: sized, body: "progress", pct: m.down },
+      waiting: { subtitle: sized, body: "waiting", pct: m.wait },
+      settingUp: { subtitle: "Parakeet Redux · 220 MB", body: "settingUp" },
+      failed: { subtitle: sized, body: "failed" },
+      ready: { subtitle: `${sized} · Ready`, body: "ready" },
+      untilReady: { subtitle: "Parakeet V2 · using Parakeet 110M until ready", body: "progress", pct: 40 },
+      gap: ios ? { title: "Chinese dictation", subtitle: "No iPhone model for Chinese yet", body: "gap" } : { subtitle: "No Android model for English yet", body: "gap" },
+    };
+  };
+  const pair = (a, b) => `<div class="sm-pair">${wide(a, "low")}${wide(b, "low")}</div>`;
+  const modelProgress = (c, caption, ctx) => {
+    if (ctx.platform === "ios") return `<div class="sm-prog"><div class="sd-track ${c.pct == null ? "mid" : ""}"><i style="width:${c.pct ?? 30}%"></i></div><span>${c.pct == null ? "Setting up…" : `${c.pct}%`}</span></div>`;
+    return `<div class="sm-prog"><div class="sd-track"><i style="width:${c.pct}%"></i></div><div class="sm-cap"><span>${esc(caption)}</span><span>${c.pct}%</span></div></div>`;
+  };
+  const notice = (message, tone, actionTitle) => Kit.use("inline-notice", { variant: "banner", tone, message, action: true, actionTitle }, C);
+  const modelBody = (c, docked, ctx) => {
+    const ios = ctx.platform === "ios", m = MODEL[ctx.platform], end = docked ? pair("Cancel", "Hide") : wide("Cancel", "low");
+    return ({
+      offer: () => `${docked ? `<div class="sm-info">Download a speech model for your language to dictate offline. Your voice stays on this device.</div>` : ""}${wide(`Download · ${m.size}`)}${docked ? pair("Not now", "Speech models") : ""}`,
+      progress: () => modelProgress(c, "", ctx) + end,
+      waiting: () => modelProgress(c, "Waiting for Wi-Fi", ctx) + (ios ? notice("Waiting for Wi-Fi", "neutral", "Use mobile data") : wide("Use mobile data")) + end,
+      settingUp: () => modelProgress(c, "", ctx) + (docked ? wide("Hide", "low") : ""),
+      failed: () => notice("Couldn’t download. Check the connection.", "error", "Try Again") + (docked ? wide("Hide", "low") : ""),
+      ready: () => wide("Try it", "low"),
+      gap: () => wide("Use built-in dictation") + wide("Find more models", "low") + (docked ? pair("Not now", "Change language") : wide("Change language", "low")),
+    })[c.body]();
+  };
+  const modelPills = (ctx) => {
+    const ios = ctx.platform === "ios", list = [{ layout: "progress", state: "live", label: ios ? "Speech model 26%" : "Speech model 42%" }];
+    if (ios) list.push({ layout: "progressOpen", state: "live", label: "Setting up…" });
+    list.push({ layout: "label", state: "error", label: "Download interrupted" }, { layout: "iconLabel", icon: "check", state: "ready", label: ios ? "Parakeet V2 is ready" : "Dictation ready" });
+    return `<div class="sm-pills">${list.map((x) => floating(x)).join("")}</div>`;
+  };
+  const speechModels = (p, ctx) => {
+    const ios = ctx.platform === "ios";
+    if (p.show === "pills") return modelPills(ctx);
+    if (p.show === "tryOut") return sdCard(print(takes("tryOut", ctx), ctx), ctx);
+    if (p.phase === "settingUp" && !ios) return `<div class="sc-only">iOS only. Android models need no setup after the download.</div>`;
+    if (p.phase === "untilReady" && ios) return `<div class="sc-only">Shown on Android, where a second model can already be on the phone.</div>`;
+    const c = modelCards(ctx)[p.phase], docked = p.show === "setup";
+    const row = Kit.use("list-item", { title: c.title ?? "English dictation", subtitle: c.subtitle, caption: "", status: "none", decorator: "icon", icon: "mic", style: "plain", textFlow: "wrapped" }, ctx);
+    // Docked on iOS the composer's shell is the card; Android keeps the card's own outline.
+    const card = `<div class="sm-card ${docked && ios ? "" : "boxed"}">${row}<div class="sm-foot">${modelBody(c, docked, ctx)}</div></div>`;
+    return docked ? `<div class="${ios ? "sm-dock" : "sd-shell float"}">${card}</div>` : card;
   };
 
   /* ---------- Drop Overlay ---------- */
@@ -229,7 +350,7 @@
   /* ---------- Session List Skeleton ---------- */
   const WIDTHS = [[72, 46], [58, 52], [80, 40], [64, 50], [50, 44], [70, 48]];
   // iOS tints the avatar with the badge fill, Android with the badge tint.
-  const accentFill = (accent, ctx) => { const a = ACCENTS[accent]; return ctx.platform === "android" ? (ctx.dark ? a[3] : a[1]) : (ctx.dark ? a[2] : a[0]); };
+  const accentFill = (accent, ctx) => Kit.accent(accent, ctx)[ctx.platform === "android" ? 1 : 0];
   const skelRow = (i, accent, ctx, opacity = 1) => {
     const [t, s] = WIDTHS[i % WIDTHS.length];
     const avatar = accent !== "neutral" ? `style="background:${accentFill(accent, ctx)};opacity:var(--sk-avatar)"` : `class="neutral"`;
@@ -242,18 +363,15 @@
   };
 
   /* ---------- Session List Dock ---------- */
+  // Project tabs take the automatic color of their path.
   const TABS = {
     all: { title: "All projects", subtitle: "3 projects", all: true },
-    mobile: { title: "opencode-mobile", subtitle: "~/opencode-mobile", letter: "O", accent: "violet" },
-    playground: { title: "playground", subtitle: "~/playground", letter: "P", accent: "teal" },
-    api: { title: "api-client", subtitle: "~/api-client", letter: "A", accent: "amber" },
+    mobile: { title: "opencode-mobile", subtitle: "~/opencode-mobile", letter: "O", accent: "lime" },
+    playground: { title: "playground", subtitle: "~/playground", letter: "P", accent: "blue" },
+    api: { title: "api-client", subtitle: "~/api-client", letter: "A", accent: "violet" },
   };
   const ORDER = ["all", "mobile", "playground", "api"];
-  const scopeMark = (t, ctx) => {
-    if (t.all) return `<span class="sl-mark all">${I("widgets", 16)}</span>`;
-    const a = ACCENTS[t.accent];
-    return `<span class="sl-mark" style="background:${ctx.dark ? a[2] : a[0]};color:${ctx.dark ? a[3] : a[1]}">${t.letter}</span>`;
-  };
+  const scopeMark = (t, ctx) => `<span class="sl-mark ${t.all ? "all" : ""}">${t.all ? I("widgets", 16) : Kit.badge({ glyph: t.letter, accent: t.accent, size: "row" }, ctx)}</span>`;
   const scope = (id, load, ctx) => {
     const t = TABS[id];
     const subtitle = load === "loading" ? "Loading sessions…" : load === "slow" ? "Still loading…" : load === "failed" ? "Couldn’t load sessions" : t.subtitle;
@@ -265,44 +383,107 @@
   };
 
   /* ---------- Session List ---------- */
-  const SESSIONS = [
-    { title: "Refactor Navigation", project: "opencode-mobile", tree: "803-compact-home-session-rows-with-a-classic-option", letter: "O", accent: "violet", status: "Running", tone: "interactive", caption: "now", pulse: true },
-    { title: "Resume Cached Chat", project: "opencode-mobile", letter: "O", accent: "violet", status: "Running", tone: "stale", caption: "14m ago" },
-    { title: "Bug: Header Clipping", project: "playground", letter: "P", accent: "teal", status: "Idle", tone: "info", caption: "14m ago" },
-    { title: "Add Dark Mode Assets", project: "opencode-mobile", tree: "opencode-mobile-779", letter: "O", accent: "violet", status: "Ready", tone: "success", caption: "3h ago", bold: true },
-    { title: "Review Session List", project: "api-client-for-the-enterprise-billing-platform", tree: "ope-1042-retry", letter: "A", accent: "amber", status: "Retrying · 2", tone: "warning", caption: "2d ago" },
-  ];
-  const compactRow = (s) => Kit.use("list-item", { variant: "compact", decorator: "compactLetter", title: s.title, letter: s.letter, accent: s.accent, caption: s.caption, subtitle: "", pathPrimary: s.project, pathSecondary: s.tree ?? "", emphasized: !!s.bold, dot: s.status === "Idle" ? "none" : s.tone, pulsing: !!s.pulse, status: s.status === "Idle" ? "none" : s.tone, statusText: s.status }, C);
-  const classicRow = (s) => Kit.use("list-item", { title: s.title, letter: s.letter, subtitle: `~/${s.project}`, caption: s.caption, style: "plain", decorator: "letter", accent: s.accent, dot: "none", status: s.tone, statusText: s.status }, C);
+  // `age` in hours places a row in Recent (24 h) and in its day. iOS pins sample badges; Android takes each path's automatic color.
+  const PROJECT = { O: ["opencode-mobile", { ios: "violet", android: "lime" }], P: ["playground", { ios: "cyan", android: "blue" }], A: ["api-client", { ios: "amber", android: "violet" }] };
+  const row = (title, letter, status, tone, caption, age, extra = {}) => ({ title, letter, status, tone, caption, age, project: PROJECT[letter][0], ...extra });
+  const APPROVE = row("Approve Migration Script", "A", "Needs input", "warning", "2m ago", 0.03, { active: "Needs input" });
+  const SESSIONS = {
+    ios: [
+      APPROVE,
+      row("Refactor Navigation", "O", "Running", "interactive", "now", 0, { tree: "803-compact-home-session-rows-with-a-classic-option", pulse: true, active: "Running" }),
+      row("Resume Cached Chat", "O", "Running", "stale", "14m ago", 0.23),
+      row("Bug: Header Clipping", "P", "Idle", "info", "14m ago", 0.23, { hidden: true }),
+      row("Add Dark Mode Assets", "O", "Ready", "success", "3h ago", 3, { tree: "opencode-mobile-779", unread: true }),
+      row("Review Session List", "A", "Retrying · 2", "warning", "2d ago", 48, { name: "api-client-for-the-enterprise-billing-platform", tree: "ope-1042-retry" }),
+    ],
+    android: [
+      APPROVE,
+      row("Refactor Navigation", "O", "Running", "interactive", "now", 0, { tree: "794-readable-tool-results", pulse: true, active: "Running" }),
+      row("Retry Provider Error", "O", "Retrying · 2", "warning", "now", 0, { tree: "ope-1042-show-worktree-and-project-on-home-rows" }),
+      row("Cached Working Session", "O", "Running", "stale", "now", 0),
+      row("Server Unread: Done", "P", "Done", "success", "5m ago", 0.08, { unread: true }),
+      row("Server Unread: Failed", "P", "Failed", "error", "8m ago", 0.13, { unread: true }),
+      row("Server Unread: Stopped", "P", "Stopped", "warning", "11m ago", 0.18, { unread: true }),
+      row("Bug: Header Clipping", "P", "Idle", "info", "14m ago", 0.23, { hidden: true }),
+      row("Add Dark Mode Assets", "O", "Ready", "success", "3h ago", 3, { unread: true }),
+      row("Review Session List", "A", "Running", "interactive", "2d ago", 48, { pulse: true }),
+    ],
+  };
+  const idle = (s, i) => ({ ...s, status: "Idle", tone: "info", pulse: false, unread: false, caption: C.platform === "ios" ? `${i + 3}d ago` : "4d ago", ...(C.platform === "ios" ? { tree: "" } : {}) });
+  const sessionRow = (s, style, { recent = false, marks = false } = {}) => {
+    const accent = PROJECT[s.letter][1][C.platform], quiet = s.status === "Idle", common = { title: s.title, letter: s.letter, accent, caption: s.caption, captionMark: marks && !!s.hidden, style: "plain", statusText: s.status };
+    return style === "classic"
+      ? Kit.use("list-item", { ...common, subtitle: `~/${s.project}`, decorator: "letter", dot: recent ? s.tone : "none", status: s.tone }, C)
+      : Kit.use("list-item", { ...common, variant: "compact", decorator: "compactLetter", subtitle: "", pathPrimary: s.name ?? s.project, pathSecondary: s.tree ?? "", emphasized: !!s.unread, dot: quiet ? "none" : s.tone, pulsing: !!s.pulse, status: quiet ? "none" : s.tone }, C);
+  };
+  const header = (title, value = "", link = false) => Kit.use("section-header", { title, variant: "label", value, trailing: link ? "action" : "none", action: "All sessions" }, C);
+  const circleRow = (icon, title, subtitle, extra = {}) => Kit.use("list-item", { title, subtitle, caption: "", status: "none", decorator: "iconCircle", icon, ...extra }, C);
+  const allSessionsRow = () => `<div class="sl-all">${circleRow("list", "All sessions", "By day, with search", { accessory: "disclosure" })}</div>`;
+
+  /* Recents swipe: the row slides toward the start over a neutral fill. */
+  const swipeRow = (kind) => {
+    const list = SESSIONS[C.platform], s = kind === "blocked" ? list[1] : kind === "read" ? list.find((x) => x.unread) : list.find((x) => x.hidden);
+    const reveal = kind === "blocked" ? `<span class="sl-lock">${I("lock", 16)}<span>${esc(s.active)}</span></span>` : `<span class="sl-act">${I(kind === "read" ? "check" : "close", 18)}<span>${kind === "read" ? "Mark as read" : "Hide"}</span></span>`;
+    return `<div class="sl-swipe ${kind}">${reveal}<div class="sl-slide">${sessionRow(s, "compact", { recent: true })}</div></div>`;
+  };
+
+  /* Filter by project sheet's rows. */
+  const WORKTREES = [["main", "~/opencode-mobile"], ["feature/compact-rows", "~/opencode-mobile-803"]];
+  const treesPill = (open, off) => C.platform === "ios"
+    ? Kit.use("action-pill", { kind: "expandPill", title: "2 worktrees", expanded: open, disabled: off }, C)
+    : `<button class="sl-trees ${open ? "open" : ""}"${off ? " disabled" : ""}><span>2 worktrees</span>${I("keyboard_arrow_down", 16)}</button>`;
+  const picker = (edit) => {
+    const handle = `<span class="sl-grip">${I("drag_handle", C.platform === "ios" ? 18 : 20)}</span>`;
+    const project = (id, open) => { const t = TABS[id]; return `<div class="sl-pick">${edit ? handle : ""}${Kit.use("list-item", { title: t.title, subtitle: t.subtitle, caption: "", status: "none", decorator: "letter", letter: t.letter, accent: t.accent, editable: edit }, C)}${id === "mobile" ? `<span class="sl-pick-end">${treesPill(open, edit)}</span>` : ""}</div>`; };
+    const trees = edit ? "" : WORKTREES.map(([name, path]) => `<div class="sl-tree">${Kit.use("list-item", { title: name, subtitle: path, caption: "", status: "none", decorator: "icon", icon: "call_split" }, C)}</div>`).join("");
+    return `<div class="sl-picker">${edit ? `<div class="sl-note">Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.</div>` : ""}${circleRow("widgets", "All projects", "3 projects")}${project("mobile", !edit)}${trees}${project("playground")}${project("api")}</div>`;
+  };
+
   const sessionList = (p, ctx) => {
-    const rows = p.selected === "all" ? SESSIONS : SESSIONS.filter((s) => TABS[p.selected].title === s.project || (p.selected === "api" && s.letter === "A"));
-    const body = p.state === "loading" ? `<div class="sl-sec">${esc(TABS[p.selected].title)}</div>${skeleton({ mode: "list", rows: "6", accent: TABS[p.selected].accent ?? "neutral", slow: false }, ctx)}`
-      : p.state === "empty" ? ""
-      : `<div class="sl-sec">Recent</div>${rows.map((s) => p.rowStyle === "compact" ? compactRow(s) : classicRow(s)).join("")}`;
-    return `<div class="sl-screen"><div class="sl-feed">${body}</div><div class="sl-fade"></div>${dock({ selected: p.selected, project: "many", load: "none", error: false }, ctx)}</div>`;
+    if (p.swipe !== "none") return swipeRow(p.swipe);
+    if (p.picker !== "none") return picker(p.picker === "edit");
+    const tab = TABS[p.selected], rows = SESSIONS[ctx.platform].filter((s) => p.selected === "all" || s.project === tab.title), recents = p.mode === "recents", empty = p.state === "empty";
+    const draw = (list, opts) => list.map((s) => sessionRow(s, p.rowStyle, opts)).join("");
+    let body = "";
+    if (p.state === "loading") body = `${header(tab.title)}${skeleton({ mode: "list", rows: "6", accent: tab.accent ?? "neutral", slow: false }, ctx)}`;
+    else if (p.state === "failed") body = `<div class="sl-fail">${Kit.use("empty-state", { title: `Couldn't load ${tab.title}`, message: "The server didn't return this project's sessions.", icon: false, primary: "Retry", fills: false }, ctx)}</div>`;
+    else if (recents && p.state === "cleared") body = header("Recent", "24h") + circleRow("check", "All clear", `${rows.filter((s) => s.age < 24).length} cleared · New work shows up here`, { circleTone: "success" }) + allSessionsRow();
+    else if (recents && p.state === "quiet") body = header("Recent", "24h") + circleRow("clock", "Nothing in the last 24 hours", "Tap to widen the Recent window") + header("Earlier") + draw((ctx.platform === "ios" ? rows : rows.slice(1)).slice(0, 3).map(idle)) + allSessionsRow();
+    // With more rows than fit above the dock, the Recent header carries the way to All sessions.
+    else if (recents) body = header("Recent", "24h", rows.length > 4) + draw(rows, { recent: true }) + allSessionsRow();
+    else if (p.mode === "allSessions") {
+      const byAge = [...rows].sort((a, b) => a.age - b.age), today = byAge.filter((s) => s.age < 24), older = byAge.filter((s) => s.age >= 24);
+      body = (today.length ? header("Today") + draw(today, { marks: true }) : "") + (older.length ? header("Sunday, Dec 20") + draw(older, { marks: true }) : "");
+    } else if (!empty) body = header("Recent") + draw(rows, { recent: true });
+    // All sessions is a screen of its own, without the dock.
+    const bottom = p.mode === "allSessions" ? "" : `<div class="sl-fade"></div>${dock({ selected: p.selected, project: "many", load: p.state === "loading" || p.state === "failed" ? p.state : "none", error: false }, ctx)}`;
+    return `<div class="sl-screen"><div class="sl-feed">${body}</div>${bottom}</div>`;
   };
 
   const SPEC = {
     branch: "## Intent\nSession Chat context pill for the session's branch. Shows an icon and line counts, or the icon alone without changes.\n## Public API\n`summary` (branch, base, isWorktree, files), `onViewAllChanges`, `onBranchNameCopied`.\n## Behavior\nTap opens a 320 wide card under the pill with branch details, the three most-changed files, View all changes, and Copy branch name.",
     work: "## Intent\nLive counter of running subagents and shells in Session Chat.\n## Public API\n`pill` (label, needsInput, accessibilityLabel), `compact`, `action`.\n## Behavior\nRunning shows a spinner. When a subagent waits on a permission or question the pill turns amber with a pulsing dot and a 1pt ring. Tap opens the background work panel.",
-    dictation: "## Intent\nListening takeover inside the Session Composer.\n## Public API\n`variant`, committed and volatile transcript, `level`, status, elapsed, language, and Cancel, Insert, and recovery actions.\n## Behavior\nThe orb follows input level. Insert needs a transcript and is off while finishing. Unavailable variants replace the orb with copy and a recovery action.",
+    dictation: "## Intent\nPrint dictation: the Session Composer's takeover while the user speaks, then the review of what was said.\n## Public API\n`state` (phase, recordings, selection, live take, language, download progress), elapsed time on Android, and one action per control: cancel, done, discard, clear, select, record more, re-record, delete, insert, and recovery.\n## Behavior\n- Recording shows a square mark, the phase, a clock, and a halftone dot field that grows with the voice. Under Reduce Motion the field holds one frame and changes size in coarse steps; this page shows that frame.\n- Earlier recordings read as weak text, finished words as strong, words still being heard as base.\n- Done waits for the final text (Transcribing), then the field folds into a small mark and the card is in review.\n- In review every recording is highlighted. Tapping one selects it: Delete replaces Clear, Re-record replaces only that one, and the primary reads Insert all.\n- Unavailable reasons replace the print with copy and one recovery. iOS stacks Cancel and the recovery; Android keeps the one-row actions.",
+    speech: "## Intent\nThe one card that downloads an on-device speech model, shows its progress, and offers Try it. It sits under I speak in Settings and, docked, stands in for the composer on first use.\n## Public API\n`card` (offer, downloading, waiting for Wi-Fi, setting up on iOS, failed, ready, no model), `docked`, and one action per button.\n## Behavior\n- Docked adds Not now, Speech models, and Hide. Hide tucks a running or failed download into a floating pill.\n- The pill counts up on a progress ring, turns to Download interrupted on failure, and says when the model is ready.\n- Try it opens the dictation card with a tag naming the model; its primary returns to the models.",
+    list: "## Intent\nCross-project sessions with status and relative time, over the Session List Dock.\n## Public API\nSessions, project tabs, the selected scope, `rowStyle` (compact, classic) and a mode: time ladder, Recents, or All sessions.\n## Behavior\n- Time ladder: Recent, then days and weeks. Needs input sorts first in Recent.\n- Recents: only Recent, with its window beside the title, then a row to All sessions. When that row would sit behind the dock, the header links there instead.\n- An empty Recents says why: Nothing in the last 24 hours, with a few Earlier rows, or All clear after the user hid every row.\n- All sessions: days and weeks, no dock. An eye-off mark before the time means the session is hidden from Recents.\n- Swipe a Recent row to hide it. On an unread finished row a short swipe marks it read, and passing half the row switches to Hide. Running and Needs input rows give up to 80 and name why.",
     drop: "## Intent\nDrag-over state for a drop target that covers a whole screen.\n## Public API\n`variant` (accept, reject), `title`, `subtitle`, `previews` (first four shown).\n## Behavior\nContent dims at 0.32 black. A centered dashed card, at most 420 wide, says what a drop would do.",
     skeleton: "## Intent\nLoading placeholder shaped like session rows.\n## Public API\n`rowCount` (default 6), `accent`, `caption`.\n## Behavior\nRows fade down the list by 0.12 per row to a 0.2 floor. One shared 1.4 s shimmer runs across rows and stays static under Reduce Motion.",
   };
 
+  const SAMPLES = [["Recording, quiet", "recordingQuiet"], ["Recording, loud", "recordingLoud"], ["Recording, no text yet", "recordingNoText"], ["Re-recording", "rerecording"], ["Transcribing", "transcribing"], ["Review, 1", "reviewOne"], ["Review, 4", "reviewFour"], ["Review, many", "reviewMany"], ["Selected", "selected"], ["Permission denied", "permissionDenied"], ["Model not installed", "modelNotInstalled"], ["Downloading", "modelDownloading"], ["Download starting", "modelDownloadStarting"], ["Queued (Android)", "modelDownloadQueued"], ["Download failed", "modelDownloadFailed"], ["Recognizer error", "recognizerError"]];
   const composerStyleBase = { backdrop: true };
   Kit.define([
     { id: "session-composer", doc: "session-chat-composer", align: "stretch", dock: true,
-      params: [sel("scenario", Object.keys(SCENARIOS)), sel("style", ["outlineFade", "docked"]), bool("dictation", false, "dictation button"), bool("interrupt", false, "interrupt hint"), bool("backdrop", false, "timeline backdrop"), bool("away", false, "away from end")],
-      states: [["Empty", { scenario: "empty" }], ["Prompt", { scenario: "prompt" }], ["Mentions", { scenario: "mentions" }], ["Active", { scenario: "active" }], ["Attachments", { scenario: "attachments" }], ["Revert", { scenario: "revert" }], ["Shell", { scenario: "shell" }], ["/btw", { scenario: "sideQuestion" }], ["Hint (Android)", { scenario: "commandHint" }], ["Limit", { scenario: "limitNote" }], ["Child", { scenario: "childLockout" }], ["Dictation button", { scenario: "empty", dictation: true }], ["Interrupt hint", { scenario: "active", interrupt: true }], ["Docked permission", { scenario: "permission", style: "docked" }], ["Docked child lockout", { scenario: "childLockout", style: "docked" }], ["Permission", { scenario: "permission" }], ["Edit", { scenario: "permissionEdit" }], ["Deny note", { scenario: "permissionNote" }], ["Queued", { scenario: "queued" }], ["Subagent", { scenario: "subagentPermission" }], ["Submitting", { scenario: "submitting" }], ["Error", { scenario: "error" }], ["Question", { scenario: "question" }], ["Wizard", { scenario: "questionWizard" }], ["Wizard last", { scenario: "questionWizardLast" }], ["Multi-select", { scenario: "multiSelect" }], ["Up to 2", { scenario: "multiSelectBounded" }], ["Custom", { scenario: "custom" }], ["Q Submit", { scenario: "questionSubmitting" }], ["Q Error", { scenario: "questionError" }], ["Q Subagent", { scenario: "subagentQuestion" }], ["Docked", { style: "docked", scenario: "prompt" }]],
+      params: [sel("scenario", Object.keys(SCENARIOS)), sel("style", ["outlineFade", "docked"]), bool("dictation", false, "dictation button"), sel("modelProgress", ["0", "0.42", "0.8"], "0", "speech model download"), bool("interrupt", false, "interrupt hint"), bool("backdrop", false, "timeline backdrop"), bool("away", false, "away from end")],
+      states: [["Empty", { scenario: "empty" }], ["Prompt", { scenario: "prompt" }], ["Mentions", { scenario: "mentions" }], ["Active", { scenario: "active" }], ["Attachments", { scenario: "attachments" }], ["Revert", { scenario: "revert" }], ["Shell", { scenario: "shell" }], ["/btw", { scenario: "sideQuestion" }], ["Hint (Android)", { scenario: "commandHint" }], ["Limit", { scenario: "limitNote" }], ["Child", { scenario: "childLockout" }], ["Dictation button", { scenario: "empty", dictation: true }], ["Mic, model 42%", { scenario: "empty", dictation: true, modelProgress: "0.42" }], ["Interrupt hint", { scenario: "active", interrupt: true }], ["Docked permission", { scenario: "permission", style: "docked" }], ["Docked child lockout", { scenario: "childLockout", style: "docked" }], ["Permission", { scenario: "permission" }], ["Edit", { scenario: "permissionEdit" }], ["Deny note", { scenario: "permissionNote" }], ["Queued", { scenario: "queued" }], ["Subagent", { scenario: "subagentPermission" }], ["Submitting", { scenario: "submitting" }], ["Error", { scenario: "error" }], ["Question", { scenario: "question" }], ["Wizard", { scenario: "questionWizard" }], ["Wizard last", { scenario: "questionWizardLast" }], ["Multi-select", { scenario: "multiSelect" }], ["Up to 2", { scenario: "multiSelectBounded" }], ["Custom", { scenario: "custom" }], ["Q Submit", { scenario: "questionSubmitting" }], ["Q Error", { scenario: "questionError" }], ["Q Subagent", { scenario: "subagentQuestion" }], ["Docked", { style: "docked", scenario: "prompt" }]],
       sheet: [
         { title: "Composer style", kind: "stack", base: composerStyleBase, items: [["Outline fade, at end", { scenario: "prompt" }], ["Outline fade, scrolled away", { scenario: "prompt", away: true }], ["Docked", { scenario: "prompt", style: "docked" }], ["Docked, permission edge", { scenario: "permission", style: "docked" }]] },
-        { title: "Prompt", kind: "stack", items: [["Empty", { scenario: "empty" }], ["Populated", { scenario: "prompt" }], ["Mentions", { scenario: "mentions" }], ["Active, stop available", { scenario: "active" }], ["Dictation button", { scenario: "empty", dictation: true }], ["Interrupt hint", { scenario: "active", interrupt: true }], ["Attachments", { scenario: "attachments" }], ["Pending revert", { scenario: "revert" }], ["Shell", { scenario: "shell" }], ["/btw side question", { scenario: "sideQuestion" }], ["Argument hint (Android)", { scenario: "commandHint" }], ["Over limit", { scenario: "limitNote" }]] },
+        { title: "Prompt", kind: "stack", items: [["Empty", { scenario: "empty" }], ["Populated", { scenario: "prompt" }], ["Mentions", { scenario: "mentions" }], ["Active, stop available", { scenario: "active" }], ["Dictation button", { scenario: "empty", dictation: true }], ["Mic, model downloading", { scenario: "empty", dictation: true, modelProgress: "0.42" }], ["Interrupt hint", { scenario: "active", interrupt: true }], ["Attachments", { scenario: "attachments" }], ["Pending revert", { scenario: "revert" }], ["Shell", { scenario: "shell" }], ["/btw side question", { scenario: "sideQuestion" }], ["Argument hint (Android)", { scenario: "commandHint" }], ["Over limit", { scenario: "limitNote" }]] },
         { title: "Permission", kind: "stack", items: [["Pending", { scenario: "permission" }], ["Edit with diff counts", { scenario: "permissionEdit" }], ["Deny with a note", { scenario: "permissionNote" }], ["Queued", { scenario: "queued" }], ["From a subagent", { scenario: "subagentPermission" }], ["Submitting", { scenario: "submitting" }], ["Response error", { scenario: "error" }]] },
         { title: "Question", kind: "stack", items: [["Single select", { scenario: "question" }], ["Wizard, first step", { scenario: "questionWizard" }], ["Wizard, last step", { scenario: "questionWizardLast" }], ["Multi-select", { scenario: "multiSelect" }], ["Multi-select, up to 2", { scenario: "multiSelectBounded" }], ["Custom answer", { scenario: "custom" }], ["Submitting", { scenario: "questionSubmitting" }], ["Response error", { scenario: "questionError" }], ["From a subagent", { scenario: "subagentQuestion" }]] },
         { title: "Child lockout", kind: "stack", items: [["Outline fade", { scenario: "childLockout" }], ["Docked", { scenario: "childLockout", style: "docked" }]] },
       ],
-      tokens: [["sessionComposer.cornerRadius", 26], ["sessionComposer.docked.topCornerRadius", 22], ["sessionComposer.screenPaddingHorizontal", 12], ["sessionComposer.screenPaddingBottom", 4], ["sessionComposer.contentPadding", 12], ["sessionComposer.primaryContentInset", 4], ["sessionComposer.rowSpacing", 10], ["sessionComposer.actionSpacing", 8], ["sessionComposer.outlineWidth", 1], ["sessionComposer.edge", "surface-raised-base → text-strong 20%"], ["sessionComposer.scrim.opacity", 0.7], ["sessionComposer.fade.resting", 16], ["sessionComposer.fade.scrolled", 46], ["sessionComposer.docked.shadowHeight", 14], ["sessionComposer.docked.shadowOpacity", 0.1], ["sessionComposer.backCta.height", 52]],
+      tokens: [["sessionComposer.cornerRadius", 26], ["sessionComposer.docked.topCornerRadius", 22], ["sessionComposer.screenPaddingHorizontal", 12], ["sessionComposer.screenPaddingBottom", 4], ["sessionComposer.contentPadding", 12], ["sessionComposer.primaryContentInset", 4], ["sessionComposer.rowSpacing", 10], ["sessionComposer.actionSpacing", 8], ["sessionComposer.outlineWidth", 1], ["sessionComposer.edge", "surface-raised-base → text-strong 12%"], ["sessionComposer.micRing", "40 box, stroke 2, text-strong"], ["sessionComposer.scrim.opacity", 0.7], ["sessionComposer.fade.resting", 16], ["sessionComposer.fade.scrolled", 46], ["sessionComposer.docked.shadowHeight", 14], ["sessionComposer.docked.shadowOpacity", 0.1], ["sessionComposer.backCta.height", 52]],
       source: { ios: "Components/Input/OpenCodeSessionComposer.swift", android: "ui/components/input/OpenCodeSessionComposer.kt" },
       render: live(composer),
       mount: (stage) => {
@@ -325,16 +506,17 @@
         });
       } },
     { id: "session-list", doc: "session-list", align: "stretch", cellHeight: 560, layout: "scroll",
-      params: [sel("rowStyle", ["compact", "classic"]), sel("selected", ORDER), sel("state", ["default", "loading", "empty"])],
-      states: [["Compact", {}], ["Classic", { rowStyle: "classic" }], ["Project filter", { selected: "mobile" }], ["Loading", { state: "loading" }], ["Empty", { state: "empty", selected: "mobile" }]],
-      tokens: [["listItem.compact.height", 66], ["listItem.compact.badge", 32], ["listItem.compact.lineSpacing", 5], ["listItem.compact.statusDot", 8], ["bottomFade.stops", "0 → 0.7 → 0.7"], ["bottomFade.overhang", 16], ["crossfade", "400 ms"]],
+      params: [sel("mode", ["ladder", "recents", "allSessions"]), sel("rowStyle", ["compact", "classic"]), sel("selected", ORDER), sel("state", ["default", "loading", "failed", "empty", "cleared", "quiet"]), sel("swipe", ["none", "read", "hide", "blocked"], "none", "swiped row"), sel("picker", ["none", "browse", "edit"], "none", "project picker")],
+      states: [["Compact", {}], ["Classic", { rowStyle: "classic" }], ["Project filter", { selected: "mobile" }], ["Loading", { state: "loading", selected: "mobile" }], ["Load failed", { state: "failed", selected: "mobile" }], ["Empty", { state: "empty", selected: "mobile" }], ["Recents", { mode: "recents" }], ["Recents, one project", { mode: "recents", selected: "playground" }], ["Recents, all clear", { mode: "recents", state: "cleared" }], ["Recents, quiet", { mode: "recents", state: "quiet" }], ["All sessions", { mode: "allSessions" }], ["Swipe, mark as read", { mode: "recents", swipe: "read" }], ["Swipe, hide", { mode: "recents", swipe: "hide" }], ["Swipe, blocked", { mode: "recents", swipe: "blocked" }], ["Project picker", { picker: "browse" }], ["Project picker, edit", { picker: "edit" }]],
+      tokens: [["listItem.compact.height", 66], ["listItem.compact.badge", 32], ["listItem.compact.lineSpacing", 5], ["listItem.compact.statusDot", 8], ["recents.window", "24h default"], ["swipe.threshold", 96], ["swipe.fullShare", "half the row"], ["swipe.blockedTravel", 80], ["swipe.labelFade", 48], ["swipe.fill", "surface-raised-base"], ["picker.worktreeIndent", 28], ["bottomFade.stops", "0 → 0.7 → 0.7"], ["bottomFade.overhang", 16], ["crossfade", "400 ms"]],
+      spec: SPEC.list,
       source: { ios: "Components/List/SessionList.swift", android: "ui/components/list/SessionList.kt" },
       render: live(sessionList) },
     { id: "session-list-dock", doc: "session-list-dock", align: "stretch", dock: true,
       params: [sel("selected", ORDER), sel("project", ["many", "one", "none"]), sel("load", ["none", "loading", "slow", "failed"]), bool("error", false, "create error")],
       states: [["All projects", {}], ["Project", { selected: "mobile" }], ["One project", { project: "one" }], ["No projects", { project: "none" }], ["Loading", { selected: "api", load: "loading" }], ["Slow", { selected: "api", load: "slow" }], ["Load failed", { selected: "api", load: "failed" }], ["Create error", { error: true }]],
       sheet: [{ title: "Scope", kind: "stack", items: [["All projects", {}], ["Selected project", { selected: "mobile" }], ["One project", { project: "one" }], ["No projects, actions only", { project: "none" }]] }, { title: "Scope load", kind: "stack", base: { selected: "api" }, items: [["Loading", { load: "loading" }], ["Slow", { load: "slow" }], ["Failed", { load: "failed" }]] }, { title: "Create error", kind: "stack", items: [["Error above scope", { error: true }]] }],
-      tokens: [["dock.cornerRadius", 26], ["scope.cornerRadius", 20], ["scope.minHeight", 44], ["scope.padding", "10, 8"], ["scope.mark", 32], ["cta.height", 52], ["cta.iconSize", 22], ["cta.gap", 8], ["paging.commit", "28 pt"], ["paging.switch", "450 ms"], ["paging.return", "180 ms"], ["control.wash", "iOS 0.06, Android 0.05"]],
+      tokens: [["dock.cornerRadius", 26], ["dock.edge", "surface-raised-base → text-strong 12%, 1 px"], ["scope.cornerRadius", 20], ["scope.minHeight", 44], ["scope.padding", "10, 8"], ["scope.mark", 32], ["cta.height", 52], ["cta.iconSize", 22], ["cta.gap", 8], ["paging.commit", "28 pt"], ["paging.switch", "450 ms"], ["paging.return", "180 ms"], ["control.wash", "iOS 0.06, Android 0.05"]],
       source: { ios: "Components/Chrome/OpenCodeSessionListDock.swift", android: "ui/components/chrome/OpenCodeSessionListDock.kt" },
       render: live(dock),
       mount: (stage) => stage.querySelectorAll("[data-sl-scope]").forEach((el) => {
@@ -346,7 +528,7 @@
         el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
       }) },
     { id: "session-list-skeleton", align: "stretch",
-      params: [sel("mode", ["list", "row"]), sel("rows", ["6", "3"]), sel("accent", ["teal", "violet", "neutral"]), bool("slow", false, "slow caption")],
+      params: [sel("mode", ["list", "row"]), sel("rows", ["6", "3"]), sel("accent", ["cyan", "violet", "neutral"]), bool("slow", false, "slow caption")],
       states: [["List", {}], ["Row", { mode: "row", accent: "violet" }], ["3 rows", { rows: "3" }], ["Neutral", { accent: "neutral" }], ["Slow caption", { slow: true, rows: "3" }]],
       sheet: [{ title: "Row", kind: "stack", items: [["Accent", { mode: "row", accent: "violet" }], ["Neutral", { mode: "row", accent: "neutral" }]] }, { title: "List", kind: "stack", items: [["3 rows, slow caption", { rows: "3", slow: true }], ["6 rows", {}]] }],
       tokens: [["skeleton.avatar", 32], ["skeleton.title", 13], ["skeleton.subtitle", 10], ["skeleton.pill", "44 × 18"], ["skeleton.rowFadeStep", 0.12], ["skeleton.minRowOpacity", 0.2], ["skeleton.shimmerCycle", "1.4 s"], ["skeleton.shimmerHalfWidth", 0.35]],
@@ -384,30 +566,23 @@
       tokens: [["pill.minHeight", 36], ["pill.paddingHorizontal", 14], ["pill.compactPaddingHorizontal", 10], ["pill.iconSize", 16], ["pill.iconSpacing", 6], ["pill.dot", 8], ["pill.ringWidth", 1], ["pulse", "0.8 s, 1 → 0.35"]],
       spec: SPEC.work, source: { ios: "UI/SessionChat/View/SessionChatSubagentsSheet.swift", android: "ui/sessionchat/view/SessionChatBackgroundWorkSheet.kt" }, render: live(workPill) },
     { id: "dictation-card", align: "stretch", pad: true,
-      params: [sel("variant", ["listening", "finishing", "stopped", "permissionDenied", "modelNotInstalled", "modelDownloading", "modelDownloadStarting", "modelDownloadQueued", "modelDownloadFailed", "recognizerError"]), sel("level", [0, 0.2, 0.4, 0.7, 1], 0.4)],
-      states: [["Listening", {}], ["Finishing", { variant: "finishing" }], ["Stopped (Android)", { variant: "stopped" }], ["Permission denied", { variant: "permissionDenied" }], ["Model not installed", { variant: "modelNotInstalled" }], ["Downloading", { variant: "modelDownloading" }], ["Download starting", { variant: "modelDownloadStarting" }], ["Queued (Android)", { variant: "modelDownloadQueued" }], ["Download failed", { variant: "modelDownloadFailed" }], ["Recognizer error", { variant: "recognizerError" }]],
-      sheet: [{ title: "Listening", kind: "stack", inset: true, items: [["Listening", {}], ["Finishing", { variant: "finishing" }], ["Stopped (Android)", { variant: "stopped" }]] }, { title: "Unavailable", kind: "stack", inset: true, items: [["Permission denied", { variant: "permissionDenied" }], ["Model not installed", { variant: "modelNotInstalled" }], ["Downloading", { variant: "modelDownloading" }], ["Download starting", { variant: "modelDownloadStarting" }], ["Queued (Android)", { variant: "modelDownloadQueued" }], ["Download failed", { variant: "modelDownloadFailed" }], ["Recognizer error", { variant: "recognizerError" }]] }],
-      tokens: [["orb.canvas", 148], ["orb.size", 64], ["orb.barCount", 24], ["orb.barWidth", 3], ["orb.barLength", "4–28"], ["orb.orbit", 40], ["orb.haloAlpha", 0.22], ["card.spacing", "iOS 16, Android 12"], ["transcript.maxHeight", "iOS 72, Android 78"]],
+      params: [sel("sample", SAMPLES.map(([, v]) => v)), sel("level", ["sample", "0", "0.25", "0.5", "0.75", "1"], "sample", "voice level")],
+      states: SAMPLES.map(([name, sample]) => [name, { sample }]),
+      sheet: [{ title: "Recording", kind: "stack", inset: true, items: SAMPLES.slice(0, 5).map(([name, sample]) => [name, { sample }]) }, { title: "Review", kind: "stack", inset: true, items: SAMPLES.slice(5, 9).map(([name, sample]) => [name, { sample }]) }, { title: "Unavailable", kind: "stack", inset: true, items: SAMPLES.slice(9).map(([name, sample]) => [name, { sample }]) }],
+      tokens: [["field.height", 100], ["field.pitch", 5.25], ["field.rows", 19], ["field.dot", "radius up to 0.63 of the pitch"], ["header.rule", "recording 2, review 1"], ["header.mark", "recording 9 square, review 32 × 19"], ["transcript.type", "iOS title semibold, Android titleLarge bold"], ["transcript.maxHeight", "recording 215, review 286"], ["transcript.fade", "iOS 14, Android 18"], ["highlight", "text-strong 9%; selected text-strong fill"], ["action.height", 48], ["action.gap", 8]],
       spec: SPEC.dictation, source: { ios: "Components/Input/OpenCodeDictationCard.swift", android: "ui/components/input/OpenCodeDictationCard.kt" },
-      render: live(dictation),
-      mount: (stage) => stage.querySelectorAll(".sd-orb").forEach((el) => {
-        if (el.dataset.bound) return; el.dataset.bound = "1";
-        const level = parseFloat(el.dataset.level);
-        if (!level || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const lines = [...el.querySelectorAll("line")];
-        const tick = (now) => {
-          if (!el.isConnected) return;
-          const t = now / 1000;
-          lines.forEach((l, i) => { const a = (i / 24) * 2 * Math.PI - Math.PI / 2, len = 4 + 24 * level * (0.62 + 0.38 * Math.sin(t * 3 + i * 1.7)); l.setAttribute("x2", (74 + (40 + len) * Math.cos(a)).toFixed(2)); l.setAttribute("y2", (74 + (40 + len) * Math.sin(a)).toFixed(2)); });
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }) },
+      render: live(dictation), mount: scrollDictation },
+    { id: "speech-models", align: "stretch", pad: true,
+      params: [sel("show", ["settings", "setup", "pills", "tryOut"]), sel("phase", ["offer", "downloading", "waiting", "settingUp", "failed", "ready", "untilReady", "gap"])],
+      states: [["Offer", {}], ["Downloading", { phase: "downloading" }], ["Waiting for Wi-Fi", { phase: "waiting" }], ["Setting up (iOS)", { phase: "settingUp" }], ["Failed", { phase: "failed" }], ["Ready", { phase: "ready" }], ["Using until ready (Android)", { phase: "untilReady" }], ["No model", { phase: "gap" }], ["Setup card", { show: "setup" }], ["Setup, downloading", { show: "setup", phase: "downloading" }], ["Setup, failed", { show: "setup", phase: "failed" }], ["Pills", { show: "pills" }], ["Try it", { show: "tryOut" }]],
+      sheet: [{ title: "Settings card", kind: "stack", inset: true, items: [["Offer", {}], ["Downloading", { phase: "downloading" }], ["Waiting for Wi-Fi", { phase: "waiting" }], ["Setting up (iOS)", { phase: "settingUp" }], ["Failed", { phase: "failed" }], ["Ready", { phase: "ready" }], ["Using until ready (Android)", { phase: "untilReady" }], ["No model for the language", { phase: "gap" }]] }, { title: "Composer setup card", kind: "stack", inset: true, base: { show: "setup" }, items: [["Offer", {}], ["Downloading", { phase: "downloading" }], ["Waiting for Wi-Fi", { phase: "waiting" }], ["Failed", { phase: "failed" }], ["No model for the language", { phase: "gap" }]] }, { title: "Composer pills", kind: "stack", inset: true, items: [["", { show: "pills" }]] }, { title: "Try it", kind: "stack", inset: true, items: [["Dictation card with the model's tag", { show: "tryOut" }]] }],
+      tokens: [["card", "List Item, mic icon, footer"], ["footer.spacing", 8], ["progress.height", 4], ["progress.fill", "text-strong on border-weak-base"], ["setup.surface (iOS)", "surface-raised-base, radius 24 in the gallery"], ["notice", "Inline Notice banner"], ["pill", "Floating Pill, progress ring"]],
+      spec: SPEC.speech, source: { ios: "UI/Settings/SpeechModels/SpeechModelCardView.swift", android: "ui/settings/speechmodels/SpeechModelsCardView.kt" },
+      render: live(speechModels) },
     { id: "drop-overlay", align: "stretch", overlay: true, cellHeight: 320,
       params: [sel("variant", Object.keys(DROPS))],
       states: [["Accept, images", { variant: "images" }], ["Accept, mixed", { variant: "mixed" }], ["Reject", { variant: "reject" }]],
       tokens: [["dropOverlay.scrim", "black 0.32"], ["dropOverlay.cornerRadius", 22], ["dropOverlay.maxWidth", 420], ["dropOverlay.screenInset", 32], ["dropOverlay.padding", "24, 28"], ["dropOverlay.spacing", 10], ["dropOverlay.dash", "2 wide, 8 on, 6 off"], ["dropOverlay.preview", 44], ["dropOverlay.maxPreviews", 4]],
       spec: SPEC.drop, source: { ios: "Components/Feedback/OpenCodeDropOverlay.swift", android: "ui/components/feedback/OpenCodeDropOverlay.kt" }, render: drop },
   ]);
-  void IF;
 })();

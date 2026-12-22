@@ -1,6 +1,6 @@
 // Component group: chat-tools. Values are read from the native components on both platforms.
 (() => {
-  const { esc, I, sel, text, bool } = Kit;
+  const { esc, I, sel, text, bool, DOTS, dotRadius } = Kit;
   const isA = (ctx) => ctx?.platform === "android";
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const on = (v) => v === true || v === "true";
@@ -39,57 +39,6 @@
     const note = isA(ctx) && has(p.note) ? `<span class="ct-tc-err t-caption" style="color:var(--text-weak)">${esc(p.note)}</span>` : "";
     const body = `<span class="ct-tc-dot" style="background:var(--${cardDot[p.status]})"></span><span class="ct-tc-bd"><span class="ct-tc-title t-heading">${esc(p.title)}</span>${meta}${err}${note}</span>`;
     return withImages(wrap(on(p.tappable), "ct-tc", body, [p.status, p.title, p.subtitle, p.errorText, p.note].filter(has).join(", ")), p, ctx);
-  };
-
-  // Tool Chip
-  const chipSamples = {
-    ios: { file: ["file", "SessionChatView.swift"], edit: ["file", "OpenCodeListItem.swift", 12, 3], command: ["command", "xcodebuild test"], agent: ["agent", "Explore", "Find the session list"], skill: ["skill", "/feature"], explore: ["explore", "Explored · 4 reads · 2 greps"], more: ["more", "+3 more"] },
-    android: { file: ["file", "SessionChatTimelineView.kt"], edit: ["file", "SessionChatTimeline.kt", 12, 3], command: ["command", "./gradlew :app:testDebugUnitTest"], agent: ["agent", "Explore", "Find where the branch pill is rendered"], skill: ["skill", "/feature"], explore: ["explore", "Explored · 4 reads · 2 greps"], more: ["more", "+3 more"] },
-  };
-  const chipIcon = { file: "description", edit: "edit", command: "terminal", agent: "call_split", skill: "list", explore: "search" };
-  const chipColors = (key, kind, st, android) => {
-    const more = kind === "more";
-    if (android) {
-      let c = { bg: "surface-raised-base", bd: "var(--border-weak-base)", ic: "text-weak", lb: "text-strong" };
-      if (kind === "agent") c = { ...c, bd: "color-mix(in srgb, var(--info) 40%, transparent)", ic: "info" };
-      if (kind === "skill") c = { ...c, bg: "surface-interactive-weak", ic: "text-interactive-base", lb: "text-interactive-base" };
-      if (more) return { ...c, lb: "text-base" };
-      if (st === "error") return { ...c, bg: "surface-critical-base", bd: "color-mix(in srgb, var(--error) 40%, transparent)", ic: "error", lb: kind === "agent" ? "error" : c.lb };
-      if (st === "pending" || st === "interrupted") return { ...c, lb: "text-base" };
-      return c;
-    }
-    const s = more ? null : st;
-    const lb = more ? "text-base" : s === "error" ? "error" : kind === "skill" ? "text-interactive-base" : s === "pending" || s === "interrupted" ? "text-base" : "text-strong";
-    const ic = s === "error" ? "error" : kind === "agent" ? "info" : kind === "skill" ? "text-interactive-base" : "icon-weak-base";
-    const bg = s === "error" ? "surface-critical-base" : kind === "skill" ? "surface-interactive-weak" : "surface-raised-base";
-    const bd = s === "error" ? "color-mix(in srgb, var(--error) 40%, transparent)" : kind === "agent" ? "color-mix(in srgb, var(--info) 35%, transparent)" : "var(--border-weak-base)";
-    return { bg, bd, ic, lb };
-  };
-  const chipLabel = (label, kind) => {
-    if (kind !== "file" || label.length < 16) return `<span class="ct-chip-text">${esc(label)}</span>`;
-    return `<span class="ct-chip-text ct-mid"><span class="h">${esc(label.slice(0, -10))}</span><span class="t">${esc(label.slice(-10))}</span></span>`;
-  };
-  const toolChip = (p, ctx) => {
-    const android = isA(ctx);
-    const [kind, label, a, b] = chipSamples[android ? "android" : "ios"][p.variant];
-    const st = kind === "more" ? "completed" : p.status;
-    const c = chipColors(p.variant, kind, st, android);
-    const glyphSize = android ? 12 : 11;
-    const running = st === "running";
-    const icon = chipIcon[p.variant];
-    const iconHtml = icon ? `<span class="ct-chip-ic" style="color:var(--${c.ic})">${I(icon, 12)}</span>` : "";
-    const lead = !icon ? "" : kind === "agent" ? `<span class="ct-chip-tile">${iconHtml}</span>` : iconHtml;
-    const brief = kind === "agent" ? `<span class="ct-chip-brief">${esc(a)}</span>` : "";
-    const diff = p.variant === "edit" ? (android ? `<span class="ct-chip-diff add">+${a}</span><span class="ct-chip-diff del">−${b}</span>` : `<span class="ct-chip-diff"><span class="add">+${a}</span> <span class="del">−${b}</span></span>`) : "";
-    const glyph = kind === "more" ? "" : st === "error" ? `<span class="ct-chip-g" style="color:var(--error)">${I("close", glyphSize)}</span>` : st === "interrupted" ? `<span class="ct-chip-g" style="color:var(--text-weak)">${I("stop_circle", glyphSize)}</span>` : st === "completed" && (kind === "command" || kind === "agent") ? `<span class="ct-chip-g" style="color:var(--success)">${I("check", glyphSize)}</span>` : "";
-    const trailing = on(p.trailing) && (android || kind !== "more") ? `<span class="ct-chip-trail">${android ? "42s" : "1m 4s"}</span>` : "";
-    const dash = st === "pending" && kind !== "more" ? `<svg class="ct-chip-dash" aria-hidden="true"><rect x=".5" y=".5" rx="7.5" ry="7.5" stroke-dasharray="${android ? "4 3" : "3 2"}" style="stroke:${c.bd}"></rect></svg>` : "";
-    const tail = android ? trailing + glyph : glyph + trailing;
-    const cls = `ct-chip ct-chip-${kind} ${running ? "ct-chip-run" : ""} ${icon ? "" : "ct-chip-noicon"} ${st === "pending" && kind !== "more" ? "ct-chip-pending" : ""}`;
-    const style = `background:var(--${c.bg});--ct-bd:${c.bd};--ct-rest:var(--${c.lb});color:var(--${c.lb})`;
-    const body = `${dash}${lead}<span class="ct-chip-lb">${chipLabel(label, kind)}</span>${brief}${diff}${tail}`;
-    const html = on(p.tappable) ? `<button class="${cls} ct-btn press" style="${style}" aria-label="${esc(`${label}, ${st}`)}">${body}</button>` : `<span class="${cls}" style="${style}" aria-label="${esc(`${label}, ${st}`)}">${body}</span>`;
-    return withImages(html, p, ctx);
   };
 
   // Activity Card
@@ -181,9 +130,9 @@
   const railData = (android) => ({
     oneRunning: android
       ? [["s", "SessionChatScreen.kt", "", "completed"], ["s", "branchPill", "4 matches", "completed"], ["s", "Running ./gradlew :app:testDebugUnitTest", "", "running", { secs: 12 }]]
-      : [["s", "SessionChatView.swift", "", "completed"], ["s", "chipTimeline", "14 matches", "completed"], ["s", "Running xcodebuild test -scheme OpenCode…", "", "running", { secs: 0 }]],
+      : [["s", "SessionChatView.swift", "", "completed"], ["s", "timelineStyle", "14 matches", "completed"], ["s", "Running xcodebuild test -scheme OpenCode…", "", "running", { secs: 0 }]],
     parallel: android
-      ? [["s", "Thought · 3.2s", "", "completed"], ["s", "Reading OpenCodeToolChip.kt", "", "running", { secs: 3 }], ["s", "Searching statusDot", "", "running", { secs: 2, branch: true }], ["c", "explore", "Find where the branch pill is rendered · 6 tools so far", "running", { secs: 64 }]]
+      ? [["s", "Thought · 3.2s", "", "completed"], ["s", "Reading OpenCodeStepRail.kt", "", "running", { secs: 3 }], ["s", "Searching statusDot", "", "running", { secs: 2, branch: true }], ["c", "explore", "Find where the branch pill is rendered · 6 tools so far", "running", { secs: 64 }]]
       : [["s", "Package.swift", "", "completed"], ["s", "Editing TimelineBlocks.swift", "", "running", { secs: 3 }], ["s", "Searching stepRail", "", "running", { secs: 0, branch: true }], ["c", "explore", "Find every timeline caller · 6 tools so far", "running", { secs: 42 }]],
     folded: android
       ? [["f", 6, "failed"], ["s", "OpenCodeStepRail.kt", "", "completed", { add: 18, del: 4 }], ["s", "Ran ./gradlew :app:assembleDebug", "Exited with code 1", "failed"], ["s", "build.gradle.kts", "", "completed", { add: 2 }], ["t"]]
@@ -198,6 +147,22 @@
     pending: [["s", "Package.swift", "", "completed"], ["s", "Running npm test", "", "pending", { secs: 1 }]],
     failedChild: [["s", "Package.swift", "", "completed"], ["c", "explore", "Rate limited", "failed", { ended: 18 }]],
   });
+  // The gallery's scripted turn: steps arrive, branch, rejoin and fold. [id, title, detail, start, end], in 1 s ticks.
+  const TURN_TICKS = 19, TURN_END = 16, TURN_STILL = 7;
+  const turnScript = (android) => [
+    ["s0", "Thought · 1.2s", "", 0, 1], ["s1", android ? "SessionChatScreen.kt" : "SessionChatView.swift", "", 1, 3], ["s2", "Searching stepRail", "14 matches", 3, 5],
+    ["s3", android ? "Editing OpenCodeStepRail.kt" : "Editing OpenCodeStepRail.swift", "", 5, 8], ["s4", android ? "Running ./gradlew assembleDebug" : "Running swift build", "", 6, 10],
+    ["s5", android ? "build.gradle.kts" : "Package.swift", "", 10, 11], ["s6", android ? "Running ./gradlew testDebugUnitTest" : "Running swift test", "12 passed", 12, 15], ["s7", "Thought · 0.8s", "", 15, 16],
+  ];
+  const turnRows = (tick, android) => {
+    const t = tick % TURN_TICKS;
+    const present = turnScript(android).filter((s) => s[3] <= t);
+    const running = present.map((s) => t < s[4]);
+    const settled = present.filter((_, i) => !running[i]);
+    const folded = settled.length > 4 ? settled.slice(0, -3) : [];
+    const rows = present.flatMap((s, i) => (folded.includes(s) ? [] : [["s", s[1], running[i] ? "" : s[2], running[i] ? "running" : "completed", { id: s[0], tick: running[i] ? t - s[3] : null, branch: running[i] && !!running[i - 1] }]]));
+    return [...(folded.length ? [["f", folded.length, "completed"]] : []), ...rows, ...(t <= TURN_END && !running.includes(true) ? [["t"]] : [])];
+  };
   const railDot = (st, android, live) => {
     if (st === "pending") return `<svg class="ct-rail-pend" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3.5" stroke-dasharray="2 1.5"></circle></svg>`;
     const color = { running: "warning", completed: "success", failed: "error", interrupted: android ? "text-weak" : "text-weaker", weakest: "text-weaker" }[st];
@@ -207,7 +172,7 @@
   const railStep = (r, android) => {
     const [, title, detail, st, x = {}] = r;
     const inFlight = st === "running" || st === "pending";
-    const elapsed = inFlight && x.secs != null ? clock(x.secs, "ct-rail-time") : "";
+    const elapsed = inFlight && x.secs != null ? clock(x.secs, "ct-rail-time") : inFlight && x.tick != null ? `<span class="ct-rail-time">${fmt(x.tick)}</span>` : "";
     const diffHtml = x.add || x.del ? (android ? `<span class="ct-rail-diff">${x.add ? `<span class="add">+${x.add}</span>` : ""}${x.del ? `<span class="del">−${x.del}</span>` : ""}</span>` : `<span class="ct-rail-diff">${x.add ? `<span class="add">+${x.add}</span>` : ""}${x.add && x.del ? " " : ""}${x.del ? `<span class="del">−${x.del}</span>` : ""}</span>`) : "";
     const word = st === "failed" ? `<span class="ct-rail-word" style="color:var(--error)">failed</span>` : st === "interrupted" ? `<span class="ct-rail-word" style="color:var(--${android ? "text-weak" : "text-weaker"})">stopped</span>` : "";
     // Android shows one trailing item (elapsed, else status, else diff). iOS stacks them.
@@ -223,20 +188,62 @@
     const lineColor = !android && st === "failed" ? "error" : "text-weak";
     return `<span class="ct-rail-child"><span class="ct-rail-chead"><span class="t-secondary ct-rail-agent" style="color:var(--${nameColor})">${esc(name)}</span>${time}${chev(14, android ? "icon-base" : "icon-strong-base")}</span>${line ? `<span class="t-caption ct-ell" style="color:var(--${lineColor})">${esc(line)}</span>` : ""}</span>`;
   };
+  const foldLabel = (n) => `<span class="ct-rail-n">${n}</span> earlier steps`;
+  const railRow = (r, i, rows, android, live) => {
+    const edge = `${i === 0 ? "first" : ""} ${i === rows.length - 1 ? "last" : ""}`;
+    const type = r[0];
+    if (type === "f") return `<button class="ct-rail-row ct-rail-tap ${edge}" data-ct-row="fold" data-ct-unfold="1" aria-label="${r[1]} earlier steps, expands"><span class="ct-rail-line"></span>${railDot(r[2] === "failed" ? "failed" : "weakest", android)}<span class="ct-rail-c"><span class="ct-rail-fold t-secondary"><span>${foldLabel(r[1])}</span>${I("chevron_right", 14)}</span></span></button>`;
+    if (type === "t") return `<div class="ct-rail-row ${edge}" data-ct-row="think"><span class="ct-rail-line"></span>${railDot("running", android, true)}<span class="ct-rail-c"><span class="ct-rail-think t-secondary">Thinking…</span></span></div>`;
+    const st = r[3], x = r[4] ?? {};
+    const inner = type === "c" ? railChild(r, android) : railStep(r, android);
+    return `<button class="ct-rail-row ct-rail-tap ${edge} ${x.branch ? "branch" : ""}" data-ct-row="${x.id ?? i}"><span class="ct-rail-line"></span><span class="ct-rail-conn"></span>${railDot(st, android, live)}<span class="ct-rail-c">${inner}</span></button>`;
+  };
   const railHtml = (key, ctx, live) => {
     const android = isA(ctx);
-    const rows = railData(android)[key];
-    const items = rows.map((r, i) => {
-      const edge = `${i === 0 ? "first" : ""} ${i === rows.length - 1 ? "last" : ""}`;
-      const type = r[0];
-      if (type === "f") return `<button class="ct-rail-row ct-rail-tap ${edge}" data-ct-unfold="1" aria-label="${r[1]} earlier steps, expands"><span class="ct-rail-line"></span>${railDot(r[2] === "failed" ? "failed" : "weakest", android)}<span class="ct-rail-c"><span class="ct-rail-fold t-secondary">${r[1]} earlier steps${I("chevron_right", 14)}</span></span></button>`;
-      if (type === "t") return `<div class="ct-rail-row ${edge}"><span class="ct-rail-line"></span>${railDot("running", android, true)}<span class="ct-rail-c"><span class="ct-rail-think t-secondary">Thinking…</span></span></div>`;
-      const st = r[3], x = r[4] ?? {};
-      const inner = type === "c" ? railChild(r, android) : railStep(r, android);
-      const enter = type === "s" && (st === "running" || st === "pending") ? "ct-rail-enter" : "";
-      return `<button class="ct-rail-row ct-rail-tap ${edge} ${x.branch ? "branch" : ""} ${enter}"><span class="ct-rail-line"></span>${x.branch ? '<span class="ct-rail-conn"></span>' : ""}${railDot(st, android, live)}<span class="ct-rail-c">${inner}</span></button>`;
-    }).join("");
-    return `<div class="ct-rail" data-ct-rail="${key}" data-ct-live="${live ? 1 : 0}">${items}</div>`;
+    const turn = key === "liveTurn";
+    const rows = turn ? turnRows(TURN_STILL, android) : railData(android)[key];
+    return `<div class="ct-rail ${turn ? "ct-rail-turn" : ""}" data-ct-rail="${key}" data-ct-live="${live ? 1 : 0}" ${turn ? 'data-ct-turn-rail="1"' : ""}>${rows.map((r, i) => railRow(r, i, rows, android, live)).join("")}</div>`;
+  };
+  // Rows keep their element between ticks, so lines, dots and the branch connector move on CSS transitions.
+  const railStepTo = (rail, tick, android) => {
+    const rows = turnRows(tick, android), kept = new Map();
+    rail.querySelectorAll(":scope > [data-ct-row]:not(.ct-rail-out)").forEach((n) => kept.set(n.dataset.ctRow, n));
+    const move = { duration: reduced() ? 0 : 260, easing: android ? "cubic-bezier(.4, 0, .2, 1)" : "ease-in-out" };
+    const slide = android ? 0 : 8;
+    let after = null;
+    rows.forEach((r, i) => {
+      const box = document.createElement("template");
+      box.innerHTML = railRow(r, i, rows, android, true);
+      const next = box.content.firstElementChild, key = next.dataset.ctRow, now = kept.get(key);
+      if (now) {
+        kept.delete(key);
+        now.className = next.className;
+        const a = now.querySelector(":scope > .ct-rail-dot"), b = next.querySelector(":scope > .ct-rail-dot");
+        a.className = b.className; a.style.background = b.style.background;
+        const from = now.querySelector(".ct-rail-n"), to = next.querySelector(".ct-rail-n");
+        if (from && to) {
+          if (from.textContent !== to.textContent) { from.textContent = to.textContent; from.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], move); }
+        } else now.querySelector(":scope > .ct-rail-c").replaceWith(next.querySelector(":scope > .ct-rail-c"));
+        after = now;
+        return;
+      }
+      if (after) after.after(next); else rail.prepend(next);
+      after = next;
+      next.animate([{ height: 0, minHeight: 0, paddingBlock: 0, opacity: 0, transform: `translateY(${slide}px)` }, { height: `${next.offsetHeight}px`, minHeight: 0, opacity: 1, transform: "none" }], move);
+    });
+    kept.forEach((n) => {
+      n.classList.add("ct-rail-out");
+      n.animate([{ height: `${n.offsetHeight}px`, minHeight: 0, opacity: 1, transform: "none" }, { height: 0, minHeight: 0, paddingBlock: 0, opacity: 0, transform: `translateY(${-slide}px)` }], { ...move, fill: "forwards" }).onfinish = () => n.remove();
+    });
+  };
+  const runTurnRail = (rail, android) => {
+    let tick = TURN_STILL;
+    const step = () => {
+      if (!rail.isConnected) return;
+      railStepTo(rail, ++tick, android);
+      setTimeout(step, 1000);
+    };
+    setTimeout(step, 1000);
   };
 
   // Reasoning Row, Working Indicator
@@ -251,10 +258,12 @@
   };
 
   // The app's turn indicator since #1098: every timeline style shares one floating turn pill.
-  const arcPath = '<svg class="ct-arc" viewBox="0 0 16 16" aria-hidden="true"><path></path></svg>';
+  // Its mark is "Binary": two swells orbit 21 dots, which fade into a check when the turn is done.
+  const STILL_SEC = 0.71;
+  const binary = (done) => `<svg class="ct-bin ${done ? "is-done" : ""}" viewBox="0 0 16 16" aria-hidden="true"><g>${DOTS.map((d) => `<circle cx="${8 + 3 * d[0]}" cy="${8 + 3 * d[1]}" r="${dotRadius(d, STILL_SEC).toFixed(3)}"></circle>`).join("")}</g><polyline points="2.4,8.3 6.25,11.8 13.6,3.8"></polyline></svg>`;
   const pillMark = (phase, ctx) => ({
-    working: arcPath,
-    done: `<span style="color:var(--text-strong)">${I("check", 16)}</span>`,
+    working: binary(false),
+    done: binary(true),
     arrow: `<span style="color:var(--warning)">${I("arrow_upward", 16)}</span>`,
     dot: '<span class="ct-tp-dot ct-pulse"></span>',
     failed: "",
@@ -280,69 +289,26 @@
   const wiBody = (label, idle, ctx) => `<span class="ct-wi-mark"><span class="ct-wi-dot ct-pulse" style="background:var(--${toneVar(ctx)})"></span><span class="ct-wi-check" style="color:var(--${toneVar(ctx)})">${I("check", 12)}</span></span><span class="ct-wi-label ${bodyRole(ctx)}" style="color:var(--${toneVar(ctx)})">${esc(label)}</span>`;
 
   // Motion
-  const bezier = (x1, y1, x2, y2, t) => {
-    let lo = 0, hi = 1, u = t;
-    const f = (a, b, v) => 3 * a * v * (1 - v) ** 2 + 3 * b * v * v * (1 - v) + v ** 3;
-    for (let i = 0; i < 18; i++) { u = (lo + hi) / 2; if (f(x1, x2, u) < t) lo = u; else hi = u; }
-    return f(y1, y2, u);
-  };
-  const TAU = Math.PI * 2;
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const pose = (sec) => {
-    const rotation = ((sec % 1) / 1) * TAU;
-    const phase = (sec % 1.6) / 1.6;
-    let dash, offset;
-    if (phase < 0.5) { const e = bezier(0.45, 0, 0.3, 1, phase / 0.5); dash = lerp(0.28, 0.72, e); offset = lerp(0, 0.12, e); }
-    else { const e = bezier(0.45, 0, 0.3, 1, (phase - 0.5) / 0.5); dash = lerp(0.72, 0.28, e); offset = lerp(0.12, 1, e); }
-    return { start: rotation + offset * TAU, sweep: dash * TAU };
-  };
-  const arcPoints = (p, n = 36) => Array.from({ length: n + 1 }, (_, i) => { const a = p.start + (p.sweep * i) / n; return [8 + 6 * Math.cos(a), 8 + 6 * Math.sin(a)]; });
-  const toD = (pts) => "M" + pts.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join("L");
-  const checkPoints = (n = 36) => {
-    const line = [[2.667, 8], [6, 11.333], [13.333, 4]];
-    const lens = [Math.hypot(3.333, 3.333), Math.hypot(7.333, 7.333)], total = lens[0] + lens[1];
-    return Array.from({ length: n + 1 }, (_, i) => {
-      const d = (i / n) * total;
-      if (d <= lens[0]) { const t = d / lens[0]; return [lerp(line[0][0], line[1][0], t), lerp(line[0][1], line[1][1], t)]; }
-      const t = (d - lens[0]) / lens[1];
-      return [lerp(line[1][0], line[2][0], t), lerp(line[1][1], line[2][1], t)];
-    });
-  };
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let rafOn = false;
+  let rafOn = false, lastFrame = 0;
   const frame = (now) => {
-    const arcs = document.querySelectorAll(".ct-arc:not(.ct-morphing) path");
-    if (!arcs.length) { rafOn = false; return; }
-    const p = reduced() ? { start: -Math.PI / 2, sweep: TAU * 0.6 } : pose(now / 1000);
-    const d = toD(arcPoints(p));
-    arcs.forEach((a) => a.setAttribute("d", d));
+    const marks = document.querySelectorAll(".ct-bin:not(.is-done)");
+    if (!marks.length || reduced()) { rafOn = false; return; }
+    if (now - lastFrame > 32) {
+      lastFrame = now;
+      const radii = DOTS.map((d) => dotRadius(d, now / 1000));
+      marks.forEach((m) => m.querySelectorAll("circle").forEach((c, i) => c.setAttribute("r", radii[i])));
+    }
     requestAnimationFrame(frame);
   };
-  const startArcs = () => { if (!rafOn && document.querySelector(".ct-arc")) { rafOn = true; requestAnimationFrame(frame); } };
+  const startDots = () => { if (!rafOn) { rafOn = true; requestAnimationFrame(frame); } };
 
-  const morphToCheck = (svg, done) => {
-    const path = svg.querySelector("path");
-    const from = arcPoints(pose(performance.now() / 1000)), to = checkPoints();
-    svg.classList.add("ct-morphing");
-    const t0 = performance.now();
-    const step = (now) => {
-      if (!svg.isConnected) return;
-      const ms = now - t0, t = bezier(0.3, 0, 0.2, 1, Math.min(1, ms / 540));
-      path.setAttribute("d", toD(from.map(([x, y], i) => [lerp(x, to[i][0], t), lerp(y, to[i][1], t)])));
-      path.style.strokeWidth = lerp(1.3, 1, t);
-      path.style.stroke = `color-mix(in srgb, var(--text-strong) ${t * 100}%, var(--text-base))`;
-      const pop = (ms - 110) / 240;
-      svg.style.transform = pop > 0 && pop < 1 ? `scale(${1 + 0.09 * Math.sin(pop * Math.PI)})` : "";
-      if (ms < 540) requestAnimationFrame(step); else done?.();
-    };
-    requestAnimationFrame(step);
-  };
   const runTurn = (host, ctx) => {
     const wait = (ms, fn) => setTimeout(() => host.isConnected && fn(), ms);
     const loop = () => {
       host.innerHTML = turnPill("working", "Working", false, ctx);
       host.style.opacity = 1; host.style.transform = "";
-      startArcs();
+      startDots();
       wait(2600, () => {
         const pill = host.querySelector(".ct-tp"), lb = pill.querySelector(".ct-tp-l");
         const w = lb.offsetWidth;
@@ -353,7 +319,7 @@
         probe.className = "ct-tp-l"; probe.style.cssText = "position:absolute;visibility:hidden;width:auto"; probe.textContent = "Done"; pill.append(probe);
         const target = probe.offsetWidth; probe.remove();
         requestAnimationFrame(() => { lb.classList.add("rolling"); lb.style.width = target + "px"; });
-        morphToCheck(pill.querySelector(".ct-arc"));
+        pill.querySelector(".ct-bin").classList.add("is-done");
         wait(3000, () => { host.style.opacity = 0; host.style.transform = "scale(.96)"; wait(240, () => wait(500, loop)); });
       });
     };
@@ -374,7 +340,7 @@
   };
 
   // One clock for every running shimmer, as on native.
-  const syncClock = (stage) => stage.querySelectorAll(".ct-chip-run .ct-chip-lb, .ct-chip-run .ct-chip-ic, .ct-ac-work").forEach((n) => n.getAnimations().forEach((a) => { a.startTime = 0; }));
+  const syncClock = (stage) => stage.querySelectorAll(".ct-ac-work").forEach((n) => n.getAnimations().forEach((a) => { a.startTime = 0; }));
 
   let tickerOn = false;
   const startTicker = () => {
@@ -388,12 +354,8 @@
 
   const mountTools = (stage, ctx) => {
     startTicker();
-    startArcs();
+    startDots();
     stage.querySelectorAll("[data-ct-el]").forEach((n) => { n.dataset.ctT0 ??= Date.now(); });
-    stage.querySelectorAll(".ct-chip-run:not([data-ct-bound])").forEach((chip) => {
-      chip.dataset.ctBound = "1";
-      setTimeout(() => { chip.classList.add("revealed"); requestAnimationFrame(() => syncClock(stage)); }, 250);
-    });
     stage.querySelectorAll("[data-ct-unfold]:not([data-ct-bound])").forEach((b) => {
       b.dataset.ctBound = "1";
       b.addEventListener("click", () => {
@@ -432,13 +394,10 @@
       setTimeout(tick, 2200);
     });
     stage.querySelectorAll("[data-ct-turn]:not([data-ct-bound])").forEach((h) => { h.dataset.ctBound = "1"; runTurn(h, ctx); });
+    stage.querySelectorAll("[data-ct-turn-rail]:not([data-ct-bound])").forEach((r) => { r.dataset.ctBound = "1"; runTurnRail(r, isA(ctx)); });
     stage.querySelectorAll("[data-ct-wi]:not([data-ct-bound])").forEach((h) => { h.dataset.ctBound = "1"; runWorking(h, ctx); });
     requestAnimationFrame(() => syncClock(stage));
   };
-
-  const CHIP_VARIANTS = ["file", "edit", "command", "agent", "skill", "explore", "more"];
-  const STATUSES = ["completed", "running", "pending", "error", "interrupted"];
-  const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
 
   Kit.define([
     {
@@ -473,20 +432,6 @@
       tokens: [["toolCallCard.cornerRadius", 8], ["toolCallCard.paddingHorizontal", 12], ["toolCallCard.paddingVertical", 10], ["toolCallCard.statusDotSize", 6], ["toolCallCard.statusDotSpacing", 10], ["toolCallCard.statusDotTopPadding", 6], ["toolCallCard.contentSpacing", 4], ["toolCallCard.metaRowSpacing", 8], ["fill", "surface-raised-base"]],
       source: { ios: "Components/Chat/OpenCodeToolCallCard.swift", android: "ui/components/chat/OpenCodeToolCallCard.kt" },
       render: toolCard, mount: mountTools,
-    },
-    {
-      id: "tool-chip", align: "center", pad: true,
-      params: [sel("variant", CHIP_VARIANTS), sel("status", STATUSES), bool("trailing", false, "trailing text"), bool("tappable", true), imageParam],
-      states: [...CHIP_VARIANTS.map((v) => [titleCase(v), { variant: v }]), ...STATUSES.slice(1).map((s) => [titleCase(s), { variant: "command", status: s }]), ["Trailing text", { variant: "command", trailing: true }], ["With tool images", { variant: "command", images: "3" }]],
-      sheet: [
-        ...STATUSES.map((s) => ({ title: titleCase(s), kind: "flow", items: CHIP_VARIANTS.map((v) => ["", { variant: v, status: s }]) })),
-        { title: "Trailing text", kind: "flow", items: [["", { variant: "command", trailing: true }], ["", { variant: "agent", trailing: true }], ["", { variant: "command", status: "running", trailing: true }]] },
-        { title: "Tool images under the paragraph", kind: "stack", inset: true, items: [["Three images", { variant: "command", images: "3" }]] },
-      ],
-      tokens: [["toolChip.cornerRadius", 8], ["toolChip.paddingBeforeIcon", 8], ["toolChip.paddingHorizontal", 10], ["toolChip.paddingVertical", 6], ["toolChip.contentSpacing", 6], ["toolChip.iconSize", 12], ["toolChip.minHeight", 36], ["toolChip.minTapTarget", "44 iOS, 48 Android"], ["toolChip.agentTile", "18, radius 5, info 14%"], ["toolChip.runningRevealDelay", "250ms"], ["toolChip.runningCycle", "1300ms"], ["toolChip.shimmerHalfWidth", 0.3], ["toolChip.runningIconMinOpacity", 0.35]],
-      spec: "## Intent\nCompact evidence of one tool call under a chip-timeline paragraph.\n\n## Public API\n- `variant`: file (with optional diff counts), command, agent, skill, explore, more.\n- `status`: pending, running, completed, error, interrupted. The more variant ignores it.\n- `trailingText`: optional, such as an elapsed time.\n- `action` / `onClick`: optional. Tappable chips reach a 44pt (iOS) or 48dp (Android) target without growing.\n\n## Behavior\nA running chip looks idle for 250 ms so fast commands never flash. It then sweeps a warning band across the label every 1.3 s while the icon breathes between 100% and 35%. All running chips share one clock. Pending chips have a dashed outline. File labels truncate in the middle, other labels at the tail.",
-      source: { ios: "Components/Chat/OpenCodeToolChip.swift", android: "ui/components/chat/OpenCodeToolChip.kt" },
-      render: toolChip, mount: mountTools,
     },
     {
       id: "activity-card", align: "stretch", pad: true,
@@ -536,15 +481,15 @@
     },
     {
       id: "step-rail", align: "stretch", pad: true,
-      params: [sel("sample", ["oneRunning", "parallel", "folded", "finished", "declined", "pending", "failedChild"]), bool("live", true), imageParam],
-      states: [["One running", { sample: "oneRunning" }], ["Parallel + child", { sample: "parallel" }], ["Folded, failed", { sample: "folded" }], ["Finished", { sample: "finished", live: false }], ["Declined with note", { sample: "declined", live: false }], ["Pending", { sample: "pending" }], ["Failed child", { sample: "failedChild", live: false }], ["With tool images", { sample: "finished", live: false, images: "2" }]],
+      params: [sel("sample", ["liveTurn", "oneRunning", "parallel", "folded", "finished", "declined", "pending", "failedChild"]), bool("live", true), imageParam],
+      states: [["Live turn", { sample: "liveTurn" }], ["One running", { sample: "oneRunning" }], ["Parallel + child", { sample: "parallel" }], ["Folded, failed", { sample: "folded" }], ["Finished", { sample: "finished", live: false }], ["Declined with note", { sample: "declined", live: false }], ["Pending", { sample: "pending" }], ["Failed child", { sample: "failedChild", live: false }], ["With tool images", { sample: "finished", live: false, images: "2" }]],
       sheet: [
-        { title: "Live", kind: "stack", inset: true, items: [["One running", { sample: "oneRunning" }], ["Parallel + child", { sample: "parallel" }], ["Pending", { sample: "pending" }], ["Folded, failed, thinking (tap the fold)", { sample: "folded" }]] },
+        { title: "Live", kind: "stack", inset: true, items: [["Live turn: steps arrive, branch, rejoin and fold", { sample: "liveTurn" }], ["One running", { sample: "oneRunning" }], ["Parallel + child", { sample: "parallel" }], ["Pending", { sample: "pending" }], ["Folded, failed, thinking (tap the fold)", { sample: "folded" }]] },
         { title: "Settled", kind: "stack", inset: true, items: [["Finished", { sample: "finished", live: false }], ["Declined with a note", { sample: "declined", live: false }], ["Failed child", { sample: "failedChild", live: false }]] },
         { title: "Tool images under the run", kind: "stack", inset: true, items: [["Two images", { sample: "finished", live: false, images: "2" }]] },
       ],
-      tokens: [["stepRail.leadingInset", "6 iOS, 4 Android"], ["stepRail.gutterWidth", 16], ["stepRail.branchIndent", 14], ["stepRail.lineX", 4], ["stepRail.lineWidth", 1.5], ["stepRail.dotSize", 8], ["stepRail.rowMinHeight", 36], ["stepRail.rowVerticalPadding", 4], ["stepRail.pressBleed", 8], ["stepRail.pulse", "900ms, 1 to 0.35"], ["stepRail.enterFade", "200ms"], ["stepRail.childRadius", "10 iOS, 8 Android"]],
-      spec: "## Intent\nAn agent's work as one short line per step on a vertical rail.\n\n## Public API\n- `steps`: step, child session, fold, thinking.\n- `isLive`, `thinking`, `onStepTap`, `onFoldTap`, `onChildSessionTap`.\n\n## Behavior\nRunning dots pulse and tick m:ss. A running step after another running step branches off the rail. A step that joins running fades in over 200 ms. The fold row expands earlier steps.",
+      tokens: [["stepRail.leadingInset", "6 iOS, 4 Android"], ["stepRail.gutterWidth", 16], ["stepRail.branchIndent", 14], ["stepRail.lineX", 4], ["stepRail.lineWidth", 1.5], ["stepRail.dotSize", 8], ["stepRail.rowMinHeight", 36], ["stepRail.rowVerticalPadding", 4], ["stepRail.pressBleed", 8], ["stepRail.pulse", "900ms, 1 to 0.35"], ["stepRail.change", "260ms"], ["stepRail.rowTravel", "8 iOS, row height Android"], ["stepRail.childRadius", "10 iOS, 8 Android"]],
+      spec: "## Intent\nAn agent's work as one short line per step on a vertical rail.\n\n## Public API\n- `steps`: step, child session, fold, thinking.\n- `isLive`, `thinking`, `onStepTap`, `onFoldTap`, `onChildSessionTap`.\n\n## Behavior\nRunning dots pulse and tick m:ss. A running step after another running step branches off the rail. A new step fades in at the bottom, folded steps fade out, and lines, dots and the branch connector follow, all over 260 ms. The fold row expands earlier steps.",
       source: { ios: "Components/Chat/OpenCodeStepRail.swift", android: "ui/components/chat/OpenCodeStepRail.kt" },
       render: (p, ctx) => withImages(railHtml(p.sample, ctx, on(p.live)), p, ctx), mount: mountTools,
     },
@@ -569,8 +514,8 @@
         { title: "Row states", kind: "stack", inset: true, items: [["Working", { state: "working" }], ["Idle", { label: "Idle", state: "idle" }], ["Expanded", { label: "Retrying", state: "expanded" }], ["Fading", { label: "Idle", state: "idle", fading: true }], ["Collapsed (zero height)", { label: "Idle", state: "collapsed" }], ["Live: working, idle, collapse", { state: "lifecycle" }]] },
         { title: "Turn pill, the app's indicator in every timeline style", kind: "flow", items: [["", { turn: "lifecycle" }], ...Object.keys(turnStates).map((k) => ["", { turn: k }])] },
       ],
-      tokens: [["workingIndicator.rowHeight", 40], ["workingIndicator.leadingPadding", 4], ["workingIndicator.spacing", 8], ["workingIndicator.markBox", 12], ["pulsingDot.size", 6], ["pulsingDot.cycle", "900ms, 1 to 0.35"], ["workingIndicator.idleTransition", "220ms"], ["workingIndicator.fadingOpacity", 0.35], ["turnPill.minHeight", 36], ["turnPill.paddingHorizontal", "14, compact 10"], ["turnPill.iconSize", 16], ["turnPill.iconSpacing", 6], ["turnPill.settle", "500ms"], ["turnPill.doneHold", "3000ms"], ["turnPill.leave", "240ms, scale 0.96"], ["turnPill.spinner", "1s rotation, 1.6s breathe"], ["turnPill.morph", "540ms"]],
-      spec: "## Intent\nA working, retrying or compacting status row.\n\n## Public API\n- `label`, `state` (working, idle, expanded, collapsed), `fading`.\n\n## Behavior\nWorking pulses a 6pt dot. Idle swaps it for a check over 220 ms. Collapsed has zero height.\n\n## Turn indicator\nSince #1098 Session Chat shows one floating turn pill in every timeline style, and no screen uses this row. The pill spins while working, holds the last label for 500 ms after the turn ends, bends the spinner into a check, holds Done for 3 s, then fades over 240 ms. The pill is shown here for context. Its home is Floating Pill.",
+      tokens: [["workingIndicator.rowHeight", 40], ["workingIndicator.leadingPadding", 4], ["workingIndicator.spacing", 8], ["workingIndicator.markBox", 12], ["pulsingDot.size", 6], ["pulsingDot.cycle", "900ms, 1 to 0.35"], ["workingIndicator.idleTransition", "220ms"], ["workingIndicator.fadingOpacity", 0.35], ["turnPill.minHeight", 36], ["turnPill.paddingHorizontal", "14, compact 10"], ["turnPill.iconSize", 16], ["turnPill.iconSpacing", 6], ["turnPill.settle", "500ms"], ["turnPill.doneHold", "3000ms"], ["turnPill.leave", "240ms, scale 0.96"], ["turnPill.indicator", "21 dots, 3.2s cycle, 30fps"], ["turnPill.done", "380ms"]],
+      spec: "## Intent\nA working, retrying or compacting status row.\n\n## Public API\n- `label`, `state` (working, idle, expanded, collapsed), `fading`.\n\n## Behavior\nWorking pulses a 6pt dot. Idle swaps it for a check over 220 ms. Collapsed has zero height.\n\n## Turn indicator\nSince #1098 Session Chat shows one floating turn pill in every timeline style, and no screen uses this row. Two swells orbit a round field of dots while working. After the turn ends the pill holds the last label for 500 ms, fades the dots into a check over 380 ms, holds Done for 3 s, then fades over 240 ms. The pill is shown here for context. Its home is Floating Pill.",
       source: { ios: "Components/Chat/OpenCodeWorkingIndicator.swift", android: "ui/components/chat/OpenCodeWorkingIndicator.kt" },
       render: workingIndicator, mount: mountTools,
     },

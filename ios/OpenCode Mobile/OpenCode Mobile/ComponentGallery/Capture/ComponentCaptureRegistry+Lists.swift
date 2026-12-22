@@ -109,11 +109,24 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("worktree") {
                 listItem(decorator: .letter("O", .violet, statusDot: .interactive, worktree: true))
             },
+            ComponentCaptureState("emoji-badge") { listItem(decorator: .letter(.emoji("🚀"), .blue)) },
+            ComponentCaptureState("editable-badge") {
+                listItem(caption: nil, status: nil, decorator: .letter("O", .violet, editable: true))
+            },
             ComponentCaptureState("icon-chevron") {
                 listItem(caption: nil, status: nil, decorator: .icon(.folder), accessory: .disclosure)
             },
             ComponentCaptureState("icon-circle") {
                 listItem(title: "All projects", subtitle: "8 projects", caption: nil, status: nil, decorator: .iconCircle(.widgets))
+            },
+            ComponentCaptureState("icon-circle-success") {
+                listItem(
+                    title: "Connected",
+                    subtitle: "192.168.1.2:4096",
+                    caption: nil,
+                    status: nil,
+                    decorator: .iconCircle(.check, tone: .success)
+                )
             },
             ComponentCaptureState("toggle") { CaptureListItemToggle() },
             ComponentCaptureState("compact") {
@@ -136,6 +149,29 @@ private extension ComponentCaptureRegistry {
                     status: OpenCodeListItemStatus(text: "Done", tone: .success),
                     caption: "3m ago",
                     startDecorator: .compactLetter("O", .red, statusDot: .success),
+                    action: {}
+                )
+            },
+            ComponentCaptureState("caption-mark") {
+                OpenCodeListItem(
+                    title: "A long session title that gives way before the mark and the time do",
+                    subtitle: "~/Projects/acme-invoices",
+                    status: OpenCodeListItemStatus(text: "Running", tone: .interactive),
+                    caption: "2h ago",
+                    captionMark: OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: "Removed from Recents"),
+                    startDecorator: .letter("A", .cyan),
+                    action: {}
+                )
+            },
+            ComponentCaptureState("compact-caption-mark") {
+                OpenCodeListItem(
+                    variant: .compact,
+                    title: "A long session title that gives way before the mark and the time do",
+                    path: OpenCodeListItemPath(primary: "acme-invoices"),
+                    status: OpenCodeListItemStatus(text: "Needs input", tone: .warning),
+                    caption: "2h ago",
+                    captionMark: OpenCodeListItemCaptionMark(icon: .eyeOff, accessibilityLabel: "Removed from Recents"),
+                    startDecorator: .compactLetter("A", .cyan),
                     action: {}
                 )
             },
@@ -233,9 +269,9 @@ private extension ComponentCaptureRegistry {
             },
             ComponentCaptureState("disabled") {
                 OpenCodeOptionCard(
-                    title: "Chips",
-                    subtitle: "Tools as chips under the agent's narration",
-                    preview: .illustration(.timelineChips),
+                    title: "Step Rail",
+                    subtitle: "One line per step on a rail, live while the agent works",
+                    preview: .illustration(.timelineStepRail),
                     selected: false,
                     enabled: false,
                     action: {}
@@ -277,6 +313,20 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("plain-with-action") {
                 OpenCodeSectionHeader(title: "3 waiting", variant: .plain, trailing: .action("Clear all", {}))
             },
+            ComponentCaptureState("label-with-detail") {
+                OpenCodeSectionHeader(title: "Globex", trailing: .detail("3 of 5"))
+            },
+            ComponentCaptureState("label-with-value") {
+                OpenCodeSectionHeader(
+                    title: "Recent",
+                    value: OpenCodeSectionHeaderValue(
+                        text: "24h",
+                        accessibilityLabel: .verbatim("Recent, Recent window: 24 hours"),
+                        action: {}
+                    ),
+                    trailing: .action("All sessions", {})
+                )
+            },
             ComponentCaptureState("flush") { OpenCodeSectionHeader(title: "Context breakdown", inset: .flush) },
         ])
     }
@@ -297,6 +347,7 @@ private extension ComponentCaptureRegistry {
                 ComponentCaptureSkip(id: "pressed-row", reason: gesture),
                 ComponentCaptureSkip(id: "lifted-row", reason: gesture),
                 ComponentCaptureSkip(id: "swiped-open", reason: gesture),
+                ComponentCaptureSkip(id: "swiped-open-two-actions", reason: gesture),
             ]
         )
     }

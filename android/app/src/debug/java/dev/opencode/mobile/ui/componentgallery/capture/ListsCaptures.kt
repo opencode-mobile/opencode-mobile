@@ -3,8 +3,10 @@ package dev.opencode.mobile.ui.componentgallery.capture
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +18,7 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryBandCard
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryBarCard
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryFooterSparkline
+import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryListItemFooter
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryProportionCard
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGallerySparkline
 import dev.opencode.mobile.ui.componentgallery.components.ChartsGalleryStatTiles
@@ -26,6 +29,7 @@ import dev.opencode.mobile.ui.componentgallery.components.PickerCardGalleryNotGi
 import dev.opencode.mobile.ui.componentgallery.components.SelectableCardGalleryPreview
 import dev.opencode.mobile.ui.componentgallery.components.listGroupGalleryFiles
 import dev.opencode.mobile.ui.componentgallery.components.reorderableGalleryProjects
+import dev.opencode.mobile.ui.components.BadgeGlyph
 import dev.opencode.mobile.ui.components.OpenCodeChartTone
 import dev.opencode.mobile.ui.components.OpenCodeFeatureItem
 import dev.opencode.mobile.ui.components.OpenCodeFeatureItemTone
@@ -34,6 +38,7 @@ import dev.opencode.mobile.ui.components.OpenCodeKeyValueStyle
 import dev.opencode.mobile.ui.components.OpenCodeListGroup
 import dev.opencode.mobile.ui.components.OpenCodeListItem
 import dev.opencode.mobile.ui.components.OpenCodeListItemAccessory
+import dev.opencode.mobile.ui.components.OpenCodeListItemCaptionMark
 import dev.opencode.mobile.ui.components.OpenCodeListItemPath
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatus
 import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
@@ -43,6 +48,7 @@ import dev.opencode.mobile.ui.components.OpenCodeListItemVariant
 import dev.opencode.mobile.ui.components.OpenCodeOptionCard
 import dev.opencode.mobile.ui.components.OpenCodeOptionCardPreview
 import dev.opencode.mobile.ui.components.OpenCodeReorderableList
+import dev.opencode.mobile.ui.components.OpenCodeReorderableListMenuAction
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeader
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderInset
 import dev.opencode.mobile.ui.components.OpenCodeSectionHeaderTrailing
@@ -102,7 +108,7 @@ private fun chartsCaptures() =
                 },
                 ComponentCaptureState("stat-tiles") { ChartsGalleryStatTiles() },
                 ComponentCaptureState("proportion-rows") { ChartsGalleryProportionCard() },
-                ComponentCaptureState("list-item-footer") { listItemFooter() },
+                ComponentCaptureState("list-item-footer") { ChartsGalleryListItemFooter() },
             ),
     )
 
@@ -125,6 +131,8 @@ private fun listGroupCaptures(): ComponentCaptureComponent {
 private const val LIST_ITEM_TITLE = "opencode-mobile"
 private const val LIST_ITEM_SUBTITLE = "Fix composer outline fade"
 private val ReadyStatus = OpenCodeListItemStatus("Ready", OpenCodeListItemStatusTone.Success)
+private const val LONG_LIST_ITEM_TITLE = "A long session title that gives way before the mark and the time do"
+private val RemovedMark = OpenCodeListItemCaptionMark(OpenCodeIcons.EyeOff, "Removed from Recents")
 private val ListItemLetter = StartDecorator.Letter('O', LetterAccent.Violet)
 
 @Composable
@@ -146,6 +154,7 @@ private fun listItemCaptures(): ComponentCaptureComponent {
         title: String = LIST_ITEM_TITLE,
         subtitle: String? = LIST_ITEM_SUBTITLE,
         caption: String? = "2m",
+        captionMark: OpenCodeListItemCaptionMark? = null,
         status: OpenCodeListItemStatus? = ReadyStatus,
         style: OpenCodeListItemStyle = OpenCodeListItemStyle.Plain,
         decorator: StartDecorator = ListItemLetter,
@@ -154,18 +163,20 @@ private fun listItemCaptures(): ComponentCaptureComponent {
         enabled: Boolean = true,
         pressed: Boolean = false,
         textFlow: OpenCodeListItemTextFlow = OpenCodeListItemTextFlow.SingleLine,
+        onClick: (() -> Unit)? = {},
     ) = ComponentCaptureState(id, press = if (pressed) CapturePress() else null) {
         OpenCodeListItem(
             title = title,
             subtitle = subtitle,
             status = status,
             caption = caption,
+            captionMark = captionMark,
             selected = selected,
             enabled = enabled,
             style = style,
             startDecorator = decorator,
             accessory = accessory,
-            onClick = {},
+            onClick = onClick,
             textFlow = textFlow,
         )
     }
@@ -176,7 +187,8 @@ private fun listItemCaptures(): ComponentCaptureComponent {
         caption: String,
         path: OpenCodeListItemPath,
         status: OpenCodeListItemStatus,
-        pulsing: Boolean = false,
+        captionMark: OpenCodeListItemCaptionMark? = null,
+        decorator: StartDecorator = StartDecorator.Tile('O', LetterAccent.Red, statusDot = status.tone),
         emphasized: Boolean = false,
     ) = ComponentCaptureState(id) {
         OpenCodeListItem(
@@ -186,7 +198,8 @@ private fun listItemCaptures(): ComponentCaptureComponent {
             titleEmphasized = emphasized,
             status = status,
             caption = caption,
-            startDecorator = StartDecorator.Tile('O', LetterAccent.Red, statusDot = status.tone, pulsing = pulsing),
+            captionMark = captionMark,
+            startDecorator = decorator,
             onClick = {},
         )
     }
@@ -205,6 +218,13 @@ private fun listItemCaptures(): ComponentCaptureComponent {
                     "worktree",
                     decorator = StartDecorator.Letter('O', LetterAccent.Violet, OpenCodeListItemStatusTone.Interactive, worktree = true),
                 ),
+                standard("emoji-badge", decorator = StartDecorator.Letter(BadgeGlyph.Emoji("🚀"), LetterAccent.Blue)),
+                standard(
+                    "editable-badge",
+                    caption = null,
+                    status = null,
+                    decorator = StartDecorator.Letter(BadgeGlyph.letter('O'), LetterAccent.Violet, editable = true),
+                ),
                 standard(
                     "icon-chevron",
                     caption = null,
@@ -221,12 +241,26 @@ private fun listItemCaptures(): ComponentCaptureComponent {
                     decorator = StartDecorator.IconCircle(OpenCodeIcons.Widgets, contentDescription = null),
                 ),
                 standard(
+                    "icon-circle-success",
+                    title = "Connected",
+                    subtitle = "192.168.1.2:4096",
+                    caption = null,
+                    status = null,
+                    decorator =
+                        StartDecorator.IconCircle(
+                            OpenCodeIcons.Check,
+                            contentDescription = null,
+                            tone = OpenCodeListItemStatusTone.Success,
+                        ),
+                ),
+                standard(
                     "toggle",
                     caption = null,
                     status = null,
                     style = OpenCodeListItemStyle.Card,
                     decorator = StartDecorator.None,
                     accessory = OpenCodeListItemAccessory.Toggle(checked = true, onCheckedChange = {}),
+                    onClick = null,
                 ),
                 compact(
                     "compact",
@@ -234,7 +268,13 @@ private fun listItemCaptures(): ComponentCaptureComponent {
                     caption = "now",
                     path = OpenCodeListItemPath("opencode-mobile", "803-compact-home-rows"),
                     status = OpenCodeListItemStatus("Running", OpenCodeListItemStatusTone.Interactive),
-                    pulsing = true,
+                    decorator =
+                        StartDecorator.Tile(
+                            'O',
+                            LetterAccent.Red,
+                            statusDot = OpenCodeListItemStatusTone.Interactive,
+                            pulsing = true,
+                        ),
                 ),
                 compact(
                     "compact-emphasized",
@@ -243,6 +283,24 @@ private fun listItemCaptures(): ComponentCaptureComponent {
                     path = OpenCodeListItemPath("opencode-mobile"),
                     status = OpenCodeListItemStatus("Done", OpenCodeListItemStatusTone.Success),
                     emphasized = true,
+                ),
+                standard(
+                    "caption-mark",
+                    title = LONG_LIST_ITEM_TITLE,
+                    subtitle = "~/Projects/acme-invoices",
+                    caption = "2h ago",
+                    captionMark = RemovedMark,
+                    status = OpenCodeListItemStatus("Running", OpenCodeListItemStatusTone.Interactive),
+                    decorator = StartDecorator.Letter('A', LetterAccent.Cyan),
+                ),
+                compact(
+                    "compact-caption-mark",
+                    title = LONG_LIST_ITEM_TITLE,
+                    caption = "2h ago",
+                    path = OpenCodeListItemPath("acme-invoices"),
+                    status = OpenCodeListItemStatus("Needs input", OpenCodeListItemStatusTone.Warning),
+                    captionMark = RemovedMark,
+                    decorator = StartDecorator.Tile('A', LetterAccent.Cyan),
                 ),
                 standard(
                     "wrapped",
@@ -385,9 +443,9 @@ private fun optionCardCaptures(): ComponentCaptureComponent {
                 state("no-preview", "No preview", "Text-only option"),
                 state(
                     "disabled",
-                    "Chips",
-                    "Tools as chips under the agent's narration",
-                    preview = OpenCodeSkeletonIllustrationTopic.TimelineChips,
+                    "Step Rail",
+                    "One line per step on a rail, live while the agent works",
+                    preview = OpenCodeSkeletonIllustrationTopic.TimelineStepRail,
                     enabled = false,
                 ),
                 state("selected-disabled", "Selected and disabled", selected = true, enabled = false),
@@ -451,6 +509,18 @@ private fun sectionHeaderCaptures() =
                         trailing = OpenCodeSectionHeaderTrailing.Action("Clear all") {},
                     )
                 },
+                ComponentCaptureState("label-with-detail") {
+                    OpenCodeSectionHeader(title = "Globex", trailing = OpenCodeSectionHeaderTrailing.Detail("3 of 5"))
+                },
+                ComponentCaptureState("label-with-value") {
+                    OpenCodeSectionHeader(
+                        title = "Recent",
+                        trailing = OpenCodeSectionHeaderTrailing.Action("All sessions") {},
+                        value = "24h",
+                        valueDescription = "Recent window: 24 hours",
+                        onClick = {},
+                    )
+                },
                 ComponentCaptureState("flush") {
                     // As in the gallery: the flush header sits on content its container already insets.
                     Column {
@@ -473,6 +543,7 @@ private fun reorderableListCaptures(): ComponentCaptureComponent {
         reorder: Boolean = true,
         contextAction: Boolean = true,
         handles: Boolean = false,
+        editAction: Boolean = false,
         press: CapturePress? = null,
     ) = ComponentCaptureState(id, press = press) {
         val items = reorderableGalleryProjects
@@ -484,20 +555,26 @@ private fun reorderableListCaptures(): ComponentCaptureComponent {
             onMove = if (reorder) ({ _, _ -> }) else null,
             onContextAction = if (contextAction) ({}) else null,
             supportsContextAction = { !it.isAll },
+            menuActions = { item ->
+                if (editAction && !item.isAll) listOf(OpenCodeReorderableListMenuAction("Edit icon") {}) else emptyList()
+            },
+            swipeMenuActions = editAction,
         ) { item ->
-            OpenCodeListItem(
-                title = item.title,
-                subtitle = item.path,
-                startDecorator =
-                    if (item.isAll) {
-                        StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
-                    } else {
-                        StartDecorator.Letter(item.title.first(), item.accent)
-                    },
-                // Row 2 is the one the contract's row states act on.
-                modifier = if (item == items[1]) Modifier.testTag(CAPTURE_PRESS_TAG) else Modifier,
-                trailing = if (handles) ({ DragHandle(Modifier) }) else null,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (handles && !item.isAll) DragHandle(Modifier.padding(start = 4.dp))
+                OpenCodeListItem(
+                    title = item.title,
+                    subtitle = item.path,
+                    startDecorator =
+                        if (item.isAll) {
+                            StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
+                        } else {
+                            StartDecorator.Letter(item.title.first(), item.accent)
+                        },
+                    // Row 2 is the one the contract's row states act on.
+                    modifier = if (item == items[1]) Modifier.testTag(CAPTURE_PRESS_TAG) else Modifier,
+                )
+            }
         }
     }
     return ComponentCaptureComponent(
@@ -509,6 +586,11 @@ private fun reorderableListCaptures(): ComponentCaptureComponent {
                 state("pressed-row", press = CapturePress()),
                 state("lifted-row", press = CapturePress(gesture = CaptureGesture.LongPressHold)),
                 state("swiped-open", press = CapturePress(fromEnd = 24.dp, gesture = CaptureGesture.SwipeOpen)),
+                state(
+                    "swiped-open-two-actions",
+                    editAction = true,
+                    press = CapturePress(fromEnd = 24.dp, gesture = CaptureGesture.SwipeOpen),
+                ),
                 state("reorder-off", reorder = false),
                 state("context-action-off", contextAction = false),
             ),

@@ -22,7 +22,7 @@ import dev.opencode.mobile.ui.components.OpenCodeMenuChipVariant
 import dev.opencode.mobile.ui.components.bleedHorizontally
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 
-private val galleryProjects =
+internal val chipRowsGalleryProjects =
     listOf(
         "acme-invoices" to LetterAccent.Cyan,
         "billing-service" to LetterAccent.Violet,
@@ -39,7 +39,7 @@ private val galleryProjects =
 fun ChipRowsGalleryScreen(modifier: Modifier = Modifier) {
     var many by rememberSaveable { mutableStateOf(true) }
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-    val projects = if (many) galleryProjects else galleryProjects.take(3)
+    val projects = if (many) chipRowsGalleryProjects else chipRowsGalleryProjects.take(3)
     val selected = selectedIndex.coerceAtMost(projects.size)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {

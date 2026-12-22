@@ -4,7 +4,7 @@ struct ChipRowsGalleryView: View {
     @State private var selected = "all"
     @State private var many = true
 
-    private static let projects = [
+    static let projects = [
         "opencode-mobile", "api-client", "playground", "docs-site", "design-tokens",
         "cli", "website", "billing", "auth-service",
     ]

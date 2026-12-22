@@ -37,7 +37,7 @@ import dev.opencode.mobile.theme.openCodeColor
  * [ComponentCaptureComponent] there and listing it in [ComponentCaptureRegistry.components].
  */
 internal class ComponentCaptureComponent(
-    /** The contract's component id, such as `filter-tabs`. */
+    /** The contract's component id, such as `chip-rows`. */
     val id: String,
     val states: List<ComponentCaptureState>,
     /** Contract states Android cannot draw, with the reason recorded in the manifest. */
@@ -65,7 +65,7 @@ internal enum class CaptureOverlay {
 }
 
 internal class ComponentCaptureState(
-    /** The contract's state id, such as `segmented-done`; extra reference tiles add `-2`, `-3`. */
+    /** The contract's state id, such as `with-counts`; extra reference tiles add `-2`, `-3`. */
     val id: String,
     /** Hold a touch down before capturing: the real pressed state. */
     val press: CapturePress? = null,

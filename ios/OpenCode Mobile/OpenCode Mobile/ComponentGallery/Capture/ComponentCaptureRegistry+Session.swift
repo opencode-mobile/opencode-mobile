@@ -14,10 +14,12 @@ private extension ComponentCaptureRegistry {
         _ scenario: SessionComposerGalleryScenario,
         style: SessionComposerStyle = .outlineFade,
         dictationButton: Bool = false,
+        dictationProgress: Double? = nil,
         interruptHint: Bool = false
     ) -> some View {
         var fixture = SessionComposerGalleryFixture(scenario: scenario)
         fixture.showsDictationButton = dictationButton
+        fixture.dictationProgress = dictationProgress
         return OpenCodeSessionComposer(
             state: fixture.state(for: scenario),
             interruptHintVisible: interruptHint,
@@ -63,6 +65,9 @@ private extension ComponentCaptureRegistry {
             } + [
                 ComponentCaptureState("docked") { composer(.prompt, style: .docked) },
                 ComponentCaptureState("dictation-button") { composer(.empty, dictationButton: true) },
+                ComponentCaptureState("mic-model-42") {
+                    composer(.empty, dictationButton: true, dictationProgress: 0.42)
+                },
                 ComponentCaptureState("interrupt-hint") { composer(.active, interruptHint: true) },
                 ComponentCaptureState("docked-permission") { composer(.permission, style: .docked) },
                 ComponentCaptureState("docked-child-lockout") { composer(.childLockout, style: .docked) },

@@ -4,8 +4,8 @@ import SwiftUI
 extension ComponentCaptureRegistry {
     static var sessionScreenEntries: [ComponentCaptureEntry] {
         [
-            sessionListEntry, sessionListSkeletonEntry, sessionListDockEntry, dictationCardEntry, dropOverlayEntry,
-            sessionBranchPillEntry, sessionStatusBarEntry, backgroundWorkPillEntry, sessionTodoItemEntry,
+            sessionListEntry, sessionListSkeletonEntry, sessionListDockEntry, dictationCardEntry, speechModelsEntry,
+            dropOverlayEntry, sessionBranchPillEntry, sessionStatusBarEntry, backgroundWorkPillEntry, sessionTodoItemEntry,
         ]
     }
 }
@@ -20,48 +20,137 @@ private extension ComponentCaptureRegistry {
         rowStyle: HomeSessionRowStyle = .compact,
         selected: String = SessionListFilterTab.allId,
         load: SessionListScopeLoad? = nil,
-        empty: Bool = false
+        samples: [SessionListSession] = sessionListGallerySamples,
+        mode: SessionListMode = .timeLadder
     ) -> some View {
         let tabs = sessionListGalleryFilterTabs.map { tab in
             guard let load, tab.id == selected else { return tab }
             return SessionListFilterTab.project(worktree: tab.id, title: tab.title, load: load)
         }
-        let sessions = selected == SessionListFilterTab.allId
-            ? sessionListGallerySamples
-            : sessionListGallerySamples.filter { $0.worktree == selected }
+        let sessions = selected == SessionListFilterTab.allId ? samples : samples.filter { $0.worktree == selected }
         return SessionList(
-            sessions: empty || load != nil ? [] : sessions,
+            sessions: load == nil ? sessions : [],
             filterTabs: tabs,
             selectedFilterId: selected,
             onSessionSelected: { _ in },
             onAddProject: {},
             onNewSession: {},
-            rowStyle: rowStyle
+            onRetryScopeLoad: { _ in },
+            rowStyle: rowStyle,
+            mode: mode,
+            onRemoveFromRecents: { _ in },
+            onMarkAsRead: { _ in },
+            onShowAllSessions: {},
+            onChangeRecentWindow: {}
+        )
+    }
+
+    static func recents(removals: [String: RecentsRemoval] = [:]) -> SessionListMode {
+        .recents(removals: removals, clockEpochMs: captureSessionNowMs)
+    }
+
+    /// Every one of `sessions` still in the Recent window, as if the user hid each of them.
+    static func recentRemovals(of sessions: [SessionListSession]) -> [String: RecentsRemoval] {
+        let cutoff = RecentWindow.cutoffEpochMs(windowHours: RecentWindow.defaultHours, nowEpochMs: captureSessionNowMs)
+        var removals: [String: RecentsRemoval] = [:]
+        for session in sessions where (session.updatedAtEpochMs ?? Int64.min) >= cutoff {
+            removals[session.id] = RecentsRemoval(
+                sessionId: session.id,
+                updatedAtMs: session.updatedAtEpochMs,
+                removedAtMs: captureSessionNowMs
+            )
+        }
+        return removals
+    }
+
+    static func projectPicker(isEditing: Bool = false) -> some View {
+        let projectName = "opencode-mobile"
+        func worktree(_ title: String, _ path: String) -> HomeProjectPickerRow {
+            .worktree(SessionListFilterTab(id: path, title: title, subtitle: path, isWorktree: true, parentId: mobileWorktree))
+        }
+        let pill = HomeProjectPickerPill(
+            title: HomeProjectCopy.worktreeCount(2),
+            isExpanded: !isEditing,
+            enabled: !isEditing,
+            accessibilityLabel: isEditing
+                ? HomeProjectCopy.showWorktrees(of: projectName)
+                : HomeProjectCopy.hideWorktrees(of: projectName)
+        )
+        var rows: [HomeProjectPickerRow] = isEditing ? [.note] : []
+        for tab in sessionListGalleryFilterTabs {
+            if tab.isAll {
+                rows.append(.all(tab))
+            } else if tab.id == mobileWorktree {
+                rows.append(.project(tab, pill: pill))
+                if !isEditing {
+                    rows.append(worktree("main", "~/opencode-mobile"))
+                    rows.append(worktree("feature/compact-rows", "~/opencode-mobile-803"))
+                }
+            } else {
+                rows.append(.project(tab, pill: nil))
+            }
+        }
+        return SessionListProjectPickerRows(
+            rows: rows,
+            isEditing: isEditing,
+            onSelect: { _ in },
+            onEditProjectIcon: { _ in },
+            onReorderProjects: { _ in }
         )
     }
 
     static var sessionListEntry: ComponentCaptureEntry {
-        ComponentCaptureEntry(componentID: "session-list", states: [
-            ComponentCaptureState("compact", height: 560) { sessionList() },
-            ComponentCaptureState("classic", height: 560) { sessionList(rowStyle: .classic) },
-            ComponentCaptureState("project-filter", height: 560) { sessionList(selected: mobileWorktree) },
-            ComponentCaptureState(
-                "loading",
-                height: 560,
-                note: "Native loading is per project: opencode-mobile is the scope that loads"
-            ) { sessionList(selected: mobileWorktree, load: .loading(isSlow: false)) },
-            ComponentCaptureState("empty", height: 560) { sessionList(selected: mobileWorktree, empty: true) },
-        ])
+        let swipeReason = "The swipe offset is private gesture state, so a still capture cannot hold the row open"
+        return ComponentCaptureEntry(
+            componentID: "session-list",
+            states: [
+                ComponentCaptureState("compact", height: 560) { sessionList() },
+                ComponentCaptureState("classic", height: 560) { sessionList(rowStyle: .classic) },
+                ComponentCaptureState("project-filter", height: 560) { sessionList(selected: mobileWorktree) },
+                ComponentCaptureState("loading", height: 560) {
+                    sessionList(selected: mobileWorktree, load: .loading(isSlow: false))
+                },
+                ComponentCaptureState("load-failed", height: 560) {
+                    sessionList(selected: mobileWorktree, load: .failed(message: "Couldn\u{2019}t load sessions"))
+                },
+                ComponentCaptureState("empty", height: 560) { sessionList(selected: mobileWorktree, samples: []) },
+                ComponentCaptureState("recents", height: 560) { sessionList(mode: recents()) },
+                ComponentCaptureState("recents-one-project", height: 560) {
+                    sessionList(selected: "/Users/example/playground", mode: recents())
+                },
+                ComponentCaptureState("recents-all-clear", height: 560) {
+                    let idle = sessionListGalleryIdleSamples
+                    sessionList(samples: idle, mode: recents(removals: recentRemovals(of: idle)))
+                },
+                ComponentCaptureState("recents-quiet", height: 560) {
+                    sessionList(samples: sessionListGalleryQuietSamples, mode: recents())
+                },
+                ComponentCaptureState("all-sessions", height: 560) {
+                    let hidden = sessionListGallerySamples.filter { $0.id == "session-2" }
+                    sessionList(mode: .allSessions(
+                        removals: recentRemovals(of: hidden),
+                        clockEpochMs: captureSessionNowMs
+                    ))
+                },
+                ComponentCaptureState("project-picker") { projectPicker() },
+                ComponentCaptureState("project-picker-edit") { projectPicker(isEditing: true) },
+            ],
+            skipped: [
+                ComponentCaptureSkip(id: "swipe-mark-as-read", reason: swipeReason),
+                ComponentCaptureSkip(id: "swipe-hide", reason: swipeReason),
+                ComponentCaptureSkip(id: "swipe-blocked", reason: swipeReason),
+            ]
+        )
     }
 
     static var sessionListSkeletonEntry: ComponentCaptureEntry {
         ComponentCaptureEntry(componentID: "session-list-skeleton", states: [
-            ComponentCaptureState("list") { OpenCodeSessionListSkeleton(rowCount: 6, accent: .teal) },
+            ComponentCaptureState("list") { OpenCodeSessionListSkeleton(rowCount: 6, accent: .cyan) },
             ComponentCaptureState("row") { OpenCodeSessionRowSkeleton(accent: .violet) },
-            ComponentCaptureState("3-rows") { OpenCodeSessionListSkeleton(rowCount: 3, accent: .teal) },
+            ComponentCaptureState("3-rows") { OpenCodeSessionListSkeleton(rowCount: 3, accent: .cyan) },
             ComponentCaptureState("neutral") { OpenCodeSessionListSkeleton(rowCount: 6, accent: nil) },
             ComponentCaptureState("slow-caption") {
-                OpenCodeSessionListSkeleton(rowCount: 3, accent: .teal, caption: SessionListScopeLoad.slowListCaption)
+                OpenCodeSessionListSkeleton(rowCount: 3, accent: .cyan, caption: SessionListScopeLoad.slowListCaption)
             },
         ])
     }
@@ -109,36 +198,98 @@ private extension ComponentCaptureRegistry {
 
 private extension ComponentCaptureRegistry {
     static func dictation(_ sample: DictationCardGalleryView.Sample) -> some View {
-        OpenCodeDictationCard(
-            variant: sample.variant(level: 0.4),
-            committed: sample.showsLevel ? "Hello" : "",
-            volatileText: sample == .listening ? " there" : "",
-            level: 0.4,
-            status: "Listening · English · on-device",
-            elapsed: "0:12",
-            languageLabel: "English",
-            onCancel: {},
-            onInsert: {},
-            onUnavailableAction: {}
-        )
+        dictation(sample.state(level: sample.defaultLevel, startedAt: Date().addingTimeInterval(-12)))
+    }
+
+    static func dictation(_ state: OpenCodeDictationCardState) -> some View {
+        OpenCodeDictationCard(state: state, onAction: { _ in })
+            // The card lives in the composer, so it follows Session Chat's text size.
+            .openCodeTextScale(.sessionChat)
     }
 
     static var dictationCardEntry: ComponentCaptureEntry {
-        ComponentCaptureEntry(
+        let samples: [(String, DictationCardGalleryView.Sample)] = [
+            ("recording-quiet", .recordingQuiet),
+            ("recording-loud", .recordingLoud),
+            ("recording-no-text-yet", .recordingNoText),
+            ("re-recording", .rerecording),
+            ("transcribing", .transcribing),
+            ("review-1", .reviewOne),
+            ("review-4", .reviewFour),
+            ("review-many", .reviewMany),
+            ("selected", .selected),
+            ("permission-denied", .permissionDenied),
+            ("model-not-installed", .modelNotInstalled),
+            ("downloading", .modelDownloading),
+            ("download-starting", .modelDownloadStarting),
+            ("download-failed", .modelDownloadFailed),
+            ("recognizer-error", .recognizerError),
+        ]
+        return ComponentCaptureEntry(
             componentID: "dictation-card",
+            states: samples.map { id, sample in
+                ComponentCaptureState(
+                    id,
+                    note: id.contains("recording") ? "The field and the clock run live, so both differ between captures" : nil
+                ) { dictation(sample) }
+            },
+            skipped: [
+                ComponentCaptureSkip(id: "queued-android", reason: "Android only"),
+            ]
+        )
+    }
+
+    /// The dictation model's card for `scenario`; docked, it sits on the composer's surface as in the gallery.
+    @ViewBuilder
+    static func speechModelCard(_ scenario: GallerySpeechModelScenario, docked: Bool = false) -> some View {
+        let card = SpeechModelsViewModel.card(scenario.makeStore(engine: GallerySpeechModelEngine()))
+        if docked {
+            SpeechModelCardView(card: card, docked: true) { _ in }
+                .padding(12)
+                .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: 24))
+        } else {
+            SpeechModelCardView(card: card) { _ in }
+        }
+    }
+
+    static var speechModelPills: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                OpenCodeFloatingPill(layout: .progress(label: "Speech model 26%", fraction: 0.26), state: .live)
+                OpenCodeFloatingPill(layout: .progress(label: "Setting up…", fraction: nil), state: .live)
+            }
+            HStack(spacing: 8) {
+                OpenCodeFloatingPill(layout: .label("Download interrupted"), state: .error)
+                OpenCodeFloatingPill(layout: .iconLabel(icon: .check, label: "Parakeet V2 is ready"), state: .ready)
+            }
+        }
+    }
+
+    static var speechModelsEntry: ComponentCaptureEntry {
+        ComponentCaptureEntry(
+            componentID: "speech-models",
             states: [
-                ComponentCaptureState("listening") { dictation(.listening) },
-                ComponentCaptureState("finishing") { dictation(.finishing) },
-                ComponentCaptureState("permission-denied") { dictation(.permissionDenied) },
-                ComponentCaptureState("model-not-installed") { dictation(.modelNotInstalled) },
-                ComponentCaptureState("downloading") { dictation(.modelDownloading) },
-                ComponentCaptureState("download-starting") { dictation(.modelDownloadStarting) },
-                ComponentCaptureState("download-failed") { dictation(.modelDownloadFailed) },
-                ComponentCaptureState("recognizer-error") { dictation(.recognizerError) },
+                ComponentCaptureState("offer") { speechModelCard(.notDownloaded) },
+                ComponentCaptureState("downloading") { speechModelCard(.downloading) },
+                ComponentCaptureState("waiting-for-wi-fi") { speechModelCard(.waitingForWiFi) },
+                ComponentCaptureState("setting-up-ios") { speechModelCard(.settingUp) },
+                ComponentCaptureState("failed") { speechModelCard(.failed) },
+                ComponentCaptureState("ready") { speechModelCard(.ready) },
+                ComponentCaptureState("no-model") { speechModelCard(.noModelForLanguage) },
+                ComponentCaptureState("setup-card") { speechModelCard(.notDownloaded, docked: true) },
+                ComponentCaptureState("setup-downloading") { speechModelCard(.downloading, docked: true) },
+                ComponentCaptureState("setup-failed") { speechModelCard(.failed, docked: true) },
+                ComponentCaptureState("pills") { speechModelPills },
+                ComponentCaptureState("try-it") {
+                    dictation(OpenCodeDictationCardState(
+                        phase: .review,
+                        recordings: Array(DictationCardGalleryView.Sample.recordings.prefix(1)),
+                        tryOutTag: "Trying Parakeet V2 · English"
+                    ))
+                },
             ],
             skipped: [
-                ComponentCaptureSkip(id: "stopped-android", reason: "Android only"),
-                ComponentCaptureSkip(id: "queued-android", reason: "Android only"),
+                ComponentCaptureSkip(id: "using-until-ready-android", reason: "Android only"),
             ]
         )
     }
