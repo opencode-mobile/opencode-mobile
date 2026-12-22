@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Guardada</string>
     <string name="connection_setup_pair_again_unreachable">No se puede acceder a la dirección guardada. Vuelve a emparejar.</string>
     <string name="connection_setup_pair_again_unauthorized">Este servidor rechazó las credenciales guardadas. Vuelve a emparejar. Una contraseña nueva desconecta todos los dispositivos.</string>
+    <string name="connection_setup_step_address">Dirección</string>
+    <string name="connection_setup_step_sign_in">Inicio de sesión</string>
+    <string name="connection_setup_step_details">Nombre e icono</string>
+    <string name="connection_setup_action_continue">Continuar</string>
+    <string name="connection_setup_action_checking">Comprobando…</string>
+    <string name="connection_setup_sign_in_next_help">Iniciarás sesión en el siguiente paso si el servidor lo pide.</string>
+    <string name="connection_setup_needs_sign_in">%1$s requiere iniciar sesión.</string>
+    <string name="connection_setup_connected_title">Conectado</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detalles</string>
+    <string name="connection_setup_tab_connection">Conexión</string>
     <string name="connection_cleartext_title">La conexión no está cifrada</string>
     <string name="connection_cleartext_message_one_host">%1$s usa http sin cifrar fuera de tu red local o Tailscale. La contraseña del servidor y todo el contenido de tus sesiones viajarían sin cifrar. Es mejor usar https, una VPN o un túnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s usan http sin cifrar fuera de tu red local o Tailscale. La contraseña del servidor y todo el contenido de tus sesiones viajarían sin cifrar. Es mejor usar https, una VPN o un túnel.</string>

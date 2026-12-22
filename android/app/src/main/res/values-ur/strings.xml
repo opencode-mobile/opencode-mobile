@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">محفوظ شدہ</string>
     <string name="connection_setup_pair_again_unreachable">محفوظ پتے تک رسائی نہیں ہو سکی۔ دوبارہ pair کریں۔</string>
     <string name="connection_setup_pair_again_unauthorized">اس سرور نے محفوظ سائن اِن مسترد کر دیا۔ دوبارہ pair کریں۔ نیا پاس ورڈ ہر ڈیوائس کو لاگ آؤٹ کر دیتا ہے۔</string>
+    <string name="connection_setup_step_address">پتہ</string>
+    <string name="connection_setup_step_sign_in">سائن اِن</string>
+    <string name="connection_setup_step_details">نام اور آئیکن</string>
+    <string name="connection_setup_action_continue">جاری رکھیں</string>
+    <string name="connection_setup_action_checking">چیک ہو رہا ہے…</string>
+    <string name="connection_setup_sign_in_next_help">اگر سرور کہے تو آپ اگلے مرحلے میں سائن اِن کریں گے۔</string>
+    <string name="connection_setup_needs_sign_in">%1$s کے لیے سائن اِن درکار ہے۔</string>
+    <string name="connection_setup_connected_title">منسلک</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">تفصیلات</string>
+    <string name="connection_setup_tab_connection">کنکشن</string>
     <string name="connection_cleartext_title">کنکشن انکرپٹڈ نہیں ہے</string>
     <string name="connection_cleartext_message_one_host">%1$s آپ کے مقامی نیٹ ورک یا Tailscale سے باہر سادہ http استعمال کرتا ہے۔ آپ کا سرور پاس ورڈ اور آپ کے سیشنز کا سب کچھ بغیر انکرپشن کے جائے گا۔ https، VPN یا ٹنل کو ترجیح دیں۔</string>
     <string name="connection_cleartext_message_hosts">%1$s آپ کے مقامی نیٹ ورک یا Tailscale سے باہر سادہ http استعمال کرتے ہیں۔ آپ کا سرور پاس ورڈ اور آپ کے سیشنز کا سب کچھ بغیر انکرپشن کے جائے گا۔ https، VPN یا ٹنل کو ترجیح دیں۔</string>

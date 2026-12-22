@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Saglabāts</string>
     <string name="connection_setup_pair_again_unreachable">Saglabātā adrese nav sasniedzama. Savieno pārī vēlreiz.</string>
     <string name="connection_setup_pair_again_unauthorized">Serveris noraidīja saglabāto pieteikšanos. Savieno pārī vēlreiz. Ar jaunu paroli visas ierīces tiek izrakstītas.</string>
+    <string name="connection_setup_step_address">Adrese</string>
+    <string name="connection_setup_step_sign_in">Pieteikšanās</string>
+    <string name="connection_setup_step_details">Nosaukums un ikona</string>
+    <string name="connection_setup_action_continue">Turpināt</string>
+    <string name="connection_setup_action_checking">Pārbauda…</string>
+    <string name="connection_setup_sign_in_next_help">Ja serveris to prasīs, pieteiksies nākamajā solī.</string>
+    <string name="connection_setup_needs_sign_in">%1$s pieprasa pieteikšanos.</string>
+    <string name="connection_setup_connected_title">Savienots</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detaļas</string>
+    <string name="connection_setup_tab_connection">Savienojums</string>
     <string name="connection_cleartext_title">Savienojums nav šifrēts</string>
     <string name="connection_cleartext_message_one_host">%1$s izmanto vienkāršu http ārpus tava vietējā tīkla vai Tailscale. Tava servera parole un viss tavās sesijās tiktu sūtīts nešifrēts. Labāk izmanto https, VPN vai tuneli.</string>
     <string name="connection_cleartext_message_hosts">%1$s izmanto vienkāršu http ārpus tava vietējā tīkla vai Tailscale. Tava servera parole un viss tavās sesijās tiktu sūtīts nešifrēts. Labāk izmanto https, VPN vai tuneli.</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">محفوظ</string>
     <string name="connection_setup_pair_again_unreachable">محفوظ پتے تک نہیں پہنچ سکے۔ دوبارہ پیئر کرو۔</string>
     <string name="connection_setup_pair_again_unauthorized">ایس سرور نے محفوظ سائن اِن رد کر دتا۔ دوبارہ پیئر کرو۔ نواں پاس ورڈ ہر ڈیوائس نوں لاگ آؤٹ کر دیندا اے۔</string>
+    <string name="connection_setup_step_address">پتہ</string>
+    <string name="connection_setup_step_sign_in">سائن اِن</string>
+    <string name="connection_setup_step_details">ناں تے آئیکن</string>
+    <string name="connection_setup_action_continue">جاری رکھو</string>
+    <string name="connection_setup_action_checking">چیک ہو رہیا اے…</string>
+    <string name="connection_setup_sign_in_next_help">جے سرور منگے تاں تُسیں اگلے قدم تے سائن اِن کرو گے۔</string>
+    <string name="connection_setup_needs_sign_in">%1$s لئی سائن اِن چاہیدا اے۔</string>
+    <string name="connection_setup_connected_title">جڑیا ہویا</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">تفصیل</string>
+    <string name="connection_setup_tab_connection">کنکشن</string>
     <string name="connection_cleartext_title">کنکشن انکرپٹ نہیں</string>
     <string name="connection_cleartext_message_one_host">%1$s تہاڈے لوکل نیٹ ورک یا Tailscale توں باہر سادہ http ورتدا اے۔ تہاڈا سرور پاس ورڈ تے تہاڈے سیشناں دی ہر شے بنا انکرپشن دے جائے گی۔ https، VPN، یا ٹنل ورتو۔</string>
     <string name="connection_cleartext_message_hosts">%1$s تہاڈے لوکل نیٹ ورک یا Tailscale توں باہر سادہ http ورتدے نیں۔ تہاڈا سرور پاس ورڈ تے تہاڈے سیشناں دی ہر شے بنا انکرپشن دے جائے گی۔ https، VPN، یا ٹنل ورتو۔</string>

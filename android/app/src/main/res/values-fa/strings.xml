@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">ذخیره‌شده</string>
     <string name="connection_setup_pair_again_unreachable">نشانی ذخیره‌شده در دسترس نیست. دوباره جفت کنید.</string>
     <string name="connection_setup_pair_again_unauthorized">این سرور ورود ذخیره‌شده را نپذیرفت. دوباره جفت کنید. رمز عبور جدید همهٔ دستگاه‌ها را خارج می‌کند.</string>
+    <string name="connection_setup_step_address">نشانی</string>
+    <string name="connection_setup_step_sign_in">ورود</string>
+    <string name="connection_setup_step_details">نام و نماد</string>
+    <string name="connection_setup_action_continue">ادامه</string>
+    <string name="connection_setup_action_checking">در حال بررسی…</string>
+    <string name="connection_setup_sign_in_next_help">اگر سرور بخواهد، در مرحله بعد وارد می‌شوید.</string>
+    <string name="connection_setup_needs_sign_in">%1$s به ورود نیاز دارد.</string>
+    <string name="connection_setup_connected_title">متصل</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">جزئیات</string>
+    <string name="connection_setup_tab_connection">اتصال</string>
     <string name="connection_cleartext_title">اتصال رمزگذاری نشده است</string>
     <string name="connection_cleartext_message_one_host">%1$s بیرون از شبکهٔ محلی یا Tailscale از http ساده استفاده می‌کند. رمز عبور سرور و همهٔ محتوای جلسات شما بدون رمزگذاری منتقل می‌شود. بهتر است از https، VPN یا تونل استفاده کنید.</string>
     <string name="connection_cleartext_message_hosts">%1$s بیرون از شبکهٔ محلی یا Tailscale از http ساده استفاده می‌کنند. رمز عبور سرور و همهٔ محتوای جلسات شما بدون رمزگذاری منتقل می‌شود. بهتر است از https، VPN یا تونل استفاده کنید.</string>

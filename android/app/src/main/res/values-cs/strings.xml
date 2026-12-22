@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Uloženo</string>
     <string name="connection_setup_pair_again_unreachable">Uložená adresa není dostupná. Spárujte znovu.</string>
     <string name="connection_setup_pair_again_unauthorized">Server odmítl uložené přihlášení. Spárujte znovu. Nové heslo odhlásí všechna zařízení.</string>
+    <string name="connection_setup_step_address">Adresa</string>
+    <string name="connection_setup_step_sign_in">Přihlášení</string>
+    <string name="connection_setup_step_details">Název a ikona</string>
+    <string name="connection_setup_action_continue">Pokračovat</string>
+    <string name="connection_setup_action_checking">Probíhá kontrola…</string>
+    <string name="connection_setup_sign_in_next_help">Pokud to server vyžaduje, přihlásíte se v dalším kroku.</string>
+    <string name="connection_setup_needs_sign_in">%1$s vyžaduje přihlášení.</string>
+    <string name="connection_setup_connected_title">Připojeno</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Podrobnosti</string>
+    <string name="connection_setup_tab_connection">Připojení</string>
     <string name="connection_cleartext_title">Připojení není šifrované</string>
     <string name="connection_cleartext_message_one_host">%1$s používá nešifrované http mimo vaši místní síť nebo Tailscale. Heslo k serveru i vše ve vašich relacích by se přenášelo nešifrovaně. Použijte raději https, VPN nebo tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s používají nešifrované http mimo vaši místní síť nebo Tailscale. Heslo k serveru i vše ve vašich relacích by se přenášelo nešifrovaně. Použijte raději https, VPN nebo tunel.</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Сохранён</string>
     <string name="connection_setup_pair_again_unreachable">Не удаётся подключиться по сохранённому адресу. Выполните сопряжение заново.</string>
     <string name="connection_setup_pair_again_unauthorized">Сервер отклонил сохранённый вход. Выполните сопряжение заново. Новый пароль выводит из системы все устройства.</string>
+    <string name="connection_setup_step_address">Адрес</string>
+    <string name="connection_setup_step_sign_in">Вход</string>
+    <string name="connection_setup_step_details">Название и значок</string>
+    <string name="connection_setup_action_continue">Продолжить</string>
+    <string name="connection_setup_action_checking">Проверка…</string>
+    <string name="connection_setup_sign_in_next_help">Если сервер попросит, вы войдёте на следующем шаге.</string>
+    <string name="connection_setup_needs_sign_in">%1$s требует входа.</string>
+    <string name="connection_setup_connected_title">Подключено</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Сведения</string>
+    <string name="connection_setup_tab_connection">Подключение</string>
     <string name="connection_cleartext_title">Соединение не зашифровано</string>
     <string name="connection_cleartext_message_one_host">%1$s использует обычный http вне вашей локальной сети и Tailscale. Пароль сервера и всё содержимое сессий передавались бы без шифрования. Лучше использовать https, VPN или туннель.</string>
     <string name="connection_cleartext_message_hosts">%1$s используют обычный http вне вашей локальной сети и Tailscale. Пароль сервера и всё содержимое сессий передавались бы без шифрования. Лучше использовать https, VPN или туннель.</string>

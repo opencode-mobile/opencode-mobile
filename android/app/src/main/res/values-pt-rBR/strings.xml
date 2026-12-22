@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Salvo</string>
     <string name="connection_setup_pair_again_unreachable">Não foi possível acessar o endereço salvo. Pareie novamente.</string>
     <string name="connection_setup_pair_again_unauthorized">Este servidor rejeitou o login salvo. Pareie novamente. Uma nova senha desconecta todos os dispositivos.</string>
+    <string name="connection_setup_step_address">Endereço</string>
+    <string name="connection_setup_step_sign_in">Login</string>
+    <string name="connection_setup_step_details">Nome e ícone</string>
+    <string name="connection_setup_action_continue">Continuar</string>
+    <string name="connection_setup_action_checking">Verificando…</string>
+    <string name="connection_setup_sign_in_next_help">Você faz login na próxima etapa, se o servidor pedir.</string>
+    <string name="connection_setup_needs_sign_in">%1$s exige login.</string>
+    <string name="connection_setup_connected_title">Conectado</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detalhes</string>
+    <string name="connection_setup_tab_connection">Conexão</string>
     <string name="connection_cleartext_title">A conexão não é criptografada</string>
     <string name="connection_cleartext_message_one_host">%1$s usa http simples fora da sua rede local ou do Tailscale. A senha do servidor e tudo nas suas sessões trafegariam sem criptografia. Prefira https, uma VPN ou um túnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s usam http simples fora da sua rede local ou do Tailscale. A senha do servidor e tudo nas suas sessões trafegariam sem criptografia. Prefira https, uma VPN ou um túnel.</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Запазен</string>
     <string name="connection_setup_pair_again_unreachable">Запазеният адрес е недостъпен. Сдвоете отново.</string>
     <string name="connection_setup_pair_again_unauthorized">Този сървър отхвърли запазения вход. Сдвоете отново. Нова парола отписва всички устройства.</string>
+    <string name="connection_setup_step_address">Адрес</string>
+    <string name="connection_setup_step_sign_in">Вход</string>
+    <string name="connection_setup_step_details">Име и икона</string>
+    <string name="connection_setup_action_continue">Продължаване</string>
+    <string name="connection_setup_action_checking">Проверява се…</string>
+    <string name="connection_setup_sign_in_next_help">Ако сървърът го поиска, ще влезете на следващата стъпка.</string>
+    <string name="connection_setup_needs_sign_in">%1$s изисква вход.</string>
+    <string name="connection_setup_connected_title">Свързано</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Подробности</string>
+    <string name="connection_setup_tab_connection">Връзка</string>
     <string name="connection_cleartext_title">Връзката не е криптирана</string>
     <string name="connection_cleartext_message_one_host">%1$s използва обикновен http извън локалната ви мрежа или Tailscale. Паролата на сървъра и всичко във вашите сесии ще се предават некриптирани. Предпочетете https, VPN или тунел.</string>
     <string name="connection_cleartext_message_hosts">%1$s използват обикновен http извън локалната ви мрежа или Tailscale. Паролата на сървъра и всичко във вашите сесии ще се предават некриптирани. Предпочетете https, VPN или тунел.</string>

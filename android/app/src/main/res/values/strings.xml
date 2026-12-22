@@ -60,6 +60,29 @@
     <string name="connection_setup_address_saved">Saved</string>
     <string name="connection_setup_pair_again_unreachable">Can\'t reach the saved address. Pair again.</string>
     <string name="connection_setup_pair_again_unauthorized">This server rejected the saved sign-in. Pair again. A new password logs every device out.</string>
+    <!-- Add server steps and Edit server tabs (#1350). -->
+    <!-- Step name under the "Add server" title: the step that asks for the server's address. -->
+    <string name="connection_setup_step_address">Address</string>
+    <!-- Step name under the "Add server" title: the step that asks for a password or pairing code. Noun. -->
+    <string name="connection_setup_step_sign_in">Sign-in</string>
+    <!-- Step name under the "Add server" title: the step that offers an optional name and icon for the server. -->
+    <string name="connection_setup_step_details">Name and icon</string>
+    <!-- Button on the address step: checks the server, then goes on. -->
+    <string name="connection_setup_action_continue">Continue</string>
+    <!-- The Continue button while the server is being checked. Disabled. -->
+    <string name="connection_setup_action_checking">Checking…</string>
+    <!-- Help under the address field. "Sign in" is a verb here. -->
+    <string name="connection_setup_sign_in_next_help">You sign in next if the server asks for it.</string>
+    <!-- Notice on the sign-in step. %1$s is the server host, such as studio.example.com:4096. -->
+    <string name="connection_setup_needs_sign_in">%1$s needs a sign-in.</string>
+    <!-- Row title on the last Add server step: the app reached the server and saved it. Status, not a button. -->
+    <string name="connection_setup_connected_title">Connected</string>
+    <!-- Under "Connected". %1$s is the server host, %2$s the server API version: v1 or v2. -->
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <!-- Edit server tab: the server's name, icon and notifications. -->
+    <string name="connection_setup_tab_details">Details</string>
+    <!-- Edit server tab: the server's address and sign-in. Noun. -->
+    <string name="connection_setup_tab_connection">Connection</string>
 
     <string name="connection_cleartext_title">Connection isn\'t encrypted</string>
     <!-- %1$s is one server host. -->

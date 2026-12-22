@@ -21,7 +21,7 @@ struct ConnectionSetupViewModelTests {
         #expect(ConnectionSetupViewModel.hostIsBlank(viewModel.baseURL))
     }
 
-    @Test func submit_emptyHost_showsSnackbar() async {
+    @Test func submit_emptyHost_showsHostError() async {
         let viewModel = ConnectionSetupViewModel(
             connectionProbeService: FakeConnectionProbeService(result: .success(.v1)),
             connectionSessionCoordinator: ConnectionSessionCoordinator(
@@ -32,7 +32,8 @@ struct ConnectionSetupViewModelTests {
         )
         let saved = await viewModel.submit()
         #expect(saved == false)
-        #expect(viewModel.snackbar?.text == "Enter a host")
+        #expect(viewModel.hostError?.resolved == "Enter a host")
+        #expect(viewModel.snackbar == nil)
     }
 
     @Test func submit_create_probesThenSaves() async {
@@ -46,16 +47,16 @@ struct ConnectionSetupViewModelTests {
             mode: .add
         )
         viewModel.baseURL = "http://10.0.0.1:4096/"
-        viewModel.password = "secret"
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(store.saved.count == 1)
         #expect(store.saved.last?.serverProtocol == .v2)
         #expect(store.saved.last?.serverURLs.isEmpty == true)
         #expect(viewModel.usesQRLayout == false)
     }
 
-    @Test func submit_authFailure_expandsCredentialsAndSnackbars() async {
+    @Test func submit_rejectedSignIn_showsPasswordError() async {
         let viewModel = ConnectionSetupViewModel(
             connectionProbeService: FakeConnectionProbeService(
                 result: .failure(ServerProbeError.http(statusCode: 401, message: "Unauthorized"))
@@ -68,14 +69,18 @@ struct ConnectionSetupViewModelTests {
         )
         viewModel.baseURL = "http://10.0.0.1:4096/"
         viewModel.password = "wrong"
+        // The address step finds a server that wants a sign-in; this is the sign-in step.
+        _ = await viewModel.submit()
         let saved = await viewModel.submit()
         #expect(saved == false)
         #expect(viewModel.credentialSegment == .password)
         #expect(viewModel.requestPasswordFocus == true)
-        #expect(viewModel.snackbar?.text == "Authentication failed")
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.passwordError?.resolved == "Authentication failed")
+        #expect(viewModel.snackbar == nil)
     }
 
-    @Test func submit_transportFailure_staysCollapsed() async {
+    @Test func submit_unreachableHost_showsHostError() async {
         let viewModel = ConnectionSetupViewModel(
             connectionProbeService: FakeConnectionProbeService(
                 result: .failure(ServerProbeError.transport("down"))
@@ -90,7 +95,8 @@ struct ConnectionSetupViewModelTests {
         let saved = await viewModel.submit()
         #expect(saved == false)
         #expect(viewModel.credentialSegment == .password)
-        #expect(viewModel.snackbar?.text == "Unable to reach the server")
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+        #expect(viewModel.snackbar == nil)
     }
 
     @Test func fieldChange_clearsDetectedProtocolUntilReprobe() async {
@@ -278,7 +284,7 @@ struct ConnectionSetupViewModelTests {
 
     @Test func submit_untrustedHttpHost_warnsBeforeAnythingIsSent() async {
         let store = RecordingConnectionProfileStore()
-        let probe = RecordingURLProbeService(successProtocol: .v2)
+        let probe = ScriptedHostProbe()
         let viewModel = ConnectionSetupViewModel(
             connectionProbeService: probe,
             connectionSessionCoordinator: ConnectionSessionCoordinator(
@@ -298,16 +304,18 @@ struct ConnectionSetupViewModelTests {
         #expect(viewModel.state == .idle)
 
         let confirmed = await viewModel.confirmCleartextWarning()
-        #expect(confirmed == true)
+        #expect(confirmed == false)
         #expect(viewModel.cleartextWarningHosts == nil)
         #expect(probe.probed == ["http://203.0.113.5:4096/"])
-        #expect(store.saved.last?.baseURL == "http://203.0.113.5:4096/")
+        #expect(viewModel.addStep == .signIn)
 
-        // Acknowledged for this screen: a second connect does not ask again.
-        viewModel.password = "other"
+        // Acknowledged for this screen: the sign-in step does not ask again.
         let again = await viewModel.submit()
-        #expect(again == true)
+        #expect(again == false)
         #expect(viewModel.cleartextWarningHosts == nil)
+        #expect(viewModel.showsAddDetails)
+        #expect(store.saved.last?.baseURL == "http://203.0.113.5:4096/")
+        #expect(store.saved.last?.password == "secret")
     }
 
     @Test func submit_untrustedHttpHost_cancelSendsNothing() async {
@@ -352,9 +360,9 @@ struct ConnectionSetupViewModelTests {
             mode: .add
         )
         viewModel.baseURL = url
-        viewModel.password = "secret"
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(viewModel.cleartextWarningHosts == nil)
         #expect(probe.probed == [url])
     }
@@ -374,7 +382,14 @@ struct ConnectionSetupViewModelTests {
         #expect(probe.probed.isEmpty)
 
         let confirmed = await viewModel.confirmCleartextWarning()
-        #expect(confirmed == true)
+        #expect(confirmed == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(redeemer.calls.isEmpty)
+
+        let connected = await viewModel.submit()
+        #expect(connected == false)
+        #expect(viewModel.cleartextWarningHosts == nil)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.count == 1)
         #expect(store.saved.last?.password == "typed-token")
     }
@@ -402,7 +417,8 @@ struct ConnectionSetupViewModelTests {
         #expect(retried == false)
         #expect(viewModel.cleartextWarningHosts == ["203.0.113.5:4096"])
         let confirmed = await viewModel.confirmCleartextWarning()
-        #expect(confirmed == true)
+        #expect(confirmed == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.count == 1)
         #expect(redeemer.calls.first?.code == "XJdLmg9llko9nmn3jN2XLw")
         #expect(store.saved.last?.password == "pasted-token")
@@ -540,7 +556,8 @@ struct ConnectionSetupViewModelTests {
         #expect(viewModel.password.isEmpty)
 
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(probe.probed.contains("http://10.0.0.9:4096/"))
         #expect(probe.probed.last == "http://10.0.0.9:4096/")
         #expect(store.saved.last?.baseURL == "http://10.0.0.9:4096/")
@@ -570,7 +587,7 @@ struct ConnectionSetupViewModelTests {
         #expect(viewModel.credentialSegment == .password)
         #expect(viewModel.showsPrimaryAction)
         #expect(viewModel.primaryEnabled)
-        #expect(viewModel.primaryActionLabel.resolved == "Connect")
+        #expect(viewModel.primaryActionLabel.resolved == "Continue")
         #expect(viewModel.snackbar?.text == qrScanFailureMessage)
         #expect(viewModel.snackbar?.variant == .error)
         #expect(store.saved.isEmpty)
@@ -748,7 +765,8 @@ struct ConnectionSetupViewModelTests {
         )
         viewModel.baseURL = "http://192.168.1.83:4096/auth/connect/XJdLmg9llko9nmn3jN2XLw"
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.count == 1)
         #expect(redeemer.calls.first?.baseURL == "http://192.168.1.83:4096/")
         #expect(redeemer.calls.first?.code == "XJdLmg9llko9nmn3jN2XLw")
@@ -779,18 +797,18 @@ struct ConnectionSetupViewModelTests {
         #expect(viewModel.serverURLs.isEmpty)
         #expect(viewModel.showsPrimaryAction)
         #expect(viewModel.primaryEnabled)
-        #expect(viewModel.primaryActionLabel.resolved == "Connect")
+        #expect(viewModel.primaryActionLabel.resolved == "Continue")
         #expect(viewModel.baseURL == "http://192.168.1.83:4096/")
         #expect(viewModel.username == "opencode")
-        #expect(viewModel.snackbar?.text == "Unable to reach the server")
-        #expect(viewModel.snackbar?.variant == .error)
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+        #expect(viewModel.snackbar == nil)
         viewModel.consumeSnackbar()
         let retried = await viewModel.submit()
         #expect(retried == false)
         #expect(store.saved.isEmpty)
         #expect(viewModel.showsPrimaryAction)
-        #expect(viewModel.primaryActionLabel.resolved == "Connect")
-        #expect(viewModel.snackbar?.text == "Unable to reach the server")
+        #expect(viewModel.primaryActionLabel.resolved == "Continue")
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
     }
 
     @Test func typedPassword_afterScan_savesReplacementWithoutRedeemingAgain() async {
@@ -834,7 +852,8 @@ struct ConnectionSetupViewModelTests {
         viewModel.password = ""
         viewModel.selectCredentialSegment(.password)
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.isEmpty)
         #expect(probe.probed == ["http://10.0.0.1:4096/"])
         #expect(store.saved.last?.username == "opencode")
@@ -853,8 +872,11 @@ struct ConnectionSetupViewModelTests {
         viewModel.baseURL = "http://10.0.0.8:4096/"
         viewModel.selectCredentialSegment(.pairingCode)
         viewModel.pairingCode = "once-code"
+        // The address step finds a server that wants a sign-in; this is the sign-in step.
+        _ = await viewModel.submit()
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.count == 1)
         #expect(redeemer.calls.first?.baseURL == "http://10.0.0.8:4096/")
         #expect(redeemer.calls.first?.code == "once-code")
@@ -876,26 +898,31 @@ struct ConnectionSetupViewModelTests {
         viewModel.selectCredentialSegment(.pairingCode)
         viewModel.baseURL = "http://10.0.0.8:4096/"
         viewModel.pairingCode = "once-code"
+        // The address step finds a server that wants a sign-in; this is the sign-in step.
+        _ = await viewModel.submit()
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.count == 1)
         #expect(store.saved.last?.username == "opencode")
         let authenticated = probe.connections.filter { !($0.password ?? "").isEmpty }
         #expect(authenticated.count == 1)
-        #expect(probe.connections.allSatisfy { $0.username == "opencode" })
+        #expect(authenticated.allSatisfy { $0.username == "opencode" })
     }
 
     @Test func submit_pairingCodeSegment_blankCode_showsSnackbarWithoutRedeem() async {
         let store = RecordingConnectionProfileStore()
         let redeemer = ScriptedPairingRedeemer()
         let viewModel = makePairingSetupViewModel(
-            probe: FakeConnectionProbeService(result: .success(.v1)),
+            probe: ScriptedHostProbe(),
             redeemer: redeemer,
             store: store
         )
         viewModel.baseURL = "http://10.0.0.8:4096/"
         viewModel.selectCredentialSegment(.pairingCode)
         viewModel.pairingCode = "   "
+        // The address step finds a server that wants a sign-in; this is the sign-in step.
+        _ = await viewModel.submit()
         let saved = await viewModel.submit()
         #expect(saved == false)
         #expect(redeemer.calls.isEmpty)
@@ -916,14 +943,14 @@ struct ConnectionSetupViewModelTests {
         let saved = await viewModel.submit()
         #expect(saved == false)
         #expect(redeemer.calls.isEmpty)
-        #expect(viewModel.snackbar?.text == "Enter a host")
+        #expect(viewModel.hostError?.resolved == "Enter a host")
     }
 
     @Test func submit_passwordSegment_afterPairingCode_doesNotRedeem() async {
         let store = RecordingConnectionProfileStore()
         let redeemer = ScriptedPairingRedeemer()
         let viewModel = makePairingSetupViewModel(
-            probe: RecordingURLProbeService(successProtocol: .v2),
+            probe: ScriptedHostProbe(),
             redeemer: redeemer,
             store: store
         )
@@ -934,11 +961,15 @@ struct ConnectionSetupViewModelTests {
         viewModel.selectCredentialSegment(.password)
         #expect(viewModel.password == "secret")
         #expect(viewModel.pairingCode == "leftover-code")
+        // The address step finds a server that wants a sign-in; this is the sign-in step.
+        _ = await viewModel.submit()
         let saved = await viewModel.submit()
-        #expect(saved == true)
+        #expect(saved == false)
+        #expect(viewModel.showsAddDetails)
         #expect(redeemer.calls.isEmpty)
         #expect(store.saved.last?.password == "secret")
-        #expect(viewModel.pairingCode == "leftover-code")
+        // The unused code does not outlive the saved server.
+        #expect(viewModel.pairingCode.isEmpty)
     }
 
     @Test func instructions_pairingCodeAndHostForm_roundTrip() {
@@ -960,7 +991,7 @@ struct ConnectionSetupViewModelTests {
         viewModel.showHostPasswordForm()
         #expect(viewModel.showsManualForm)
         #expect(viewModel.credentialSegment == .password)
-        #expect(viewModel.primaryActionLabel.resolved == "Connect")
+        #expect(viewModel.primaryActionLabel.resolved == "Continue")
     }
 
     @Test func savedOpenTunnelAddress_rowTitleIsRemoteTunnel() {
@@ -1226,6 +1257,70 @@ private final class ScriptedHostProbe: ConnectionProbing, @unchecked Sendable {
     }
 }
 
+/// Holds every check of one host until `open()`, then fails it as unreachable. Other hosts ask
+/// for a sign-in and accept any password.
+private final class GatedHostProbe: ConnectionProbing, @unchecked Sendable {
+    private let gatedHost: String
+    private let lock = NSLock()
+    private var isOpen = false
+    private var hasEntered = false
+    private var enteredWaiters: [CheckedContinuation<Void, Never>] = []
+    private var openWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(gatedHost: String) {
+        self.gatedHost = gatedHost
+    }
+
+    func open() {
+        let waiters = lock.withLock {
+            isOpen = true
+            defer { openWaiters = [] }
+            return openWaiters
+        }
+        waiters.forEach { $0.resume() }
+    }
+
+    func close() {
+        lock.withLock {
+            isOpen = false
+            hasEntered = false
+        }
+    }
+
+    func waitUntilEntered() async {
+        await withCheckedContinuation { continuation in
+            let entered = lock.withLock {
+                if !hasEntered { enteredWaiters.append(continuation) }
+                return hasEntered
+            }
+            if entered { continuation.resume() }
+        }
+    }
+
+    func probe(connection: ServerConnection) async throws -> ServerProtocol {
+        guard connection.baseURL.absoluteString.contains(gatedHost) else {
+            if (connection.password ?? "").isEmpty {
+                throw ServerProbeError.http(statusCode: 401, message: "Unauthorized")
+            }
+            return .v2
+        }
+        let waiters = lock.withLock {
+            hasEntered = true
+            defer { enteredWaiters = [] }
+            return enteredWaiters
+        }
+        waiters.forEach { $0.resume() }
+        await withCheckedContinuation { continuation in
+            let open = lock.withLock {
+                if !isOpen { openWaiters.append(continuation) }
+                return isOpen
+            }
+            if open { continuation.resume() }
+        }
+        throw ServerProbeError.transport("down")
+    }
+}
+
 private final class ScriptedPairingRedeemer: PairingCodeRedeeming, @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [(baseURL: String, code: String)] = []
@@ -1258,12 +1353,18 @@ struct ConnectionSetupSaveConflictTests {
         let viewModel = makeAddViewModel(store: store)
 
         #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(await viewModel.submit() == false)
         #expect(viewModel.snackbar == nil)
         #expect(viewModel.saveConflict == ConnectionSaveConflict(profileId: "mini-id", displayName: "Mini", savedName: "Mini"))
         #expect(viewModel.saveConflictMessage.resolved
             == "“Mini” already uses this address and username. Update it with the new sign-in? Its sessions stay.")
 
-        #expect(await viewModel.confirmSaveConflict() == true)
+        // Updated; the name step now edits the saved server.
+        #expect(await viewModel.confirmSaveConflict() == false)
+        #expect(viewModel.showsAddDetails)
+        #expect(viewModel.profileId == "mini-id")
+        #expect(viewModel.name == "Mini")
         #expect(viewModel.saveConflict == nil)
         #expect(viewModel.state == .idle)
         let profiles = await store.listProfiles()
@@ -1279,6 +1380,7 @@ struct ConnectionSetupSaveConflictTests {
         try await store.saveProfile(Self.savedMini)
         let viewModel = makeAddViewModel(store: store)
         _ = await viewModel.submit()
+        _ = await viewModel.submit()
 
         viewModel.dismissSaveConflict()
 
@@ -1293,8 +1395,9 @@ struct ConnectionSetupSaveConflictTests {
         let viewModel = makeAddViewModel(store: store)
         viewModel.name = "Studio"
         _ = await viewModel.submit()
+        _ = await viewModel.submit()
 
-        #expect(await viewModel.confirmSaveConflict() == true)
+        #expect(await viewModel.confirmSaveConflict() == false)
         #expect(await store.listProfiles().first?.name == "Studio")
     }
 
@@ -1310,8 +1413,9 @@ struct ConnectionSetupSaveConflictTests {
         #expect(await store.activeProfile()?.id == "other-id")
         let viewModel = makeAddViewModel(store: store)
         _ = await viewModel.submit()
+        _ = await viewModel.submit()
 
-        #expect(await viewModel.confirmSaveConflict() == true)
+        #expect(await viewModel.confirmSaveConflict() == false)
         #expect(await store.activeProfile()?.id == "mini-id")
         #expect(await store.activeProfile()?.password == "new-password")
     }
@@ -1353,7 +1457,8 @@ struct ConnectionSetupSaveConflictTests {
 
     private func makeAddViewModel(store: CatalogConnectionProfileStore) -> ConnectionSetupViewModel {
         let viewModel = ConnectionSetupViewModel(
-            connectionProbeService: FakeConnectionProbeService(result: .success(.v2)),
+            // Asks for a sign-in, so the new password is what the update carries.
+            connectionProbeService: ScriptedHostProbe(),
             connectionSessionCoordinator: ConnectionSessionCoordinator(
                 activeConnectionManager: ActiveConnectionManager(),
                 connectionProfileStore: store
@@ -1386,4 +1491,412 @@ private struct FakeSetupConnectionProfileStore: ConnectionProfileStore {
     func removeWorktree(serverBaseURL: String, worktree: String) async {}
     func setAddedWorktrees(serverBaseURL: String, worktrees: [String]) async {}
     func clearAll() async {}
+}
+
+/// Add server steps and Edit server tabs (#1350).
+@MainActor
+struct ConnectionSetupStepsTests {
+    private static let savedMini = ConnectionProfile(
+        baseURL: "http://192.168.1.2:4096/",
+        username: "opencode",
+        password: "old-password",
+        serverProtocol: .v1,
+        id: "mini-id",
+        name: "Mini"
+    )
+
+    private func makeViewModel(
+        probe: ConnectionProbing,
+        store: ConnectionProfileStore = RecordingConnectionProfileStore(),
+        initialProfile: ConnectionProfile? = nil
+    ) -> ConnectionSetupViewModel {
+        ConnectionSetupViewModel(
+            connectionProbeService: probe,
+            connectionSessionCoordinator: ConnectionSessionCoordinator(
+                activeConnectionManager: ActiveConnectionManager(),
+                connectionProfileStore: store
+            ),
+            initialProfile: initialProfile,
+            mode: initialProfile == nil ? .add : .edit
+        )
+    }
+
+    @Test(arguments: [ServerProtocol.v1, .v2])
+    func add_noPasswordServer_savesFromTheAddressStep_thenAsksForNameAndIcon(detected: ServerProtocol) async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makeViewModel(probe: FakeConnectionProbeService(result: .success(detected)), store: store)
+        viewModel.showHostPasswordForm()
+        #expect(viewModel.stepSubtitle?.resolved == "Address")
+        #expect(viewModel.primaryActionLabel.resolved == "Continue")
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .details)
+        #expect(viewModel.stepSubtitle?.resolved == "Name and icon")
+        #expect(viewModel.primaryActionLabel.resolved == "Done")
+        #expect(viewModel.connectedDetail.resolved == "10.0.0.1:4096 · API \(detected.wireValue)")
+        #expect(store.saved.count == 1)
+        #expect(store.saved.last?.serverProtocol == detected)
+        #expect(store.saved.last?.password.isEmpty == true)
+        #expect(store.saved.last?.name.isEmpty == true)
+
+        // Done with a name saves it without another probe, then closes.
+        viewModel.name = "Studio"
+        #expect(await viewModel.submit() == true)
+        #expect(store.saved.count == 2)
+        #expect(store.saved.last?.name == "Studio")
+        #expect(store.saved.last?.serverProtocol == detected)
+    }
+
+    @Test func add_nameStep_doneWithoutAName_closesWithoutSavingAgain() async {
+        let store = RecordingConnectionProfileStore()
+        let probe = RecordingURLProbeService(successProtocol: .v2)
+        let viewModel = makeViewModel(probe: probe, store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+
+        #expect(await viewModel.submit() == true)
+        #expect(store.saved.count == 1)
+        #expect(probe.probed.count == 1)
+        // Backing out instead leaves the same thing behind: a server named after its host.
+        #expect(store.saved.last?.displayName == "10.0.0.1:4096")
+    }
+
+    @Test func add_addressStep_probesWithoutThePassword() async {
+        let store = RecordingConnectionProfileStore()
+        let probe = ScriptedHostProbe(defaultUnauthenticated: .success(.v2))
+        let viewModel = makeViewModel(probe: probe, store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        // Left over from an earlier sign-in step; the address step does not show it.
+        viewModel.password = "secret"
+        _ = await viewModel.submit()
+        #expect(probe.connections.allSatisfy { ($0.password ?? "").isEmpty })
+        #expect(store.saved.last?.password.isEmpty == true)
+    }
+
+    @Test(arguments: [(401, ServerProtocol.v1), (403, ServerProtocol.v2)])
+    func add_signInRequired_opensTheSignInStepInsteadOfAnError(status: Int, detected: ServerProtocol) async {
+        let store = RecordingConnectionProfileStore()
+        let probe = ScriptedHostProbe(
+            defaultUnauthenticated: .failure(ServerProbeError.http(statusCode: status, message: "denied")),
+            authenticated: .success(detected)
+        )
+        let viewModel = makeViewModel(probe: probe, store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.stepSubtitle?.resolved == "Sign-in")
+        #expect(viewModel.primaryActionLabel.resolved == "Connect")
+        #expect(viewModel.signInNotice.resolved == "10.0.0.1:4096 needs a sign-in.")
+        #expect(viewModel.snackbar == nil)
+        #expect(viewModel.hostError == nil)
+        #expect(viewModel.passwordError == nil)
+        #expect(viewModel.credentialSegment == .password)
+        #expect(store.saved.isEmpty)
+
+        viewModel.password = "secret"
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.showsAddDetails)
+        #expect(store.saved.last?.password == "secret")
+        #expect(store.saved.last?.serverProtocol == detected)
+        #expect(viewModel.connectedDetail.resolved == "10.0.0.1:4096 · API \(detected.wireValue)")
+    }
+
+    @Test func add_enterAPairingCode_keepsItsSegmentForTheSignInStep() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showPairingCodeForm()
+        #expect(viewModel.addStep == .address)
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.credentialSegment == .pairingCode)
+    }
+
+    @Test func add_rejectedSignIn_errorClearsWhenThePasswordChanges() async {
+        let viewModel = makeViewModel(
+            probe: FakeConnectionProbeService(result: .failure(ServerProbeError.http(statusCode: 401, message: "Unauthorized")))
+        )
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        viewModel.password = "wrong"
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.passwordError?.resolved == "Authentication failed")
+        #expect(viewModel.snackbar == nil)
+        viewModel.password = "wrong2"
+        #expect(viewModel.passwordError == nil)
+    }
+
+    @Test func add_unreachableOnTheSignInStep_goesBackToTheAddressWithItsError() async {
+        // Asks for a sign-in, then goes down once the password arrives.
+        let probe = ScriptedHostProbe(authenticated: .failure(ServerProbeError.transport("down")))
+        let viewModel = makeViewModel(probe: probe)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+
+        viewModel.password = "secret"
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .address)
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+        #expect(viewModel.snackbar == nil)
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.hostError == nil)
+    }
+
+    @Test func add_unreachableThenANewAddress_signsInAndConnects() async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makeViewModel(probe: ScriptedHostProbe(transportHosts: ["10.0.0.1"]), store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .address)
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+
+        // Editing the address clears the old answer.
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.hostError == nil)
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.hostError == nil)
+
+        viewModel.password = "secret"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
+        #expect(viewModel.hostError == nil)
+        #expect(viewModel.passwordError == nil)
+        #expect(store.saved.last?.baseURL == "http://10.0.0.2:4096/")
+    }
+
+    @Test func add_newCheckClearsTheEarlierAddressError() async {
+        let probe = GatedHostProbe(gatedHost: "10.0.0.1")
+        probe.open()
+        let viewModel = makeViewModel(probe: probe)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+
+        // Same address again: the error goes as soon as the new check starts.
+        probe.close()
+        let second = Task { await viewModel.submit() }
+        await probe.waitUntilEntered()
+        #expect(viewModel.isBusy)
+        #expect(viewModel.hostError == nil)
+        probe.open()
+        _ = await second.value
+        #expect(viewModel.hostError?.resolved == "Unable to reach the server")
+    }
+
+    @Test func add_lateAnswerForTheOldAddress_doesNotOverwriteTheNewOne() async {
+        let probe = GatedHostProbe(gatedHost: "10.0.0.1")
+        let viewModel = makeViewModel(probe: probe)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        let first = Task { await viewModel.submit() }
+        await probe.waitUntilEntered()
+        #expect(viewModel.isBusy)
+
+        // A new address drops the check in flight.
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.isBusy == false)
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+
+        // The old address answers late, as unreachable.
+        probe.open()
+        #expect(await first.value == false)
+        #expect(viewModel.addStep == .signIn)
+        #expect(viewModel.hostError == nil)
+        #expect(viewModel.isBusy == false)
+
+        viewModel.password = "secret"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .details)
+        #expect(viewModel.hostError == nil)
+    }
+
+    @Test func navigateBack_stepsBackInsideAddServer() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        // Entry screen: the screen closes.
+        #expect(viewModel.navigateBack() == false)
+
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+
+        // Sign-in goes back to the address, which keeps the host.
+        #expect(viewModel.navigateBack() == true)
+        #expect(viewModel.addStep == .address)
+        #expect(viewModel.baseURL == "http://10.0.0.1:4096/")
+        #expect(viewModel.showsManualForm)
+
+        // The address goes back to the entry screen.
+        #expect(viewModel.navigateBack() == true)
+        #expect(viewModel.showsInstructionEssay)
+        #expect(viewModel.stepSubtitle == nil)
+        #expect(viewModel.navigateBack() == false)
+    }
+
+    @Test func navigateBack_fromTheNameStep_closesAndTheServerStaysSaved() async {
+        let store = RecordingConnectionProfileStore()
+        let viewModel = makeViewModel(probe: FakeConnectionProbeService(result: .success(.v2)), store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.showsAddDetails)
+        #expect(viewModel.navigateBack() == false)
+        #expect(store.saved.count == 1)
+    }
+
+    @Test func edit_opensOnDetails_andANameOnlyEditSavesWithoutAProbe() async {
+        let store = RecordingConnectionProfileStore()
+        let probe = RecordingURLProbeService()
+        let viewModel = makeViewModel(probe: probe, store: store, initialProfile: Self.savedMini)
+        #expect(viewModel.editTab == .details)
+        #expect(viewModel.stepSubtitle == nil)
+        #expect(viewModel.navigateBack() == false)
+
+        viewModel.name = "Mini two"
+        #expect(await viewModel.submit() == true)
+        #expect(probe.probed.isEmpty)
+        #expect(store.saved.last?.name == "Mini two")
+        #expect(store.saved.last?.password == "old-password")
+        #expect(store.saved.last?.serverProtocol == .v1)
+        #expect(viewModel.editTab == .details)
+    }
+
+    @Test func edit_nameOnlySave_ignoresAnEmptyPairingCodeOnTheOtherTab() async {
+        let store = RecordingConnectionProfileStore()
+        let probe = RecordingURLProbeService()
+        let viewModel = makeViewModel(probe: probe, store: store, initialProfile: Self.savedMini)
+        viewModel.selectEditTab(.connection)
+        viewModel.selectCredentialSegment(.pairingCode)
+        viewModel.selectEditTab(.details)
+        viewModel.name = "Mini two"
+        #expect(await viewModel.submit() == true)
+        #expect(probe.probed.isEmpty)
+        #expect(store.saved.last?.name == "Mini two")
+    }
+
+    @Test func edit_failedSave_showsTheConnectionTabWithTheErrorOnItsField() async {
+        let store = RecordingConnectionProfileStore()
+        let down = makeViewModel(
+            probe: FakeConnectionProbeService(result: .failure(ServerProbeError.transport("down"))),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        down.baseURL = "http://192.168.1.9:4096/"
+        #expect(down.editTab == .details)
+        #expect(await down.submit() == false)
+        #expect(down.editTab == .connection)
+        #expect(down.hostError?.resolved == "Unable to reach the server")
+        #expect(down.passwordError == nil)
+        #expect(down.snackbar == nil)
+
+        let rejected = makeViewModel(
+            probe: FakeConnectionProbeService(result: .failure(ServerProbeError.http(statusCode: 401, message: "Unauthorized"))),
+            store: store,
+            initialProfile: Self.savedMini
+        )
+        rejected.password = "wrong"
+        #expect(await rejected.submit() == false)
+        #expect(rejected.editTab == .connection)
+        #expect(rejected.hostError == nil)
+        #expect(rejected.passwordError?.resolved == "Authentication failed")
+        #expect(store.saved.isEmpty)
+    }
+
+    @Test func edit_changedConnection_probesWithThePassword_beforeSaving() async {
+        let store = RecordingConnectionProfileStore()
+        let probe = ScriptedHostProbe(authenticated: .success(.v2))
+        let viewModel = makeViewModel(probe: probe, store: store, initialProfile: Self.savedMini)
+        viewModel.password = "new-password"
+        #expect(await viewModel.submit() == true)
+        #expect(probe.connections.map(\.password) == ["new-password"])
+        #expect(store.saved.last?.serverProtocol == .v2)
+    }
+
+    @Test func add_differentAddress_clearsTheTypedSignIn_andKeepsTheUsername() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        #expect(viewModel.addStep == .signIn)
+        viewModel.username = "admin"
+        viewModel.password = "secret"
+        viewModel.pairingCode = "ABCD-1234"
+        #expect(viewModel.navigateBack())
+
+        viewModel.baseURL = "http://10.0.0.2:4096/"
+        #expect(viewModel.password == "")
+        #expect(viewModel.pairingCode == "")
+        #expect(viewModel.passwordError == nil)
+        #expect(viewModel.username == "admin")
+    }
+
+    @Test func add_differentScheme_clearsTheTypedSignIn() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        viewModel.password = "secret"
+        viewModel.baseURL = "https://10.0.0.1:4096/"
+        #expect(viewModel.password == "")
+    }
+
+    @Test func add_sameAddress_keepsTheTypedSignIn() async {
+        let viewModel = makeViewModel(probe: ScriptedHostProbe())
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        _ = await viewModel.submit()
+        viewModel.password = "secret"
+        viewModel.pairingCode = "ABCD-1234"
+        // Back and forward, and the same address written without its trailing slash.
+        #expect(viewModel.navigateBack())
+        viewModel.baseURL = "http://10.0.0.1:4096"
+        viewModel.baseURL = "http://10.0.0.1:4096/"
+        #expect(viewModel.password == "secret")
+        #expect(viewModel.pairingCode == "ABCD-1234")
+    }
+
+    @Test func edit_differentAddress_keepsTheSavedSignIn() async {
+        let viewModel = makeViewModel(probe: RecordingURLProbeService(), initialProfile: Self.savedMini)
+        viewModel.baseURL = "http://192.168.1.9:4096/"
+        #expect(viewModel.password == "old-password")
+        #expect(viewModel.username == "opencode")
+    }
+
+    @Test func edit_changedConnectionWithAnEmptyPairingCode_showsTheConnectionTab() async {
+        let viewModel = makeViewModel(probe: RecordingURLProbeService(), initialProfile: Self.savedMini)
+        viewModel.baseURL = "http://192.168.1.9:4096/"
+        viewModel.selectCredentialSegment(.pairingCode)
+        #expect(await viewModel.submit() == false)
+        #expect(viewModel.editTab == .connection)
+        #expect(viewModel.snackbar?.text == "Enter a pairing code")
+    }
+
+    @Test func add_matchingSavedServer_doneOnTheNameStepClosesWithTheUpdatedServer() async throws {
+        let store = CatalogConnectionProfileStore()
+        try await store.saveProfile(Self.savedMini)
+        let viewModel = makeViewModel(probe: ScriptedHostProbe(), store: store)
+        viewModel.showHostPasswordForm()
+        viewModel.baseURL = "http://192.168.1.2:4096/"
+        _ = await viewModel.submit()
+        viewModel.password = "new-password"
+        _ = await viewModel.submit()
+        #expect(await viewModel.confirmSaveConflict() == false)
+        viewModel.name = "Mini two"
+        #expect(await viewModel.submit() == true)
+        let profiles = await store.listProfiles()
+        #expect(profiles.count == 1)
+        #expect(profiles.first?.id == "mini-id")
+        #expect(profiles.first?.name == "Mini two")
+        #expect(profiles.first?.password == "new-password")
+    }
 }

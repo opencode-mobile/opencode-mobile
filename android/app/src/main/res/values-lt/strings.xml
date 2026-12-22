@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Išsaugotas</string>
     <string name="connection_setup_pair_again_unreachable">Nepavyksta pasiekti išsaugoto adreso. Susiekite iš naujo.</string>
     <string name="connection_setup_pair_again_unauthorized">Šis serveris atmetė išsaugotą prisijungimą. Susiekite iš naujo. Naujas slaptažodis atjungia visus įrenginius.</string>
+    <string name="connection_setup_step_address">Adresas</string>
+    <string name="connection_setup_step_sign_in">Prisijungimas</string>
+    <string name="connection_setup_step_details">Pavadinimas ir piktograma</string>
+    <string name="connection_setup_action_continue">Tęsti</string>
+    <string name="connection_setup_action_checking">Tikrinama…</string>
+    <string name="connection_setup_sign_in_next_help">Jei serveris paprašys, prisijungsite kitame žingsnyje.</string>
+    <string name="connection_setup_needs_sign_in">%1$s reikalauja prisijungti.</string>
+    <string name="connection_setup_connected_title">Prisijungta</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Informacija</string>
+    <string name="connection_setup_tab_connection">Ryšys</string>
     <string name="connection_cleartext_title">Ryšys nešifruotas</string>
     <string name="connection_cleartext_message_one_host">%1$s naudoja paprastą http už vietinio tinklo ar Tailscale ribų. Jūsų serverio slaptažodis ir viskas, kas yra sesijose, keliautų nešifruota. Verčiau naudokite https, VPN ar tunelį.</string>
     <string name="connection_cleartext_message_hosts">%1$s naudoja paprastą http už vietinio tinklo ar Tailscale ribų. Jūsų serverio slaptažodis ir viskas, kas yra sesijose, keliautų nešifruota. Verčiau naudokite https, VPN ar tunelį.</string>

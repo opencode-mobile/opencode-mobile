@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Opgeslagen</string>
     <string name="connection_setup_pair_again_unreachable">Kan het opgeslagen adres niet bereiken. Koppel opnieuw.</string>
     <string name="connection_setup_pair_again_unauthorized">Deze server heeft de opgeslagen aanmelding geweigerd. Koppel opnieuw. Een nieuw wachtwoord logt alle apparaten uit.</string>
+    <string name="connection_setup_step_address">Adres</string>
+    <string name="connection_setup_step_sign_in">Aanmelding</string>
+    <string name="connection_setup_step_details">Naam en pictogram</string>
+    <string name="connection_setup_action_continue">Doorgaan</string>
+    <string name="connection_setup_action_checking">Controleren…</string>
+    <string name="connection_setup_sign_in_next_help">Je meldt je in de volgende stap aan als de server erom vraagt.</string>
+    <string name="connection_setup_needs_sign_in">%1$s vereist aanmelding.</string>
+    <string name="connection_setup_connected_title">Verbonden</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Details</string>
+    <string name="connection_setup_tab_connection">Verbinding</string>
     <string name="connection_cleartext_title">Verbinding is niet versleuteld</string>
     <string name="connection_cleartext_message_one_host">%1$s gebruikt onversleuteld http buiten je lokale netwerk of Tailscale. Je serverwachtwoord en alles in je sessies zou onversleuteld worden verstuurd. Kies liever https, een VPN of een tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s gebruiken onversleuteld http buiten je lokale netwerk of Tailscale. Je serverwachtwoord en alles in je sessies zou onversleuteld worden verstuurd. Kies liever https, een VPN of een tunnel.</string>

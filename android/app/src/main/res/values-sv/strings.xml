@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Sparad</string>
     <string name="connection_setup_pair_again_unreachable">Går inte att nå den sparade adressen. Parkoppla igen.</string>
     <string name="connection_setup_pair_again_unauthorized">Servern avvisade den sparade inloggningen. Parkoppla igen. Ett nytt lösenord loggar ut alla enheter.</string>
+    <string name="connection_setup_step_address">Adress</string>
+    <string name="connection_setup_step_sign_in">Inloggning</string>
+    <string name="connection_setup_step_details">Namn och ikon</string>
+    <string name="connection_setup_action_continue">Fortsätt</string>
+    <string name="connection_setup_action_checking">Kontrollerar …</string>
+    <string name="connection_setup_sign_in_next_help">Du loggar in i nästa steg om servern begär det.</string>
+    <string name="connection_setup_needs_sign_in">%1$s kräver inloggning.</string>
+    <string name="connection_setup_connected_title">Ansluten</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detaljer</string>
+    <string name="connection_setup_tab_connection">Anslutning</string>
     <string name="connection_cleartext_title">Anslutningen är inte krypterad</string>
     <string name="connection_cleartext_message_one_host">%1$s använder vanlig http utanför ditt lokala nätverk eller Tailscale. Serverlösenordet och allt i dina sessioner skulle skickas okrypterat. Använd helst https, ett VPN eller en tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s använder vanlig http utanför ditt lokala nätverk eller Tailscale. Serverlösenordet och allt i dina sessioner skulle skickas okrypterat. Använd helst https, ett VPN eller en tunnel.</string>

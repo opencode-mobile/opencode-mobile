@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Saxlanılıb</string>
     <string name="connection_setup_pair_again_unreachable">Saxlanılan ünvana çatmaq olmur. Yenidən cütləşdirin.</string>
     <string name="connection_setup_pair_again_unauthorized">Bu server saxlanılan girişi rədd etdi. Yenidən cütləşdirin. Yeni şifrə bütün cihazları sistemdən çıxarır.</string>
+    <string name="connection_setup_step_address">Ünvan</string>
+    <string name="connection_setup_step_sign_in">Giriş</string>
+    <string name="connection_setup_step_details">Ad və ikona</string>
+    <string name="connection_setup_action_continue">Davam edin</string>
+    <string name="connection_setup_action_checking">Yoxlanılır…</string>
+    <string name="connection_setup_sign_in_next_help">Server tələb edərsə, növbəti addımda daxil olacaqsınız.</string>
+    <string name="connection_setup_needs_sign_in">%1$s giriş tələb edir.</string>
+    <string name="connection_setup_connected_title">Qoşulub</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Ətraflı</string>
+    <string name="connection_setup_tab_connection">Bağlantı</string>
     <string name="connection_cleartext_title">Bağlantı şifrələnməyib</string>
     <string name="connection_cleartext_message_one_host">%1$s yerli şəbəkənizdən və ya Tailscale-dən kənarda sadə http istifadə edir. Server şifrəniz və sessiyalarınızdakı hər şey şifrələnmədən ötürüləcək. https, VPN və ya tunel seçin.</string>
     <string name="connection_cleartext_message_hosts">%1$s yerli şəbəkənizdən və ya Tailscale-dən kənarda sadə http istifadə edir. Server şifrəniz və sessiyalarınızdakı hər şey şifrələnmədən ötürüləcək. https, VPN və ya tunel seçin.</string>

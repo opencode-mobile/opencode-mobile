@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">E ruajtur</string>
     <string name="connection_setup_pair_again_unreachable">Adresa e ruajtur nuk arrihet. Çifto sërish.</string>
     <string name="connection_setup_pair_again_unauthorized">Ky server e refuzoi hyrjen e ruajtur. Çifto sërish. Një fjalëkalim i ri i shkëput të gjitha pajisjet.</string>
+    <string name="connection_setup_step_address">Adresa</string>
+    <string name="connection_setup_step_sign_in">Hyrja</string>
+    <string name="connection_setup_step_details">Emri dhe ikona</string>
+    <string name="connection_setup_action_continue">Vazhdo</string>
+    <string name="connection_setup_action_checking">Po kontrollohet…</string>
+    <string name="connection_setup_sign_in_next_help">Hyn në hapin tjetër, nëse serveri e kërkon.</string>
+    <string name="connection_setup_needs_sign_in">%1$s kërkon hyrje.</string>
+    <string name="connection_setup_connected_title">U lidh</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detaje</string>
+    <string name="connection_setup_tab_connection">Lidhja</string>
     <string name="connection_cleartext_title">Lidhja nuk është e enkriptuar</string>
     <string name="connection_cleartext_message_one_host">%1$s përdor http të thjeshtë jashtë rrjetit tënd lokal ose Tailscale. Fjalëkalimi i serverit dhe gjithçka në sesionet e tua do të dërgoheshin pa enkriptim. Parapëlqe https, një VPN ose një tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s përdorin http të thjeshtë jashtë rrjetit tënd lokal ose Tailscale. Fjalëkalimi i serverit dhe gjithçka në sesionet e tua do të dërgoheshin pa enkriptim. Parapëlqe https, një VPN ose një tunel.</string>

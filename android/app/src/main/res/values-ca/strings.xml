@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Desada</string>
     <string name="connection_setup_pair_again_unreachable">No es pot accedir a l\'adreça desada. Torna a aparellar.</string>
     <string name="connection_setup_pair_again_unauthorized">Aquest servidor ha rebutjat l\'inici de sessió desat. Torna a aparellar. Una contrasenya nova tanca la sessió a tots els dispositius.</string>
+    <string name="connection_setup_step_address">Adreça</string>
+    <string name="connection_setup_step_sign_in">Inici de sessió</string>
+    <string name="connection_setup_step_details">Nom i icona</string>
+    <string name="connection_setup_action_continue">Continua</string>
+    <string name="connection_setup_action_checking">S’està comprovant…</string>
+    <string name="connection_setup_sign_in_next_help">Iniciaràs la sessió al pas següent si el servidor ho demana.</string>
+    <string name="connection_setup_needs_sign_in">%1$s requereix iniciar la sessió.</string>
+    <string name="connection_setup_connected_title">Connectat</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detalls</string>
+    <string name="connection_setup_tab_connection">Connexió</string>
     <string name="connection_cleartext_title">La connexió no està xifrada</string>
     <string name="connection_cleartext_message_one_host">%1$s usa http sense xifrar fora de la teva xarxa local o Tailscale. La contrasenya del servidor i tot el contingut de les sessions viatjarien sense xifrar. És millor usar https, una VPN o un túnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s usen http sense xifrar fora de la teva xarxa local o Tailscale. La contrasenya del servidor i tot el contingut de les sessions viatjarien sense xifrar. És millor usar https, una VPN o un túnel.</string>

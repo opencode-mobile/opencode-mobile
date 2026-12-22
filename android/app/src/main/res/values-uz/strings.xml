@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Saqlangan</string>
     <string name="connection_setup_pair_again_unreachable">Saqlangan manzilga erishib bo‘lmadi. Qayta juftlang.</string>
     <string name="connection_setup_pair_again_unauthorized">Bu server saqlangan kirish ma’lumotlarini rad etdi. Qayta juftlang. Yangi parol barcha qurilmalarni tizimdan chiqarib yuboradi.</string>
+    <string name="connection_setup_step_address">Manzil</string>
+    <string name="connection_setup_step_sign_in">Kirish</string>
+    <string name="connection_setup_step_details">Nom va belgi</string>
+    <string name="connection_setup_action_continue">Davom etish</string>
+    <string name="connection_setup_action_checking">Tekshirilmoqda…</string>
+    <string name="connection_setup_sign_in_next_help">Server talab qilsa, keyingi qadamda kirasiz.</string>
+    <string name="connection_setup_needs_sign_in">%1$s kirishni talab qiladi.</string>
+    <string name="connection_setup_connected_title">Ulangan</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Tafsilotlar</string>
+    <string name="connection_setup_tab_connection">Ulanish</string>
     <string name="connection_cleartext_title">Ulanish shifrlanmagan</string>
     <string name="connection_cleartext_message_one_host">%1$s mahalliy tarmoq yoki Tailscale’dan tashqarida oddiy http ishlatadi. Server parolingiz va seanslaringizdagi hamma narsa shifrlanmagan holda uzatiladi. https, VPN yoki tunnel afzal.</string>
     <string name="connection_cleartext_message_hosts">%1$s mahalliy tarmoq yoki Tailscale’dan tashqarida oddiy http ishlatadi. Server parolingiz va seanslaringizdagi hamma narsa shifrlanmagan holda uzatiladi. https, VPN yoki tunnel afzal.</string>

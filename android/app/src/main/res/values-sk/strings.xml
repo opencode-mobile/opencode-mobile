@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Uložené</string>
     <string name="connection_setup_pair_again_unreachable">Uloženú adresu sa nepodarilo dosiahnuť. Spárujte znova.</string>
     <string name="connection_setup_pair_again_unauthorized">Tento server odmietol uložené prihlásenie. Spárujte znova. Nové heslo odhlási všetky zariadenia.</string>
+    <string name="connection_setup_step_address">Adresa</string>
+    <string name="connection_setup_step_sign_in">Prihlásenie</string>
+    <string name="connection_setup_step_details">Názov a ikona</string>
+    <string name="connection_setup_action_continue">Pokračovať</string>
+    <string name="connection_setup_action_checking">Kontroluje sa…</string>
+    <string name="connection_setup_sign_in_next_help">Ak to server vyžaduje, prihlásite sa v ďalšom kroku.</string>
+    <string name="connection_setup_needs_sign_in">%1$s vyžaduje prihlásenie.</string>
+    <string name="connection_setup_connected_title">Pripojené</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Podrobnosti</string>
+    <string name="connection_setup_tab_connection">Pripojenie</string>
     <string name="connection_cleartext_title">Pripojenie nie je šifrované</string>
     <string name="connection_cleartext_message_one_host">%1$s používa obyčajné http mimo vašej lokálnej siete alebo Tailscale. Heslo k serveru a všetko vo vašich reláciách by sa prenášalo nešifrovane. Radšej použite https, VPN alebo tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s používajú obyčajné http mimo vašej lokálnej siete alebo Tailscale. Heslo k serveru a všetko vo vašich reláciách by sa prenášalo nešifrovane. Radšej použite https, VPN alebo tunel.</string>

@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.connection
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ fun ConnectionSetupScreen(
     onDismissCleartext: () -> Unit = {},
     onConfirmSaveConflict: () -> Unit = {},
     onDismissSaveConflict: () -> Unit = {},
+    onEditTabChanged: (ConnectionEditTab) -> Unit = {},
     /** The saved profile's Notifications section (#1171), shown when editing; null hides it. */
     notificationsSection: (@Composable () -> Unit)? = null,
     /** The saved profile's Icon section (#1218), shown under Name when editing; null hides it. */
@@ -77,6 +79,15 @@ fun ConnectionSetupScreen(
     var showPairingScanner by remember { mutableStateOf(false) }
     val showingPairAgain = uiState.pairAgainMessage != null && uiState.usesQrLayout
     val showingAddresses = uiState.usesQrLayout && !showingPairAgain
+    val showingEditDetails = uiState.isEdit && uiState.editTab == ConnectionEditTab.Details
+    val hasSavedProfile = uiState.profileId.isNotBlank()
+
+    // Add server's sign-in and address steps go back one step; [onNavigateBack] decides. The name
+    // step closes through it too, so the lists behind pick up the server it already saved.
+    BackHandler(
+        enabled = (uiState.showsAddStepForm && !uiState.isBusy) || uiState.showsAddDetails,
+        onBack = onNavigateBack,
+    )
     val cameraPermissionLauncher =
         rememberGuardedLauncher(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
@@ -118,6 +129,7 @@ fun ConnectionSetupScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             OpenCodeTopBar(
                 title = uiState.screenTitle.resolve(),
+                subtitle = uiState.stepSubtitle?.resolve(),
                 leading =
                     OpenCodeTopBarLeading.Back(
                         onClick = {
@@ -164,9 +176,10 @@ fun ConnectionSetupScreen(
                             onPasswordFocusConsumed = onPasswordFocusConsumed,
                             showManualForm = uiState.showsManualForm,
                             onScanInstead = onShowScanInstructions,
-                            iconSection = iconSection.takeIf { uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank() },
+                            onEditTabChanged = onEditTabChanged,
+                            iconSection = iconSection.takeIf { hasSavedProfile && (showingEditDetails || uiState.showsAddDetails) },
                         )
-                        if (notificationsSection != null && uiState.mode == ConnectionSetupMode.Edit && uiState.profileId.isNotBlank()) {
+                        if (notificationsSection != null && showingEditDetails && hasSavedProfile) {
                             // Last in the scrolling content, so it sits above the pinned Save button. It
                             // opens the Notifications screen (#1273) and brings its own spacing.
                             notificationsSection()
@@ -182,9 +195,10 @@ fun ConnectionSetupScreen(
                     ) {
                         ConnectionSetupActions(
                             uiState = uiState,
-                            showingPairAgain = showingPairAgain,
+                            // Details and the name step always end in the one primary action.
+                            showingPairAgain = showingPairAgain && !showingEditDetails,
                             showingAddresses = showingAddresses,
-                            manualFormVisible = uiState.showsManualForm,
+                            manualFormVisible = uiState.showsManualForm || showingEditDetails || uiState.showsAddDetails,
                             onScan = { openPairingScanner() },
                             onEnterPairingCode = onShowPairingCodeForm,
                             onUseHostAndPassword = onShowHostPasswordForm,

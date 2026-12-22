@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">ރައްކާކުރެވިފައި</string>
     <string name="connection_setup_pair_again_unreachable">ރައްކާކުރެވިފައިވާ އެޑްރެސްއަށް ވާސިލެއް ނުވެވޭ. އަލުން ޕެއަރކުރޭ.</string>
     <string name="connection_setup_pair_again_unauthorized">މި ސަރވަރު، ރައްކާކުރެވިފައިވާ ސައިން-އިން ގަބޫލެއް ނުކުރި. އަލުން ޕެއަރކުރޭ. އައު ޕާސްވޯޑަކުން ހުރިހާ ޑިވައިސްއެއް ލޮގްއައުޓްވާނެ.</string>
+    <string name="connection_setup_step_address">އެޑްރެސް</string>
+    <string name="connection_setup_step_sign_in">ސައިން-އިން</string>
+    <string name="connection_setup_step_details">ނަމާއި އައިކަން</string>
+    <string name="connection_setup_action_continue">ކުރިއަށް ދޭ</string>
+    <string name="connection_setup_action_checking">ޗެކްކުރަނީ…</string>
+    <string name="connection_setup_sign_in_next_help">ސަރވަރު އެދިއްޖެނަމަ ދެން ސައިން އިން ކުރާނީ.</string>
+    <string name="connection_setup_needs_sign_in">%1$s އަށް ސައިން-އިން ބޭނުންވޭ.</string>
+    <string name="connection_setup_connected_title">ގުޅިފައި</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">ތަފްސީލު</string>
+    <string name="connection_setup_tab_connection">ކަނެކްޝަން</string>
     <string name="connection_cleartext_title">ކަނެކްޝަން އެންކްރިޕްޓްކޮށްފައެއް ނުވޭ</string>
     <string name="connection_cleartext_message_one_host">%1$s ތިބާގެ ލޯކަލް ނެޓްވޯކް ނުވަތަ Tailscale އިން ބޭރުގައި ބޭނުންކުރަނީ ސާދާ http. ތިބާގެ ސަރވަރ ޕާސްވޯޑާއި ސެޝަންތަކުގައިވާ ހުރިހާ އެއްޗެއް އެންކްރިޕްޓްނުކޮށް ފޮނުވޭނެ. https، VPN، ނުވަތަ ޓަނަލެއް ބޭނުންކުރުން ރަނގަޅު.</string>
     <string name="connection_cleartext_message_hosts">%1$s ތިބާގެ ލޯކަލް ނެޓްވޯކް ނުވަތަ Tailscale އިން ބޭރުގައި ބޭނުންކުރަނީ ސާދާ http. ތިބާގެ ސަރވަރ ޕާސްވޯޑާއި ސެޝަންތަކުގައިވާ ހުރިހާ އެއްޗެއް އެންކްރިޕްޓްނުކޮށް ފޮނުވޭނެ. https، VPN، ނުވަތަ ޓަނަލެއް ބޭނުންކުރުން ރަނގަޅު.</string>

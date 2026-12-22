@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">שמור</string>
     <string name="connection_setup_pair_again_unreachable">לא ניתן להגיע לכתובת השמורה. בצע צימוד מחדש.</string>
     <string name="connection_setup_pair_again_unauthorized">השרת הזה דחה את פרטי הכניסה השמורים. בצע צימוד מחדש. סיסמה חדשה מנתקת את כל המכשירים.</string>
+    <string name="connection_setup_step_address">כתובת</string>
+    <string name="connection_setup_step_sign_in">כניסה</string>
+    <string name="connection_setup_step_details">שם וסמל</string>
+    <string name="connection_setup_action_continue">המשך</string>
+    <string name="connection_setup_action_checking">בודק…</string>
+    <string name="connection_setup_sign_in_next_help">אם השרת יבקש, תתחבר בשלב הבא.</string>
+    <string name="connection_setup_needs_sign_in">%1$s דורש כניסה.</string>
+    <string name="connection_setup_connected_title">מחובר</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">פרטים</string>
+    <string name="connection_setup_tab_connection">חיבור</string>
     <string name="connection_cleartext_title">החיבור אינו מוצפן</string>
     <string name="connection_cleartext_message_one_host">%1$s משתמש ב-http רגיל מחוץ לרשת המקומית שלך או ל-Tailscale. סיסמת השרת שלך וכל התוכן של ההפעלות שלך יעברו ללא הצפנה. עדיף להשתמש ב-https, ב-VPN או במנהרה.</string>
     <string name="connection_cleartext_message_hosts">%1$s משתמשים ב-http רגיל מחוץ לרשת המקומית שלך או ל-Tailscale. סיסמת השרת שלך וכל התוכן של ההפעלות שלך יעברו ללא הצפנה. עדיף להשתמש ב-https, ב-VPN או במנהרה.</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Shranjen</string>
     <string name="connection_setup_pair_again_unreachable">Shranjenega naslova ni mogoče doseči. Seznanite znova.</string>
     <string name="connection_setup_pair_again_unauthorized">Ta strežnik je zavrnil shranjeno prijavo. Seznanite znova. Novo geslo odjavi vse naprave.</string>
+    <string name="connection_setup_step_address">Naslov</string>
+    <string name="connection_setup_step_sign_in">Prijava</string>
+    <string name="connection_setup_step_details">Ime in ikona</string>
+    <string name="connection_setup_action_continue">Nadaljuj</string>
+    <string name="connection_setup_action_checking">Preverjanje …</string>
+    <string name="connection_setup_sign_in_next_help">Če strežnik to zahteva, se prijavite v naslednjem koraku.</string>
+    <string name="connection_setup_needs_sign_in">%1$s zahteva prijavo.</string>
+    <string name="connection_setup_connected_title">Povezano</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Podrobnosti</string>
+    <string name="connection_setup_tab_connection">Povezava</string>
     <string name="connection_cleartext_title">Povezava ni šifrirana</string>
     <string name="connection_cleartext_message_one_host">%1$s uporablja navaden http zunaj vašega lokalnega omrežja ali Tailscala. Geslo strežnika in vse v vaših sejah bi potovalo nešifrirano. Raje uporabite https, VPN ali tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s uporabljajo navaden http zunaj vašega lokalnega omrežja ali Tailscala. Geslo strežnika in vse v vaših sejah bi potovalo nešifrirano. Raje uporabite https, VPN ali tunel.</string>

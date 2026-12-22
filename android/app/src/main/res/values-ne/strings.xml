@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">सुरक्षित</string>
     <string name="connection_setup_pair_again_unreachable">सुरक्षित ठेगानामा पुग्न सकिएन। फेरि पेयर गर्नुहोस्।</string>
     <string name="connection_setup_pair_again_unauthorized">यो सर्भरले सुरक्षित गरिएको साइन-इन अस्वीकार गर्‍यो। फेरि पेयर गर्नुहोस्। नयाँ पासवर्डले सबै डिभाइस लगआउट गर्छ।</string>
+    <string name="connection_setup_step_address">ठेगाना</string>
+    <string name="connection_setup_step_sign_in">साइन-इन</string>
+    <string name="connection_setup_step_details">नाम र आइकन</string>
+    <string name="connection_setup_action_continue">जारी राख्नुहोस्</string>
+    <string name="connection_setup_action_checking">जाँच गरिँदै…</string>
+    <string name="connection_setup_sign_in_next_help">सर्भरले मागेमा तपाईं अर्को चरणमा साइन इन गर्नुहुनेछ।</string>
+    <string name="connection_setup_needs_sign_in">%1$s का लागि साइन-इन चाहिन्छ।</string>
+    <string name="connection_setup_connected_title">जडान भयो</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">विवरण</string>
+    <string name="connection_setup_tab_connection">जडान</string>
     <string name="connection_cleartext_title">जडान इन्क्रिप्ट गरिएको छैन</string>
     <string name="connection_cleartext_message_one_host">%1$s ले तपाईंको स्थानीय नेटवर्क वा Tailscale बाहिर साधारण http प्रयोग गर्छ। तपाईंको सर्भर पासवर्ड र सत्रका सबै कुरा इन्क्रिप्ट नगरी जानेछन्। https, VPN वा टनेल प्रयोग गर्नु राम्रो।</string>
     <string name="connection_cleartext_message_hosts">%1$s ले तपाईंको स्थानीय नेटवर्क वा Tailscale बाहिर साधारण http प्रयोग गर्छन्। तपाईंको सर्भर पासवर्ड र सत्रका सबै कुरा इन्क्रिप्ट नगरी जानेछन्। https, VPN वा टनेल प्रयोग गर्नु राम्रो।</string>

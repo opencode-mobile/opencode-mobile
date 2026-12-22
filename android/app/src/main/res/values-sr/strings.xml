@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Сачувано</string>
     <string name="connection_setup_pair_again_unreachable">Сачувана адреса није доступна. Упарите поново.</string>
     <string name="connection_setup_pair_again_unauthorized">Овај сервер је одбио сачувану пријаву. Упарите поново. Нова лозинка одјављује све уређаје.</string>
+    <string name="connection_setup_step_address">Адреса</string>
+    <string name="connection_setup_step_sign_in">Пријава</string>
+    <string name="connection_setup_step_details">Назив и икона</string>
+    <string name="connection_setup_action_continue">Настави</string>
+    <string name="connection_setup_action_checking">Провера…</string>
+    <string name="connection_setup_sign_in_next_help">Ако сервер то затражи, пријавићете се у следећем кораку.</string>
+    <string name="connection_setup_needs_sign_in">%1$s захтева пријаву.</string>
+    <string name="connection_setup_connected_title">Повезано</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Детаљи</string>
+    <string name="connection_setup_tab_connection">Веза</string>
     <string name="connection_cleartext_title">Веза није шифрована</string>
     <string name="connection_cleartext_message_one_host">%1$s користи обичан http ван ваше локалне мреже или Tailscale-а. Лозинка сервера и све у вашим сесијама путовали би нешифровано. Боље је користити https, VPN или тунел.</string>
     <string name="connection_cleartext_message_hosts">%1$s користе обичан http ван ваше локалне мреже или Tailscale-а. Лозинка сервера и све у вашим сесијама путовали би нешифровано. Боље је користити https, VPN или тунел.</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">သိမ်းထားသည်</string>
     <string name="connection_setup_pair_again_unreachable">သိမ်းထားသော လိပ်စာကို ချိတ်ဆက်၍ မရပါ။ ထပ်မံ တွဲချိတ်ပါ။</string>
     <string name="connection_setup_pair_again_unauthorized">ဤဆာဗာက သိမ်းထားသော လက်မှတ်ထိုးဝင်မှုကို ပယ်ချလိုက်သည်။ ထပ်မံ တွဲချိတ်ပါ။ စကားဝှက်အသစ်ဖြင့် စက်အားလုံး ထွက်သွားမည်။</string>
+    <string name="connection_setup_step_address">လိပ်စာ</string>
+    <string name="connection_setup_step_sign_in">လက်မှတ်ထိုးဝင်မှု</string>
+    <string name="connection_setup_step_details">အမည်နှင့် အိုင်ကွန်</string>
+    <string name="connection_setup_action_continue">ဆက်လုပ်ရန်</string>
+    <string name="connection_setup_action_checking">စစ်ဆေးနေသည်…</string>
+    <string name="connection_setup_sign_in_next_help">ဆာဗာက တောင်းဆိုပါက နောက်အဆင့်တွင် လက်မှတ်ထိုးဝင်ရမည်။</string>
+    <string name="connection_setup_needs_sign_in">%1$s သည် လက်မှတ်ထိုးဝင်ရန် လိုအပ်သည်။</string>
+    <string name="connection_setup_connected_title">ချိတ်ဆက်ထားသည်</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">အသေးစိတ်</string>
+    <string name="connection_setup_tab_connection">ချိတ်ဆက်မှု</string>
     <string name="connection_cleartext_title">ချိတ်ဆက်မှုကို ကုဒ်ဝှက်မထားပါ</string>
     <string name="connection_cleartext_message_one_host">%1$s သည် သင့်ဒေသတွင်းကွန်ရက် သို့မဟုတ် Tailscale ပြင်ပတွင် ရိုးရိုး http ကို သုံးသည်။ သင့်ဆာဗာစကားဝှက်နှင့် ဆက်ရှင်များရှိ အရာအားလုံး ကုဒ်မဝှက်ဘဲ ပို့ခံရနိုင်သည်။ https၊ VPN သို့မဟုတ် ဥမင်ကို ရွေးသင့်သည်။</string>
     <string name="connection_cleartext_message_hosts">%1$s တို့သည် သင့်ဒေသတွင်းကွန်ရက် သို့မဟုတ် Tailscale ပြင်ပတွင် ရိုးရိုး http ကို သုံးသည်။ သင့်ဆာဗာစကားဝှက်နှင့် ဆက်ရှင်များရှိ အရာအားလုံး ကုဒ်မဝှက်ဘဲ ပို့ခံရနိုင်သည်။ https၊ VPN သို့မဟုတ် ဥမင်ကို ရွေးသင့်သည်။</string>

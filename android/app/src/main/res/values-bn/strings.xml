@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">সংরক্ষিত</string>
     <string name="connection_setup_pair_again_unreachable">সংরক্ষিত ঠিকানায় পৌঁছানো যাচ্ছে না। আবার পেয়ার করুন।</string>
     <string name="connection_setup_pair_again_unauthorized">এই সার্ভার সংরক্ষিত সাইন-ইন গ্রহণ করেনি। আবার পেয়ার করুন। নতুন পাসওয়ার্ড দিলে সব ডিভাইস সাইন আউট হয়ে যাবে।</string>
+    <string name="connection_setup_step_address">ঠিকানা</string>
+    <string name="connection_setup_step_sign_in">সাইন-ইন</string>
+    <string name="connection_setup_step_details">নাম ও আইকন</string>
+    <string name="connection_setup_action_continue">চালিয়ে যান</string>
+    <string name="connection_setup_action_checking">যাচাই করা হচ্ছে…</string>
+    <string name="connection_setup_sign_in_next_help">সার্ভার চাইলে পরের ধাপে আপনি সাইন ইন করবেন।</string>
+    <string name="connection_setup_needs_sign_in">%1$s-এ সাইন-ইন প্রয়োজন।</string>
+    <string name="connection_setup_connected_title">সংযুক্ত</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">বিস্তারিত</string>
+    <string name="connection_setup_tab_connection">সংযোগ</string>
     <string name="connection_cleartext_title">সংযোগ এনক্রিপ্টেড নয়</string>
     <string name="connection_cleartext_message_one_host">%1$s আপনার লোকাল নেটওয়ার্ক বা Tailscale-এর বাইরে সাধারণ http ব্যবহার করছে। আপনার সার্ভারের পাসওয়ার্ড ও সেশনের সবকিছু এনক্রিপ্ট ছাড়াই যাবে। https, VPN বা টানেল ব্যবহার করুন।</string>
     <string name="connection_cleartext_message_hosts">%1$s আপনার লোকাল নেটওয়ার্ক বা Tailscale-এর বাইরে সাধারণ http ব্যবহার করছে। আপনার সার্ভারের পাসওয়ার্ড ও সেশনের সবকিছু এনক্রিপ্ট ছাড়াই যাবে। https, VPN বা টানেল ব্যবহার করুন।</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">已保存</string>
     <string name="connection_setup_pair_again_unreachable">无法访问已保存的地址。请重新配对。</string>
     <string name="connection_setup_pair_again_unauthorized">此服务器拒绝了已保存的登录信息。请重新配对。新密码会使所有设备退出登录。</string>
+    <string name="connection_setup_step_address">地址</string>
+    <string name="connection_setup_step_sign_in">登录</string>
+    <string name="connection_setup_step_details">名称和图标</string>
+    <string name="connection_setup_action_continue">继续</string>
+    <string name="connection_setup_action_checking">正在检查…</string>
+    <string name="connection_setup_sign_in_next_help">如果服务器要求，下一步再登录。</string>
+    <string name="connection_setup_needs_sign_in">%1$s 需要登录。</string>
+    <string name="connection_setup_connected_title">已连接</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">详情</string>
+    <string name="connection_setup_tab_connection">连接</string>
     <string name="connection_cleartext_title">连接未加密</string>
     <string name="connection_cleartext_message_one_host">%1$s 在本地网络或 Tailscale 之外使用明文 http。你的服务器密码和会话中的所有内容都将以未加密方式传输。建议使用 https、VPN 或隧道。</string>
     <string name="connection_cleartext_message_hosts">%1$s 在本地网络或 Tailscale 之外使用明文 http。你的服务器密码和会话中的所有内容都将以未加密方式传输。建议使用 https、VPN 或隧道。</string>

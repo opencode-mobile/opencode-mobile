@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Vistað</string>
     <string name="connection_setup_pair_again_unreachable">Næ ekki í vistaða vistfangið. Paraðu aftur.</string>
     <string name="connection_setup_pair_again_unauthorized">Þessi netþjónn hafnaði vistaðri innskráningu. Paraðu aftur. Nýtt lykilorð skráir öll tæki út.</string>
+    <string name="connection_setup_step_address">Vistfang</string>
+    <string name="connection_setup_step_sign_in">Innskráning</string>
+    <string name="connection_setup_step_details">Nafn og tákn</string>
+    <string name="connection_setup_action_continue">Halda áfram</string>
+    <string name="connection_setup_action_checking">Athugar…</string>
+    <string name="connection_setup_sign_in_next_help">Þú skráir þig inn í næsta skrefi ef netþjónninn biður um það.</string>
+    <string name="connection_setup_needs_sign_in">%1$s krefst innskráningar.</string>
+    <string name="connection_setup_connected_title">Tengt</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Nánar</string>
+    <string name="connection_setup_tab_connection">Tenging</string>
     <string name="connection_cleartext_title">Tengingin er ekki dulkóðuð</string>
     <string name="connection_cleartext_message_one_host">%1$s notar venjulegt http utan staðarnetsins eða Tailscale. Lykilorð netþjónsins og allt í lotunum þínum færi ódulkóðað yfir netið. Notaðu frekar https, VPN eða göng.</string>
     <string name="connection_cleartext_message_hosts">%1$s nota venjulegt http utan staðarnetsins eða Tailscale. Lykilorð netþjónsins og allt í lotunum þínum færi ódulkóðað yfir netið. Notaðu frekar https, VPN eða göng.</string>

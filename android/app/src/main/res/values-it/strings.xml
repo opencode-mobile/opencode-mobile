@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Salvato</string>
     <string name="connection_setup_pair_again_unreachable">Impossibile raggiungere l\'indirizzo salvato. Abbina di nuovo.</string>
     <string name="connection_setup_pair_again_unauthorized">Questo server ha rifiutato l\'accesso salvato. Abbina di nuovo. Una nuova password disconnette tutti i dispositivi.</string>
+    <string name="connection_setup_step_address">Indirizzo</string>
+    <string name="connection_setup_step_sign_in">Accesso</string>
+    <string name="connection_setup_step_details">Nome e icona</string>
+    <string name="connection_setup_action_continue">Continua</string>
+    <string name="connection_setup_action_checking">Controllo…</string>
+    <string name="connection_setup_sign_in_next_help">Accedi al passaggio successivo, se il server lo richiede.</string>
+    <string name="connection_setup_needs_sign_in">%1$s richiede l’accesso.</string>
+    <string name="connection_setup_connected_title">Connesso</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Dettagli</string>
+    <string name="connection_setup_tab_connection">Connessione</string>
     <string name="connection_cleartext_title">La connessione non è cifrata</string>
     <string name="connection_cleartext_message_one_host">%1$s usa http non cifrato fuori dalla tua rete locale o da Tailscale. La password del server e tutto ciò che c\'è nelle tue sessioni viaggerebbero senza cifratura. Meglio https, una VPN o un tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s usano http non cifrato fuori dalla tua rete locale o da Tailscale. La password del server e tutto ciò che c\'è nelle tue sessioni viaggerebbero senza cifratura. Meglio https, una VPN o un tunnel.</string>

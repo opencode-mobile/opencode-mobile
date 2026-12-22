@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Zapisany</string>
     <string name="connection_setup_pair_again_unreachable">Nie można połączyć się z zapisanym adresem. Sparuj ponownie.</string>
     <string name="connection_setup_pair_again_unauthorized">Ten serwer odrzucił zapisane logowanie. Sparuj ponownie. Nowe hasło wylogowuje wszystkie urządzenia.</string>
+    <string name="connection_setup_step_address">Adres</string>
+    <string name="connection_setup_step_sign_in">Logowanie</string>
+    <string name="connection_setup_step_details">Nazwa i ikona</string>
+    <string name="connection_setup_action_continue">Dalej</string>
+    <string name="connection_setup_action_checking">Sprawdzanie…</string>
+    <string name="connection_setup_sign_in_next_help">Jeśli serwer tego wymaga, zalogujesz się w następnym kroku.</string>
+    <string name="connection_setup_needs_sign_in">%1$s wymaga logowania.</string>
+    <string name="connection_setup_connected_title">Połączono</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Szczegóły</string>
+    <string name="connection_setup_tab_connection">Połączenie</string>
     <string name="connection_cleartext_title">Połączenie nie jest szyfrowane</string>
     <string name="connection_cleartext_message_one_host">%1$s używa zwykłego http poza Twoją siecią lokalną lub Tailscale. Hasło do serwera i wszystko w Twoich sesjach byłoby przesyłane bez szyfrowania. Lepiej użyć https, VPN-u lub tunelu.</string>
     <string name="connection_cleartext_message_hosts">%1$s używają zwykłego http poza Twoją siecią lokalną lub Tailscale. Hasło do serwera i wszystko w Twoich sesjach byłoby przesyłane bez szyfrowania. Lepiej użyć https, VPN-u lub tunelu.</string>

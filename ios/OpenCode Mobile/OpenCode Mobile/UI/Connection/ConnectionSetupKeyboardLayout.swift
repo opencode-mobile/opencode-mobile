@@ -15,8 +15,12 @@ enum ConnectionSetupKeyboardLayout {
     static let pairingFieldID = "pairing"
     static let actionsScrollID = "connection-setup-actions"
 
-    static func pinsPrimaryActions(keyboardVisible: Bool) -> Bool {
-        !keyboardVisible
+    /// Pinned only while nothing is being typed. A focused field counts as typing even when no
+    /// keyboard frame was reported: the keyboard can be on screen without one (it stayed up after
+    /// a hardware-keyboard switch with Continue pinned underneath it, #1350), and the in-flow
+    /// action is reachable either way.
+    static func pinsPrimaryActions(keyboardVisible: Bool, fieldFocused: Bool) -> Bool {
+        !keyboardVisible && !fieldFocused
     }
 
     /// Re-scroll whenever the keyboard appears or changes height while up. Moving

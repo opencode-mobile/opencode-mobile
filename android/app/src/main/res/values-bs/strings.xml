@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Sačuvano</string>
     <string name="connection_setup_pair_again_unreachable">Sačuvana adresa nije dostupna. Upari ponovo.</string>
     <string name="connection_setup_pair_again_unauthorized">Ovaj server je odbio sačuvanu prijavu. Upari ponovo. Nova lozinka odjavljuje sve uređaje.</string>
+    <string name="connection_setup_step_address">Adresa</string>
+    <string name="connection_setup_step_sign_in">Prijava</string>
+    <string name="connection_setup_step_details">Naziv i ikona</string>
+    <string name="connection_setup_action_continue">Nastavi</string>
+    <string name="connection_setup_action_checking">Provjera…</string>
+    <string name="connection_setup_sign_in_next_help">Ako server to zatraži, prijavit ćeš se u sljedećem koraku.</string>
+    <string name="connection_setup_needs_sign_in">%1$s zahtijeva prijavu.</string>
+    <string name="connection_setup_connected_title">Povezano</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Detalji</string>
+    <string name="connection_setup_tab_connection">Veza</string>
     <string name="connection_cleartext_title">Veza nije šifrirana</string>
     <string name="connection_cleartext_message_one_host">%1$s koristi običan http izvan tvoje lokalne mreže ili Tailscalea. Lozinka servera i sve u tvojim sesijama putovali bi nešifrirano. Bolje koristi https, VPN ili tunel.</string>
     <string name="connection_cleartext_message_hosts">%1$s koriste običan http izvan tvoje lokalne mreže ili Tailscalea. Lozinka servera i sve u tvojim sesijama putovali bi nešifrirano. Bolje koristi https, VPN ili tunel.</string>

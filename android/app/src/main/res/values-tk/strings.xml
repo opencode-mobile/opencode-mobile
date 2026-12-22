@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Saklanan</string>
     <string name="connection_setup_pair_again_unreachable">Saklanan salga ýetip bolmaýar. Ýene jübütläň.</string>
     <string name="connection_setup_pair_again_unauthorized">Bu serwer saklanan girişi ret etdi. Ýene jübütläň. Täze parol ähli enjamlary ulgamdan çykarýar.</string>
+    <string name="connection_setup_step_address">Salgy</string>
+    <string name="connection_setup_step_sign_in">Giriş</string>
+    <string name="connection_setup_step_details">At we nyşan</string>
+    <string name="connection_setup_action_continue">Dowam ediň</string>
+    <string name="connection_setup_action_checking">Barlanýar…</string>
+    <string name="connection_setup_sign_in_next_help">Serwer sorasa, indiki ädimde girersiňiz.</string>
+    <string name="connection_setup_needs_sign_in">%1$s giriş talap edýär.</string>
+    <string name="connection_setup_connected_title">Birikdi</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Jikme-jiklikler</string>
+    <string name="connection_setup_tab_connection">Birikme</string>
     <string name="connection_cleartext_title">Birikme şifrlenmedik</string>
     <string name="connection_cleartext_message_one_host">%1$s ýerli ulgamyňyzdan ýa-da Tailscale-den daşynda ýönekeý http ulanýar. Serwer parolyňyz we sessiýalaryňyzdaky hemme zat şifrlenmän geçer. https, VPN ýa-da tunnel ulanmak has ýagşy.</string>
     <string name="connection_cleartext_message_hosts">%1$s ýerli ulgamyňyzdan ýa-da Tailscale-den daşynda ýönekeý http ulanýar. Serwer parolyňyz we sessiýalaryňyzdaky hemme zat şifrlenmän geçer. https, VPN ýa-da tunnel ulanmak has ýagşy.</string>

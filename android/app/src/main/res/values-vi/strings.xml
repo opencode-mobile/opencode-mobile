@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Đã lưu</string>
     <string name="connection_setup_pair_again_unreachable">Không truy cập được địa chỉ đã lưu. Hãy ghép nối lại.</string>
     <string name="connection_setup_pair_again_unauthorized">Máy chủ này đã từ chối thông tin đăng nhập đã lưu. Hãy ghép nối lại. Mật khẩu mới sẽ đăng xuất mọi thiết bị.</string>
+    <string name="connection_setup_step_address">Địa chỉ</string>
+    <string name="connection_setup_step_sign_in">Đăng nhập</string>
+    <string name="connection_setup_step_details">Tên và biểu tượng</string>
+    <string name="connection_setup_action_continue">Tiếp tục</string>
+    <string name="connection_setup_action_checking">Đang kiểm tra…</string>
+    <string name="connection_setup_sign_in_next_help">Bạn sẽ đăng nhập ở bước tiếp theo nếu máy chủ yêu cầu.</string>
+    <string name="connection_setup_needs_sign_in">%1$s yêu cầu đăng nhập.</string>
+    <string name="connection_setup_connected_title">Đã kết nối</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Chi tiết</string>
+    <string name="connection_setup_tab_connection">Kết nối</string>
     <string name="connection_cleartext_title">Kết nối không được mã hóa</string>
     <string name="connection_cleartext_message_one_host">%1$s dùng http thuần bên ngoài mạng cục bộ hoặc Tailscale. Mật khẩu máy chủ và mọi nội dung trong phiên của bạn sẽ được truyền không mã hóa. Nên dùng https, VPN hoặc tunnel.</string>
     <string name="connection_cleartext_message_hosts">%1$s dùng http thuần bên ngoài mạng cục bộ hoặc Tailscale. Mật khẩu máy chủ và mọi nội dung trong phiên của bạn sẽ được truyền không mã hóa. Nên dùng https, VPN hoặc tunnel.</string>

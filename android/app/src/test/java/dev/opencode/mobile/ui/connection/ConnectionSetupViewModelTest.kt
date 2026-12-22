@@ -22,11 +22,13 @@ import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
 import dev.opencode.mobile.ui.components.OpenCodeSnackbarVariant
 import dev.opencode.mobile.ui.text.english
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
@@ -59,13 +61,13 @@ class ConnectionSetupViewModelTest {
         viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
         val state = viewModel.uiState.value
         assertEquals("", state.baseUrl)
-        assertEquals("Connect", state.primaryActionLabel.english())
+        assertEquals("Continue", state.primaryActionLabel.english())
         assertEquals(ConnectionCredentialSegment.Password, state.credentialSegment)
         assertTrue(ConnectionSetupViewModel.hostIsBlank(state.baseUrl))
     }
 
     @Test
-    fun submit_emptyHost_showsSnackbar() =
+    fun submit_emptyHost_showsHostError() =
         runTest(dispatcher) {
             val viewModel = viewModel(probe = neverProbe())
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
@@ -73,11 +75,8 @@ class ConnectionSetupViewModelTest {
             viewModel.submit { saved = true }
             advanceUntilIdle()
             assertFalse(saved)
-            assertEquals(
-                "Enter a host",
-                viewModel.uiState.value.snackbar
-                    ?.text?.english(),
-            )
+            assertEquals("Enter a host", viewModel.uiState.value.hostError?.english())
+            assertNull(viewModel.uiState.value.snackbar)
         }
 
     @Test
@@ -91,11 +90,11 @@ class ConnectionSetupViewModelTest {
                 )
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
             viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
-            viewModel.onPasswordChanged("secret")
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertEquals(1, store.saved.size)
             assertEquals(ServerProtocol.V1, store.saved.last().serverProtocol)
             assertTrue(store.saved.last().serverUrls.isEmpty())
@@ -103,7 +102,7 @@ class ConnectionSetupViewModelTest {
         }
 
     @Test
-    fun submit_authFailure_expandsCredentialsAndSnackbars() =
+    fun submit_rejectedSignIn_showsPasswordError() =
         runTest(dispatcher) {
             val viewModel =
                 viewModel(
@@ -118,16 +117,20 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
+            // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
             assertFalse(saved)
             val state = viewModel.uiState.value
             assertEquals(ConnectionCredentialSegment.Password, state.credentialSegment)
             assertTrue(state.requestPasswordFocus)
-            assertEquals("Authentication failed", state.snackbar?.text?.english())
-            assertEquals(OpenCodeSnackbarVariant.Error, state.snackbar?.variant)
+            assertEquals(ConnectionAddStep.SignIn, state.addStep)
+            assertEquals("Authentication failed", state.passwordError?.english())
+            assertNull(state.snackbar)
         }
 
     @Test
-    fun submit_transportFailure_staysCollapsed() =
+    fun submit_unreachableHost_showsHostError() =
         runTest(dispatcher) {
             val failing =
                 viewModel(
@@ -143,11 +146,8 @@ class ConnectionSetupViewModelTest {
             advanceUntilIdle()
             assertFalse(saved)
             assertEquals(ConnectionCredentialSegment.Password, failing.uiState.value.credentialSegment)
-            assertEquals(
-                "Unable to reach the server",
-                failing.uiState.value.snackbar
-                    ?.text?.english(),
-            )
+            assertEquals("Unable to reach the server", failing.uiState.value.hostError?.english())
+            assertNull(failing.uiState.value.snackbar)
         }
 
     @Test
@@ -374,6 +374,7 @@ class ConnectionSetupViewModelTest {
                     probe =
                         ConnectionProbing { connection ->
                             probed += connection.baseUrl
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
                             ServerProtocol.V2
                         },
                 )
@@ -392,18 +393,17 @@ class ConnectionSetupViewModelTest {
 
             viewModel.confirmCleartextWarning()
             advanceUntilIdle()
-            assertTrue(saved)
             assertNull(viewModel.uiState.value.cleartextWarningHosts)
             assertEquals(listOf("http://203.0.113.5:4096/"), probed)
-            assertEquals("http://203.0.113.5:4096/", store.saved.last().baseUrl)
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
 
-            // Acknowledged for this screen: a second connect does not ask again.
-            viewModel.onPasswordChanged("other")
-            saved = false
+            // Acknowledged for this screen: the sign-in step does not ask again.
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
             assertNull(viewModel.uiState.value.cleartextWarningHosts)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertEquals("http://203.0.113.5:4096/", store.saved.last().baseUrl)
+            assertEquals("secret", store.saved.last().password)
         }
 
     @Test
@@ -454,11 +454,11 @@ class ConnectionSetupViewModelTest {
                     )
                 viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
                 viewModel.onBaseUrlChanged(url)
-                viewModel.onPasswordChanged("secret")
                 var saved = false
                 viewModel.submit { saved = true }
                 advanceUntilIdle()
-                assertTrue(url, saved)
+                assertTrue(url, viewModel.uiState.value.showsAddDetails)
+                assertFalse(url, saved)
                 assertNull(url, viewModel.uiState.value.cleartextWarningHosts)
                 assertEquals(url, listOf(url), probed)
             }
@@ -495,7 +495,13 @@ class ConnectionSetupViewModelTest {
 
             viewModel.confirmCleartextWarning()
             advanceUntilIdle()
-            assertTrue(saved)
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertTrue(redeem.calls.isEmpty())
+
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.cleartextWarningHosts)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
             assertEquals(1, redeem.calls.size)
             assertEquals("typed-token", store.saved.last().password)
         }
@@ -540,7 +546,7 @@ class ConnectionSetupViewModelTest {
             assertEquals(listOf("203.0.113.5:4096"), viewModel.uiState.value.cleartextWarningHosts)
             viewModel.confirmCleartextWarning()
             advanceUntilIdle()
-            assertTrue(saved)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
             assertEquals(listOf("http://203.0.113.5:4096/" to "XJdLmg9llko9nmn3jN2XLw"), redeem.calls)
             assertEquals("pasted-token", store.saved.last().password)
         }
@@ -787,7 +793,7 @@ class ConnectionSetupViewModelTest {
             assertEquals(ConnectionCredentialSegment.Password, state.credentialSegment)
             assertTrue(state.showsPrimaryAction)
             assertTrue(state.primaryEnabled)
-            assertEquals("Connect", state.primaryActionLabel.english())
+            assertEquals("Continue", state.primaryActionLabel.english())
             assertEquals(qrScanFailureMessage, state.snackbar?.text?.english())
             assertEquals(OpenCodeSnackbarVariant.Error, state.snackbar?.variant)
             assertTrue(state.showsManualForm)
@@ -805,6 +811,7 @@ class ConnectionSetupViewModelTest {
                     probe =
                         ConnectionProbing { connection ->
                             probed += connection.baseUrl
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
                             ServerProtocol.V1
                         },
                 )
@@ -818,14 +825,21 @@ class ConnectionSetupViewModelTest {
             viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
             assertFalse(viewModel.uiState.value.usesQrLayout)
             assertTrue(viewModel.uiState.value.serverUrls.isEmpty())
+            // The scanned sign-in belonged to the scanned addresses; it is not sent to the typed one.
+            assertEquals("", viewModel.uiState.value.password)
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
-            assertEquals(listOf("http://10.0.0.1:4096/"), probed)
+            // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.onPasswordChanged("typed")
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
+            assertEquals(listOf("http://10.0.0.1:4096/", "http://10.0.0.1:4096/"), probed)
             assertEquals("http://10.0.0.1:4096/", store.saved.last().baseUrl)
             assertTrue(store.saved.last().serverUrls.isEmpty())
-            assertEquals("secret", store.saved.last().password)
+            assertEquals("typed", store.saved.last().password)
         }
 
     @Test
@@ -1005,7 +1019,8 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertEquals(
                 listOf("http://192.168.1.83:4096/" to "XJdLmg9llko9nmn3jN2XLw"),
                 redeem.calls,
@@ -1043,11 +1058,11 @@ class ConnectionSetupViewModelTest {
             assertTrue(state.serverUrls.isEmpty())
             assertTrue(state.showsPrimaryAction)
             assertTrue(state.primaryEnabled)
-            assertEquals("Connect", state.primaryActionLabel.english())
+            assertEquals("Continue", state.primaryActionLabel.english())
             assertEquals("http://192.168.1.83:4096/", state.baseUrl)
             assertEquals("opencode", state.username)
-            assertEquals("Unable to reach the server", state.snackbar?.text?.english())
-            assertEquals(OpenCodeSnackbarVariant.Error, state.snackbar?.variant)
+            assertEquals("Unable to reach the server", state.hostError?.english())
+            assertNull(state.snackbar)
 
             viewModel.consumeSnackbar()
             viewModel.submit { saved = true }
@@ -1055,11 +1070,8 @@ class ConnectionSetupViewModelTest {
             assertFalse(saved)
             assertTrue(store.saved.isEmpty())
             assertTrue(viewModel.uiState.value.showsPrimaryAction)
-            assertEquals("Connect", viewModel.uiState.value.primaryActionLabel.english())
-            assertEquals(
-                "Unable to reach the server",
-                viewModel.uiState.value.snackbar?.text?.english(),
-            )
+            assertEquals("Continue", viewModel.uiState.value.primaryActionLabel.english())
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
         }
 
     @Test
@@ -1148,7 +1160,8 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertTrue(redeem.calls.isEmpty())
             assertEquals(listOf("http://10.0.0.1:4096/"), probed)
             assertEquals("opencode", store.saved.last().username)
@@ -1174,7 +1187,11 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertEquals(listOf("http://10.0.0.8:4096/" to "once-code"), redeem.calls)
             assertEquals("typed-token", store.saved.last().password)
             assertEquals("http://10.0.0.8:4096/", store.saved.last().baseUrl)
@@ -1208,12 +1225,16 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertEquals(listOf("http://10.0.0.8:4096/" to "once-code"), redeem.calls)
             assertEquals("opencode", store.saved.last().username)
             val authenticated = probed.filter { !it.second.isNullOrEmpty() }
             assertEquals(1, authenticated.size)
-            assertTrue(probed.all { it.first == "opencode" })
+            assertTrue(authenticated.all { it.first == "opencode" })
         }
 
     @Test
@@ -1222,7 +1243,7 @@ class ConnectionSetupViewModelTest {
             val redeem = RecordingPairingCodeRedeeming()
             val viewModel =
                 viewModel(
-                    probe = neverProbe(),
+                    probe = unauthorizedUntilPassword(),
                     redeem = redeem,
                 )
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
@@ -1230,6 +1251,9 @@ class ConnectionSetupViewModelTest {
             viewModel.onCredentialSegmentChanged(ConnectionCredentialSegment.PairingCode)
             viewModel.onPairingCodeChanged("   ")
             var saved = false
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            // The address step found a server that wants a sign-in; this is the sign-in step.
             viewModel.submit { saved = true }
             advanceUntilIdle()
             assertFalse(saved)
@@ -1257,7 +1281,7 @@ class ConnectionSetupViewModelTest {
             advanceUntilIdle()
             assertFalse(saved)
             assertTrue(redeem.calls.isEmpty())
-            assertEquals("Enter a host", viewModel.uiState.value.snackbar?.text?.english())
+            assertEquals("Enter a host", viewModel.uiState.value.hostError?.english())
         }
 
     @Test
@@ -1268,7 +1292,7 @@ class ConnectionSetupViewModelTest {
             val viewModel =
                 viewModel(
                     store = store,
-                    probe = ConnectionProbing { ServerProtocol.V2 },
+                    probe = unauthorizedUntilPassword(),
                     redeem = redeem,
                 )
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
@@ -1282,10 +1306,622 @@ class ConnectionSetupViewModelTest {
             var saved = false
             viewModel.submit { saved = true }
             advanceUntilIdle()
-            assertTrue(saved)
+            // The address step found a server that wants a sign-in; this is the sign-in step.
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(saved)
             assertTrue(redeem.calls.isEmpty())
             assertEquals("secret", store.saved.last().password)
-            assertEquals("leftover-code", viewModel.uiState.value.pairingCode)
+            // The unused code does not outlive the saved server.
+            assertEquals("", viewModel.uiState.value.pairingCode)
+        }
+
+    // Add server steps and Edit server tabs (#1350)
+
+    @Test
+    fun add_noPasswordServer_savesFromTheAddressStep_thenAsksForNameAndIcon() =
+        runTest(dispatcher) {
+            listOf(ServerProtocol.V1, ServerProtocol.V2).forEach { protocol ->
+                val store = RecordingConnectionProfileStore()
+                val viewModel = viewModel(store = store, probe = ConnectionProbing { protocol })
+                viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+                viewModel.showHostPasswordForm()
+                assertEquals("Address", viewModel.uiState.value.stepSubtitle?.english())
+                assertEquals("Continue", viewModel.uiState.value.primaryActionLabel.english())
+                viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+                var closed = 0
+                viewModel.submit { closed += 1 }
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertEquals(0, closed)
+                assertEquals(ConnectionAddStep.Details, state.addStep)
+                assertEquals("Name and icon", state.stepSubtitle?.english())
+                assertEquals("Done", state.primaryActionLabel.english())
+                assertEquals("10.0.0.1:4096 · API ${protocol.wireValue}", state.connectedDetail.english())
+                assertEquals(1, store.saved.size)
+                assertEquals(protocol, store.saved.last().serverProtocol)
+                assertEquals("", store.saved.last().password)
+                assertEquals("", store.saved.last().name)
+
+                // Done with a name saves it without another probe, then closes.
+                viewModel.onNameChanged("Studio")
+                viewModel.submit { closed += 1 }
+                advanceUntilIdle()
+                assertEquals(1, closed)
+                assertEquals(2, store.saved.size)
+                assertEquals("Studio", store.saved.last().name)
+                assertEquals(protocol, store.saved.last().serverProtocol)
+            }
+        }
+
+    @Test
+    fun add_nameStep_doneWithoutAName_closesWithoutSavingAgain() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val probed = mutableListOf<String>()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            probed += connection.baseUrl
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertTrue(closed)
+            assertEquals(1, store.saved.size)
+            assertEquals(1, probed.size)
+            // Backing out instead leaves the same thing behind: a server named after its host.
+            assertEquals("10.0.0.1:4096", store.saved.last().displayName)
+        }
+
+    @Test
+    fun add_addressStep_probesWithoutThePassword() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val passwords = mutableListOf<String?>()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            passwords += connection.password
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            // Left over from an earlier sign-in step; the address step does not show it.
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertTrue(passwords.all { it.isNullOrEmpty() })
+            assertEquals("", store.saved.last().password)
+        }
+
+    @Test
+    fun add_signInRequired_opensTheSignInStepInsteadOfAnError() =
+        runTest(dispatcher) {
+            listOf(401 to ServerProtocol.V1, 403 to ServerProtocol.V2).forEach { (status, protocol) ->
+                val store = RecordingConnectionProfileStore()
+                val viewModel =
+                    viewModel(
+                        store = store,
+                        probe =
+                            ConnectionProbing { connection ->
+                                if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(status, "denied")
+                                protocol
+                            },
+                    )
+                viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+                viewModel.showHostPasswordForm()
+                viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+                var closed = false
+                viewModel.submit { closed = true }
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertEquals(ConnectionAddStep.SignIn, state.addStep)
+                assertEquals("Sign-in", state.stepSubtitle?.english())
+                assertEquals("Connect", state.primaryActionLabel.english())
+                assertEquals("10.0.0.1:4096 needs a sign-in.", state.signInNotice.english())
+                assertNull(state.snackbar)
+                assertNull(state.hostError)
+                assertNull(state.passwordError)
+                assertEquals(ConnectionCredentialSegment.Password, state.credentialSegment)
+                assertTrue(store.saved.isEmpty())
+
+                viewModel.onPasswordChanged("secret")
+                viewModel.submit { closed = true }
+                advanceUntilIdle()
+                assertFalse(closed)
+                assertTrue(viewModel.uiState.value.showsAddDetails)
+                assertEquals("secret", store.saved.last().password)
+                assertEquals(protocol, store.saved.last().serverProtocol)
+                assertEquals("10.0.0.1:4096 · API ${protocol.wireValue}", viewModel.uiState.value.connectedDetail.english())
+            }
+        }
+
+    @Test
+    fun add_enterAPairingCode_keepsItsSegmentForTheSignInStep() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showPairingCodeForm()
+            assertEquals(ConnectionAddStep.Address, viewModel.uiState.value.addStep)
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertEquals(ConnectionCredentialSegment.PairingCode, viewModel.uiState.value.credentialSegment)
+        }
+
+    @Test
+    fun add_rejectedSignIn_errorClearsWhenThePasswordChanges() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = ConnectionProbing { throw ServerProbeError.Http(401, "Unauthorized") })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.onPasswordChanged("wrong")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals("Authentication failed", viewModel.uiState.value.passwordError?.english())
+            viewModel.onPasswordChanged("wrong2")
+            assertNull(viewModel.uiState.value.passwordError)
+        }
+
+    @Test
+    fun add_unreachableOnTheSignInStep_goesBackToTheAddressWithItsError() =
+        runTest(dispatcher) {
+            var down = false
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            if (down) throw ServerProbeError.Transport(IllegalStateException("down"))
+                            throw ServerProbeError.Http(401, "Unauthorized")
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            down = true
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            val state = viewModel.uiState.value
+            assertEquals(ConnectionAddStep.Address, state.addStep)
+            assertEquals("Unable to reach the server", state.hostError?.english())
+            assertNull(state.snackbar)
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            assertNull(viewModel.uiState.value.hostError)
+        }
+
+    @Test
+    fun add_unreachableThenANewAddress_signsInAndConnects() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            if (connection.baseUrl.contains("10.0.0.1")) {
+                                throw ServerProbeError.Transport(IllegalStateException("down"))
+                            }
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.Address, viewModel.uiState.value.addStep)
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+
+            // Editing the address clears the old answer.
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            assertNull(viewModel.uiState.value.hostError)
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertNull(viewModel.uiState.value.hostError)
+
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            val state = viewModel.uiState.value
+            assertTrue(state.showsAddDetails)
+            assertNull(state.hostError)
+            assertNull(state.passwordError)
+            assertEquals("http://10.0.0.2:4096/", store.saved.single().baseUrl)
+        }
+
+    @Test
+    fun add_newCheckClearsTheEarlierAddressError() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            var attempts = 0
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            attempts += 1
+                            if (attempts > 1) gate.await()
+                            throw ServerProbeError.Transport(IllegalStateException("down"))
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+
+            // Same address again: the error goes as soon as the new check starts.
+            val before = attempts
+            viewModel.submit { }
+            runCurrent()
+            assertTrue(attempts > before)
+            assertTrue(viewModel.uiState.value.isBusy)
+            assertNull(viewModel.uiState.value.hostError)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+        }
+
+    @Test
+    fun add_lateAnswerForTheOldAddress_doesNotOverwriteTheNewOne() =
+        runTest(dispatcher) {
+            val oldAddress = CompletableDeferred<Unit>()
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing { connection ->
+                            if (connection.baseUrl.contains("10.0.0.1")) {
+                                oldAddress.await()
+                                throw ServerProbeError.Transport(IllegalStateException("down"))
+                            }
+                            if (connection.password.isNullOrEmpty()) throw ServerProbeError.Http(401, "Unauthorized")
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isBusy)
+
+            // A new address drops the check in flight.
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            assertFalse(viewModel.uiState.value.isBusy)
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+
+            // The old address answers late, as unreachable.
+            oldAddress.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            assertNull(viewModel.uiState.value.hostError)
+            assertFalse(viewModel.uiState.value.isBusy)
+
+            viewModel.onPasswordChanged("secret")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertNull(viewModel.uiState.value.hostError)
+        }
+
+    @Test
+    fun add_addressStep_readsCheckingWhileTheProbeRuns() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            gate.await()
+                            ServerProtocol.V2
+                        },
+                )
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            runCurrent()
+            assertEquals("Checking…", viewModel.uiState.value.primaryActionLabel.english())
+            assertFalse(viewModel.uiState.value.primaryEnabled)
+            // Back while the check runs closes the screen, as before; it does not step.
+            assertFalse(viewModel.navigateBack())
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+        }
+
+    @Test
+    fun navigateBack_stepsBackInsideAddServer() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            // Entry screen: the screen closes.
+            assertFalse(viewModel.navigateBack())
+
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+
+            // Sign-in goes back to the address, which keeps the host.
+            assertTrue(viewModel.navigateBack())
+            assertEquals(ConnectionAddStep.Address, viewModel.uiState.value.addStep)
+            assertEquals("http://10.0.0.1:4096/", viewModel.uiState.value.baseUrl)
+            assertTrue(viewModel.uiState.value.showsManualForm)
+
+            // The address goes back to the entry screen.
+            assertTrue(viewModel.navigateBack())
+            assertEquals(ConnectionSetupEntry.Instructions, viewModel.uiState.value.entry)
+            assertNull(viewModel.uiState.value.stepSubtitle)
+            assertFalse(viewModel.navigateBack())
+        }
+
+    @Test
+    fun navigateBack_fromTheNameStep_closesAndTheServerStaysSaved() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertFalse(viewModel.navigateBack())
+            assertEquals(1, store.saved.size)
+        }
+
+    @Test
+    fun edit_opensOnDetails_andANameOnlyEditSavesWithoutAProbe() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val viewModel = viewModel(store = store, probe = neverProbe())
+            viewModel.configure(initialProfile = savedMini.copy(serverProtocol = ServerProtocol.V1), mode = ConnectionSetupMode.Edit)
+            assertEquals(ConnectionEditTab.Details, viewModel.uiState.value.editTab)
+            assertNull(viewModel.uiState.value.stepSubtitle)
+            assertFalse(viewModel.navigateBack())
+
+            viewModel.onNameChanged("Mini two")
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertTrue(closed)
+            assertEquals("Mini two", store.saved.last().name)
+            assertEquals("old-password", store.saved.last().password)
+            assertEquals(ServerProtocol.V1, store.saved.last().serverProtocol)
+            assertEquals(ConnectionEditTab.Details, viewModel.uiState.value.editTab)
+        }
+
+    @Test
+    fun edit_nameOnlySave_ignoresAnEmptyPairingCodeOnTheOtherTab() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val viewModel = viewModel(store = store, probe = neverProbe())
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onEditTabChanged(ConnectionEditTab.Connection)
+            viewModel.onCredentialSegmentChanged(ConnectionCredentialSegment.PairingCode)
+            viewModel.onEditTabChanged(ConnectionEditTab.Details)
+            viewModel.onNameChanged("Mini two")
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertTrue(closed)
+            assertEquals("Mini two", store.saved.last().name)
+        }
+
+    @Test
+    fun edit_failedSave_showsTheConnectionTabWithTheErrorOnItsField() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            var failure: ServerProbeError = ServerProbeError.Transport(IllegalStateException("down"))
+            val viewModel = viewModel(store = store, probe = ConnectionProbing { throw failure })
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onEditTabChanged(ConnectionEditTab.Connection)
+            viewModel.onBaseUrlChanged("http://192.168.1.9:4096/")
+            viewModel.onEditTabChanged(ConnectionEditTab.Details)
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertFalse(closed)
+            assertEquals(ConnectionEditTab.Connection, viewModel.uiState.value.editTab)
+            assertEquals("Unable to reach the server", viewModel.uiState.value.hostError?.english())
+            assertNull(viewModel.uiState.value.passwordError)
+            assertNull(viewModel.uiState.value.snackbar)
+
+            failure = ServerProbeError.Http(401, "Unauthorized")
+            viewModel.onEditTabChanged(ConnectionEditTab.Details)
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertFalse(closed)
+            assertEquals(ConnectionEditTab.Connection, viewModel.uiState.value.editTab)
+            assertNull(viewModel.uiState.value.hostError)
+            assertEquals("Authentication failed", viewModel.uiState.value.passwordError?.english())
+            assertTrue(store.saved.isEmpty())
+        }
+
+    @Test
+    fun edit_changedConnection_probesWithThePassword_beforeSaving() =
+        runTest(dispatcher) {
+            val store = RecordingConnectionProfileStore()
+            val passwords = mutableListOf<String?>()
+            val viewModel =
+                viewModel(
+                    store = store,
+                    probe =
+                        ConnectionProbing { connection ->
+                            passwords += connection.password
+                            ServerProtocol.V1
+                        },
+                )
+            viewModel.configure(initialProfile = savedMini.copy(serverProtocol = ServerProtocol.V2), mode = ConnectionSetupMode.Edit)
+            viewModel.onPasswordChanged("new-password")
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertTrue(closed)
+            assertEquals(listOf<String?>("new-password"), passwords)
+            assertEquals(ServerProtocol.V1, store.saved.last().serverProtocol)
+        }
+
+    @Test
+    fun add_differentAddress_clearsTheTypedSignIn_andKeepsTheUsername() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionAddStep.SignIn, viewModel.uiState.value.addStep)
+            viewModel.onUsernameChanged("admin")
+            viewModel.onPasswordChanged("secret")
+            viewModel.onPairingCodeChanged("ABCD-1234")
+            assertTrue(viewModel.navigateBack())
+
+            viewModel.onBaseUrlChanged("http://10.0.0.2:4096/")
+            val state = viewModel.uiState.value
+            assertEquals("", state.password)
+            assertEquals("", state.pairingCode)
+            assertNull(state.passwordError)
+            assertEquals("admin", state.username)
+        }
+
+    @Test
+    fun add_differentScheme_clearsTheTypedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = neverProbe())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.onPasswordChanged("secret")
+            viewModel.onBaseUrlChanged("https://10.0.0.1:4096/")
+            assertEquals("", viewModel.uiState.value.password)
+        }
+
+    @Test
+    fun add_sameAddress_keepsTheTypedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.onPasswordChanged("secret")
+            viewModel.onPairingCodeChanged("ABCD-1234")
+            // Back and forward, and the same address written without its trailing slash.
+            assertTrue(viewModel.navigateBack())
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096")
+            viewModel.onBaseUrlChanged("http://10.0.0.1:4096/")
+            assertEquals("secret", viewModel.uiState.value.password)
+            assertEquals("ABCD-1234", viewModel.uiState.value.pairingCode)
+        }
+
+    @Test
+    fun edit_differentAddress_keepsTheSavedSignIn() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = neverProbe())
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onBaseUrlChanged("http://192.168.1.9:4096/")
+            assertEquals("old-password", viewModel.uiState.value.password)
+            assertEquals("opencode", viewModel.uiState.value.username)
+        }
+
+    @Test
+    fun edit_savedAddressesFailingInTheBackground_leaveTheDetailsTabAlone() =
+        runTest(dispatcher) {
+            val viewModel =
+                viewModel(
+                    probe =
+                        ConnectionProbing {
+                            throw ServerProbeError.Transport(IllegalStateException("down"))
+                        },
+                )
+            viewModel.configure(
+                initialProfile =
+                    ConnectionProfile(
+                        baseUrl = "http://192.168.1.3:4096/",
+                        username = "opencode",
+                        password = "secret",
+                        id = "home",
+                        serverUrls = listOf("http://192.168.1.3:4096/", "http://100.64.0.4:4096/"),
+                    ),
+                mode = ConnectionSetupMode.Edit,
+            )
+            advanceUntilIdle()
+            // The background check found the saved addresses down; the user may be typing a name.
+            assertEquals(SavedAddressRecovery.Unreachable, viewModel.uiState.value.addressRecovery)
+            assertEquals(ConnectionEditTab.Details, viewModel.uiState.value.editTab)
+        }
+
+    @Test
+    fun edit_changedConnectionWithAnEmptyPairingCode_showsTheConnectionTab() =
+        runTest(dispatcher) {
+            val viewModel = viewModel(probe = neverProbe())
+            viewModel.configure(initialProfile = savedMini, mode = ConnectionSetupMode.Edit)
+            viewModel.onBaseUrlChanged("http://192.168.1.9:4096/")
+            viewModel.onCredentialSegmentChanged(ConnectionCredentialSegment.PairingCode)
+            viewModel.submit { }
+            advanceUntilIdle()
+            assertEquals(ConnectionEditTab.Connection, viewModel.uiState.value.editTab)
+            assertEquals("Enter a pairing code", viewModel.uiState.value.snackbar?.text?.english())
+        }
+
+    @Test
+    fun add_matchingSavedServer_doneOnTheNameStepClosesWithTheUpdatedServer() =
+        runTest(dispatcher) {
+            val store = CatalogConnectionProfileStore()
+            store.saveProfile(savedMini)
+            val viewModel = viewModel(store = store, probe = unauthorizedUntilPassword())
+            viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
+            viewModel.showHostPasswordForm()
+            viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.onPasswordChanged("new-password")
+            viewModel.submit { }
+            advanceUntilIdle()
+            viewModel.confirmSaveConflict()
+            advanceUntilIdle()
+            viewModel.onNameChanged("Mini two")
+            var closed = false
+            viewModel.submit { closed = true }
+            advanceUntilIdle()
+            assertTrue(closed)
+            val profile = store.listProfiles().single()
+            assertEquals("mini-id", profile.id)
+            assertEquals("Mini two", profile.name)
+            assertEquals("new-password", profile.password)
         }
 
     private fun neverProbe(): ConnectionProbing = ConnectionProbing { error("probe should not run") }
@@ -1303,12 +1939,14 @@ class ConnectionSetupViewModelTest {
         runTest(dispatcher) {
             val store = CatalogConnectionProfileStore()
             store.saveProfile(savedMini)
-            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            val viewModel = viewModel(store = store, probe = unauthorizedUntilPassword())
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
             viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
             viewModel.onPasswordChanged("new-password")
 
             var saved = 0
+            viewModel.submit { saved += 1 }
+            advanceUntilIdle()
             viewModel.submit { saved += 1 }
             advanceUntilIdle()
 
@@ -1323,7 +1961,11 @@ class ConnectionSetupViewModelTest {
             viewModel.confirmSaveConflict()
             advanceUntilIdle()
 
-            assertEquals(1, saved)
+            // Updated; the name step now edits the saved server.
+            assertEquals(0, saved)
+            assertTrue(viewModel.uiState.value.showsAddDetails)
+            assertEquals("mini-id", viewModel.uiState.value.profileId)
+            assertEquals("Mini", viewModel.uiState.value.name)
             assertNull(viewModel.uiState.value.saveConflict)
             assertEquals(ConnectionSetupState.Idle, viewModel.uiState.value.state)
             val profiles = store.listProfiles()
@@ -1339,11 +1981,13 @@ class ConnectionSetupViewModelTest {
         runTest(dispatcher) {
             val store = CatalogConnectionProfileStore()
             store.saveProfile(savedMini)
-            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            val viewModel = viewModel(store = store, probe = unauthorizedUntilPassword())
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
             viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
             viewModel.onPasswordChanged("new-password")
             var saved = false
+            viewModel.submit { saved = true }
+            advanceUntilIdle()
             viewModel.submit { saved = true }
             advanceUntilIdle()
 
@@ -1384,10 +2028,12 @@ class ConnectionSetupViewModelTest {
                 ConnectionProfile(baseUrl = "http://192.168.1.3:4096/", username = "opencode", password = "other", id = "other-id"),
             )
             assertEquals("other-id", store.activeProfile()?.id)
-            val viewModel = viewModel(store = store, probe = ConnectionProbing { ServerProtocol.V2 })
+            val viewModel = viewModel(store = store, probe = unauthorizedUntilPassword())
             viewModel.configure(initialProfile = null, mode = ConnectionSetupMode.Add)
             viewModel.onBaseUrlChanged("http://192.168.1.2:4096/")
             viewModel.onPasswordChanged("new-password")
+            viewModel.submit { }
+            advanceUntilIdle()
             viewModel.submit { }
             advanceUntilIdle()
 

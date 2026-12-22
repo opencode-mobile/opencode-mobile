@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">បានរក្សាទុក</string>
     <string name="connection_setup_pair_again_unreachable">មិនអាចភ្ជាប់ទៅអាសយដ្ឋានដែលបានរក្សាទុកទេ។ សូមផ្គូផ្គងម្តងទៀត។</string>
     <string name="connection_setup_pair_again_unauthorized">ម៉ាស៊ីនមេនេះបានបដិសេធការចូលដែលបានរក្សាទុក។ សូមផ្គូផ្គងម្តងទៀត។ ពាក្យសម្ងាត់ថ្មីនឹងធ្វើឱ្យគ្រប់ឧបករណ៍ចាកចេញ។</string>
+    <string name="connection_setup_step_address">អាសយដ្ឋាន</string>
+    <string name="connection_setup_step_sign_in">ការចូល</string>
+    <string name="connection_setup_step_details">ឈ្មោះ និងរូបតំណាង</string>
+    <string name="connection_setup_action_continue">បន្ត</string>
+    <string name="connection_setup_action_checking">កំពុងពិនិត្យ…</string>
+    <string name="connection_setup_sign_in_next_help">អ្នកនឹងចូលនៅជំហានបន្ទាប់ ប្រសិនបើម៉ាស៊ីនមេទាមទារ។</string>
+    <string name="connection_setup_needs_sign_in">%1$s ត្រូវការការចូល។</string>
+    <string name="connection_setup_connected_title">បានភ្ជាប់</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">ព័ត៌មានលម្អិត</string>
+    <string name="connection_setup_tab_connection">ការតភ្ជាប់</string>
     <string name="connection_cleartext_title">ការតភ្ជាប់មិនត្រូវបានអ៊ិនគ្រីប</string>
     <string name="connection_cleartext_message_one_host">%1$s ប្រើ http ធម្មតានៅក្រៅបណ្ដាញក្នុងតំបន់ ឬ Tailscale របស់អ្នក។ ពាក្យសម្ងាត់ម៉ាស៊ីនមេ និងអ្វីៗទាំងអស់ក្នុងសម័យរបស់អ្នកនឹងធ្វើដំណើរដោយមិនអ៊ិនគ្រីប។ សូមប្រើ https, VPN ឬ tunnel ជំនួស។</string>
     <string name="connection_cleartext_message_hosts">%1$s ប្រើ http ធម្មតានៅក្រៅបណ្ដាញក្នុងតំបន់ ឬ Tailscale របស់អ្នក។ ពាក្យសម្ងាត់ម៉ាស៊ីនមេ និងអ្វីៗទាំងអស់ក្នុងសម័យរបស់អ្នកនឹងធ្វើដំណើរដោយមិនអ៊ិនគ្រីប។ សូមប្រើ https, VPN ឬ tunnel ជំនួស។</string>

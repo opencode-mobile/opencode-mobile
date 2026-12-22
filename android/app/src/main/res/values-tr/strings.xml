@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">Kayıtlı</string>
     <string name="connection_setup_pair_again_unreachable">Kayıtlı adrese ulaşılamıyor. Yeniden eşleştir.</string>
     <string name="connection_setup_pair_again_unauthorized">Bu sunucu kayıtlı girişi reddetti. Yeniden eşleştir. Yeni bir parola tüm cihazların oturumunu kapatır.</string>
+    <string name="connection_setup_step_address">Adres</string>
+    <string name="connection_setup_step_sign_in">Giriş</string>
+    <string name="connection_setup_step_details">Ad ve simge</string>
+    <string name="connection_setup_action_continue">Devam</string>
+    <string name="connection_setup_action_checking">Kontrol ediliyor…</string>
+    <string name="connection_setup_sign_in_next_help">Sunucu isterse bir sonraki adımda giriş yaparsın.</string>
+    <string name="connection_setup_needs_sign_in">%1$s giriş gerektiriyor.</string>
+    <string name="connection_setup_connected_title">Bağlandı</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">Ayrıntılar</string>
+    <string name="connection_setup_tab_connection">Bağlantı</string>
     <string name="connection_cleartext_title">Bağlantı şifreli değil</string>
     <string name="connection_cleartext_message_one_host">%1$s, yerel ağın veya Tailscale\'in dışında düz http kullanıyor. Sunucu parolan ve oturumlarındaki her şey şifrelenmeden iletilir. https, VPN veya tünel tercih et.</string>
     <string name="connection_cleartext_message_hosts">%1$s, yerel ağın veya Tailscale\'in dışında düz http kullanıyor. Sunucu parolan ve oturumlarındaki her şey şifrelenmeden iletilir. https, VPN veya tünel tercih et.</string>

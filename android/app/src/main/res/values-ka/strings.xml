@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">შენახულია</string>
     <string name="connection_setup_pair_again_unreachable">შენახულ მისამართზე ვერ დავუკავშირდით. დააწყვილეთ თავიდან.</string>
     <string name="connection_setup_pair_again_unauthorized">ამ სერვერმა შენახული შესვლა უარყო. დააწყვილეთ თავიდან. ახალი პაროლი ყველა მოწყობილობას გამოიყვანს სისტემიდან.</string>
+    <string name="connection_setup_step_address">მისამართი</string>
+    <string name="connection_setup_step_sign_in">შესვლა</string>
+    <string name="connection_setup_step_details">სახელი და ხატულა</string>
+    <string name="connection_setup_action_continue">გაგრძელება</string>
+    <string name="connection_setup_action_checking">მოწმდება…</string>
+    <string name="connection_setup_sign_in_next_help">თუ სერვერი მოითხოვს, შემდეგ ნაბიჯზე შეხვალთ.</string>
+    <string name="connection_setup_needs_sign_in">%1$s შესვლას მოითხოვს.</string>
+    <string name="connection_setup_connected_title">დაკავშირებულია</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">დეტალები</string>
+    <string name="connection_setup_tab_connection">კავშირი</string>
     <string name="connection_cleartext_title">კავშირი დაშიფრული არ არის</string>
     <string name="connection_cleartext_message_one_host">%1$s იყენებს ჩვეულებრივ http-ს თქვენი ლოკალური ქსელისა და Tailscale-ის გარეთ. თქვენი სერვერის პაროლი და სესიების მთელი შიგთავსი დაუშიფრავად გადაიცემოდა. უმჯობესია გამოიყენოთ https, VPN ან გვირაბი.</string>
     <string name="connection_cleartext_message_hosts">%1$s იყენებენ ჩვეულებრივ http-ს თქვენი ლოკალური ქსელისა და Tailscale-ის გარეთ. თქვენი სერვერის პაროლი და სესიების მთელი შიგთავსი დაუშიფრავად გადაიცემოდა. უმჯობესია გამოიყენოთ https, VPN ან გვირაბი.</string>

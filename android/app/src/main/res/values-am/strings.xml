@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">ተቀምጧል</string>
     <string name="connection_setup_pair_again_unreachable">የተቀመጠውን አድራሻ ማግኘት አልተቻለም። እንደገና ያጣምሩ።</string>
     <string name="connection_setup_pair_again_unauthorized">ይህ አገልጋይ የተቀመጠውን መግቢያ ውድቅ አደረገው። እንደገና ያጣምሩ። አዲስ የይለፍ ቃል ሁሉንም መሣሪያዎች ያስወጣል።</string>
+    <string name="connection_setup_step_address">አድራሻ</string>
+    <string name="connection_setup_step_sign_in">መግቢያ</string>
+    <string name="connection_setup_step_details">ስም እና አዶ</string>
+    <string name="connection_setup_action_continue">ይቀጥሉ</string>
+    <string name="connection_setup_action_checking">በማረጋገጥ ላይ…</string>
+    <string name="connection_setup_sign_in_next_help">አገልጋዩ ከጠየቀ በሚቀጥለው ደረጃ ይገባሉ።</string>
+    <string name="connection_setup_needs_sign_in">%1$s መግባት ይፈልጋል።</string>
+    <string name="connection_setup_connected_title">ተገናኝቷል</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">ዝርዝሮች</string>
+    <string name="connection_setup_tab_connection">ግንኙነት</string>
     <string name="connection_cleartext_title">ግንኙነቱ የተመሰጠረ አይደለም</string>
     <string name="connection_cleartext_message_one_host">%1$s ከአካባቢዎ አውታረ መረብ ወይም ከTailscale ውጭ ተራ http ይጠቀማል። የአገልጋይዎ የይለፍ ቃል እና በክፍለ ጊዜዎችዎ ውስጥ ያለው ሁሉ ሳይመሰጠር ይጓዛል። https፣ VPN ወይም ቱኔል ይምረጡ።</string>
     <string name="connection_cleartext_message_hosts">%1$s ከአካባቢዎ አውታረ መረብ ወይም ከTailscale ውጭ ተራ http ይጠቀማሉ። የአገልጋይዎ የይለፍ ቃል እና በክፍለ ጊዜዎችዎ ውስጥ ያለው ሁሉ ሳይመሰጠር ይጓዛል። https፣ VPN ወይም ቱኔል ይምረጡ።</string>

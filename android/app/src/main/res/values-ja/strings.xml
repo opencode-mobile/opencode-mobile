@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">保存済み</string>
     <string name="connection_setup_pair_again_unreachable">保存したアドレスに到達できません。もう一度ペアリングしてください。</string>
     <string name="connection_setup_pair_again_unauthorized">このサーバーは保存済みの認証情報を拒否しました。もう一度ペアリングしてください。パスワードを変更すると、すべてのデバイスがサインアウトされます。</string>
+    <string name="connection_setup_step_address">アドレス</string>
+    <string name="connection_setup_step_sign_in">サインイン</string>
+    <string name="connection_setup_step_details">名前とアイコン</string>
+    <string name="connection_setup_action_continue">続ける</string>
+    <string name="connection_setup_action_checking">確認中…</string>
+    <string name="connection_setup_sign_in_next_help">サーバーが求める場合は、次にサインインします。</string>
+    <string name="connection_setup_needs_sign_in">%1$s にはサインインが必要です。</string>
+    <string name="connection_setup_connected_title">接続済み</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">詳細</string>
+    <string name="connection_setup_tab_connection">接続</string>
     <string name="connection_cleartext_title">接続が暗号化されていません</string>
     <string name="connection_cleartext_message_one_host">%1$s は、ローカルネットワークやTailscale以外でプレーンなhttpを使用しています。サーバーのパスワードとセッションの内容がすべて暗号化されずに送信されます。https、VPN、トンネルの利用をおすすめします。</string>
     <string name="connection_cleartext_message_hosts">%1$s は、ローカルネットワークやTailscale以外でプレーンなhttpを使用しています。サーバーのパスワードとセッションの内容がすべて暗号化されずに送信されます。https、VPN、トンネルの利用をおすすめします。</string>

@@ -53,6 +53,17 @@
     <string name="connection_setup_address_saved">සුරැකිණි</string>
     <string name="connection_setup_pair_again_unreachable">සුරැකි ලිපිනයට ළඟා විය නොහැක. නැවත යුගල කරන්න.</string>
     <string name="connection_setup_pair_again_unauthorized">මෙම සේවාදායකය සුරැකි පිවිසුම ප්‍රතික්ෂේප කළේය. නැවත යුගල කරන්න. නව මුරපදයක් සැකසූ විට සියලු උපාංග ලොග් අවුට් වේ.</string>
+    <string name="connection_setup_step_address">ලිපිනය</string>
+    <string name="connection_setup_step_sign_in">පිවිසුම</string>
+    <string name="connection_setup_step_details">නම සහ අයිකනය</string>
+    <string name="connection_setup_action_continue">ඉදිරියට යන්න</string>
+    <string name="connection_setup_action_checking">පරීක්ෂා කරමින්…</string>
+    <string name="connection_setup_sign_in_next_help">සේවාදායකය ඉල්ලුවහොත් ඔබ ඊළඟ පියවරේදී පිවිසෙනු ඇත.</string>
+    <string name="connection_setup_needs_sign_in">%1$s සඳහා පිවිසුමක් අවශ්‍යයි.</string>
+    <string name="connection_setup_connected_title">සම්බන්ධයි</string>
+    <string name="connection_setup_connected_detail">%1$s · API %2$s</string>
+    <string name="connection_setup_tab_details">විස්තර</string>
+    <string name="connection_setup_tab_connection">සම්බන්ධතාවය</string>
     <string name="connection_cleartext_title">සම්බන්ධතාවය සංකේතනය කර නැත</string>
     <string name="connection_cleartext_message_one_host">%1$s ඔබේ දේශීය ජාලයෙන් හෝ Tailscale වලින් පිටත සරල http භාවිතා කරයි. ඔබේ සේවාදායක මුරපදය සහ සැසිවල ඇති සියල්ල සංකේතනය නොකර ගමන් කරයි. https, VPN හෝ ටනලයක් භාවිතා කරන්න.</string>
     <string name="connection_cleartext_message_hosts">%1$s ඔබේ දේශීය ජාලයෙන් හෝ Tailscale වලින් පිටත සරල http භාවිතා කරයි. ඔබේ සේවාදායක මුරපදය සහ සැසිවල ඇති සියල්ල සංකේතනය නොකර ගමන් කරයි. https, VPN හෝ ටනලයක් භාවිතා කරන්න.</string>
