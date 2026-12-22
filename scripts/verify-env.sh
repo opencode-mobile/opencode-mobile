@@ -74,8 +74,8 @@ else
   fail "missing .java-version at repo root"
 fi
 
-if [ -L "$ROOT_DIR/.cursor/skills" ] && [ -e "$ROOT_DIR/.cursor/skills" ]; then
-  pass "agent symlinks (.cursor/skills)"
+if [ -L "$ROOT_DIR/.claude/skills" ] && [ -e "$ROOT_DIR/.claude/skills" ]; then
+  pass "agent symlinks (.claude/skills)"
 else
   fail "agent symlinks missing (run: ./scripts/sync-agent-links.sh)"
 fi
