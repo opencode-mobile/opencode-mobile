@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Kreiraj i počni</string>
     <string name="worktree_submit_move">Kreiraj i premjesti</string>
+    <string name="worktree_submit_create">Kreiraj</string>
     <string name="worktree_submitting">Kreiranje…</string>
     <string name="worktree_create_failed">Nije moguće kreirati worktree: %1$s</string>
     <string name="worktree_unknown_error">Nepoznata greška</string>
@@ -2004,8 +2005,12 @@
         <item quantity="few">Izmijenjeno: %1$d</item>
         <item quantity="other">Izmijenjeno: %1$d</item>
     </plurals>
-    <string name="worktrees_none_in_project">Nema worktree-ova. Nova sesija → Odaberi projekat ili worktree kreira jedan.</string>
-    <string name="worktrees_footer">Uklanjanjem worktree-a briše se njegov folder na serveru. Sesije ostaju, ali se u njemu više ne mogu pokretati.</string>
+    <string name="worktrees_no_changes">Nema promjena</string>
+    <string name="worktrees_about_title">O worktree-ovima</string>
+    <string name="worktrees_about_copy_title">Zasebna kopija projekta</string>
+    <string name="worktrees_about_copy_body">Sesija u worktree-u ne dira tvoj glavni checkout.</string>
+    <string name="worktrees_about_remove_title">Uklanjanje briše njegov folder na serveru</string>
+    <string name="worktrees_about_remove_body">Njegove sesije ostaju, ali se u njemu više ne mogu pokretati.</string>
     <string name="worktrees_more">Više radnji za %1$s</string>
     <string name="worktrees_removing">Uklanjanje…</string>
     <string name="worktrees_actions_show_on_home">Prikaži sesije na početnom ekranu</string>

@@ -91,6 +91,11 @@ sealed interface HomeWorktreeRequest {
         val directory: String,
     ) : HomeWorktreeRequest
 
+    /** The server created a worktree from [directory]: list its project's worktrees again. */
+    data class Created(
+        val directory: String,
+    ) : HomeWorktreeRequest
+
     /** The server removed the worktree: list the project's worktrees again. */
     data class Removed(
         val projectKey: String,

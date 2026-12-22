@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">ساختن و شروع</string>
     <string name="worktree_submit_move">ساختن و رفتن</string>
+    <string name="worktree_submit_create">ساختن</string>
     <string name="worktree_submitting">در حال ساختن…</string>
     <string name="worktree_create_failed">ساختن worktree انجام نشد: %1$s</string>
     <string name="worktree_unknown_error">خطای ناشناخته</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d تغییر</item>
         <item quantity="other">%1$d تغییر</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktreeای نیست. جلسه جدید ← انتخاب پروژه یا worktree یکی می‌سازد.</string>
-    <string name="worktrees_footer">حذف یک worktree پوشه‌ی آن را روی سرور حذف می‌کند. جلسات آن می‌مانند، ولی دیگر نمی‌توانند در آن اجرا شوند.</string>
+    <string name="worktrees_no_changes">بدون تغییر</string>
+    <string name="worktrees_about_title">درباره‌ی worktreeها</string>
+    <string name="worktrees_about_copy_title">نسخه‌ای جداگانه از پروژه</string>
+    <string name="worktrees_about_copy_body">جلسه‌ای که در worktree اجرا می‌شود به checkout اصلی شما دست نمی‌زند.</string>
+    <string name="worktrees_about_remove_title">با حذف، پوشه‌اش روی سرور پاک می‌شود</string>
+    <string name="worktrees_about_remove_body">جلساتش می‌مانند، ولی دیگر نمی‌توانند در آن اجرا شوند.</string>
     <string name="worktrees_more">کنش‌های بیشتر برای %1$s</string>
     <string name="worktrees_removing">در حال حذف…</string>
     <string name="worktrees_actions_show_on_home">نمایش جلسات در خانه</string>

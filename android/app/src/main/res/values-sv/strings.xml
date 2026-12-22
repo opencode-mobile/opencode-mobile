@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Skapa och starta</string>
     <string name="worktree_submit_move">Skapa och flytta</string>
+    <string name="worktree_submit_create">Skapa</string>
     <string name="worktree_submitting">Skapar…</string>
     <string name="worktree_create_failed">Det gick inte att skapa worktreen: %1$s</string>
     <string name="worktree_unknown_error">Okänt fel</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d ändrad</item>
         <item quantity="other">%1$d ändrade</item>
     </plurals>
-    <string name="worktrees_none_in_project">Inga worktrees. Ny session → Välj projekt eller worktree skapar en.</string>
-    <string name="worktrees_footer">Att ta bort en worktree raderar dess mapp på servern. Dess sessioner finns kvar men kan inte köras i den igen.</string>
+    <string name="worktrees_no_changes">Inga ändringar</string>
+    <string name="worktrees_about_title">Om worktrees</string>
+    <string name="worktrees_about_copy_title">En separat kopia av projektet</string>
+    <string name="worktrees_about_copy_body">En session i en worktree rör inte din huvudcheckout.</string>
+    <string name="worktrees_about_remove_title">Borttagning raderar dess mapp på servern</string>
+    <string name="worktrees_about_remove_body">Dess sessioner finns kvar men kan inte köras i den igen.</string>
     <string name="worktrees_more">Fler åtgärder för %1$s</string>
     <string name="worktrees_removing">Tar bort…</string>
     <string name="worktrees_actions_show_on_home">Visa sessioner på startsidan</string>

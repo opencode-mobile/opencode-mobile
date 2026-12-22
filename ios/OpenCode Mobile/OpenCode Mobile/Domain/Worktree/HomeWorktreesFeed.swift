@@ -73,6 +73,8 @@ nonisolated enum HomeWorktreeRequest: Equatable, Sendable {
     case showSessions(projectKey: String, directory: String)
     /// Start a new session in the worktree.
     case newSession(directory: String)
+    /// The server created a worktree from `directory`: list its project's worktrees again.
+    case created(directory: String)
     /// The server removed the worktree: list the project's worktrees again.
     case removed(projectKey: String, directory: String)
 }

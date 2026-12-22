@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">צור והתחל</string>
     <string name="worktree_submit_move">צור ועבור</string>
+    <string name="worktree_submit_create">צור</string>
     <string name="worktree_submitting">יוצר…</string>
     <string name="worktree_create_failed">לא ניתן היה ליצור את ה-worktree: %1$s</string>
     <string name="worktree_unknown_error">שגיאה לא ידועה</string>
@@ -2004,8 +2005,12 @@
         <item quantity="two">%1$d שונו</item>
         <item quantity="other">%1$d שונו</item>
     </plurals>
-    <string name="worktrees_none_in_project">אין worktrees. הפעלה חדשה ← בחר פרויקט או worktree יוצר אחד.</string>
-    <string name="worktrees_footer">הסרת worktree מוחקת את התיקייה שלו בשרת. ההפעלות שלו נשארות, אבל לא יוכלו לפעול בו שוב.</string>
+    <string name="worktrees_no_changes">אין שינויים</string>
+    <string name="worktrees_about_title">מידע על worktrees</string>
+    <string name="worktrees_about_copy_title">עותק נפרד של הפרויקט</string>
+    <string name="worktrees_about_copy_body">הפעלה ב-worktree לא נוגעת בעותק הראשי שלך.</string>
+    <string name="worktrees_about_remove_title">הסרה מוחקת את התיקייה שלו בשרת</string>
+    <string name="worktrees_about_remove_body">ההפעלות שלו נשארות, אבל לא יוכלו לפעול בו שוב.</string>
     <string name="worktrees_more">פעולות נוספות עבור %1$s</string>
     <string name="worktrees_removing">מסיר…</string>
     <string name="worktrees_actions_show_on_home">הצג הפעלות במסך הבית</string>

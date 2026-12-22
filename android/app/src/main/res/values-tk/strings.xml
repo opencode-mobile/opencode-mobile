@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Döret we başla</string>
     <string name="worktree_submit_move">Döret we geç</string>
+    <string name="worktree_submit_create">Döret</string>
     <string name="worktree_submitting">Döredilýär…</string>
     <string name="worktree_create_failed">Worktree döredip bolmady: %1$s</string>
     <string name="worktree_unknown_error">Näbelli ýalňyşlyk</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d üýtgedilen</item>
         <item quantity="other">%1$d üýtgedilen</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree ýok. Täze sessiýa → Taslama ýa-da worktree saýla arkaly ýasap bolýar.</string>
-    <string name="worktrees_footer">Worktree aýyrmak onuň serwerdäki bukjasyny pozýar. Sessiýalary galýar, ýöne ol ýerde ýene işläp bilmeýär.</string>
+    <string name="worktrees_no_changes">Üýtgeşme ýok</string>
+    <string name="worktrees_about_title">Worktree-ler barada</string>
+    <string name="worktrees_about_copy_title">Taslamanyň aýratyn nusgasy</string>
+    <string name="worktrees_about_copy_body">Worktree-däki sessiýa esasy checkout-yňyza degmeýär.</string>
+    <string name="worktrees_about_remove_title">Aýrylanda serwerdäki bukjasy pozulýar</string>
+    <string name="worktrees_about_remove_body">Sessiýalary galýar, ýöne onuň içinde ýene işläp bilmeýär.</string>
     <string name="worktrees_more">%1$s üçin başga hereketler</string>
     <string name="worktrees_removing">Aýrylýar…</string>
     <string name="worktrees_actions_show_on_home">Sessiýalary Baş sahypada görkez</string>

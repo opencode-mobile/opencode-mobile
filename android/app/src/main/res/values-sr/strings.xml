@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Направи и покрени</string>
     <string name="worktree_submit_move">Направи и пређи</string>
+    <string name="worktree_submit_create">Направи</string>
     <string name="worktree_submitting">Прављење…</string>
     <string name="worktree_create_failed">Worktree није направљен: %1$s</string>
     <string name="worktree_unknown_error">Непозната грешка</string>
@@ -2004,8 +2005,12 @@
         <item quantity="few">%1$d измењена</item>
         <item quantity="other">%1$d измењених</item>
     </plurals>
-    <string name="worktrees_none_in_project">Нема worktree-ова. Нова сесија → Изабери пројекат или worktree прави један.</string>
-    <string name="worktrees_footer">Уклањањем worktree-а брише се његова фасцикла на серверу. Сесије остају, али се у њему више не могу покретати.</string>
+    <string name="worktrees_no_changes">Нема измена</string>
+    <string name="worktrees_about_title">О worktree-овима</string>
+    <string name="worktrees_about_copy_title">Засебна копија пројекта</string>
+    <string name="worktrees_about_copy_body">Сесија у worktree-у не дира ваш главни checkout.</string>
+    <string name="worktrees_about_remove_title">Уклањање брише његов фолдер на серверу</string>
+    <string name="worktrees_about_remove_body">Његове сесије остају, али се у њему више не могу покретати.</string>
     <string name="worktrees_more">Више радњи за %1$s</string>
     <string name="worktrees_removing">Уклањање…</string>
     <string name="worktrees_actions_show_on_home">Прикажи сесије на почетном екрану</string>

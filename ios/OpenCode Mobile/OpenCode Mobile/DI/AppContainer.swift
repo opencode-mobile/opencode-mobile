@@ -1056,10 +1056,12 @@ extension Container {
     @MainActor
     static func makeWorktreesViewModel(feed: HomeWorktreesFeed) -> WorktreesViewModel {
         let sessions = shared.sessionRepository()
+        let manager = shared.activeConnectionManager()
         return WorktreesViewModel(
             feed: feed,
             repository: shared.worktreeRepository(),
-            changeCount: { directory in try? await sessions.getVcsStatus(directory: directory).count }
+            changeCount: { directory in try? await sessions.getVcsStatus(directory: directory).count },
+            serverProtocol: { manager.serverProtocol ?? manager.protocolHint() }
         )
     }
 

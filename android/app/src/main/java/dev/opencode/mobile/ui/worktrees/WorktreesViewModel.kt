@@ -3,6 +3,7 @@ package dev.opencode.mobile.ui.worktrees
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.home.HomeProject
@@ -16,6 +17,11 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.worktree.RemoveWorktreeRequest
 import dev.opencode.mobile.domain.worktree.WorktreeRemoveError
 import dev.opencode.mobile.domain.worktree.WorktreeRepository
+import dev.opencode.mobile.network.ActiveConnectionManager
+import dev.opencode.mobile.ui.worktree.NewWorktreeAvailability
+import dev.opencode.mobile.ui.worktree.WorktreeCreateForm
+import dev.opencode.mobile.ui.worktree.WorktreeCreateFormState
+import dev.opencode.mobile.ui.worktree.WorktreeCreateOrigin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -39,7 +45,7 @@ data class WorktreeRowUi(
     val isRemoving: Boolean,
 )
 
-/** A project and its worktrees, under its main checkout. */
+/** A project group: the project (its main checkout), its worktrees, then "New worktree…". */
 data class WorktreesGroupUi(
     val projectKey: String,
     val displayName: String,
@@ -47,6 +53,8 @@ data class WorktreesGroupUi(
     val primaryPath: String,
     val mainCheckout: String,
     val worktrees: List<WorktreeRowUi>,
+    /** The group's "New worktree…" row; a disabled one says why. */
+    val newWorktree: NewWorktreeAvailability = NewWorktreeAvailability(false),
 )
 
 /** Bottom sheet of a worktree's actions. */
@@ -117,6 +125,10 @@ data class WorktreesUiState(
     val actions: WorktreeActionsUi? = null,
     val dialog: WorktreeRemoveDialogUi? = null,
     val snackbar: WorktreesSnackbarUi? = null,
+    /** The New worktree form in its bottom sheet; null while closed. */
+    val createForm: WorktreeCreateFormState? = null,
+    /** The About worktrees sheet. */
+    val aboutVisible: Boolean = false,
 ) {
     val worktreeCount: Int
         get() = groups.sumOf { it.worktrees.size }
@@ -138,17 +150,27 @@ sealed interface WorktreesEvent {
 
 /**
  * Worktrees screen: every worktree of Home's projects, its sessions and uncommitted changes, and
- * removing one. Projects and sessions come from Home through [HomeWorktreesFeed]; Show sessions,
- * New session and a finished remove go back to Home the same way.
+ * creating and removing one. Projects and sessions come from Home through [HomeWorktreesFeed];
+ * Show sessions, New session, a finished create and a finished remove go back to Home the same way.
  */
 @HiltViewModel
 class WorktreesViewModel
-    @Inject
-    constructor(
+    internal constructor(
         private val feed: HomeWorktreesFeed,
         private val worktreeRepository: WorktreeRepository,
         private val sessionRepository: SessionRepository,
+        /** The connected server's protocol, which decides the New worktree form's branch and base rows. */
+        private val protocolHint: () -> ServerProtocol,
     ) : ViewModel() {
+        @Inject
+        constructor(
+            feed: HomeWorktreesFeed,
+            worktreeRepository: WorktreeRepository,
+            sessionRepository: SessionRepository,
+            activeConnectionManager: ActiveConnectionManager,
+        ) : this(feed, worktreeRepository, sessionRepository, { activeConnectionManager.protocolHint() })
+
+
         private val _state = MutableStateFlow(WorktreesUiState())
         val state: StateFlow<WorktreesUiState> = _state.asStateFlow()
 
@@ -166,13 +188,41 @@ class WorktreesViewModel
         /** Removed here; hidden until Home's list no longer has them. */
         private val removed = mutableSetOf<String>()
 
+        /**
+         * The New worktree form: it creates in place and stays on this screen. Home lists the
+         * project again once the server has the checkout, which is what adds the row here.
+         */
+        private val createForm =
+            WorktreeCreateForm(
+                repository = worktreeRepository,
+                scope = viewModelScope,
+                onCreated = { _, _ -> },
+                onInventoryChanged = { _, request ->
+                    DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create success project=${request.projectId}")
+                    feed.send(HomeWorktreeRequest.Created(request.sourceDirectory))
+                },
+                onFailed = { _, request, error ->
+                    DiagnosticLog.warning(DiagnosticLogArea.Session, "worktree create failed project=${request.projectId}", error)
+                },
+            )
+
         init {
+            viewModelScope.launch {
+                createForm.state.collect { form ->
+                    _state.update { it.copy(createForm = form?.takeIf { open -> open.origin is WorktreeCreateOrigin.Worktrees }) }
+                }
+            }
+            viewModelScope.launch {
+                // A v1 server without the worktree route disables every "New worktree…" row.
+                worktreeRepository.canCreate.collect { publish() }
+            }
             viewModelScope.launch {
                 feed.snapshot.collect { next ->
                     if (next.projects.isEmpty()) {
-                        // Another server or a disconnect: its counts do not apply.
+                        // Another server or a disconnect: its counts and an open form do not apply.
                         changeCounts.clear()
                         changesRequested.clear()
+                        createForm.dismiss()
                     }
                     snapshot = next
                     loadChangeCounts()
@@ -200,6 +250,50 @@ class WorktreesViewModel
         fun dismissActions() {
             _state.update { it.copy(actions = null) }
         }
+
+        fun openAbout() {
+            _state.update { it.copy(aboutVisible = true) }
+        }
+
+        fun dismissAbout() {
+            _state.update { it.copy(aboutVisible = false) }
+        }
+
+        /** "New worktree…" of project [projectKey]: the form, made from the project's main checkout. */
+        fun openCreate(projectKey: String) {
+            val project = snapshot.projects.firstOrNull { it.key == projectKey }
+            if (project == null || !newWorktreeAvailability(project).enabled) {
+                DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create skipped reason=unavailable")
+                return
+            }
+            val source = project.mainCheckoutDirectory
+            createForm.open(
+                origin = WorktreeCreateOrigin.Worktrees(project.key),
+                protocol = protocolHint(),
+                projectId = project.projectId,
+                sourceDirectory = source,
+                sourceBranch = project.worktree(source)?.branch,
+            )
+        }
+
+        fun updateCreateName(name: String) = createForm.updateName(name)
+
+        fun showCreateBasePicker() = createForm.showBasePicker()
+
+        fun hideCreateBasePicker() = createForm.hideBasePicker()
+
+        fun selectCreateBase(ref: String?) = createForm.selectBase(ref)
+
+        fun submitCreate() {
+            val form = createForm.state.value ?: return
+            if (form.canSubmit) {
+                DiagnosticLog.info(DiagnosticLogArea.Session, "worktree create start project=${form.projectId}")
+            }
+            createForm.submit()
+        }
+
+        /** The sheet closed. A create in flight still finishes on the server, and still lists. */
+        fun dismissCreate() = createForm.dismiss()
 
         fun showOnHome(directory: String) {
             val (project, worktree) = find(directory) ?: return
@@ -349,6 +443,13 @@ class WorktreesViewModel
             }
         }
 
+        private fun newWorktreeAvailability(project: HomeProject): NewWorktreeAvailability =
+            NewWorktreeAvailability.worktrees(
+                isRepository = project.isRepository,
+                projectId = project.projectId,
+                serverCanCreate = worktreeRepository.canCreate.value,
+            )
+
         private fun find(directory: String): Pair<HomeProject, HomeWorktree>? {
             val key = worktreePathKey(directory)
             for (project in snapshot.projects) {
@@ -383,6 +484,7 @@ class WorktreesViewModel
                                         isRemoving = worktree.directory in removing,
                                     )
                                 },
+                        newWorktree = newWorktreeAvailability(project),
                     )
                 }
             _state.update { it.copy(groups = groups) }

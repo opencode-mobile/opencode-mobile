@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Oluştur ve başlat</string>
     <string name="worktree_submit_move">Oluştur ve geç</string>
+    <string name="worktree_submit_create">Oluştur</string>
     <string name="worktree_submitting">Oluşturuluyor…</string>
     <string name="worktree_create_failed">Worktree oluşturulamadı: %1$s</string>
     <string name="worktree_unknown_error">Bilinmeyen hata</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d değişti</item>
         <item quantity="other">%1$d değişti</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree yok. Yeni oturum → “Proje veya worktree seç” ile bir tane oluşturulur.</string>
-    <string name="worktrees_footer">Bir worktree\'yi kaldırmak sunucudaki klasörünü siler. Oturumları kalır ama içinde bir daha çalışamaz.</string>
+    <string name="worktrees_no_changes">Değişiklik yok</string>
+    <string name="worktrees_about_title">Worktree\'ler hakkında</string>
+    <string name="worktrees_about_copy_title">Projenin ayrı bir kopyası</string>
+    <string name="worktrees_about_copy_body">Worktree\'deki bir oturum ana checkout\'una dokunmaz.</string>
+    <string name="worktrees_about_remove_title">Kaldırınca sunucudaki klasörü silinir</string>
+    <string name="worktrees_about_remove_body">Oturumları kalır ama içinde bir daha çalışamaz.</string>
     <string name="worktrees_more">%1$s için diğer işlemler</string>
     <string name="worktrees_removing">Kaldırılıyor…</string>
     <string name="worktrees_actions_show_on_home">Oturumları Ana ekranda göster</string>

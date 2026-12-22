@@ -382,6 +382,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Créer et démarrer</string>
     <string name="worktree_submit_move">Créer et déplacer</string>
+    <string name="worktree_submit_create">Créer</string>
     <string name="worktree_submitting">Création…</string>
     <string name="worktree_create_failed">Impossible de créer le worktree : %1$s</string>
     <string name="worktree_unknown_error">Erreur inconnue</string>
@@ -2004,8 +2005,12 @@
         <item quantity="many">%1$d modifiés</item>
         <item quantity="other">%1$d modifiés</item>
     </plurals>
-    <string name="worktrees_none_in_project">Aucun worktree. Nouvelle session → Choisir un projet ou un worktree en crée un.</string>
-    <string name="worktrees_footer">Supprimer un worktree efface son dossier sur le serveur. Ses sessions restent, mais ne peuvent plus s’y exécuter.</string>
+    <string name="worktrees_no_changes">Aucune modification</string>
+    <string name="worktrees_about_title">À propos des worktrees</string>
+    <string name="worktrees_about_copy_title">Une copie séparée du projet</string>
+    <string name="worktrees_about_copy_body">Une session dans un worktree ne touche pas à votre checkout principal.</string>
+    <string name="worktrees_about_remove_title">La suppression efface son dossier sur le serveur</string>
+    <string name="worktrees_about_remove_body">Ses sessions restent, mais ne peuvent plus s’y exécuter.</string>
     <string name="worktrees_more">Plus d’actions pour %1$s</string>
     <string name="worktrees_removing">Suppression…</string>
     <string name="worktrees_actions_show_on_home">Afficher les sessions sur l’accueil</string>

@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Loo ja alusta</string>
     <string name="worktree_submit_move">Loo ja liigu</string>
+    <string name="worktree_submit_create">Loo</string>
     <string name="worktree_submitting">Loomine…</string>
     <string name="worktree_create_failed">Worktree’d ei õnnestunud luua: %1$s</string>
     <string name="worktree_unknown_error">Tundmatu viga</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d muudetud</item>
         <item quantity="other">%1$d muudetud</item>
     </plurals>
-    <string name="worktrees_none_in_project">Worktree’sid pole. Uus seanss → Vali projekt või worktree loob selle.</string>
-    <string name="worktrees_footer">Worktree’i eemaldamine kustutab selle kausta serveris. Selle seansid jäävad alles, kuid neid ei saa seal enam käitada.</string>
+    <string name="worktrees_no_changes">Muudatusi pole</string>
+    <string name="worktrees_about_title">Worktree’dest</string>
+    <string name="worktrees_about_copy_title">Projekti eraldi koopia</string>
+    <string name="worktrees_about_copy_body">Seanss worktree’s ei puutu sinu põhikausta.</string>
+    <string name="worktrees_about_remove_title">Eemaldamine kustutab selle kausta serveris</string>
+    <string name="worktrees_about_remove_body">Selle seansid jäävad alles, kuid neid ei saa seal enam käitada.</string>
     <string name="worktrees_more">Veel toiminguid: %1$s</string>
     <string name="worktrees_removing">Eemaldamine…</string>
     <string name="worktrees_actions_show_on_home">Näita seansse avalehel</string>

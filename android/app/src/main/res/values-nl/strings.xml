@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Maken en starten</string>
     <string name="worktree_submit_move">Maken en verplaatsen</string>
+    <string name="worktree_submit_create">Maken</string>
     <string name="worktree_submitting">Maken…</string>
     <string name="worktree_create_failed">Kan de worktree niet maken: %1$s</string>
     <string name="worktree_unknown_error">Onbekende fout</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d gewijzigd</item>
         <item quantity="other">%1$d gewijzigd</item>
     </plurals>
-    <string name="worktrees_none_in_project">Geen worktrees. Kies bij Nieuwe sessie → Kies project of worktree om er een te maken.</string>
-    <string name="worktrees_footer">Als je een worktree verwijdert, wordt de bijbehorende map op de server verwijderd. De sessies blijven bestaan, maar kunnen er niet meer in draaien.</string>
+    <string name="worktrees_no_changes">Geen wijzigingen</string>
+    <string name="worktrees_about_title">Over worktrees</string>
+    <string name="worktrees_about_copy_title">Een aparte kopie van het project</string>
+    <string name="worktrees_about_copy_body">Een sessie in een worktree laat je hoofdcheckout met rust.</string>
+    <string name="worktrees_about_remove_title">Verwijderen wist de map op de server</string>
+    <string name="worktrees_about_remove_body">De sessies blijven, maar kunnen er niet meer in draaien.</string>
     <string name="worktrees_more">Meer acties voor %1$s</string>
     <string name="worktrees_removing">Wordt verwijderd…</string>
     <string name="worktrees_actions_show_on_home">Sessies op Home tonen</string>

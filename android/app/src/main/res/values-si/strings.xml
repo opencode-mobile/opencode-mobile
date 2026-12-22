@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">සාදා ආරම්භ කරන්න</string>
     <string name="worktree_submit_move">සාදා මාරු වන්න</string>
+    <string name="worktree_submit_create">සාදන්න</string>
     <string name="worktree_submitting">සාදමින්…</string>
     <string name="worktree_create_failed">worktree එක සෑදිය නොහැකි විය: %1$s</string>
     <string name="worktree_unknown_error">නොදන්නා දෝෂයකි</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$dක් වෙනස් විය</item>
         <item quantity="other">%1$dක් වෙනස් විය</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktree නැත. නව සැසිය → ව්‍යාපෘතිය හෝ worktree තෝරන්න මගින් එකක් සාදයි.</string>
-    <string name="worktrees_footer">worktree එකක් ඉවත් කිරීමෙන් සේවාදායකයේ එහි ෆෝල්ඩරය මැකේ. එහි සැසි රැඳී පවතී, නමුත් නැවත එහි ධාවනය කළ නොහැක.</string>
+    <string name="worktrees_no_changes">වෙනස්කම් නැත</string>
+    <string name="worktrees_about_title">Worktrees ගැන</string>
+    <string name="worktrees_about_copy_title">ව්‍යාපෘතියේ වෙනම පිටපතක්</string>
+    <string name="worktrees_about_copy_body">worktree එකක ඇති සැසියක් ඔබේ ප්‍රධාන checkout එකට බලපාන්නේ නැත.</string>
+    <string name="worktrees_about_remove_title">ඉවත් කිරීමෙන් සේවාදායකයේ එහි ෆෝල්ඩරය මැකේ</string>
+    <string name="worktrees_about_remove_body">එහි සැසි පවතී, නමුත් නැවත එහි ක්‍රියාත්මක කළ නොහැක.</string>
     <string name="worktrees_more">%1$s සඳහා තවත් ක්‍රියා</string>
     <string name="worktrees_removing">ඉවත් කරමින්…</string>
     <string name="worktrees_actions_show_on_home">මුල් පිටුවේ සැසි පෙන්වන්න</string>

@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">បង្កើត និងចាប់ផ្ដើម</string>
     <string name="worktree_submit_move">បង្កើត និងផ្លាស់ទី</string>
+    <string name="worktree_submit_create">បង្កើត</string>
     <string name="worktree_submitting">កំពុងបង្កើត…</string>
     <string name="worktree_create_failed">មិនអាចបង្កើត worktree បានទេ៖ %1$s</string>
     <string name="worktree_unknown_error">កំហុសមិនស្គាល់</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d បានផ្លាស់ប្តូរ</item>
     </plurals>
-    <string name="worktrees_none_in_project">គ្មាន worktree ទេ។ សម័យថ្មី → ជ្រើសរើសគម្រោង ឬ worktree នឹងបង្កើតមួយ។</string>
-    <string name="worktrees_footer">ការដក worktree ចេញនឹងលុបថតរបស់វាលើម៉ាស៊ីនមេ។ សម័យរបស់វានៅតែមាន ប៉ុន្តែមិនអាចដំណើរការក្នុងវាម្តងទៀតបានទេ។</string>
+    <string name="worktrees_no_changes">គ្មានការផ្លាស់ប្តូរ</string>
+    <string name="worktrees_about_title">អំពី worktree</string>
+    <string name="worktrees_about_copy_title">ច្បាប់ចម្លងដាច់ដោយឡែកនៃគម្រោង</string>
+    <string name="worktrees_about_copy_body">សម័យក្នុង worktree មិនប៉ះពាល់ checkout ចម្បងរបស់អ្នកទេ។</string>
+    <string name="worktrees_about_remove_title">ការដកចេញលុបថតរបស់វាលើម៉ាស៊ីនមេ</string>
+    <string name="worktrees_about_remove_body">សម័យរបស់វានៅតែមាន ប៉ុន្តែមិនអាចដំណើរការក្នុងវាម្តងទៀតបានទេ។</string>
     <string name="worktrees_more">សកម្មភាពបន្ថែមសម្រាប់ %1$s</string>
     <string name="worktrees_removing">កំពុងដកចេញ…</string>
     <string name="worktrees_actions_show_on_home">បង្ហាញសម័យនៅទំព័រដើម</string>

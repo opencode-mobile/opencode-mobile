@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Opret og start</string>
     <string name="worktree_submit_move">Opret og flyt</string>
+    <string name="worktree_submit_create">Opret</string>
     <string name="worktree_submitting">Opretter…</string>
     <string name="worktree_create_failed">Kunne ikke oprette worktreen: %1$s</string>
     <string name="worktree_unknown_error">Ukendt fejl</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d ændret</item>
         <item quantity="other">%1$d ændrede</item>
     </plurals>
-    <string name="worktrees_none_in_project">Ingen worktrees. Ny session → Vælg projekt eller worktree opretter en.</string>
-    <string name="worktrees_footer">Når du fjerner en worktree, slettes mappen på serveren. Sessionerne bevares, men kan ikke køre i den igen.</string>
+    <string name="worktrees_no_changes">Ingen ændringer</string>
+    <string name="worktrees_about_title">Om worktrees</string>
+    <string name="worktrees_about_copy_title">En separat kopi af projektet</string>
+    <string name="worktrees_about_copy_body">En session i en worktree rører ikke din hovedcheckout.</string>
+    <string name="worktrees_about_remove_title">Fjernelse sletter dens mappe på serveren</string>
+    <string name="worktrees_about_remove_body">Dens sessioner bliver, men kan ikke køre i den igen.</string>
     <string name="worktrees_more">Flere handlinger for %1$s</string>
     <string name="worktrees_removing">Fjerner…</string>
     <string name="worktrees_actions_show_on_home">Vis sessioner på startsiden</string>

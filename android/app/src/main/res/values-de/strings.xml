@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Erstellen und starten</string>
     <string name="worktree_submit_move">Erstellen und wechseln</string>
+    <string name="worktree_submit_create">Erstellen</string>
     <string name="worktree_submitting">Wird erstellt…</string>
     <string name="worktree_create_failed">Worktree konnte nicht erstellt werden: %1$s</string>
     <string name="worktree_unknown_error">Unbekannter Fehler</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d geändert</item>
         <item quantity="other">%1$d geändert</item>
     </plurals>
-    <string name="worktrees_none_in_project">Keine Worktrees. Mit „Neue Sitzung“ → „Projekt oder Worktree auswählen“ legst du einen an.</string>
-    <string name="worktrees_footer">Beim Entfernen eines Worktrees wird sein Ordner auf dem Server gelöscht. Die zugehörigen Sitzungen bleiben erhalten, können aber nicht mehr darin ausgeführt werden.</string>
+    <string name="worktrees_no_changes">Keine Änderungen</string>
+    <string name="worktrees_about_title">Über Worktrees</string>
+    <string name="worktrees_about_copy_title">Eine separate Kopie des Projekts</string>
+    <string name="worktrees_about_copy_body">Eine Sitzung in einem Worktree lässt deinen Haupt-Checkout unberührt.</string>
+    <string name="worktrees_about_remove_title">Entfernen löscht seinen Ordner auf dem Server</string>
+    <string name="worktrees_about_remove_body">Seine Sitzungen bleiben, können darin aber nicht mehr ausgeführt werden.</string>
     <string name="worktrees_more">Weitere Aktionen für %1$s</string>
     <string name="worktrees_removing">Wird entfernt…</string>
     <string name="worktrees_actions_show_on_home">Sitzungen auf der Startseite anzeigen</string>

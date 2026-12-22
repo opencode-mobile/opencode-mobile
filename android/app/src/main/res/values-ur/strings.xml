@@ -371,6 +371,7 @@
     </plurals>
     <string name="worktree_submit_run_in">بنائیں اور شروع کریں</string>
     <string name="worktree_submit_move">بنائیں اور منتقل ہوں</string>
+    <string name="worktree_submit_create">بنائیں</string>
     <string name="worktree_submitting">بن رہا ہے…</string>
     <string name="worktree_create_failed">ورک ٹری نہیں بن سکا: %1$s</string>
     <string name="worktree_unknown_error">نامعلوم خرابی</string>
@@ -1899,8 +1900,12 @@
         <item quantity="one">%1$d تبدیل شدہ</item>
         <item quantity="other">%1$d تبدیل شدہ</item>
     </plurals>
-    <string name="worktrees_none_in_project">کوئی ورک ٹری نہیں۔ ”نیا سیشن ← پروجیکٹ یا ورک ٹری منتخب کریں“ سے نیا بنائیں۔</string>
-    <string name="worktrees_footer">ورک ٹری ہٹانے سے سرور پر اس کا فولڈر حذف ہو جاتا ہے۔ اس کے سیشنز باقی رہتے ہیں، لیکن دوبارہ اس میں نہیں چل سکتے۔</string>
+    <string name="worktrees_no_changes">کوئی تبدیلی نہیں</string>
+    <string name="worktrees_about_title">ورک ٹریز کے بارے میں</string>
+    <string name="worktrees_about_copy_title">پروجیکٹ کی الگ کاپی</string>
+    <string name="worktrees_about_copy_body">ورک ٹری میں سیشن آپ کے مرکزی چیک آؤٹ کو نہیں چھیڑتا۔</string>
+    <string name="worktrees_about_remove_title">ہٹانے سے سرور پر اس کا فولڈر حذف ہو جاتا ہے</string>
+    <string name="worktrees_about_remove_body">اس کے سیشنز رہتے ہیں لیکن اس میں دوبارہ نہیں چل سکتے۔</string>
     <string name="worktrees_more">%1$s کے لیے مزید کارروائیاں</string>
     <string name="worktrees_removing">ہٹایا جا رہا ہے…</string>
     <string name="worktrees_actions_show_on_home">ہوم پر سیشنز دکھائیں</string>

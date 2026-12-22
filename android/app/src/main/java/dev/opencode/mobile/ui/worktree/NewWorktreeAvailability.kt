@@ -52,6 +52,13 @@ data class NewWorktreeAvailability(
                 serverCanCreate = serverCanCreate,
             )
 
+        /** The row that ends a project group of the Worktrees screen; enabled rows need no subtitle. */
+        fun worktrees(
+            isRepository: Boolean,
+            projectId: String?,
+            serverCanCreate: Boolean,
+        ): NewWorktreeAvailability = repositoryChecks(isRepository, projectId, serverCanCreate, enabledSubtitle = null)
+
         /** A missing or `global` project id: a folder without a commit to start from. */
         fun isGlobal(projectId: String?): Boolean = projectId.isNullOrBlank() || projectId == HomeProjectGrouping.GLOBAL_PROJECT_ID
 
@@ -59,13 +66,13 @@ data class NewWorktreeAvailability(
             isRepository: Boolean,
             projectId: String?,
             serverCanCreate: Boolean,
-            @StringRes enabledSubtitle: Int,
+            @StringRes enabledSubtitle: Int?,
         ): NewWorktreeAvailability =
             when {
                 !isRepository -> disabled(R.string.worktree_not_git)
                 isGlobal(projectId) -> disabled(R.string.worktree_no_commit)
                 !serverCanCreate -> disabled(R.string.worktree_unsupported)
-                else -> NewWorktreeAvailability(true, UiText.resource(enabledSubtitle))
+                else -> NewWorktreeAvailability(true, enabledSubtitle?.let { UiText.resource(it) })
             }
 
         private fun disabled(

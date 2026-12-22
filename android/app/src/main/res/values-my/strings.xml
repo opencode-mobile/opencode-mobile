@@ -360,6 +360,7 @@
     </plurals>
     <string name="worktree_submit_run_in">ဖန်တီးပြီး စတင်ရန်</string>
     <string name="worktree_submit_move">ဖန်တီးပြီး ရွှေ့ရန်</string>
+    <string name="worktree_submit_create">ဖန်တီးရန်</string>
     <string name="worktree_submitting">ဖန်တီးနေသည်…</string>
     <string name="worktree_create_failed">worktree ကို ဖန်တီး၍ မရပါ - %1$s</string>
     <string name="worktree_unknown_error">မသိသော အမှား</string>
@@ -1794,8 +1795,12 @@
     <plurals name="worktrees_changed">
         <item quantity="other">%1$d ခု ပြောင်းထားသည်</item>
     </plurals>
-    <string name="worktrees_none_in_project">worktree မရှိပါ။ ဆက်ရှင်အသစ် → ပရောဂျက် သို့မဟုတ် worktree ရွေးပါ ဖြင့် တစ်ခု ဖန်တီးနိုင်သည်။</string>
-    <string name="worktrees_footer">worktree ကို ဖယ်ရှားခြင်းသည် ဆာဗာပေါ်ရှိ ၎င်း၏ ဖိုလ်ဒါကို ဖျက်သည်။ ၎င်း၏ ဆက်ရှင်များ ကျန်ရစ်သော်လည်း ၎င်းထဲတွင် ထပ်မလုပ်ဆောင်နိုင်တော့ပါ။</string>
+    <string name="worktrees_no_changes">အပြောင်းအလဲ မရှိပါ</string>
+    <string name="worktrees_about_title">Worktree များအကြောင်း</string>
+    <string name="worktrees_about_copy_title">ပရောဂျက်၏ သီးခြားမိတ္တူ</string>
+    <string name="worktrees_about_copy_body">worktree ရှိ ဆက်ရှင်သည် သင့်ပင်မ checkout ကို မထိပါ။</string>
+    <string name="worktrees_about_remove_title">ဖယ်ရှားပါက ဆာဗာပေါ်ရှိ ၎င်း၏ဖိုင်တွဲကို ဖျက်မည်</string>
+    <string name="worktrees_about_remove_body">၎င်း၏ ဆက်ရှင်များ ကျန်ရစ်သော်လည်း ၎င်းတွင် ထပ်မလုပ်ဆောင်နိုင်တော့ပါ။</string>
     <string name="worktrees_more">%1$s အတွက် နောက်ထပ် လုပ်ဆောင်ချက်များ</string>
     <string name="worktrees_removing">ဖယ်ရှားနေသည်…</string>
     <string name="worktrees_actions_show_on_home">ပင်မစာမျက်နှာတွင် ဆက်ရှင်များ ပြရန်</string>

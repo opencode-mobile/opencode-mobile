@@ -393,6 +393,7 @@
     </plurals>
     <string name="worktree_submit_run_in">Створити й почати</string>
     <string name="worktree_submit_move">Створити й перейти</string>
+    <string name="worktree_submit_create">Створити</string>
     <string name="worktree_submitting">Створення…</string>
     <string name="worktree_create_failed">Не вдалося створити worktree: %1$s</string>
     <string name="worktree_unknown_error">Невідома помилка</string>
@@ -2109,8 +2110,12 @@
         <item quantity="many">%1$d змінено</item>
         <item quantity="other">%1$d змінено</item>
     </plurals>
-    <string name="worktrees_none_in_project">Немає worktree. «Нова сесія» → «Вибрати проєкт або worktree» створює його.</string>
-    <string name="worktrees_footer">Видалення worktree видаляє його теку на сервері. Його сесії залишаться, але більше не зможуть у ньому працювати.</string>
+    <string name="worktrees_no_changes">Немає змін</string>
+    <string name="worktrees_about_title">Про worktree</string>
+    <string name="worktrees_about_copy_title">Окрема копія проєкту</string>
+    <string name="worktrees_about_copy_body">Сесія у worktree не зачіпає ваш основний checkout.</string>
+    <string name="worktrees_about_remove_title">Під час видалення стирається його тека на сервері</string>
+    <string name="worktrees_about_remove_body">Його сесії залишаться, але більше не зможуть у ньому працювати.</string>
     <string name="worktrees_more">Більше дій для %1$s</string>
     <string name="worktrees_removing">Видалення…</string>
     <string name="worktrees_actions_show_on_home">Показати сесії на головній</string>
