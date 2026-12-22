@@ -50,8 +50,9 @@ One native library, `libvoiceengine`, built from source with the NDK when the mo
 
 Android's own on-device recognizer (Android 13 and later) is also listed, for comparison in the lab.
 
-The module's minimum is Android 8.0 (API 26). OpenCode Mobile (API 24) overrides it in its manifest and touches the
-engine only behind `OnDeviceSpeechGate`, which needs API 26 and arm64.
+The module's minimum is API 24 so OpenCode Mobile can link it without a manifest override, which makes Android Lint
+misread the app's minimum. The engine is supported from Android 8.0 (API 26) on arm64: OpenCode Mobile touches it
+only behind `OnDeviceSpeechGate`, and Hex Code's own minimum is API 26.
 
 ## Models
 

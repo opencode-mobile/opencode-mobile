@@ -17,7 +17,7 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        minSdk = 26
+        minSdk = 24
         // Only arm64 phones run the native library; elsewhere the engine reports speech as not supported.
         ndk { abiFilters += "arm64-v8a" }
         // NativeEngineTest runs the engines on a phone or arm64 emulator, with models pushed to /data/local/tmp/ve/.

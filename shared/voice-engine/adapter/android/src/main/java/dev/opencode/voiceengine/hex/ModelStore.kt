@@ -15,8 +15,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URL
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
@@ -318,7 +316,8 @@ internal class ModelStore(private val name: String, private val size: Long, priv
         if (digest.digest().joinToString("") { "%02x".format(it) } != hash) { owned(mine) { part.delete() }; return false }
         synchronized(this) {
             if (generation != mine) throw Deleted()
-            Files.move(part.toPath(), path(app).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            // opencode: a rename within one directory replaces the target atomically and, unlike Files.move, exists before API 26.
+            if (!part.renameTo(path(app))) throw IOException("Could not move the downloaded model into place")
             forgetMobileData(app)
         }
         return true

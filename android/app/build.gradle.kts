@@ -287,8 +287,7 @@ dependencies {
 
     implementation(project(":markdown-core"))
     implementation(project(":opencode-kit"))
-    // On-device speech models (#1347): minSdk 26 and arm64 only, so it is overridden in the manifest and used only
-    // behind OnDeviceSpeechGate.
+    // On-device speech models (#1347): used only behind OnDeviceSpeechGate (API 26 and arm64).
     implementation(project(":voice-engine"))
 
     implementation(libs.androidx.core.ktx)
