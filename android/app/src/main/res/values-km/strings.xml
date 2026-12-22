@@ -1099,6 +1099,10 @@
     <string name="session_chat_manage_models_shown_by_you">បង្ហាញដោយអ្នក</string>
     <string name="session_chat_manage_models_hidden_by_you">លាក់ដោយអ្នក</string>
     <string name="session_chat_manage_models_shown_count">%1$d ក្នុងចំណោម %2$d</string>
+    <string name="session_chat_manage_models_search_hint">ស្វែងរកម៉ូដែល ឬអ្នកផ្តល់សេវា</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="other">មើលម៉ូដែលទាំង %1$d</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">ម៉ូដែលដែលបានលាក់នឹងចេញពីកម្មវិធីជ្រើសរើស និងចំណូលចិត្ត។ សម័យដែលកំពុងប្រើវានៅតែដំណើរការបន្ត។</string>
     <string name="session_chat_sheet_tool_detail_provider_response">ការឆ្លើយតបរបស់អ្នកផ្តល់សេវា</string>
     <string name="session_chat_sheet_tool_detail_tool">ឧបករណ៍</string>

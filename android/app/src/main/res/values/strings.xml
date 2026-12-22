@@ -1329,6 +1329,13 @@
     <string name="session_chat_manage_models_hidden_by_you">Hidden by you</string>
     <!-- Manage models: how many of one provider's models are shown, beside the provider's name, such as "5 of 7". -->
     <string name="session_chat_manage_models_shown_count">%1$d of %2$d</string>
+    <!-- Manage models: the hint in the search field, which finds models by their name or their provider's. -->
+    <string name="session_chat_manage_models_search_hint">Search models or providers</string>
+    <!-- Manage models: under a provider's first few models, opens the list of all its models. It only lists them; it does not turn them on ("Show all" does). -->
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">See all %1$d model</item>
+        <item quantity="other">See all %1$d models</item>
+    </plurals>
     <!-- Manage models note under the list. -->
     <string name="session_chat_manage_models_intro">Hidden models leave the picker and Favorites. Sessions using them keep running.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Provider response</string>

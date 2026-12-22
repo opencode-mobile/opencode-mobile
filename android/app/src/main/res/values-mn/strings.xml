@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Таны харуулсан</string>
     <string name="session_chat_manage_models_hidden_by_you">Таны нуусан</string>
     <string name="session_chat_manage_models_shown_count">%1$d/%2$d</string>
+    <string name="session_chat_manage_models_search_hint">Загвар эсвэл үйлчилгээ үзүүлэгч хайх</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Бүх %1$d загварыг харах</item>
+        <item quantity="other">Бүх %1$d загварыг харах</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Нуусан загварууд сонгогч болон Дуртай хэсгээс гарна. Тэдгээрийг ашиглаж буй сессүүд ажилласаар байна.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Үйлчилгээ үзүүлэгчийн хариу</string>
     <string name="session_chat_sheet_tool_detail_tool">Хэрэгсэл</string>

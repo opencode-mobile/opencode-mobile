@@ -1223,6 +1223,12 @@
     <string name="session_chat_manage_models_shown_by_you">הוצג על ידך</string>
     <string name="session_chat_manage_models_hidden_by_you">הוסתר על ידך</string>
     <string name="session_chat_manage_models_shown_count">%1$d מתוך %2$d</string>
+    <string name="session_chat_manage_models_search_hint">חיפוש מודלים או ספקים</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">למודל היחיד</item>
+        <item quantity="two">לשני המודלים</item>
+        <item quantity="other">לכל %1$d המודלים</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">מודלים מוסתרים יוצאים מהבורר ומהמועדפים. הפעלות שמשתמשות בהם ממשיכות לרוץ.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">תגובת הספק</string>
     <string name="session_chat_sheet_tool_detail_tool">כלי</string>

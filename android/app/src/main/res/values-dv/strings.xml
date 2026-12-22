@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">ތިބާ ދައްކާފައި</string>
     <string name="session_chat_manage_models_hidden_by_you">ތިބާ ފޮރުވާފައި</string>
     <string name="session_chat_manage_models_shown_count">%2$d ގެ ތެރެއިން %1$d</string>
+    <string name="session_chat_manage_models_search_hint">މޮޑެލް ނުވަތަ ޕްރޮވައިޑަރު ހޯދާ</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">ހުރިހާ މޮޑެލެއް ބަލާ (%1$d)</item>
+        <item quantity="other">ހުރިހާ މޮޑެލެއް ބަލާ (%1$d)</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">ފޮރުވާފައިވާ މޮޑެލްތައް ޕިކަރާއި ގަޔާވާ ލިސްޓުން ދުރުވޭ. އެ މޮޑެލްތައް ބޭނުންކުރާ ސެޝަންތައް ކުރިއަށް ދާނެ.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">ޕްރޮވައިޑަރުގެ ޖަވާބު</string>
     <string name="session_chat_sheet_tool_detail_tool">ޓޫލް</string>

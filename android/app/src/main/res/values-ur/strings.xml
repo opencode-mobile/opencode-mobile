@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">آپ نے دکھایا</string>
     <string name="session_chat_manage_models_hidden_by_you">آپ نے چھپایا</string>
     <string name="session_chat_manage_models_shown_count">%2$d میں سے %1$d</string>
+    <string name="session_chat_manage_models_search_hint">ماڈلز یا فراہم کنندگان تلاش کریں</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">تمام %1$d ماڈل دیکھیں</item>
+        <item quantity="other">تمام %1$d ماڈلز دیکھیں</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">چھپے ہوئے ماڈلز چننے والے اور پسندیدہ سے ہٹ جاتے ہیں۔ انہیں استعمال کرنے والے سیشنز چلتے رہتے ہیں۔</string>
     <string name="session_chat_sheet_tool_detail_provider_response">فراہم کنندہ کا جواب</string>
     <string name="session_chat_sheet_tool_detail_tool">ٹول</string>

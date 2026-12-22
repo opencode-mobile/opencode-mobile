@@ -101,6 +101,24 @@ data class ProviderVisibilitySummary(
     }
 }
 
+/**
+ * The rows Manage models lists for a provider before the user opens its full list: the first few
+ * models that were shown when the screen opened. Reading [ModelPreferences] from that moment keeps
+ * a row in place when its switch goes off.
+ */
+object ManageModelsShortList {
+    const val SIZE = 3
+
+    /** Every model when a footer would stand in for a single row or none. */
+    fun of(
+        models: List<ModelSelectionOption>,
+        preferencesAtOpen: ModelPreferences,
+    ): List<ModelSelectionOption> {
+        if (models.size <= SIZE + 1) return models
+        return models.filter(preferencesAtOpen::isVisible).take(SIZE)
+    }
+}
+
 /** Badge values for a model row; each is null when the server gives no data for it. */
 object ModelBadges {
     /** Context window as "200K" or "1M"; null when unknown. */

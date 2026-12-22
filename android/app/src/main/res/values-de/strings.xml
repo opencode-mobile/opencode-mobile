@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Von dir eingeblendet</string>
     <string name="session_chat_manage_models_hidden_by_you">Von dir ausgeblendet</string>
     <string name="session_chat_manage_models_shown_count">%1$d von %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Modelle oder Anbieter suchen</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">%1$d Modell ansehen</item>
+        <item quantity="other">Alle %1$d Modelle ansehen</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Ausgeblendete Modelle verschwinden aus der Auswahl und den Favoriten. Sitzungen, die sie nutzen, laufen weiter.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Antwort des Anbieters</string>
     <string name="session_chat_sheet_tool_detail_tool">Tool</string>

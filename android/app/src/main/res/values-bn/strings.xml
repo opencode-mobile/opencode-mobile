@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">আপনি দেখিয়েছেন</string>
     <string name="session_chat_manage_models_hidden_by_you">আপনি লুকিয়েছেন</string>
     <string name="session_chat_manage_models_shown_count">%2$dটির মধ্যে %1$dটি</string>
+    <string name="session_chat_manage_models_search_hint">মডেল বা প্রদানকারী খুঁজুন</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">সব %1$dটি মডেল দেখুন</item>
+        <item quantity="other">সব %1$dটি মডেল দেখুন</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">লুকানো মডেল বাছাইকারী ও প্রিয় থেকে সরে যায়। যেসব সেশন এগুলো ব্যবহার করছে সেগুলো চলতে থাকে।</string>
     <string name="session_chat_sheet_tool_detail_provider_response">প্রদানকারীর উত্তর</string>
     <string name="session_chat_sheet_tool_detail_tool">টুল</string>

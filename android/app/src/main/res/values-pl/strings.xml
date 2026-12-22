@@ -1285,6 +1285,13 @@
     <string name="session_chat_manage_models_shown_by_you">Pokazany przez ciebie</string>
     <string name="session_chat_manage_models_hidden_by_you">Ukryty przez ciebie</string>
     <string name="session_chat_manage_models_shown_count">%1$d z %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Szukaj modeli lub dostawców</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Zobacz %1$d model</item>
+        <item quantity="few">Zobacz wszystkie %1$d modele</item>
+        <item quantity="many">Zobacz wszystkie %1$d modeli</item>
+        <item quantity="other">Zobacz wszystkie %1$d modelu</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Ukryte modele znikają z wyboru i z Ulubionych. Sesje, które ich używają, działają dalej.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Odpowiedź dostawcy</string>
     <string name="session_chat_sheet_tool_detail_tool">Narzędzie</string>

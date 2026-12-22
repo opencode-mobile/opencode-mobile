@@ -1223,6 +1223,12 @@
     <string name="session_chat_manage_models_shown_by_you">Mostrado por ti</string>
     <string name="session_chat_manage_models_hidden_by_you">Oculto por ti</string>
     <string name="session_chat_manage_models_shown_count">%1$d de %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Buscar modelos o proveedores</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Ver %1$d modelo</item>
+        <item quantity="many">Ver los %1$d de modelos</item>
+        <item quantity="other">Ver los %1$d modelos</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Los modelos ocultos salen del selector y de Favoritos. Las sesiones que los usan siguen funcionando.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Respuesta del proveedor</string>
     <string name="session_chat_sheet_tool_detail_tool">Herramienta</string>

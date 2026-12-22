@@ -1161,6 +1161,11 @@
     <string name="session_chat_manage_models_shown_by_you">Vist af dig</string>
     <string name="session_chat_manage_models_hidden_by_you">Skjult af dig</string>
     <string name="session_chat_manage_models_shown_count">%1$d af %2$d</string>
+    <string name="session_chat_manage_models_search_hint">Søg efter modeller eller udbydere</string>
+    <plurals name="session_chat_manage_models_see_all">
+        <item quantity="one">Se %1$d model</item>
+        <item quantity="other">Se alle %1$d modeller</item>
+    </plurals>
     <string name="session_chat_manage_models_intro">Skjulte modeller forsvinder fra vælgeren og Favoritter. Sessioner, der bruger dem, kører videre.</string>
     <string name="session_chat_sheet_tool_detail_provider_response">Svar fra udbyder</string>
     <string name="session_chat_sheet_tool_detail_tool">Værktøj</string>
