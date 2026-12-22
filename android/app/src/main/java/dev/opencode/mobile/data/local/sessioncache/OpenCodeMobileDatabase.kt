@@ -12,7 +12,7 @@ import dev.opencode.mobile.data.local.serverhealth.ServerHealthPingEntity
         ServerHealthPingEntity::class,
         ServerHealthEventEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class OpenCodeMobileDatabase : RoomDatabase() {

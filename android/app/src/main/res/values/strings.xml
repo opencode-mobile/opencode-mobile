@@ -149,11 +149,7 @@
     </plurals>
     <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
-    <string name="server_health_ms_ping">ms ping</string>
-    <string name="server_health_last_30_min">Last 30 min</string>
-    <string name="server_health_30_min_ago">30 min ago</string>
     <string name="server_health_now">now</string>
-    <string name="server_health_p95">p95 %1$s</string>
     <string name="server_health_range_hour">1 h</string>
     <string name="server_health_range_day">24 h</string>
     <string name="server_health_range_week">7 d</string>
@@ -183,13 +179,8 @@
         <item quantity="other">%1$d reconnects</item>
     </plurals>
     <string name="server_health_errors">Errors</string>
-    <string name="server_health_errors_empty">No errors in this range.</string>
-    <string name="server_health_error_log">Error log</string>
     <string name="server_health_error_log_check">Health check</string>
     <string name="server_health_error_log_stream">Live connection</string>
-    <string name="server_health_error_log_repeated">%1$d in a row over %2$s</string>
-    <string name="server_health_error_log_show_all">Show all %1$d</string>
-    <string name="server_health_error_log_show_less">Show less</string>
     <string name="server_health_error_log_capped">Latest %1$d of %2$d</string>
     <string name="server_health_category_network">Network</string>
     <string name="server_health_category_timeout">Timeout</string>
@@ -227,7 +218,91 @@
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
-    <string name="server_health_hero_streams">%1$d of %2$d event streams live</string>
+    <!-- Section title above the list of connection events. -->
+    <string name="server_health_activity">Activity</string>
+    <!-- Button: copies the server health report as text. -->
+    <string name="server_health_copy_all">Copy all</string>
+    <!-- Accessibility label of the copy button in the top bar. -->
+    <string name="server_health_copy_report">Copy report</string>
+    <string name="server_health_report_copied">Report copied</string>
+    <!-- Filter chip: every kind of event. -->
+    <string name="server_health_filter_all">All</string>
+    <!-- Filter chip: server restarts. -->
+    <string name="server_health_filter_restarts">Restarts</string>
+    <!-- Filter chip: its name, then how many events it holds. -->
+    <string name="server_health_filter_count">%1$s · %2$d</string>
+    <string name="server_health_activity_empty">Nothing of this kind in this range.</string>
+    <string name="server_health_show_charts">Show charts</string>
+    <string name="server_health_hide_charts">Hide charts</string>
+    <!-- After a connection status: the time it began, such as 9:38 AM. -->
+    <string name="server_health_since">since %1$s</string>
+    <!-- Tag on an event that repeated: how many times in a row. -->
+    <string name="server_health_run_count">×%1$d</string>
+    <!-- Event title: live updates reconnected after a drop. -->
+    <string name="server_health_event_live_again">Live again</string>
+    <string name="server_health_event_live_detail">Connected to live updates</string>
+    <!-- Event detail: how long live updates were away, such as 37 s. -->
+    <string name="server_health_event_back_in">Back in %1$s</string>
+    <string name="server_health_event_restart">Server restarted</string>
+    <!-- Event title: a health check got no answer in time. -->
+    <string name="server_health_event_check_timeout">Check timed out</string>
+    <!-- Event title: a health check could not reach the server. -->
+    <string name="server_health_event_check_network">Check could not connect</string>
+    <!-- Event title: the server refused a health check's sign-in. -->
+    <string name="server_health_event_check_auth">Check rejected</string>
+    <!-- Event title: a health check failed. -->
+    <string name="server_health_event_check_other">Check failed</string>
+    <string name="server_health_event_stream_stalled">Live updates stalled</string>
+    <string name="server_health_event_stream_timeout">Live updates timed out</string>
+    <!-- Event title: the server refused the sign-in for live updates. -->
+    <string name="server_health_event_stream_rejected">Live updates rejected</string>
+    <string name="server_health_event_stream_closed">Server closed live updates</string>
+    <string name="server_health_event_stream_failed">Live updates failed</string>
+    <string name="server_health_event_stream_dropped">Live updates dropped</string>
+    <!-- Event detail: the request, then what came back, such as GET /api/info · HTTP 503. -->
+    <string name="server_health_request_result">%1$s · %2$s</string>
+    <!-- An HTTP status code, such as HTTP 503. -->
+    <string name="server_health_result_http">HTTP %1$d</string>
+    <!-- What came back from a request: nothing in time. -->
+    <string name="server_health_result_no_response">no response</string>
+    <!-- What came back from a request: no connection. -->
+    <string name="server_health_result_no_connection">could not connect</string>
+    <string name="server_health_result_unhealthy">server reported unhealthy</string>
+    <string name="server_health_result_unexpected">unexpected response</string>
+    <string name="server_health_result_heartbeat">No heartbeat or data for 45 s</string>
+    <string name="server_health_result_stream_ended">The server ended the stream</string>
+    <!-- A change from one value to the next, such as Live → Reconnecting. -->
+    <string name="server_health_state_change">%1$s → %2$s</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_time">Time</string>
+    <!-- Label in the event details: where the event was seen. -->
+    <string name="server_health_detail_source">Source</string>
+    <string name="server_health_detail_source_state">Connection state</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_category">Category</string>
+    <!-- Label in the event details: the HTTP request. -->
+    <string name="server_health_detail_request">Request</string>
+    <!-- Label in the event details: what came back. -->
+    <string name="server_health_detail_result">Result</string>
+    <!-- Label in the event details: the connection state change. -->
+    <string name="server_health_detail_state">State</string>
+    <!-- Label in the event details. -->
+    <string name="server_health_detail_repeated">Repeated</string>
+    <!-- How often an event repeated, with the first and last time. -->
+    <string name="server_health_detail_repeated_value">%1$d in a row, %2$s to %3$s</string>
+    <!-- Label in the event details: the server address. -->
+    <string name="server_health_detail_address">Address</string>
+    <string name="server_health_summary_live_clear">Connected. No drops or failed checks in this range.</string>
+    <!-- Then the reconnect count and the failed checks, such as 4 reconnects · 13 of 116 checks failed. -->
+    <string name="server_health_summary_live_range">Connected. %1$s · %2$s</string>
+    <string name="server_health_summary_connecting">Connecting to live updates.</string>
+    <!-- An event title, then its detail, such as Live updates dropped: could not connect. -->
+    <string name="server_health_summary_cause">%1$s: %2$s</string>
+    <!-- A time such as 9:38 AM, then a count. -->
+    <string name="server_health_summary_failed_checks">Failed health checks since %1$s: %2$d</string>
+    <string name="server_health_summary_reconnecting">Live updates dropped. The app is reconnecting.</string>
+    <string name="server_health_summary_offline">The app cannot reach this server.</string>
+    <string name="server_health_summary_auth_failed">The server rejected the username or password.</string>
     <string name="servers_status_active">Active</string>
     <string name="servers_add">Add server</string>
     <string name="servers_edit_profile">Edit %1$s</string>

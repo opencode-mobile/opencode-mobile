@@ -38,16 +38,17 @@ nonisolated enum ServerHealthFormat {
         return text
     }
 
-    /// An error log time: the time today, else "Nov 23, 3:04 PM". The log spans at most seven
-    /// days, so the year adds nothing.
+    /// An activity time: the time today, else "Nov 23, 3:04 PM". The feed spans at most seven
+    /// days, so the year adds nothing. `seconds` adds them, for the event sheet.
     static func errorLogTime(
         _ date: Date,
         now: Date = .now,
         calendar: Calendar = .current,
-        locale: Locale = .current
+        locale: Locale = .current,
+        seconds: Bool = false
     ) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-        let time = date.formatted(style.hour().minute())
+        let time = date.formatted(seconds ? style.hour().minute().second() : style.hour().minute())
         guard !calendar.isDate(date, inSameDayAs: now) else { return time }
         let day = date.formatted(style.month(.abbreviated).day())
         // Its own string because the system's combined form is the longer "Nov 23 at 3:04 PM".

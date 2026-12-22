@@ -6,17 +6,36 @@ struct ServerHealthRoute: Identifiable, Hashable {
     let profileID: String
     let profileName: String
     let serverProtocol: ServerProtocol?
+    /// Host and port, as the Servers list shows them.
+    let address: String?
+    /// Hosts and names a copied report must not carry; see `FeedbackLogRedactor`. Nil when the
+    /// profile was not read: copied text then leaves error text out.
+    let redactionTerms: [String]?
 
     var id: String { profileID }
 
-    init(profileID: String, profileName: String, serverProtocol: ServerProtocol?) {
+    init(
+        profileID: String,
+        profileName: String,
+        serverProtocol: ServerProtocol?,
+        address: String? = nil,
+        redactionTerms: [String]? = nil
+    ) {
         self.profileID = profileID
         self.profileName = profileName
         self.serverProtocol = serverProtocol
+        self.address = address
+        self.redactionTerms = redactionTerms
     }
 
     init(profile: ConnectionProfile) {
-        self.init(profileID: profile.id, profileName: profile.displayName, serverProtocol: profile.serverProtocol)
+        self.init(
+            profileID: profile.id,
+            profileName: profile.displayName,
+            serverProtocol: profile.serverProtocol,
+            address: ConnectionProfileIdentity.hostLabel(profile.baseURL),
+            redactionTerms: FeedbackLogRedactor(profile: profile).terms
+        )
     }
 }
 
@@ -35,6 +54,19 @@ struct ServerHealthUiState: Equatable {
     var requiredTargets: Int
     /// Live status (state, current ping, event streams) applies only to the active profile.
     var isActiveProfile: Bool
+    /// Host and port for the event sheet; nil when the route did not carry it.
+    var address: String?
+    var filter: ServerHealthActivityFilter = .all
+    var summary: ServerHealthSummary = .none
+
+    /// The feed lines the selected filter chip shows, newest first.
+    var visibleActivity: [ServerHealthActivityEntry] {
+        (report?.activity ?? []).filter(filter.matches)
+    }
+
+    func activityCount(_ filter: ServerHealthActivityFilter) -> Int {
+        (report?.activity ?? []).count(where: filter.matches)
+    }
 }
 
 /// Server Health for one profile. Works for any saved profile; only the active one is live.
@@ -51,6 +83,8 @@ final class ServerHealthViewModel {
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private let reloadThrottle: Duration
     @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
+    @ObservationIgnored private let appVersion: String
+    @ObservationIgnored private let timeZone: TimeZone
     @ObservationIgnored private var pings: [ServerHealthPing] = []
     @ObservationIgnored private var events: [ServerHealthEvent] = []
     @ObservationIgnored private var storedVersion: String?
@@ -65,7 +99,9 @@ final class ServerHealthViewModel {
         store: any ServerHealthStore,
         now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         reloadThrottle: Duration = ServerHealthViewModel.defaultReloadThrottle,
-        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) },
+        appVersion: String = AppVersion.current().version,
+        timeZone: TimeZone = .current
     ) {
         self.route = route
         self.monitor = monitor
@@ -73,6 +109,8 @@ final class ServerHealthViewModel {
         self.now = now
         self.reloadThrottle = reloadThrottle
         self.sleep = sleep
+        self.appVersion = appVersion
+        self.timeZone = timeZone
         state = ServerHealthUiState(
             profileName: route.profileName,
             protocolLabel: ServerHealthText.protocolLabel(route.serverProtocol),
@@ -85,7 +123,8 @@ final class ServerHealthViewModel {
             serverVersion: nil,
             liveTargets: 0,
             requiredTargets: 0,
-            isActiveProfile: false
+            isActiveProfile: false,
+            address: route.address
         )
     }
 
@@ -112,6 +151,42 @@ final class ServerHealthViewModel {
         await rebuild()
     }
 
+    func selectFilter(_ filter: ServerHealthActivityFilter) {
+        state.filter = filter
+    }
+
+    /// The selected range as text for the clipboard; nil before the first report.
+    func reportText() -> String? {
+        guard let report = state.report else { return nil }
+        return ServerHealthReportText.range(
+            report: report,
+            live: ServerHealthReportText.Live(
+                status: state.status,
+                sinceMs: state.summary.sinceMs,
+                liveTargets: state.isActiveProfile ? state.liveTargets : nil,
+                requiredTargets: state.isActiveProfile ? state.requiredTargets : nil
+            ),
+            context: reportContext
+        )
+    }
+
+    /// One activity line as text for the clipboard.
+    func eventText(_ entry: ServerHealthActivityEntry) -> String {
+        ServerHealthReportText.event(entry, context: reportContext)
+    }
+
+    private var reportContext: ServerHealthReportText.Context {
+        let redactor = route.redactionTerms.map { FeedbackLogRedactor(terms: $0) }
+        return ServerHealthReportText.Context(
+            appVersion: appVersion,
+            address: route.address,
+            protocolLabel: route.serverProtocol.map { $0 == .v2 ? "API v2" : "API v1" },
+            serverVersion: state.serverVersion,
+            timeZone: timeZone,
+            redact: redactor.map { redactor in { redactor.redact($0) } }
+        )
+    }
+
     /// Loads the last 7 days once and builds the report for the selected range from it. Up to a
     /// week of pings: the fetch and the report run off the MainActor so opening the page stays smooth.
     func reload() async {
@@ -131,7 +206,12 @@ final class ServerHealthViewModel {
         let live = monitor.liveStatus
         let isActive = live.profileID == route.profileID
         state.isActiveProfile = isActive
-        state.status = isActive ? live.state : .stopped
+        let status: ServerHealthConnectionState = isActive ? live.state : .stopped
+        if status != state.status {
+            // The summary describes the old status; the reload that follows the change builds a new one.
+            state.summary = .none
+        }
+        state.status = status
         state.currentPingMs = isActive ? live.lastPingMs : nil
         state.liveTargets = isActive ? live.liveTargets : 0
         state.requiredTargets = isActive ? live.requiredTargets : 0
@@ -142,12 +222,15 @@ final class ServerHealthViewModel {
         rebuildGeneration += 1
         let generation = rebuildGeneration
         let range = state.range
-        let built = await Self.buildReport(pings: pings, events: events, nowMs: now(), range: range)
+        let status = state.status
+        let built = await Self.buildReport(pings: pings, events: events, nowMs: now(), range: range, status: status)
         // A rebuild started while this one ran (new range or newer pings) wins; it applies its own.
         guard generation == rebuildGeneration, range == state.range, !Task.isCancelled else { return }
         state.recentPings = built.recentPings
         state.recentP95Ms = built.recentP95Ms
         state.report = built.report
+        // The status can move while the report builds; a summary for the old one would mislead.
+        state.summary = status == state.status ? built.summary : .none
     }
 
     private struct Record: Sendable {
@@ -160,6 +243,7 @@ final class ServerHealthViewModel {
         let recentPings: [Int?]
         let recentP95Ms: Int?
         let report: ServerHealthReport
+        let summary: ServerHealthSummary
     }
 
     /// The store's methods run on the caller's executor, so this is what keeps the fetch off Main.
@@ -180,13 +264,16 @@ final class ServerHealthViewModel {
         pings: [ServerHealthPing],
         events: [ServerHealthEvent],
         nowMs: Int64,
-        range: ServerHealthRange
+        range: ServerHealthRange,
+        status: ServerHealthConnectionState
     ) async -> BuiltReport {
         let recent = ServerHealthReportBuilder.recentPings(pings, nowMs: nowMs)
+        let report = ServerHealthReportBuilder.build(pings: pings, events: events, nowMs: nowMs, range: range)
         return BuiltReport(
             recentPings: recent,
             recentP95Ms: ServerHealthReportBuilder.percentile(recent.compactMap { $0 }.sorted(), 95),
-            report: ServerHealthReportBuilder.build(pings: pings, events: events, nowMs: nowMs, range: range)
+            report: report,
+            summary: ServerHealthSummary.build(status: status, pings: pings, events: events, activity: report.activity)
         )
     }
 }

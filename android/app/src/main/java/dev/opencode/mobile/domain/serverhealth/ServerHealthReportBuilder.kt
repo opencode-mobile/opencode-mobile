@@ -7,10 +7,8 @@ import kotlin.math.min
 /** Turns recorded pings and events into the numbers Server Health shows. Pure; no clock of its own. */
 object ServerHealthReportBuilder {
     const val RECENT_WINDOW_MS: Long = 30L * 60_000L
-    const val ERROR_LOG_LIMIT: Int = 100
-
-    /** Failed checks further apart than three ping intervals are separate incidents. */
-    private const val ERROR_RUN_GAP_MS: Long = 90_000L
+    /** The activity feed shows at most this many lines. */
+    const val ACTIVITY_LIMIT: Int = 100
 
     private val dropTargets =
         setOf(
@@ -108,7 +106,7 @@ object ServerHealthReportBuilder {
                 .map { ServerHealthRestart(it.atMs, it.value.ifEmpty { null }, it.detail) }
 
         val buckets = buckets(range, rangeStart, nowMs, segments, drops, rangePings)
-        val errorLog = errorLog(rangePings, events.filter { it.atMs in rangeStart..nowMs })
+        val activity = ServerHealthActivityBuilder.build(rangePings, events, rangeStart, nowMs)
 
         return ServerHealthReport(
             range = range,
@@ -130,8 +128,8 @@ object ServerHealthReportBuilder {
             lastRestartAtMs = restartEvents.maxOfOrNull { it.atMs },
             buckets = buckets,
             openBuckets = openTimeline(buckets),
-            errorLog = errorLog.take(ERROR_LOG_LIMIT),
-            errorLogTotal = errorLog.size,
+            activity = activity.take(ACTIVITY_LIMIT),
+            activityTotal = activity.size,
             isEmpty = pings.isEmpty() && events.isEmpty(),
         )
     }
@@ -148,36 +146,6 @@ object ServerHealthReportBuilder {
             if (!closed(bucket) || !closed(open.last())) open += bucket
         }
         return open
-    }
-
-    /** Failed checks (runs merged) and stream failures, newest first. */
-    private fun errorLog(
-        pings: List<ServerHealthPing>,
-        events: List<ServerHealthEvent>,
-    ): List<ServerHealthErrorLogEntry> {
-        val entries = mutableListOf<ServerHealthErrorLogEntry>()
-        var run: ServerHealthErrorLogEntry? = null
-        for (ping in pings.sortedBy { it.atMs }) {
-            val category = ping.failure
-            val current = run
-            if (category == null) {
-                current?.let { entries += it }
-                run = null
-            } else if (current != null && current.category == category && ping.atMs - current.lastAtMs <= ERROR_RUN_GAP_MS) {
-                run = current.copy(lastAtMs = ping.atMs, count = current.count + 1)
-            } else {
-                current?.let { entries += it }
-                run = ServerHealthErrorLogEntry(ping.atMs, ping.atMs, category, ServerHealthErrorSource.Check, 1)
-            }
-        }
-        run?.let { entries += it }
-        events.forEach { event ->
-            val category = event.failure ?: return@forEach
-            entries += ServerHealthErrorLogEntry(event.atMs, event.atMs, category, ServerHealthErrorSource.Stream, 1)
-        }
-        return entries.sortedWith(
-            compareByDescending<ServerHealthErrorLogEntry> { it.lastAtMs }.thenBy { it.source.ordinal },
-        )
     }
 
     /** Nearest-rank percentile: sorted ascending, index `ceil(p * n) - 1`. */

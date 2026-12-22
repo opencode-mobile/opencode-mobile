@@ -14,6 +14,7 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogger
 import dev.opencode.mobile.domain.message.ConnectionEpoch
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureCategory
 import dev.opencode.mobile.domain.serverhealth.ServerHealthFailureClassifier
+import dev.opencode.mobile.domain.serverhealth.ServerHealthStreamFailure
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStreamObserver
 import dev.opencode.mobile.network.ActiveConnectionManager
 import kotlinx.coroutines.CancellationException
@@ -647,7 +648,7 @@ class DefaultForegroundEventStream
                                             "foreground SSE idle timeout target=${target.key}; reconnecting",
                                         )
                                         heartbeatStalled.set(true)
-                                        serverHealthObserver.onStreamFailure(ServerHealthFailureCategory.Heartbeat)
+                                        serverHealthObserver.onStreamFailure(ServerHealthStreamFailure.heartbeat(target.path))
                                         streamJob.cancel()
                                         return@launch
                                     }
@@ -693,7 +694,9 @@ class DefaultForegroundEventStream
                         if (lease.currentAttempt() == attemptId) {
                             logAttemptOutcome(target.key, outcome)
                             if (!heartbeatStalled.get()) {
-                                serverHealthFailureCategory(outcome)?.let(serverHealthObserver::onStreamFailure)
+                                ServerHealthStreamFailure
+                                    .outcome(outcome, target.path, serverHealthFailureCategory(outcome))
+                                    ?.let(serverHealthObserver::onStreamFailure)
                             }
                         }
                         if (ProtocolRecheckPolicy.suggestsProtocolChange(

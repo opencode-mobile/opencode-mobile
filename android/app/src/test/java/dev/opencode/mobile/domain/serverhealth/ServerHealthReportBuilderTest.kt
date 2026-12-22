@@ -319,43 +319,14 @@ class ServerHealthReportBuilderTest {
     }
 
     @Test
-    fun errorLog_mergesConsecutiveFailedChecksNewestFirst() {
-        val report =
-            hour(
-                listOf(ServerHealthEvent.failure(PROFILE, start + 20 * MINUTE, ServerHealthFailureCategory.Heartbeat)),
-                listOf(
-                    ping(start + 10 * MINUTE, null, ServerHealthFailureCategory.Network),
-                    ping(start + 10 * MINUTE + 30_000, null, ServerHealthFailureCategory.Network),
-                    ping(start + 11 * MINUTE, 20),
-                    ping(start + 11 * MINUTE + 30_000, null, ServerHealthFailureCategory.Network),
-                ),
-            )
+    fun activity_isCappedNewestFirstAndKeepsTheTotal() {
+        // Checks two minutes apart are separate lines.
+        val pings = (0 until 120).map { ping(now - ServerHealthRange.Day.durationMs + it * 2 * MINUTE, null, ServerHealthFailureCategory.Timeout) }
+        val report = ServerHealthReportBuilder.build(pings, emptyList(), now, ServerHealthRange.Day)
 
-        assertEquals(
-            listOf(
-                ServerHealthErrorSource.Stream to 1,
-                ServerHealthErrorSource.Check to 1,
-                ServerHealthErrorSource.Check to 2,
-            ),
-            report.errorLog.map { it.source to it.count },
-        )
-        assertEquals(start + 10 * MINUTE, report.errorLog.last().firstAtMs)
-        assertEquals(start + 10 * MINUTE + 30_000, report.errorLog.last().lastAtMs)
-        assertEquals(3, report.errorLogTotal)
-    }
-
-    @Test
-    fun errorLog_splitsFailuresAcrossAClosedAppGap() {
-        val report =
-            hour(
-                emptyList(),
-                listOf(
-                    ping(start + 10 * MINUTE, null, ServerHealthFailureCategory.Timeout),
-                    ping(start + 30 * MINUTE, null, ServerHealthFailureCategory.Timeout),
-                ),
-            )
-
-        assertEquals(listOf(1, 1), report.errorLog.map { it.count })
+        assertEquals(120, report.activityTotal)
+        assertEquals(ServerHealthReportBuilder.ACTIVITY_LIMIT, report.activity.size)
+        assertEquals(pings.last().atMs, report.activity.first().firstAtMs)
     }
 
     private companion object {

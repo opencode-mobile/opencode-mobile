@@ -10,7 +10,7 @@ protocol ServerHealthMonitoring: AnyObject {
     func updates() -> AsyncStream<Void>
 }
 
-/// Records Server Health for the app's lifetime: connection states and stream failures from
+/// Records Server Health for the app's lifetime: connection states and every stream failure from
 /// the singleton live connection, and a health check every 30 s while the app is active.
 /// It observes the live connection; it never opens streams of its own.
 @MainActor
@@ -18,7 +18,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     enum Input: Sendable {
         case snapshot(LiveConnectionSnapshot)
         case occupancy(StreamOccupancy)
-        case streamFailure(ServerHealthFailureCategory)
+        case streamFailure(ServerHealthStreamFailure)
         case ping(profileID: String, atMs: Int64, outcome: ServerHealthPingOutcome)
     }
 
@@ -29,7 +29,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
 
     private let liveConnection: any LiveConnection
     private let worldSignals: any WorldSignals
-    private let streamFailures: @Sendable () -> AsyncStream<ServerHealthFailureCategory>
+    private let streamFailures: @Sendable () -> AsyncStream<ServerHealthStreamFailure>
     private let store: any ServerHealthStore
     private let pinger: any ServerHealthPinging
     private let pingTarget: @MainActor () -> ServerHealthPingTarget?
@@ -48,7 +48,6 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     private var currentProfileID: String?
     private var lastState: [String: ServerHealthConnectionState] = [:]
     private var seededStates: Set<String> = []
-    private var failureRecordedSinceLive: [String: Bool] = [:]
     private var lastProcess: [String: ServerHealthProcessIdentity] = [:]
     private var loadedProcess: Set<String> = []
     private var lastPingMs: Int?
@@ -58,7 +57,7 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
     init(
         liveConnection: any LiveConnection,
         worldSignals: any WorldSignals,
-        streamFailures: @escaping @Sendable () -> AsyncStream<ServerHealthFailureCategory>,
+        streamFailures: @escaping @Sendable () -> AsyncStream<ServerHealthStreamFailure>,
         store: any ServerHealthStore,
         pinger: any ServerHealthPinging,
         pingTarget: @escaping @MainActor () -> ServerHealthPingTarget?,
@@ -105,8 +104,8 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
                 }
             },
             Task {
-                for await category in failures() {
-                    continuation.yield(.streamFailure(category))
+                for await failure in failures() {
+                    continuation.yield(.streamFailure(failure))
                 }
             }
         ]
@@ -137,13 +136,11 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         if let profileID {
             lastState.removeValue(forKey: profileID)
             seededStates.remove(profileID)
-            failureRecordedSinceLive.removeValue(forKey: profileID)
             lastProcess.removeValue(forKey: profileID)
             loadedProcess.remove(profileID)
         } else {
             lastState = [:]
             seededStates = []
-            failureRecordedSinceLive = [:]
             lastProcess = [:]
             loadedProcess = []
         }
@@ -175,10 +172,10 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
             occupancy = next
             updatePingLoop(restart: false)
             await recordCurrentState()
-        case let .streamFailure(category):
-            if let profile = currentProfileID, failureRecordedSinceLive[profile] != true {
-                failureRecordedSinceLive[profile] = true
-                await append(event: .failure(category, profileID: profile, atMs: now()))
+        case let .streamFailure(failure):
+            // Every failed attempt is recorded; the activity feed folds repeats into one line.
+            if let profile = currentProfileID, occupancy != .stopped {
+                await append(event: .failure(failure.category, detail: failure.detail, profileID: profile, atMs: now()))
             }
         case let .ping(profileID, atMs, outcome):
             await recordPing(profileID: profileID, atMs: atMs, outcome: outcome)
@@ -209,9 +206,6 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
         // Nothing recorded yet reads as stopped, so a profile never starts with a stopped event.
         guard (lastState[profile] ?? .stopped) != state else { return }
         lastState[profile] = state
-        if state == .live {
-            failureRecordedSinceLive[profile] = false
-        }
         await append(event: .state(state, profileID: profile, atMs: now()))
     }
 
@@ -299,8 +293,8 @@ final class ServerHealthMonitor: ServerHealthMonitoring {
             }
             await append(ping: .success(profileID: profileID, atMs: atMs, latencyMs: latencyMs, pid: pid, version: version))
             if profileID == currentProfileID { lastPingMs = latencyMs }
-        case let .failure(category):
-            await append(ping: .failed(profileID: profileID, atMs: atMs, failure: category))
+        case let .failure(category, detail):
+            await append(ping: .failed(profileID: profileID, atMs: atMs, failure: category, detail: detail))
             if profileID == currentProfileID { lastPingMs = nil }
         }
     }
